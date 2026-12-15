@@ -4,6 +4,126 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "ket": {
+      "name": "ExchangeKamaModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "fxcm": "Quantity",
+        "fxco": "Remote"
+      }
+    },
+    "keq": {
+      "name": "ExchangePodsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "fxbw": "CurrentWeight",
+        "fxbu": "MaxWeight",
+        "fxbv": "Remote"
+      }
+    },
+    "hpp": {
+      "name": "DelayedActionEvent",
+      "kind": "event",
+      "fields": {
+        "fndn": "CharacterId",
+        "fndl": "DelayedActionType",
+        "fndk": "DelayedEndTime",
+        "fndi": "ObjectGid"
+      }
+    },
+    "hpq": {
+      "name": "DelayedActionFinishedEvent",
+      "kind": "event",
+      "fields": {
+        "fndr": "CharacterId"
+      }
+    },
+    "izy": {
+      "name": "HousesToSellEvent",
+      "kind": "event",
+      "fields": {
+        "fshl": "Houses",
+        "fshm": "PageIndex",
+        "fshn": "PageCount"
+      }
+    },
+    "izw": {
+      "name": "HouseForSale",
+      "fields": {
+        "fsgu": "OwnerName",
+        "fsgv": "Chests",
+        "fsgw": "Coordinates",
+        "fsgx": "Owned",
+        "fsgy": "Price",
+        "fsgz": "InstanceId",
+        "fsha": "OwnerTag",
+        "fshb": "Rooms",
+        "fshc": "Locked",
+        "fshe": "ModelId",
+        "fshh": "SubAreaId"
+      }
+    },
+    "jjp": {
+      "name": "GuildHouseUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "ftrz": "House"
+      }
+    },
+    "jjt": {
+      "name": "GuildHouseRemovedEvent",
+      "kind": "event",
+      "fields": {
+        "ftsk": "InstanceId",
+        "ftsl": "HouseId"
+      }
+    },
+    "jbm": {
+      "name": "HavenBagEditStartedEvent",
+      "kind": "event"
+    },
+    "jba": {
+      "name": "HavenBagEditFinishedEvent",
+      "kind": "event"
+    },
+    "jbh": {
+      "name": "HavenBagInvitationEvent",
+      "kind": "event",
+      "fields": {
+        "fsnx": "Host",
+        "fsny": "AnswerSeconds"
+      }
+    },
+    "jat": {
+      "name": "HavenBagInvitationAnswerEvent",
+      "kind": "event",
+      "fields": {
+        "fslt": "Guest",
+        "fslu": "Accepted"
+      }
+    },
+    "kfz": {
+      "name": "ExchangePlayerRequestedEvent",
+      "kind": "event",
+      "fields": {
+        "fxic": "SourceId",
+        "fxid": "TargetId",
+        "fxif": "ExchangeType"
+      }
+    },
+    "kbg": {
+      "name": "ExchangeStartedWithPodsEvent",
+      "kind": "event",
+      "fields": {
+        "fwmw": "SourceCapacity",
+        "fwmx": "ExchangeType",
+        "fwmy": "TargetCapacity",
+        "fwmz": "SourceCarried",
+        "fwna": "SourceId",
+        "fwnb": "TargetId",
+        "fwnc": "TargetCarried"
+      }
+    },
     "kjw": {
       "name": "ExitRequest",
       "kind": "request"
@@ -105,7 +225,8 @@
       "name": "CharacterUpdatedNameEvent",
       "kind": "response",
       "fields": {
-        "gdlu": "Name"
+        "gdlu": "Name",
+        "gdlt": "Reason"
       }
     },
     "ifg": {
@@ -177,6 +298,10 @@
           "member": "ResultCase",
           "noneType": "CharacterPresetCreateResultNone",
           "cases": {
+            "fpga": {
+              "type": "CharacterPresetCreateResultError",
+              "member": "Value"
+            },
             "fpfz": {
               "type": "CharacterPresetCreateResultSuccess",
               "member": "Value"
@@ -190,19 +315,24 @@
       "kind": "request",
       "fields": {
         "fpiv": "PresetUuid",
-        "fpiw": "Name"
+        "fpiw": "Name",
+        "fpiu": "PresetType"
       }
     },
     "igc": {
       "name": "PresetRenameResponse",
-      "kind": "response"
+      "kind": "response",
+      "fields": {
+        "fpfj": "Result"
+      }
     },
     "iid": {
       "name": "PresetSymbolUpdateRequest",
       "kind": "request",
       "fields": {
         "fpnc": "PresetUuid",
-        "fpne": "SymbolId"
+        "fpne": "SymbolId",
+        "fpnb": "PresetType"
       }
     },
     "iir": {
@@ -217,7 +347,8 @@
       "kind": "request",
       "fields": {
         "fphv": "SpellPreset",
-        "fphw": "PresetUuid"
+        "fphw": "PresetUuid",
+        "fphu": "Target"
       }
     },
     "ija": {
@@ -254,6 +385,10 @@
           "member": "ActionCase",
           "noneType": "PresetEquipmentActionNone",
           "cases": {
+            "fpez": {
+              "type": "PresetEquipmentActionRemoveItem",
+              "member": "Value"
+            },
             "fpfa": {
               "type": "PresetEquipmentActionSetItem",
               "member": "Value"
@@ -288,7 +423,8 @@
       "name": "PresetSaveRequest",
       "kind": "request",
       "fields": {
-        "fplg": "Uuid"
+        "fplg": "Uuid",
+        "fplf": "Type"
       }
     },
     "iim": {
@@ -332,7 +468,8 @@
       "name": "PresetDeleteRequest",
       "kind": "request",
       "fields": {
-        "fpqh": "PresetUuid"
+        "fpqh": "PresetUuid",
+        "fpqi": "PresetType"
       }
     },
     "ihc": {
@@ -346,7 +483,8 @@
       "name": "PresetUseRequest",
       "kind": "request",
       "fields": {
-        "fpph": "PresetUuid"
+        "fpph": "PresetUuid",
+        "fppi": "PresetType"
       }
     },
     "ihq": {
@@ -357,6 +495,10 @@
           "member": "ResultCase",
           "noneType": "PresetUseResultNone",
           "cases": {
+            "fpkk": {
+              "type": "PresetUseResultMissingEquipments",
+              "member": "Value"
+            },
             "fpkl": {
               "type": "PresetUseResultCode",
               "member": "Value"
@@ -1132,8 +1274,8 @@
     "jqd": {
       "name": "MapComplementaryHavenBagInformation",
       "fields": {
-        "fuok": "Theme",
-        "fuol": "RoomId",
+        "fuok": "RoomId",
+        "fuol": "Theme",
         "fuoo": "OwnerInformation"
       },
       "oneofs": {},
@@ -2226,6 +2368,20 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "jxu": {
+      "name": "FightResumeEvent",
+      "fields": {
+        "fvwl": "Marks",
+        "fvwm": "Effects",
+        "fvwn": "Round",
+        "fvwo": "StartedAt"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
     "jww": {
       "name": "BaseFightStatistics",
       "fields": {
@@ -2810,7 +2966,8 @@
       "name": "ExchangeNpcShopStartedEvent",
       "fields": {
         "fwmn": "Objects",
-        "fwmo": "SellerId"
+        "fwmo": "SellerId",
+        "fwmp": "TokenId"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -3217,6 +3374,15 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "krt": {
+      "name": "ModdedClientFlagRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
     "krv": {
       "name": "TokenValidationRequest",
       "fields": {
@@ -3239,7 +3405,8 @@
         "fzco": "SenderAccountId",
         "fzcp": "Content",
         "fzcr": "Channel",
-        "fzcs": "FromAdmin"
+        "fzcs": "FromAdmin",
+        "fzcq": "Links"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -3251,7 +3418,8 @@
       "name": "ChatChannelMessageRequest",
       "fields": {
         "fzdc": "Content",
-        "fzdd": "Channel"
+        "fzdd": "Channel",
+        "fzdb": "Links"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -9665,12 +9833,17 @@
     },
     "hql": {
       "name": "PaddockBreedingContentEvent",
-      "fields": {},
+      "fields": {
+        "fngc": "PaddockContent",
+        "fngd": "StableRides"
+      },
       "kind": "event"
     },
     "hqp": {
       "name": "PaddockRideRenameResponse",
-      "fields": {},
+      "fields": {
+        "fngk": "Result"
+      },
       "kind": "response"
     },
     "hqq": {
@@ -9680,7 +9853,10 @@
     },
     "hqv": {
       "name": "PaddockRideCloneRequest",
-      "fields": {},
+      "fields": {
+        "fnhs": "OriginalRideId",
+        "fnht": "SecondRideId"
+      },
       "kind": "request"
     },
     "hqw": {
@@ -9706,6 +9882,10 @@
             "fniz": {
               "type": "PaddockRideExtractCaseSuccess",
               "member": "Value"
+            },
+            "fnja": {
+              "type": "PaddockRideExtractCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9714,7 +9894,10 @@
     },
     "hrf": {
       "name": "PaddockRideExtractData",
-      "fields": {}
+      "fields": {
+        "fniu": "QuantitiesByItemId",
+        "fniv": "RemovedRideIds"
+      }
     },
     "hrl": {
       "name": "PaddockSelectRequest",
@@ -9744,6 +9927,10 @@
             "fnlk": {
               "type": "PaddockMatingPreviewCaseSuccess",
               "member": "Value"
+            },
+            "fnll": {
+              "type": "PaddockMatingPreviewCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9752,11 +9939,22 @@
     },
     "hrq": {
       "name": "PaddockMatingPreviewData",
-      "fields": {}
+      "fields": {
+        "fnjt": "ExperiencePreview",
+        "fnjv": "CapacityChances",
+        "fnjw": "ChildCount",
+        "fnjx": "ColourChances",
+        "fnjz": "MakinaFits",
+        "fnka": "TargetTokens"
+      }
     },
     "hsa": {
       "name": "PaddockMatingPreviewRequest",
-      "fields": {},
+      "fields": {
+        "fnlr": "FirstRideId",
+        "fnlt": "MakinaItemUid",
+        "fnlv": "SecondRideId"
+      },
       "kind": "request"
     },
     "hsb": {
@@ -9769,13 +9967,16 @@
     "hse": {
       "name": "PaddockRideInsertRequest",
       "fields": {
-        "fnmh": "ItemUids"
+        "fnmh": "ItemUids",
+        "fnmj": "DestinationLine"
       },
       "kind": "request"
     },
     "hsh": {
       "name": "PaddockGaugeDisableResponse",
-      "fields": {},
+      "fields": {
+        "fnmn": "Result"
+      },
       "kind": "response"
     },
     "hsm": {
@@ -9789,6 +9990,10 @@
             "fnmx": {
               "type": "PaddockRideCloneCaseSuccess",
               "member": "Value"
+            },
+            "fnmy": {
+              "type": "PaddockRideCloneCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9797,11 +10002,15 @@
     },
     "hsk": {
       "name": "PaddockRideCloneData",
-      "fields": {}
+      "fields": {
+        "fnmr": "Ride",
+        "fnms": "RideId"
+      }
     },
     "hsn": {
       "name": "PaddockRideReturnRequest",
       "fields": {
+        "fnne": "SourceLine",
         "fnnf": "RideIds"
       },
       "kind": "request"
@@ -9814,6 +10023,10 @@
           "member": "Result",
           "noneType": "PaddockMatingResultCaseNone",
           "cases": {
+            "fnnt": {
+              "type": "PaddockMatingResultCaseRefusal",
+              "member": "Value"
+            },
             "fnnv": {
               "type": "PaddockMatingResultCaseSuccess",
               "member": "Value"
@@ -9825,7 +10038,13 @@
     },
     "hss": {
       "name": "PaddockMatingResultData",
-      "fields": {}
+      "fields": {
+        "fnnj": "Tokens",
+        "fnnk": "Children",
+        "fnnl": "Experience",
+        "fnnm": "TargetReached",
+        "fnnn": "Parents"
+      }
     },
     "hsv": {
       "name": "PaddockRideExtractRequest",
@@ -9842,6 +10061,10 @@
           "member": "Result",
           "noneType": "PaddockGaugeValuesCaseNone",
           "cases": {
+            "fnpn": {
+              "type": "PaddockGaugeValuesCaseRefusal",
+              "member": "Value"
+            },
             "fnpp": {
               "type": "PaddockGaugeValuesCaseSuccess",
               "member": "Value"
@@ -9853,11 +10076,15 @@
     },
     "htd": {
       "name": "PaddockGaugeFillData",
-      "fields": {}
+      "fields": {
+        "fnpi": "GaugeValues"
+      }
     },
     "hti": {
       "name": "PaddockRideReturnResponse",
-      "fields": {},
+      "fields": {
+        "fnpu": "Results"
+      },
       "kind": "response"
     },
     "htl": {
@@ -9878,6 +10105,10 @@
             "fnqw": {
               "type": "PaddockGaugeEnableCaseSuccess",
               "member": "Value"
+            },
+            "fnqx": {
+              "type": "PaddockGaugeEnableCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9892,17 +10123,26 @@
     },
     "htu": {
       "name": "PaddockMatingRequest",
-      "fields": {},
+      "fields": {
+        "fnrd": "SecondRideId",
+        "fnre": "MakinaItemUid",
+        "fnrg": "FirstRideId"
+      },
       "kind": "request"
     },
     "hty": {
       "name": "PaddockRideInsertResponse",
-      "fields": {},
+      "fields": {
+        "fnrr": "InsertedRides",
+        "fnrs": "Failures"
+      },
       "kind": "response"
     },
     "hua": {
       "name": "PaddockContentUpdateEvent",
-      "fields": {},
+      "fields": {
+        "fnsb": "PaddockContent"
+      },
       "kind": "event"
     },
     "hub": {
@@ -9920,7 +10160,8 @@
     "huh": {
       "name": "PaddockRideMoveRequest",
       "fields": {
-        "fnsu": "RideIds"
+        "fnsu": "RideIds",
+        "fnsv": "DestinationLine"
       },
       "kind": "request"
     },
@@ -9943,7 +10184,10 @@
     },
     "huk": {
       "name": "PaddockGaugeSimulationData",
-      "fields": {}
+      "fields": {
+        "fntb": "UnitsUsedByItemUid",
+        "fntc": "GaugeValues"
+      }
     },
     "hun": {
       "name": "PaddockGaugeEnableRequest",
@@ -9954,7 +10198,9 @@
     },
     "hur": {
       "name": "PaddockRideMoveResponse",
-      "fields": {},
+      "fields": {
+        "fnuc": "Results"
+      },
       "kind": "response"
     },
     "hus": {
@@ -9968,6 +10214,7 @@
       "name": "PaddockRideRenameRequest",
       "fields": {
         "fnuk": "RideId",
+        "fnul": "RideLine",
         "fnum": "NewName"
       },
       "kind": "request"
@@ -10420,6 +10667,8 @@
       "name": "HouseGuildRightsEvent",
       "fields": {
         "fsjy": "InstanceId",
+        "fsjz": "Guild",
+        "fska": "Rights",
         "fskb": "HouseId"
       },
       "kind": "event"
@@ -11157,7 +11406,8 @@
       "name": "CosmeticInventoryPopObjectsRequest",
       "kind": "request",
       "fields": {
-        "gdqk": "Gids"
+        "gdqk": "Gids",
+        "gdql": "CollectionKind"
       }
     },
     "lxk": {
@@ -11179,7 +11429,8 @@
       "kind": "response",
       "fields": {
         "gdqy": "Success",
-        "gdrb": "Outfit"
+        "gdrb": "Outfit",
+        "gdqz": "Error"
       }
     },
     "lxr": {
@@ -11191,7 +11442,11 @@
     },
     "lxs": {
       "name": "OutfitSaveRequest",
-      "kind": "request"
+      "kind": "request",
+      "fields": {
+        "gdrt": "Name",
+        "gdru": "Target"
+      }
     },
     "lxt": {
       "name": "OutfitUpdateRequest",
@@ -11214,7 +11469,8 @@
       "name": "CosmeticInventoryPopObjectsResponse",
       "kind": "event",
       "fields": {
-        "gdsz": "RemovedByGid"
+        "gdsz": "RemovedByGid",
+        "gdtb": "CollectionKind"
       }
     },
     "lxy": {
@@ -11277,7 +11533,8 @@
       "name": "CosmeticInventoryAddObjectsRequest",
       "kind": "request",
       "fields": {
-        "gdvi": "Uids"
+        "gdvi": "Uids",
+        "gdvh": "CollectionKind"
       }
     },
     "lyo": {
@@ -11344,6 +11601,336 @@
       "kind": "request",
       "fields": {
         "gdyi": "TitleId"
+      }
+    },
+    "hqu": {
+      "name": "PaddockRideData",
+      "fields": {
+        "fnhc": "Experience",
+        "fnhd": "Effects",
+        "fnhe": "Level",
+        "fnhf": "IsMale",
+        "fnhg": "Name",
+        "fnhi": "Gauges",
+        "fnhj": "IsSenile",
+        "fnhk": "Capacities",
+        "fnhm": "IsInfertile",
+        "fnhn": "Mood",
+        "fnho": "SpeciesId"
+      }
+    },
+    "hqr": {
+      "name": "PaddockRideGaugeValue",
+      "fields": {
+        "fngr": "Value",
+        "fngt": "Gauge"
+      }
+    },
+    "hrc": {
+      "name": "PaddockSelectedEvent",
+      "fields": {
+        "fnik": "PaddockNumber"
+      },
+      "oneofs": {
+        "fniq": {
+          "member": "Result",
+          "noneType": "PaddockSelectedCaseNone",
+          "cases": {
+            "fnin": {
+              "type": "PaddockSelectedCaseRefusal",
+              "member": "Value"
+            },
+            "fnip": {
+              "type": "PaddockSelectedCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "event"
+    },
+    "hra": {
+      "name": "PaddockSelectedData",
+      "fields": {
+        "fnif": "AccessState",
+        "fnig": "PaddockContent"
+      }
+    },
+    "hrt": {
+      "name": "PaddockCapacityChance",
+      "fields": {
+        "fnkp": "Chance",
+        "fnkq": "Capacity"
+      }
+    },
+    "hru": {
+      "name": "PaddockColourChance",
+      "fields": {
+        "fnku": "IsTarget",
+        "fnkv": "SpeciesId",
+        "fnkw": "Chance"
+      }
+    },
+    "hrx": {
+      "name": "PaddockBreederExperiencePreview",
+      "fields": {
+        "fnla": "ExperienceGain",
+        "fnlc": "NextLevelThreshold",
+        "fnld": "NewLevel",
+        "fnle": "NewLevelFloor"
+      }
+    },
+    "hta": {
+      "name": "PaddockContentData",
+      "fields": {
+        "fnpc": "GaugeValues",
+        "fnpd": "ActiveGauges",
+        "fnpe": "Rides"
+      }
+    },
+    "htw": {
+      "name": "PaddockRideInsertData",
+      "fields": {
+        "fnrm": "Ride",
+        "fnrn": "RideId"
+      }
+    },
+    "htz": {
+      "name": "PaddockGaugeValue",
+      "fields": {
+        "fnrw": "Gauge",
+        "fnrx": "Value"
+      }
+    },
+    "hux": {
+      "name": "PaddockStableRefreshData",
+      "fields": {
+        "fnut": "StableRides"
+      }
+    },
+    "jaj": {
+      "name": "HousesToSellFiltersRequest",
+      "kind": "request",
+      "fields": {
+        "fsjp": "PriceMax",
+        "fsjq": "AtLeastRoomNumber",
+        "fsjr": "SkillRequested",
+        "fsjs": "AreaId",
+        "fsjt": "AtLeastChestNumber",
+        "fsju": "OrderBy"
+      }
+    },
+    "jam": {
+      "name": "HousesToSellRequest",
+      "kind": "request",
+      "fields": {
+        "fskm": "PageIndex"
+      }
+    },
+    "jaq": {
+      "name": "HavenBagExitRequest",
+      "kind": "request"
+    },
+    "jas": {
+      "name": "HavenBagInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "fslp": "Accepted"
+      }
+    },
+    "jau": {
+      "name": "HavenBagPermissionsUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fsly": "Permissions"
+      }
+    },
+    "jav": {
+      "name": "HavenBagFurnitureCloseRequest",
+      "kind": "request"
+    },
+    "jaw": {
+      "name": "HavenBagEditCancelRequest",
+      "kind": "request"
+    },
+    "jay": {
+      "name": "HavenBagKickRequest",
+      "kind": "request",
+      "fields": {
+        "fsmq": "GuestId"
+      }
+    },
+    "jbb": {
+      "name": "HavenBagInvitationRequest",
+      "kind": "request",
+      "fields": {
+        "fsnb": "GuestId"
+      }
+    },
+    "jbg": {
+      "name": "HavenBagFurnitureRequest",
+      "kind": "request",
+      "fields": {
+        "fsns": "Furniture"
+      }
+    },
+    "jbk": {
+      "name": "HavenBagFurnitureOpenRequest",
+      "kind": "request"
+    },
+    "jbl": {
+      "name": "HavenBagChangeRoomRequest",
+      "kind": "request",
+      "fields": {
+        "fsoi": "RoomId"
+      }
+    },
+    "jbn": {
+      "name": "HavenBagEnterRequest",
+      "kind": "request",
+      "fields": {
+        "fsor": "Owner"
+      }
+    },
+    "jbt": {
+      "name": "HavenBagThemeChangeRequest",
+      "kind": "request",
+      "fields": {
+        "fspp": "Theme"
+      }
+    },
+    "jbv": {
+      "name": "HavenBagEditRequest",
+      "kind": "request"
+    },
+    "kem": {
+      "name": "ExchangeObjectsSellRequest",
+      "kind": "request",
+      "fields": {
+        "fxba": "Objects"
+      }
+    },
+    "kek": {
+      "name": "ExchangeObject",
+      "fields": {
+        "fxau": "Quantity",
+        "fxav": "ObjectUid"
+      }
+    },
+    "keu": {
+      "name": "ExchangePlayerRequest",
+      "kind": "request",
+      "fields": {
+        "fxcv": "TargetId"
+      }
+    },
+    "huz": {
+      "name": "PaddockStableRefreshEvent",
+      "kind": "event",
+      "oneofs": {
+        "fnva": {
+          "member": "Result",
+          "noneType": "PaddockStableRefreshEventCaseNone",
+          "cases": {
+            "fnuz": {
+              "type": "PaddockStableRefreshEventCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "ifu": {
+      "name": "PresetRemoveItem",
+      "fields": {
+        "fpeo": "Position"
+      }
+    },
+    "iho": {
+      "name": "PresetMissingEquipments",
+      "fields": {
+        "fpke": "MissingItemGids"
+      }
+    },
+    "ksh": {
+      "name": "ChoiceSelectionCancelRequest",
+      "kind": "request"
+    },
+    "ktb": {
+      "name": "ChatPrivateMessageRequest",
+      "kind": "request",
+      "fields": {
+        "fzas": "Content",
+        "fzav": "Links"
+      },
+      "oneofs": {
+        "fzaz": {
+          "member": "TargetCase",
+          "noneType": "ChatPrivateMessageRequestCaseNone",
+          "cases": {
+            "fzaw": {
+              "type": "ChatPrivateMessageRequestCaseTag",
+              "member": "Value"
+            },
+            "fzax": {
+              "type": "ChatPrivateMessageRequestCaseName",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kte": {
+      "name": "ChatMonsterGroupLink",
+      "fields": {
+        "fzbg": "LeaderId",
+        "fzbh": "GroupId",
+        "fzbi": "WavesCount",
+        "fzbj": "WorldMapId",
+        "fzbk": "Coordinates",
+        "fzbl": "ScaleMode",
+        "fzbm": "GroupInfos"
+      }
+    },
+    "kth": {
+      "name": "ChatPrivateCopyMessageEvent",
+      "kind": "event",
+      "fields": {
+        "fzby": "Date",
+        "fzcb": "Links",
+        "fzcc": "TargetCharacterId",
+        "fzcd": "TargetName",
+        "fzce": "Content"
+      }
+    },
+    "ktl": {
+      "name": "ChatErrorEvent",
+      "kind": "event"
+    },
+    "ktp": {
+      "name": "ChatLinks",
+      "fields": {
+        "fzds": "Object",
+        "fzdt": "MonsterGroups"
+      }
+    },
+    "ktx": {
+      "name": "PlayerStatusUpdatedEvent",
+      "kind": "event",
+      "fields": {
+        "fzfd": "Status",
+        "fzfe": "PlayerId"
+      }
+    },
+    "kty": {
+      "name": "PlayerStatusUpdateErrorEvent",
+      "kind": "event"
+    },
+    "kus": {
+      "name": "PlayerStatusUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fzia": "Status"
       }
     }
   },
@@ -12316,6 +12903,13 @@
         "ecak": "WrongAndYouKnowIt"
       }
     },
+    "hqh": {
+      "name": "PaddockLine",
+      "values": {
+        "edzt": "Paddock",
+        "edzu": "Stable"
+      }
+    },
     "hqf": {
       "name": "PaddockGauge",
       "values": {
@@ -12446,6 +13040,211 @@
       "values": {
         "fdxp": "ExistingOutfit",
         "fdxq": "Draft"
+      }
+    },
+    "hqe": {
+      "name": "PaddockRideCapacity",
+      "values": {
+        "edze": "Chameleon",
+        "edzf": "Reproducer",
+        "edzg": "Wise",
+        "edzh": "Tough",
+        "edzi": "Lover",
+        "edzj": "Grower"
+      }
+    },
+    "hqg": {
+      "name": "PaddockRideGauge",
+      "values": {
+        "edzq": "Love",
+        "edzr": "Maturity",
+        "edzs": "Stamina"
+      }
+    },
+    "hqi": {
+      "name": "PaddockAccessState",
+      "values": {
+        "edzv": "FullAccess",
+        "edzw": "GaugeOnly"
+      }
+    },
+    "hqn": {
+      "name": "PaddockRideRenameResult",
+      "values": {
+        "eeal": "Success",
+        "eeam": "Unknown1",
+        "eean": "Unknown2",
+        "eeao": "Unknown3",
+        "eeap": "InvalidName"
+      }
+    },
+    "hqz": {
+      "name": "PaddockSelectionError",
+      "values": {
+        "eedg": "Unknown0",
+        "eedh": "Unknown1",
+        "eedi": "Unknown2"
+      }
+    },
+    "hre": {
+      "name": "PaddockRideExtractError",
+      "values": {
+        "eeee": "Unknown0",
+        "eeef": "Unknown1",
+        "eeeg": "Unknown2"
+      }
+    },
+    "hrn": {
+      "name": "PaddockMatingPreviewError",
+      "values": {
+        "eefj": "Unknown0",
+        "eefk": "Unknown1",
+        "eefl": "Unknown2",
+        "eefm": "Unknown3",
+        "eefn": "Unknown4",
+        "eefo": "Unknown5",
+        "eefp": "Unknown6",
+        "eefq": "Unknown7",
+        "eefr": "Unknown8"
+      }
+    },
+    "hsf": {
+      "name": "PaddockGaugeDisableResult",
+      "values": {
+        "eejw": "Success",
+        "eejx": "Unknown1",
+        "eejy": "Unknown2",
+        "eejz": "Unknown3"
+      }
+    },
+    "hsj": {
+      "name": "PaddockRideCloneError",
+      "values": {
+        "eekh": "RideNotFound",
+        "eeki": "DifferentGenerations",
+        "eekj": "InterSpecies",
+        "eekk": "Senile",
+        "eekl": "Unknown4",
+        "eekm": "Unknown5"
+      }
+    },
+    "hsp": {
+      "name": "PaddockMatingError",
+      "values": {
+        "eell": "StableFull",
+        "eelm": "Unknown1",
+        "eeln": "Unknown2",
+        "eelo": "Unknown3",
+        "eelp": "SameSex",
+        "eelq": "SterileParents",
+        "eelr": "InterSpecies",
+        "eels": "NeedDistinctParents",
+        "eelt": "Unknown8",
+        "eelu": "MissingFillGauges"
+      }
+    },
+    "htc": {
+      "name": "PaddockGaugeFillError",
+      "values": {
+        "eeoy": "Unknown0",
+        "eeoz": "MissingItem",
+        "eepa": "Unknown2",
+        "eepb": "NoChange",
+        "eepc": "Unknown4",
+        "eepd": "Unknown5"
+      }
+    },
+    "htg": {
+      "name": "PaddockRideReturnResult",
+      "values": {
+        "eeps": "Success",
+        "eept": "Unknown1",
+        "eepu": "Unknown2",
+        "eepv": "Unknown3",
+        "eepw": "Unknown4",
+        "eepx": "Unknown5"
+      }
+    },
+    "htn": {
+      "name": "PaddockGaugeEnableError",
+      "values": {
+        "eeqp": "Unknown0",
+        "eeqq": "Unknown1",
+        "eeqr": "Unknown2",
+        "eeqs": "Unknown3"
+      }
+    },
+    "htv": {
+      "name": "PaddockRideInsertError",
+      "values": {
+        "eest": "Unknown0",
+        "eesu": "Unknown1",
+        "eesv": "Unknown2",
+        "eesw": "Unknown3",
+        "eesx": "Unknown4",
+        "eesy": "Unknown5"
+      }
+    },
+    "huo": {
+      "name": "PaddockRideMoveResult",
+      "values": {
+        "eewh": "Success",
+        "eewi": "Unknown1",
+        "eewj": "Unknown2",
+        "eewk": "Unknown3",
+        "eewl": "Unknown4",
+        "eewm": "Unknown5"
+      }
+    },
+    "lcb": {
+      "name": "RealEstateOrder",
+      "values": {
+        "eyhj": "PriceAsc",
+        "eyhk": "PriceDsc"
+      }
+    },
+    "iga": {
+      "name": "PresetRenameResult",
+      "values": {
+        "ehet": "Success",
+        "eheu": "PresetNotFound",
+        "ehev": "ErrorNameSize",
+        "ehew": "UnknownError",
+        "ehex": "FeatureDisabled"
+      }
+    },
+    "igh": {
+      "name": "CharacterPresetCreateError",
+      "values": {
+        "ehfr": "MaxQuantity",
+        "ehfs": "InvalidNameSize",
+        "ehft": "PresetNotFound",
+        "ehfu": "Unknown"
+      }
+    },
+    "igw": {
+      "name": "PresetSpellUpdateTarget",
+      "values": {
+        "ehir": "Character",
+        "ehis": "ForgettableBase",
+        "ehit": "ForgettableSpell"
+      }
+    },
+    "lbn": {
+      "name": "PresetType",
+      "values": {
+        "eydz": "Character",
+        "eyea": "ForgettableSpell"
+      }
+    },
+    "lxm": {
+      "name": "OutfitEquipError",
+      "values": {
+        "feej": "Cooldown",
+        "feek": "Unknown1",
+        "feel": "InvalidState",
+        "feem": "Unknown3",
+        "feen": "Unknown4"
       }
     }
   },

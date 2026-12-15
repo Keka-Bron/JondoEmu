@@ -2960,8 +2960,7 @@ public static class Op
     public const string Kuf = "kuf";
 
     /// <summary>
-    /// C→S: the chat status the player picks, from the chat's status menu or its commands. Built by
-    /// eak::usm as { f2 lcf { f1 status } }; the commands that carry a message build f1 instead.
+    /// C→S: the chat status the player picks. Tag 2 carries the status and any away text.
     /// </summary>
     public const string Kus = "kus";
 
@@ -3085,8 +3084,8 @@ public static class Op
     //   kwx   S->C  THE LIST: { f1: 15, f2 repeated: ldd }, ALWAYS two candidates
     //   kwv   C->S  selecting one. The FIRST arrives on its own, 2-30 ms behind the kwx: it is the
     //               client's automatic preselection, NOT a click by the player
-    //   kwi   C->S  hovering over a candidate. No answer, and the client keeps
-    //               sending it during the fight, when nothing can be chosen any more
+    //   kwi   C->S  hovering over a challenge. No answer in placement; in the fight, the kwm
+    //               of its target, which puts the orange arrow back over it
     //   kwj   C->S  validating   ->   kww  S->C  the challenge is FIXED
     //   kaq/kah     the ready; there the server sends the missing kww and fills in gaps
     //   kai         placement is over
@@ -3100,7 +3099,7 @@ public static class Op
     /// </summary>
     public const string Kwh = "kwh";
 
-    /// <summary>Hovering over a candidate: { f1: id }. C->S and WITHOUT an answer.</summary>
+    /// <summary>Hovering over a challenge: { f1: id }. C->S; in the fight, answered with its kwm.</summary>
     public const string Kwi = "kwi";
 
     /// <summary>Validating the chosen challenge: { f1: id }. C->S; the server answers with kww.</summary>

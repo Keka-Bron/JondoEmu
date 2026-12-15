@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
@@ -10,9 +11,8 @@ using Jondo.Unity.World.Fights;
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
-    /// Soul capture at the end of a won fight (Managers.SoulCapture): whoever still carries «Buscador
-    /// de almas» and wears an empty soul stone has it spent, and gets the beaten group's souls in
-    /// full stones, each told as an item gained.
+    /// Soul capture at the end of a won fight: active seekers and eligible archmonster-fight
+    /// allies each spend their equipped empty stone and receive one full stone.
     /// </summary>
     public static class SoulCaptureHandler
     {
@@ -27,49 +27,126 @@ namespace Jondo.Unity.Server.Handlers
         private static Task WriteAsync(NetworkStream stream, byte[] frame)
             => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
 
-        public static async Task FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
+        public static async Task<int?> FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
         {
-            if (!won) return;
+            if (!won || fight.SoulStoneFight == true) return null;
             long who = SessionContext.State.CharacterId;
             var me = fight.Buscar(who);
-            if (me == null || !me.Buffs.TieneEstado(SoulCapture.SeekerState)) return;
+            if (me == null || me.IsMonster || me.EsInvocado || me.IsCompanion || fight.Gone.Contains(who)) return null;
 
             var stone = Equipment.InSlot(SoulCapture.Slot);
-            if (stone == null) return;
+            if (stone == null) return null;
             var (maxLevel, chance) = SoulCapture.PowerOf(stone.Effects);
-            if (maxLevel <= 0) return;
+            if (maxLevel <= 0) return null;
 
-            var beaten = fight.Rojo.Where(m => m.BeatenAsGroupMember && m.MonsterId > 0).ToList();
-            if (beaten.Count == 0) return;
-            bool bossRoom = DungeonHandler.IsBossRoom(fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId);
-            var guardian = bossRoom
-                ? beaten.Where(m => !Archimonsters.Is(m.MonsterId)).OrderByDescending(m => m.Level).FirstOrDefault()
-                : null;
-            var souls = beaten.Select(m => new SoulCapture.Soul(m.MonsterId, m.GradeIndex + 1, m.Level,
-                                                                Archimonsters.Is(m.MonsterId), m == guardian)).ToList();
+            long roleplayMap = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId;
+            var dungeon = DungeonHandler.IsBossRoom(roleplayMap) ? DungeonManager.OfRoom(roleplayMap) : null;
+            var bossIds = dungeon?.Bosses ?? [];
+            var beaten = fight.Rojo.Where(m => m.BeatenAsGroupMember && !m.EsIlusion && m.MonsterId > 0).ToList();
+            var souls = beaten
+                .Select(m => new SoulCapture.Soul(m.MonsterId, m.GradeIndex + 1, m.Level,
+                    Archimonsters.Is(m.MonsterId), bossIds.Contains(m.MonsterId)))
+                .ToList();
+            if (souls.Count == 0) return null;
+
+            bool shared = souls.Any(s => s.Archmonster);
+            if (!me.Buffs.TieneEstado(SoulCapture.SeekerState)
+                && (!shared || !ItemCriteria.Holds("PT=413")
+                    || maxLevel != SoulCapture.MinimumPowerFor(souls.Max(s => s.Level))
+                    || !fight.Aliados(who).Any(f => !f.IsMonster && !f.EsInvocado && !f.IsCompanion
+                        && !fight.Gone.Contains(f.Id) && f.Buffs.TieneEstado(SoulCapture.SeekerState))))
+                return null;
 
             var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice);
             if (stones.Count == 0)
             {
                 Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s stone (level {maxLevel}) captures nothing: " +
                                   $"the strongest soul is level {souls.Max(s => s.Level)}.");
-                return;
+                return null;
             }
 
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, stone.Uid)) return;
-            foreach (var full in stones) await GrantAsync(stream, full);
-            foreach (var monster in beaten.Select(m => m.MonsterId).Distinct())
+            var full = stones.Single();
+            var named = full.Souls.SelectMany(s => DatabaseManager.GetMonsterSouls(s.Monster)
+                    .Select(row => (Soul: s, row.ObjectId, row.Criterion)))
+                .Select(row => (row.Soul, row.Criterion, Template: Forgemagic.TemplateOf(row.ObjectId)))
+                .FirstOrDefault(row => row.Template?.Type is SoulCapture.GuardianType or SoulCapture.ArchmonsterType
+                    && FightHandler.SeLoLleva(fight, AsCarried(row.Criterion), monsterId: row.Soul.Monster));
+            if (named.Template != null) full = SoulCapture.WithTemplate(full, named.Template);
+            else Console.WriteLine($"[Souls] No eligible named stone template for {string.Join(", ", souls.Select(s => s.Monster))}; " +
+                                   $"using legacy stone {full.Item}.");
+
+            if (!fight.TryClaimSoulCapture(who, shared)) return null;
+            bool captured = false;
+            try
+            {
+                if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, stone.Uid)) return null;
+                if (!await GrantAsync(stream, full)) return null;
+                captured = true;
+            }
+            finally
+            {
+                if (!captured) fight.ReleaseSoulCapture(who);
+            }
+
+            // Legacy inventories can still have another occupant or a stack in the slot.
+            // The equipment path evicts those occupants and equips exactly one stone.
+            var replacement = Equipment.All.FirstOrDefault(i => i.Template == stone.Template
+                    && i.Position == Equipment.Bag && i.Quantity > 0)
+                ?? Equipment.All.FirstOrDefault(i => i.Template == stone.Template
+                    && i.Position == SoulCapture.Slot && i.Quantity > 0);
+            if (replacement != null)
+            {
+                if (!await EquipmentHandler.MoveItemAsync(SessionContext.Current, replacement.Uid, SoulCapture.Slot, sheet: false))
+                    Console.WriteLine($"[Souls] Could not equip replacement empty soul stone {replacement.Uid}.");
+                else Console.WriteLine($"[Souls] Equipped replacement empty soul stone {stone.Template}.");
+            }
+            else Console.WriteLine($"[Souls] No replacement empty soul stone {stone.Template} available.");
+
+            foreach (var monster in full.Souls.Select(s => s.Monster).Distinct())
                 foreach (var (item, criterion) in DatabaseManager.GetMonsterSouls(monster))
                 {
-                    // Only the souls the client's data puts a condition on: the quests' (the
-                    // plants of 1951, the four of 328...). The 306 without one stay unhanded until
-                    // what they are for is known.
                     if (criterion.Length == 0) continue;
+                    if (Forgemagic.TemplateOf(item)?.Type is SoulCapture.GuardianType or SoulCapture.ArchmonsterType) continue;
                     if (!FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster)) continue;
-                    if (await CommandHandler.GrantItemAsync(stream, item, 1) != null)
+                    if (await Equipment.GiveAsync(SessionContext.Current, item, 1))
                         Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s capture of monster {monster} yields item {item}.");
                 }
-            Console.WriteLine($"[Souls] {SessionContext.State.CharacterName} captures {souls.Count} soul(s) in {stones.Count} stone(s).");
+            Console.WriteLine($"[Souls] {SessionContext.State.CharacterName} captures {full.Souls.Count} soul(s) in 1 stone ({full.Item}).");
+            return full.Item;
+        }
+
+        /// <summary>Starts an arena fight from captured dungeon-boss souls, never from archmonsters.</summary>
+        public static async Task<bool> TryReleaseAsync(GameSession session, Equipment.Item item)
+        {
+            var effects = item.Effects.Where(SoulCapture.IsSoulEffect).ToList();
+            if (effects.Count == 0) return false;
+
+            var released = new List<(int Monster, int Grade)>();
+            foreach (var effect in effects)
+            {
+                long monster = SoulCapture.MonsterOf(effect);
+                int grade = SoulCapture.GradeOf(effect);
+                if (monster <= 0 || monster > int.MaxValue || grade == 0
+                    || Archimonsters.Is((int)monster) || !DungeonManager.IsBoss((int)monster))
+                {
+                    Console.WriteLine($"[Souls] {session.State.CharacterName} cannot release soul stone {item.Template}: " +
+                                      "it contains something other than dungeon bosses.");
+                    return true;
+                }
+                released.Add(((int)monster, grade));
+            }
+
+            if (!MapManager.IsArena(session.MapId))
+            {
+                Console.WriteLine($"[Souls] {session.State.CharacterName} can release soul stone {item.Template} only in an arena.");
+                return true;
+            }
+            if (MobSpawnManager.ComposeOffMap(released) is not { } foes) return true;
+            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid)) return true;
+
+            await FightHandler.InitiateFightFromMobCollision(session.Stream, foes, session.MapId,
+                arenaMapId: session.MapId, soulStoneFight: true);
+            return true;
         }
 
         /// <summary>
@@ -95,7 +172,11 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> GrantAsync(NetworkStream stream, SoulCapture.Stone full)
         {
             var item = Equipment.Create(full.Item, 1, full.Effects);
-            if (item == null) return false;
+            if (item == null)
+            {
+                Console.WriteLine($"[Souls] Could not add captured soul stone {full.Item} to the inventory.");
+                return false;
+            }
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Iua, ConnectionProtocol.BuildItemArrived(3,
                 new HavenBagStore.StoredItem
                 {

@@ -93,15 +93,15 @@ namespace Jondo.Unity.Server.Handlers
         /// The guild hall potion (effect 4054): into the Function Room of one's guild's hall, by its
         /// street door's way in. Refused without a hall.
         /// </summary>
-        internal static async Task<bool> GoToOwnHallAsync(NetworkStream stream)
+        internal static async Task<bool> GoToOwnHallAsync(GameSession session)
         {
-            long who = SessionContext.State.CharacterId;
+            long who = session.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
             var choice = guild == null ? null : GuildHalls.ChoiceOf(guild.Id);
             var hall = choice == null ? null : GuildHalls.ById(choice.HallId);
             if (hall == null) return false;
             int cell = hall.EntranceCellId >= 0 ? hall.EntranceCellId : TeleportHandler.MapCentre;
-            return await TeleportHandler.ToMapAsync(SessionContext.Current, hall.EntranceMapId, cell) >= 0;
+            return await TeleportHandler.ToMapAsync(session, hall.EntranceMapId, cell) >= 0;
         }
     }
 }

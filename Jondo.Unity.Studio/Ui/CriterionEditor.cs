@@ -7,6 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Jondo.Unity.Studio.Data;
 
 namespace Jondo.Unity.Studio.Ui
 {
@@ -19,12 +20,19 @@ namespace Jondo.Unity.Studio.Ui
         private readonly Button _ok;
         private readonly string _initial;
         private readonly List<Action> _descriptions = new();
+        private readonly List<string> _lookupErrors = new();
+        private readonly CriterionValueCatalogue _values;
         private CriterionGroup _root = new();
         private bool _updatingText;
         private string? _result;
 
-        internal CriterionEditor(string? criterion)
+        internal CriterionEditor(string? criterion, CriterionValueCatalogue? values = null, WorldData? world = null)
         {
+            _values = values ?? new CriterionValueCatalogue(world?.Text, message =>
+            {
+                _lookupErrors.Add(message);
+                world?.Complaints.Add(message);
+            });
             _initial = criterion ?? "";
             Title = Words.T("criterion.title");
             Width = 1000;
@@ -78,7 +86,7 @@ namespace Jondo.Unity.Studio.Ui
             string text = _text.Text ?? "";
             bool valid = CriterionSyntax.IsValid(text);
             _ok.IsEnabled = valid || text == _initial;
-            _error.Text = valid ? "" : Words.T("criterion.invalid");
+            _error.Text = string.Join("\n", valid ? _lookupErrors : _lookupErrors.Prepend(Words.T("criterion.invalid")));
         }
 
         private void RebuildFromText()
@@ -121,7 +129,8 @@ namespace Jondo.Unity.Studio.Ui
             };
             var explanation = new TextBlock { Name = "CriterionGroupDescription", TextWrapping = TextWrapping.Wrap, Foreground = Skin.TextSoftBrush };
             void DescribeGroup() => explanation.Text = (group.Children.Count == 0 ? "" : Words.T(
-                group.Join == '&' ? "criterion.allDescription" : "criterion.anyDescription") + " ") + CriterionCatalog.DescribeGroup(group);
+                group.Join == '&' ? "criterion.allDescription" : "criterion.anyDescription") + " ") +
+                CriterionCatalog.DescribeGroup(group, _values.DescribeValue);
             _descriptions.Add(DescribeGroup);
             DescribeGroup();
             join.SelectionChanged += (_, _) =>
@@ -171,16 +180,40 @@ namespace Jondo.Unity.Studio.Ui
             var operators = new[] { "=", "!", "<", ">", "~", "E", "X" };
             var op = new ComboBox { Name = "CriterionOperator", Width = 70, ItemsSource = operators,
                 SelectedIndex = Array.IndexOf(operators, condition.Operator.ToString()) };
-            var value = new TextBox { Name = "CriterionValue", Text = condition.Value, Width = 210, Watermark = Words.T("criterion.value") };
+            var valueHost = new ContentControl();
             var remove = new Button { Name = "CriterionRemoveCondition", Content = "×" };
             ToolTip.SetTip(remove, Words.T("criterion.removeCondition"));
             var description = new TextBlock { Name = "CriterionConditionDescription", TextWrapping = TextWrapping.Wrap,
-                Foreground = Skin.TextSoftBrush, Text = CriterionCatalog.Describe(condition) };
+                Foreground = Skin.TextSoftBrush, Text = CriterionCatalog.Describe(condition, _values.DescribeValue) };
             void Update()
             {
-                description.Text = CriterionCatalog.Describe(condition);
+                description.Text = CriterionCatalog.Describe(condition, _values.DescribeValue);
                 Commit();
             }
+            void ValueEditor()
+            {
+                var value = Picker.Of(_values.Choices(condition.Code), choice => choice.Name, choice => choice.Id,
+                    Words.T("criterion.searchValue"), choice =>
+                    {
+                        string selected = CriterionValueCatalogue.Select(condition.Code, condition.Value, choice.Id);
+                        if (valueHost.Content is AutoCompleteBox box) box.Text = selected;
+                    }, 260);
+                value.Name = "CriterionValue";
+                var filter = value.ItemFilter;
+                value.ItemFilter = (search, item) => filter?.Invoke(
+                    CriterionValueCatalogue.SearchText(condition.Code, search), item) == true;
+                value.ItemSelector = (text, item) => item is CriterionValue choice
+                    ? CriterionValueCatalogue.Select(condition.Code, condition.Value, choice.Id) : text;
+                value.Text = condition.Value;
+                value.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property != AutoCompleteBox.TextProperty) return;
+                    condition.Value = value.Text ?? "";
+                    Update();
+                };
+                valueHost.Content = value;
+            }
+            ValueEditor();
             bool updatingType = false;
             types.SelectionChanged += (_, _) =>
             {
@@ -191,6 +224,7 @@ namespace Jondo.Unity.Studio.Ui
             {
                 if (e.Property != TextBox.TextProperty) return;
                 condition.Code = code.Text ?? "";
+                ValueEditor();
                 updatingType = true;
                 try { types.SelectedIndex = Array.IndexOf(CriterionCatalog.Codes, condition.Code); }
                 finally { updatingType = false; }
@@ -202,15 +236,9 @@ namespace Jondo.Unity.Studio.Ui
                 condition.Operator = selected[0];
                 Update();
             };
-            value.PropertyChanged += (_, e) =>
-            {
-                if (e.Property != TextBox.TextProperty) return;
-                condition.Value = value.Text ?? "";
-                Update();
-            };
             remove.Click += (_, _) => { parent.Children.Remove(condition); Render(); };
             var line = new WrapPanel();
-            foreach (var control in new Control[] { types, code, op, value, remove })
+            foreach (var control in new Control[] { types, code, op, valueHost, remove })
             {
                 control.Margin = new Thickness(0, 0, 6, 0);
                 line.Children.Add(control);
@@ -221,9 +249,9 @@ namespace Jondo.Unity.Studio.Ui
         }
 
         /// <summary>Returns null on cancel, otherwise the exact edited expression.</summary>
-        public static Task<string?> Open(Control from, string? criterion)
+        public static Task<string?> Open(Control from, string? criterion, WorldData? world = null)
         {
-            var editor = new CriterionEditor(criterion);
+            var editor = new CriterionEditor(criterion, world: world);
             if (TopLevel.GetTopLevel(from) is Window owner) return editor.ShowDialog<string?>(owner);
             var result = new TaskCompletionSource<string?>();
             editor.Closed += (_, _) => result.TrySetResult(editor._result);

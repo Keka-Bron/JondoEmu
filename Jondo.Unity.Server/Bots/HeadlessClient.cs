@@ -10,6 +10,8 @@ using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Connection;
 using Jondo.Unity.Protocol.Connection.Wire;
+using Jondo.Unity.Protocol.Game.Wire;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -36,6 +38,7 @@ namespace Jondo.Unity.Server.Bots
     internal sealed class HeadlessClient
     {
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+        private static readonly GameCodec GameCodec = new();
 
         /// <summary>How many of the frames the server sent it are kept, the newest.</summary>
         private const int FramesKept = 2000;
@@ -149,7 +152,7 @@ namespace Jondo.Unity.Server.Bots
             _list = new TaskCompletionSource<List<(long, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
             _selected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             await SendAsync(Op.Kqz, Pb.New().Str(2, ticket).Str(3, "es").Build());
-            await SendAsync("krt");
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.ModdedClientFlagRequest(), -1)));
 
             var characters = await WithinAsync(_list.Task);
             if (characters == null) return "no-character-list";
@@ -214,14 +217,17 @@ namespace Jondo.Unity.Server.Bots
         // ─── The socket ──────────────────────────────────────────────────────────────────────
 
         /// <summary>A message of the client's, wrapped as the client wraps it: { f2 { f1 Any, f2 -1 } }.</summary>
-        public async Task SendAsync(string op, byte[]? payload = null)
+        public Task SendAsync(string op, byte[]? payload = null)
+        {
+            var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + op);
+            if (payload != null && payload.Length > 0) any.Bytes(2, payload);
+            return WriteFrameAsync(Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, -1)).Build());
+        }
+
+        private async Task WriteFrameAsync(byte[] frame)
         {
             var stream = _stream;
             if (stream == null || _closed) throw new InvalidOperationException("disconnected");
-            var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + op);
-            if (payload != null && payload.Length > 0) any.Bytes(2, payload);
-            byte[] frame = Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, -1)).Build();
-
             await _writing.WaitAsync();
             try { await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame); }
             finally { _writing.Release(); }

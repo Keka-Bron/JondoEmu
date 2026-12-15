@@ -135,9 +135,9 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(pipe.Session))
                 {
                     Equipment.LoadFrom(Character);
-                    var flag = await Equipment.GrantAsync(pipe.ToClient, QuestFlag, 2);
+                    var flag = await Equipment.GrantAsync(pipe.Session, QuestFlag, 2);
                     if (flag == null) return;   // no item data
-                    await Equipment.GrantAsync(pipe.ToClient, QuestFlag, 1);   // onto the stack: an ivj
+                    await Equipment.GrantAsync(pipe.Session, QuestFlag, 1);   // onto the stack: an ivj
 
                     // Stored and counted, and a quest criterion finds it: PO=26687.
                     Assert.Equal(3, Equipment.HowMany(QuestFlag));
@@ -152,7 +152,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.True(Criterion.Met($"PO!{QuestFlag}", c => PlayerCriteria.Resolve(c, facts)));
 
                     // Nothing went out for any of it: the first thing the client hears is the larva.
-                    await Equipment.GrantAsync(pipe.ToClient, Larva, 1);
+                    await Equipment.GrantAsync(pipe.Session, Larva, 1);
                     Assert.Equal(Op.Iua, (await pipe.NextAny()).Opcode);
                     await pipe.Quiet();
                 }

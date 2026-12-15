@@ -148,9 +148,9 @@ public sealed class MapActorContractTests
     public void Haven_bag_owner_keeps_a_name_and_level_with_no_fabricated_character_complement()
     {
         byte[] owner = Body(Msg(1, Body(Text(2, "Owner"), Var(3, 253))), Var(2, 9_000_000_002));
-        // Reviewed August meanings: theme is tag 1, room is tag 2. The retired
-        // map builder supplied these backwards; the semantic factory uses state.
-        byte[] body = Body(Var(2, 9_000_000_001), Msg(8, Body(Var(1, 7), Var(2, 2), Msg(5, owner))));
+        // The room is tag 1 and the theme tag 2: sent the other way round, the client's haven bag
+        // menu ticked «Sala 2» in room 0 and no theme at all (seen in the 3.6.10.11 client).
+        byte[] body = Body(Var(2, 9_000_000_001), Msg(8, Body(Var(1, 2), Var(2, 7), Msg(5, owner))));
         var map = Assert.IsType<MapComplementaryInformationEvent>(_codec.Decode(CodecTests.Frame(1, "jss", body)).Content);
         var bag = Assert.IsType<MapSpecificComplementaryInformationCaseHavenBagInformation>(map.SpecificCase).Value;
         Assert.Equal(7, bag.Theme);

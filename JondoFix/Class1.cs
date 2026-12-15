@@ -265,7 +265,7 @@ namespace JondoFix
         }
 
         /// <summary>Resolves a data file: new root first, legacy path as fallback.</summary>
-        private static string DataFile(string relative)
+        internal static string DataFile(string relative)
         {
             string preferred = Path.Combine(EmulatorRoot, relative);
             if (File.Exists(preferred) || Directory.Exists(Path.GetDirectoryName(preferred) ?? ""))
@@ -426,6 +426,7 @@ namespace JondoFix
             StaffConsole.HookAdminMenu(LoggerInstance);
             LoadItemNames();
             LoadVendorNames();
+            ContributorStatues.Load(LoggerInstance, DataFile(Path.Combine("content", "world", "contributor_statues.json")));
             UseLocalRedirect = IsEmulatorActive();
             IsJondoAdministrator = UseLocalRedirect &&
                 int.TryParse(Environment.GetEnvironmentVariable("JONDO_ACCOUNT_ROLE"), out int role) &&
@@ -753,6 +754,15 @@ namespace JondoFix
                 LoggerInstance.Error($"[JondoFix] Failed to set global managed ServicePointManager: {ex.Message}");
             }
         }
+
+        /// <summary>After the client's own frame: what is drawn beside its entities follows them.</summary>
+        public override void OnLateUpdate()
+        {
+            try { ContributorStatues.Tick(); }
+            catch (Exception ex) { if (_statueErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Statues: {ex.Message}"); }
+        }
+
+        private static int _statueErrors;
 
         public override void OnUpdate()
         {

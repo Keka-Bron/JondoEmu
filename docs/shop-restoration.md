@@ -11,8 +11,12 @@ The catalogue in `content/shop/catalogue.json` was reviewed against the public
 [official DOFUS shop](https://store.ankama.com/fr/957-dofus/962-jeux-video) on
 13 December 2026. All nine listing pages, twenty categories and all 194 product
 detail pages were checked. Each article keeps its official URL, observation date,
-verified prices and delivery list. Product IDs remain the official shop IDs;
-delivered item IDs are independently matched against the native client data.
+verified prices and delivery list. These 194 product IDs remain the official shop
+IDs; delivered item IDs are independently matched against the native client data.
+The later [account-services extension](account-services.md) adds two functional
+services and nine explicitly dated historical offers, for 203 references and 182
+available offers. Historical offers use real official article IDs when known and
+clearly reserved server IDs otherwise.
 
 The server operator's selected conversion is **100 Jondo Coins per euro**. Decimal
 euro strings are converted exactly to integer coins. Existing ogrine prices stay
@@ -56,9 +60,9 @@ for a partial pack or a guessed substitute.
 
 The catalogue also records unavailable official offers with a reason where the
 private server cannot provide their actual service: physical merchandise,
-transfers between official accounts/servers, deleted-character recovery without
-a retained character, account-pseudonym selection, or recurring billing without
-a cancellation/renewal interface. The standard non-recurring subscription packs
+transfers between official accounts/servers or recurring billing without
+a cancellation/renewal interface. Account-pseudonym changes and restoration from
+retained character archives now have their own parameterized launcher checkout. The standard non-recurring subscription packs
 are separate products. Any DOFUS Retro entitlement included in an official pack
 is outside this Unity server and is described as such.
 
@@ -100,6 +104,10 @@ quantities, unsupported payment modes, duplicate cart lines and exhausted quotas
 are refused before a charge commits.
 
 ## Account services
+
+See [Account services and historical shop offers](account-services.md) for the
+account nickname and deleted-character restoration workflow, prices, eligibility,
+transaction/replay guarantees and archive limitations.
 
 Havre-Sac ownership is persistent and shared by the account. Kerubim and Amakna
 are the free themes. New accounts start with two rooms, and purchased rooms stop
@@ -174,6 +182,84 @@ and room limits, purchased slots, and permission changes during potion use.
 Native-client and deployment observations are recorded separately from these
 automated assertions; a passing unit test is not represented as an in-game test.
 
+## Private Kama/Ogrine exchange, banking and dynamic catalogue
+
+The in-client Bourse's course and bank links now open within the existing native
+BaK panel instead of sending the player to a public Ankama website. The client
+obtains the **current authenticated game server ID** from
+`GET /json/Dofus/v3/Bak/Server/GetCurrent`; it does not guess server 290 or use
+an environment variable that may refer to a different PTS. All balances, offers
+and daily rates are scoped to that server. A disconnected character cannot
+assert a server ID through this endpoint.
+
+The **private bank** displays the player's own offers, Kama escrow and the
+currently connected character's **server-authoritative** Kama balance. Its
+bank screen separates available funds, live offers and historical offers into
+readable panels; the course screen uses market data, without fabricated rates.
+The deposit/withdraw controls require a positive amount, available funds and a
+separate visible **Confirm / Cancel** choice before calling authenticated
+`PushKamasToBuffer` or `ConsumeBufferKamas`. Cancellation of an active bid
+also uses a dedicated confirmation. Debit, credit and persistence are
+server-transactional. If the HTTP response is lost, the client asks the
+player to refresh rather than automatically paying twice. Offer lists apply
+server and status filtering **before pagination**, so active orders remain
+visible even after more than 200 old canceled orders. This is a private,
+DOFUS-inspired screen and does **not** claim pixel-identical official styling.
+
+Both directions of the local Bourse use real, account-bound offers with
+escrow, receipt replay and linked-ogrine rules. The course and history use
+actual trades; an empty market is displayed without fictional quotes.
+A two-session **loopback game-server integration test** verifies native
+Kama listing, authenticated reverse sale, balances and replay. This does
+**not** replace a final manual pass with two graphical DOFUS clients.
+
+The catalogue is now read through a **validated hot-reload cache**. The server
+checks file metadata at most once every five seconds, parses the next complete
+`content/shop/catalogue.json` and atomically publishes an immutable version
+only after successful validation. Seasonal `availableFrom` / `availableUntil`
+windows continue to take effect at their specified time. Operators should
+write the new JSON to a temporary file and atomically replace the catalogue.
+Malformed/missing updates retain the last verified snapshot and log an error
+type, avoiding partially priced checkout. Cart fingerprints reject unpaid
+stale orders after price changes; previously paid receipts remain valid.
+Unavailable official products remain disabled until their actual assets and
+delivery mechanics are implemented, never assigned invented prices/items.
+
+## Codes cadeaux privés et livraison sûre
+
+Le launcher propose un champ **Code cadeau** dans **Services du compte**.
+Le code est activé pour le compte sélectionné et authentifié, puis le cadeau
+apparaît dans l'onglet **Cadeaux** du client natif. La récupération en
+inventaire réutilise le mécanisme de cadeaux et ses reçus transactionnels.
+Le client conserve le serveur d'origine de l'authentification ; changer de
+serveur bloque l'envoi du jeton et un double clic ne crée pas deux demandes.
+
+Les administrateurs peuvent émettre un code depuis l'API du contrôle :
+
+- `POST /api/shop/gift-code/create` (rôle administrateur) :
+  `{"token":"…","gid":1523,"quantity":1,"maxRedemptions":100,"title":"Récompense","expiresInHours":72}`.
+- `POST /api/shop/gift-code/redeem` (compte authentifié) :
+  `{"token":"…","code":"DIF-…"}`.
+
+Le préfixe exact des routes est celui de `ControlApi.Prefijo`. L'émission
+vérifie l'existence de l'objet dans les données natives, les limites de
+quantité, la durée de validité et le rôle staff côté serveur. Les codes
+sont générés à partir de **144 bits aléatoires** et le serveur ne stocke
+que leur empreinte SHA-256. Le code en clair n'est renvoyé qu'à sa création,
+pour être distribué par un canal adapté, sans journalisation.
+
+Une transaction SQLite réserve l'utilisation globale, enregistre au maximum
+**un cadeau par code et par compte** et ajoute la livraison en attente. Un
+conflit de stockage annule également l'utilisation du code. Les confirmations
+répétées reprennent le reçu existant, même après expiration du code ou
+épuisement du stock ; la récupération du cadeau après ouverture de session
+reste gérée par `GiftHandler`.
+
+Il s'agit de **codes privés émis pour Dofus Infinite**, pas d'une acceptation
+automatique des codes promotionnels d'Ankama. Les boîtes mystères, les coffrets
+non compatibles et les offres physiques restent désactivés tant que leur
+contenu réel n'est pas compatible avec le client du PTS.
+
 ## Deployment
 
 Deploy the server, `content/shop/catalogue.json` and the matching JondoFix build
@@ -187,3 +273,91 @@ test endpoints private. The PTS integration template includes the narrow routes
 for `/json/Shop/v1/{language}/shops/DOFUS_UNITY_INGAME/`,
 `/json/Ankama/v5/Account/GetAccessTokenFromAnkamaApiKey` and
 `/json/Ankama/v5/Money/OgrinsAccount` / `OgrinsAmount`.
+
+## Native client verification – December 14, 2026
+
+A native DOFUS client was connected to a separate, non-admin test account on
+an isolated server, account database, ports, launcher profile and Windows
+desktop. The player's PTS client and launcher were **not** restarted or changed.
+
+- The bank panel shows authoritative connected-character Kamas and escrow in
+  separate cards, with separate deposit, retrieve, cancel, current-offers and
+  offer-history areas. Each money movement has an explicit confirmation.
+- Deposited 5,000 Kamas (character 1,000,000 -> 995,000; reserve 0 -> 5,000),
+  then retrieved 2,500 (character -> 997,500; reserve -> 2,500). The native
+  currency header reconciles with the authoritative amount.
+- Without market offers, the rate correctly displays "—", rather than the
+  client fallback 650 K/OG. Course screen and no-trade history render.
+- Opened the native product grid and a multi-item product detail, bought
+  one 999-JC pack on the QA account (30,000 -> 29,001 JC), found its five
+  components under Gifts, and successfully claimed all. After reconnecting,
+  no pending duplicates remained. Ogrines and Services sections opened.
+- Real-client testing found a native IL2CPP null-reference when assigning
+  `DofusButtonCustom.text` during product detail rendering. The client now
+  edits only an existing visible coin-label child, preserving native button
+  handlers. Reopened the detail and observed a correct "999 JC" label and
+  zero corresponding errors.
+
+These are selected, genuinely exercised pathways, **not** evidence that every
+catalogue offer or operation matches the official service. The 21 offers
+disabled for incompatible assets/unsupported recurring or physical mechanisms
+remain disabled. Two *graphical* clients exchanging reciprocal BaK offers,
+automatic recurring purchases, Ankama gift codes and full pixel/asset parity
+still require additional work. Do not copy these QA binaries over a live PTS.
+
+### Native Kama reserve header and live offers (additional QA)
+
+The native BaK header previously displayed a **fabricated 100,000 Kamas** plus
+an ineffective disabled "RÉCUPÉRER" button. On the private server this header
+now uses authenticated `BufferKamasList` data, hides itself when the reserve
+is zero, and provides a functional gold "RÉCUPÉRER" action. The button opens
+the in-client bank with a **separate confirmation** for withdrawing the
+*entire* server-authoritative reserve to the currently connected character.
+It does not silently debit the bank or trust the client-side placeholder;
+the withdrawal is executed by `ConsumeBufferKamas` and reconciles the
+balance once acknowledged.
+
+Verified in the *separate native QA client*:
+- Created a Kamas sell offer for **100 Ogrines at 650 K/OG**, and saw the
+  actual escrow debit of 65,000 Kamas with an active bid in `Ma banque`.
+- Canceled the active offer via confirmation: no active bids remained,
+  the canceled order appeared in history, and **65,000 Kamas returned** to
+  the bank reserve (2,500 -> 67,500).
+- The native BaK header displayed **67,500 Kamas**, never the fake 100,000.
+  Clicking the new recover control produced an explicit confirmation.
+  Confirming transferred **67,500 Kamas** (character 932,500 -> 1,000,000;
+  reserve 67,500 -> 0), and the native header disappeared on refresh.
+- Opened and inspected both native tabs, **Acheter des Ogrines** and
+  **Acheter des Kamas**, including their order-entry and order-book panels.
+
+Screen evidence and logs are stored exclusively under
+`D:\DofusInfinite\Maintenance\QA\shop-ui-bank-polish-20261214\native-own\play-proofs`.
+All the QA client/server PIDs were subsequently stopped by exact executable
+path; the user's live `D:\DofusInfinite\Dofus\Client\Dofus.exe` was
+still running, and the PTS launcher remains untouched.
+
+## Public contribution of final December 14 shop changes
+
+This branch ports the latest private shop/bank feature set on top of current
+JondoEmu main rather than replacing the upstream server. It includes
+server-side wallet and offer integrity, native bank and actual market rates,
+validated seasonal catalogue reload, account services, and separately
+confirmed gift-code redemption. The sample PTS gateway allowlist is not part
+of the upstream public repository: deployers must configure only authenticated
+user routes and deny administrative issuance/test endpoints separately.
+
+A matching PTS integration compiled the server, native client mod and launcher
+and passed 275 focused tests. Release packaging and public in-game validation
+are separate operational acceptance gates.
+
+### Heroes regression tests and purchased character slots
+
+The account-services integration restores the server-authoritative maximum
+character-slot allowance. Older Heroes module tests shared the same fixed
+account ID across separate xUnit cases and left generated characters behind;
+after reaching the five-slot allowance, five unrelated Hero tests attempted to
+enter the game with a failed CharacterId=0. Each Heroes test fixture now uses
+a separate reserved account range. No production character-slot limit is
+relaxed, and the test deliberately exercising a full account still tests the
+same server-enforced limit. This closes an automated release-gate regression
+without affecting player accounts.

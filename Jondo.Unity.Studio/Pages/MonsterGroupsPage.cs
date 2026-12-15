@@ -58,6 +58,7 @@ namespace Jondo.Unity.Studio.Pages
         private MapCatalogue? _maps;
         private List<MonsterSummary> _monsters = new List<MonsterSummary>();
         private Dictionary<int, MonsterSummary> _byId = new Dictionary<int, MonsterSummary>();
+        private CriterionValueCatalogue? _criterionValues;
 
         private bool _loaded;
         private bool _dirty;
@@ -70,8 +71,9 @@ namespace Jondo.Unity.Studio.Pages
         public override string ToString() => Words.T(TitleKey);
 
         /// <summary>A group as the list shows it, whoever it belongs to.</summary>
-        private sealed record Row(MobGroupKey Key, int Cell, IReadOnlyList<MobMemberSpec> Members,
-                                  bool Authored, bool Removed);
+        internal sealed record Row(MobGroupKey Key, int Cell, IReadOnlyList<MobMemberSpec> Members,
+                                   bool Authored, bool Removed, string Criterion = "",
+                                   IReadOnlyList<int>? WinItems = null, string Why = "");
 
         /// <summary>The group being edited, and where it came from.</summary>
         private sealed class Draft
@@ -82,6 +84,7 @@ namespace Jondo.Unity.Studio.Pages
             public bool FromAnkama;
             public long MapId;
             public int Cell = -1;
+            public string Criterion = "";
             public readonly List<MobMemberSpec> Members = new List<MobMemberSpec>();
 
             public bool Placed => Cell >= 0;
@@ -102,7 +105,7 @@ namespace Jondo.Unity.Studio.Pages
             var groupList = new ListBox
             {
                 Name = "MonsterGroups",
-                ItemTemplate = new FuncDataTemplate<Row>((row, _) => GroupRow(row, Describe(row.Members)),
+                ItemTemplate = new FuncDataTemplate<Row>((row, _) => GroupRow(row),
                                                           supportsRecycling: true),
             };
             ScrollViewer.SetHorizontalScrollBarVisibility(groupList, ScrollBarVisibility.Disabled);
@@ -133,6 +136,7 @@ namespace Jondo.Unity.Studio.Pages
             var takeAway = new Button { Content = Words.T("mob.takeAway"), IsEnabled = false };
             var putBack = new Button { Content = Words.T("mob.putBack"), IsEnabled = false };
             var discard = new Button { Content = Words.T("mob.discard"), IsEnabled = false };
+            var criterion = new Button { Name = "MonsterGroupCriterion", Content = Words.T("npc.editCriterion"), IsEnabled = false };
             var editingLabel = new TextBlock { Foreground = Skin.AuthoredBrush, FontSize = 12.5 };
             var hint = new TextBlock { Foreground = Skin.TextSoftBrush, TextWrapping = TextWrapping.Wrap };
 
@@ -140,18 +144,24 @@ namespace Jondo.Unity.Studio.Pages
 
             long drawn = 0;
             var measured = new List<MeasuredGroup>();
+            var matching = new List<MeasuredGroup>();
+            MonsterSummary? searchedMonster = null;
+            HashSet<long>? mapFilter = null;
             Draft? draft = null;
             Row? chosen = null;
             bool refreshingGroups = false;
 
             // ─── the working set ──────────────────────────────────────────────────
 
-            List<Row> Rows()
+            List<Row> Rows(bool searchResults = false)
             {
                 var rows = new List<Row>();
+                int? monsterId = searchResults ? searchedMonster?.Id : null;
+                bool byMonster = monsterId.HasValue;
 
-                foreach (var group in measured)
+                foreach (var group in byMonster ? matching : measured)
                 {
+                    if (byMonster && mapFilter != null && !mapFilter.Contains(group.MapId)) continue;
                     var key = new MobGroupKey(group.MapId, group.GroupId);
 
                     // One that was forked shows as its replacement, not as both.
@@ -168,11 +178,19 @@ namespace Jondo.Unity.Studio.Pages
 
                 foreach (var pair in _placed)
                 {
-                    if (pair.Key.MapId != drawn) continue;
-                    rows.Add(new Row(pair.Key, pair.Value.Cell, pair.Value.Members, true, false));
+                    if (byMonster && mapFilter != null && !mapFilter.Contains(pair.Key.MapId)) continue;
+                    if (byMonster
+                        ? !pair.Value.Members.Any(member => member.MonsterId == monsterId)
+                        : pair.Key.MapId != drawn) continue;
+                    rows.Add(new Row(pair.Key, pair.Value.Cell, pair.Value.Members, true, false,
+                                     pair.Value.Criterion, pair.Value.WinItems, pair.Value.Why));
                 }
 
-                rows.Sort((a, b) => a.Cell.CompareTo(b.Cell));
+                rows.Sort((a, b) =>
+                {
+                    int map = a.Key.MapId.CompareTo(b.Key.MapId);
+                    return map != 0 ? map : a.Cell.CompareTo(b.Cell);
+                });
                 return rows;
             }
 
@@ -237,7 +255,7 @@ namespace Jondo.Unity.Studio.Pages
 
             void ShowAll(bool refreshGroups = true)
             {
-                var rows = Rows();
+                var rows = Rows(searchResults: true);
                 if (refreshGroups)
                 {
                     refreshingGroups = true;
@@ -257,6 +275,8 @@ namespace Jondo.Unity.Studio.Pages
                 bool editing = draft != null;
                 gradePick.IsEnabled = editing;
                 discard.IsEnabled = editing;
+                criterion.IsEnabled = editing;
+                ToolTip.SetTip(criterion, CriterionDetails(draft?.Criterion ?? "", CriterionValues));
                 dropMember.IsEnabled = editing && memberList.SelectedItem != null;
 
                 takeAway.IsEnabled = chosen is { Removed: false };
@@ -270,7 +290,9 @@ namespace Jondo.Unity.Studio.Pages
                                      draft.FromAnkama ? Words.T("mob.ankama") : Words.T("common.authored")));
 
                 var text = new StringBuilder();
-                text.Append(drawn == 0
+                text.Append(searchedMonster != null
+                    ? Words.T("mob.found", searchedMonster.Name, rows.Count)
+                    : drawn == 0
                     ? Words.T("mob.hintNoMap")
                     : Words.T("mob.here", drawn, rows.Count(r => !r.Authored), rows.Count(r => r.Authored)));
                 text.Append("   ·   ").Append(Words.T("mob.everywhere", _placed.Count, _removed.Count));
@@ -316,19 +338,22 @@ namespace Jondo.Unity.Studio.Pages
                     draft.FromAnkama = false;
                 }
 
-                // What the page does not edit is kept: who sees the group, what a win gives, why.
+                // What the page does not edit is kept.
                 _placed.TryGetValue(key, out var before);
                 _placed[key] = new MobGroupSpawn
                 {
+                    Raw = before?.Raw ?? default,
                     MapId = draft.MapId,
                     GroupId = key.GroupId,
                     Cell = draft.Cell,
                     Members = draft.Members.ToArray(),
                     Orientation = before?.Orientation ?? 1,
                     PlayerTurn = before?.PlayerTurn ?? 0,
-                    Criterion = before?.Criterion ?? "",
+                    Criterion = draft.Criterion,
                     WinItems = before?.WinItems ?? Array.Empty<int>(),
                     Why = before?.Why ?? "",
+                    Modular = before?.Modular ?? false,
+                    Allies = before?.Allies ?? Array.Empty<MobMemberSpec>(),
                 };
 
                 Touch();
@@ -340,27 +365,43 @@ namespace Jondo.Unity.Studio.Pages
                 {
                     Origin = row.Key,
                     FromAnkama = !row.Authored,
-                    MapId = drawn,
+                    MapId = row.Key.MapId,
                     Cell = row.Cell,
+                    Criterion = row.Criterion,
                 };
 
                 draft.Members.AddRange(row.Members);
                 ShowAll(refreshGroups: false);
             }
 
-            void OpenMap(long mapId)
+            void DrawMap(long mapId)
             {
                 drawn = mapId;
                 mapField.Set(mapId);
                 measured = mapId == 0 ? new List<MeasuredGroup>() : _catalogue.GroupsOn(mapId);
-                draft = null;
-                chosen = null;
-                ShowAll();
             }
 
             // ─── what the controls do ─────────────────────────────────────────────
 
-            mapField.Chosen += place => OpenMap(place.MapId);
+            mapField.Chosen += place =>
+            {
+                mapField.SearchInput.Text = place.MapId.ToString();
+                DrawMap(place.MapId);
+                draft = null;
+                chosen = null;
+                ShowAll();
+            };
+            mapField.SearchInput.TextChanged += (_, _) =>
+            {
+                string text = (mapField.SearchInput.Text ?? "").Trim();
+                mapFilter = text.Length == 0 ? null : _maps!.Find(text, int.MaxValue)
+                    .Select(place => place.MapId).ToHashSet();
+                if (text.Length == 0) DrawMap(0);
+                if (searchedMonster == null && text.Length != 0) return;
+                draft = null;
+                chosen = null;
+                ShowAll();
+            };
 
             view.IsCheckedChanged += (_, _) =>
             {
@@ -373,11 +414,16 @@ namespace Jondo.Unity.Studio.Pages
             {
                 if (refreshingGroups) return;
                 chosen = groupList.SelectedItem as Row;
+                if (chosen != null && drawn != chosen.Key.MapId) DrawMap(chosen.Key.MapId);
 
                 // Selecting opens it for editing straight away. A separate "edit" button would be
                 // one more click for the only thing anybody clicks a row to do.
                 if (chosen is { Removed: false }) Open(chosen);
-                else ShowAll(refreshGroups: false);
+                else
+                {
+                    draft = null;
+                    ShowAll(refreshGroups: false);
+                }
             };
 
             memberList.SelectionChanged += (_, _)
@@ -403,6 +449,39 @@ namespace Jondo.Unity.Studio.Pages
                                    },
                                    300,
                                    monster => _icons.Of(monster.GfxId));
+            picker.Name = "MonsterMemberPicker";
+
+            var monsterSearch = Picker.Of(_monsters, monster => monster.Name, monster => monster.Id,
+                Words.T("mob.searchMonster"), monster =>
+                {
+                    matching = _catalogue.GroupsContaining(monster.Id);
+                    searchedMonster = monster;
+                    draft = null;
+                    chosen = null;
+                    ShowAll();
+                }, 330, monster => _icons.Of(monster.GfxId));
+            monsterSearch.Name = "MonsterGroupSearch";
+            monsterSearch.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != AutoCompleteBox.TextProperty || !string.IsNullOrWhiteSpace(monsterSearch.Text)
+                    || searchedMonster == null) return;
+                searchedMonster = null;
+                matching.Clear();
+                draft = null;
+                chosen = null;
+                ShowAll();
+            };
+
+            criterion.Click += async (_, _) =>
+            {
+                if (draft == null) return;
+                var editing = draft;
+                string? result = await CriterionEditor.Open(criterion, editing.Criterion, _world);
+                if (result == null || result == editing.Criterion || !ReferenceEquals(draft, editing)) return;
+                editing.Criterion = result;
+                if (editing.Placed) Commit();
+                else ShowAll();
+            };
 
             newGroup.Click += (_, _) =>
             {
@@ -504,7 +583,7 @@ namespace Jondo.Unity.Studio.Pages
 
             var top = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
             foreach (var control in new Control[] { save, newGroup, picker, gradePick, dropMember,
-                                                    takeAway, putBack, discard, view, status })
+                                                    takeAway, putBack, discard, criterion, view, status })
             {
                 control.Margin = new Thickness(0, 0, 12, 6);
                 control.VerticalAlignment = VerticalAlignment.Center;
@@ -529,8 +608,10 @@ namespace Jondo.Unity.Studio.Pages
 
             // The map gets the room, not the table. See Ui.Zoomer for why that needed saying.
             var above = new WrapPanel();
-            mapField.Margin = new Thickness(0, 0, 12, 6);
-            above.Children.Add(mapField);
+            var searches = new StackPanel { Spacing = 6, Margin = new Thickness(0, 0, 12, 6) };
+            searches.Children.Add(mapField);
+            searches.Children.Add(monsterSearch);
+            above.Children.Add(searches);
             above.Children.Add(Zoomer.For(grid));
 
             var board = new DockPanel { LastChildFill = true, Margin = new Thickness(12, 0, 0, 0) };
@@ -572,6 +653,7 @@ namespace Jondo.Unity.Studio.Pages
             _catalogue?.Dispose();
             _maps?.Dispose();
             _catalogue = new MonsterCatalogue(_world.Text, _world.Complaints.Add);
+            _criterionValues = null;
             _maps = new MapCatalogue(_world.Text, _world.Complaints.Add, _world.NpcsPerMap());
 
             _npcNames.Clear();
@@ -641,11 +723,18 @@ namespace Jondo.Unity.Studio.Pages
             return row;
         }
 
-        private static Control GroupRow(Row row, string members)
+        internal Control GroupRow(Row row)
         {
-            var line = new Grid { ColumnDefinitions = new ColumnDefinitions("50,104,*") };
+            var line = new Grid { RowDefinitions = new RowDefinitions("Auto,Auto"),
+                                  ColumnDefinitions = new ColumnDefinitions("50,104,*"),
+                                  Background = Brushes.Transparent };
+            var map = Skin.Fixed(NpcDialoguesPage.MapLabel(row.Key.MapId, _maps?.Of(row.Key.MapId)),
+                                 Skin.TextSoftBrush);
+            Grid.SetColumnSpan(map, 3);
+            line.Children.Add(map);
 
             var cell = Skin.Fixed(row.Cell.ToString(), Skin.TextBrush);
+            Grid.SetRow(cell, 1);
             cell.VerticalAlignment = VerticalAlignment.Top;
             Grid.SetColumn(cell, 0);
             line.Children.Add(cell);
@@ -655,21 +744,59 @@ namespace Jondo.Unity.Studio.Pages
                             : (row.Authored ? Words.T("common.authored") : Words.T("mob.ankama")),
                 row.Removed ? Skin.WrongBrush : (row.Authored ? Skin.AuthoredBrush : Skin.TextFaintBrush));
             what.VerticalAlignment = VerticalAlignment.Top;
+            Grid.SetRow(what, 1);
             Grid.SetColumn(what, 1);
             line.Children.Add(what);
 
             var who = new TextBlock
             {
-                Text = members,
+                Text = Describe(row.Members),
                 Foreground = row.Removed ? Skin.TextFaintBrush : Skin.TextBrush,
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 12.5,
             };
             Grid.SetColumn(who, 2);
+            Grid.SetRow(who, 1);
             line.Children.Add(who);
 
+            ToolTip.SetTip(line, Describe(row.Members));
+            line.PointerEntered += (_, _) => ToolTip.SetTip(line, GroupTooltip(row));
             return line;
         }
+
+        internal Control GroupTooltip(Row row)
+        {
+            var tip = new StackPanel { Spacing = 8, MaxWidth = 460 };
+            void Section(string title, IEnumerable<string> lines)
+            {
+                var section = new StackPanel { Spacing = 3 };
+                section.Children.Add(new TextBlock { Text = Words.T(title) + " :", FontWeight = FontWeight.Bold });
+                foreach (string text in lines)
+                    section.Children.Add(new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap });
+                tip.Children.Add(section);
+            }
+            Section("dlg.infoMap", new[] { NpcDialoguesPage.MapLabel(row.Key.MapId, _maps?.Of(row.Key.MapId)) });
+            Section("mob.infoGroup", new[]
+            {
+                Words.T("mob.groupDetails", row.Key.GroupId, row.Cell),
+                row.Removed ? Words.T("common.removed") : row.Authored ? Words.T("common.authored") : Words.T("mob.ankama"),
+            });
+            Section("mob.members", row.Members.Select(member =>
+                $"{member.MonsterId}  {NameOf(member)}  ·  {Words.T("mob.grade", member.Grade + 1)}"));
+            Section("npc.criterion", new[] { CriterionDetails(row.Criterion, CriterionValues) });
+            if (row.WinItems is { Count: > 0 }) Section("mob.winItems", new[] { string.Join(", ", row.WinItems) });
+            if (row.Why.Length > 0) Section("mob.why", new[] { row.Why });
+            return tip;
+        }
+
+        private CriterionValueCatalogue CriterionValues
+            => _criterionValues ??= new CriterionValueCatalogue(_world.Text, _world.Complaints.Add);
+
+        internal static string CriterionDetails(string criterion, CriterionValueCatalogue? values = null)
+            => criterion.Length == 0 ? Words.T("npc.always")
+                : criterion + "\n" + (CriterionSyntax.TryParse(criterion, out var parsed)
+                    ? CriterionCatalog.DescribeGroup(parsed, values == null ? null : values.DescribeValue)
+                    : Words.T("dlg.invalidCriterion"));
 
         private static Control MemberRow(MobMemberSpec member, string name, IImage? picture)
         {

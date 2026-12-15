@@ -1960,7 +1960,7 @@ namespace Jondo.Unity.Server.Managers
                         foreach (var who in reached)
                         {
                             if (who.TeamId != monster.TeamId) continue;
-                            double shield = id == EffectEngine.ShieldPerLevel ? caster.Level * Average(row) / 100.0
+                            double shield = id == EffectEngine.ShieldPerLevel ? caster.StatLevel * Average(row) / 100.0
                                                                               : who.MaxHP * Average(row) / 100.0;
                             value += shield * LifeWorth(who) * ShieldShare * p * (who.EsInvocado ? 0.5 : 1.0);
                         }

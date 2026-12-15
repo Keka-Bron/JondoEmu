@@ -22,7 +22,7 @@ namespace Jondo.Unity.Server.Handlers
     ///   kwo   C→S  panel setting               →  kwn  S→C  with the same value
     ///   kwr   C→S  open the selector (empty)   →  kwx  S→C  THE LIST, always two candidates
     ///   kwv   C→S  mark one
-    ///   kwi   C→S  hover. No answer
+    ///   kwi   C→S  hover. No answer here; in the fight, ChallengeWatcher.ShowTargetAsync
     ///   kwj   C→S  validate                    →  kww  S→C  the challenge is LOCKED IN
     ///   kaq   C→S  ready                       →  kah, and there go the missing kww
     ///   kai   S→C  placement is over
@@ -70,9 +70,13 @@ namespace Jondo.Unity.Server.Handlers
             return total;
         }
 
+        /// <summary>Each side's fighters, summons left out: what the activation's «GN» counts.</summary>
+        private static (int Players, int Monsters) Sides(FightInstance fight)
+            => (fight.Azul.Count(f => !f.EsInvocado), fight.Rojo.Count(f => !f.EsInvocado));
+
         /// <summary>Are there challenges to offer in this fight?</summary>
         public static bool Any(FightInstance fight)
-            => Challenges.Pair(GroupLevel(fight), NoneFixed, _dado).Count > 0;
+            => Challenges.Candidates(GroupLevel(fight), Sides(fight), NoneFixed).Count > 0;
 
         private static readonly int[] NoneFixed = Array.Empty<int>();
 
@@ -113,7 +117,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var pair = Challenges.Pair(GroupLevel(fight), FixedIds(fight), _dado);
+            var pair = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado);
             // A test may ask for one challenge so a check does not wait on the draw (test API «challenge»).
             if (TestNextChallenge != 0 && Challenges.Get(TestNextChallenge) is { } wanted
                 && Array.IndexOf(FixedIds(fight), wanted.Id) < 0)
@@ -194,7 +198,7 @@ namespace Jondo.Unity.Server.Handlers
 
             while (fight.ChallengesPending)
             {
-                var pareja = Challenges.Pair(GroupLevel(fight), FixedIds(fight), _dado);
+                var pareja = Challenges.Pair(GroupLevel(fight), Sides(fight), FixedIds(fight), _dado);
                 if (pareja.Count == 0) break;
                 await FixAsync(fight, pareja[0].Id);
             }
@@ -238,9 +242,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (bichos.Count == 0) return;
 
-            int players = 0, monsterCount = 0;
-            foreach (var uno in fight.Azul) if (!uno.EsInvocado) players++;
-            foreach (var uno in fight.Rojo) if (!uno.EsInvocado) monsterCount++;
+            var (players, monsterCount) = Sides(fight);
 
             var cumplidos = DatabaseManager.LoadChallengesDone(session.CharacterId);
             var puestos = Challenges.Imposed(bichos, cumplidos, players, monsterCount);

@@ -1,0 +1,251 @@
+{
+  "_comment": [
+    "The contributors' statues in Pandala's secret garden (211290112, subarea 965: on no road and on no world map),",
+    "the owner's request: statues like the Goultarminator champions', the founder's golden and the largest, the",
+    "others smaller, a sign that names each one, and the map dressed up around them.",
+    "",
+    "«login»: the GitHub login, never a real name. «role»: founder (who created it), cofounder (the two who founded",
+    "it alongside: DragonLord, whose login is juliopopo1234, and Lux, tothelux), or contributor. The founders first,",
+    "then the contributors from who gave most (merged pull requests, then commits) down.",
+    "«cell»: the founder's in the middle of the garden, inside the ring of the six Primordial Dofus; the co-founders'",
+    "on the ring's two back wings; the contributors' on a staggered lattice in front and to the left, the places",
+    "nearest the founder for who gave most, none standing over a Dofus, the founder, a co-founder or the top of",
+    "another statue (walkable and free). A row's own «map» goes over the file's.",
+    "",
+    "«role» gate: the way there and back, Goultard, the greatest warrior of the Krosmoz, beside the village zaap",
+    "and in the garden (two of his templates, drawn with his own look and named with his own name: no «nameId»).",
+    "Each gate speaks a message of its template that Goultard never opens with where he stands for his quests: JondoFix",
+    "puts the sign the server sends in place of that message's words, and his own lines must stay his.",
+    "His question offers one reply, «reply», his template's own, which takes whoever picks it to «toMap» on «toCell»:",
+    "the one by the Amakna village zaap (88213271) leads to the garden, the garden's back to the zaap. The client",
+    "shows a reply with its template's words: the server sends «replyText», in the player's language, with the",
+    "question, and JondoFix writes it on the reply's label as the window opens.",
+    "",
+    "Each statue is an NPC actor of its own (ContributorStatues, ids from -970001 down) so that the client",
+    "orders it among the map's decor like anyone standing on that cell; JondoFix draws the statue in place",
+    "of its look and gives it the login as its name. «npc»: a talk-only template no map places, one each,",
+    "whose «nameId» JondoFix renames to the login. «look» (each role's, or the one below): what is drawn without",
+    "JondoFix, and with it the hidden figure the statue is clicked on, as large as the statue.",
+    "",
+    "«message»: talking to a statue opens its NPC's dialogue with one sentence, the first message of its own",
+    "template (the client opens no dialogue with a message of another NPC's); the server sends with it, as its",
+    "parameter, «texts» of the statue's role in the player's language, and JondoFix shows that sign in place of",
+    "the message's own words.",
+    "",
+    "«statue»: a golden champion gfx of the Goultarminator halls. The founder's alone is the sword-bearing Iop",
+    "champion (48722, Hall of Champions, map 146802688), golden and the largest (the owner's choice); everyone",
+    "else has a class champion of their own, of the seven the client has (48710-48713, 74822, 74824, 74825; the",
+    "seated 74823 the owner left out), the co-founders' golden and larger. «roles»: each role's scale, tint (a",
+    "multiplier of the colours) and look; a statue's own «scale», «look», «tint» and «flip» (mirrored) go over its",
+    "role's: of the contributors, the three who gave most stand larger in pale gold, the next six in copper, the",
+    "rest in bronze. Pixels are the client's own map gfx (Map/Textures/1x), loaded at run time; nothing is copied.",
+    "",
+    "«deeds»: what the statue tells, after its role's line, of its contributor's work on the project (their",
+    "merged pull requests and commits), by language; a language missing falls back to Spanish.",
+    "",
+    "«decor»: pieces of the client's own map gfx JondoFix draws on cells of the statues' map (no actor, nothing",
+    "to click): a glow behind the founder, and around it six braziers, each with a Primordial Dofus over its flame.",
+    "«scale», «tint» (with alpha), «flip»; «lift» raises the picture's bottom over its cell (else a pedestal's",
+    "quarter width); «layer» is added to its cell's draw order. Where a cell is and its order are read off the",
+    "statues standing there."
+  ],
+  "map": 211290112,
+  "orientation": 1,
+  "look": "{6264|||45}",
+  "roles": {
+    "founder": {"scale": 0.75, "tint": [1, 0.9, 0.55], "look": "{6264|||130}"},
+    "cofounder": {"scale": 0.5, "tint": [0.98, 0.88, 0.56], "look": "{6264|||75}"},
+    "contributor": {"scale": 0.3, "tint": [0.74, 0.62, 0.48], "look": "{6264|||45}"}
+  },
+  "texts": {
+    "founder": {"es": "{0}, Fundador de JondoEmu", "en": "{0}, Founder of JondoEmu", "fr": "{0}, Fondateur de JondoEmu", "de": "{0}, Gründer von JondoEmu", "pt": "{0}, Fundador do JondoEmu"},
+    "cofounder": {"es": "{0}, Cofundador de JondoEmu", "en": "{0}, Co-founder of JondoEmu", "fr": "{0}, Cofondateur de JondoEmu", "de": "{0}, Mitgründer von JondoEmu", "pt": "{0}, Cofundador do JondoEmu"},
+    "contributor": {"es": "{0}, Contribuidor de JondoEmu", "en": "{0}, Contributor to JondoEmu", "fr": "{0}, Contributeur de JondoEmu", "de": "{0}, Mitwirkender an JondoEmu", "pt": "{0}, Contribuidor do JondoEmu"},
+    "gate": {"es": "El Santuario de los Fundadores", "en": "The Founders' Sanctuary", "fr": "Le Sanctuaire des Fondateurs", "de": "Das Heiligtum der Gründer", "pt": "O Santuário dos Fundadores"}
+  },
+  "statues": [
+    {"login": "Keka-Bron", "role": "founder", "cell": 343, "statue": 48722, "npc": 1636, "nameId": 360479, "message": 12297, "deeds": {
+       "es": "Cuentan que hubo un tiempo en que los servidores callaron y el Mundo de los Doce quedó a oscuras. Fue entonces cuando alguien descifró la lengua olvidada del cliente y, de la nada, volvió a forjar combates, misiones y mazmorras. Todo cuanto pisas nació de aquel yunque.",
+       "en": "They say there was a time when the servers fell silent and the World of Twelve went dark. It was then that someone deciphered the client's forgotten tongue and, out of nothing, forged fights, quests and dungeons anew. All you tread on was born on that anvil.",
+       "fr": "On raconte qu'il fut un temps où les serveurs se turent et où le Monde des Douze sombra dans l'ombre. C'est alors que quelqu'un déchiffra la langue oubliée du client et, à partir de rien, forgea de nouveau combats, quêtes et donjons. Tout ce que tu foules est né sur cette enclume.",
+       "de": "Man erzählt, es gab eine Zeit, da verstummten die Server und die Welt der Zwölf versank im Dunkel. Da entschlüsselte jemand die vergessene Sprache des Clients und schmiedete aus dem Nichts Kämpfe, Quests und Dungeons von Neuem. Alles, worauf du trittst, entstand auf diesem Amboss.",
+       "pt": "Conta-se que houve um tempo em que os servidores se calaram e o Mundo dos Doze ficou às escuras. Foi então que alguém decifrou a língua esquecida do cliente e, do nada, voltou a forjar combates, missões e masmorras. Tudo o que pisas nasceu daquela bigorna."
+     }},
+    {"login": "juliopopo1234", "role": "cofounder", "cell": 269, "statue": 74825, "flip": true, "npc": 1891, "nameId": 360779, "message": 13884, "deeds": {
+       "es": "Los bardos aún cantan el rugido de DragonLord, que estuvo junto al primer fuego de la forja. Por esta mano los escudos aprendieron a resistir, cada nuevo personaje recibió su sexo y sus colores, la Forjalanza volvió a cortar, las invocaciones del Sadida despertaron y el mundo se abrió al HD y al 4K.",
+       "en": "Bards still sing of the roar of DragonLord, who stood by the forge's first fire. By this hand shields learnt to hold, every new character received their sex and colours, the Forgelance cut once more, the Sadida's summons awoke, and the world opened to HD and 4K.",
+       "fr": "Les bardes chantent encore le rugissement de DragonLord, né au premier feu de la forge. Par cette main les boucliers tinrent bon, chaque nouveau personnage reçut sexe et couleurs, le Forgelance trancha de nouveau, les invocations du Sadida s'éveillèrent et le monde s'ouvrit au HD et au 4K.",
+       "de": "DragonLord stand am ersten Feuer der Schmiede, und noch heute besingen Barden jenes Brüllen. Durch diese Hand lernten Schilde zu halten, jede neue Figur erhielt Geschlecht und Farben, der Forgelance schnitt wieder, die Beschwörungen des Sadida erwachten, und die Welt öffnete sich für HD und 4K.",
+       "pt": "Os bardos ainda cantam o rugido de DragonLord, que esteve junto ao primeiro fogo da forja. Por esta mão os escudos aprenderam a resistir, cada novo personagem recebeu o seu sexo e as suas cores, o Forjalança voltou a cortar, as invocações do Sadida despertaram e o mundo abriu-se ao HD e ao 4K."
+     }},
+    {"login": "tothelux", "role": "cofounder", "cell": 276, "statue": 48711, "npc": 3196, "nameId": 624844, "message": 23277, "deeds": {
+       "es": "Dicen que, cuando el taller aún estaba en penumbra, Lux encendió la primera luz. Junto a los otros fundadores dio forma al sueño y barrió de la forja hasta el último aviso, para que el fuego ardiera limpio desde el principio.",
+       "en": "They say that while the workshop still lay in shadow, Lux lit the first light. Beside the other founders, that hand shaped the dream and swept the forge of every last warning, so the fire would burn clean from the very start.",
+       "fr": "On dit que, lorsque l'atelier était encore dans la pénombre, Lux alluma la première lumière. Aux côtés des autres fondateurs, cette main donna forme au rêve et balaya de la forge jusqu'au dernier avertissement, pour que le feu brûle pur dès le commencement.",
+       "de": "Man sagt, als die Werkstatt noch im Halbdunkel lag, entzündete Lux das erste Licht. An der Seite der anderen Gründer gab diese Hand dem Traum Gestalt und fegte jede letzte Warnung aus der Schmiede, damit das Feuer von Anfang an rein brannte.",
+       "pt": "Dizem que, quando a oficina ainda estava na penumbra, Lux acendeu a primeira luz. Ao lado dos outros fundadores, esta mão deu forma ao sonho e varreu da forja até o último aviso, para que o fogo ardesse limpo desde o início."
+     }},
+    {"login": "Spaghetih", "role": "contributor", "cell": 428, "statue": 48713, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1664, "nameId": 360410, "message": 12368, "deeds": {
+       "es": "Más de cien hazañas se borran despacio bajo el musgo de esta piedra. En días ya lejanos, esta mano alzó gremios y alianzas, dio voz a recaudadores y conquistas, enseñó a pensar a los monstruos, apuntó las torretas del Steamer y trajo a los héroes que aún luchan a tu lado.",
+       "en": "More than a hundred deeds fade slowly beneath the moss of this stone. In days long gone, this hand raised guilds and alliances, gave voice to tax collectors and conquests, taught monsters to think, aimed the Foggernaut's turrets and brought the heroes who still fight at your side.",
+       "fr": "Plus de cent exploits s'effacent lentement sous la mousse de cette pierre. En des jours lointains, cette main dressa guildes et alliances, donna voix aux percepteurs et aux conquêtes, apprit aux monstres à penser, pointa les tourelles du Steamer et amena les héros qui combattent encore à tes côtés.",
+       "de": "Über hundert Taten verblassen langsam unter dem Moos dieses Steins. Einst erhob diese Hand Gilden und Allianzen, gab Steuereintreibern und Eroberungen eine Stimme, lehrte Monster zu denken, richtete die Türme des Steamers aus und rief die Helden, die noch an deiner Seite kämpfen.",
+       "pt": "Mais de cem façanhas apagam-se devagar sob o musgo desta pedra. Em dias já distantes, esta mão ergueu guildas e alianças, deu voz a coletores e conquistas, ensinou os monstros a pensar, apontou as torres do Steamer e trouxe os heróis que ainda lutam ao teu lado."
+     }},
+    {"login": "MaelHan", "role": "contributor", "cell": 454, "statue": 74822, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1713, "nameId": 360648, "message": 12809, "deeds": {
+       "es": "Hubo un tiempo en que el calendario enmudeció y los días pasaban sin ofrenda. Esta mano devolvió el Almanax y sus 390 misiones, reabrió la tienda, el banco y los códigos de regalo, y despertó a los compañeros que aún caminan solos por el mundo.",
+       "en": "There was a time when the calendar fell mute and the days went by without offerings. This hand brought back the Almanax and its 390 quests, reopened the shop, the bank and the gift codes, and woke the companions who still walk the world on their own.",
+       "fr": "Il fut un temps où le calendrier se tut et où les jours passaient sans offrande. Cette main ramena l'Almanax et ses 390 quêtes, rouvrit la boutique, la banque et les codes cadeaux, et éveilla les compagnons qui parcourent encore le monde seuls.",
+       "de": "Es gab eine Zeit, da verstummte der Kalender und die Tage vergingen ohne Opfergabe. Diese Hand brachte den Almanax mit seinen 390 Quests zurück, öffnete Shop, Bank und Geschenkcodes wieder und weckte die Gefährten, die noch heute allein durch die Welt ziehen.",
+       "pt": "Houve um tempo em que o calendário emudeceu e os dias passavam sem oferenda. Esta mão devolveu o Almanax e as suas 390 missões, reabriu a loja, o banco e os códigos de oferta, e despertou os companheiros que ainda percorrem o mundo sozinhos."
+     }},
+    {"login": "gdagosto", "role": "contributor", "cell": 425, "statue": 74824, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1801, "nameId": 360847, "message": 13659, "deeds": {
+       "es": "Este heraldo, dicen, llevaba las nuevas versiones de aldea en aldea. Dio dones a los recién llegados y a los oficios, enseñó alemán y portugués al lanzador y sembró 37 logros en las mazmorras, que aún esperan a quien se atreva.",
+       "en": "This herald, they say, carried the new releases from village to village, gave gifts to newcomers and to professions, taught the launcher German and Portuguese, and sowed 37 achievements in the dungeons, still waiting for whoever dares.",
+       "fr": "Ce héraut, dit-on, portait les nouvelles versions de village en village, offrit des présents aux nouveaux venus et aux métiers, apprit l'allemand et le portugais au lanceur et sema 37 succès dans les donjons, qui attendent encore qui osera.",
+       "de": "Dieser Herold, so heißt es, trug die neuen Versionen von Dorf zu Dorf, beschenkte Neuankömmlinge und Berufe, lehrte den Launcher Deutsch und Portugiesisch und säte 37 Erfolge in den Dungeons, die noch immer auf die Mutigen warten.",
+       "pt": "Este arauto, diz-se, levava as novas versões de aldeia em aldeia, deu dádivas aos recém-chegados e aos ofícios, ensinou alemão e português ao lançador e semeou 37 conquistas nas masmorras, que ainda esperam por quem se atreva."
+     }},
+    {"login": "H4Mm3r", "role": "contributor", "cell": 469, "statue": 48710, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 1826, "nameId": 360902, "message": 13257, "deeds": {
+       "es": "Los caminos aún recuerdan a quien los guardó. Esta mano devolvió a su sitio a los PNJ de Incarnam y Astrub, dejó que los monstruos vagaran libres, repuso 42 catálogos en las tiendas y despertó las estelas dormidas de las Reliquias Legendarias.",
+       "en": "The roads still remember the one who kept them. This hand put the NPCs of Incarnam and Astrub back in their places, set monster groups free to roam, restocked 42 shop catalogues and woke the sleeping steles of the Legendary Relics.",
+       "fr": "Les chemins se souviennent encore de qui les a gardés. Cette main a remis à leur place les PNJ d'Incarnam et d'Astrub, laissé errer librement les monstres, rendu 42 catalogues aux boutiques et éveillé les stèles endormies des Reliques Légendaires.",
+       "de": "Die Wege erinnern sich noch an die Hand, die sie hütete. Sie stellte die NPCs von Incarnam und Astrub an ihren Ort zurück, ließ Monstergruppen frei umherziehen, füllte 42 Ladenkataloge auf und weckte die schlafenden Stelen der Legendären Relikte.",
+       "pt": "As estradas ainda se lembram de quem as guardou. Esta mão repôs os NPC de Incarnam e Astrub no seu lugar, deixou os monstros vaguear livres, devolveu 42 catálogos às lojas e despertou as estelas adormecidas das Relíquias Lendárias."
+     }},
+    {"login": "Uny-0", "role": "contributor", "cell": 467, "statue": 48712, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 3315, "nameId": 649616, "message": 24150, "deeds": {
+       "es": "Bajo tus pies, más hondo de lo que ningún minero ha cavado, yacen los cimientos que esta mano asentó: separó el protocolo de conexión del de juego, abrió paso a los clientes 3.8 y ordenó cada acción en sesiones bien tipadas. Nadie los ve; todo descansa en ellos.",
+       "en": "Beneath your feet, deeper than any miner has dug, lie the foundations this hand laid: the connection protocol split from the game's, the way opened to the 3.8 clients, every action set in well-typed sessions. No one sees them; everything rests on them.",
+       "fr": "Sous tes pieds, plus profond qu'aucun mineur n'a creusé, reposent les fondations posées par cette main : le protocole de connexion séparé de celui du jeu, la voie ouverte aux clients 3.8, chaque action rangée en sessions bien typées. Nul ne les voit ; tout repose sur elles.",
+       "de": "Unter deinen Füßen, tiefer als je ein Bergmann grub, liegen die Fundamente, die diese Hand legte: das Verbindungsprotokoll vom Spielprotokoll getrennt, der Weg für die 3.8-Clients geöffnet, jede Aktion in sauber typisierte Sitzungen geordnet. Niemand sieht sie; alles ruht auf ihnen.",
+       "pt": "Sob os teus pés, mais fundo do que qualquer mineiro escavou, jazem os alicerces que esta mão assentou: o protocolo de ligação separado do de jogo, o caminho aberto aos clientes 3.8, cada ação ordenada em sessões bem tipadas. Ninguém os vê; tudo assenta neles."
+     }},
+    {"login": "Sykless", "role": "contributor", "cell": 470, "statue": 74825, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 1888, "nameId": 360759, "message": 13872, "deeds": {
+       "es": "En las arenas olvidadas aún resuena el eco de sus combates. Esta mano domó las trampas del Sram, el golpe especial de Kardorim y las invocaciones en los desafíos, y disipó a los luchadores invisibles que tapaban la línea de visión.",
+       "en": "In forgotten arenas the echo of those fights still rings. This hand tamed the Sram's traps, Kardorim's special blow and summons in challenges, and dispelled the invisible fighters who blocked the line of sight.",
+       "fr": "Dans les arènes oubliées résonne encore l'écho de ces combats. Cette main a dompté les pièges du Sram, le coup spécial de Kardorim et les invocations dans les défis, et dissipé les combattants invisibles qui bloquaient la ligne de vue.",
+       "de": "In vergessenen Arenen hallt noch das Echo jener Kämpfe. Diese Hand zähmte die Fallen des Srams, Kardorims Spezialschlag und die Beschwörungen in Herausforderungen und vertrieb die Unsichtbaren, die die Sichtlinie versperrten.",
+       "pt": "Nas arenas esquecidas ainda ressoa o eco desses combates. Esta mão domou as armadilhas do Sram, o golpe especial de Kardorim e as invocações nos desafios, e dissipou os lutadores invisíveis que tapavam a linha de visão."
+     }},
+    {"login": "julianout", "role": "contributor", "cell": 484, "statue": 48711, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 3316, "nameId": 649602, "message": 24151, "deeds": {
+       "es": "Cuentan que los primeros gremios nacieron al calor de esta mano. Hizo rebotar la flecha del Cra, curó al instante y con el paso de los turnos, respetó la rendición de los vencidos y guardó el orden de los turnos tras cada caída.",
+       "en": "They say the first guilds were born in the warmth of this hand. It made the Cra's arrow bounce true, healed at once and over the turns, honoured the surrender of the defeated and kept the turn order after every fall.",
+       "fr": "On raconte que les premières guildes sont nées à la chaleur de cette main. Elle fit rebondir la flèche du Cra, soigna sur l'instant et au fil des tours, respecta la reddition des vaincus et garda l'ordre des tours après chaque chute.",
+       "de": "Man erzählt, die ersten Gilden seien in der Wärme dieser Hand geboren. Sie ließ den Pfeil des Cra springen, heilte sofort und über die Runden, achtete die Aufgabe der Besiegten und hielt die Zugfolge nach jedem Fall.",
+       "pt": "Conta-se que as primeiras guildas nasceram ao calor desta mão. Fez ricochetear a flecha do Cra, curou na hora e ao longo dos turnos, respeitou a rendição dos vencidos e guardou a ordem dos turnos após cada queda."
+     }},
+    {"login": "adrienBlanchart", "role": "contributor", "cell": 481, "statue": 48713, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 5425, "nameId": 823493, "message": 39809, "deeds": {
+       "es": "Hay quien dice que esta mano no forjó el mundo, sino las herramientas para forjarlo. Levantó Jondo Studio, con sus editores de diálogos, de pasos y de disparadores de mapa, y su búsqueda de PNJ, para que otros, algún día, creen lo que aún falta.",
+       "en": "Some say this hand forged not the world, but the tools to forge it. It raised Jondo Studio, with its editors for dialogues, map gates and triggers, and its NPC search, so that others, some day, may build what is still missing.",
+       "fr": "Certains disent que cette main n'a pas forgé le monde, mais les outils pour le forger. Elle éleva Jondo Studio, avec ses éditeurs de dialogues, de passages et de déclencheurs de carte, et sa recherche de PNJ, pour qu'un jour d'autres bâtissent ce qui manque encore.",
+       "de": "Manche sagen, diese Hand schmiedete nicht die Welt, sondern die Werkzeuge, um sie zu schmieden. Sie errichtete Jondo Studio mit seinen Editoren für Dialoge, Kartenübergänge und Auslöser und seiner NPC-Suche, damit andere eines Tages erschaffen, was noch fehlt.",
+       "pt": "Há quem diga que esta mão não forjou o mundo, mas as ferramentas para o forjar. Ergueu o Jondo Studio, com os seus editores de diálogos, de passagens e de gatilhos de mapa, e a sua procura de NPC, para que outros, um dia, criem o que ainda falta."
+     }},
+    {"login": "matheusgdqueiroz-del", "role": "contributor", "cell": 485, "statue": 74822, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 1957, "nameId": 361197, "message": 15231, "deeds": {
+       "es": "Esta piedra guarda el recuerdo del mundo tal como fue. Su mano devolvió 897 recursos a la cosecha, puso PNJ en 1124 mapas y abrió puertas, carteles e intercambios como en los días del servidor oficial, devolviendo a las viejas conversaciones su voz perdida.",
+       "en": "This stone keeps the memory of the world as it once was. That hand returned 897 resources to the harvest, placed NPCs on 1,124 maps and opened doors, signs and trades as in the days of the official server, giving old conversations back their lost voice.",
+       "fr": "Cette pierre garde le souvenir du monde tel qu'il fut. Cette main rendit 897 ressources à la récolte, plaça des PNJ sur 1 124 cartes et ouvrit portes, panneaux et échanges comme aux jours du serveur officiel, rendant aux vieilles conversations leur voix perdue.",
+       "de": "Dieser Stein bewahrt die Erinnerung an die Welt, wie sie einst war. Diese Hand gab der Ernte 897 Ressourcen zurück, setzte NPCs auf 1.124 Karten und öffnete Türen, Schilder und Tauschhandel wie in den Tagen des offiziellen Servers, und gab alten Gesprächen ihre verlorene Stimme wieder.",
+       "pt": "Esta pedra guarda a memória do mundo tal como foi. Esta mão devolveu 897 recursos à colheita, pôs NPC em 1124 mapas e abriu portas, placas e trocas como nos dias do servidor oficial, devolvendo às velhas conversas a sua voz perdida."
+     }},
+    {"login": "liberodark", "role": "contributor", "cell": 471, "statue": 74824, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1925, "nameId": 361133, "message": 14296, "deeds": {
+       "es": "Los marineros aún hablan de una noche de niebla en que el barco ouginak zarpó con Belithe al timón. Fue esta mano la que lo hizo posible; también devolvió la escalera de la montaña de los Crujidores y sacó a la luz el sombrero de Jalató y la capa del Jalató Real.",
+       "en": "Sailors still speak of a foggy night when the Ouginak ship set sail with Belithe at the helm. It was this hand that made it so; it also gave back the stairs of the Cracklers' mountain and brought to light the Gobball hat and the Royal Gobball Cape.",
+       "fr": "Les marins parlent encore d'une nuit de brume où le navire ouginak leva l'ancre avec Belithe à la barre. C'est cette main qui le permit ; elle rendit aussi l'escalier de la montagne des Craqueleurs et fit paraître le chapeau Bouftou et la cape du Bouftou Royal.",
+       "de": "Seeleute erzählen noch von einer Nebelnacht, in der das Ouginak-Schiff mit Belithe am Steuer in See stach. Diese Hand machte es möglich; sie gab auch die Treppe am Berg der Krachler zurück und brachte lange verborgene Hüte und Umhänge ans Licht.",
+       "pt": "Os marinheiros ainda falam de uma noite de nevoeiro em que o navio ouginak zarpou com Belithe ao leme. Foi esta mão que o tornou possível; também devolveu a escadaria da montanha e trouxe à luz chapéus e capas há muito escondidos."
+     }},
+    {"login": "Phybryll", "role": "contributor", "cell": 458, "statue": 48710, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1961, "nameId": 361192, "message": 15387, "deeds": {
+       "es": "Del norte helado al fondo del mar, los caminos guardan la huella de esta mano. Tendió los zaapis de Frigost y Sufokia, encerró a La Bête en su bodega, abrió las verjas de placa y dejó que Amayiro y Oto Mustam reclutaran para Bonta y Brakmar.",
+       "en": "From the frozen north to the bottom of the sea, the roads keep the mark of this hand. It laid out the zaapis of Frigost and Sufokia, kept La Bête in its cellar, opened the plate gates and let Amayiro and Oto Mustam recruit for Bonta and Brakmar.",
+       "fr": "Du nord glacé au fond des mers, les chemins gardent l'empreinte de cette main. Elle traça les zaapis de Frigost et de Sufokia, garda La Bête dans sa cave, ouvrit les grilles à dalle et laissa Amayiro et Oto Mustam recruter pour Bonta et Brâkmar.",
+       "de": "Vom eisigen Norden bis zum Grund des Meeres tragen die Wege das Zeichen dieser Hand. Sie legte die Zaapis von Frigost und Sufokia an, hielt La Bête in ihrem Keller, öffnete die Plattentore und ließ Amayiro und Oto Mustam für Bonta und Brakmar werben.",
+       "pt": "Do norte gelado ao fundo do mar, os caminhos guardam a marca desta mão. Traçou os zaapis de Frigost e de Sufokia, manteve La Bête na sua cave, abriu os portões de placa e deixou Amayiro e Oto Mustam recrutar para Bonta e Brakmar."
+     }},
+    {"login": "YannLeBezvoet", "role": "contributor", "cell": 423, "statue": 48712, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1941, "nameId": 361225, "message": 14406, "deeds": {
+       "es": "En los mercados aún se cuenta, en voz baja, la historia de los ladrones perseguidos: los de manzanas alrededor de su carreta, los de tomates entre sus cajas. Esta mano puso a prueba a Nowa, enseñó a Soki a esperar y libró a quien va solo de pedir un aliado en los desafíos.",
+       "en": "In the markets, the tale of the hunted thieves is still told in hushed voices: the apple thieves round their cart, the tomato thieves among their crates. This hand put Nowa to the test, taught Soki to wait, and spared lone players from needing an ally in challenges.",
+       "fr": "Sur les marchés, on raconte encore à voix basse l'histoire des voleurs pourchassés : ceux de pommes autour de leur charrette, ceux de tomates parmi leurs caisses. Cette main mit Nowa à l'épreuve, apprit à Soki à attendre et épargna à qui joue seul de chercher un allié dans les défis.",
+       "de": "Auf den Märkten erzählt man sich noch leise von den gejagten Dieben: den Apfeldieben um ihren Karren, den Tomatendieben zwischen ihren Kisten. Diese Hand stellte Nowa auf die Probe, lehrte Soki zu warten und ersparte Einzelgängern, in Herausforderungen einen Verbündeten zu suchen.",
+       "pt": "Nos mercados ainda se conta, em voz baixa, a história dos ladrões perseguidos: os de maçãs à volta da carroça, os de tomates entre os caixotes. Esta mão pôs Nowa à prova, ensinou Soki a esperar e poupou quem joga sozinho de procurar um aliado nos desafios."
+     }},
+    {"login": "florianheysen", "role": "contributor", "cell": 408, "statue": 74825, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 5424, "nameId": 823492, "message": 39805, "deeds": {
+       "es": "Las viejas casas recuerdan a quien les devolvió la voz. Desde entonces muestran su sol de salida, dicen la verdad en su puerta y se pueden comprar; los monstruos buscados aparecen cuando deben y los mimibióticos obedecen, como antaño.",
+       "en": "Old houses remember the one who gave them back their voice. Since then they show their exit sun, tell the truth at their door and can be bought; wanted monsters appear when they should, and mimibiotes obey, as in days of old.",
+       "fr": "Les vieilles maisons se souviennent de qui leur rendit la voix. Depuis, elles montrent leur soleil de sortie, disent vrai à leur porte et s'achètent ; les monstres recherchés apparaissent quand il faut et les mimibiotes obéissent, comme jadis.",
+       "de": "Alte Häuser erinnern sich an die Hand, die ihnen die Stimme wiedergab. Seitdem zeigen sie ihre Ausgangssonne, sagen an der Tür die Wahrheit und lassen sich kaufen; gesuchte Monster erscheinen zur rechten Zeit, und Mimibioten gehorchen wie einst.",
+       "pt": "As velhas casas lembram-se de quem lhes devolveu a voz. Desde então mostram o seu sol de saída, dizem a verdade à porta e podem comprar-se; os monstros procurados aparecem quando devem e os mimibiotes obedecem, como outrora."
+     }},
+    {"login": "JimmyMtl", "role": "contributor", "cell": 479, "statue": 48711, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 3314, "nameId": 649604, "message": 24149, "deeds": {
+       "es": "Dicen que esta mano metió el mundo entero en un cofre capaz de viajar a cualquier puerto: así embarcó el servidor en Docker. También dio a los guardianes una ventana para entregar objetos y puso en venta las casas que nadie reclamaba.",
+       "en": "They say this hand fitted the whole world into a chest that can sail to any port: so the server was shipped in Docker. It also gave the keepers a window to hand out items, and put up for sale the houses no one claimed.",
+       "fr": "On dit que cette main fit tenir le monde entier dans un coffre capable de voguer vers n'importe quel port : ainsi le serveur embarqua dans Docker. Elle donna aussi aux gardiens une fenêtre pour remettre des objets et mit en vente les maisons que nul ne réclamait.",
+       "de": "Man sagt, diese Hand passte die ganze Welt in eine Truhe, die jeden Hafen erreichen kann: So wurde der Server in Docker verschifft. Sie gab den Hütern auch ein Fenster, um Gegenstände zu überreichen, und bot die Häuser zum Verkauf an, die niemand beanspruchte.",
+       "pt": "Diz-se que esta mão meteu o mundo inteiro num baú capaz de navegar até qualquer porto: assim embarcou o servidor no Docker. Deu também aos guardiões uma janela para entregar objetos e pôs à venda as casas que ninguém reclamava."
+     }},
+    {"login": "Koalitions", "role": "contributor", "cell": 338, "statue": 48713, "tint": [0.74, 0.62, 0.48], "npc": 6600, "nameId": 924563, "message": 49926, "deeds": {
+       "es": "Un rumor recorre los mercados: los precios se mueven solos, como si alguien los guiara desde las sombras. Fue esta mano la que dio vida a la Economía Dinámica, abrió las puertas del servidor a los mods y enseñó a las mascotas a crecer.",
+       "en": "A rumour runs through the markets: prices move on their own, as if guided from the shadows. It was this hand that gave life to the Dynamic Economy, opened the server's doors to mods and taught pets to grow.",
+       "fr": "Une rumeur court les marchés : les prix bougent seuls, comme guidés depuis l'ombre. C'est cette main qui donna vie à l'Économie Dynamique, ouvrit les portes du serveur aux mods et apprit aux familiers à grandir.",
+       "de": "Ein Gerücht geht über die Märkte: Die Preise bewegen sich von selbst, als lenke sie jemand aus dem Schatten. Diese Hand war es, die der Dynamischen Wirtschaft Leben einhauchte, die Tore des Servers für Mods öffnete und die Haustiere wachsen ließ.",
+       "pt": "Um rumor percorre os mercados: os preços mexem-se sozinhos, como se alguém os guiasse das sombras. Foi esta mão que deu vida à Economia Dinâmica, abriu as portas do servidor aos mods e ensinou os mascotes a crescer."
+     }},
+    {"login": "misterpag", "role": "contributor", "cell": 282, "statue": 74822, "tint": [0.74, 0.62, 0.48], "npc": 7417, "nameId": 1064381, "message": 54977, "deeds": {
+       "es": "Los antiguos magos guardaban sus hechizos en un orden secreto. Esta mano enseñó a la barra de hechizos a quitar y cambiar sus casillas, y devolvió las salas de las mazmorras a su verdadero orden, hasta la cámara del jefe.",
+       "en": "The ancient mages kept their spells in a secret order. This hand taught the spell bar to remove and swap its slots, and set dungeon rooms back in their true order, all the way to the boss's chamber.",
+       "fr": "Les anciens mages gardaient leurs sorts dans un ordre secret. Cette main apprit à la barre de sorts à retirer et échanger ses cases, et remit les salles des donjons dans leur véritable ordre, jusqu'à la chambre du boss.",
+       "de": "Die alten Magier hüteten ihre Zauber in einer geheimen Ordnung. Diese Hand lehrte die Zauberleiste, Felder zu entfernen und zu tauschen, und brachte die Räume der Dungeons wieder in ihre wahre Reihenfolge, bis zur Kammer des Bosses.",
+       "pt": "Os antigos magos guardavam os seus feitiços numa ordem secreta. Esta mão ensinou a barra de feitiços a retirar e trocar as suas casas, e devolveu as salas das masmorras à sua verdadeira ordem, até à câmara do chefe."
+     }},
+    {"login": "kimbaxz", "role": "contributor", "cell": 464, "statue": 74824, "tint": [0.74, 0.62, 0.48], "npc": 6609, "nameId": 924723, "message": 50008, "deeds": {
+       "es": "Por otros mares, por rutas que pocos conocen, también se llega a este mundo. Esta mano enseñó al lanzador a buscar sus versiones en GitLab, para que ningún viajero se quede nunca sin camino a casa.",
+       "en": "By other seas, along routes few know, this world can be reached too. This hand taught the launcher to fetch its releases from GitLab, so that no traveller is ever left without a way home.",
+       "fr": "Par d'autres mers, par des routes que peu connaissent, on parvient aussi à ce monde. Cette main apprit au lanceur à chercher ses versions sur GitLab, pour qu'aucun voyageur ne reste jamais sans chemin vers chez lui.",
+       "de": "Über andere Meere, auf Routen, die nur wenige kennen, erreicht man diese Welt ebenfalls. Diese Hand lehrte den Launcher, seine Versionen von GitLab zu holen, damit kein Reisender je ohne Heimweg bleibt.",
+       "pt": "Por outros mares, por rotas que poucos conhecem, também se chega a este mundo. Esta mão ensinou o lançador a procurar as suas versões no GitLab, para que nenhum viajante fique jamais sem caminho para casa."
+     }},
+    {"login": "M3rcury0D3v", "role": "contributor", "cell": 422, "statue": 48710, "tint": [0.74, 0.62, 0.48], "npc": 3317, "nameId": 649574, "message": 24152, "deeds": {
+       "es": "Cuentan que antes el mundo era más gris. Esta mano pintó la paleta de veinte tonos y sus pociones, dejó que el arma descansara en cualquier casilla de la barra y mantuvo en sintonía a los héroes al pasar de uno a otro.",
+       "en": "They say the world was greyer once. This hand painted the twenty-shade palette and its potions, let the weapon rest in any slot of the bar, and kept heroes in step when passing from one to another.",
+       "fr": "On raconte qu'autrefois le monde était plus gris. Cette main peignit la palette de vingt teintes et ses potions, laissa l'arme reposer dans n'importe quelle case de la barre et garda les héros en harmonie lorsqu'on passe de l'un à l'autre.",
+       "de": "Man erzählt, die Welt sei einst grauer gewesen. Diese Hand malte die Palette mit zwanzig Tönen und ihre Tränke, ließ die Waffe in jedem Feld der Leiste ruhen und hielt die Helden im Einklang, wenn man von einem zum anderen wechselt.",
+       "pt": "Conta-se que outrora o mundo era mais cinzento. Esta mão pintou a paleta de vinte tons e as suas poções, deixou a arma repousar em qualquer casa da barra e manteve os heróis em sintonia ao passar de um para outro."
+     }},
+    {"login": "meakitfed", "role": "contributor", "cell": 478, "statue": 48712, "tint": [0.74, 0.62, 0.48], "npc": 3195, "nameId": 624845, "message": 23273, "deeds": {
+       "es": "En este espejo de bronce, dicen, aún se ven reflejos de otros tiempos. Gracias a esta mano, el equipo de verdad se ve sobre el personaje, y los atuendos cosméticos lo sustituyen en lugar de amontonarse.",
+       "en": "In this bronze mirror, they say, reflections of other times can still be seen. Thanks to this hand, real equipment shows on the character, and cosmetics replace it instead of piling up.",
+       "fr": "Dans ce miroir de bronze, dit-on, on aperçoit encore des reflets d'autres temps. Grâce à cette main, le véritable équipement se voit sur le personnage, et les apparats le remplacent au lieu de s'empiler.",
+       "de": "In diesem Bronzespiegel, so heißt es, sieht man noch Spiegelungen anderer Zeiten. Dank dieser Hand zeigt sich die echte Ausrüstung an der Figur, und kosmetische Gegenstände ersetzen sie, statt sich zu stapeln.",
+       "pt": "Neste espelho de bronze, dizem, ainda se veem reflexos de outros tempos. Graças a esta mão, o equipamento verdadeiro vê-se no personagem, e os trajes cosméticos substituem-no em vez de se amontoarem."
+     }},
+    {"login": "JondoEmu", "role": "gate", "map": 88213271, "cell": 203, "orientation": 1, "npc": 1216, "message": 9156, "reply": 7462, "replyKey": 21465, "toMap": 211290112, "toCell": 427, "look": "{7551|||155}", "replyText": {"es": "Llévame al santuario.", "en": "Take me to the sanctuary.", "fr": "Emmène-moi au sanctuaire.", "de": "Bring mich zum Heiligtum.", "pt": "Leva-me ao santuário."}, "deeds": {
+       "es": "¿Lo sientes, viajero? Más allá de los mapas, en un jardín de Pandala que el tiempo olvidó, se alza un santuario donde reposan, en oro y en piedra, quienes devolvieron la vida a este mundo. Pocos conocen el camino... pero yo sí. ¿Quieres que te lleve?",
+       "en": "Do you feel it, traveller? Beyond the maps, in a garden of Pandala that time forgot, stands a sanctuary where those who brought this world back to life rest in gold and stone. Few know the way... but I do. Shall I take you there?",
+       "fr": "Tu le sens, voyageur ? Au-delà des cartes, dans un jardin de Pandala que le temps a oublié, se dresse un sanctuaire où reposent, dans l'or et la pierre, ceux qui ont rendu la vie à ce monde. Peu connaissent le chemin... mais moi, si. Veux-tu que je t'y mène ?",
+       "de": "Spürst du es, Reisender? Jenseits der Karten, in einem Garten Pandalas, den die Zeit vergaß, steht ein Heiligtum, in dem jene in Gold und Stein ruhen, die dieser Welt das Leben zurückgaben. Nur wenige kennen den Weg... ich aber schon. Soll ich dich hinführen?",
+       "pt": "Sentes isto, viajante? Para lá dos mapas, num jardim de Pandala que o tempo esqueceu, ergue-se um santuário onde repousam, em ouro e pedra, os que devolveram a vida a este mundo. Poucos conhecem o caminho... mas eu conheço. Queres que te leve?"
+     }},
+    {"login": "JondoEmu", "role": "gate", "cell": 452, "npc": 5336, "message": 39151, "reply": 50966, "replyKey": 821749, "toMap": 88213271, "toCell": 273, "look": "{7551|||155}", "replyText": {"es": "Llévame de vuelta a Amakna.", "en": "Take me back to Amakna.", "fr": "Ramène-moi à Amakna.", "de": "Bring mich zurück nach Amakna.", "pt": "Leva-me de volta a Amakna."}, "deeds": {
+       "es": "En este santuario olvidado se honra la memoria de nuestros creadores, héroes incansables que en tiempos perdidos marcaron el destino y el rumbo de Jondo. Seis Dofus primordiales velan su descanso. Cuando quieras volver, te llevaré junto al zaap del pueblo de Amakna.",
+       "en": "In this forgotten sanctuary we honour the memory of our creators, tireless heroes who, in times now lost, shaped the destiny and the course of Jondo. Six Primordial Dofus watch over their rest. Whenever you wish to return, I will take you back to the Amakna village zaap.",
+       "fr": "Dans ce sanctuaire oublié, on honore la mémoire de nos créateurs, héros infatigables qui, en des temps perdus, ont tracé le destin et la route de Jondo. Six Dofus primordiaux veillent sur leur repos. Quand tu voudras repartir, je te ramènerai au zaap du village d'Amakna.",
+       "de": "In diesem vergessenen Heiligtum ehren wir das Andenken unserer Schöpfer, unermüdlicher Helden, die in verlorenen Zeiten das Schicksal und den Kurs von Jondo bestimmten. Sechs primordiale Dofus wachen über ihre Ruhe. Wann immer du zurückkehren willst, bringe ich dich zum Zaap des Dorfes Amakna.",
+       "pt": "Neste santuário esquecido honra-se a memória dos nossos criadores, heróis incansáveis que, em tempos perdidos, marcaram o destino e o rumo de Jondo. Seis Dofus primordiais velam pelo seu descanso. Quando quiseres voltar, levo-te até ao zaap da aldeia de Amakna."
+     }}
+  ],
+  "decor": [
+    {"gfx": 39046, "cell": 343, "scale": 1.6, "lift": -10, "layer": -1, "tint": [1, 0.9, 0.6, 0.8]},
+    {"gfx": 62142, "cell": 299, "scale": 0.6},
+    {"gfx": 300636, "cell": 299, "scale": 0.9, "lift": 93, "layer": 1},
+    {"gfx": 62142, "cell": 302, "scale": 0.6},
+    {"gfx": 300639, "cell": 302, "scale": 0.9, "lift": 93, "layer": 1},
+    {"gfx": 62142, "cell": 346, "scale": 0.6},
+    {"gfx": 300637, "cell": 346, "scale": 0.9, "lift": 93, "layer": 1},
+    {"gfx": 62142, "cell": 386, "scale": 0.6},
+    {"gfx": 300640, "cell": 386, "scale": 0.9, "lift": 93, "layer": 1},
+    {"gfx": 62142, "cell": 383, "scale": 0.6},
+    {"gfx": 300635, "cell": 383, "scale": 0.9, "lift": 93, "layer": 1},
+    {"gfx": 62142, "cell": 340, "scale": 0.6},
+    {"gfx": 300638, "cell": 340, "scale": 0.9, "lift": 93, "layer": 1}
+  ]
+}

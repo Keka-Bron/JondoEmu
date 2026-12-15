@@ -30,7 +30,7 @@ namespace Jondo.Unity.Tests.World
             leaving.Session.State.CharacterLevel = MerkasakoHandler.MinimumLevel;
 
             using (SessionContext.Push(leaving.Session))
-                await MerkasakoHandler.EnterFromOutsideAsync(leaving.ToClient, ConnectionProtocol.Push(Op.Jbn));
+                await MerkasakoHandler.EnterFromOutsideAsync(leaving.Session, 0);
 
             Assert.True(Merkasako.IsHavenBag(leaving.Session.State.MapId));
             var removed = await staying.Next(Op.Kmu);

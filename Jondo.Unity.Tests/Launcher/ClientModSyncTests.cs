@@ -160,6 +160,40 @@ public sealed class ClientModSyncTests : IDisposable
         Assert.Equal([name], BundledClientMods.Discover(Path.Combine(_cache, "bundle")).Keys);
     }
 
+    [Fact]
+    public void One_rebuilt_server_module_disables_session_tokens_until_the_entire_kit_matches()
+    {
+        string bundle = Path.Combine(_cache, "bundle", "mods");
+        string heroes = Directory.CreateDirectory(Path.Combine(bundle, "heroes")).FullName;
+        string hunts = Directory.CreateDirectory(Path.Combine(bundle, "headhunters")).FullName;
+        File.WriteAllText(Path.Combine(heroes, "manifest.json"), """{"id":"heroes","clientAsset":"Heroes.dll"}""");
+        File.WriteAllText(Path.Combine(hunts, "manifest.json"), """{"id":"headhunters","clientAsset":"Headhunters.dll"}""");
+        File.WriteAllBytes(Path.Combine(heroes, "Heroes.dll"), [1]);
+        File.WriteAllBytes(Path.Combine(hunts, "Headhunters.dll"), [2]);
+        using var feed = new Feed(Entry("Heroes.dll", [3]), Entry("Headhunters.dll", [2]));
+        feed.Blobs.Add("Heroes.dll", [3]);
+        using var http = new HttpClient(feed);
+        var stale = Prepare(http, "", (_, _, _) => true);
+        var cached = Prepare(http, stale.NewApproval, (_, _, _) => throw new InvalidOperationException("Unexpected approval"));
+        foreach (var plan in new[] { stale, cached })
+        {
+            Assert.False(plan.BundledOnly);
+            var start = new ProcessStartInfo();
+            start.Environment.Clear();
+            LauncherService.SetClientAccountEnvironment(start, plan, Roles.Administrador, "test-token");
+            Assert.False(start.Environment.ContainsKey("JONDO_PLAYER_TOKEN"));
+            Assert.False(start.Environment.ContainsKey("JONDO_CONTROL_TOKEN"));
+        }
+        File.WriteAllBytes(Path.Combine(heroes, "Heroes.dll"), [3]);
+        var updated = Prepare(http, stale.NewApproval, (_, _, _) => throw new InvalidOperationException("Unexpected approval"));
+        Assert.True(updated.BundledOnly);
+        var ordinary = new ProcessStartInfo();
+        ordinary.Environment.Clear();
+        LauncherService.SetClientAccountEnvironment(ordinary, updated, Roles.Jugador, "test-token");
+        Assert.Equal("test-token", ordinary.Environment["JONDO_PLAYER_TOKEN"]);
+        Assert.False(ordinary.Environment.ContainsKey("JONDO_CONTROL_TOKEN"));
+    }
+
     [Theory]
     [InlineData("Cazacabezas.dll")]
     [InlineData("heroes.DLL")]

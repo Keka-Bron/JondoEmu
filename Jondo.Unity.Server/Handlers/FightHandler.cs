@@ -2032,7 +2032,7 @@ namespace Jondo.Unity.Server.Handlers
             await InTurnAsync(fight, async () =>
             {
                 if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
-                if (await FinishPendingFightAsync(fight) || fight.State != FightState.Ongoing) return;
+                if (await FinishPendingFightAsync(session, fight) || fight.State != FightState.Ongoing) return;
                 switch (request)
                 {
                     case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.TestKey.Length > 0)
@@ -2079,7 +2079,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // A fight clock may finish it while this request waits for the fight turn.
                 if (!session.State.IsInFight || !ReferenceEquals(GetCurrentFight(), fight)) return;
-                if (await FinishPendingFightAsync(fight)) return;
+                if (await FinishPendingFightAsync(session, fight)) return;
                 var stream = session.Stream ?? throw new InvalidOperationException("Combat movement requires a connected game session.");
                 await WalkAsync(stream, fight, request);
             });
@@ -2093,6 +2093,7 @@ namespace Jondo.Unity.Server.Handlers
             await InTurnAsync(fight, async () =>
             {
                 if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
+                if (fight.FinPendiente != 0 && EndingIsNotItsToShow(session, fight)) return;
                 switch (request)
                 {
                     case Game.GameActionAcknowledgementRequest acknowledgement:
@@ -2100,15 +2101,38 @@ namespace Jondo.Unity.Server.Handlers
                         break;
                     case Game.FightTurnReadyRequest:
                         // As before, the arrival acknowledges the prompt; older senders may omit the flag.
-                        if (!await FinishPendingFightAsync(fight)) await ConfirmAsync(session.Stream);
+                        if (!await FinishPendingFightAsync(session, fight)) await ConfirmAsync(session.Stream);
                         break;
                 }
             });
         }
 
-        private static async Task<bool> FinishPendingFightAsync(FightInstance fight)
+        /// <summary>
+        /// A simulated player answers every prompt at once, with nothing to draw, and goes on to end
+        /// its turn. While a real client stands in the fight, none of that shows the ending: it waits
+        /// for that client's own answer, so the last cast -- a bot's or its summon's killing blow
+        /// included -- is played on its screen first.
+        /// </summary>
+        private static bool EndingIsNotItsToShow(GameSession session, FightInstance fight)
+            => Jondo.Unity.Server.Bots.SimulatedPlayers.IsSimulated(session.AccountId) && HasRealClientIn(fight);
+
+        /// <summary>Whether a player on a real client is still in this fight (not a simulated player).</summary>
+        internal static bool HasRealClientIn(FightInstance fight)
+        {
+            foreach (var f in fight.Azul.Concat(fight.Rojo))
+            {
+                if (f.IsMonster || f.EsInvocado || fight.Gone.Contains(f.Id)) continue;
+                var other = SessionRegistry.FindByCharacter(f.Id);
+                if (other is { HasTransport: true } && other.State.FightId == fight.FightId
+                    && !Jondo.Unity.Server.Bots.SimulatedPlayers.IsSimulated(other.AccountId)) return true;
+            }
+            return false;
+        }
+
+        private static async Task<bool> FinishPendingFightAsync(GameSession session, FightInstance fight)
         {
             if (fight.FinPendiente == 0) return false;
+            if (EndingIsNotItsToShow(session, fight)) return true;
             fight.FinPendiente = 0;
             Program.LogDebug("[Fight] The ending was waiting for the acknowledgement and something else arrived; it is shown.");
             await EndFightAsync(fight);
@@ -2127,9 +2151,9 @@ namespace Jondo.Unity.Server.Handlers
             long groupId = request.MonsterGroupId;
             if (groupId == 0 || !session.IsAuthenticated || !session.HasCharacter || !session.IsInWorld
                 || session.State.IsInFight || session.State.SpectatingFightId != 0) return;
-            using var context = SessionContext.Push(session); // Legacy hunt checks and fight creation.
+            using var context = SessionContext.Push(session); // Fight creation still reads the ambient actor.
             if (await DreamHandler.GuestMayNotFightAsync(session)) return;
-            if (await PlayerPolicies.BlocksActivityAsync(session.Stream, PlayerActivity.Fight)) return;
+            if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Fight, notify: session.Stream != null)) return;
             if (PhantomHandler.CannotFight(session.CharacterId)) return;
 
             long here = session.MapId;
@@ -2693,9 +2717,8 @@ namespace Jondo.Unity.Server.Handlers
         ///   ijq kam kaa jxg(each) jyy kmk(everybody) [jxu] jxb jzc [kwu] jxz kau jzu jwq jrk
         ///
         /// with the jzc carrying what is left of the turn in progress (f6), the jwq carrying
-        /// every live buff, and the kmk everybody where they stand NOW. The jxu -- the receiver's
-        /// own trigger counts and buffs, resent -- is not built: its buffs travel in the jwq
-        /// anyway, and the trigger counts (jtn) are not kept per fighter here.
+        /// every live buff, and the kmk everybody where they stand NOW. The jxu holds the marks on
+        /// the ground and the buffs, which the jwq then tells again (see <see cref="FightResume"/>).
         ///
         /// Then one of two things, which is where the two reconnections of the second capture
         /// differ:
@@ -2750,6 +2773,7 @@ namespace Jondo.Unity.Server.Handlers
                 .Select(f => PlacementSpot(fight, f)).ToArray()));
             await session.SendAsync(new Game.FightSynchronizeEvent(FightersInPlayOrder(fight)
                 .Select(f => BoardFighter(fight, f, ongoing: true, tellLife: true)).ToArray()));
+            await session.SendAsync(FightResume(fight, me));
 
             if (ResumedTurn(fight) is { } turn)
             {
@@ -2780,6 +2804,71 @@ namespace Jondo.Unity.Server.Handlers
                              $"fight #{fight.FightId} again: round {fight.RoundNumber}, " +
                              $"turn of {fight.CurrentFighter?.Id}" +
                              (fight.TurnAwaitingConfirmation ? ", waiting for their jwz." : "."));
+        }
+
+        /// <summary>
+        /// The fight as it stands for a client that comes back into it (jxu): the marks on the
+        /// ground -- glyphs, traps, walls, portals -- as his side may see them, every live buff,
+        /// the round and when it started.
+        /// </summary>
+        /// <remarks>
+        /// Without the marks, when one laid before he came back then went -- its owner killed, its
+        /// rounds over -- his client was told to take off a mark it never had and stopped the
+        /// fight's sequence there: «FightUnmarkCellsStep - Trying to remove an unknown mark (5).
+        /// Aborting.» in its Player.log, a second after «The 1 glyph(s) of -9 go with him» in a
+        /// fight of the Astrub quarry, -9's glyph laid before the client came back.
+        /// From then on it acknowledged nothing -- no jti, no jwz, every turn opened after the
+        /// 20 s wait -- and on its screen his spells and his end of turn did nothing; restarting
+        /// the game put him back in, until the next mark of before went.
+        ///
+        /// They cannot go as the jwe that lays one during the fight: outside a spell being cast the
+        /// client (3.6.10.11, fmc.bgng) looks the mark's own effect up in its spell and reads the
+        /// triggered spell's id as the wrong integer type, so it throws and draws nothing.
+        ///
+        /// The official jxu also carries how often each effect has gone off and every fighter's
+        /// cooldowns; neither is told here (his own cooldowns go out apart).
+        /// </remarks>
+        private static Game.FightResumeEvent FightResume(FightInstance fight, long me)
+        {
+            int side = fight.EquipoDe(me);
+            if (side < 0) side = fight.Todos.FirstOrDefault(f => f != null && f.ControlledBy(me))?.TeamId ?? -1;
+            return new(MarksSeenBy(fight, side).ToArray(), FightBuffSnapshot(fight).Effects, fight.RoundNumber,
+                checked((int)new DateTimeOffset(fight.StartedAt).ToUnixTimeSeconds()));
+        }
+
+        /// <summary>
+        /// Every mark on the board as it was laid, for a client of <paramref name="side"/>: a trap
+        /// its owner's foes have not seen go off stays theirs alone, as when it was laid.
+        /// </summary>
+        internal static IEnumerable<Game.FightMark> MarksSeenBy(FightInstance fight, int side)
+            => MarksLaidBy(fight, side).Select(mark => ((Game.FightActionCaseMarkCells)mark.Payload).Value.Mark);
+
+        private static IEnumerable<Game.GameActionFightEvent> MarksLaidBy(FightInstance fight, int side)
+        {
+            foreach (var mark in fight.Glifos.ToList())
+            {
+                if (mark.Gastado || mark.QuitadaAvisada || mark.Casillas.Count == 0) continue;
+                var owner = fight.Buscar(mark.Dueno);
+                if (mark.SoloParaSuBando && owner?.TeamId != side) continue;
+                int cell = mark.Centro >= 0 ? mark.Centro : mark.Casillas.First();
+                if (Managers.BombWalls.IsWall(mark))
+                {
+                    foreach (int wall in mark.Casillas) yield return CombatMarks.Wall(mark, wall);
+                    continue;
+                }
+                if (mark.Tipo == Managers.EffectEngine.ColocaUnaTrampa)
+                {
+                    yield return CombatMarks.Trap(mark, cell, mark.HechizoQueLoPuso, mark.GradoQueLoPuso);
+                    continue;
+                }
+                bool aura = Managers.ForgelanceCombat.IsAura(fight, mark)
+                    || mark.Tipo == GlifoDeAura && mark.HechizoQueLoPuso == Managers.ForgelanceCombat.Holmgang
+                       && Managers.ForgelanceCombat.Is(owner);
+                yield return aura ? CombatMarks.Aura(mark, mark.GradoQueLoPuso)
+                    : CombatMarks.Glyph(mark, cell, mark.HechizoQueLoPuso, mark.GradoQueLoPuso);
+            }
+            foreach (var portal in fight.Portales.All)
+                yield return CombatMarks.Portal(portal);
         }
 
         private static IEnumerable<(Fighter Target, Buff Buff)> LiveBuffs(FightInstance fight)
@@ -2865,13 +2954,16 @@ namespace Jondo.Unity.Server.Handlers
                 }
             });
 
+        internal static Task ShowChallengeTargetAsync(GameSession session, Game.ChallengeTargetsRequest request)
+            => InParticipantTurnAsync(session, fight => ChallengeWatcher.ShowTargetAsync(session, fight, request.ChallengeId));
+
         private static Task InPlacementTurnAsync(GameSession session, Func<FightInstance, Task> action,
             bool finishPendingFight = true)
             => InParticipantTurnAsync(session, async fight =>
             {
                 if (fight.FinPendiente != 0)
                 {
-                    if (finishPendingFight) await FinishPendingFightAsync(fight);
+                    if (finishPendingFight) await FinishPendingFightAsync(session, fight);
                     return;
                 }
                 if (fight.State == FightState.Placement) await action(fight);
@@ -8913,13 +9005,14 @@ namespace Jondo.Unity.Server.Handlers
                     bool holmgang = glyph.Tipo == GlifoDeAura && c.HechizoOrigen == Managers.ForgelanceCombat.Holmgang
                         && Managers.ForgelanceCombat.Is(dueno);
                     int apuntada = glyph.Centro >= 0 ? glyph.Centro : glyph.Casillas.FirstOrDefault();
+                    // As it is told now, for a client that comes back into the fight (MarksSeenBy).
+                    glyph.GradoQueLoPuso = c.NivelOrigen;
                     if (glyph.Tipo == Managers.EffectEngine.ColocaUnaTrampa)
                     {
                         // A trap: its own jwe 400, and only for its owner's side -- «los adversarios
                         // podrán ver… casillas donde se active una trampa», the Sram's sheet says:
                         // before that they do not see it.
                         glyph.SoloParaSuBando = true;
-                        glyph.GradoQueLoPuso = c.NivelOrigen;
                         await ASuBandoAsync(fight, dueno.TeamId, CombatMarks.Trap(glyph, apuntada, c.HechizoOrigen, c.NivelOrigen));
                     }
                     else
@@ -9284,7 +9377,7 @@ namespace Jondo.Unity.Server.Handlers
                     var suyo = c.Sobre;
                     await ACadaUnoAsync(fight, async sesion =>
                     {
-                        if (sesion.State.CharacterId == suyo.Id) await RefreshPlayerSpellBarAsync(sesion.Stream);
+                        if (sesion.State.CharacterId == suyo.Id) await RefreshPlayerSpellBarAsync(sesion);
                     });
                     continue;
                 }
@@ -13350,6 +13443,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var gente = Publico(fight);
             PlanRewards(fight);
+            await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
             RecordLadder(fight);
             await ACadaUnoAsync(fight, sesion =>
@@ -13511,8 +13605,10 @@ namespace Jondo.Unity.Server.Handlers
             // And a divine dimension's fissure beaten: its portal, and the hunt that led to it over.
             await TreasureHuntHandler.FightEndedAsync(stream, fight, won);
 
-            // And the souls of the beaten, for whoever cast «Captura de Almas» with a stone on.
-            await SoulCaptureHandler.FightEndedAsync(stream, fight, won);
+            var soulReward = RewardOf(fight, GameState.CharacterId);
+            int? capturedSoulStone = soulReward is { SoulCaptureSettled: true }
+                ? soulReward.CapturedSoulStone
+                : await SoulCaptureHandler.FightEndedAsync(stream, fight, won);
 
             // And a wanted criminal, for whoever is after him.
             await WantedHandler.FightEndedAsync(stream, fight, won);
@@ -13560,6 +13656,10 @@ namespace Jondo.Unity.Server.Handlers
                 loot = won && fight.Reglas != FightRules.GigalodonEscape
                     ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
             }
+
+            // The capture was already given with its own effects; count it without granting it again.
+            if (capturedSoulStone is { } soulStone)
+                loot[soulStone] = loot.GetValueOrDefault(soulStone) + 1;
 
             NpcHarvests.FightEnded(session, fight.FightId, won, caidos.Select(item => item.ItemId));
 
@@ -14286,18 +14386,18 @@ namespace Jondo.Unity.Server.Handlers
             await AskToConfirmAsync(stream, fight);
         }
 
-        public static async Task RefreshPlayerSpellBarAsync(NetworkStream stream)
+        public static async Task RefreshPlayerSpellBarAsync(GameSession session)
         {
-            if (!GameState.IsInFight || !Managers.SpellTable.IsLoaded || GetCurrentFight() == null)
+            using var context = SessionContext.Push(session);
+            var state = session.State;
+            if (!state.IsInFight || !Managers.SpellTable.IsLoaded || GetCurrentFight() == null)
                 return;
 
-            var layout = Managers.FightSpellLayout.ForFight(GameState.Breed,
-                                                           GameState.CharacterLevel,
-                                                           SessionContext.Current.AccountId);
-            await SessionContext.Current.SendAsync(SpellBar(GameState.CharacterId, GameState.CharacterId,
+            var layout = Managers.FightSpellLayout.ForFight(state.Breed, state.CharacterLevel, session.AccountId);
+            await session.SendAsync(SpellBar(state.CharacterId, state.CharacterId,
                 layout.Spells, layout.Bar, layout.WithWeapon));
             Program.LogDebug($"[FightHandler] Refreshed the in-fight spell bar with " +
-                             $"{layout.Spells.Count} spells at level {GameState.CharacterLevel}.");
+                             $"{layout.Spells.Count} spells at level {state.CharacterLevel}.");
         }
 
         /// <summary>

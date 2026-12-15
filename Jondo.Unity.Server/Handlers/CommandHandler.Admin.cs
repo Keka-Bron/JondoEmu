@@ -3,11 +3,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Protocol;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -120,13 +119,13 @@ namespace Jondo.Unity.Server.Handlers
             => staffAccount == targetAccount || staffRole > targetRole;
 
         /// <summary><see cref="MayActOn"/> for the session serving the command, told to the staff when refused.</summary>
-        private static async Task<bool> OutranksAsync(NetworkStream stream, GameSession target, int channel)
+        private static async Task<bool> OutranksAsync(GameSession session, GameSession target)
         {
-            long mine = SessionContext.Current.AccountId;
+            long mine = session.AccountId;
             if (MayActOn(DatabaseManager.GetAccountRole(mine), mine,
                          DatabaseManager.GetAccountRole(target.AccountId), target.AccountId))
                 return true;
-            await NotifyAsync(stream, T("admin.outranked", target.State.CharacterName ?? ""), channel, 0);
+            await ReplyAsync(session, "admin.outranked", target.State.CharacterName ?? "");
             return false;
         }
 
@@ -135,61 +134,64 @@ namespace Jondo.Unity.Server.Handlers
         /// does not rank below the staff, and answered to the staff, since what the command tells
         /// goes to whoever it ran for.
         /// </summary>
-        private static async Task RunOnOtherAsync(NetworkStream staffStream, GameSession target, string command,
-                                                  string rest, int channel)
+        private static async Task RunOnOtherAsync(GameSession staffSession, GameSession target, string command,
+                                                  string rest)
         {
             string name = target.State.CharacterName ?? "";
-            if (!await OutranksAsync(staffStream, target, channel)) return;
+            if (!await OutranksAsync(staffSession, target)) return;
             if (target.State.IsInFight)
             {
-                await NotifyAsync(staffStream, T("admin.in_fight", name), channel, 0);
+                await ReplyAsync(staffSession, "admin.in_fight", name);
                 return;
             }
-            bool ran = await RunAsAsync(target, s => DispatchAsync(command, s.Stream!, rest, channel, s.AccountId));
-            await NotifyAsync(staffStream, ran ? T("admin.done_on", name, command.TrimStart('.'), rest) : T("admin.busy", name),
-                              channel, 0);
-            if (ran)
-                ActivityJournal.Current.Write("command.on_target", SessionContext.Current.AccountId, GameState.CharacterId,
-                    new { command, target = target.CharacterId, args = rest });
+            bool ran = await RunAsAsync(target, s => DispatchAsync(command, s, rest));
+            if (!ran)
+            {
+                await ReplyAsync(staffSession, "admin.busy", name);
+                return;
+            }
+            await ReplyAsync(staffSession, "admin.done_on", name, command.TrimStart('.'), rest);
+            ActivityJournal.Current.Write("command.on_target", staffSession.AccountId, staffSession.CharacterId,
+                new { command, target = target.CharacterId, args = rest });
         }
 
         // ─── The commands ───────────────────────────────────────────────────────
 
-        private static async Task AdminAsync(string command, NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task AdminAsync(string command, GameSession session, string rest)
         {
             switch (command)
             {
-                case ".who": await WhoAsync(stream, channel); break;
-                case ".whoami": await WhoisAsync(stream, SessionContext.Current, channel); break;
-                case ".whois": await WithPlayerAsync(stream, command, rest, channel, (s, name) => WhoisAsync(stream, s, channel)); break;
-                case ".where": await WhereAsync(stream, rest, channel); break;
-                case ".mapinfo": await MapInfoAsync(stream, channel); break;
-                case ".version": await NotifyAsync(stream, T("version.result", Contract.Version, SessionRegistry.InWorld().Count), channel, accountId); break;
-                case ".goto": await WithPlayerAsync(stream, command, rest, channel, (s, name) => GotoAsync(stream, s, channel)); break;
-                case ".summon": await WithPlayerAsync(stream, command, rest, channel, (s, name) => SummonAsync(stream, s, channel)); break;
-                case ".jail": await WithPlayerAsync(stream, command, rest, channel, (s, name) => JailAsync(stream, s, channel)); break;
-                case ".unjail": await UnjailAsync(stream, rest, channel); break;
-                case ".jailed": await JailedAsync(stream, channel); break;
-                case ".kick": await WithPlayerAsync(stream, command, rest, channel, (s, name) => KickAsync(stream, s, channel)); break;
-                case ".mute": await MuteAsync(stream, rest, channel); break;
-                case ".unmute": await WithPlayerAsync(stream, command, rest, channel, (s, name) => UnmuteAsync(stream, s, channel)); break;
-                case ".warn": await WarnAsync(stream, rest, channel); break;
-                case ".ban": await BanAsync(stream, rest, channel); break;
-                case ".unban": await UnbanAsync(stream, rest, channel); break;
-                case ".bans": await BansAsync(stream, channel); break;
-                case ".announce": await AnnounceAsync(stream, rest, channel); break;
-                case ".save": await SaveAsync(stream, channel); break;
-                case ".reload": await ReloadAsync(stream, channel); break;
-                case ".shutdown": await ShutdownAsync(stream, rest, channel); break;
-                case ".quest": await QuestAsync(stream, rest, channel); break;
-                case ".quests": await QuestsAsync(stream, channel); break;
-                case ".energy": await EnergyAsync(stream, rest, channel); break;
-                case ".heal": await HealAsync(stream, channel); break;
-                case ".stats": await StatsAsync(stream, rest, channel); break;
-                case ".spawn": await SpawnAsync(stream, rest, channel); break;
-                case ".remove": await RemoveAsync(stream, rest, channel); break;
-                case ".gate": await GateAsync(stream, rest, channel); break;
-                case ".gift": await GiftAsync(stream, rest, channel); break;
+                case ".who": await WhoAsync(session); break;
+                case ".whoami": await WhoisAsync(session, session); break;
+                case ".whois": await WithPlayerAsync(session, command, rest, (s, name) => WhoisAsync(session, s)); break;
+                case ".where": await WhereAsync(session, rest); break;
+                case ".mapinfo": await MapInfoAsync(session); break;
+                case ".version": await ReplyAsync(session, "version.result", Contract.Version, SessionRegistry.InWorld().Count); break;
+                case ".goto": await WithPlayerAsync(session, command, rest, (s, name) => GotoAsync(session, s)); break;
+                case ".summon": await WithPlayerAsync(session, command, rest, (s, name) => SummonAsync(session, s)); break;
+                case ".jail": await WithPlayerAsync(session, command, rest, (s, name) => JailAsync(session, s)); break;
+                case ".unjail": await UnjailAsync(session, rest); break;
+                case ".jailed": await JailedAsync(session); break;
+                case ".kick": await WithPlayerAsync(session, command, rest, (s, name) => KickAsync(session, s)); break;
+                case ".mute": await MuteAsync(session, rest); break;
+                case ".unmute": await WithPlayerAsync(session, command, rest, (s, name) => UnmuteAsync(session, s)); break;
+                case ".warn": await WarnAsync(session, rest); break;
+                case ".ban": await BanAsync(session, rest); break;
+                case ".unban": await UnbanAsync(session, rest); break;
+                case ".bans": await BansAsync(session); break;
+                case ".announce": await AnnounceAsync(session, rest); break;
+                case ".save": await SaveAsync(session); break;
+                case ".reload": await ReloadAsync(session); break;
+                case ".shutdown": await ShutdownAsync(session, rest); break;
+                case ".quest": await QuestAsync(session, rest); break;
+                case ".quests": await QuestsAsync(session); break;
+                case ".energy": await EnergyAsync(session, rest); break;
+                case ".heal": await HealAsync(session); break;
+                case ".stats": await StatsAsync(session, rest); break;
+                case ".spawn": await SpawnAsync(session, rest); break;
+                case ".remove": await RemoveAsync(session, rest); break;
+                case ".gate": await GateAsync(session, rest); break;
+                case ".gift": await GiftAsync(session, rest); break;
             }
         }
 
@@ -197,19 +199,19 @@ namespace Jondo.Unity.Server.Handlers
         /// The commands about a player: the name is the first word. Usage when it is missing, and
         /// "not connected" when nobody has it; the rest of the arguments are the command's own.
         /// </summary>
-        private static async Task WithPlayerAsync(NetworkStream stream, string command, string rest, int channel,
+        private static async Task WithPlayerAsync(GameSession session, string command, string rest,
                                                   Func<GameSession, string, Task> act)
         {
             string name = FirstWord(rest, out _);
             if (name.Length == 0)
             {
-                await NotifyAsync(stream, Usage(command), channel, 0);
+                await ReplyUsageAsync(session, command);
                 return;
             }
             var player = FindOnline(name.TrimStart('@'));
             if (player == null)
             {
-                await NotifyAsync(stream, T("admin.no_player", name), channel, 0);
+                await ReplyAsync(session, "admin.no_player", name);
                 return;
             }
             await act(player, name);
@@ -234,131 +236,130 @@ namespace Jondo.Unity.Server.Handlers
 
         // ─── Information ────────────────────────────────────────────────────────
 
-        private static string PlaceOf(long mapId, int cell, out int x, out int y)
+        private static string PlaceOf(GameSession session, long mapId, int cell, out int x, out int y)
         {
             var info = MapManager.GetMapInfo(mapId);
             x = info?.PosX ?? 0;
             y = info?.PosY ?? 0;
-            return info == null ? T("map.subarea", 0) : SubAreaName(info.SubAreaId);
+            return info == null ? Text(session, "map.subarea", 0) : SubAreaName(session, info.SubAreaId);
         }
 
-        private static async Task WhoAsync(NetworkStream stream, int channel)
+        private static async Task WhoAsync(GameSession session)
         {
             var online = SessionRegistry.InWorld().Where(s => s.HasCharacter).OrderBy(s => s.State.CharacterName).ToList();
-            await NotifyAsync(stream, T("who.header", online.Count), channel, 0);
+            await ReplyAsync(session, "who.header", online.Count);
             foreach (var s in online.Take(40))
             {
-                PlaceOf(s.State.MapId, s.State.CellId, out int x, out int y);
-                await NotifyAsync(stream, T("who.line", s.State.CharacterName, s.State.CharacterLevel, x, y, s.State.MapId),
-                                  channel, 0);
+                PlaceOf(session, s.State.MapId, s.State.CellId, out int x, out int y);
+                await ReplyAsync(session, "who.line", s.State.CharacterName, s.State.CharacterLevel, x, y, s.State.MapId);
             }
         }
 
-        private static async Task WhoisAsync(NetworkStream stream, GameSession who, int channel)
+        private static async Task WhoisAsync(GameSession session, GameSession who)
         {
             var s = who.State;
-            string where = PlaceOf(s.MapId, s.CellId, out int x, out int y);
-            string flags = (Jail.IsJailed(s.CharacterId) ? T("whois.jailed") : "")
-                         + (Sanctions.IsMuted(s.CharacterId) ? T("whois.muted") : "")
-                         + (s.IsInFight ? T("whois.fighting") : "");
-            await NotifyAsync(stream, T("whois.result", s.CharacterName, s.CharacterId, s.CharacterLevel, who.AccountId,
+            string where = PlaceOf(session, s.MapId, s.CellId, out int x, out int y);
+            string flags = (Jail.IsJailed(s.CharacterId) ? Text(session, "whois.jailed") : "")
+                         + (Sanctions.IsMuted(s.CharacterId) ? Text(session, "whois.muted") : "")
+                         + (s.IsInFight ? Text(session, "whois.fighting") : "");
+            await ReplyAsync(session, "whois.result", s.CharacterName, s.CharacterId, s.CharacterLevel, who.AccountId,
                                         Roles.Nombre(DatabaseManager.GetAccountRole(who.AccountId)), s.MapId, x, y,
-                                        s.CellId, s.Kamas, s.Language, flags, where), channel, 0);
+                                        s.CellId, s.Kamas, s.Language, flags, where);
         }
 
-        private static async Task WhereAsync(NetworkStream stream, string rest, int channel)
+        private static async Task WhereAsync(GameSession session, string rest)
         {
-            var who = SessionContext.Current;
+            var who = session;
             if (rest.Trim().Length > 0)
             {
                 who = FindOnline(rest.Trim().TrimStart('@'))!;
                 if (who == null)
                 {
-                    await NotifyAsync(stream, T("admin.no_player", rest.Trim()), channel, 0);
+                    await ReplyAsync(session, "admin.no_player", rest.Trim());
                     return;
                 }
             }
             var s = who.State;
-            string where = PlaceOf(s.MapId, s.CellId, out int x, out int y);
-            await NotifyAsync(stream, T("where.result", s.CharacterName, s.MapId, x, y, where, s.CellId), channel, 0);
+            string where = PlaceOf(session, s.MapId, s.CellId, out int x, out int y);
+            await ReplyAsync(session, "where.result", s.CharacterName, s.MapId, x, y, where, s.CellId);
         }
 
-        private static async Task MapInfoAsync(NetworkStream stream, int channel)
+        private static async Task MapInfoAsync(GameSession session)
         {
             long mapId = GameState.MapId;
-            string where = PlaceOf(mapId, GameState.CellId, out int x, out int y);
+            string where = PlaceOf(session, mapId, GameState.CellId, out int x, out int y);
             var (npcs, groups) = MapAdmin.On(mapId);
-            await NotifyAsync(stream, T("mapinfo.result", mapId, x, y, where, GameState.CellId, npcs.Count, groups.Count,
-                                        SessionRegistry.OnMap(mapId).Count), channel, 0);
+            await ReplyAsync(session, "mapinfo.result", mapId, x, y, where, GameState.CellId, npcs.Count, groups.Count,
+                                        SessionRegistry.OnMap(mapId).Count);
             // What ".remove" takes: the ids of what stands here.
             foreach (var npc in npcs.Take(15))
-                await NotifyAsync(stream, T("mapinfo.npc", npc.ContextualId, npc.NpcId, npc.Cell), channel, 0);
+                await ReplyAsync(session, "mapinfo.npc", npc.ContextualId, npc.NpcId, npc.Cell);
             foreach (var group in groups.Take(15))
-                await NotifyAsync(stream, T("mapinfo.group", group.MobId, group.Cell,
-                    string.Join(", ", group.Members.Select(m => $"{m.MonsterId}:{m.Grade}"))), channel, 0);
+                await ReplyAsync(session, "mapinfo.group", group.MobId, group.Cell,
+                    string.Join(", ", group.Members.Select(m => $"{m.MonsterId}:{m.Grade}")));
         }
 
         /// <summary>".gate open": opens the plate gate of the map under the staff's feet, if it has one.</summary>
-        private static async Task GateAsync(NetworkStream stream, string rest, int channel)
+        private static async Task GateAsync(GameSession session, string rest)
         {
             string action = FirstWord(rest, out _).ToLowerInvariant();
             if (action != "open")
             {
-                await NotifyAsync(stream, Usage(".gate"), channel, 0);
+                await ReplyUsageAsync(session, ".gate");
                 return;
             }
 
             long mapId = GameState.MapId;
             if (PlateGates.On(mapId) == null)
             {
-                await NotifyAsync(stream, T("gate.none"), channel, 0);
+                await ReplyAsync(session, "gate.none");
                 return;
             }
 
             if (!await PlateGates.ForceOpenAsync(mapId, GameState.CharacterName))
             {
-                await NotifyAsync(stream, T("gate.already_open"), channel, 0);
+                await ReplyAsync(session, "gate.already_open");
                 return;
             }
 
-            await NotifyAsync(stream, T("gate.opened"), channel, 0);
+            await ReplyAsync(session, "gate.opened");
         }
 
         // ─── Moving ─────────────────────────────────────────────────────────────
 
-        private static async Task GotoAsync(NetworkStream stream, GameSession player, int channel)
+        private static async Task GotoAsync(GameSession session, GameSession player)
         {
             if (GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("teleport.in_fight"), channel, 0);
+                await ReplyAsync(session, "teleport.in_fight");
                 return;
             }
             var s = player.State;
-            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, s.MapId, s.CellId);
+            int landed = await TeleportHandler.ToMapAsync(session, s.MapId, s.CellId);
             if (landed < 0)
             {
-                await NotifyAsync(stream, T("teleport.load_failed", s.MapId, 0, 0), channel, 0);
+                await ReplyAsync(session, "teleport.load_failed", s.MapId, 0, 0);
                 return;
             }
-            PlaceOf(s.MapId, landed, out int x, out int y);
-            await NotifyAsync(stream, T("goto.result", s.CharacterName, s.MapId, x, y, landed), channel, 0);
+            PlaceOf(session, s.MapId, landed, out int x, out int y);
+            await ReplyAsync(session, "goto.result", s.CharacterName, s.MapId, x, y, landed);
         }
 
-        private static async Task SummonAsync(NetworkStream stream, GameSession player, int channel)
+        private static async Task SummonAsync(GameSession session, GameSession player)
         {
             string name = player.State.CharacterName ?? "";
             long map = GameState.MapId;
             int cell = GameState.CellId;
             string staff = GameState.CharacterName ?? "";
-            if (ReferenceEquals(player, SessionContext.Current))
+            if (ReferenceEquals(player, session))
             {
-                await NotifyAsync(stream, T("admin.self"), channel, 0);
+                await ReplyAsync(session, "admin.self");
                 return;
             }
-            if (!await OutranksAsync(stream, player, channel)) return;
+            if (!await OutranksAsync(session, player)) return;
             if (player.State.IsInFight || GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("admin.in_fight", player.State.IsInFight ? name : staff), channel, 0);
+                await ReplyAsync(session, "admin.in_fight", player.State.IsInFight ? name : staff);
                 return;
             }
 
@@ -367,11 +368,10 @@ namespace Jondo.Unity.Server.Handlers
             {
                 landed = await TeleportHandler.ToMapAsync(s, map, cell);
                 if (landed >= 0)
-                    await NotifyAsync(s.Stream!, T("summon.notice", staff), channel, 0);
+                    await ReplyAsync(s, "summon.notice", staff);
             });
-            await NotifyAsync(stream, !ran ? T("admin.busy", name)
-                                   : landed < 0 ? T("admin.refused", name)
-                                   : T("summon.result", name, map, landed), channel, 0);
+            if (!ran || landed < 0) await ReplyAsync(session, ran ? "admin.refused" : "admin.busy", name);
+            else await ReplyAsync(session, "summon.result", name, map, landed);
         }
 
         // ─── Sanctions ──────────────────────────────────────────────────────────
@@ -387,93 +387,92 @@ namespace Jondo.Unity.Server.Handlers
             _ => "jail.no_prison",
         };
 
-        private static async Task JailAsync(NetworkStream stream, GameSession player, int channel)
+        private static async Task JailAsync(GameSession session, GameSession player)
         {
             string name = player.State.CharacterName ?? "";
-            if (ReferenceEquals(player, SessionContext.Current))
+            if (ReferenceEquals(player, session))
             {
-                await NotifyAsync(stream, T("admin.self"), channel, 0);
+                await ReplyAsync(session, "admin.self");
                 return;
             }
-            if (!await OutranksAsync(stream, player, channel)) return;
+            if (!await OutranksAsync(session, player)) return;
             // No warden: the call would take the staff session's turn to walk him to the corridor,
             // and that turn is the one this command is running on.
             var (refusal, sentence) = await Jail.LockUpAsync(player, null);
             if (refusal != Jail.Refusal.None)
             {
-                await NotifyAsync(stream, T(JailReason(refusal), name), channel, 0);
+                await ReplyAsync(session, JailReason(refusal), name);
                 return;
             }
-            await NotifyAsync(stream, T("jail.done", name, (int)Jail.Sentence.TotalMinutes), channel, 0);
-            ActivityJournal.Current.Write("admin.jailed", SessionContext.Current.AccountId, GameState.CharacterId,
+            await ReplyAsync(session, "jail.done", name, (int)Jail.Sentence.TotalMinutes);
+            ActivityJournal.Current.Write("admin.jailed", session.AccountId, GameState.CharacterId,
                 new { prisoner = sentence!.CharacterId, name = sentence.Name, until = sentence.UntilUtc, via = "command" });
         }
 
-        private static async Task UnjailAsync(NetworkStream stream, string rest, int channel)
+        private static async Task UnjailAsync(GameSession session, string rest)
         {
             string name = FirstWord(rest, out _).TrimStart('@');
             if (name.Length == 0)
             {
-                await NotifyAsync(stream, Usage(".unjail"), channel, 0);
+                await ReplyUsageAsync(session, ".unjail");
                 return;
             }
             // A prisoner may be offline: he is found among the sentences, not among the sessions.
             var prisoner = Jail.Prisoners.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
             if (prisoner == null)
             {
-                await NotifyAsync(stream, T("jail.not_in", name), channel, 0);
+                await ReplyAsync(session, "jail.not_in", name);
                 return;
             }
             var refusal = await Jail.ReleaseAsync(prisoner.CharacterId, "released by a command");
-            await NotifyAsync(stream, refusal == Jail.Refusal.None ? T("unjail.done", prisoner.Name)
-                                                                  : T(JailReason(refusal), prisoner.Name), channel, 0);
+            await ReplyAsync(session, refusal == Jail.Refusal.None ? "unjail.done" : JailReason(refusal), prisoner.Name);
             if (refusal == Jail.Refusal.None)
-                ActivityJournal.Current.Write("admin.released", SessionContext.Current.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.released", session.AccountId, GameState.CharacterId,
                     new { prisoner = prisoner.CharacterId, name = prisoner.Name, via = "command" });
         }
 
-        private static async Task JailedAsync(NetworkStream stream, int channel)
+        private static async Task JailedAsync(GameSession session)
         {
             var prisoners = Jail.Prisoners;
             if (prisoners.Count == 0)
             {
-                await NotifyAsync(stream, T("jailed.none"), channel, 0);
+                await ReplyAsync(session, "jailed.none");
                 return;
             }
             foreach (var p in prisoners)
-                await NotifyAsync(stream, T("jailed.line", p.Name,
-                    Math.Max(1, (int)Math.Ceiling((p.UntilUtc - DateTime.UtcNow).TotalMinutes))), channel, 0);
+                await ReplyAsync(session, "jailed.line", p.Name,
+                    Math.Max(1, (int)Math.Ceiling((p.UntilUtc - DateTime.UtcNow).TotalMinutes)));
         }
 
-        private static async Task KickAsync(NetworkStream stream, GameSession player, int channel)
+        private static async Task KickAsync(GameSession session, GameSession player)
         {
             string name = player.State.CharacterName ?? "";
-            if (ReferenceEquals(player, SessionContext.Current))
+            if (ReferenceEquals(player, session))
             {
-                await NotifyAsync(stream, T("admin.self"), channel, 0);
+                await ReplyAsync(session, "admin.self");
                 return;
             }
-            if (!await OutranksAsync(stream, player, channel)) return;
+            if (!await OutranksAsync(session, player)) return;
             // The socket is closed as the second connection of an account closes the first one: the
             // session's own way out saves the character.
             try { player.Stream?.Dispose(); } catch { }
-            await NotifyAsync(stream, T("kick.done", name), channel, 0);
-            ActivityJournal.Current.Write("admin.kicked", SessionContext.Current.AccountId, GameState.CharacterId,
+            await ReplyAsync(session, "kick.done", name);
+            ActivityJournal.Current.Write("admin.kicked", session.AccountId, GameState.CharacterId,
                 new { target = player.CharacterId, name });
         }
 
-        private static async Task MuteAsync(NetworkStream stream, string rest, int channel)
+        private static async Task MuteAsync(GameSession session, string rest)
         {
             string name = FirstWord(rest, out string after);
             if (name.Length == 0)
             {
-                await NotifyAsync(stream, Usage(".mute"), channel, 0);
+                await ReplyUsageAsync(session, ".mute");
                 return;
             }
             var player = FindOnline(name.TrimStart('@'));
             if (player == null)
             {
-                await NotifyAsync(stream, T("admin.no_player", name), channel, 0);
+                await ReplyAsync(session, "admin.no_player", name);
                 return;
             }
             // Ten minutes when no time is given, and never more than three weeks.
@@ -481,57 +480,54 @@ namespace Jondo.Unity.Server.Handlers
             string timeWord = FirstWord(after, out _);
             if (timeWord.Length > 0 && (!Sanctions.TryParseDuration(timeWord, out time) || time <= TimeSpan.Zero))
             {
-                await NotifyAsync(stream, Usage(".mute"), channel, 0);
+                await ReplyUsageAsync(session, ".mute");
                 return;
             }
             if (time.TotalMinutes > Sanctions.MaxMuteMinutes) time = TimeSpan.FromMinutes(Sanctions.MaxMuteMinutes);
-            if (ReferenceEquals(player, SessionContext.Current))
+            if (ReferenceEquals(player, session))
             {
-                await NotifyAsync(stream, T("admin.self"), channel, 0);
+                await ReplyAsync(session, "admin.self");
                 return;
             }
-            if (!await OutranksAsync(stream, player, channel)) return;
+            if (!await OutranksAsync(session, player)) return;
 
             Sanctions.Mute(player.CharacterId, time);
             int minutes = (int)Math.Ceiling(time.TotalMinutes);
-            await player.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildNotice(CommandTexts.Get(player.State.Language, "mute.notice", minutes))));
-            await NotifyAsync(stream, T("mute.done", player.State.CharacterName, minutes), channel, 0);
-            ActivityJournal.Current.Write("admin.muted", SessionContext.Current.AccountId, GameState.CharacterId,
+            await ReplyAsync(player, "mute.notice", minutes);
+            await ReplyAsync(session, "mute.done", player.State.CharacterName, minutes);
+            ActivityJournal.Current.Write("admin.muted", session.AccountId, GameState.CharacterId,
                 new { target = player.CharacterId, minutes });
         }
 
-        private static async Task UnmuteAsync(NetworkStream stream, GameSession player, int channel)
+        private static async Task UnmuteAsync(GameSession session, GameSession player)
         {
             string name = player.State.CharacterName ?? "";
             if (!Sanctions.Unmute(player.CharacterId))
             {
-                await NotifyAsync(stream, T("unmute.none", name), channel, 0);
+                await ReplyAsync(session, "unmute.none", name);
                 return;
             }
-            await player.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildNotice(CommandTexts.Get(player.State.Language, "unmute.notice"))));
-            await NotifyAsync(stream, T("unmute.done", name), channel, 0);
+            await ReplyAsync(player, "unmute.notice");
+            await ReplyAsync(session, "unmute.done", name);
         }
 
-        private static async Task WarnAsync(NetworkStream stream, string rest, int channel)
+        private static async Task WarnAsync(GameSession session, string rest)
         {
             string name = FirstWord(rest, out string text);
             if (name.Length == 0 || text.Length == 0)
             {
-                await NotifyAsync(stream, Usage(".warn"), channel, 0);
+                await ReplyUsageAsync(session, ".warn");
                 return;
             }
             var player = FindOnline(name.TrimStart('@'));
             if (player == null)
             {
-                await NotifyAsync(stream, T("admin.no_player", name), channel, 0);
+                await ReplyAsync(session, "admin.no_player", name);
                 return;
             }
-            await player.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildNotice(CommandTexts.Get(player.State.Language, "warn.notice", text))));
-            await NotifyAsync(stream, T("warn.sent", player.State.CharacterName), channel, 0);
-            ActivityJournal.Current.Write("admin.warned", SessionContext.Current.AccountId, GameState.CharacterId,
+            await ReplyAsync(player, "warn.notice", text);
+            await ReplyAsync(session, "warn.sent", player.State.CharacterName);
+            ActivityJournal.Current.Write("admin.warned", session.AccountId, GameState.CharacterId,
                 new { target = player.CharacterId, text });
         }
 
@@ -540,18 +536,18 @@ namespace Jondo.Unity.Server.Handlers
         /// and thrown out now. No duration is for good; "30m", "12h", "7d" or a number of minutes
         /// make it a ban that ends. An administrator's.
         /// </summary>
-        private static async Task BanAsync(NetworkStream stream, string rest, int channel)
+        private static async Task BanAsync(GameSession session, string rest)
         {
             string name = FirstWord(rest, out string after);
             if (name.Length == 0)
             {
-                await NotifyAsync(stream, Usage(".ban"), channel, 0);
+                await ReplyUsageAsync(session, ".ban");
                 return;
             }
             var player = FindOnline(name.TrimStart('@'));
             if (player == null)
             {
-                await NotifyAsync(stream, T("admin.no_player", name), channel, 0);
+                await ReplyAsync(session, "admin.no_player", name);
                 return;
             }
             TimeSpan? time = null;
@@ -560,71 +556,71 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!Sanctions.TryParseDuration(timeWord, out var parsed))
                 {
-                    await NotifyAsync(stream, Usage(".ban"), channel, 0);
+                    await ReplyUsageAsync(session, ".ban");
                     return;
                 }
                 if (parsed > TimeSpan.Zero) time = parsed;
             }
             // Neither oneself nor another administrator: the ban is an administrator's, but nobody
             // is locked out of the server by a slip of the menu's click.
-            if (player.AccountId == SessionContext.Current.AccountId
+            if (player.AccountId == session.AccountId
                 || Roles.AlMenos(DatabaseManager.GetAccountRole(player.AccountId), Roles.Administrador))
             {
-                await NotifyAsync(stream, T("ban.protected", player.State.CharacterName), channel, 0);
+                await ReplyAsync(session, "ban.protected", player.State.CharacterName);
                 return;
             }
 
             string who = player.State.CharacterName ?? "";
-            var ban = Sanctions.Add(player.AccountId, who, time, SessionContext.Current.AccountId);
+            var ban = Sanctions.Add(player.AccountId, who, time, session.AccountId);
             try { player.Stream?.Dispose(); } catch { }
-            string until = ban.UntilUtc == null ? T("ban.forever")
-                : T("ban.minutes", (int)Math.Ceiling((ban.UntilUtc.Value - DateTime.UtcNow).TotalMinutes));
-            await NotifyAsync(stream, T("ban.done", who, player.AccountId, until), channel, 0);
-            ActivityJournal.Current.Write("admin.banned", SessionContext.Current.AccountId, GameState.CharacterId,
+            string until = ban.UntilUtc == null ? Text(session, "ban.forever")
+                : Text(session, "ban.minutes", (int)Math.Ceiling((ban.UntilUtc.Value - DateTime.UtcNow).TotalMinutes));
+            await ReplyAsync(session, "ban.done", who, player.AccountId, until);
+            ActivityJournal.Current.Write("admin.banned", session.AccountId, GameState.CharacterId,
                 new { account = player.AccountId, name = who, until = ban.UntilUtc });
         }
 
-        private static async Task UnbanAsync(NetworkStream stream, string rest, int channel)
+        private static async Task UnbanAsync(GameSession session, string rest)
         {
             string name = FirstWord(rest, out _).TrimStart('@');
             if (name.Length == 0)
             {
-                await NotifyAsync(stream, Usage(".unban"), channel, 0);
+                await ReplyUsageAsync(session, ".unban");
                 return;
             }
             bool lifted = Sanctions.Lift(name);
-            await NotifyAsync(stream, lifted ? T("unban.done", name) : T("unban.none", name), channel, 0);
+            await ReplyAsync(session, lifted ? "unban.done" : "unban.none", name);
             if (lifted)
-                ActivityJournal.Current.Write("admin.unbanned", SessionContext.Current.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.unbanned", session.AccountId, GameState.CharacterId,
                     new { name });
         }
 
-        private static async Task BansAsync(NetworkStream stream, int channel)
+        private static async Task BansAsync(GameSession session)
         {
             var bans = Sanctions.Bans();
             if (bans.Count == 0)
             {
-                await NotifyAsync(stream, T("bans.none"), channel, 0);
+                await ReplyAsync(session, "bans.none");
                 return;
             }
             foreach (var ban in bans)
-                await NotifyAsync(stream, T("bans.line", ban.Name, ban.AccountId, ban.UntilUtc == null ? T("ban.forever")
-                    : T("ban.minutes", (int)Math.Ceiling((ban.UntilUtc.Value - DateTime.UtcNow).TotalMinutes))), channel, 0);
+                await ReplyAsync(session, "bans.line", ban.Name, ban.AccountId, ban.UntilUtc == null ? Text(session, "ban.forever")
+                    : Text(session, "ban.minutes", (int)Math.Ceiling((ban.UntilUtc.Value - DateTime.UtcNow).TotalMinutes)));
         }
 
         // ─── The server ─────────────────────────────────────────────────────────
 
-        private static async Task AnnounceAsync(NetworkStream stream, string rest, int channel)
+        private static async Task AnnounceAsync(GameSession session, string rest)
         {
             string text = (rest ?? "").Trim();
             if (text.Length == 0)
             {
-                await NotifyAsync(stream, Usage(".announce"), channel, 0);
+                await ReplyUsageAsync(session, ".announce");
                 return;
             }
             int told = await AnnounceToAllAsync("announce.line", text);
-            await NotifyAsync(stream, T("announce.sent", told), channel, 0);
-            ActivityJournal.Current.Write("admin.announced", SessionContext.Current.AccountId, GameState.CharacterId,
+            await ReplyAsync(session, "announce.sent", told);
+            ActivityJournal.Current.Write("admin.announced", session.AccountId, GameState.CharacterId,
                 new { text, told });
         }
 
@@ -636,8 +632,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 try
                 {
-                    await s.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildNotice(CommandTexts.Get(s.State.Language, key, values))));
+                    await ReplyAsync(s, key, values);
                     told++;
                 }
                 catch (Exception ex)
@@ -649,21 +644,21 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Every connected character written to the database now, each on its own turn.</summary>
-        private static async Task SaveAsync(NetworkStream stream, int channel)
+        private static async Task SaveAsync(GameSession session)
         {
             int saved = 0;
             foreach (var s in SessionRegistry.InWorld().Where(s => s.HasCharacter).ToList())
             {
                 if (await RunAsAsync(s, _ => { DatabaseManager.SaveCurrentCharacter(); return Task.CompletedTask; })) saved++;
             }
-            await NotifyAsync(stream, T("save.done", saved), channel, 0);
+            await ReplyAsync(session, "save.done", saved);
             Console.WriteLine($"[Commands] Saved {saved} character(s).");
         }
 
-        private static async Task ReloadAsync(NetworkStream stream, int channel)
+        private static async Task ReloadAsync(GameSession session)
         {
             long ms = ContentReload.Run();
-            await NotifyAsync(stream, T("reload.done", ms), channel, 0);
+            await ReplyAsync(session, "reload.done", ms);
         }
 
         private static CancellationTokenSource? _shutdownCountdown;
@@ -672,31 +667,31 @@ namespace Jondo.Unity.Server.Handlers
         /// ".shutdown [minutes]": the server stops now, or after a countdown the players are warned of
         /// at the start and at the last minute; ".shutdown cancel" takes it back. An administrator's.
         /// </summary>
-        private static async Task ShutdownAsync(NetworkStream stream, string rest, int channel)
+        private static async Task ShutdownAsync(GameSession session, string rest)
         {
             string word = rest.Trim();
             if (word.Equals("cancel", StringComparison.OrdinalIgnoreCase))
             {
                 var pending = Interlocked.Exchange(ref _shutdownCountdown, null);
                 pending?.Cancel();
-                await NotifyAsync(stream, pending != null ? T("shutdown.cancelled") : T("shutdown.none"), channel, 0);
+                await ReplyAsync(session, pending != null ? "shutdown.cancelled" : "shutdown.none");
                 return;
             }
             int minutes = 0;
             if (word.Length > 0 && (!int.TryParse(word, NumberStyles.None, CultureInfo.InvariantCulture, out minutes)
                                     || minutes > 24 * 60))
             {
-                await NotifyAsync(stream, Usage(".shutdown"), channel, 0);
+                await ReplyUsageAsync(session, ".shutdown");
                 return;
             }
 
             string who = GameState.CharacterName ?? "";
-            ActivityJournal.Current.Write("admin.server.shutdown", SessionContext.Current.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.server.shutdown", session.AccountId, GameState.CharacterId,
                 new { minutes, via = "command" });
             Console.WriteLine($"[Commands] {who} asks for the server to stop in {minutes} minute(s).");
             if (minutes == 0)
             {
-                await NotifyAsync(stream, T("shutdown.now"), channel, 0);
+                await ReplyAsync(session, "shutdown.now");
                 _ = Task.Run(async () =>
                 {
                     await Task.Delay(500);
@@ -708,7 +703,7 @@ namespace Jondo.Unity.Server.Handlers
             var countdown = new CancellationTokenSource();
             Interlocked.Exchange(ref _shutdownCountdown, countdown)?.Cancel();
             await AnnounceToAllAsync("shutdown.announce", minutes);
-            await NotifyAsync(stream, T("shutdown.scheduled", minutes), channel, 0);
+            await ReplyAsync(session, "shutdown.scheduled", minutes);
             _ = Task.Run(async () =>
             {
                 try
@@ -733,9 +728,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             DatabaseManager.SaveCurrentCharacter();
             await CharacteristicsMessages.Live.SendAsync(session);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(session.State.Kamas)));
-            await session.SendAsync(ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(session.State), ConnectionProtocol.Capacity(session.State))));
+            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
+            await InventoryMessages.WeighAsync(session);
         }
 
         /// <summary>The quest ops: "start 619", "finish 619", "forget 619".</summary>
@@ -750,75 +744,75 @@ namespace Jondo.Unity.Server.Handlers
                    && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out quest) && quest > 0;
         }
 
-        private static async Task QuestAsync(NetworkStream stream, string rest, int channel)
+        private static async Task QuestAsync(GameSession session, string rest)
         {
             if (!TryParseQuest(rest, out string op, out int quest))
             {
-                await NotifyAsync(stream, Usage(".quest"), channel, 0);
+                await ReplyUsageAsync(session, ".quest");
                 return;
             }
-            if (Quests.Book?.Of(quest) == null || SessionContext.State.Quests == null)
+            if (Quests.Book?.Of(quest) == null || session.State.Quests == null)
             {
-                await NotifyAsync(stream, T("quest.unknown", quest), channel, 0);
+                await ReplyAsync(session, "quest.unknown", quest);
                 return;
             }
             switch (op)
             {
-                case "start": await Quests.StartAsync(SessionContext.Current, quest); break;
-                case "finish": await QuestAdmin.FinishAsync(stream, quest); break;
-                case "forget": await QuestAdmin.ForgetAsync(stream, quest); break;
+                case "start": await Quests.StartAsync(session, quest); break;
+                case "finish": await QuestAdmin.FinishAsync(session.Stream!, quest); break;
+                case "forget": await QuestAdmin.ForgetAsync(session.Stream!, quest); break;
             }
-            await NotifyAsync(stream, T("quest.result", quest, op), channel, 0);
-            ActivityJournal.Current.Write("admin.quest", SessionContext.Current.AccountId, GameState.CharacterId,
+            await ReplyAsync(session, "quest.result", quest, op);
+            ActivityJournal.Current.Write("admin.quest", session.AccountId, GameState.CharacterId,
                 new { quest, op });
         }
 
-        private static async Task QuestsAsync(NetworkStream stream, int channel)
+        private static async Task QuestsAsync(GameSession session)
         {
-            var log = SessionContext.State.Quests;
+            var log = session.State.Quests;
             if (log == null)
             {
-                await NotifyAsync(stream, T("quest.unknown", 0), channel, 0);
+                await ReplyAsync(session, "quest.unknown", 0);
                 return;
             }
             var doing = log.Runs.Values.Where(r => !r.Finished).Select(r => r.QuestId).OrderBy(q => q).ToList();
             int finished = log.Runs.Values.Count(r => r.Finished);
-            await NotifyAsync(stream, T("quests.result", doing.Count, string.Join(", ", doing), finished), channel, 0);
+            await ReplyAsync(session, "quests.result", doing.Count, string.Join(", ", doing), finished);
         }
 
         /// <summary>
         /// The character's sheet is not touched in a fight, the staff's own neither: the fight keeps
         /// its own life and characteristics, as <see cref="RunOnOtherAsync"/> already says for others.
         /// </summary>
-        private static async Task<bool> NotInAFightAsync(NetworkStream stream, int channel)
+        private static async Task<bool> NotInAFightAsync(GameSession session)
         {
             if (!GameState.IsInFight) return true;
-            await NotifyAsync(stream, T("admin.in_fight", GameState.CharacterName ?? ""), channel, 0);
+            await ReplyAsync(session, "admin.in_fight", GameState.CharacterName ?? "");
             return false;
         }
 
-        private static async Task EnergyAsync(NetworkStream stream, string rest, int channel)
+        private static async Task EnergyAsync(GameSession session, string rest)
         {
-            if (!await NotInAFightAsync(stream, channel)) return;
+            if (!await NotInAFightAsync(session)) return;
             int wanted = DefeatPenalty.MaxEnergy;
             if (rest.Trim().Length > 0 && !int.TryParse(rest.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out wanted))
             {
-                await NotifyAsync(stream, Usage(".energy"), channel, 0);
+                await ReplyUsageAsync(session, ".energy");
                 return;
             }
             Energy.Set(GameState.CharacterId, wanted);
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-            await NotifyAsync(stream, T("energy.result", GameState.CharacterName, Energy.Of(GameState.CharacterId),
-                                        DefeatPenalty.MaxEnergy), channel, 0);
+            await CharacteristicsMessages.Live.SendAsync(session);
+            await ReplyAsync(session, "energy.result", GameState.CharacterName, Energy.Of(GameState.CharacterId),
+                                        DefeatPenalty.MaxEnergy);
         }
 
-        private static async Task HealAsync(NetworkStream stream, int channel)
+        private static async Task HealAsync(GameSession session)
         {
-            if (!await NotInAFightAsync(stream, channel)) return;
+            if (!await NotInAFightAsync(session)) return;
             long id = GameState.CharacterId;
             RestingLife.Set(id, 0, DateTime.UtcNow);
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-            await NotifyAsync(stream, T("heal.result", GameState.CharacterName), channel, 0);
+            await CharacteristicsMessages.Live.SendAsync(session);
+            await ReplyAsync(session, "heal.result", GameState.CharacterName);
         }
 
         /// <summary>The base characteristics ".stats" sets, by the names the staff types.</summary>
@@ -842,18 +836,18 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The two ".stats" sets that are no base characteristic: the staff's own AP and MP reduction.</summary>
         internal const string ApReduction = "apreduction", MpReduction = "mpreduction";
 
-        private static async Task StatsAsync(NetworkStream stream, string rest, int channel)
+        private static async Task StatsAsync(GameSession session, string rest)
         {
             var parts = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length != 2 || !TryParseStat(parts[0], out string stat)
                 || !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int value))
             {
-                await NotifyAsync(stream, Usage(".stats"), channel, 0);
+                await ReplyUsageAsync(session, ".stats");
                 return;
             }
             // The control API's own ceiling: a vitality at int.MaxValue overflows the maximum life.
             value = Math.Clamp(value, 0, 10_000_000);
-            var s = SessionContext.State;
+            var s = session.State;
 
             // AP and MP reduction, in a fight too: what a removal is rolled against, to try a spell
             // that steals AP on a boss that dodges. Added to the fighter at once, by the difference.
@@ -867,12 +861,12 @@ namespace Jondo.Unity.Server.Handlers
                     int characteristic = ap ? EffectEngine.RetiraPA : EffectEngine.RetiraPM;
                     fighter.Otras[characteristic] = fighter.Otra(characteristic) + value - before;
                 }
-                await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-                await NotifyAsync(stream, T("stats.result", s.CharacterName, ap ? "retpa" : "retpm", value), channel, 0);
+                await CharacteristicsMessages.Live.SendAsync(session);
+                await ReplyAsync(session, "stats.result", s.CharacterName, ap ? "retpa" : "retpm", value);
                 return;
             }
 
-            if (!await NotInAFightAsync(stream, channel)) return;
+            if (!await NotInAFightAsync(session)) return;
             switch (stat)
             {
                 case "vitality": s.StatVitality = value; break;
@@ -882,8 +876,8 @@ namespace Jondo.Unity.Server.Handlers
                 case "chance": s.StatChance = value; break;
                 case "agility": s.StatAgility = value; break;
             }
-            await RefreshSheetAsync(SessionContext.Current);
-            await NotifyAsync(stream, T("stats.result", s.CharacterName, stat, value), channel, 0);
+            await RefreshSheetAsync(session);
+            await ReplyAsync(session, "stats.result", s.CharacterName, stat, value);
         }
 
         /// <summary>
@@ -906,14 +900,14 @@ namespace Jondo.Unity.Server.Handlers
             return members.Count is >= 1 and <= MapAdmin.MaxMembers;
         }
 
-        private static async Task SpawnAsync(NetworkStream stream, string rest, int channel)
+        private static async Task SpawnAsync(GameSession session, string rest)
         {
             string kind = FirstWord(rest, out string after).ToLowerInvariant();
             long mapId = GameState.MapId;
             int cell = GameState.CellId;
             if (GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("admin.in_fight", GameState.CharacterName), channel, 0);
+                await ReplyAsync(session, "admin.in_fight", GameState.CharacterName);
                 return;
             }
 
@@ -922,13 +916,13 @@ namespace Jondo.Unity.Server.Handlers
                 var spawn = MapAdmin.SpawnNpc(mapId, npcId, cell, GameState.Orientation);
                 if (spawn == null)
                 {
-                    await NotifyAsync(stream, T("spawn.refused", npcId), channel, 0);
+                    await ReplyAsync(session, "spawn.refused", npcId);
                     return;
                 }
-                ActivityJournal.Current.Write("admin.npc.spawned", SessionContext.Current.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.npc.spawned", session.AccountId, GameState.CharacterId,
                     new { map = mapId, cell, npc = npcId });
                 await MapAdmin.RefreshAsync(mapId);
-                await NotifyAsync(stream, T("spawn.npc", npcId, cell), channel, 0);
+                await ReplyAsync(session, "spawn.npc", npcId, cell);
                 return;
             }
             if ((kind == "monster" || kind == "monsters") && TryParseMonsters(after, out var members))
@@ -936,45 +930,45 @@ namespace Jondo.Unity.Server.Handlers
                 var group = MapAdmin.SpawnMonsters(mapId, cell, members);
                 if (group == null)
                 {
-                    await NotifyAsync(stream, T("spawn.refused", after), channel, 0);
+                    await ReplyAsync(session, "spawn.refused", after);
                     return;
                 }
-                ActivityJournal.Current.Write("admin.monsters.spawned", SessionContext.Current.AccountId, GameState.CharacterId,
+                ActivityJournal.Current.Write("admin.monsters.spawned", session.AccountId, GameState.CharacterId,
                     new { map = mapId, cell, group = group.MobId, members = members.Select(m => new { m.Monster, m.Grade }) });
                 await MapAdmin.RefreshAsync(mapId);
-                await NotifyAsync(stream, T("spawn.group", group.MobId, members.Count, cell), channel, 0);
+                await ReplyAsync(session, "spawn.group", group.MobId, members.Count, cell);
                 return;
             }
-            await NotifyAsync(stream, Usage(".spawn"), channel, 0);
+            await ReplyUsageAsync(session, ".spawn");
         }
 
-        private static async Task RemoveAsync(NetworkStream stream, string rest, int channel)
+        private static async Task RemoveAsync(GameSession session, string rest)
         {
             string kind = FirstWord(rest, out string after).ToLowerInvariant();
             // The ids of what stands on a map are negative (".mapinfo" lists them), hence Integer.
             if (!(kind is "npc" or "group") || !long.TryParse(after.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id))
             {
-                await NotifyAsync(stream, Usage(".remove"), channel, 0);
+                await ReplyUsageAsync(session, ".remove");
                 return;
             }
             long mapId = GameState.MapId;
             bool gone = kind == "npc" ? MapAdmin.RemoveNpc(mapId, id) : MapAdmin.RemoveGroup(mapId, id);
             if (!gone)
             {
-                await NotifyAsync(stream, T("remove.none", kind, id), channel, 0);
+                await ReplyAsync(session, "remove.none", kind, id);
                 return;
             }
-            ActivityJournal.Current.Write("admin.removed", SessionContext.Current.AccountId, GameState.CharacterId,
+            ActivityJournal.Current.Write("admin.removed", session.AccountId, GameState.CharacterId,
                 new { map = mapId, kind, id });
             await MapAdmin.RefreshAsync(mapId);
-            await NotifyAsync(stream, T("remove.done", kind, id), channel, 0);
+            await ReplyAsync(session, "remove.done", kind, id);
         }
 
         /// <summary>
         /// ".gift item [quantity] [Name]": a gift on the account, waiting in the shop's gifts window
         /// (the control API's /api/regalo does the same), so it goes to whoever the command ran for.
         /// </summary>
-        private static async Task GiftAsync(NetworkStream stream, string rest, int channel)
+        private static async Task GiftAsync(GameSession session, string rest)
         {
             var parts = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
             int quantity = 1;
@@ -982,28 +976,25 @@ namespace Jondo.Unity.Server.Handlers
                 || !int.TryParse(parts[0], NumberStyles.None, CultureInfo.InvariantCulture, out int gid) || gid <= 0
                 || (parts.Length == 2 && !int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out quantity)))
             {
-                await NotifyAsync(stream, Usage(".gift"), channel, 0);
+                await ReplyUsageAsync(session, ".gift");
                 return;
             }
             if (!DatabaseManager.TryGetItemTemplateEffects(gid, out _))
             {
-                await NotifyAsync(stream, T("gift.unknown", gid), channel, 0);
+                await ReplyAsync(session, "gift.unknown", gid);
                 return;
             }
             quantity = Math.Clamp(quantity, 1, 1000);
-            var target = SessionContext.Current;
-            string language = target.State.Language;
-            int id = Gifts.Grant(target.AccountId, gid, quantity, CommandTexts.Get(language, "gift.title"),
-                                 CommandTexts.Get(language, "gift.description"));
+            int id = Gifts.Grant(session.AccountId, gid, quantity, Text(session, "gift.title"), Text(session, "gift.description"));
             if (id == 0)
             {
-                await NotifyAsync(stream, T("admin.refused", target.State.CharacterName ?? ""), channel, 0);
+                await ReplyAsync(session, "admin.refused", session.State.CharacterName ?? "");
                 return;
             }
-            await GiftHandler.TellAsync(target.AccountId);
-            ActivityJournal.Current.Write("admin.gift", SessionContext.Current.AccountId, target.CharacterId,
-                new { gift = id, account = target.AccountId, gid, quantity });
-            await NotifyAsync(stream, T("gift.sent", gid, quantity, target.State.CharacterName), channel, 0);
+            await GiftHandler.TellAsync(session.AccountId);
+            ActivityJournal.Current.Write("admin.gift", session.AccountId, session.CharacterId,
+                new { gift = id, account = session.AccountId, gid, quantity });
+            await ReplyAsync(session, "gift.sent", gid, quantity, session.State.CharacterName);
         }
     }
 }

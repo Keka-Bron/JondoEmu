@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
@@ -116,23 +116,29 @@ namespace Jondo.Unity.Server.Handlers
                 return false;
             }
 
-            // Out of his alliance and his guild first, as if he left them -- a leader's rank to the
-            // next in line, an alliance gone with its last member --: the deletion keeps their rows,
-            // and he stayed a member nobody could see. Before it, while his name and his account
-            // are still there for the guild's log and its houses; and only for one of this account.
-            if (DatabaseManager.CharacterBelongsToAccount(characterId, accountId))
-            {
-                string leaving = DatabaseManager.GetCharacterById(characterId)?.Name ?? "";
-                await AllianceHandler.CharacterGoneAsync(characterId, leaving);
-                await GuildHandler.CharacterGoneAsync(characterId);
-            }
+            // A selected hero or primary session must not save a live inventory over a deleted archive.
+            if (SessionRegistry.FindByCharacter(characterId) is { HasCharacter: true }) return false;
+            var deleting = DatabaseManager.GetCharacterById(characterId);
+            if (deleting is null || deleting.AccountId != accountId) return false;
 
-            string name = DatabaseManager.DeleteCharacter(characterId, accountId);
-            if (name.Length > 0) PlayerPolicies.CharacterDeleted(characterId);
+            string name = DatabaseManager.DeleteCharacter(characterId, accountId, archiveForRestoration: true);
             if (name.Length == 0)
             {
                 Console.WriteLine($"[Characters] Character {characterId} was not deleted.");
                 return false;
+            }
+            PlayerPolicies.CharacterDeleted(characterId);
+            // Snapshot failure leaves memberships untouched. The committed deletion carries the identity
+            // needed by guild logs and account-owned house sharing after the Characters row is gone.
+            try { await AllianceHandler.CharacterGoneAsync(characterId, name); }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Characters] Deleted character alliance cleanup/notification failed ({ex.GetType().Name}).");
+            }
+            try { await GuildHandler.CharacterGoneAsync(characterId, name, deleting.AccountId); }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Characters] Deleted character guild cleanup/notification failed ({ex.GetType().Name}).");
             }
 
             var characters = DatabaseManager.GetCharactersByAccountId(accountId, serverId);

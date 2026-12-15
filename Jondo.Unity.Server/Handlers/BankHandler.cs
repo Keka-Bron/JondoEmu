@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -312,28 +311,28 @@ namespace Jondo.Unity.Server.Handlers
         /// kee with the bank open: kamas in (positive) or out (negative). False when the bank is
         /// not open. Inference throughout; see the remarks on the class.
         /// </summary>
-        public static async Task<bool> KamasAsync(NetworkStream stream, long amount)
+        public static async Task<bool> KamasAsync(GameSession session, long amount)
         {
-            if (!IsOpen) return false;
+            if (!IsOpenFor(session)) return false;
 
             if (amount == 0) return true;
 
-            long account = SessionContext.Current.AccountId;
-            var moved = await Bank.MoveKamasAsync(account, SessionContext.State.CharacterId,
-                                                  SessionContext.State.Kamas, amount);
+            using var context = SessionContext.Push(session);
+            long account = session.AccountId;
+            var moved = await Bank.MoveKamasAsync(account, session.CharacterId, session.State.Kamas, amount);
             if (moved == null) return true;
 
             // What moved, off the purse as it stands now: see OpenAsync.
-            SessionContext.State.Kamas -= moved.Value.Moved;
+            session.State.Kamas -= moved.Value.Moved;
             CharacterRewards.Save();
-            await SendAsync(stream, Op.Ivf, ConnectionProtocol.BuildKamas(SessionContext.State.Kamas));
+            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
 
             // The bank's new total goes to every open window of the account, this one included,
             // in the same turn as a credit from outside would: see RefreshWindowsAsync.
-            if (SessionRegistry.TryGet(SessionContext.Current.Id, out _))
+            if (SessionRegistry.TryGet(session.Id, out _))
                 await RefreshWindowsAsync(account, null);
             else
-                await SendAsync(stream, Op.Iwb, BankProtocol.BuildContent(Bank.ItemsOf(account), Bank.KamasOf(account)));
+                await session.SendAsync(InventoryMessages.FromCatalogue.Storage(Bank.ItemsOf(account), Bank.KamasOf(account)));
 
             Console.WriteLine($"[Bank] {moved.Value.Moved:+#;-#;0} kamas for account {account}: " +
                               $"{moved.Value.Bank} in the bank, {moved.Value.Character} in the purse.");
@@ -395,15 +394,5 @@ namespace Jondo.Unity.Server.Handlers
 
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, System.Threading.SemaphoreSlim> _refreshTurns = new();
 
-        // ─── Wire ───────────────────────────────────────────────────────────────
-
-        /// <summary>
-        /// To this session's client. With no stream -- a test, or anything run outside a
-        /// connection -- it goes through the session, which drops it when there is no socket.
-        /// </summary>
-        private static Task SendAsync(NetworkStream? stream, string opcode, byte[] body)
-            => stream != null
-                ? Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(opcode, body))
-                : SessionContext.Current.SendAsync(ConnectionProtocol.Push(opcode, body));
     }
 }

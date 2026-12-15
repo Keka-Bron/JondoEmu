@@ -6060,9 +6060,10 @@
    "spawns": [
     {
      "npc": 7913,
-     "cell": 249,
+     "cell": 334,
      "orientation": 3,
-     "name": "Campeão dos Dragões"
+     "name": "Campeão dos Dragões",
+     "why": "Moved off the path in front of the zaap, where the capture had him (cell 249), to the grass below it: he blocked the way to the zaap and the Founders' Sanctuary gate."
     },
     {
      "npc": 2435,

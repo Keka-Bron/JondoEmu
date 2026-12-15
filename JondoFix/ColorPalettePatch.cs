@@ -33,12 +33,15 @@ namespace JondoFix
         private static readonly HashSet<IntPtr> _hookedSlots = new HashSet<IntPtr>();
 
         /// <summary>
-        /// The RGB value of a palette colour: the original one when it has one (black, 0,
-        /// included), otherwise the colour shown, -1 being the client's "none".
+        /// The RGB value currently shown by the picker. Edited native ColorSet instances
+        /// populate color1..6 but leave originalColor1..6 at their default zero values.
         /// </summary>
-        private static int ExtractRgb(int original, Color c)
+        private static bool IsOpaqueRgb(Color c) =>
+            float.IsFinite(c.r) && float.IsFinite(c.g) && float.IsFinite(c.b)
+            && float.IsFinite(c.a) && c.a > 0f;
+
+        private static int ExtractRgb(Color c)
         {
-            if (original >= 0) return original;
             int r = Math.Clamp((int)Math.Round(c.r * 255f), 0, 255);
             int g = Math.Clamp((int)Math.Round(c.g * 255f), 0, 255);
             int b = Math.Clamp((int)Math.Round(c.b * 255f), 0, 255);
@@ -119,20 +122,37 @@ namespace JondoFix
                 if (tab == null || tab.m_appearanceUI == null) return;
                 if ((DateTime.UtcNow - _lastSaved).TotalMilliseconds < 500) return;
 
-                int slotIdx = tab.m_appearanceUI.currentSlotId;
-                if (slotIdx < 0) return;
+                var ui = tab.m_appearanceUI;
+                int slotIdx = ui.currentSlotId;
+                // The native outfit/head/body validation also invokes global
+                // AppearanceUI callbacks. Never save a colour palette unless
+                // a palette edit was expressly started from the colours tab.
+                if (slotIdx < 0 || slotIdx != _editingSlotId
+                    || !ui.editMode || ui.tempEditedPart != AppearanceType.Color)
+                    return;
 
                 var cs = tab.currentColorsChoice;
                 if (cs == null) return;
+                // A new native ColorSet can have transparent/uninitialised
+                // channels. Serializing their RGB as zero paints the face black
+                // when the user has only changed a head or another colour.
+                // Explicit opaque #000000 remains valid and is not banned.
+                if (!IsOpaqueRgb(cs.color1) || !IsOpaqueRgb(cs.color2)
+                    || !IsOpaqueRgb(cs.color3) || !IsOpaqueRgb(cs.color4)
+                    || !IsOpaqueRgb(cs.color5) || !IsOpaqueRgb(cs.color6))
+                {
+                    MelonLogger.Warning("[ColorPalette] Refused an incomplete colour draft.");
+                    return;
+                }
 
                 var cols = new List<int>
                 {
-                    ExtractRgb(cs.originalColor1, cs.color1),
-                    ExtractRgb(cs.originalColor2, cs.color2),
-                    ExtractRgb(cs.originalColor3, cs.color3),
-                    ExtractRgb(cs.originalColor4, cs.color4),
-                    ExtractRgb(cs.originalColor5, cs.color5),
-                    ExtractRgb(cs.originalColor6, cs.color6)
+                    ExtractRgb(cs.color1),
+                    ExtractRgb(cs.color2),
+                    ExtractRgb(cs.color3),
+                    ExtractRgb(cs.color4),
+                    ExtractRgb(cs.color5),
+                    ExtractRgb(cs.color6)
                 };
 
                 _lastSaved = DateTime.UtcNow;
@@ -370,10 +390,12 @@ namespace JondoFix
                 try
                 {
                     if (__instance == null || ActiveTab == null) return;
-                    if (__instance.lastSlotType == AppearanceType.Color || __instance.tempEditedPart == AppearanceType.Color)
-                    {
+                    // Both properties must still refer to the colour editor.
+                    // Checking either alone re-saves a stale palette when the
+                    // user confirms a new FACE or BODY, turning its skin black.
+                    if (__instance.editMode && __instance.tempEditedPart == AppearanceType.Color
+                        && __instance.lastSlotType == AppearanceType.Color && _editingSlotId >= 0)
                         SaveCurrentPalette(ActiveTab);
-                    }
                 }
                 catch (Exception ex)
                 {
@@ -419,23 +441,9 @@ namespace JondoFix
             }
         }
 
-        [HarmonyPatch(typeof(CosmeticUi), "OnSaveCurrentOutfit")]
-        public static class OnSaveCurrentOutfitPatch
-        {
-            public static void Prefix(CosmeticUi __instance)
-            {
-                try
-                {
-                    if (ActiveTab != null && ActiveTab.m_appearanceUI != null && ActiveTab.m_appearanceUI.editMode)
-                    {
-                        SaveCurrentPalette(ActiveTab);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MelonLogger.Warning($"[ColorPalette] Error in OnSaveCurrentOutfit Prefix: {ex.Message}");
-                }
-            }
-        }
+        // Outfit saving is intentionally NOT hooked to palette/save.
+        // Palettes are committed only by the colours tab's explicit Validate
+        // action. A head/body/outfit confirmation may leave editMode=true
+        // but must never persist an unrelated stale ColorSet.
     }
 }

@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
@@ -1206,26 +1206,6 @@ namespace Jondo.Unity.Server.Handlers
                                                 GuildStore.ContributedBy(member.CharacterId),
                                                 SessionRegistry.IsOnline(member.CharacterId));
 
-        /// <summary>
-        /// A line said on the guild channel (2) by a member: to the other members connected. It went
-        /// back only to whoever said it. Returns how many heard it.
-        /// </summary>
-        public static async Task<int> SayAsync(long characterId, byte[] line)
-        {
-            var guild = GuildStore.GuildOf(characterId);
-            if (guild == null) return 0;
-            int heard = 0;
-            foreach (var member in GuildStore.Members(guild.Id))
-            {
-                if (member.CharacterId == characterId) continue;
-                var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session == null) continue;
-                await session.SendAsync(line);
-                heard++;
-            }
-            return heard;
-        }
-
         /// <summary>A frame for everybody in the guild who is connected.</summary>
         /// <summary>The warning of members coming on line, on (jha) or off (jhf): kept for the session.</summary>
         public static Task WarnConnectionsAsync(bool on)
@@ -1497,9 +1477,11 @@ namespace Jondo.Unity.Server.Handlers
         /// A character deleted, out of his guild as if he had left it. The deletion keeps the
         /// guilds' rows (DatabaseManager.DeleteCharacter), so he stayed a member in its list.
         /// </summary>
-        public static async Task CharacterGoneAsync(long characterId)
+        public static Task CharacterGoneAsync(long characterId) => CharacterGoneAsync(characterId, null, 0);
+
+        internal static async Task CharacterGoneAsync(long characterId, string? previousName, long previousAccountId)
         {
-            var departure = GuildStore.Leave(characterId);
+            var departure = GuildStore.Leave(characterId, previousName, previousAccountId);
             if (departure == null) return;
             await DepartedAsync(departure, characterId);
             Console.WriteLine($"[Guild] {characterId} leaves «{departure.Guild.Name}»: the character is deleted.");

@@ -109,8 +109,9 @@ namespace Jondo.Unity.Server.Managers
         public const int CompanionSlot = 28;
         public const int CompanionFamily = 23;
 
-        /// <summary>Whether a slot holds a single item: the worn ones and the companion's.</summary>
-        public static bool HoldsOne(int position) => IsWorn(position) || position == CompanionSlot;
+        /// <summary>Whether a slot holds a single item: worn equipment, companions and consumables.</summary>
+        public static bool HoldsOne(int position)
+            => IsWorn(position) || position == CompanionSlot || position == RideCapture.ConsumableSlot;
 
         /// <summary>
         /// The client's item type 203, «Objeto invisible» (datos/item_types_3.6.10.11.json: super type
@@ -165,7 +166,7 @@ namespace Jondo.Unity.Server.Managers
         public static bool MayGoIn(int template, int position)
         {
             if (BonusSlots.IsBonusSlot(position)) return false;
-            if (!HoldsOne(position)) return true;
+            if (!IsWorn(position) && position != CompanionSlot) return true;
 
             int? family = RandomLoot.FamilyOf(Forgemagic.TemplateOf(template)?.Type ?? 0);
             // With no item types read, nothing has a family: refusing then would undress everybody.
@@ -598,12 +599,12 @@ namespace Jondo.Unity.Server.Managers
                 if (!HoldsOne(item.Position)) continue;
                 if (taken.Add(item.Position)) continue;
 
-                item.Position = Bag;
                 moved.Add(item);
             }
 
             foreach (var item in moved)
             {
+                if (MergeIntoBag(item) != null) continue;
                 Move(item.Uid, Bag);
                 DatabaseManager.SaveItemPosition(item.Uid, Bag, SessionContext.State.CharacterId);
             }
@@ -677,8 +678,8 @@ namespace Jondo.Unity.Server.Managers
         /// carry one. Two copies of this would be two answers to "was the client told", and the one
         /// that forgot would show an inventory that only fills in after a relog.
         /// </remarks>
-        public static async Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
-            => await GrantAsync(stream, gid, quantity) != null;
+        public static Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
+            => GiveAsync(SessionContext.Current, gid, quantity);
 
         public static async Task<bool> GiveAsync(GameSession session, int gid, int quantity)
             => await GrantAsync(session, gid, quantity) != null;
@@ -687,15 +688,63 @@ namespace Jondo.Unity.Server.Managers
         /// The bag's stack an item handed over joins, or null for a new one: the same template with
         /// the same effects, unless it is a pet or a piece worn, each of which is its own.
         /// </summary>
-        internal static Item? StackFor(int gid, string effects)
+        internal static Item? StackFor(int gid, string effects, long exceptUid = 0)
         {
             if (Pets.IsPet(gid)) return null;
             var template = Forgemagic.TemplateOf(gid);
             if (template != null && RandomLoot.IsWorn(template.Type)) return null;
 
             string same = Forgemagic.Serialize(ParseEffects(effects));
-            return Items.Values.FirstOrDefault(i => i.Position == Bag && i.Template == gid
+            return Items.Values.FirstOrDefault(i => i.Uid != exceptUid && i.Position == Bag && i.Template == gid
                                                     && Forgemagic.Serialize(i.Effects) == same);
+        }
+
+        /// <summary>Returns an item to a compatible bag stack, atomically, or null when none exists.</summary>
+        internal static Item? MergeIntoBag(Item item, long exceptUid = 0)
+        {
+            if (item.Position == Bag) return null;
+            var onto = StackFor(item.Template, Forgemagic.Serialize(item.Effects), exceptUid);
+            if (onto == null) return null;
+
+            int total = checked(onto.Quantity + item.Quantity);
+            long character = SessionContext.State.CharacterId;
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            using (var update = connection.CreateCommand())
+            {
+                update.Transaction = transaction;
+                update.CommandText = "UPDATE CharacterItems SET Quantity = $total WHERE CharacterId = $c AND Uid = $uid " +
+                                     "AND Gid = $gid AND Position = $bag AND IFNULL(Quantity, 1) = $quantity;";
+                update.Parameters.AddWithValue("$total", total);
+                update.Parameters.AddWithValue("$c", character);
+                update.Parameters.AddWithValue("$uid", onto.Uid);
+                update.Parameters.AddWithValue("$gid", item.Template);
+                update.Parameters.AddWithValue("$bag", Bag);
+                update.Parameters.AddWithValue("$quantity", onto.Quantity);
+                if (update.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException($"[Equipment] Bag stack {onto.Uid} changed before merging item {item.Uid}.");
+            }
+            using (var remove = connection.CreateCommand())
+            {
+                remove.Transaction = transaction;
+                remove.CommandText = "DELETE FROM CharacterItems WHERE CharacterId = $c AND Uid = $uid " +
+                                     "AND Gid = $gid AND IFNULL(Quantity, 1) = $quantity;";
+                remove.Parameters.AddWithValue("$c", character);
+                remove.Parameters.AddWithValue("$uid", item.Uid);
+                remove.Parameters.AddWithValue("$gid", item.Template);
+                remove.Parameters.AddWithValue("$quantity", item.Quantity);
+                if (remove.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException($"[Equipment] Item {item.Uid} changed before merging into bag stack {onto.Uid}.");
+            }
+            transaction.Commit();
+
+            onto.Quantity = total;
+            if (GameState.GetInventoryItem(onto.Uid) is { } legacy) legacy.Quantity = total;
+            GameState.SetInventory(GameState.GetInventoryCopy().Where(i => i.Uid != item.Uid).ToList());
+            Remove(item.Uid, 0);
+            RememberWorn(item.Uid, Bag, item.Effects);
+            return onto;
         }
 
         /// <summary>
@@ -706,10 +755,7 @@ namespace Jondo.Unity.Server.Managers
         /// answers with the uid and the effects — and it is the same method rather than a second
         /// one so that the two can never disagree about whether the client was told.
         /// </remarks>
-        public static Task<HavenBagStore.StoredItem?> GrantAsync(NetworkStream stream, int gid, int quantity)
-            => GrantAsync(SessionContext.Current, gid, quantity);
-
-        internal static async Task<HavenBagStore.StoredItem?> GrantAsync(GameSession session, int gid, int quantity)
+        public static async Task<HavenBagStore.StoredItem?> GrantAsync(GameSession session, int gid, int quantity)
         {
             using var context = SessionContext.Push(session);
             if (!DatabaseManager.TryGetItemTemplateEffects(gid, out string effects)) return null;

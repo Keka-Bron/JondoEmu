@@ -1,0 +1,59 @@
+{
+  "shared": {
+    "game": {
+      "correlatedResponses": {
+        "MapRunningFightsEvent": "MapRunningFightsResponse",
+        "MapRunningFightDetailsEvent": "MapRunningFightDetailsResponse",
+        "ArenaStateModeEvent": "ArenaStateModeResponse"
+      }
+    }
+  },
+  "18-11-2026": {
+    "connection": {
+      "absentTypes": ["CharacterBreed"],
+      "addedValues": {"SelectServerErrorReason": ["ServerNotAllowed"]},
+      "scalarMembers": {"CharacterSummary": {"breed": ["int32", null]}},
+      "ignoreMembers": {"CharacterSummary": ["Breed"]}
+    },
+    "game": {
+      "endpoints": {"PaddockSelectedEvent": ["event", "PaddockSelectedResponse", "response"], "ChoiceSelectedRequest": ["request", "ChoiceSelectedByIdRequest", "request"]},
+      "absentTypes": [
+        "TagStoragesRefreshEvent", "TagStorageData", "TagObjectData", "TagInformation", "ConfigurationEvent",
+        "GuildConfiguration", "GuildContributionConfiguration", "GuildActivityConfiguration", "SubEntityBindingPointCategory",
+        "SurrenderVoteWaiting", "ZaapPriceRequest", "ZaapPriceEvent"
+      ],
+      "absentFields": {
+        "Choice": ["position"], "ChoiceSelectedRequest": ["position"], "FightMarkedCell": ["color"],
+        "SurrenderVoteAvailability": ["waiting"], "TeleportDestination": ["cost"],
+        "InteractiveUseEndedEvent": ["element_id"], "OutfitCreationResponse": ["outfit_uuid"],
+        "PaddockSelectedEvent": ["paddock_number"], "PaddockBreedingContentEvent": ["stable_rides"],
+        "PaddockGaugeSimulationData": ["units_used_by_item_uid"]
+      },
+      "addedFields": {
+        "ChoiceSelectedRequest": {"selection_id":"SelectionId","selected_choice_ids":"SelectedChoiceIds"},
+        "FightActionTeleportOnSameMap": {"direction": "Direction"}, "MarketPriceHistoryResponse": {"yearly_history": "YearlyHistory"},
+        "SurrenderVoteAvailabilityCaseAvailable": {"vote_unlock_time_stamp": "VoteUnlockTimeStamp"},
+        "PaddockBreedingContentEvent": {"stable_content": "StableContent"}
+      },
+      "scalarMembers": {"SubEntityInformation": {"binding_point_category": ["int32", "BindingPointCategoryValue"]}},
+      "ignoreMembers": {"Choice": ["Position"], "FightMarkedCell": ["Color"], "SubEntityInformation": ["BindingPointCategory"]},
+      "absentValues": {
+        "ObjectError": ["CannotDropNoPlace"], "ExchangeError": ["MountPaddockError"],
+        "ExchangeType": ["Trashbin", "Unknown13", "Unknown15", "Unknown21", "Unknown23"]
+      },
+      "addedValues": {
+        "FightMarkType": ["Preview"], "SpellType": ["Unknown10"], "CharacterCreationResult": ["Fallback9"],
+        "FightEffectKind": ["Unknown8", "Unknown9", "Unknown10"], "ExchangeType": ["Unknown14", "Unknown19", "Unknown22"],
+        "PaddockGaugeFillError": ["Unknown6"], "PaddockRideInsertError": ["Unknown6"]
+      },
+      "addedMessages": ["FightEffectTrigger", "FightEffectTriggerDetails"]
+    }
+  },
+  "08-12-2026": {
+    "game": {
+      "typeOnly": ["ExchangeObjectModifyPricedRequest"],
+      "absentFields": {"CharacterPresetSetResponse": ["preset_info"], "CosmeticInventoryAddObjectsRequest": ["collection_kind"]},
+      "ignoreMembers": {"CharacterPresetSetResponse": ["PresetInfo"]}
+    }
+  }
+}

@@ -1484,16 +1484,6 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        /// <summary>
-        /// A line said on the alliance channel (3) by a member: to the other members connected. It
-        /// went back only to whoever said it.
-        /// </summary>
-        public static async Task<int> SayAsync(long characterId, byte[] line)
-        {
-            var alliance = AllianceStore.AllianceOf(characterId);
-            return alliance == null ? 0 : await TellMembersAsync(alliance, line, characterId);
-        }
-
         // ─── Shared pieces ──────────────────────────────────────────────────────
 
         /// <summary>The alliance of whoever is speaking, or null.</summary>

@@ -441,11 +441,11 @@ namespace Jondo.Unity.Server.Handlers
         /// vulnerable prism's zone --, which keeps it there: it hears why (<paramref name="refusal"/>,
         /// info 1) and true is returned.
         /// </summary>
-        public static async Task<bool> HoldsInAsync(NetworkStream stream, int refusal)
+        public static async Task<bool> HoldsInAsync(GameSession session, int refusal)
         {
-            long id = SessionContext.State.CharacterId;
+            long id = session.CharacterId;
             if (id == 0 || !AllianceStore.TakesPartInAva(id) || !InWarZone(id)) return false;
-            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
                 Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, refusal, []));
             return true;
         }
@@ -465,9 +465,8 @@ namespace Jondo.Unity.Server.Handlers
         /// war: with PvP on, an enemy of the other city showing his wings (Alignments.MayAggress).
         /// Whoever is neither hears so (421).
         /// </summary>
-        public static async Task AggressAsync(NetworkStream stream, long targetId)
+        public static async Task AggressAsync(GameSession me, long targetId)
         {
-            var me = SessionContext.Current;
             long myId = me.State.CharacterId;
             var target = SessionRegistry.FindByCharacter(targetId);
             if (myId == 0 || target == null || !target.IsInWorld || target.MapId != me.State.MapId) return;
@@ -481,8 +480,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (Alignments.MayAggress(myId, me.State.CharacterLevel, targetId, target.State.CharacterLevel)
                     && !Alignments.MapAllowsAggression(me.State.MapId))
                 {
-                    await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                    await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError,
+                        InfoMessages.RequirementsNotMet, []));
                     return;
                 }
                 if (Alignments.MayAggress(myId, me.State.CharacterLevel, targetId, target.State.CharacterLevel))
@@ -492,8 +491,7 @@ namespace Jondo.Unity.Server.Handlers
                                                         me.State.MapId, rules: FightRules.Agresion);
                     return;
                 }
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NotAnAvaFighter)));
+                await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, NotAnAvaFighter, []));
                 return;
             }
             var theirs = AllianceStore.AllianceOf(targetId);

@@ -2,6 +2,8 @@
 using System.Linq;
 using Jondo.Unity.World.Fights;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -22,6 +24,8 @@ namespace Jondo.Unity.Tests.Combat
     [Collection("MapManager")]
     public class PvpTests
     {
+        private static readonly GameCodec Wire = new();
+
         public PvpTests()
         {
             Duels.ForgetEverything();
@@ -34,24 +38,22 @@ namespace Jondo.Unity.Tests.Combat
         public void El_desafio_ofrecido_lleva_a_los_dos_y_su_id()
         {
             // 0881f092cbdd08 1083a8e3aab808 18ee03 from the capture, with that pair's ids.
-            byte[] hqc = FightProtocol.BuildChallengeOffered(300000000001L, 290000000003L, 494);
+            var offer = new PlayerFightFriendlyRequestedEvent(300000000001L, 290000000003L, 494);
+            var hqc = Wire.ReadEnvelope(Wire.Encode(new(offer))).Content.Value;
 
             Assert.Equal("0881f092cbdd081083a8e3aab80818ee03",
-                         Convert.ToHexString(hqc).ToLowerInvariant());
+                         Convert.ToHexString(hqc.Span).ToLowerInvariant());
         }
 
-        [Fact]
-        public void Aceptar_y_rechazar_solo_se_diferencian_en_un_campo()
+        [Theory]
+        [InlineData("0881f092cbdd0810ee0318012083a8e3aab808", 494, "10EE03")]
+        [InlineData("0881f092cbdd0810e9032083a8e3aab808", 489, "10E903")]
+        public void Captured_duel_results_project_only_the_fight_id(string captured, int id, string expected)
         {
-            // The capture's two hpv, byte for byte. f3 is in the accepted one and not in the other,
-            // and the challenged goes in FOUR: in the declined one the 20 goes stuck to the id.
-            byte[] aceptado = FightProtocol.BuildChallengeAnswered(300000000001L, 494, true, 290000000003L);
-            byte[] rechazado = FightProtocol.BuildChallengeAnswered(300000000001L, 489, false, 290000000003L);
-
-            Assert.Equal("0881f092cbdd0810ee0318012083a8e3aab808",
-                         Convert.ToHexString(aceptado).ToLowerInvariant());
-            Assert.Equal("0881f092cbdd0810e9032083a8e3aab808",
-                         Convert.ToHexString(rechazado).ToLowerInvariant());
+            // Both August captures carry the two IDs; only acceptance carries tag 3.
+            var frame = Wire.Decode(ConnectionProtocol.Push(Op.Hpv, Convert.FromHexString(captured)));
+            Assert.Equal(new PlayerFightFriendlyAnsweredEvent(id), frame.Content);
+            Assert.Equal(expected, Convert.ToHexString(Wire.ReadEnvelope(Wire.Encode(frame)).Content.Value.Span));
         }
 
         [Fact]
@@ -61,8 +63,9 @@ namespace Jondo.Unity.Tests.Combat
             // keeps two answers from setting up two fights.
             var desafio = Duels.Open(1, 2, 100);
 
-            Assert.NotNull(Duels.Take(desafio.Id));
-            Assert.Null(Duels.Take(desafio.Id));
+            Assert.Null(Duels.Take(desafio.Id, 3, true));
+            Assert.Same(desafio, Duels.Take(desafio.Id, 2, true));
+            Assert.Null(Duels.Take(desafio.Id, 2, true));
         }
 
         [Fact]
@@ -110,11 +113,11 @@ namespace Jondo.Unity.Tests.Combat
             // Byte for byte the ltd of «koliseo completo con invitacion-koli 2vs2» in the first
             // three. The fourth arrives closed, a 3 versus 3; here it is the JondoBots' card,
             // open and 1 versus 1 (see KoliseoBotTests).
-            byte[] ltd = KoliseoHandler.BuildModes(KoliseoHandler.Modes);
+            var ltd = Wire.ReadEnvelope(Wire.Encode(new(ArenaMessages.Modes(), 14))).Content.Value;
 
             Assert.StartsWith("0a0812040801200118010a0a080112040801200218010a0a0802120408012003" +
                               "18010a",
-                              Convert.ToHexString(ltd).ToLowerInvariant());
+                              Convert.ToHexString(ltd.Span).ToLowerInvariant());
         }
 
         // ------------------------------------------------------ each client's preparation
@@ -200,41 +203,15 @@ namespace Jondo.Unity.Tests.Combat
 
         // -------------------------------------------------------- signing up and matchmaking
 
-        [Fact]
-        public void El_estado_de_la_cola_es_el_lsx_de_la_captura()
+        [Theory]
+        [InlineData("08012001", true, "0801")]
+        [InlineData("18032001", false, "1803")]
+        [InlineData("18032002", false, "1803")]
+        public void Captured_queue_status_omits_mode_on_typed_delivery(string captured, bool searching, string expected)
         {
-            // «08012001», the lsx the real server pushes 27 seconds after entering without
-            // the client asking for anything: f1 true, f4 one. The client's schema says
-            // lsx { bool gcyt = 1; ... lsg gcyw = 4; }, that is «searching» and «in which», and lsg is
-            // the enum of the four modes. 1 is the two versus two.
-            Assert.Equal("08012001",
-                         Convert.ToHexString(KoliseoHandler.BuildQueueState(1, true)).ToLowerInvariant());
-        }
-
-        [Fact]
-        public void La_modalidad_cero_no_viaja_en_el_lsx()
-        {
-            // The one versus one is the enum's zero value, and protobuf does not send zeros.
-            // Searching in the one versus one is two bytes: only the «yes».
-            Assert.Equal("0801",
-                         Convert.ToHexString(KoliseoHandler.BuildQueueState(0, true)).ToLowerInvariant());
-        }
-
-        [Fact]
-        public void Dejar_de_buscar_no_lleva_el_si()
-        {
-            // False is a bool's default value and does not travel either.
-            Assert.Empty(KoliseoHandler.BuildQueueState(0, false));
-        }
-
-        [Fact]
-        public void El_lsx_de_la_vuelta_es_el_de_la_captura()
-        {
-            // «18032001», the one that answers the lte after 80 ms.
-            // The mode goes in f4, the same as in the lsx of being searching: «18032001» in the
-            // 2 versus 2 capture and «18032002» in the 3 versus 3 one.
-            Assert.Equal("18032001", Convert.ToHexString(KoliseoHandler.BuildLeftQueue(1)).ToLowerInvariant());
-            Assert.Equal("18032002", Convert.ToHexString(KoliseoHandler.BuildLeftQueue(2)).ToLowerInvariant());
+            var frame = Wire.Decode(ConnectionProtocol.Push(Op.Lsx, Convert.FromHexString(captured)));
+            Assert.Equal(searching ? ArenaMessages.Searching : ArenaMessages.LeftQueue, frame.Content);
+            Assert.Equal(expected, Convert.ToHexString(Wire.ReadEnvelope(Wire.Encode(frame)).Content.Value.Span));
         }
 
         [Fact]

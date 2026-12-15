@@ -305,16 +305,64 @@ namespace Jondo.Unity.Tests.Combat
             => (ConcurrentDictionary<long, FightInstance>)typeof(FightHandler)
                 .GetField("_activeFights", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
 
+        /// <summary>
+        /// A bot that lands the last blow goes on with its turn a second later, and nothing it sends
+        /// shows the ending while a person's client is still playing that blow.
+        /// </summary>
+        [Fact]
+        public async Task A_bots_next_requests_leave_the_ending_to_the_persons_client()
+        {
+            using var person = new Client();
+            using var bot = new Client(Player + 10);
+            var simulated = (ConcurrentDictionary<long, int>)typeof(Jondo.Unity.Server.Bots.SimulatedPlayers)
+                .GetField("_accounts", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
+            var fight = new FightInstance(8_950_104, 1, 1);
+            var foe = new Fighter { Id = -10, IsMonster = true, MaxHP = 100, CurrentHP = 0 };
+            fight.AddPlayer(new Fighter { Id = Player, MaxHP = 100, CurrentHP = 100 });
+            fight.AddPlayer(new Fighter { Id = Player + 10, MaxHP = 100, CurrentHP = 100 });
+            fight.AddOpponent(foe);
+            fight.StartFight();
+            fight.FinPendiente = 7;
+            var active = ActiveFights();
+            Assert.True(simulated.TryAdd(bot.Session.AccountId, 1));
+            Assert.True(active.TryAdd(fight.FightId, fight));
+            try
+            {
+                foreach (var session in new[] { person.Session, bot.Session })
+                {
+                    session.State.FightId = fight.FightId;
+                    session.State.IsInFight = true;
+                }
+
+                await FightHandler.HandleCombatConfirmationAsync(bot.Session, new GameActionAcknowledgementRequest(true, 7));
+                await FightHandler.HandleCombatConfirmationAsync(bot.Session, new FightTurnReadyRequest(true));
+                await FightHandler.HandleLiveRequestAsync(bot.Session, new FightTurnFinishRequest(false), -1);
+                Assert.Equal(7, fight.FinPendiente);
+                Assert.Equal(FightState.Ongoing, fight.State);
+
+                // With nobody on a real client left in it, the bot's own answer shows it.
+                person.Session.State.FightId = 0;
+                Assert.False(FightHandler.HasRealClientIn(fight));
+                person.Session.State.FightId = fight.FightId;
+                Assert.True(FightHandler.HasRealClientIn(fight));
+            }
+            finally
+            {
+                active.TryRemove(fight.FightId, out _);
+                simulated.TryRemove(bot.Session.AccountId, out _);
+            }
+        }
+
         private sealed class Client : IDisposable
         {
             internal List<GameFrame> Frames { get; } = [];
             internal GameSession Session { get; }
 
-            internal Client()
+            internal Client(long character = Player)
             {
                 Session = new(new CombatRecordingCodec(Frames.Add), CombatRecordingCodec.RequireTypedPacketAsync);
-                Session.BindAccount(Player + 1, 1);
-                Session.State.CharacterId = Player;
+                Session.BindAccount(character + 1, 1);
+                Session.State.CharacterId = character;
                 Session.State.MapId = 1;
                 Session.EnterWorld();
                 Assert.True(SessionRegistry.Register(Session));

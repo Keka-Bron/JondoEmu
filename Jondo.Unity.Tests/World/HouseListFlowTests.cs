@@ -110,6 +110,66 @@ public sealed class HouseListFlowTests : IDisposable
         Assert.Equal(0, codec.Decodes);
     }
 
+    [Fact]
+    public async Task House_teleport_checks_ownership_and_enters_the_requested_copy()
+    {
+        Insert(2, Account, 0, 0, 0, "");
+        await using var pipe = await ClientPipe.OpenAsync(Account, Character, Street);
+        var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+        int id = Houses.HouseIdOf(Street, Door);
+        await pipe.DispatchAsync(new HouseTeleportRequest(id, 1), entry);
+        Assert.Equal(Street, pipe.Session.MapId);
+        await pipe.DispatchAsync(new HouseTeleportRequest(id, 2), entry);
+        Assert.Equal(2, pipe.Session.State.HouseEntryInstance);
+        Assert.Equal(Character, (await pipe.NextEvent<MapChangeOrientationEvent>()).ActorId);
+        Assert.Equal(pipe.Session.MapId, (await pipe.NextEvent<MapCurrentInstanceEvent>()).MapId);
+        await pipe.NextEvent<TimeEvent>();
+    }
+
+    [Theory]
+    [InlineData(2542, false)]
+    [InlineData(32472, true)]
+    public async Task Home_potions_charge_the_actor_before_house_entry_or_after_guild_hall_arrival(int template, bool hall)
+    {
+        long who = DatabaseManager.CreateCharacter(Account, 1, "Travel-Owner", 9, 0, 1,
+            [-1, -1, -1, -1, -1], Street, 50, 0, 0, []);
+        Assert.True(who > 0);
+        try
+        {
+            if (hall)
+            {
+                var guild = GuildStore.Create(who, "TravelGuild", 1, 2, 3, 4);
+                GuildHalls.Choose(guild.Id, 8, DateTimeOffset.UtcNow);
+            }
+            else Insert(2, Account, 0, 0, 0, "");
+
+            long uid = DatabaseManager.NextItemUid();
+            long? mapAtSpend = null;
+            GameSession session = null!;
+            session = new GameSession(new GameCodec(), _ =>
+            {
+                if (!session.State.EquipmentItems.ContainsKey(uid)) mapAtSpend ??= session.MapId;
+                return Task.CompletedTask;
+            });
+            session.BindAccount(Account, 1);
+            session.State.CharacterId = who;
+            session.State.MapId = Street;
+            session.State.CharacterLevel = 200;
+            Assert.True(DatabaseManager.InsertCharacterItem(uid, who, template, 1, Equipment.Bag, ""));
+            using (SessionContext.Push(session)) Equipment.Add(uid, template, 1, Equipment.Bag, "");
+            var other = GameSession.SinSocket();
+            other.State.IsInFight = true;
+            using var context = SessionContext.Push(other);
+            Assert.True(await TravelItemHandler.TryUseAsync(session, session.State.EquipmentItems[uid]));
+            Assert.False(session.State.EquipmentItems.ContainsKey(uid));
+            Assert.NotEqual(Street, session.MapId);
+            Assert.Equal(hall ? session.MapId : Street, mapAtSpend);
+            if (hall) Assert.Equal(GuildHalls.ById(8)!.EntranceMapId, session.MapId);
+            else Assert.Equal(2, session.State.HouseEntryInstance);
+        }
+        finally { DatabaseManager.DeleteCharacter(who, Account); }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -200,22 +260,88 @@ public sealed class HouseListFlowTests : IDisposable
     {
         var guild = GuildStore.Create(Character, "ShareGuild", 1, 2, 3, 4);
         Insert(1, Account, 0, 0, 0, "1234");
-        var codec = new RecordingCodec();
-        await using var pipe = await ClientPipe.OpenAsync(Account, Character, Street, codec: codec);
-        var request = ConnectionProtocol.Push("jao", Pb.New().Var(1, 1).Var(2, Houses.HouseIdOf(Street, Door)).Var(3, 1).Var(4, 505).Build());
+        int id = Houses.HouseIdOf(Street, Door);
+        await using var pipe = await ClientPipe.OpenAsync(Account, Character, Street);
+        await using var viewer = await ClientPipe.OpenAsync(Account + 1, Character + 1, Street);
+        var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+        var other = new GameEntryService(viewer.Session, new GameEntryBackend());
+        var request = new HouseGuildShareRequest(true, id, 1, 505);
         using var wrong = SessionContext.Push(GameSession.SinSocket());
-        using var turn = await pipe.Session.EnterTurnAsync();
-        Assert.True(await HouseHandler.ShareWithGuildAsync(pipe.Session, request));
-        await pipe.Next("jjp");
-        await pipe.Next("jak");
-        Assert.Equal(new byte[] { 0x71, 1 }, await Packet(pipe));
-        var list = Assert.IsType<HouseAccountEvent>(Assert.Single(codec.Frames).Content);
+        await viewer.DispatchAsync(request, other);
+        await viewer.DispatchAsync(new HouseGuildRightsViewRequest(id, 1), other);
+        Assert.Equal(0, HouseStore.Of(Street, Door, 1).GuildId);
+        await pipe.DispatchAsync(request, entry, -51);
+        var update = await pipe.NextEvent<GuildHouseUpdateEvent>();
+        Assert.Equal(505, Assert.IsType<HouseInformationCaseHouseGuild>(update.House.InformationCase).Value.GuildShareParams);
+        var rights = await pipe.NextEvent<HouseGuildRightsEvent>();
+        Assert.Equal((id, 1, 505), (rights.HouseId, rights.InstanceId, rights.Rights));
+        Assert.Equal(GuildStateMessages.Information(guild), rights.Guild);
+        var list = await pipe.NextEvent<HouseAccountEvent>();
         var house = Assert.IsType<HouseInformationCaseHouseAccount>(Assert.Single(list.Houses).InformationCase).Value;
         Assert.Null(house.HouseInformation.GuildInformation);
         Assert.True(house.HouseInformation.IsAdminLocked);
         Assert.Equal(guild.Id, HouseStore.Of(Street, Door, 1).GuildId);
         Assert.Equal(505, HouseStore.Of(Street, Door, 1).GuildRights);
-        Assert.False(pipe.FromServer.DataAvailable);
+        await viewer.NextEvent<InteractiveElementUpdatedEvent>();
+        await viewer.NextEvent<HousePropertiesEvent>();
+        await pipe.DispatchAsync(new HouseGuildRightsViewRequest(id, 0), entry);
+        Assert.Equal(rights, await pipe.NextEvent<HouseGuildRightsEvent>());
+
+        // Back inside, the owner is told the guild and its rights again, and nobody else is.
+        Assert.True(Houses.TryGetDoor(Street, Door, out var door));
+        foreach (var inside in new[] { pipe.Session, viewer.Session })
+        {
+            inside.State.MapId = door.InteriorMapId;
+            inside.State.HouseEntryMapId = Street;
+            inside.State.HouseEntryElementId = Door;
+            inside.State.HouseEntryInstance = 1;
+            await HouseHandler.OnMapLoadedAsync(inside);
+            inside.State.MapId = Street;
+            await HouseHandler.OnMapLoadedAsync(inside);
+        }
+        Assert.Equal(rights, await pipe.NextEvent<HouseGuildRightsEvent>());
+        await pipe.DispatchAsync(request with { Share = false }, entry);
+        Assert.Equal(new GuildHouseRemovedEvent(1, id), await pipe.NextEvent<GuildHouseRemovedEvent>());
+        Assert.Equal(new HouseGuildRightsEvent(1, id), await pipe.NextEvent<HouseGuildRightsEvent>());
+        await pipe.NextEvent<HouseAccountEvent>();
+        await viewer.NextEvent<InteractiveElementUpdatedEvent>();
+        await viewer.NextEvent<HousePropertiesEvent>();
+        Assert.Equal(0, HouseStore.Of(Street, Door, 1).GuildId);
+        Insert(1, Account, 0, 0, 100, "");
+        await pipe.DispatchAsync(request, entry);
+        Assert.Equal(336, (await pipe.NextEvent<TextInformationEvent>()).MessageId);
+        await Task.WhenAll(pipe.Quiet(), viewer.Quiet());
+    }
+
+    [Fact]
+    public async Task Estate_search_and_paging_keep_the_shoppers_filter_and_copy_price()
+    {
+        // A cheap owned copy isolates this row from the unowned catalogue entries.
+        Insert(2, Account, 0, 0, 7, "1234");
+        await using var pipe = await ClientPipe.OpenAsync(Account, Character, Street);
+        var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+        var search = new HousesToSellFiltersRequest(7, 0, 0, 0, 0, RealEstateOrder.PriceDsc);
+        await pipe.DispatchAsync(search, entry);
+        Assert.Null(pipe.Session.State.EstateFilter);
+        await EstateAgencyHandler.OpenAsync(pipe.Session);
+        var all = await pipe.NextEvent<HousesToSellEvent>();
+        Assert.Equal(1, all.PageIndex);
+        Assert.True(all.PageCount > 1);
+        await pipe.DispatchAsync(new HousesToSellRequest(int.MaxValue), entry);
+        Assert.Equal(all.PageCount, (await pipe.NextEvent<HousesToSellEvent>()).PageIndex);
+        await pipe.DispatchAsync(search, entry, -19);
+        var page = await pipe.NextEvent<HousesToSellEvent>();
+        Assert.Equal(1, page.PageIndex);
+        var row = Assert.Single(page.Houses, h => h.InstanceId == 2 && h.Coordinates == new MapCoordinates(-30, -53));
+        Assert.Equal((7L, true, true, 3, 2), (row.Price, row.Owned, row.Locked, row.Rooms, row.Chests));
+        Assert.Equal(new MapCoordinates(-30, -53), row.Coordinates);
+        Assert.Equal(HouseHandler.AccountTagOf(Account), (row.OwnerName, row.OwnerTag));
+        await pipe.DispatchAsync(search with { SkillRequested = 15 }, entry);
+        Assert.Empty((await pipe.NextEvent<HousesToSellEvent>()).Houses);
+        await pipe.DispatchAsync(new HousesToSellRequest(-1), entry);
+        var empty = await pipe.NextEvent<HousesToSellEvent>();
+        Assert.Equal((1, 1), (empty.PageIndex, empty.PageCount));
+        Assert.Empty(empty.Houses);
     }
 
     [Fact]

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "version": "2026-12-13",
-  "capturedAt": "2026-12-13T16:25:51Z",
+  "version": "official-2026-12-13-archives-account-services",
+  "capturedAt": "2026-12-13T21:35:26.259755Z",
   "categories": [
     {
       "id": "957",
@@ -102,6 +102,12 @@
       "id": "1146",
       "name": "Marché aux pupuces",
       "parentId": "962"
+    },
+    {
+      "id": "1900000000",
+      "name": "Archives officielles",
+      "parentId": "962",
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2015-12-03/34499c868f4cc7361d4bc1fa29139b62.jpg"
     }
   ],
   "articles": [
@@ -8472,8 +8478,8 @@
     {
       "id": "9402",
       "name": "Changement de pseudo de compte",
-      "description": "Le changement de pseudo de compte est actuellement indisponible sur ce serveur.",
-      "shortDescription": "Changement de pseudo de compte",
+      "description": "Choisissez et confirmez votre nouveau pseudo dans les Services de compte du launcher. Le devis précise le prix avant le paiement.",
+      "shortDescription": "Choisissez et confirmez votre nouveau pseudo dans les Services de compte du launcher. Le devis précise le prix avant le paiement.",
       "categoryIds": [
         "962",
         "967"
@@ -8488,11 +8494,19 @@
       "ogrinePrice": 2000,
       "isFree": false,
       "maxQuantity": 1,
-      "enabled": false,
-      "disabledReason": "Le changement de pseudo de compte est actuellement indisponible sur ce serveur.",
-      "purchaseAlone": false,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": true,
       "perAccountLimit": null,
-      "deliveries": []
+      "deliveries": [
+        {
+          "kind": "accountService",
+          "gid": 0,
+          "quantity": 1,
+          "reference": "nickname",
+          "name": "Changement de pseudo de compte"
+        }
+      ]
     },
     {
       "id": "2397",
@@ -9196,8 +9210,8 @@
     {
       "id": "1205",
       "name": "Restauration de personnage",
-      "description": "La restauration des personnages supprimés est actuellement indisponible sur ce serveur.",
-      "shortDescription": "Restauration de personnage",
+      "description": "Choisissez un personnage disponible dans vos archives depuis les Services de compte du launcher. Le devis précise les conditions de restauration avant le paiement.",
+      "shortDescription": "Choisissez un personnage disponible dans vos archives depuis les Services de compte du launcher. Le devis précise les conditions de restauration avant le paiement.",
       "categoryIds": [
         "962",
         "967"
@@ -9212,11 +9226,19 @@
       "ogrinePrice": 5000,
       "isFree": false,
       "maxQuantity": 1,
-      "enabled": false,
-      "disabledReason": "La restauration des personnages supprimés est actuellement indisponible sur ce serveur.",
-      "purchaseAlone": false,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": true,
       "perAccountLimit": null,
-      "deliveries": []
+      "deliveries": [
+        {
+          "kind": "accountService",
+          "gid": 0,
+          "quantity": 1,
+          "reference": "restoreCharacter",
+          "name": "Restauration de personnage"
+        }
+      ]
     },
     {
       "id": "1203",
@@ -9248,6 +9270,319 @@
           "quantity": 1,
           "bindingDays": 62,
           "name": "Potion de changement des couleurs"
+        }
+      ]
+    },
+    {
+      "id": "1900000001",
+      "key": "official_archive_havenbag_nowel",
+      "name": "Havre-Sac Nowel",
+      "description": "Archive officielle du 03/12/2015. Le thème de Havre-Sac Nowel, débloqué pour le compte. Prix officiel historique : 5 000 ogrines. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/445067-havres-sacs-boutique",
+      "shortDescription": "Archive officielle du 03/12/2015. Le thème de Havre-Sac Nowel, débloqué pour le compte.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2015-12-03/34499c868f4cc7361d4bc1fa29139b62.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/445067-havres-sacs-boutique",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/445067-havres-sacs-boutique"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": null,
+      "ogrinePrice": 5000,
+      "isFree": false,
+      "maxQuantity": 1,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 3,
+          "quantity": 1,
+          "name": "Nowel"
+        }
+      ]
+    },
+    {
+      "id": "1900000002",
+      "key": "official_archive_havenbag_wabbit",
+      "name": "Havre-Sac Wabbit",
+      "description": "Archive officielle du 08/09/2017. Le thème de Havre-Sac Wabbit, débloqué pour le compte. Prix officiel historique : 3 500 ogrines. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/753621-havre-sac-wabbit-vente-flash",
+      "shortDescription": "Archive officielle du 08/09/2017. Le thème de Havre-Sac Wabbit, débloqué pour le compte.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/comm/news/dofus/www/09_2017/havre-sac-wabbit-responsive.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/753621-havre-sac-wabbit-vente-flash",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/753621-havre-sac-wabbit-vente-flash"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "isFree": false,
+      "maxQuantity": 1,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 9,
+          "quantity": 1,
+          "name": "Wabbit"
+        }
+      ]
+    },
+    {
+      "id": "1900000003",
+      "key": "official_archive_havenbag_summer",
+      "name": "Havre-Sac Été",
+      "description": "Archive officielle du 08/08/2017. Le thème de Havre-Sac Été, débloqué pour le compte. Prix officiel historique : 3 500 ogrines. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/738217-vente-flash-havre-sac",
+      "shortDescription": "Archive officielle du 08/08/2017. Le thème de Havre-Sac Été, débloqué pour le compte.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/comm/news/dofus/www/08_2017/summer-havenbag.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/738217-vente-flash-havre-sac",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/738217-vente-flash-havre-sac"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "isFree": false,
+      "maxQuantity": 1,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 17,
+          "quantity": 1,
+          "name": "Été"
+        }
+      ]
+    },
+    {
+      "id": "7866",
+      "key": "official_archive_havenbag_fin_patraque",
+      "name": "Havre-Sac Fin Patraque",
+      "description": "Archive officielle du 10/03/2017. Le thème de Havre-Sac Fin Patraque, débloqué pour le compte. Prix officiel historique : 3 500 ogrines. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/658171-votre-havre-sac-fin-patraque",
+      "shortDescription": "Archive officielle du 10/03/2017. Le thème de Havre-Sac Fin Patraque, débloqué pour le compte.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/ankama/cms/images/273/2017/03/09/657756.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/658171-votre-havre-sac-fin-patraque",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/658171-votre-havre-sac-fin-patraque",
+        "https://secure.dofus.com/fr/boutique/20-objets-jeu/7866-havre-sac-fin-patraque"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "isFree": false,
+      "maxQuantity": 1,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 15,
+          "quantity": 1,
+          "name": "Fin Patraque"
+        }
+      ]
+    },
+    {
+      "id": "1900000005",
+      "key": "official_archive_havenbag_casino",
+      "name": "Havre-Sac Casino",
+      "description": "Archive officielle du 28/11/2017. Le thème décoratif de Havre-Sac Casino, débloqué pour le compte. Prix officiel historique : 3 500 ogrines. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/804552-havre-sac-casino-vente-flash",
+      "shortDescription": "Archive officielle du 28/11/2017. Le thème décoratif de Havre-Sac Casino, débloqué pour le compte.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/comm/news/dofus/www/11_2017/ng-havre-sac-casino.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/804552-havre-sac-casino-vente-flash",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/804552-havre-sac-casino-vente-flash"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "isFree": false,
+      "maxQuantity": 1,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 11,
+          "quantity": 1,
+          "name": "Casino"
+        }
+      ]
+    },
+    {
+      "id": "7913",
+      "key": "official_archive_sakochere",
+      "name": "Sakochère",
+      "description": "Archive officielle du 26/04/2016. Un montilier Sakochère à faire évoluer en jeu. Prix officiel historique : 7 000 ogrines. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+      "shortDescription": "Archive officielle du 26/04/2016. Un montilier Sakochère à faire évoluer en jeu.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2016-04-26/26b9bc6fff517b4314f75a4fc79a3298.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+        "https://secure.dofus.com/fr/boutique/227-familiers/7913-sakochere"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": null,
+      "ogrinePrice": 7000,
+      "isFree": false,
+      "maxQuantity": 100,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 13465,
+          "quantity": 1,
+          "name": "Sakochère"
+        }
+      ]
+    },
+    {
+      "id": "7922",
+      "key": "official_archive_sakochere_7_days",
+      "name": "Pack Sakochère + 7 jours",
+      "description": "Archive officielle du 26/04/2016. Un montilier Sakochère à faire évoluer en jeu et 7 jours d’abonnement. Prix officiel historique : 10,00 euros. Ce prix correspond ici à 1 000 Jondo Coins. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+      "shortDescription": "Archive officielle du 26/04/2016. Un montilier Sakochère à faire évoluer en jeu et 7 jours d’abonnement.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2016-04-26/26b9bc6fff517b4314f75a4fc79a3298.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+        "https://secure.dofus.com/fr/boutique/18-abonnements/7922-pack-sakochere"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": "10.00",
+      "ogrinePrice": null,
+      "isFree": false,
+      "maxQuantity": 100,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 13465,
+          "quantity": 1,
+          "name": "Sakochère"
+        },
+        {
+          "kind": "subscriptionDays",
+          "gid": 0,
+          "quantity": 7,
+          "name": "7 jours d’abonnement"
+        }
+      ]
+    },
+    {
+      "id": "1900000004",
+      "key": "official_archive_kougnard_14_days",
+      "name": "Pack Kougnard + 14 jours",
+      "description": "Archive officielle du 09/06/2016. Un montilier Kougnard à faire évoluer en jeu et 14 jours d’abonnement. Prix officiel historique : 15,00 euros. Ce prix correspond ici à 1 500 Jondo Coins. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/533163-kougnard-prend-envol",
+      "shortDescription": "Archive officielle du 09/06/2016. Un montilier Kougnard à faire évoluer en jeu et 14 jours d’abonnement.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/ankama/cms/images/273/2016/06/07/533162.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/533163-kougnard-prend-envol",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/533163-kougnard-prend-envol"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": "15.00",
+      "ogrinePrice": null,
+      "isFree": false,
+      "maxQuantity": 100,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 18088,
+          "quantity": 1,
+          "name": "Kougnard"
+        },
+        {
+          "kind": "subscriptionDays",
+          "gid": 0,
+          "quantity": 14,
+          "name": "14 jours d’abonnement"
+        }
+      ]
+    },
+    {
+      "id": "9765",
+      "key": "official_archive_tifoux",
+      "name": "Tifoux",
+      "description": "Archive officielle du 28/09/2017. Un familier Tifoux à faire évoluer en jeu. Prix officiel historique : 7 000 ogrines. L’offre d’origine est terminée ; cette réédition conserve son contenu et son prix documentés. Source : https://www.dofus.com/fr/mmorpg/actualites/news/762301-familier-tifoux-retour",
+      "shortDescription": "Archive officielle du 28/09/2017. Un familier Tifoux à faire évoluer en jeu.",
+      "categoryIds": [
+        "962",
+        "1900000000"
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2017-09-28/35a30eeff71a767a4b1d456cbb9ee625.jpg",
+      "officialUrl": "https://www.dofus.com/fr/mmorpg/actualites/news/762301-familier-tifoux-retour",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/762301-familier-tifoux-retour",
+        "https://www.dofus.com/fr/boutique/20-objets-jeu/9765-tifoux"
+      ],
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "officialEuroPrice": null,
+      "ogrinePrice": 7000,
+      "isFree": false,
+      "maxQuantity": 100,
+      "enabled": true,
+      "disabledReason": null,
+      "purchaseAlone": false,
+      "perAccountLimit": null,
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 8155,
+          "quantity": 1,
+          "name": "Tifoux"
         }
       ]
     }

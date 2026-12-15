@@ -174,13 +174,19 @@ namespace Jondo.Unity.Server.Managers
         public static int SkinFor(int headId, int breedId, int sex)
         {
             Ensure();
-            if (headId > 0 && _heads.TryGetValue(headId, out var head) && head.Skin > 0)
-            {
+            // A saved face belongs to a SPECIFIC class and gender. An old head ID
+            // may survive a class/sex remodel or a stale outfit; sending that skin
+            // on a different base rig can render a black or detached face.
+            int gender = sex == 1 ? 1 : 0;
+            if (headId > 0 && _heads.TryGetValue(headId, out var head)
+                && head.Skin > 0 && head.Breed == breedId && head.Gender == gender)
                 return head.Skin;
-            }
 
             int fallback = DefaultHeadId(breedId, sex);
-            if (fallback > 0 && _heads.TryGetValue(fallback, out var byDefault)) return byDefault.Skin;
+            if (fallback > 0 && _heads.TryGetValue(fallback, out var byDefault)
+                && byDefault.Skin > 0 && byDefault.Breed == breedId
+                && byDefault.Gender == gender)
+                return byDefault.Skin;
             return 0;
         }
     }

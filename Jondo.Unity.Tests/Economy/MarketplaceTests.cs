@@ -621,15 +621,27 @@ namespace Jondo.Unity.Tests.Economy
 
             // And the «Cours du marché» (itj -> iue): these sales by the hour over 24 hours in f1 and by the day
             // over 30 in f3, each point f1 how many sold, f2 the price of one, f6 when, in ISO 8601.
-            var iue = ProtoMessage.Parse(MarketplaceHandler.BuildPriceHistory(1523, DateTime.UtcNow.AddMinutes(1))).Fields;
-            foreach (int list in new[] { 1, 3 })
+            var priceHistory = MarketplaceHandler.BuildPriceHistory(1523, DateTime.UtcNow.AddMinutes(1));
+            foreach (var list in new[] { priceHistory.HourlyHistory, priceHistory.DailyHistory })
             {
-                var point = ProtoMessage.Parse(iue.Last(f => f.FieldNumber == list).BytesValue).Fields;
-                Assert.True(point.Single(f => f.FieldNumber == 1).VarIntValue >= 20);   // the two lots of ten, at least
-                Assert.True(point.Single(f => f.FieldNumber == 2).VarIntValue > 0);
-                Assert.True(DateTimeOffset.TryParse(Encoding.UTF8.GetString(point.Single(f => f.FieldNumber == 6).BytesValue), out _));
+                var point = list.Last();
+                Assert.True(point.Quantity >= 20);
+                Assert.True(point.AveragePrice > 0);
+                Assert.True(DateTimeOffset.TryParse(point.DateIso, out _));
             }
-            Assert.Empty(ProtoMessage.Parse(MarketplaceHandler.BuildPriceHistory(0, DateTime.UtcNow)).Fields);
+        }
+
+        [Theory]
+        [InlineData(-21)]
+        [InlineData(0)]
+        public async Task Market_history_returns_a_correlated_response_for_an_empty_query(int uid)
+        {
+            await using var pipe = await ClientPipe.OpenAsync(900001017, 900001017, 212600837);
+            await pipe.DispatchAsync(new MarketPriceHistoryRequest(0), new(pipe.Session, new GameEntryBackend()), uid);
+            var history = await pipe.NextResponse<MarketPriceHistoryResponse>(uid);
+            Assert.Empty(history.HourlyHistory);
+            Assert.Empty(history.DailyHistory);
+            Assert.Empty(history.YearlyHistory);
         }
 
         /// <summary>Too few kamas buys nothing, and a price no longer on offer neither.</summary>

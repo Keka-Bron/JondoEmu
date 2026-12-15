@@ -20,6 +20,48 @@ public sealed class Action11ShopTests
     private const long TokagekoMap = 191105026;
 
     [Fact]
+    public async Task Jykel_sells_clone_boxes_for_divine_truks_only_after_the_introduction_quest()
+    {
+        Load();
+        QuestEngine.Load();
+        const long map = 88604676, character = 8_900_116_670;
+        const int npc = 6670, quest = 2442, box = 26265;
+        Clear(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, map);
+            using var context = SessionContext.Push(pipe.Session);
+            QuestEngine.LoadFrom(character);
+            bool Meets(string rule) => PlayerCriteria.Met(rule, map);
+            Assert.Empty(NpcShops.CatalogueFor(npc, Meets));
+            Assert.False(NpcShops.CanBuy(npc, box, Meets));
+            Assert.Contains(Npcs.OnMap(map), spawn => spawn.NpcId == npc);
+            QuestEngine.Log!.Restore(quest, QuestEngine.Book!.Of(quest)!.Steps[^1].Id, null, true);
+            var catalogue = await Open(pipe, npc, map);
+            Assert.Equal(16, catalogue.Objects.Count);
+            Assert.Equal(6, ShopPrice(catalogue, box));
+            Assert.Equal(3, ShopPrice(catalogue, 26280));
+            Assert.Equal(SoulCapture.DivineTruk, catalogue.TokenId);
+            Give(character, SoulCapture.DivineTruk, 6);
+            QuestEngine.Log.Restore(quest, QuestEngine.Book.Of(quest)!.Steps[0].Id, null, false);
+            await Buy(pipe, box);
+            Assert.Equal(6, Equipment.HowMany(SoulCapture.DivineTruk));
+            Assert.Equal(0, Equipment.HowMany(box));
+            QuestEngine.Log.Restore(quest, QuestEngine.Book.Of(quest)!.Steps[^1].Id, null, true);
+            await Open(pipe, npc, map);
+            await Buy(pipe, box);
+            Assert.Equal(0, Equipment.HowMany(SoulCapture.DivineTruk));
+            Assert.Equal(1, Equipment.HowMany(box));
+            Assert.False(ItemBinding.BlocksTransfer(Equipment.All.Single(item => item.Template == box).Effects,
+                DateTimeOffset.UtcNow));
+        }
+        finally
+        {
+            Clear(character);
+        }
+    }
+
+    [Fact]
     public async Task Tokageko_grants_one_item_debits_badges_and_persists_the_exchange_date()
     {
         Load();
@@ -36,8 +78,8 @@ public sealed class Action11ShopTests
             catalogue.GroupBy(gid => TokenShops.PriceOf(shop, gid)).OrderBy(g => g.Key)
                 .Select(g => (g.Key, g.Count())));
 
-        var catalogueMessage = ProtoMessage.Parse(await Open(pipe, Tokageko, TokagekoMap));
-        Assert.Contains(catalogueMessage.Fields, f => f.FieldNumber == 3 && f.VarIntValue == Badge);
+        var catalogueMessage = await Open(pipe, Tokageko, TokagekoMap);
+        Assert.Equal(Badge, catalogueMessage.TokenId);
         Assert.Equal(TokenShops.PriceOf(shop, Hat), ShopPrice(catalogueMessage, Hat));
         await Buy(pipe, Hat);
         Assert.Empty(DatabaseManager.LoadInventory(character));
@@ -96,14 +138,14 @@ public sealed class Action11ShopTests
         QuestEngine.LoadFrom(character);
         pipe.Session.State.Kamas = 1999;
         Assert.Null(TokenShops.Of(seller));
-        var catalogue = ProtoMessage.Parse(await Open(pipe, seller, map));
-        Assert.DoesNotContain(catalogue.Fields, f => f.FieldNumber == 3);
-        Assert.DoesNotContain(sauce, ShopItems(catalogue));
+        var catalogue = await Open(pipe, seller, map);
+        Assert.Equal(0, catalogue.TokenId);
+        Assert.DoesNotContain(catalogue.Objects, item => item.ObjectGid == sauce);
         await Buy(pipe, sauce);
         Assert.Empty(DatabaseManager.LoadInventory(character));
 
         QuestEngine.Log!.Restore(quest, QuestEngine.Book!.Of(quest)!.Steps[^1].Id, null, true);
-        Assert.Equal(2000, ShopPrice(ProtoMessage.Parse(await Open(pipe, seller, map)), sauce));
+        Assert.Equal(2000, ShopPrice(await Open(pipe, seller, map), sauce));
         await Buy(pipe, sauce);
         Assert.Empty(DatabaseManager.LoadInventory(character));
         pipe.Session.State.Kamas = 2500;
@@ -205,23 +247,21 @@ public sealed class Action11ShopTests
         DatabaseManager.EnsureProgressionTables();
     }
 
-    private static async Task<byte[]> Open(ClientPipe pipe, int npc, long map)
+    private static async Task<Game.ExchangeNpcShopStartedEvent> Open(ClientPipe pipe, int npc, long map)
     {
         var seller = Assert.Single(Npcs.OnMap(map), n => n.NpcId == npc);
         await NpcHandler.InteractAsync(pipe.Session, new(Npcs.TradeCosmetics, map, checked((int)seller.ContextualId)));
-        return await pipe.Next(Op.Kbd);
+        var catalogue = await pipe.NextEvent<Game.ExchangeNpcShopStartedEvent>();
+        Assert.Equal(seller.ContextualId, catalogue.SellerId);
+        return catalogue;
     }
 
-    private static IEnumerable<int> ShopItems(ProtoMessage catalogue)
-        => catalogue.Fields.Where(f => f.FieldNumber == 1).Select(f =>
-            (int)ProtoMessage.Parse(f.BytesValue).Fields.Single(value => value.FieldNumber == 1).VarIntValue);
-
-    private static long ShopPrice(ProtoMessage catalogue, int gid)
+    private static long ShopPrice(Game.ExchangeNpcShopStartedEvent catalogue, int gid)
     {
-        var item = catalogue.Fields.Where(f => f.FieldNumber == 1).Select(f => ProtoMessage.Parse(f.BytesValue))
-            .Single(row => row.Fields.Any(f => f.FieldNumber == 1 && f.VarIntValue == gid));
-        var offer = ProtoMessage.Parse(item.Fields.Single(f => f.FieldNumber == 3).BytesValue);
-        return offer.Fields.Single(f => f.FieldNumber == 2).VarIntValue;
+        var item = Assert.Single(catalogue.Objects, row => row.ObjectGid == gid);
+        var offer = Assert.IsType<Game.ItemMinimalInformationComplementCaseItemToSellInNpcShop>(item.ComplementCase).Value;
+        Assert.Equal(-1, offer.Quantity);
+        return offer.Price;
     }
 
     private static Task Buy(ClientPipe pipe, int gid, int quantity = 1)

@@ -74,7 +74,7 @@ namespace Jondo.Unity.Server.Handlers
 
             long hall = state.OpenDialogueMapId;
             if (state.IsInFight || hall != state.MapId) return Close;
-            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.Dungeon))
+            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon))
                 return Close;
             if (expedition.MinLevel > state.CharacterLevel)
             {

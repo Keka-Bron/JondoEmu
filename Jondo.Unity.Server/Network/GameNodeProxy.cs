@@ -18,7 +18,7 @@ namespace Jondo.Unity.Server.Network
     {
         private static TcpListener? _tcpListener;
         private static bool _isRunning;
-        // Raw aliases, packet builders, and the initial hello belong to this profile only.
+        // Raw aliases and packet builders belong to this profile only.
         private static bool UsesLegacyRouting => GameCodec.JondoVersion == "3.6.10.10";
 
         private static CancellationTokenSource? _cts;
@@ -141,13 +141,6 @@ namespace Jondo.Unity.Server.Network
             string payloadStr = UsesLegacyRouting ? RoutingTextOf(payload, firstPayloadStr) : string.Empty;
             var entryService = new GameEntryService(session, new GameEntryBackend());
 
-            if (payloadStr.Contains(Op.Uri(Op.Lqu)) || payloadStr.Contains(Op.Uri(Op.Hoy)) || payloadStr.Contains(Op.Uri(Op.Hmt)) || payloadStr.Contains("type.ankama.com/knx"))
-            {
-                byte[] hoyFrame = NetworkEnvelope.ConvertHexStringToByteArray("1D-1A-1B-0A-19-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-68-6F-79-12-04-08-1E-10-01");
-                await Jondo.Protocol.NetworkMessage.WriteRawFrameAsync(stream, hoyFrame);
-                Console.WriteLine("[Game Node 3.6.10.10] Sent Game Server Hello (hoy)");
-            }
-
             while (_isRunning)
             {
                 // Never trust a context inherited across the lifetime of a connection here.
@@ -185,50 +178,11 @@ namespace Jondo.Unity.Server.Network
                 // the only source of account/authentication state.
                 bool isAuthenticated = session.IsAuthenticated;
                 long sessionAccountId = session.AccountId;
-                if (payloadStr.Contains("type.ankama.com/krt"))
-                {
-                    // Comes along with kqz and expects no response of its own.
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Luy)))
-                {
-                    // Accepting or declining the koliseo match just found. It is NOT
-                    // signing up: its field 2 is a boolean, not a mode index.
-                    await KoliseoHandler.AnswerOfferAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Lsm)))
-                {
-                    // The same, but with a party already formed.
-                    await KoliseoHandler.EnrolPartyAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Lte)))
-                {
-                    await KoliseoHandler.ReturnAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Lsi)))
-                {
-                    // The Koliseo window's "leave the queue".
-                    await KoliseoHandler.LeaveQueueAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lux)))
-                {
-                    // The client asks for the koliseo modes.
-                    await KoliseoHandler.SendModesAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hph)))
-                {
-                    // Challenging another player.
-                    await ChallengeDuelHandler.OfferAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hpu)))
-                {
-                    // And its answer: with f2 it accepts, without it it declines.
-                    await ChallengeDuelHandler.AnswerAsync(stream, payload);
-                }
                 // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
                 // an earlier version of the protocol and this client never sends them.
                 // The friends window's in-game lists, and adding to and removing from them. kpa used
                 // to be the character list request of an earlier protocol; in 3.6 it is «ignore».
-                else if (payloadStr == Op.Uri("kny")) await FriendsHandler.SendBlockedAsync(stream);
+                if (payloadStr == Op.Uri("kny")) await FriendsHandler.SendBlockedAsync(stream);
                 else if (payloadStr == Op.Uri("koq")) await FriendsHandler.AddContactAsync(session, payload);
                 else if (payloadStr == Op.Uri("kog")) await FriendsHandler.RemoveContactAsync(stream, payload);
                 else if (payloadStr == Op.Uri("kok")) await FriendsHandler.BlockAsync(stream, payload);
@@ -242,13 +196,10 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The nuggets tab closing. Nothing to answer.
                 }
-                else if (payloadStr == Op.Uri("jaq")) await MerkasakoHandler.ExitAsync(stream);
                 else if (payloadStr == Op.Uri("jlh"))
                 {
                     // The guild window closing. Nothing to answer.
                 }
-                // The «Cours du marché» window, an item's price history.
-                else if (payloadStr == Op.Uri(Op.Itj)) await MarketplaceHandler.PriceHistoryAsync(stream, payload);
                 // The party leader's «que me sigan».
                 else if (payloadStr == Op.Uri("ikb")) await Handlers.PartyFollowHandler.LeaderSwitchAsync(stream, payload);
                 // A party invitation withdrawn, and the party window's lock.
@@ -282,78 +233,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("kon"))
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ktm)))
-                {
-                    // Chat. With one player on the server there is nobody else to hand it to, so
-                    // it comes straight back to whoever said it — which is also what the real
-                    // server does with your own lines, and what makes them appear in the window.
-                    byte[]? ktm = ConnectionProtocol.ReadPayload(payload, Op.Ktm);
-                    if (ktm != null)
-                    {
-                        string text = "";
-                        int channel = 0;
-                        foreach (var f in ProtoMessage.Parse(ktm).Fields)
-                        {
-                            if (f.FieldNumber == 2 && f.WireType == 2) text = Encoding.UTF8.GetString(f.BytesValue);
-                            else if (f.FieldNumber == 3 && f.WireType == 0) channel = (int)f.VarIntValue;
-                        }
-
-                        // Administration commands are written through here, on any channel,
-                        // and they are NOT published: if the handler recognises them, the line stays on the
-                        // server and never goes out through the chat. It holds for all channels
-                        // because what decides is not the channel, it is the text.
-                        bool consumed = text.Length > 0 &&
-                            await CommandHandler.TryHandleAsync(stream, text, channel, sessionAccountId);
-
-                        // A prisoner speaks on the general channel only; private messages come by
-                        // ktb and are not stopped. See Managers.Jail.
-                        bool gagged = text.Length > 0 && !consumed
-                                      && Managers.Sanctions.IsMuted(SessionContext.State.CharacterId);
-                        bool muted = gagged || (text.Length > 0 && !consumed
-                                     && !Managers.Jail.MaySpeakOn(SessionContext.State.CharacterId, channel));
-                        if (muted)
-                        {
-                            // A moderator's mute (".mute") silences every channel; the prison's only
-                            // the ones beyond the general one, each with its own notice.
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                                    Handlers.CommandTexts.Get(gagged ? "sanction.muted_now" : "jail.channel",
-                                        gagged ? new object[] { Managers.Sanctions.MinutesLeft(SessionContext.State.CharacterId) }
-                                               : Array.Empty<object>()))));
-                        }
-
-                        // Trade and recruitment take a line every two minutes (ChatChannels): one
-                        // written sooner stays with whoever wrote it, told how long is left.
-                        int wait = text.Length > 0 && !consumed && !muted
-                            ? Handlers.ChatChannels.WaitLeft(GameState.CharacterId, channel,
-                                  DatabaseManager.GetAccountRole(sessionAccountId), DateTime.UtcNow)
-                            : 0;
-                        if (wait > 0)
-                        {
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                                    Managers.InfoMessages.Info, Managers.InfoMessages.ChannelRestricted, wait.ToString())));
-                        }
-
-                        if (text.Length > 0 && !consumed && !muted && wait == 0)
-                        {
-                            // A monster group shared goes as its id alone: what it is goes with the
-                            // line, for the clients that draw the link (ChatLinks).
-                            byte[] linea = ConnectionProtocol.Push(Op.Kti,
-                                ConnectionProtocol.BuildChatLine(GameState.CharacterName,
-                                    GameState.CharacterId, sessionAccountId, text, channel,
-                                    ChatLinks.Of(text, GameState.MapId)));
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, linea);
-
-                            // And to the others, by the channel (ChatChannels). The line is the same
-                            // for everyone --it carries inside the name and id of whoever speaks--,
-                            // so it is handed out as is.
-                            int oidos = await Handlers.ChatChannels.SayAsync(SessionContext.Current, channel, linea);
-                            Console.WriteLine($"[Chat] channel {channel}: {text}" +
-                                              (oidos > 0 ? $"   (heard by {oidos} more)" : ""));
-                        }
-                    }
                 }
                 // Parties. One invites by name and accepts by party id, so each one
                 // has its message; see Handlers.PartyHandler.
@@ -407,10 +286,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     await Handlers.PrivateMessageHandler.WhisperAsync(stream, payload);
                 }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kus)))
-                {
-                    await Handlers.ChatStatusHandler.SetAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjg)))
                 {
                     // Creating a guild.
@@ -421,39 +296,6 @@ namespace Jondo.Unity.Server.Network
                     // Leaving the guild.
                     await Handlers.GuildHandler.LeaveAsync(stream, payload);
                 }
-                // The breeding window: see Handlers.BreedingHandler.
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hqx)))
-                    await Handlers.BreedingHandler.WindowOpenedAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hue)))
-                    await Handlers.BreedingHandler.PaddockTabShownAsync(stream);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hrl)))
-                    await Handlers.BreedingHandler.PaddockPickedAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hqq)))
-                    Handlers.BreedingHandler.PaddockTabHidden();
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hse)))
-                    await Handlers.BreedingHandler.TransferFromBagAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hsn)))
-                    await Handlers.BreedingHandler.SendToBagAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Huh)))
-                    await Handlers.BreedingHandler.MoveAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hut)))
-                    await Handlers.BreedingHandler.RenameAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hun)))
-                    await Handlers.BreedingHandler.EnableGaugeAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hqw)))
-                    await Handlers.BreedingHandler.DisableGaugeAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hub)))
-                    await Handlers.BreedingHandler.FillGaugesAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Htl)))
-                    await Handlers.BreedingHandler.SimulateFuelAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hsv)))
-                    await Handlers.BreedingHandler.ExtractAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hqv)))
-                    await Handlers.BreedingHandler.CloneAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hsa)))
-                    await Handlers.BreedingHandler.PreviewMatingAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Htu)))
-                    await Handlers.BreedingHandler.BreedAsync(session, payload);
                 // The alliance: see Handlers.AllianceHandler.
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mdk)))
                     await Handlers.AllianceHandler.CreateAsync(stream, payload);
@@ -897,88 +739,6 @@ namespace Jondo.Unity.Server.Network
                     await DreamHandler.AnswerInvitationAsync(session, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixn)))
                     await DreamHandler.ChooseRoomAsync(session, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jab)))
-                {
-                    // «Ir» from a list of houses: one's own, or the guild's.
-                    await HouseHandler.GoToHouseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jai)))
-                {
-                    // The guild house window asking a house's guild rights.
-                    await HouseHandler.GuildRightsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jao)))
-                {
-                    // A house shared with the guild, or not any more.
-                    await HouseHandler.ShareWithGuildAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jaj)))
-                {
-                    // The estate agency's search.
-                    await EstateAgencyHandler.SearchAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jam)))
-                {
-                    // Another page of it.
-                    await EstateAgencyHandler.PageAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri("kgy")))
-                {
-                    // An item sent to another tab of the guild chest.
-                    await GuildChestHandler.TransferAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jau)))
-                    await MerkasakoHandler.ShareAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jbb)))
-                    await MerkasakoHandler.InviteAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jas)))
-                    await MerkasakoHandler.AnswerInvitationAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jay)))
-                    await MerkasakoHandler.KickAsync(stream, payload);
-                else if (payloadStr.Contains(Op.Uri(Op.Jbn)))
-                {
-                    // The haven bag button, and the H key.
-                    entryService.OnMapChange();
-                    await MerkasakoHandler.EnterFromOutsideAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jbl)))
-                {
-                    // Going to another room of the haven bag.
-                    entryService.OnMapChange();
-                    await MerkasakoHandler.ChangeRoomAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jbt)))
-                {
-                    // The room's theme changed.
-                    entryService.OnMapChange();
-                    await MerkasakoHandler.ChangeThemeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains("type.ankama.com/jbv"))
-                {
-                    // Opening the management menu, to place furniture.
-                    await MerkasakoHandler.OpenEditorAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jbg)))
-                {
-                    // A piece of the room, stored as it comes with the rest of its upload.
-                    MerkasakoHandler.CollectFurniture(payload);
-                }
-                else if (payloadStr.Contains("type.ankama.com/jbk"))
-                {
-                    // Accepting the room: its upload starts, the pieces follow.
-                    MerkasakoHandler.UploadStarts();
-                }
-                else if (payloadStr.Contains("type.ankama.com/jav")
-                         || payloadStr.Contains("type.ankama.com/jaw"))
-                {
-                    // Closing the management menu.
-                    await MerkasakoHandler.CloseEditorAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Keu)))
-                {
-                    // Asking another player to trade.
-                    await TradeHandler.RequestAsync(stream, payload);
-                }
                 else if (payloadStr.Contains("type.ankama.com/lyk"))
                 {
                     // Opening the appearance window.
@@ -1069,11 +829,6 @@ namespace Jondo.Unity.Server.Network
                     // That window's Save button.
                     await WardrobeHandler.SaveAsync(session, payload);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Kem)))
-                {
-                    // Selling to the NPC with the shop open: «Vendre» and «Tout vendre».
-                    await NpcHandler.SellAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri("mfb")))
                 {
                     // A line typed in the client's own staff console.
@@ -1091,28 +846,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr.Contains(Op.Uri(Op.Hor)))
                 {
                     await EmoteHandler.MoodAsync(stream, payload);
-                }
-                else if (payloadStr.Contains("type.ankama.com/kqn"))
-                {
-                    await ChatHandler.HandleChatMessage(stream, payload, sessionAccountId);
-                }
-                else if (payloadStr.Contains("type.ankama.com/itn"))
-                {
-                    byte[] rawItt = NetworkEnvelope.ConvertHexStringToByteArray("22-22-08-FF-FF-FF-FF-FF-FF-FF-FF-FF-01-12-15-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-69-74-77");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, rawItt);
-                }
-                else if (payloadStr.Contains("type.ankama.com/jte"))
-                {
-                    byte[] rawJtf = NetworkEnvelope.ConvertHexStringToByteArray("0A-1B-12-19-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-6A-74-6F-12-02-10-01");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, rawJtf);
-                    Console.WriteLine("[Game Node] Sent jtf response");
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kod)))
-                {
-                    Console.WriteLine("[Game Node] Received Heartbeat/Ping Request (kod) [3.6]");
-                    byte[] rawKns = NetworkEnvelope.ConvertHexStringToByteArray("1A-1B-0A-19-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-6B-6E-73-12-02-08-01");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, rawKns);
-                    Console.WriteLine("[Game Node] Sent Heartbeat/Pong Response (kns)");
                 }
                 else
                 {
@@ -1158,6 +891,8 @@ namespace Jondo.Unity.Server.Network
         internal static async Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
             GameEntryService entryService, Func<Task> dispatchLegacy)
         {
+            if (await BakNativePacket.TryHandleAsync(session, payload))
+                return GameEntryResult.Handled;
             var frame = DecodeRequest(session, payload);
             var result = await DispatchTypedAsync(session, frame, entryService);
             if (result != GameEntryResult.Unhandled) return result;
@@ -1241,10 +976,20 @@ namespace Jondo.Unity.Server.Network
         {
             if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await BreedingDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
+                case Game.PlayerStatusUpdateRequest status:
+                    if (GameEntryDispatch.IsAllowed(session, status)) await ChatStatusHandler.SetAsync(session, status);
+                    break;
+                case Game.ChatChannelMessageRequest chat:
+                    if (GameEntryDispatch.IsAllowed(session, chat)) await ChatChannels.HandleAsync(session, chat);
+                    break;
+                case Game.ModdedClientFlagRequest:
+                    // Reported alongside the ticket. Jondo neither tracks the flag nor replies to it.
+                    return GameEntryResult.Handled;
                 case Game.IdentificationRequest or Game.CharacterListRequest or Game.CharacterSelectionRequest
                     or Game.CharacterFirstSelectionRequest or Game.CharacterSelectionWithRemodelRequest or Game.CharacterForceSelectionReadyRequest
                     or Game.SequenceNumberRequest or Game.ContextCreationRequest or Game.ContextReadyRequest
@@ -1253,6 +998,9 @@ namespace Jondo.Unity.Server.Network
                     return await entryService.HandleAsync(frame);
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
+                    break;
+                case Game.BakApiTokenRequest:
+                    await ShopApiKeyHandler.ReplyAsync(session);
                     break;
                 case Game.CharacterRenameRequest rename:
                     if (GameEntryDispatch.IsAllowed(session, rename)) await RemodelHandler.RenameAsync(session, rename, frame.Uid.Value);
@@ -1312,6 +1060,84 @@ namespace Jondo.Unity.Server.Network
                 case Game.TeleportRequest travel:
                     if (GameEntryDispatch.IsAllowed(session, travel))
                         await ZaapTravelHandler.TravelAsync(session, travel, entryService.OnMapChange);
+                    break;
+                case Game.ExchangeObjectMoveToTabRequest tabMove:
+                    if (GameEntryDispatch.IsAllowed(session, tabMove)) await GuildChestHandler.TransferAsync(session, tabMove);
+                    break;
+                case Game.MarketPriceHistoryRequest historyQuery:
+                    if (GameEntryDispatch.IsAllowed(session, historyQuery)) await MarketplaceHandler.PriceHistoryAsync(session, historyQuery, frame.Uid.Value);
+                    break;
+                case Game.HouseTeleportRequest houseTravel:
+                    if (GameEntryDispatch.IsAllowed(session, houseTravel)) await HouseHandler.GoToHouseAsync(session, houseTravel);
+                    break;
+                case Game.HouseGuildRightsViewRequest viewRights:
+                    if (GameEntryDispatch.IsAllowed(session, viewRights)) await HouseHandler.GuildRightsAsync(session, viewRights);
+                    break;
+                case Game.HouseGuildShareRequest shareHouse:
+                    if (GameEntryDispatch.IsAllowed(session, shareHouse)) await HouseHandler.ShareWithGuildAsync(session, shareHouse);
+                    break;
+                case Game.HousesToSellFiltersRequest searchEstate:
+                    if (GameEntryDispatch.IsAllowed(session, searchEstate)) await EstateAgencyHandler.SearchAsync(session, searchEstate);
+                    break;
+                case Game.HousesToSellRequest estatePage:
+                    if (GameEntryDispatch.IsAllowed(session, estatePage)) await EstateAgencyHandler.PageAsync(session, estatePage.PageIndex);
+                    break;
+                case Game.ExchangePlayerRequest tradeInvite:
+                    if (GameEntryDispatch.IsAllowed(session, tradeInvite)) await TradeHandler.RequestAsync(session, tradeInvite.TargetId);
+                    break;
+                case Game.HavenBagInvitationRequest inviteGuest:
+                    if (GameEntryDispatch.IsAllowed(session, inviteGuest)) await MerkasakoHandler.InviteAsync(session, inviteGuest.GuestId);
+                    break;
+                case Game.HavenBagInvitationAnswerRequest guestAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, guestAnswer)) await MerkasakoHandler.AnswerInvitationAsync(session, guestAnswer.Accepted);
+                    break;
+                case Game.HavenBagEditRequest edit:
+                    if (GameEntryDispatch.IsAllowed(session, edit)) await MerkasakoHandler.OpenEditorAsync(session);
+                    break;
+                case Game.HavenBagFurnitureCloseRequest closeFurniture:
+                    if (GameEntryDispatch.IsAllowed(session, closeFurniture)) await MerkasakoHandler.CloseEditorAsync(session);
+                    break;
+                case Game.HavenBagEditCancelRequest cancelEdit:
+                    if (GameEntryDispatch.IsAllowed(session, cancelEdit)) await MerkasakoHandler.CloseEditorAsync(session);
+                    break;
+                case Game.HavenBagKickRequest kickGuest:
+                    if (GameEntryDispatch.IsAllowed(session, kickGuest)) await MerkasakoHandler.KickAsync(session, kickGuest.GuestId);
+                    break;
+                case Game.HavenBagExitRequest leaveBag:
+                    if (GameEntryDispatch.IsAllowed(session, leaveBag)) await MerkasakoHandler.ExitAsync(session);
+                    break;
+                case Game.HavenBagEnterRequest enterBag:
+                    if (GameEntryDispatch.IsAllowed(session, enterBag))
+                    {
+                        entryService.OnMapChange();
+                        await MerkasakoHandler.EnterFromOutsideAsync(session, enterBag.Owner);
+                    }
+                    break;
+                case Game.HavenBagChangeRoomRequest room:
+                    if (GameEntryDispatch.IsAllowed(session, room))
+                    {
+                        entryService.OnMapChange();
+                        await MerkasakoHandler.ChangeRoomAsync(session, room.RoomId);
+                    }
+                    break;
+                case Game.HavenBagThemeChangeRequest theme:
+                    if (GameEntryDispatch.IsAllowed(session, theme))
+                    {
+                        entryService.OnMapChange();
+                        await MerkasakoHandler.ChangeThemeAsync(session, theme.Theme);
+                    }
+                    break;
+                case Game.HavenBagFurnitureOpenRequest upload:
+                    if (GameEntryDispatch.IsAllowed(session, upload)) MerkasakoHandler.UploadStarts(session);
+                    break;
+                case Game.HavenBagFurnitureRequest pieces:
+                    if (GameEntryDispatch.IsAllowed(session, pieces)) MerkasakoHandler.CollectFurniture(session, pieces);
+                    break;
+                case Game.ExchangeObjectsSellRequest sale:
+                    if (GameEntryDispatch.IsAllowed(session, sale)) await NpcHandler.SellAsync(session, sale);
+                    break;
+                case Game.HavenBagPermissionsUpdateRequest permissions:
+                    if (GameEntryDispatch.IsAllowed(session, permissions)) await MerkasakoHandler.ShareAsync(session, permissions);
                     break;
                 case Game.HouseInformationRequest info:
                     if (GameEntryDispatch.IsAllowed(session, info)) await HouseHandler.InfoAsync(session, info, frame.Uid.Value);
@@ -1447,6 +1273,31 @@ namespace Jondo.Unity.Server.Network
                     or Game.MapMovementConfirmRequest or Game.MapChangeRequest:
                     await MovementDispatch.TryHandleAsync(session, frame, entryService.OnMapChange);
                     break;
+                case Game.ArenaStateModeRequest:
+                    // The public mode table is also available before entering the world.
+                    await KoliseoHandler.SendModesAsync(session, frame.Uid.Value);
+                    break;
+                case Game.ArenaRegisterRequest register:
+                    if (GameEntryDispatch.IsAllowed(session, register))
+                        await KoliseoHandler.EnrolPartyAsync(session, register.ArenaType);
+                    break;
+                case Game.ArenaFightAnswerRequest arenaAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, arenaAnswer))
+                        await KoliseoHandler.AnswerOfferAsync(session, arenaAnswer.Accept, frame.Uid.Value);
+                    break;
+                case Game.ArenaFightStatisticsAcknowledgementRequest statistics:
+                    if (GameEntryDispatch.IsAllowed(session, statistics))
+                        await ArenaPlayerInformationService.Live.ReturnAsync(session, frame.Uid.Value);
+                    break;
+                case Game.ArenaUnregisterRequest unregister:
+                    if (GameEntryDispatch.IsAllowed(session, unregister)) await KoliseoHandler.LeaveQueueAsync(session);
+                    break;
+                case Game.PlayerFightRequest challenge:
+                    if (GameEntryDispatch.IsAllowed(session, challenge)) await ChallengeDuelHandler.OfferAsync(session, challenge);
+                    break;
+                case Game.PlayerFightFriendlyAnswerRequest duelAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, duelAnswer)) await ChallengeDuelHandler.AnswerAsync(session, duelAnswer);
+                    break;
                 case Game.AttackMonsterRequest attack:
                     await FightHandler.AttackAsync(session, attack);
                     break;
@@ -1482,17 +1333,25 @@ namespace Jondo.Unity.Server.Network
                 case Game.ChallengeReadyRequest or Game.ChallengeSelectionRequest or Game.ChallengeValidateRequest or Game.ChallengeBonusChoiceRequest:
                     await FightHandler.HandleChallengeAsync(session, (Game.GameRequest)frame.Content);
                     break;
-                case Game.ChallengeModSelectRequest or Game.ChallengeTargetsRequest:
-                    break; // Placement panel mode and hover notifications have no reply.
+                case Game.ChallengeModSelectRequest:
+                    break; // The placement panel mode has no reply.
+                case Game.ChallengeTargetsRequest hover:
+                    await FightHandler.ShowChallengeTargetAsync(session, hover);
+                    break;
                 case Game.FightReadyRequest ready:
                     await FightHandler.HandleReadyAsync(session, ready);
                     break;
-                case Game.ChoiceSelectedRequest choice:
+                case Game.ChoiceSelectionCancelRequest cancel:
+                    // Closing a fight picker leaves its normal timeout in charge of the reward.
+                    if (GameEntryDispatch.IsAllowed(session, cancel) && !session.State.IsInFight)
+                        session.State.ItemChoice = null;
+                    break;
+                case Game.ChoiceAnswerRequest choice:
                     if (GameEntryDispatch.IsAllowed(session, choice))
                     {
                         using var context = SessionContext.Push(session);
-                        if (!await FightHandler.AnswerChoiceAsync(session, choice.Position) && !session.State.IsInFight)
-                            await TravelItemHandler.ChooseAsync(session.Stream, choice.Position);
+                        if (!await FightHandler.AnswerChoiceAsync(session, choice) && !session.State.IsInFight)
+                            await TravelItemHandler.ChooseAsync(session, choice);
                     }
                     break;
                 case Game.FightTurnReadyRequest or Game.GameActionAcknowledgementRequest:

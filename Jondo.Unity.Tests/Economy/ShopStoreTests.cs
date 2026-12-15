@@ -465,6 +465,43 @@ public sealed class ShopStoreTests : IDisposable
         Assert.Equal(1, Number("SELECT COUNT(*) FROM ShopOrders;"));
     }
 
+    [Fact]
+    public void Native_shop_spends_linked_ogrines_first_without_leaving_retradeable_balance()
+    {
+        var catalog = Catalog(Item());
+        _ = _store.GetWallet(Account, Character); // initialize account and BaK ledger schemas
+        Execute("""
+            INSERT INTO AccountShopWallets(AccountId,Ogrines) VALUES(41,8000);
+            INSERT INTO BakLinkedOgrineLots(AccountId,Remaining,CreatedUtc,ExpiresUtc)
+            VALUES(41,6000,1893456000,1893542400);
+            """);
+        var cart = Cart(catalog);
+        var order = _store.Purchase(Account, Character, cart.Id, ShopCurrency.Ogrines,
+            catalog, cart, 6000);
+        Assert.Equal(ShopCurrency.Ogrines, order.Currency);
+        Assert.Equal(2000, _store.GetWallet(Account, Character).Ogrines);
+        Assert.Equal(0, Number("SELECT Remaining FROM BakLinkedOgrineLots WHERE AccountId=41"));
+        Assert.Equal(1, Number("SELECT COUNT(*) FROM ShopOrders WHERE AccountId=41"));
+        Assert.Equal(1, Number("SELECT COUNT(*) FROM AccountGifts WHERE AccountId=41"));
+    }
+
+    [Fact]
+    public void Native_shop_rejects_expired_linked_ogrines_even_if_the_stored_balance_is_nonzero()
+    {
+        var catalog = Catalog(Item());
+        _ = _store.GetWallet(Account, Character);
+        Execute("""
+            INSERT INTO AccountShopWallets(AccountId,Ogrines) VALUES(41,6000);
+            INSERT INTO BakLinkedOgrineLots(AccountId,Remaining,CreatedUtc,ExpiresUtc)
+            VALUES(41,6000,1700000000,1700086400);
+            """);
+        Assert.Equal(0, _store.GetWallet(Account, Character).Ogrines);
+        Error("insufficient_ogrines", () => _store.Purchase(Account, Character,
+            Cart(catalog).Id, ShopCurrency.Ogrines, catalog));
+        Assert.Equal(0, Number("SELECT COUNT(*) FROM ShopOrders WHERE AccountId=41"));
+        Assert.Equal(0, Number("SELECT COUNT(*) FROM AccountGifts WHERE AccountId=41"));
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

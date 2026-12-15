@@ -1,16 +1,15 @@
 using System;
+using System.Globalization;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
-    /// The divine dimensions' old portals in the Amakna village (DimensionPortals,
-    /// DimensionPortalProtocol): among the square's actors, talked to and crossed.
+    /// The divine dimensions' old portals in the Amakna village: among the square's actors, talked to and crossed.
     /// </summary>
     /// <remarks>
     /// Anybody can cross one, as often as they like: a crossing takes to the dimension's entry, as
@@ -22,21 +21,21 @@ namespace Jondo.Unity.Server.Handlers
         /// Talking to a portal (iov 3 on its actor): the dialogue as its NPC (ioc with the portal's
         /// type) and its sentence (ios). False when the actor is no portal.
         /// </summary>
-        public static async Task<bool> TalkAsync(NetworkStream stream, long mapId, long contextId)
+        public static async Task<bool> TalkAsync(GameSession session, long mapId, long contextId)
         {
             var portal = DimensionPortals.ByContext(contextId);
             if (portal == null || portal.MapId != mapId) return false;
             var template = Npcs.EnsureTemplate(portal.Dimension.PortalNpc);
             if (template == null) return false;
 
-            var state = SessionContext.State;
+            var state = session.State;
             state.OpenActorDialogue = contextId;
             state.OpenDialogueNpcId = portal.Dimension.PortalNpc;
             state.OpenDialogueMapId = mapId;
             state.OpenDialogueMessage = template.DialogMessageId;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Ioc, DimensionPortalProtocol.BuildDialog(portal)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Ios,
-                DimensionPortalProtocol.BuildQuestion(template.DialogMessageId, template.Replies, DateTimeOffset.UtcNow)));
+            await session.SendAsync(new NpcDialogCreationEvent(mapId, checked((int)portal.ContextId), (NpcDialogPortalType)portal.Type));
+            await NpcHandler.SendQuestionAsync(session, template.DialogMessageId, template.Replies, lineParameters:
+                [DimensionPortals.UsesLeft, DateTimeOffset.UtcNow.AddYears(DimensionPortals.ClosesInYears).ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture)]);
             return true;
         }
 
@@ -71,7 +70,5 @@ namespace Jondo.Unity.Server.Handlers
             await TeleportHandler.ToMapAsync(session, portal.Dimension.EntryMap, portal.Dimension.EntryCell);
         }
 
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

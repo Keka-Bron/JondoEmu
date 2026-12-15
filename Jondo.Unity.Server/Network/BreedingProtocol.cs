@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network
@@ -18,14 +17,10 @@ namespace Jondo.Unity.Server.Network
     ///
     /// The answers the client pairs with what it asked (eqc reads its pending requests by the
     /// request's id) go back with that id (<see cref="ConnectionProtocol.Answer"/>): hty, hti, hur,
-    /// hqp, htr and hsh. The others it takes as they come.
+    /// hqp, hsm, htr and hsh. The others it takes as they come.
     /// </remarks>
     public static class BreedingProtocol
     {
-        /// <summary>The client's hqh: the paddock line, and the stable's.</summary>
-        public const int PaddockLine = 0;
-        public const int StableLine = 1;
-
         /// <summary>The client's OpenPaddockState: everything, or only the gauges ("Debes estar en el mapa de un cercado").</summary>
         public const int FullAccess = 0;
         public const int GaugeOnly = 1;
@@ -43,9 +38,6 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>The client's hqf of a PaddockGauge (1 to 6).</summary>
         public static int WireGauge(int gauge) => gauge - 1;
-
-        /// <summary>The PaddockGauge (1 to 6) of the client's hqf.</summary>
-        public static int GaugeOfWire(int wire) => wire is >= 0 and <= 4 ? wire + 1 : 6;
 
         // ─── Answers ─────────────────────────────────────────────────────────────────────
 
@@ -211,89 +203,5 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>hsu: why the two could not breed, the client's hsp (written even at 0).</summary>
         public static byte[] BuildBreedFailed(Mating.Refusal refusal) => Pb.New().Var(1, (int)refusal).Build();
-
-        // ─── Requests ────────────────────────────────────────────────────────────────────
-
-        private static IEnumerable<ProtoField> Fields(byte[] payload)
-            => payload == null ? Enumerable.Empty<ProtoField>() : ProtoMessage.Parse(payload).Fields;
-
-        private static IEnumerable<long> Varints(ProtoField field)
-        {
-            if (field.WireType == 0) { yield return field.VarIntValue; yield break; }
-            if (field.WireType != 2) yield break;
-            var bytes = field.BytesValue;
-            int at = 0;
-            while (at < bytes.Length)
-            {
-                long value = 0;
-                int shift = 0;
-                while (at < bytes.Length)
-                {
-                    byte b = bytes[at++];
-                    value |= (long)(b & 0x7F) << shift;
-                    shift += 7;
-                    if (b < 0x80) break;
-                }
-                yield return value;
-            }
-        }
-
-        private static long Varint(byte[] payload, int number)
-            => Fields(payload).Where(f => f.FieldNumber == number && f.WireType == 0).Select(f => f.VarIntValue).FirstOrDefault();
-
-        private static IEnumerable<string> Strings(byte[] payload, int number)
-            => Fields(payload).Where(f => f.FieldNumber == number && f.WireType == 2).Select(f => Encoding.UTF8.GetString(f.BytesValue));
-
-        /// <summary>A map of numbers to numbers (hub, htl): each entry { f1 key, f2 value }.</summary>
-        private static Dictionary<long, long> NumberMap(byte[] payload, int number)
-        {
-            var map = new Dictionary<long, long>();
-            foreach (var entry in Fields(payload).Where(f => f.FieldNumber == number && f.WireType == 2))
-                map[Varint(entry.BytesValue, 1)] = Varint(entry.BytesValue, 2);
-            return map;
-        }
-
-        /// <summary>The paddock a hrl picks: its f2, 1 to 6.</summary>
-        public static int ReadPickedPaddock(byte[] payload) => (int)Varint(payload, 2);
-
-        /// <summary>hse: items of the bag to put in a line: { f1 their uids, f3 the line }.</summary>
-        public static (List<long> Items, int Line) ReadTransferFromBag(byte[] payload)
-            => (Fields(payload).Where(f => f.FieldNumber == 1).SelectMany(Varints).ToList(), (int)Varint(payload, 3));
-
-        /// <summary>hsn: rides of a line to send back to the bag: { f1 the line, f2 their ids }.</summary>
-        public static (int Line, List<string> Rides) ReadSendToBag(byte[] payload)
-            => ((int)Varint(payload, 1), Strings(payload, 2).ToList());
-
-        /// <summary>huh: rides to move into a line: { f1 their ids, f2 the line they go to }.</summary>
-        public static (List<string> Rides, int Line) ReadMove(byte[] payload)
-            => (Strings(payload, 1).ToList(), (int)Varint(payload, 2));
-
-        /// <summary>hut: a ride renamed: { f1 its id, f2 its line, f3 the name }.</summary>
-        public static (string Ride, int Line, string Name) ReadRename(byte[] payload)
-            => (Strings(payload, 1).FirstOrDefault() ?? "", (int)Varint(payload, 2), Strings(payload, 3).FirstOrDefault() ?? "");
-
-        /// <summary>hun and hqw: a gauge switched on or off, as the client's hqf.</summary>
-        public static int ReadGauge(byte[] payload) => GaugeOfWire((int)Varint(payload, 1));
-
-        /// <summary>hsv: the rides to extract.</summary>
-        public static List<string> ReadExtract(byte[] payload) => Strings(payload, 1).ToList();
-
-        /// <summary>hqv: the two rides to clone, the original first.</summary>
-        public static (string First, string Second) ReadClone(byte[] payload)
-            => (Strings(payload, 1).FirstOrDefault() ?? "", Strings(payload, 2).FirstOrDefault() ?? "");
-
-        private static long OptionalVarint(byte[] payload, int number)
-            => Fields(payload).Any(f => f.FieldNumber == number && f.WireType == 0) ? Varint(payload, number) : -1;
-
-        /// <summary>hsa, the mating preview: { f1 a ride, f4 the other, f3 the mákina's uid when there is one }.</summary>
-        public static (string First, string Second, long Makina) ReadMatingPreview(byte[] payload)
-            => (Strings(payload, 1).FirstOrDefault() ?? "", Strings(payload, 4).FirstOrDefault() ?? "", OptionalVarint(payload, 3));
-
-        /// <summary>htu, the mating: { f3 a ride, f1 the other, f2 the mákina's uid when there is one }.</summary>
-        public static (string First, string Second, long Makina) ReadMating(byte[] payload)
-            => (Strings(payload, 3).FirstOrDefault() ?? "", Strings(payload, 1).FirstOrDefault() ?? "", OptionalVarint(payload, 2));
-
-        /// <summary>hub and htl: fuel to pour in, item uid → how many.</summary>
-        public static Dictionary<long, long> ReadFuel(byte[] payload) => NumberMap(payload, 1);
     }
 }

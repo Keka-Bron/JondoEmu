@@ -34,10 +34,22 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>
         /// Whether this monster fight began from a soul stone, or null when its origin is unknown.
-        /// No fight here starts from a soul stone yet, so every fight is a plain one unless told
-        /// otherwise: left null, the 1,629 loot rows that ask «Ms=0» would never drop.
+        /// Soul-stone fights are marked to keep their quest and capture rules distinct.
         /// </summary>
         public bool? SoulStoneFight { get; set; } = false;
+
+        private readonly HashSet<long> _soulCapturers = new();
+
+        public bool TryClaimSoulCapture(long characterId, bool shared = false)
+        {
+            lock (_soulCapturers)
+                return (shared || _soulCapturers.Count == 0) && _soulCapturers.Add(characterId);
+        }
+
+        public void ReleaseSoulCapture(long characterId)
+        {
+            lock (_soulCapturers) _soulCapturers.Remove(characterId);
+        }
 
         /// <summary>Whether there are people opposite and not monsters. The same IsDuel said.</summary>
         public bool EsPvp => !Reglas.EnfrenteHayMonstruos;

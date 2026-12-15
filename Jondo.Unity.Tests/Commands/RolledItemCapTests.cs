@@ -11,19 +11,20 @@ namespace Jondo.Unity.Tests.Commands
     [Collection("forgemagic")]
     public class RolledItemCapTests
     {
-        private const int Rolls = 990_001, Fixed = 990_002;
+        private const int Rolls = 990_001, Fixed = 990_002, Strength = 118;
 
         public RolledItemCapTests()
         {
+            Forgemagic.Declare(Strength, 1, opposite: 157);
             Forgemagic.Declare(new Forgemagic.Template
             {
                 Gid = Rolls, Level = 200, Type = 1,
-                Lines = new[] { new Forgemagic.TemplateLine(118, 40, 60, 0) },
+                Lines = new[] { new Forgemagic.TemplateLine(Strength, 40, 60, 0) },
             });
             Forgemagic.Declare(new Forgemagic.Template
             {
                 Gid = Fixed, Level = 1, Type = 15,
-                Lines = new[] { new Forgemagic.TemplateLine(118, 5, 5, 0) },
+                Lines = new[] { new Forgemagic.TemplateLine(Strength, 5, 5, 0) },
             });
         }
 

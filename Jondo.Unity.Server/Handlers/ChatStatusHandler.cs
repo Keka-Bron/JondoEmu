@@ -1,11 +1,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -21,8 +20,7 @@ namespace Jondo.Unity.Server.Handlers
     /// member lists already send.
     /// </para>
     /// <para>
-    /// The player asks with kus. eak::usm builds { f2 lcf { f1 status } }; the chat commands that
-    /// take a message build f1 instead, with the text in the lcf's f2. The answer is ktx
+    /// The August request carries status and any away text in kus.f2 (lcf). The answer is ktx
     /// { f1 lcf, f2 character }: fft::behc posts it to the chat as a ckm (the line
     /// ui.chat.status.statuschange) and redraws the member whose id is f2, and the guild's and
     /// the party's frames listen to the same message. So it goes to the player and to whoever has
@@ -45,55 +43,37 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public const int MaxMessageLength = 255;
 
-        public static async Task SetAsync(NetworkStream stream, byte[] payload)
+        internal static async Task SetAsync(GameSession session, PlayerStatusUpdateRequest request)
         {
-            byte[]? kus = ConnectionProtocol.ReadPayload(payload, Op.Kus);
-            if (kus == null) return;
-
-            var (status, message) = Read(kus);
-            if (status < Available || status > Solo) return;
+            if (request.Status is not { } requested) return;
+            int status = requested.Status switch
+            {
+                CharacterStatusStatus.Available => Available,
+                CharacterStatusStatus.Idle => Away,
+                CharacterStatusStatus.Afk => Idle,
+                CharacterStatusStatus.Private => Private,
+                CharacterStatusStatus.Solo => Solo,
+                _ => Offline
+            };
+            if (status == Offline) return;
+            string message = requested.Message.Trim();
 
             if (message.Length > MaxMessageLength)
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Kty, Array.Empty<byte>()));
+                await session.SendAsync(new PlayerStatusUpdateErrorEvent());
                 return;
             }
 
-            var session = SessionContext.Current;
             var state = session.State;
             state.ChatStatus = status;
             state.ChatStatusMessage = status == Away ? message : "";
 
-            byte[] ktx = ConnectionProtocol.Push(Op.Ktx, BuildUpdate(state.CharacterId, status, state.ChatStatusMessage));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ktx);
-            foreach (var other in AudienceOf(session))
-            {
-                try { await other.SendAsync(ktx); }
-                catch (Exception) { /* gone meanwhile */ }
-            }
+            var update = new PlayerStatusUpdatedEvent(session.CharacterId, SocialStatusMessages.Status(state));
+            await session.SendAsync(update);
+            await SessionRegistry.SendToAsync(AudienceOf(session), update);
 
             Console.WriteLine($"[ChatStatus] {state.CharacterName} → {status}" +
                               (state.ChatStatusMessage.Length > 0 ? $" «{state.ChatStatusMessage}»" : ""));
-        }
-
-        /// <summary>kus: f1 or f2, each an lcf { f1 status, f2 message }; the last one present wins.</summary>
-        public static (int Status, string Message) Read(byte[] kus)
-        {
-            int status = -1;
-            string message = "";
-            foreach (var field in ProtoMessage.Parse(kus).Fields)
-            {
-                if ((field.FieldNumber != 1 && field.FieldNumber != 2) || field.WireType != 2) continue;
-                status = Offline;
-                message = "";
-                foreach (var inner in ProtoMessage.Parse(field.BytesValue).Fields)
-                {
-                    if (inner.FieldNumber == 1 && inner.WireType == 0) status = (int)inner.VarIntValue;
-                    else if (inner.FieldNumber == 2 && inner.WireType == 2)
-                        message = System.Text.Encoding.UTF8.GetString(inner.BytesValue).Trim();
-                }
-            }
-            return (status, message);
         }
 
         /// <summary>ktx { f1 lcf { f1 status, f2 message }, f2 the character }.</summary>

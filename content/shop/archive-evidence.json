@@ -1,0 +1,308 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-12-13T21:35:26.259755Z",
+  "archiveCategoryId": "1900000000",
+  "policy": "Historical official prices are dated observations, not current official availability. Missing euro or ogrine prices stay null; only verified euro prices use 100 Jondo Coins per euro. Internal IDs are not presented as official article IDs.",
+  "clientVersion": "3.6.10.11",
+  "nativeEvidence": [
+    "ItemTemplates in committed world database",
+    "datos/pets_3.6.10.11.json",
+    "Native client HavenbagThemes and Items data"
+  ],
+  "offers": [
+    {
+      "catalogueArticleId": "1900000001",
+      "officialArticleId": null,
+      "internalId": true,
+      "key": "official_archive_havenbag_nowel",
+      "name": "Havre-Sac Nowel",
+      "priceDate": "2015-12-03",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/445067-havres-sacs-boutique"
+      ],
+      "officialEuroPrice": null,
+      "ogrinePrice": 5000,
+      "priceEvidence": "The official launch announcement lists the Nowel Haven Bag theme at 5,000 ogrines.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "themeId": 3,
+        "mapId": 162795520,
+        "name": "Nowel"
+      },
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 3,
+          "quantity": 1,
+          "name": "Nowel"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2015-12-03/34499c868f4cc7361d4bc1fa29139b62.jpg"
+    },
+    {
+      "catalogueArticleId": "1900000002",
+      "officialArticleId": null,
+      "internalId": true,
+      "key": "official_archive_havenbag_wabbit",
+      "name": "Havre-Sac Wabbit",
+      "priceDate": "2017-09-08",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/753621-havre-sac-wabbit-vente-flash"
+      ],
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "priceEvidence": "The official September 8–11, 2017 flash sale lists the Wabbit Haven Bag theme at 3,500 ogrines.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "themeId": 9,
+        "mapId": 162793474,
+        "name": "Wabbit"
+      },
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 9,
+          "quantity": 1,
+          "name": "Wabbit"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/comm/news/dofus/www/09_2017/havre-sac-wabbit-responsive.jpg"
+    },
+    {
+      "catalogueArticleId": "1900000003",
+      "officialArticleId": null,
+      "internalId": true,
+      "key": "official_archive_havenbag_summer",
+      "name": "Havre-Sac Été",
+      "priceDate": "2017-08-08",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/738217-vente-flash-havre-sac"
+      ],
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "priceEvidence": "The official sale ending August 13, 2017 lists the Summer Haven Bag theme at 3,500 ogrines.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "themeId": 17,
+        "mapId": 162791434,
+        "name": "Été"
+      },
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 17,
+          "quantity": 1,
+          "name": "Été"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/comm/news/dofus/www/08_2017/summer-havenbag.jpg"
+    },
+    {
+      "catalogueArticleId": "7866",
+      "officialArticleId": "7866",
+      "internalId": false,
+      "key": "official_archive_havenbag_fin_patraque",
+      "name": "Havre-Sac Fin Patraque",
+      "priceDate": "2017-03-10",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/658171-votre-havre-sac-fin-patraque",
+        "https://secure.dofus.com/fr/boutique/20-objets-jeu/7866-havre-sac-fin-patraque"
+      ],
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "priceEvidence": "The official announcement lists the Fin Patraque theme at 3,500 ogrines and links article 7866.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "themeId": 15,
+        "mapId": 162793480,
+        "name": "Fin Patraque"
+      },
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 15,
+          "quantity": 1,
+          "name": "Fin Patraque"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/ankama/cms/images/273/2017/03/09/657756.jpg"
+    },
+    {
+      "catalogueArticleId": "1900000005",
+      "officialArticleId": null,
+      "internalId": true,
+      "key": "official_archive_havenbag_casino",
+      "name": "Havre-Sac Casino",
+      "priceDate": "2017-11-28",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/804552-havre-sac-casino-vente-flash"
+      ],
+      "officialEuroPrice": null,
+      "ogrinePrice": 3500,
+      "priceEvidence": "The official November 28–30, 2017 flash sale lists the Casino Haven Bag theme at 3,500 ogrines.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "themeId": 11,
+        "mapId": 162793478,
+        "name": "Casino"
+      },
+      "deliveries": [
+        {
+          "kind": "havenbagTheme",
+          "gid": 11,
+          "quantity": 1,
+          "name": "Casino"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/comm/news/dofus/www/11_2017/ng-havre-sac-casino.jpg"
+    },
+    {
+      "catalogueArticleId": "7913",
+      "officialArticleId": "7913",
+      "internalId": false,
+      "key": "official_archive_sakochere",
+      "name": "Sakochère",
+      "priceDate": "2016-04-26",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+        "https://secure.dofus.com/fr/boutique/227-familiers/7913-sakochere"
+      ],
+      "officialEuroPrice": null,
+      "ogrinePrice": 7000,
+      "priceEvidence": "The official announcement lists the Sakochère alone at 7,000 ogrines and links article 7913.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "gid": 13465,
+        "type": 121,
+        "iconId": 121003,
+        "evolutivePet": true,
+        "name": "Sakochère"
+      },
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 13465,
+          "quantity": 1,
+          "name": "Sakochère"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2016-04-26/26b9bc6fff517b4314f75a4fc79a3298.jpg"
+    },
+    {
+      "catalogueArticleId": "7922",
+      "officialArticleId": "7922",
+      "internalId": false,
+      "key": "official_archive_sakochere_7_days",
+      "name": "Pack Sakochère + 7 jours",
+      "priceDate": "2016-04-26",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/491691-sakochere-charge-boutique",
+        "https://secure.dofus.com/fr/boutique/18-abonnements/7922-pack-sakochere"
+      ],
+      "officialEuroPrice": "10.00",
+      "ogrinePrice": null,
+      "priceEvidence": "The same official announcement lists the Sakochère with one subscription week for €10 and links article 7922.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "gid": 13465,
+        "type": 121,
+        "iconId": 121003,
+        "evolutivePet": true,
+        "name": "Sakochère"
+      },
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 13465,
+          "quantity": 1,
+          "name": "Sakochère"
+        },
+        {
+          "kind": "subscriptionDays",
+          "gid": 0,
+          "quantity": 7,
+          "name": "7 jours d’abonnement"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2016-04-26/26b9bc6fff517b4314f75a4fc79a3298.jpg"
+    },
+    {
+      "catalogueArticleId": "1900000004",
+      "officialArticleId": null,
+      "internalId": true,
+      "key": "official_archive_kougnard_14_days",
+      "name": "Pack Kougnard + 14 jours",
+      "priceDate": "2016-06-09",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/533163-kougnard-prend-envol"
+      ],
+      "officialEuroPrice": "15.00",
+      "ogrinePrice": null,
+      "priceEvidence": "The official digital offer pairs a Kougnard with 14 subscription days for €15. Physical film bundles on that page are excluded.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "gid": 18088,
+        "type": 121,
+        "iconId": 121014,
+        "evolutivePet": true,
+        "name": "Kougnard"
+      },
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 18088,
+          "quantity": 1,
+          "name": "Kougnard"
+        },
+        {
+          "kind": "subscriptionDays",
+          "gid": 0,
+          "quantity": 14,
+          "name": "14 jours d’abonnement"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/ankama/cms/images/273/2016/06/07/533162.jpg"
+    },
+    {
+      "catalogueArticleId": "9765",
+      "officialArticleId": "9765",
+      "internalId": false,
+      "key": "official_archive_tifoux",
+      "name": "Tifoux",
+      "priceDate": "2017-09-28",
+      "observedAt": "2026-12-13T21:35:26.259755Z",
+      "sourceUrls": [
+        "https://www.dofus.com/fr/mmorpg/actualites/news/762301-familier-tifoux-retour",
+        "https://www.dofus.com/fr/boutique/20-objets-jeu/9765-tifoux"
+      ],
+      "officialEuroPrice": null,
+      "ogrinePrice": 7000,
+      "priceEvidence": "The official September 28–October 2, 2017 sale lists the Tifoux at 7,000 ogrines and links article 9765.",
+      "nativeClientVersion": "3.6.10.11",
+      "nativeMapping": {
+        "gid": 8155,
+        "type": 18,
+        "iconId": 18037,
+        "evolutivePet": true,
+        "name": "Tifoux"
+      },
+      "deliveries": [
+        {
+          "kind": "item",
+          "gid": 8155,
+          "quantity": 1,
+          "name": "Tifoux"
+        }
+      ],
+      "imageUrl": "https://static.ankama.com/upload/backoffice/direct/2017-09-28/35a30eeff71a767a4b1d456cbb9ee625.jpg"
+    }
+  ]
+}

@@ -45,6 +45,25 @@ namespace JondoFix
         private static uint CoinBalance => (uint)Math.Clamp(_jondoCoins.GetValueOrDefault(), 0, uint.MaxValue);
         [ThreadStatic] private static bool _openingCoinConfirmation;
 
+        private const string AccountServiceGuidance = "Configurez ce service dans le launcher → Services du compte. Choisissez le compte concerné, puis vérifiez le devis avant de confirmer.";
+
+        private static bool NeedsAccountConfiguration(BaseShopArticleData article)
+            => article != null && (article.id == 9402 || article.id == 1205);
+
+        internal static bool GuideAccountService(ShopUi ui)
+        {
+            if (!JondoFixMod.UseLocalRedirect || ui == null || !NeedsAccountConfiguration(ui.m_displayedArticle)) return false;
+            ui.fktz.bdgu(new Il2Cpp.bfv(AccountServiceGuidance));
+            return true;
+        }
+
+        internal static bool GuideAccountService(ShopArticle tile)
+        {
+            if (!JondoFixMod.UseLocalRedirect || tile == null || !NeedsAccountConfiguration(tile.data)) return false;
+            tile.m_bus.bdgu(new Il2Cpp.bfv(AccountServiceGuidance));
+            return true;
+        }
+
         internal static void OpenCoinConfirmation(ShopUi ui) => OpenCoinConfirmation(ui.OnBuyWithOgrins);
         internal static void OpenCoinConfirmation(ShopArticle tile) => OpenCoinConfirmation(tile.OnBuyWithOgrins);
 
@@ -103,10 +122,19 @@ namespace JondoFix
             while (ToUnity.TryDequeue(out var action))
                 try { action(); }
                 catch (Exception ex) { MelonLogger.Warning("[NativeShop] UI refresh: " + ex.GetType().Name); }
+            // Correct the stock Unity BaK's fabricated 650 K/OG fallback using
+            // only offers on this server; never affect the player's PTS client.
+            try { NativeBakPortal.TickMarketRate(); }
+            catch (Exception ex) { MelonLogger.Warning("[NativeBaK] Rate UI refresh: " + ex.GetType().Name); }
         }
 
         private static string Token => Environment.GetEnvironmentVariable("JONDO_PLAYER_TOKEN")
             ?? Environment.GetEnvironmentVariable("JONDO_CONTROL_TOKEN");
+
+        // Re-use the account's existing local-only launcher credentials and Unity dispatch;
+        // the BaK course/bank portal must not create an alternate authentication system.
+        internal static string LocalToken => Token;
+        internal static void PostOnUnity(Action action) => ToUnity.Enqueue(action);
 
         private static void EnsureSession()
         {
@@ -140,6 +168,9 @@ namespace JondoFix
             // Do not attach account credentials to images, arbitrary links or any remote host.
             if (!uri.IsAbsoluteUri || uri.Scheme != "http" || uri.Host != "127.0.0.1" || uri.Port != 8888) return;
             if (!uri.AbsolutePath.StartsWith("/json/Shop/v1/", StringComparison.Ordinal)
+                // The native BaK uses a separate generated HaapiDofus client. Its
+                // account-bound order book needs the same local-only credentials.
+                && !uri.AbsolutePath.StartsWith("/json/Dofus/v3/Bak/", StringComparison.Ordinal)
                 && uri.AbsolutePath != "/json/Ankama/v5/Money/OgrinsAccount"
                 && uri.AbsolutePath != "/json/Ankama/v5/Money/OgrinsAmount"
                 && uri.AbsolutePath != "/json/Ankama/v5/Account/GetAccessTokenFromAnkamaApiKey") return;
@@ -197,11 +228,19 @@ namespace JondoFix
         internal static void DetailPrices(ShopUi ui, ShopArticleData article)
         {
             if (!JondoFixMod.UseLocalRedirect || ui == null) return;
-            var binding = ui.dwpp;
+            // In 3.6.10.11 DofusButtonCustom.set_text can throw from
+            // UpdateContent when the generated binding is not initialized.
+            // Avoid re-running the native button lifecycle: only change the
+            // existing visible price label when it is actually present.
+            var coinButton = FindNode(ui.fktr, "btn_nonVirtualPrice", 0);
             if (GetPrice(article, false) is { } coins)
-                binding.btn_nonVirtualPrice.text = Amount(coins.Amount) + " Jondo Coins";
-            if (GetPrice(article, true) is { } ogrines)
-                binding.btn_virtualPrice.text = Amount(ogrines.Amount) + " Ogrines";
+            {
+                var priceLabel = FindDescendantCurrencyLabel(coinButton, "JC", 0);
+                if (priceLabel != null)
+                    priceLabel.text = Amount(coins.Amount) + " JC";
+            }
+            // The native virtual-currency button already formats the Ogrine
+            // amount with its icon. Do not write to its fragile custom setter.
         }
 
         internal static void PrepareConfirmation(ShopArticleConfirmPurchaseUi ui, ShopArticleData article, bool ogrines)
@@ -209,6 +248,7 @@ namespace JondoFix
             if (!JondoFixMod.UseLocalRedirect) return;
             _confirmationAttempt = null;
             _confirmationUi = ui.Pointer;
+            if (NeedsAccountConfiguration(article)) return;
             var key = AttemptKey(article.id, ogrines);
             if (key == null) return;
             // A response lost after commit must retry the same cart. Only a completed receipt
@@ -241,6 +281,22 @@ namespace JondoFix
             if (price == null) return false;
             price.text = Amount(attempt.Amount) + (attempt.Mode == "OG" ? " Ogrines" : " JC");
             return true;
+        }
+
+        private static TextElement FindDescendantCurrencyLabel(VisualElement node,
+            string currency, int depth)
+        {
+            if (node == null || depth > 16) return null;
+            var text = node.TryCast<TextElement>();
+            if (text != null && !string.IsNullOrEmpty(text.text) &&
+                text.text.Contains(currency, StringComparison.OrdinalIgnoreCase))
+                return text;
+            for (int i = 0; i < node.childCount; i++)
+            {
+                var result = FindDescendantCurrencyLabel(node.ElementAt(i), currency, depth + 1);
+                if (result != null) return result;
+            }
+            return null;
         }
 
         private static VisualElement FindNode(VisualElement node, string name, int depth)
@@ -299,6 +355,11 @@ namespace JondoFix
             // Bind the payment to the actual final confirmation callback and its saved quote.
             var attempt = _confirmedDispatch;
             _confirmedDispatch = null;
+            if (NeedsAccountConfiguration(article))
+            {
+                ShowError(handler, AccountServiceGuidance);
+                return true;
+            }
             if (attempt == null || attempt.AccountId != _accountId
                 || attempt.ArticleId != article.id.ToString(CultureInfo.InvariantCulture))
             {
@@ -415,7 +476,8 @@ namespace JondoFix
                 {
                     attempt.Busy = false;
                     if (code is "price_changed" or "catalogue_changed" or "cart_expired" or "article_unavailable"
-                        or "active_character_changed" or "cart_not_found" or "cart_changed")
+                        or "active_character_changed" or "cart_not_found" or "cart_changed"
+                        or "account_service_parameters_required")
                         attempt.Finished = true; // Definitively unpaid: a refreshed offer needs a fresh quote.
                     if (_accountId != attempt.AccountId) return;
                     // The cart remains available for a safe retry. Reopening its confirmation
@@ -476,6 +538,7 @@ namespace JondoFix
 
         private static string Explain(string code) => code switch
         {
+            "account_service_parameters_required" => AccountServiceGuidance,
             "insufficient_funds" or "insufficient_jondo_coins" or "insufficient_ogrines" => "Solde insuffisant pour cet achat.",
             "price_changed" or "catalogue_changed" => "Le prix a changé. Actualisez la boutique avant de confirmer.",
             "article_unavailable" => "Cet article est actuellement indisponible.",
@@ -506,6 +569,15 @@ namespace JondoFix
     internal static class ShopWalletAuthentication
     {
         private static void Postfix(Il2CppSystem.Net.Http.HttpRequestMessage __result) => NativeShop.Authenticate(__result);
+    }
+
+    [HarmonyPatch(typeof(Il2CppCom.Ankama.HaapiDofus.Client.ApiClient), "NewRequest")]
+    internal static class BakRequestAuthentication
+    {
+        // The private BaK uses a separate generated HAAPI client from Shopi.
+        // Authenticate only the strict local Bak/ prefix, never remote endpoints.
+        private static void Postfix(Il2CppSystem.Net.Http.HttpRequestMessage __result)
+            => NativeShop.Authenticate(__result);
     }
 
     [HarmonyPatch(typeof(ShopArticleData), nameof(ShopArticleData.GetCurrency))]
@@ -581,6 +653,7 @@ namespace JondoFix
         private static bool Prefix(ShopUi __instance)
         {
             if (!JondoFixMod.UseLocalRedirect) return true;
+            if (NativeShop.GuideAccountService(__instance)) return false;
             NativeShop.OpenCoinConfirmation(__instance);
             return false;
         }
@@ -592,9 +665,22 @@ namespace JondoFix
         private static bool Prefix(ShopArticle __instance)
         {
             if (!JondoFixMod.UseLocalRedirect) return true;
+            if (NativeShop.GuideAccountService(__instance)) return false;
             NativeShop.OpenCoinConfirmation(__instance);
             return false;
         }
+    }
+
+    [HarmonyPatch(typeof(ShopUi), nameof(ShopUi.OnBuyWithOgrins))]
+    internal static class ShopDetailAccountConfiguration
+    {
+        private static bool Prefix(ShopUi __instance) => !NativeShop.GuideAccountService(__instance);
+    }
+
+    [HarmonyPatch(typeof(ShopArticle), nameof(ShopArticle.OnBuyWithOgrins))]
+    internal static class ShopTileAccountConfiguration
+    {
+        private static bool Prefix(ShopArticle __instance) => !NativeShop.GuideAccountService(__instance);
     }
 
     [HarmonyPatch(typeof(WebShopiHandler), "OnShopArticleCreateCartRequestAction")]

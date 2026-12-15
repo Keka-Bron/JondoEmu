@@ -1348,12 +1348,14 @@ namespace Jondo.Unity.Server.Managers
         /// to leave takes the guild with him (<see cref="Dissolve"/>): neither was done, and a guild
         /// lost its leader for good, or stayed in the directory with nobody in it. Null if he had none.
         /// </summary>
-        public static Departure Leave(long characterId)
+        public static Departure Leave(long characterId) => Leave(characterId, null, 0);
+
+        internal static Departure Leave(long characterId, string? previousName, long previousAccountId)
         {
             var guild = GuildOf(characterId);
             if (guild == null) return null;
             int rank = RankOf(characterId);
-            LeaveOnly(characterId, guild);
+            LeaveOnly(characterId, guild, previousName, previousAccountId);
 
             var left = Members(guild.Id);
             if (left.Count == 0) return new Departure(guild, 0, true, Dissolve(guild.Id));
@@ -1443,7 +1445,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The member's row out, his leaving in the journal, and his account's houses no longer the guild's.</summary>
-        private static void LeaveOnly(long characterId, Guild guild)
+        private static void LeaveOnly(long characterId, Guild guild, string? previousName = null, long previousAccountId = 0)
         {
             using var conexion = Open();
             var borra = conexion.CreateCommand();
@@ -1451,12 +1453,12 @@ namespace Jondo.Unity.Server.Managers
             borra.Parameters.AddWithValue("$c", characterId);
             borra.ExecuteNonQuery();
 
-            string name = DatabaseManager.GetCharacterById(characterId)?.Name ?? "";
+            string name = previousName ?? DatabaseManager.GetCharacterById(characterId)?.Name ?? "";
             WriteLog(conexion, guild.Id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Network.GuildLogProtocol.PlayerFlow,
                      Network.GuildLogProtocol.PlayerFlowLine(characterId, name, Network.GuildLogProtocol.Flow.Left), characterId, name);
 
             // His account's houses are not the guild's any more: 1/277 tells the guild so.
-            long account = DatabaseManager.GetCharacterById(characterId)?.AccountId ?? 0;
+            long account = previousAccountId > 0 ? previousAccountId : DatabaseManager.GetCharacterById(characterId)?.AccountId ?? 0;
             if (account > 0) HouseStore.StopSharing(guild.Id, account);
         }
 

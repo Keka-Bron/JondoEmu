@@ -209,6 +209,11 @@ namespace Jondo.Unity.Server.Managers
             // A monster's own grade is already at its level: no summoner scales it (see
             // GradeIsAtItsLevel).
             int nivelQueEscala = GradeIsAtItsLevel(receta) ? 0 : quienInvoca.StatLevel;
+            // What its spells read off a level -- «100% of the level as a shield», the Cunejo's
+            // Prevención -- is the summoner's too: the creature's sheet says level 1, as captured,
+            // and its shield was of one point. INFERRED from its life, its characteristics and its
+            // pushes, which all go by the summoner: no capture holds the shield itself.
+            if (nivelQueEscala > 0) invocado.ScaledLevel = nivelQueEscala;
             invocado.Strength = CaracteristicaDelInvocado(receta.Fuerza, receta.BonusFuerza, nivelQueEscala);
             invocado.Intelligence = CaracteristicaDelInvocado(receta.Inteligencia, receta.BonusInteligencia, nivelQueEscala);
             invocado.Chance = CaracteristicaDelInvocado(receta.Suerte, receta.BonusSuerte, nivelQueEscala);

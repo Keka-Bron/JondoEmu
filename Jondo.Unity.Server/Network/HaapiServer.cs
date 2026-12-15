@@ -231,6 +231,21 @@ namespace Jondo.Unity.Server.Network
 
             try
             {
+                if (BakHttpApi.Handles(path))
+                {
+                    // The native Bourse aux Kamas belongs to the authenticated launch;
+                    // never accept caller-supplied account IDs as authorization.
+                    long bakAccount = ResolveRequestAccount(req, "", out _);
+                    var bak = await BakHttpApi.RespondAsync(path, req.HttpMethod, body, req.QueryString,
+                        bakAccount);
+                    byte[] bakBody = System.Text.Encoding.UTF8.GetBytes(bak.Json);
+                    resp.StatusCode = bak.StatusCode;
+                    resp.ContentType = "application/json; charset=utf-8";
+                    resp.Headers["Cache-Control"] = "no-store";
+                    resp.ContentLength64 = bak.StatusCode == 204 ? 0 : bakBody.Length;
+                    if (bak.StatusCode != 204) await resp.OutputStream.WriteAsync(bakBody);
+                    return;
+                }
                 if (ShopHttpApi.Handles(path))
                 {
                     // Shop identity comes from a registered native/launcher token, never a body

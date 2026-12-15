@@ -95,6 +95,8 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public const int RequirementsNotMet = 1;
 
+        public const int NoMonsterDetected = 1718, MonsterDetected = 1719;
+
         /// <summary>
         /// «Vous possédez un objet incompatible.» (text 5148). Goes with <see cref="Warning"/>: a
         /// blessing used while another is held (<see cref="BlessingRule"/>). INFERRED from its words

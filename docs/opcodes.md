@@ -93,7 +93,7 @@ the current implementation. See [the typed protocol documentation](game-protocol
 | Opcode | Dir | Wire | What it does | Handler | Payload |
 |---|---|---|---|---|---|
 | `kqz` | C→S | 10 / 9 files | Presents the single-use ticket. Binds the session to an account and a server; an unknown ticket closes the connection. | `GameNodeProxy.HandleTicketPresentation` | `f2: ticket` |
-| `krt` | C→S | 7 / 6 files | Arrives together with `kqz`. Expects nothing back. | `GameNodeProxy` (empty branch) | — |
+| `krt` | C→S | 7 / 6 files | `ModdedClientFlagRequest`. Arrives together with `kqz`. Expects nothing back. | `GameNodeProxy` (typed no-op) | — |
 | `kra` | S→C | 10 / 9 files | Opens the burst. | `ConnectionProtocol.SendWelcomeAsync` | `AuthenticationTicketAcceptedEvent` |
 | `lqu` | S→C | 735 / 91 files | Clock sync. Also sent on every map change. | `ConnectionProtocol.SendWelcomeAsync`, `ServerTimeMessages` | `TimeEvent`: timezone offset minutes and current Unix milliseconds |
 | `hoy` | S→C | 9 / 8 files | `ServerSettingsEvent`. Community defaults to 0; the unnamed tag-7 extra is omitted by the [welcome-settings policy](populated-unmapped-fields.md#welcome-settings-omission-policy). | `ConnectionProtocol.SendWelcomeAsync` (direct semantic send) | Arena leave-ban time 30, Classical, free autopilot, not mono-account, community 0, owning-session language. |

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Retarget Jondo's maintained bindings to a manifest-verified Remap export."""
+"""Retarget maintained C# bindings by joining two reviewed reports on semantic identity."""
 import argparse
 import copy
 import hashlib
@@ -12,17 +12,8 @@ game = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(game)
 
 REMAP_BUILD = '18-11-2026'
-CLIENT_VERSION = '3.8.1.2'
 DECEMBER = '08-12-2026'
-# These types are absent from the target export. Never carry an old alias forward.
-OMIT_MESSAGES = {
-    'TagStoragesRefreshEvent', 'TagStorageData', 'TagObjectData', 'TagInformation',
-    'ConfigurationEvent', 'GuildConfiguration', 'GuildContributionConfiguration', 'GuildActivityConfiguration',
-}
-OMIT_ENUMS = {'SubEntityBindingPointCategory', 'CharacterBreed'}
-OMIT_ENUM_VALUES = {('ObjectError', 'CannotDropNoPlace')}
-# The target fields are int32. There is no reviewed target value table yet.
-UNMAPPED_MEMBERS = {'SubEntityInformation': 'BindingPointCategory', 'CharacterSummary': 'Breed'}
+PROFILES = {REMAP_BUILD: '3.8.1.2', DECEMBER: '3.8.2.5'}
 
 
 def read_json(path):
@@ -43,63 +34,118 @@ def invert(fields):
     return {name: alias for name, (alias, _) in index(fields, lambda _, name: name).items()}
 
 
-def retarget(local, donor, target, schema, build=REMAP_BUILD):
+def with_supplement(report, policy):
+    messages = dict(report['messages'])
+    # A reviewed client-flow correction can replace only the exact stale entry.
+    for alias, (stale, reviewed) in policy.get('corrections', {}).items():
+        if messages.get(alias) not in (stale, reviewed):
+            raise ValueError(f'Review the local report correction for {alias}')
+        messages[alias] = reviewed
+    for alias, entry in policy.get('supplement', {}).items():
+        # Permit additional reviewed fields; never overwrite a published field or endpoint.
+        if alias in messages and (messages[alias] | {'fields': entry['fields']} != entry or
+                                  not messages[alias]['fields'].items() <= entry['fields'].items()):
+            raise ValueError(f'Review the local report supplement for {alias}')
+        messages[alias] = entry
+    return {**report, 'messages': messages}
+
+
+def binding_contract(mapping):
+    """The generator treats missing and empty field/case/policy collections identically."""
+    empty = {'fields': {}, 'oneofs': {}, 'defaultOneofs': {}, 'ignoredStableMembers': [], 'defaultOnAbsence': []}
+    return {**mapping, 'messages': {alias: {k: v for k, v in entry.items() if k not in empty or v != empty[k]}
+                                    for alias, entry in mapping['messages'].items()}}
+
+
+def missing_roles(before, after, allowed, name):
+    for role in allowed:
+        if role not in before.values() or role in after:
+            raise ValueError(f'Review omission of {name}.{role}')
+    return set(allowed)
+
+
+def retarget(local, donor, target, schema, policy=None):
+    policy = policy or {}
+    game.check_keys(policy, ('supplement', 'absentTypes', 'endpoints', 'absentFields', 'addedFields',
+                             'scalarMembers', 'ignoreMembers', 'absentValues', 'addedValues', 'addedMessages', 'addedRequests',
+                             'corrections', 'typeOnly', 'correlatedResponses'))
     output = copy.deepcopy(local)
-    is_game = 'gameEnvelope' in local
-    for section, excluded in [('messages', OMIT_MESSAGES), ('enums', OMIT_ENUMS)]:
+    for section in ('messages', 'enums'):
         old = index(donor[section], lambda alias, _: game.wire_name(alias))
         new = index(target[section], lambda _, entry: entry['name'])
         output[section] = {}
         for alias, original in local[section].items():
             name = original['name']
             _, before = old[alias]
-            if build == REMAP_BUILD and name in excluded:
-                if before['name'] in new:
+            identity = before['name']
+            if name in policy.get('absentTypes', []):
+                if identity in new:
                     raise ValueError(f'Review the omission of newly resolved {name}')
                 continue
-            dest, after = new[before['name']]
+            endpoint = policy.get('endpoints', {}).get(name)
+            if endpoint:
+                if identity in new or before.get('kind') != endpoint[0] or original.get('kind') != endpoint[0]:
+                    raise ValueError(f'Review endpoint transition for {name}')
+                identity = endpoint[1]
+            if identity not in new:
+                raise ValueError(f'No reviewed target for {identity}')
+            dest, after = new[identity]
             dest = game.wire_name(dest)
             binding = copy.deepcopy(original)
             if section == 'enums':
                 values = invert(after['values'])
-                binding['values'] = {}
-                for field, member in original['values'].items():
-                    semantic = before['values'][field]
-                    if build == REMAP_BUILD and (name, member) in OMIT_ENUM_VALUES:
-                        if semantic in values:
-                            raise ValueError(f'Review the omission of newly resolved {name}.{member}')
-                        continue
-                    binding['values'][values[semantic]] = member
+                absent = missing_roles(before['values'], values, policy.get('absentValues', {}).get(name, []), name)
+                binding['values'] = {values[before['values'][f]]: member for f, member in original['values'].items()
+                                     if before['values'][f] not in absent}
+                for role in policy.get('addedValues', {}).get(name, []):
+                    if values[role] in binding['values']:
+                        raise ValueError(f'Enum value already bound: {name}.{role}')
+                    binding['values'][values[role]] = role
             else:
-                # Local correlated-response overrides are already present in the maintained profile.
-                if before.get('kind') != after.get('kind') or (build == REMAP_BUILD and before.get('kind') != original.get('kind')):
+                expected_kind = endpoint[2] if endpoint else before.get('kind')
+                if expected_kind != after.get('kind'):
                     raise ValueError(f'Endpoint kind changed for {name}')
+                if endpoint:
+                    binding.update(name=identity, kind=expected_kind)
+                elif original.get('kind') != expected_kind and not (
+                    expected_kind == 'event' and original.get('kind') == 'response' and
+                    policy.get('correlatedResponses', {}).get(identity) == name
+                ):
+                    raise ValueError(f'Unreviewed local endpoint kind for {name}')
+                if name in policy.get('typeOnly', []):
+                    if after['fields']:
+                        raise ValueError(f'Review newly resolved fields of {name}')
+                    continue
+                roles = before['fields']
                 fields = invert(after['fields'])
-                if build == DECEMBER and name == 'ExchangeObjectModifyPricedRequest':
-                    if fields:
-                        raise ValueError(f'Review newly resolved repricing fields: {fields}')
-                    continue  # Raw-only. A partially constructed request must never change a listing.
-                rename = lambda f: fields[before['fields'][f]]
+                absent = missing_roles(roles, fields, policy.get('absentFields', {}).get(name, []), name)
+                def rename(f):
+                    role = roles.get(f)
+                    if role not in fields:
+                        raise ValueError(f'No reviewed target field for {name}.{role or f}')
+                    return fields[role]
                 wire_fields = {f['name']: f for f in schema.messages[schema.resolve(dest, schema.messages)]}
                 binding['fields'] = {}
                 for field, member in original.get('fields', {}).items():
-                    if build == DECEMBER and (name, member) == ('CharacterPresetSetResponse', 'PresetInfo') and 'preset_info' not in fields:
-                        binding.setdefault('ignoredStableMembers', []).append(member)
-                        continue
-                    # Locally reviewed for August only. The November export is type-only.
-                    if (name, member) == ('OutfitAuraChangedEvent', 'AuraEmoteId') and not after['fields']:
-                        binding.setdefault('ignoredStableMembers', []).append(member)
+                    if roles[field] in absent:
                         continue
                     dest_field = rename(field)
-                    if build == REMAP_BUILD and UNMAPPED_MEMBERS.get(name) == member:
-                        if wire_fields[dest_field]['type'] != 'int32':
+                    scalar = policy.get('scalarMembers', {}).get(name, {}).get(roles[field])
+                    if scalar:
+                        if wire_fields[dest_field]['type'] != scalar[0]:
                             raise ValueError(f'Review the scalar policy for {name}.{member}')
-                        binding.setdefault('ignoredStableMembers', []).append(member)
-                    else:
-                        binding['fields'][dest_field] = member
-                if build == DECEMBER and name == 'ChoiceSelectedRequest':
-                    binding['fields'][fields['position']] = 'Position'
-                    binding['ignoredStableMembers'].remove('Position')
+                        member = scalar[1]
+                        if member is None:
+                            continue
+                    binding['fields'][dest_field] = member
+                for role, member in policy.get('addedFields', {}).get(name, {}).items():
+                    if fields[role] in binding['fields'] or member in binding['fields'].values():
+                        raise ValueError(f'Field already bound: {name}.{member}')
+                    binding['fields'][fields[role]] = member
+                    if member in binding.get('ignoredStableMembers', []):
+                        binding['ignoredStableMembers'].remove(member)
+                for member in policy.get('ignoreMembers', {}).get(name, []):
+                    binding.setdefault('ignoredStableMembers', []).append(member)
                 if 'defaultOnAbsence' in original:
                     binding['defaultOnAbsence'] = [rename(f) for f in original['defaultOnAbsence']]
                 if original.get('defaultOneofs'):
@@ -107,7 +153,7 @@ def retarget(local, donor, target, schema, build=REMAP_BUILD):
                 if 'oneofs' in original:
                     binding['oneofs'] = {}
                     for union in original['oneofs'].values():
-                        cases = {rename(f): case for f, case in union['cases'].items()}
+                        cases = {rename(f): case for f, case in union['cases'].items() if roles[f] not in absent}
                         groups = {wire_fields[f]['group'] for f in cases}
                         if len(groups) != 1 or None in groups or groups & binding['oneofs'].keys():
                             raise ValueError(f'Cannot identify target oneof for {name}.{union["member"]}')
@@ -115,16 +161,21 @@ def retarget(local, donor, target, schema, build=REMAP_BUILD):
             if dest in output[section]:
                 raise ValueError(f'Duplicate target wire identity for {name}: {dest}')
             output[section][dest] = binding
-    if is_game:
+    if 'gameEnvelope' in local:
         target_messages = index(target['messages'], lambda _, entry: entry['name'])
-        extra_messages = ('FightEffectTrigger', 'FightEffectTriggerDetails') if build == REMAP_BUILD else ()
-        for name in extra_messages:
+        for name in policy.get('addedRequests', []):
             alias, entry = target_messages[name]
-            output['messages'][game.wire_name(alias)] = {
-                'name': name,
-                'fields': {field: ''.join(part.title() for part in member.split('_'))
-                           for field, member in entry['fields'].items()},
-            }
+            wire = game.wire_name(alias)
+            if wire in output['messages'] or entry.get('kind') != 'request' or entry.get('fields') or entry.get('oneofs'):
+                raise ValueError(f'Review added empty request {name}')
+            output['messages'][wire] = {'name': name, 'kind': 'request'}
+        for name in policy.get('addedMessages', []):
+            alias, entry = target_messages[name]
+            wire = game.wire_name(alias)
+            if wire in output['messages'] or entry.get('kind') or entry.get('oneofs'):
+                raise ValueError(f'Review added common message {name}')
+            output['messages'][wire] = {'name': name, 'fields': {f: ''.join(word.title() for word in role.split('_'))
+                                                                 for f, role in entry['fields'].items()}}
         output['gameEnvelope'] = {
             entry['name']: {'alias': game.wire_name(alias), 'fields': entry['fields']}
             for alias, entry in target['messages'].items() if entry.get('kind') == 'envelope'
@@ -155,30 +206,31 @@ def published_reader(remap, build):
 def import_target(remap, root, build=REMAP_BUILD):
     out = remap / 'out' / build
     published = published_reader(remap, build)
-    if build == DECEMBER:
-        donor_report = published_reader(remap, REMAP_BUILD)
-
+    policies = read_json(Path(__file__).with_name('retarget-policy.json'))
     files = {}
     for scope, version, report in [('game', '3.6.10.10', 'mapping'),
                                    ('connection', '3.6.10.11', 'connection-mapping')]:
-        cap = scope.title()
-        project = root / f'Jondo.Unity.Protocol.{cap}.Wire'
-        dest = project / 'Profiles' / ('3.8.2.5' if build == DECEMBER else CLIENT_VERSION)
+        project = root / f'Jondo.Unity.Protocol.{scope.title()}.Wire'
+        dest = project / 'Profiles' / PROFILES[build]
         schema = game.Schema(published(out / 'graph' / f'{scope}.proto', 'graph').decode('utf-8'))
         if scope == 'connection':
-            schema.imports.remove('"google/protobuf/any.proto"')  # The connection schema has no Any fields.
+            schema.imports.remove('"google/protobuf/any.proto"')
+        policy = policies.get('shared', {}).get(scope, {}) | policies[build].get(scope, {})
         if build == DECEMBER:
-            local = read_json(project / 'Profiles' / CLIENT_VERSION / f'{scope}.json')
+            local = read_json(project / 'Profiles' / PROFILES[REMAP_BUILD] / f'{scope}.json')
             donor_path = remap / 'out' / REMAP_BUILD / 'reports' / f'{report}.json'
-            donor = json.loads(donor_report(donor_path, report), object_pairs_hook=game.unique)
+            donor = json.loads(published_reader(remap, REMAP_BUILD)(donor_path, report), object_pairs_hook=game.unique)
+            donor = with_supplement(donor, policies[REMAP_BUILD].get(scope, {}))
         else:
             local = read_json(project / 'Mappings' / f'{scope}-{version}.json')
             donor = read_json(remap / 'data/bootstrap' / f'{scope}-11-08-2026.json')
-        bindings = retarget(local, donor,
-                            json.loads(published(out / 'reports' / f'{report}.json', report),
-                                        object_pairs_hook=game.unique), schema, build)
-        files[dest / f'{scope}.proto'] = schema.normalized(f'Jondo.Unity.Protocol.{cap}.Wire.Messages')
-        files[dest / f'{scope}.json'] = json.dumps(bindings, indent=2) + '\n'
+            donor = with_supplement(donor, policies.get('11-08-2026', {}).get(scope, {}))
+        target = json.loads(published(out / 'reports' / f'{report}.json', report), object_pairs_hook=game.unique)
+        bindings = retarget(local, donor, with_supplement(target, policy), schema, policy)
+        files[dest / f'{scope}.proto'] = schema.normalized(f'Jondo.Unity.Protocol.{scope.title()}.Wire.Messages')
+        path = dest / f'{scope}.json'
+        if not path.exists() or binding_contract(read_json(path)) != binding_contract(bindings):
+            files[path] = json.dumps(bindings, indent=2) + '\n'
 
     for path, contents in files.items():
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -188,7 +240,7 @@ def import_target(remap, root, build=REMAP_BUILD):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--remap', type=Path, required=True, help='Remap checkout with the reviewed exports')
-    parser.add_argument('--build', choices=[REMAP_BUILD, DECEMBER], required=True)
+    parser.add_argument('--build', choices=PROFILES, required=True)
     args = parser.parse_args()
     try:
         import_target(args.remap, Path(__file__).resolve().parents[2], args.build)

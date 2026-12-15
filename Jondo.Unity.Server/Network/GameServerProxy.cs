@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -202,7 +202,7 @@ namespace Jondo.Unity.Server.Network
         /// Tag shown next to the nickname in the UI. It is derived from the account id so that
         /// it stays stable across sessions. A house's plaque names its owner with the same pair.
         /// </summary>
-        internal static string BuildAccountTag(long accountId) => (accountId % 10000).ToString("D4");
+        internal static string BuildAccountTag(long accountId) => Managers.AccountPublicIdentity.TagOf(accountId);
 
         /// <summary>
         /// A frame, raw, to the traffic log.

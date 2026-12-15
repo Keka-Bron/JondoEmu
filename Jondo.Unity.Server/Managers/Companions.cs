@@ -110,6 +110,65 @@ namespace Jondo.Unity.Server.Managers
             return (int)Math.Floor(total + 1e-6);
         }
 
+        /// <summary>Item type of a companion's sign holder («Portaseñal de compañero»).</summary>
+        public const int SignHolderType = 287;
+
+        /// <summary>Item type of a companion's sign, the item worn in the companion slot.</summary>
+        public const int SignType = 169;
+
+        private static readonly Lazy<IReadOnlyDictionary<int, int>> _signOfHolder = new(ReadSignHolders);
+
+        /// <summary>
+        /// The sign a sign holder opens into, or 0 when the item is not a holder. «Abre este portaseñal
+        /// para obtener la señal del compañero correspondiente»: the holders (Zíar's, 28288, from the
+        /// 1000 achievement points) carry no effect at all, and the one thing tying each to its sign is
+        /// its icon -- the 43 holders share theirs with 43 distinct signs, one each.
+        /// </summary>
+        public static int SignOfHolder(int holder)
+            => _signOfHolder.Value.TryGetValue(holder, out int sign) ? sign : 0;
+
+        /// <summary>Holder to sign by their shared icon; an icon two signs share names neither.</summary>
+        internal static Dictionary<int, int> MatchSignHolders(IEnumerable<(int Id, int Type, int Icon)> items)
+        {
+            var list = items.ToList();
+            var signs = list.Where(i => i.Type == SignType && i.Icon > 0)
+                .GroupBy(i => i.Icon)
+                .Where(g => g.Count() == 1)
+                .ToDictionary(g => g.Key, g => g.Single().Id);
+            var byHolder = new Dictionary<int, int>();
+            foreach (var holder in list.Where(i => i.Type == SignHolderType))
+                if (signs.TryGetValue(holder.Icon, out int sign)) byHolder[holder.Id] = sign;
+            return byHolder;
+        }
+
+        private static IReadOnlyDictionary<int, int> ReadSignHolders()
+        {
+            var items = new List<(int, int, int)>();
+            try
+            {
+                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id, Type, Data FROM ItemTemplates WHERE Type IN ($holder, $sign);";
+                command.Parameters.AddWithValue("$holder", SignHolderType);
+                command.Parameters.AddWithValue("$sign", SignType);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    using var data = JsonDocument.Parse(reader.GetString(2));
+                    int icon = data.RootElement.TryGetProperty("iconId", out var i) && i.TryGetInt32(out int n) ? n : 0;
+                    items.Add((reader.GetInt32(0), reader.GetInt32(1), icon));
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Companions] Could not read the sign holders: {ex.Message}");
+            }
+            var matched = MatchSignHolders(items);
+            Console.WriteLine($"[Companions] {matched.Count} sign holder(s) open into their sign.");
+            return matched;
+        }
+
         /// <summary>A spell's grade at a level: the highest one reached, the first below them all.</summary>
         public static int GradeAt(IReadOnlyList<(int Grade, int Level)> grades, int level)
         {
