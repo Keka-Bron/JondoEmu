@@ -631,7 +631,7 @@ played through.
 | Area | Played | Quests |
 |---|:---|:---:|
 | Frigost Island | `██████░░░░` **56%** | 127/228 |
-| World Quests | `████████░░` **80%** | 116/145 |
+| World Quests | `████████░░` **81%** | 118/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
 | Class Temple | `██████████` **100%** | 39/39 |
@@ -670,7 +670,7 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **72.5%** | **1433/1976** |
+| **All quests** | **72.6%** | **1435/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
