@@ -28,6 +28,7 @@ namespace Jondo.Unity.Launcher
             public bool Success { get; set; }
             public string Message { get; set; } = "";
             public bool ModApprovalDeclined { get; init; }
+            public bool ModSessionRestricted { get; init; }
         }
 
         /// <summary>Result of a successful login.</summary>
@@ -405,6 +406,8 @@ namespace Jondo.Unity.Launcher
                         if (preloadNativeMods) installation.LinkDataFolderForMelonLoader();
                         ClientModSync.Activate(installation, modPlan, startInfo);
                         SetClientAccountEnvironment(startInfo, modPlan, accountRole, token);
+                        if (!modPlan.BundledOnly)
+                            Console.WriteLine("[Launcher] Server mod contents differ from the installed bundle; session-backed features such as Heroes and Headhunters stay disabled. Install the matching server release kit.");
                     }
 
                     var client = System.Diagnostics.Process.Start(startInfo);
@@ -427,7 +430,7 @@ namespace Jondo.Unity.Launcher
                     }
                     MaximizeWhenReady(client);
                     Console.WriteLine($"[Launcher] Client {instanceId} launched for account {accountId} (PID {client.Id}).");
-                    return new Result { Success = true };
+                    return new Result { Success = true, ModSessionRestricted = modPlan is { BundledOnly: false } };
                 }
                 catch
                 {
