@@ -53,6 +53,8 @@ public sealed class FightReconnectionTests
         fight.SetOption(FightInstance.Azules, FightInstance.OptionSecret, true);
         fight.ChallengesFixed.Add((ChallengeWatcher.AsesinoASueldo, 70));
         fight.StartFight();
+        Assert.Same(enemy, fight.CurrentFighter);
+        (enemy.MaxAP, enemy.CurrentAP, player.CurrentAP) = (8, 3, 1); // Mid-turn the enemy; the player ended his with one left.
         var fallen = new Fighter { Id = -3, Invocador = player.Id, IsMonster = true, MonsterId = 495,
             CellId = 222, CurrentHP = 0, MaxHP = 50 };
         fight.Azul.Add(fallen);
@@ -122,6 +124,11 @@ public sealed class FightReconnectionTests
             Assert.Equal(player.Id, dead.FightCharacteristics.Summoner);
             foreach (var view in new[] { shown, sync })
             {
+                CharacterCharacteristicCase ActionPoints(long id) => Assert.Single(Assert.IsType<ActorInformationCaseFightActor>(
+                    view.Single(a => a.ActorId == id).ActorInformation!.ActorCase).Value.FightCharacteristics.Characteristics,
+                    stat => stat.CharacteristicId == 1).CharacteristicCase;
+                Assert.Equal(3, Assert.IsType<CharacterCharacteristicCaseValue>(ActionPoints(enemy.Id)).Value.Total);
+                Assert.Equal(player.MaxAP, Assert.IsType<CharacterCharacteristicCaseUsable>(ActionPoints(player.Id)).Value.Base);
                 var actor = Assert.Single(view, a => a.ActorId == doubleOfPlayer.Id);
                 var copy = Assert.IsType<ActorInformationCaseFightActor>(actor.ActorInformation!.ActorCase).Value;
                 Assert.Equal(doubleOfPlayer.Id, copy.FighterId);
