@@ -161930,6 +161930,82 @@
       ],
       "why": "Quest 79: the goblins barring the way (client 1342 «You shall not pass! Damn Bontarians!», replies 1000 «Attack.» / 1001 «Pass.»; 1343 «I give up. You're too strong for me»). Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25). INFERRED: 1001 on 1343 hands over Lyeno (2130) because the template has no other reply."
     },
-    {"npc": 1579, "map": 0, "opening": 11495, "lines": [{"message": 11495, "choices": [{"reply": 12787, "quest": 907, "completes": 19230, "afterObjectives": [5562, 5563, 5564], "params": [[30, 19230]], "next": 11496}]}, {"message": 11496, "choices": []}]}
+    {
+      "npc": 1579,
+      "map": 0,
+      "opening": 11495,
+      "lines": [
+        {
+          "message": 11495,
+          "choices": [
+            {
+              "reply": 12787,
+              "quest": 907,
+              "completes": 19230,
+              "afterObjectives": [
+                5562,
+                5563,
+                5564
+              ],
+              "params": [
+                [
+                  30,
+                  19230
+                ]
+              ],
+              "next": 11496
+            },
+            {
+              "reply": 12810,
+              "quest": 908,
+              "completes": 5567,
+              "afterObjectives": [
+                5565,
+                5566
+              ],
+              "params": [
+                [
+                  30,
+                  5567
+                ]
+              ],
+              "next": 11513
+            }
+          ]
+        },
+        {
+          "message": 11496,
+          "choices": []
+        },
+        {
+          "message": 11500,
+          "choices": [
+            {
+              "reply": 12792,
+              "startsQuest": 908,
+              "params": [
+                [
+                  34,
+                  908
+                ]
+              ]
+            },
+            {
+              "reply": 12793
+            }
+          ]
+        },
+        {
+          "message": 11513,
+          "choices": []
+        }
+      ],
+      "openings": [
+        {
+          "canStart": 908,
+          "message": 11500
+        }
+      ]
+    }
   ]
 }
