@@ -15,6 +15,15 @@
   ],
   "exits": [
     {
+      "dungeon": 44,
+      "bossRoom": 102760963,
+      "room": 102761987,
+      "cell": 315,
+      "npc": 0,
+      "replies": [],
+      "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."
+    },
+    {
       "dungeon": 51,
       "bossRoom": 89392130,
       "room": 89393154,
