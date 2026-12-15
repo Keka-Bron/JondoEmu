@@ -24019,6 +24019,7 @@
    "elements": [{"map": 217057288, "element": 521681}],
    "requires": [{"item": 2151, "count": 1}],
    "spends": true,
+   "givesKamas": 10000,
    "why": "«Deposit the blopicero at Rimaraf's house» (890959): click the bookshelf left of the sofa in Rimaraf's house [-30,-52] (map 217057288, element 521681 gfx 69010) carrying the Rasputin Cake (2151, the poisoned «Blopisier»). Dofus pour les noobs («Au service de Danathor»: «déposez le gâteau en cliquant sur la bibliothèque à gauche du canapé. La quête se termine après avoir déposé le gâteau»)."
   },
   {

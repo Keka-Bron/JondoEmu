@@ -1367,6 +1367,8 @@ namespace Jondo.Unity.Server.Managers
 
             if (!talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
 
+            if (binding.GivesKamas > 0) await CharacterRewards.GiveKamasAsync(stream, binding.GivesKamas);
+
             if (binding.SpawnsMonster != 0
                 && (binding.SpawnsChance == 0 || Random.Shared.Next(100) < binding.SpawnsChance))
                 await SpawnAsync(session, binding);

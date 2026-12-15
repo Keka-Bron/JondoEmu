@@ -28104,6 +28104,7 @@
       "opening": 48041,
       "openings": [
         { "criterion": "Qa=80&Qo>1513&Qo<1727&Ue=-80001", "message": 48271 },
+        { "criterion": "Qa=80&Qo>1513&Qo<1727", "message": 48264 },
         { "criterion": "Qa=80&Qo<1517", "message": 48214 },
         { "criterion": "Qa=80&Qo>1517&Qo<1513", "message": 48263 }
       ],
@@ -28201,7 +28202,7 @@
           "message": 48263,
           "choices": [
             { "reply": 64245, "quest": 80, "afterObjective": 1517, "beforeObjective": 1513 },
-            { "reply": 64262, "next": 48264, "quest": 80, "afterObjective": 1517, "beforeObjective": 1513, "criterion": "PO>1775,4&PO>1734,2&PO>1732,0", "takes": 1775, "takesCount": 5, "completes": 1513 }
+            { "reply": 64262, "next": 48264, "quest": 80, "afterObjective": 1517, "beforeObjective": 1513, "criterion": "PO>1773,4&PO>1734,2&PO>1732,0", "completes": 1513 }
           ]
         },
         {
@@ -28238,11 +28239,12 @@
         {
           "message": 48271,
           "choices": [
-            { "reply": 64253, "quest": 80, "gives": 2147, "alsoGives": [2177, 2150] }
+            { "reply": 64253, "quest": 80, "criterion": "Ue!-80002", "marks": -80002, "gives": 2147, "alsoGives": [2177, 2150] },
+            { "reply": 64253, "quest": 80, "criterion": "Ue=-80002" }
           ]
         }
       ],
-      "why": "Danathor, Bonta's intendant, in the palace room right of the throne room [-36,-60]: Dofus pour les noobs, «[!] Le pacte des profondeurs (2433)», he signed the pact of the depths and sends you to Captain Tymo for presents (18450); after Tymo's ambush, «Mention the ambush.» and he blames Tymo alone (18455). «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (63957) gets why he signed, pushed by Amayiro (48043), «Keep listening.» (63956) the law calling to arms against a Brakmarian invasion (48044) and «Leave.» (63955) is 7907. «Not So Tough Now, Are You?» (1477), for whoever refused Lalat's kamas: «Explain that slave traffickers are targeting the citizens of Bonta.» -- he will have judge Satirev Novini look into it, and a reward for the trouble (48045) --, «Take the reward.» does 8279 (Dofus pour les noobs, «Niera bien qui niera le dernier»). Quest 80: Danathor in the palace's right-hand room (client 48214 'summoned you', 48263 'come back with all the items on this list', 48264 the Rimaraf deal, 48272 'are you really sure', 48273 'I'll find someone else'; replies 64228, 64245, 64262 'Show ingredients.', 64260 'Refuse.', 64258 'Confirm this decision.'). Dofus pour les noobs («Au service de Danathor», Alignement 26). Only the refusal branch is authored. INFERRED: pairing; the 3 cherries and the bowl are only required, not taken."
+      "why": "Danathor, Bonta's intendant, in the palace room right of the throne room [-36,-60]: Dofus pour les noobs, «[!] Le pacte des profondeurs (2433)», he signed the pact of the depths and sends you to Captain Tymo for presents (18450); after Tymo's ambush, «Mention the ambush.» and he blames Tymo alone (18455). «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (63957) gets why he signed, pushed by Amayiro (48043), «Keep listening.» (63956) the law calling to arms against a Brakmarian invasion (48044) and «Leave.» (63955) is 7907. «Not So Tough Now, Are You?» (1477), for whoever refused Lalat's kamas: «Explain that slave traffickers are targeting the citizens of Bonta.» -- he will have judge Satirev Novini look into it, and a reward for the trouble (48045) --, «Take the reward.» does 8279 (Dofus pour les noobs, «Niera bien qui niera le dernier»). Quest 80: Danathor in the palace's right-hand room (client 48214 'summoned you', 48263 'come back with all the items on this list', 48264 the Rimaraf deal, 48272 'are you really sure', 48273 'I'll find someone else'; replies 64228, 64245, 64262 'Show ingredients.', 64260 'Refuse.', 64258 'Confirm this decision.'). Dofus pour les noobs («Au service de Danathor», Alignement 26). Only the refusal branch is authored. INFERRED: pairing; the five blop reineta chunks, the 3 cherries and the bowl are only shown («Show ingredients.»), since the guide's shopping list counts them once and the poisoned cake is baked with the same ones."
     },
   {
       "npc": 6640,
@@ -70829,7 +70831,7 @@
           "message": 48915,
           "choices": [
             { "reply": 67146, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516, "completes": 1516 },
-            { "reply": 65201, "quest": 80, "afterObjective": 1516, "beforeObjective": 9725, "completes": 9725, "params": [[30, 9725]] }
+            { "reply": 65201, "quest": 80, "afterObjective": 1516, "beforeObjective": 9725, "completes": 9725, "params": [[30, 9725]], "givesKamas": 5000 }
           ]
         }
       ],
