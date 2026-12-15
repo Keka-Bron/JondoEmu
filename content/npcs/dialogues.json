@@ -67081,6 +67081,22 @@
               ]
             ],
             "next": 55956
+          },
+          {
+            "reply": 75483,
+            "quest": 2506,
+            "completes": 19233,
+            "afterObjectives": [
+              19231,
+              19232
+            ],
+            "params": [
+              [
+                30,
+                19233
+              ]
+            ],
+            "next": 55951
           }
         ]
       },
@@ -67175,6 +67191,28 @@
       {
         "message": 55956,
         "choices": []
+      },
+      {
+        "message": 55959,
+        "choices": [
+          {
+            "reply": 75484,
+            "startsQuest": 2506,
+            "params": [
+              [
+                34,
+                2506
+              ]
+            ]
+          },
+          {
+            "reply": 75485
+          }
+        ]
+      },
+      {
+        "message": 55951,
+        "choices": []
       }
     ],
     "why": "As the official server says it, with no quest under way.",
@@ -67195,6 +67233,10 @@
       {
         "canStart": 906,
         "message": 55946
+      },
+      {
+        "canStart": 2506,
+        "message": 55959
       }
     ]
   },
