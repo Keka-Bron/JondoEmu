@@ -65133,14 +65133,45 @@
       "opening": 11439,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "openings": [
-        { "quest": 896, "objective": 5525, "message": 11444, "pending": 5526 }
+        {
+          "quest": 896,
+          "objective": 5525,
+          "message": 11444,
+          "pending": 5526
+        },
+        {
+          "canStart": 2003,
+          "message": 30455
+        }
       ],
       "lines": [
         {
           "message": 11439,
           "choices": [
-            { "reply": 12706, "next": 11440 },
-            { "reply": 12707, "next": 11441 }
+            {
+              "reply": 12706,
+              "next": 11440
+            },
+            {
+              "reply": 12707,
+              "next": 11441
+            },
+            {
+              "reply": 36728,
+              "quest": 2003,
+              "completes": 13803,
+              "afterObjectives": [
+                13801,
+                13802
+              ],
+              "params": [
+                [
+                  30,
+                  13803
+                ]
+              ],
+              "next": 30460
+            }
           ]
         },
         {
@@ -65150,14 +65181,30 @@
         {
           "message": 11441,
           "choices": [
-            { "reply": 12717, "next": 11445 }
+            {
+              "reply": 12717,
+              "next": 11445
+            }
           ]
         },
         {
           "message": 11445,
           "choices": [
-            { "reply": 12709, "startsQuest": 896, "params": [[34, 896]], "next": 30451, "criterion": "Qf!896&Qa!896&PL>19" },
-            { "reply": 12710 }
+            {
+              "reply": 12709,
+              "startsQuest": 896,
+              "params": [
+                [
+                  34,
+                  896
+                ]
+              ],
+              "next": 30451,
+              "criterion": "Qf!896&Qa!896&PL>19"
+            },
+            {
+              "reply": 12710
+            }
           ]
         },
         {
@@ -65167,11 +65214,45 @@
         {
           "message": 11444,
           "choices": [
-            { "reply": 12718, "quest": 896, "completes": 5526, "params": [[30, 5526]], "next": 11446, "afterObjective": 5525 }
+            {
+              "reply": 12718,
+              "quest": 896,
+              "completes": 5526,
+              "params": [
+                [
+                  30,
+                  5526
+                ]
+              ],
+              "next": 11446,
+              "afterObjective": 5525
+            }
           ]
         },
         {
           "message": 11446,
+          "choices": []
+        },
+        {
+          "message": 30455,
+          "choices": [
+            {
+              "reply": 36721,
+              "startsQuest": 2003,
+              "params": [
+                [
+                  34,
+                  2003
+                ]
+              ]
+            },
+            {
+              "reply": 36722
+            }
+          ]
+        },
+        {
+          "message": 30460,
           "choices": []
         }
       ],

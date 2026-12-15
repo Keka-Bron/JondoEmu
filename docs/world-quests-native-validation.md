@@ -23,3 +23,7 @@ The client accepted the quest from Metag Robill, met the Key Master, defeated Ch
 Each return to the Key Master awarded 305,121 XP and 5,712 kamas. The final conversation with Pat Akess completed the eighth objective and closed the quest. Total quest rewards were **610,242 XP and 11,424 kamas**, excluding fight rewards. [Quest guide](https://www.dofuspourlesnoobs.com/le-maitre-des-clefs.html)
 
 The QA run used the keyring to enter both dungeons. The saved Chaferfu dialogue retains the lesson and the route for characters already in the old boss-room location.
+
+### Donjon rikiki (2003)
+
+The client accepted Emma Tompouce’s offer after the prerequisite, defeated Kankreblath, entered the dedicated exit room (146538496) and used the guardian’s exit reply. Emma’s final hand-in completed the third objective and awarded **305,121 XP and 5,712 kamas**. The amounts exclude fight rewards. The attic hitbox could not be activated during this run. QA relocation from the attic to the dungeon guardian left all objectives pending. The guardian dialogue, fights, exit and hand-in were exercised in the client.
