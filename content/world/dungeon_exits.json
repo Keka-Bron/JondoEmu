@@ -817,6 +817,7 @@
     {"dungeon": 14, "bossRoom": 104333827, "room": 104334851, "cell": 371, "npc": 0, "replies": [], "why": "Bworker's Cave: after the Bworker the winners stand in «Bworker's Cave - Exit» (104334851), the room objective 5505 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). INFERRED cell: open floor in the middle of the room."}
   ],
   "doors": [
+    {"dungeon": 28, "map": 21498882, "cells": [364, 378, 392], "why": "Kimbo's Canopy: the walkway that goes on to the left. INFERRED: the cells, from the room's drawing."},
     {"dungeon": 44, "map": 102761987, "cells": [351, 365, 379], "why": "Sphincter Cell's Lair: the opening beside the workshop, on the left. INFERRED: the cells, from the room's drawing."},
     {"dungeon": 51, "map": 89393154, "cells": [291], "why": "Tynril Lab: the wooden door in the right wall. INFERRED: the cells, from the room's drawing."},
     {"dungeon": 50, "map": 96210950, "cells": [467], "why": "Royal Tofu House: the round hatch in the floor. INFERRED: the cells, from the room's drawing."},
