@@ -70805,16 +70805,14 @@
       "map": 0,
       "opening": 48909,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
-      "openings": [
-        { "criterion": "Qa=80&Qo>1516&Qo<9725", "message": 48915 }
-      ],
       "lines": [
         {
           "message": 48909,
           "choices": [
             { "reply": 65205, "next": 48921, "quest": 78, "afterObjective": 0, "beforeObjective": 1510 },
             { "reply": 65207, "next": 48922, "quest": 78, "afterObjective": 1510, "beforeObjective": 9904, "completes": 9904, "completesAll": [9902, 9903, 9904], "params": [[30, 9904]] },
-            { "reply": 65191, "next": 48915, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516 }
+            { "reply": 67146, "next": 50349, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516 },
+            { "reply": 65201, "next": 48919, "quest": 80, "afterObjective": 1516, "beforeObjective": 9725, "completes": 9725, "params": [[30, 9725]], "givesKamas": 5000 }
           ]
         },
         {
@@ -70828,14 +70826,17 @@
           "choices": []
         },
         {
-          "message": 48915,
+          "message": 50349,
           "choices": [
-            { "reply": 67146, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516, "completes": 1516 },
-            { "reply": 65201, "quest": 80, "afterObjective": 1516, "beforeObjective": 9725, "completes": 9725, "params": [[30, 9725]], "givesKamas": 5000 }
+            { "reply": 67147, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516, "completes": 1516 }
           ]
+        },
+        {
+          "message": 48919,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. Quest 78: Kooc Fehc, the militia's cook (client name; Rei Nisuc in the guide). «Ask what's needed.» (65205) -> 48921 (take potatoes from the pile, peel them at the table at the back: 250 pods, plus 4 Almond and 4 Ginger Dragoturkey wings) -> «Note down the ingredients.» (65204) ticks 1510. «Hand over the potatoes and the dragoturkey wings.» (65207, bring objectives 9902 Peeled Potatoes 538 x25, 9903 wing 2588 x4, 9904 Wild Ginger wing 2586 x4) -> 48922 (he is not happy with the peeling; the guide says so). INFERRED: the pairing. Dofus pour les noobs («Corvée de patate», Alignement 24). Quest 80: the cook (guide Rei Nisuc): «Offer to help.» (65191) -> 48915 «Thank you! You saved me!» ... «Ask what's needed» (67146) ticks 1516. INFERRED pairing from reply texts."
+      "why": "As the official server says it, with no quest under way. Quest 78: Kooc Fehc, the militia's cook (client name; Rei Nisuc in the guide). «Ask what's needed.» (65205) -> 48921 (take potatoes from the pile, peel them at the table at the back: 250 pods, plus 4 Almond and 4 Ginger Dragoturkey wings) -> «Note down the ingredients.» (65204) ticks 1510. «Hand over the potatoes and the dragoturkey wings.» (65207, bring objectives 9902 Peeled Potatoes 538 x25, 9903 wing 2588 x4, 9904 Wild Ginger wing 2586 x4) -> 48922 (he is not happy with the peeling; the guide says so). INFERRED: the pairing. Dofus pour les noobs («Corvée de patate», Alignement 24). Quest 80, for whoever refused Danathor: offer to help (67146) -> 50349, he needs rancid meat for tonight -> agree (67147) is 1516; back with the five meats (65201, objective 9725) -> 48919, where he names the 5,000 kamas he pays. INFERRED: the pairing, from the texts (67146, 67147 and 50349 were written together); his turtle brains (65191, 48912 to 48915) are another errand."
     },
   {
       "npc": 1110,

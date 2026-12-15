@@ -27,9 +27,14 @@ public sealed class ServingDanathorTests
     }
 
     [Fact]
-    public void The_cook_pays_whoever_refused()
-        => Assert.Contains(NpcDialogues.For(Cook, 0)!.Lines.SelectMany(line => line.Choices),
-            choice => choice.Completes == 9725 && choice.GivesKamas == 5000);
+    public void The_cook_asks_for_the_meat_and_pays_whoever_refused()
+    {
+        var cook = NpcDialogues.For(Cook, 0)!;
+        var greeting = cook.Line(48909)!;
+        Assert.Equal(1516, cook.Line(greeting.Choice(67146)!.Next)!.Choice(67147)!.Completes);
+        var delivery = greeting.Choice(65201)!;
+        Assert.Equal((9725, 5000L, 48919L), (delivery.Completes, delivery.GivesKamas, delivery.Next));
+    }
 
     [Fact]
     public void The_ingredients_are_shown_and_stay_for_the_cake()
