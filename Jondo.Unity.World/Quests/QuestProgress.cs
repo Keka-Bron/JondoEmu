@@ -208,7 +208,7 @@ namespace Jondo.Unity.World.Quests
         /// <summary>
         /// Whether the objective is done and at least that many minutes have gone by since. An
         /// objective done with no time against it -- before a logout, or on a step already left --
-        /// has waited long enough.
+        /// has waited long enough. One of a quest already finished waits from its end, which is kept.
         /// </summary>
         public bool WaitedSince(int objectiveId, int minutes)
         {
@@ -217,6 +217,8 @@ namespace Jondo.Unity.World.Quests
             {
                 if (run.DoneAt.TryGetValue(objectiveId, out var at))
                     return Clock() - at >= TimeSpan.FromMinutes(minutes);
+                if (run.Finished && run.FinishedAt != default && Passed(run, objectiveId))
+                    return Clock() - run.FinishedAt >= TimeSpan.FromMinutes(minutes);
             }
             return true;
         }
