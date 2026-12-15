@@ -764,6 +764,7 @@
    "replies": [],
    "why": "Crackler's Rocky Peaks: after the Legendary Crackler the winners stand in «Crackler's Rocky Peaks - Exit» (106961920, the map of objective 9676 of «The Fury of the Holbaid», 76), where they take the coticule from the rock at the foot of the Elm and leave by the map panel's «Leave the dungeon». Dofus pour les noobs («La fureur du Holbaïd»): «Ne sortez pas directement du donjon après avoir vaincu le boss ... cliquez sur le rocher au pied de l'Orme». The win went straight out to 185861634. INFERRED cell (the cell goto lands on, at the Elm's foot)."
   },
-    {"dungeon": 116, "bossRoom": 199757824, "room": 199757826, "cell": 315, "npc": 4947, "replies": [47041], "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."}
+    {"dungeon": 116, "bossRoom": 199757824, "room": 199757826, "cell": 315, "npc": 4947, "replies": [47041], "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."},
+    {"dungeon": 39, "bossRoom": 22284290, "room": 22285314, "cell": 315, "npc": 942, "replies": [3674], "why": "Native dungeon quest exit map; return via native guardian reply when known, otherwise native dungeon panel. Landing cell inferred from walkable cells."}
   ]
 }

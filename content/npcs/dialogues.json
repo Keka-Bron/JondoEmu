@@ -67097,6 +67097,22 @@
               ]
             ],
             "next": 55951
+          },
+          {
+            "reply": 75494,
+            "quest": 907,
+            "completes": 5564,
+            "afterObjectives": [
+              5562,
+              5563
+            ],
+            "params": [
+              [
+                30,
+                5564
+              ]
+            ],
+            "next": 55962
           }
         ]
       },
@@ -67213,6 +67229,28 @@
       {
         "message": 55951,
         "choices": []
+      },
+      {
+        "message": 55952,
+        "choices": [
+          {
+            "reply": 75492,
+            "startsQuest": 907,
+            "params": [
+              [
+                34,
+                907
+              ]
+            ]
+          },
+          {
+            "reply": 75493
+          }
+        ]
+      },
+      {
+        "message": 55962,
+        "choices": []
       }
     ],
     "why": "As the official server says it, with no quest under way.",
@@ -67237,6 +67275,10 @@
       {
         "canStart": 2506,
         "message": 55959
+      },
+      {
+        "canStart": 907,
+        "message": 55952
       }
     ]
   },
@@ -161887,6 +161929,7 @@
         }
       ],
       "why": "Quest 79: the goblins barring the way (client 1342 «You shall not pass! Damn Bontarians!», replies 1000 «Attack.» / 1001 «Pass.»; 1343 «I give up. You're too strong for me»). Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25). INFERRED: 1001 on 1343 hands over Lyeno (2130) because the template has no other reply."
-    }
+    },
+    {"npc": 1579, "map": 0, "opening": 11495, "lines": [{"message": 11495, "choices": [{"reply": 12787, "quest": 907, "completes": 19230, "afterObjectives": [5562, 5563, 5564], "params": [[30, 19230]], "next": 11496}]}, {"message": 11496, "choices": []}]}
   ]
 }
