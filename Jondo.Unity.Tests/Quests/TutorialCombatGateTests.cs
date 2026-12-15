@@ -64,6 +64,48 @@ public sealed class TutorialCombatGateTests
     }
 
     [Fact]
+    public void A_won_puch_fight_closes_only_the_instructions_the_client_missed()
+    {
+        var book = new QuestCatalogue();
+        var log = new QuestLog(book, () => 1, () => TutorialCombatGate.PuchMap);
+        Assert.NotNull(log.Start(TutorialCombatGate.PuchQuest));
+        int Missed(long map, params int[] beaten) => TutorialCombatGate.MissedInstruction(
+            map, beaten, log, book, id => QuestClaims.ClientMayClaim(book.Objective(id), null));
+
+        Assert.Equal(0, Missed(TutorialCombatGate.GobballMap, TutorialCombatGate.PuchMonster));
+        Assert.Equal(0, Missed(TutorialCombatGate.PuchMap, 12345));
+        for (int id = 19163; id <= 19167; id++)
+        {
+            Assert.Equal(id, Missed(TutorialCombatGate.PuchMap, TutorialCombatGate.PuchMonster));
+            Assert.True(log.Tick(TutorialCombatGate.PuchQuest, id).StepFinished);
+        }
+        Assert.Equal(0, Missed(TutorialCombatGate.PuchMap, TutorialCombatGate.PuchMonster));
+        Assert.Equal(TutorialCombatGate.PuchStep, log.Run(TutorialCombatGate.PuchQuest)!.StepId);
+        Assert.False(log.ObjectiveDone(19168)); // The win is credited by the fight, never here.
+    }
+
+    [Fact]
+    public void A_won_gobball_fight_never_skips_the_talk_or_the_equipment()
+    {
+        var book = new QuestCatalogue();
+        var log = new QuestLog(book, () => 1, () => TutorialCombatGate.GobballMap);
+        var run = Assert.IsType<QuestRun>(log.Start(TutorialCombatGate.PuchQuest));
+        int Missed() => TutorialCombatGate.MissedInstruction(TutorialCombatGate.GobballMap,
+            [TutorialCombatGate.GobballMonster, 2781], log, book,
+            id => QuestClaims.ClientMayClaim(book.Objective(id), null));
+        for (int i = 0; run.StepId != 3171 && i < 15; i++)
+        {
+            Assert.Equal(0, Missed());
+            log.FinishStep(run.QuestId);
+        }
+        Assert.Equal(19171, Missed());
+        Assert.True(log.Tick(run.QuestId, 19171).StepFinished);
+        Assert.Equal(TutorialCombatGate.GobballStep, run.StepId);
+        Assert.Equal(0, Missed());
+        Assert.False(log.ObjectiveDone(19172));
+    }
+
+    [Fact]
     public void All_ordinary_world_fights_are_unaffected()
     {
         Assert.True(TutorialCombatGate.CanAttack(190001111, [2785], null));
