@@ -118,6 +118,7 @@ character in a fight is refused. The staff is told `Done on Name: ...`.
 | `remove npc\|group <id>` | game master | Takes one off the map; ids from `mapinfo` (they are negative) |
 | `gift <item> [qty] [Name]` | game master | A gift in the shop's gifts window of the account |
 | `item`, `itemset`, `receta`, `relative`, `allycontrol` | administrator | As ever, `item`, `itemset` and `receta` with a target |
+| `questitems` | administrator | Gives the items and one stone with all souls requested by objectives in every active quest's current and future steps. Completed objectives of the current step and earlier steps are excluded. Gives full amounts even if already carried. Soul handovers remove only the requested souls and delete the stone when no souls remain. |
 | `announce <text>` | **administrator** | A notice for everybody connected, in each one's language |
 | `save` | administrator | Every connected character written to the database |
 | `reload` | administrator | The content read again (`ContentReload`, shared with the harness's reload route) |

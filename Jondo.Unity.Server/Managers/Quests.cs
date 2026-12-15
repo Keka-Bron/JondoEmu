@@ -443,9 +443,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>How many souls of a monster the full soul stones carried hold.</summary>
-        private static int SoulsCarried(int monster)
-            => Equipment.All.Sum(stone => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
-                                          * Math.Max(1, stone.Quantity));
+        private static long SoulsCarried(int monster)
+            => Equipment.All.Sum(stone => (long)stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
+                                          * Math.Max(0, stone.Quantity));
 
         /// <summary>
         /// Whether a reply that does these objectives can be offered for what is carried: all their
@@ -488,36 +488,43 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// The souls an objective asks for, taken with the full soul stones that hold them.
+        /// The souls an objective asks for, removed from the stones that hold them.
         /// </summary>
         /// <remarks>
         /// A full stone keeps one 623 (4058 for named stones) a soul (SoulCapture): the monster
-        /// in value and its grade in diceNum. The stones go whole -- a soul is not taken out of one
-        /// -- the ones holding the fewest souls first, so that a stone full of others is the last to
-        /// go. The earlier server-generated field order is also recognized for existing stones.
+        /// in value and its grade in diceNum. Other souls and effects stay; an emptied stone is
+        /// removed. The earlier server-generated field order is also recognized for existing stones.
         /// </remarks>
         private static async Task<bool> HandOverSoulsAsync(GameSession session, QuestObjective objective)
         {
-            var stream = session.Stream;
             int monster = objective.SoulMonster, wanted = objective.SoulCount;
-            int SoulsIn(Equipment.Item stone) => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster);
-
-            var stones = Equipment.All.Where(i => SoulsIn(i) > 0)
-                                      .OrderBy(i => i.Effects.Count(SoulCapture.IsSoulEffect))
-                                      .ToList();
-            if (SoulsCarried(monster) < wanted) return false;
-
-            int still = wanted;
-            foreach (var stone in stones)
+            var changes = SoulCapture.PlanHandOver(Equipment.All, monster, wanted, DatabaseManager.NextItemUid);
+            if (changes == null) return false;
+            if (!DatabaseManager.ApplySoulStoneChanges(session.CharacterId, changes))
             {
-                int each = SoulsIn(stone);
-                for (int n = Math.Max(1, stone.Quantity); n > 0 && still > 0; n--)
-                {
-                    if (!await Handlers.ItemUseHandler.SpendOneAsync(session, stone.Uid)) return false;
-                    still -= each;
-                }
-                if (still <= 0) break;
+                Console.WriteLine($"[Quests] Could not collect souls for objective {objective.Id}; it is left unmarked.");
+                return false;
             }
+            var removed = changes.Select(c => (c.Original.Template,
+                Count: c.Original.Quantity - c.Remaining.Sum(p => p.Quantity))).ToList();
+            Equipment.ApplySoulStoneChanges(changes);
+            foreach (var change in changes)
+            {
+                if (change.Remaining.Count == 0)
+                    await session.SendAsync(InventoryMessages.StackRemaining(change.Original.Uid, 0));
+                else
+                {
+                    await session.SendAsync(new Game.ObjectModifiedEvent(
+                        InventoryMessages.FromCatalogue.InventoryItem(change.Original)));
+                    foreach (var part in change.Remaining.Skip(1))
+                        await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(part.Uid)!)));
+                }
+            }
+            foreach (var (template, count) in removed)
+                for (int n = 0; n < count; n++)
+                    await Achievements.CountAsync(session, "EI", template, defer: session.Stream == null);
+            await InventoryMessages.WeighAsync(session);
             Console.WriteLine($"[Quests] {wanted} soul(s) of {monster} handed over for objective {objective.Id}.");
             return true;
         }

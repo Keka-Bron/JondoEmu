@@ -85795,7 +85795,14 @@
       "map": 88604676,
       "opening": 4058,
       "openings": [
-        { "quest": 2448, "objective": 18521, "pending": 18522, "message": 50843 }
+        { "quest": 2448, "objective": 18521, "pending": 18522, "message": 50843 },
+        {
+          "message": 6157,
+          "quest": 439,
+          "step": 881,
+          "pending": 2603,
+          "holds": 9720
+        }
       ],
       "lines": [
         {
@@ -86062,6 +86069,10 @@
         {
           "message": 7789,
           "choices": []
+        },
+        {
+          "message": 6157,
+          "choices": [{"reply":4995,"quest": 439,"completes":2603,"gives":7754}]
         },
         {
           "message": 33222,

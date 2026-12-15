@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.World.Quests;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -54,6 +55,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".shop"] = "usage.shop",
                 [".size"] = "usage.size",
                 [".item"] = "usage.item",
+                [".questitems"] = "usage.questitems",
                 [".win"] = "usage.win",
                 [".itemset"] = "usage.itemset",
                 [".receta"] = "usage.recipe",
@@ -175,6 +177,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".save"] = Roles.Administrador,
                 [".reload"] = Roles.Administrador,
                 [".shutdown"] = Roles.Administrador,
+                [".questitems"] = Roles.Administrador,
             };
 
         private static readonly ConcurrentDictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase);
@@ -393,6 +396,7 @@ namespace Jondo.Unity.Server.Handlers
                 case ".shop": await ShopAsync(session); break;
                 case ".size": await SizeAsync(session, rest); break;
                 case ".item": await ItemAsync(session, rest); break;
+                case ".questitems": await QuestItemsAsync(session, rest); break;
                 case ".win": await WinAsync(session, rest); break;
                 case ".itemset": await ItemSetAsync(session, rest); break;
                 case ".receta": await RecipeAsync(session, rest); break;
@@ -988,6 +992,95 @@ namespace Jondo.Unity.Server.Handlers
 
             await session.SendAsync(InfoMessages.Notice(said));
             Console.WriteLine($"[Commands] Character {id}: {said}");
+        }
+
+        internal static (List<(int ItemId, int Quantity)> Items, SoulCapture.Stone? Stone)
+            QuestItemsFor(IEnumerable<(QuestRun Run, Quest Quest)> quests)
+        {
+            var pending = new List<QuestObjective>();
+            foreach (var (run, quest) in quests)
+            {
+                bool reachedCurrent = false;
+                foreach (var step in quest.Steps)
+                {
+                    if (step.Id == run.StepId) reachedCurrent = true;
+                    if (!reachedCurrent) continue;
+                    pending.AddRange(step.Objectives.Where(o => step.Id != run.StepId || !run.Done.Contains(o.Id)));
+                }
+                if (!reachedCurrent)
+                    throw new InvalidOperationException($"Quest {run.QuestId} has no active step {run.StepId} in the catalogue.");
+            }
+            var items = pending.Where(o => o.ItemId > 0)
+                .GroupBy(o => o.ItemId)
+                .Select(group => (ItemId: group.Key, Quantity: group.Sum(o => o.ItemCount)))
+                .ToList();
+            var souls = pending.Where(o => o.SoulMonster > 0)
+                .SelectMany(o => Enumerable.Range(0, o.SoulCount)
+                    .Select(_ => new SoulCapture.Soul(o.SoulMonster, 1, 0, false, false)))
+                .ToList();
+            return (items, souls.Count == 0 ? null : new SoulCapture.Stone(SoulCapture.FullStone, souls));
+        }
+
+        private static async Task QuestItemsAsync(GameSession session, string rest)
+        {
+            if (!string.IsNullOrWhiteSpace(rest))
+            {
+                await ReplyUsageAsync(session, ".questitems");
+                return;
+            }
+
+            var log = Quests.Log;
+            var book = Quests.Book;
+            if (log == null || book == null || !book.Ready)
+            {
+                await ReplyAsync(session, "questitems.unavailable");
+                return;
+            }
+
+            var quests = log.Doing().OrderBy(run => run.QuestId)
+                .Select(run => (Run: run, Quest: book.Of(run.QuestId)
+                    ?? throw new InvalidOperationException($"Active quest {run.QuestId} is missing from the catalogue.")))
+                .ToList();
+            var (items, stone) = QuestItemsFor(quests);
+            if (items.Count == 0 && stone == null)
+            {
+                await ReplyAsync(session, "questitems.no_objective");
+                return;
+            }
+
+            foreach (int gid in items.Select(i => i.ItemId).Concat(stone == null ? Array.Empty<int>() : new[] { stone.Item }))
+            {
+                if (!DatabaseManager.TryGetItemTemplateEffects(gid, out _))
+                {
+                    await ReplyAsync(session, "item.template_missing", gid);
+                    return;
+                }
+            }
+
+            foreach (var (gid, quantity) in items)
+            {
+                if (!await Equipment.GiveAsync(session, gid, quantity))
+                {
+                    await InventoryMessages.WeighAsync(session);
+                    await ReplyAsync(session, "questitems.failed", gid);
+                    return;
+                }
+                ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
+                    new { source = "command", gid, quantity });
+            }
+            if (stone != null && !await SoulCaptureHandler.GrantAsync(session.Stream!, stone))
+            {
+                await InventoryMessages.WeighAsync(session);
+                await ReplyAsync(session, "questitems.failed", stone.Item);
+                return;
+            }
+            if (stone != null)
+                ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
+                    new { source = "command", gid = stone.Item, quantity = 1,
+                          souls = stone.Souls.Select(s => s.Monster).ToArray() });
+
+            await InventoryMessages.WeighAsync(session);
+            await ReplyAsync(session, "questitems.added");
         }
 
         // ─── .item / .itemset ──────────────────────────────────────────────────
