@@ -250,6 +250,9 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             if (await AlmanaxTempleHandler.WalkAsync(session, mapId, cellId))
                 return;
+            // The way out of the room a dungeon leaves its winners in.
+            if (await DungeonHandler.WalkedOutAsync(session, mapId, cellId))
+                return;
             if (!Managers.TeleportManager.TryGetCellTrigger(mapId, cellId, out var found))
                 return;
             // A passage with a criterion -- a quest's step, an item -- opens only for whoever meets

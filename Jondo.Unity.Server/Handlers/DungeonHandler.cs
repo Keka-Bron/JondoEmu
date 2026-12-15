@@ -541,6 +541,19 @@ namespace Jondo.Unity.Server.Handlers
             if (dungeon == null && DungeonExitRooms.At(session.MapId) is { } room)
                 dungeon = DungeonManager.Get(room.Dungeon);
             dungeon ??= DungeonManager.LobbyAt(session.MapId);
+            return await LeaveAsync(session, dungeon);
+        }
+
+        /// <summary>A walk that ends on the door of a room after a boss (<see cref="DungeonExitRooms"/>):
+        /// out of the dungeon. False when the cell is no door.</summary>
+        internal static async Task<bool> WalkedOutAsync(GameSession session, long mapId, int cell)
+        {
+            if (session.State.IsInFight || DungeonExitRooms.DoorAt(mapId, cell) is not (> 0 and var id)) return false;
+            return await LeaveAsync(session, DungeonManager.Get(id));
+        }
+
+        private static async Task<bool> LeaveAsync(GameSession session, DungeonManager.Dungeon? dungeon)
+        {
             long exit = dungeon == null ? 0 : Expeditions.WayOut(dungeon, session.CharacterId);
             // A lobby that is its dungeon's own exit (Al Howin's Vegetable Patch) has no door
             // out: leaving it goes back through the portal that leads in.
