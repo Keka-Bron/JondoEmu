@@ -796,7 +796,14 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>
         /// A side in playing order: the usual ones by initiative, and behind each one those
-        /// they have summoned, in the order they brought them out.
+        /// they have summoned, the newest first: a summon goes in right behind its summoner.
+        ///
+        /// The Giant Kralamoure's four tentacles show it. They come out one a turn, Quaternary,
+        /// Tertiary, Secondary and Primary, and the Primary's blow gives the Secondary a state its
+        /// own asks for, his the Tertiary's, his the Quaternary's and that one the boss's. The
+        /// guides have the four strike one after the other in the same turn and the boss open the
+        /// next (dofus.jeuxonline.info «Antre du Kralamoure Géant», Dofus pour les noobs): only
+        /// with the last one out playing first. Read from there for every summoner, players too.
         ///
         /// The summons that play no turn are left out of the list, but they are still in
         /// the fight: they can be hit and they count for the board.
@@ -811,8 +818,9 @@ namespace Jondo.Unity.World.Fights
             // start that hooks its Zombidule.
             void ConLosSuyos(Fighter dueno, List<Fighter> grupo)
             {
-                foreach (var suyo in bando)
+                for (int i = bando.Count - 1; i >= 0; i--)
                 {
+                    var suyo = bando[i];
                     if (!suyo.IsAlive || !suyo.EsInvocado || suyo.Invocador != dueno.Id || !puestos.Add(suyo.Id)) continue;
                     if (suyo.JuegaTurno) grupo.Add(suyo);
                     ConLosSuyos(suyo, grupo);
