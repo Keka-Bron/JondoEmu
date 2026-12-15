@@ -5646,8 +5646,11 @@
     { "npc": 337, "map": 150214662, "reply": 1000,
       "monsters": [ { "monster": 4129, "grade": 0 }, { "monster": 4129, "grade": 0 }, { "monster": 4129, "grade": 0 } ],
       "alliesMustLive": true,
+      "marks": -79001,
       "allies": [ { "monster": 403, "grade": 0 } ],
       "criterion": "Qa=79&Qo>1512&Qo<9722",
-      "why": "Quest 79 (9722 «Defeat the Goblins»): the goblins' fight with Colonel Lyeno (403, Treechnid spells 5525/5526/5536) on the character's side, lost if he falls (Dofus pour les noobs: «Le Colonel Lyeno ne doit pas mourir dans ce combat»). INFERRED: three Dark Goblins (4129: Javelin + Sneaky Impact, as in the guide's third spell block), the guide gives no count." }
+      "why": "Quest 79 (9722 «Defeat the Goblins»): the goblins' fight with Colonel Lyeno (403, Treechnid spells 5525/5526/5536) on the character's side, lost if he falls (Dofus pour les noobs: «Le Colonel Lyeno ne doit pas mourir dans ce combat»). The win notes mark -79001, which the goblin's surrender (1343) asks for. INFERRED: three Dark Goblins (4129: Javelin + Sneaky Impact, as in the guide's third spell block), the guide gives no count." },
+  {"map": 163316740, "element": 503200, "type": 241, "solo": true, "criterion": "Qa=1712&Qo>10459&Qo<10460", "monsters": [{"monster": 4337, "grade": 0}], "why": "Quest 1712: the central trap (4337) of the hidden room, alone (DPLN: la combat s'effectue seul). The room's special spells are NOT modelled. INFERRED element. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."},
+  {"npc": 3170, "map": 161483012, "reply": 27258, "solo": false, "monsters": [{"monster": 4321, "grade": 0}], "allies": [{"monster": 4336, "grade": 0}], "winItems": [17709], "why": "Quest 1712: Micharoth (4321) devours Larry Slim; Perfohuan (4336) helps; the Hand of Larry Slim 17709 drops. DPLN: up to eight may fight. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."}
   ]
 }

@@ -3289,6 +3289,42 @@
       "toMap": 158859265,
       "toCell": 343,
       "why": "Tsog's crypt: the exit prop back to the cemetery, beside the vault hatch. Arrival cell 343 INFERRED (a walkable cell next to the hatch). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
+    },
+    {
+      "map": 160432128,
+      "element": 502641,
+      "cell": 179,
+      "gfx": 51513,
+      "type": 0,
+      "skill": 114,
+      "toMap": 183242244,
+      "toCell": 200,
+      "insteadToMap": 160433152,
+      "insteadToCell": 214,
+      "insteadWhen": "Qa=1702&Qo>10660&Qo<10661",
+      "why": "Miauvizor's end room: the cat's-mouth door is the dungeon exit (destination from the 2.73 graph, as served before). While quest 1702 has beaten the boss (10660) but not entered the game room (10661), it leads to the room 160433152 instead. Arrival cell 214 (walkable, beside the return door) is INFERRED. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22]): after the dungeon, do not leave at once; enter a new room through the door in place of the big cat's mouth at the back."
+    },
+    {
+      "map": 160433152,
+      "element": 502640,
+      "cell": 200,
+      "gfx": 51514,
+      "type": 0,
+      "skill": 114,
+      "toMap": 160432128,
+      "toCell": 178,
+      "why": "Game room behind the cat's mouth: its door leads back to Miauvizor's end room (2.73 graph pair of element 502641). Arrival cell 178 (walkable beside the mouth door, cell 179) is INFERRED. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22]): after the dungeon, do not leave at once; enter a new room through the door in place of the big cat's mouth at the back."
+    },
+    {
+      "map": 163317764,
+      "element": 503184,
+      "cell": 450,
+      "gfx": 39767,
+      "type": 0,
+      "skill": 114,
+      "toMap": 161481988,
+      "toCell": 298,
+      "why": "Quest 1712: «Sortez de la salle par le portail» (Dofus pour les noobs) after the chest; the room's own portal (2.73 graph pair 503183, which only leads back to the trap room) takes the character out to Astrea's map [-13,-19]. DESTINATION INFERRED (the guide gives no map); arrival cell 298 is the walkable cell the harness landed on. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
     }
   ]
 }
