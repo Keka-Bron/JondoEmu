@@ -164,25 +164,25 @@
       "map": 95686149,
       "element": 510954,
       "document": 498,
-      "why": "Wanted poster of quest 1852: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59125, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1856: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59125 shows Coldbru's portrait, the same picture as its document (checked against the client's sprites)."
     },
     {
       "map": 95686149,
       "element": 510955,
       "document": 496,
-      "why": "Wanted poster of quest 1855: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59126, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1852: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59126 shows Simbad's portrait, the same picture as its document (checked against the client's sprites)."
     },
     {
       "map": 95686149,
       "element": 510952,
       "document": 499,
-      "why": "Wanted poster of quest 1856: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59129, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1857: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59129 shows Predagob's portrait, the same picture as its document (checked against the client's sprites)."
     },
     {
       "map": 95686149,
       "element": 510953,
       "document": 497,
-      "why": "Wanted poster of quest 1857: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59130, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1855: Amakna castle's militia [5,-6], first room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59130 shows Carlita's portrait, the same picture as its document (checked against the client's sprites)."
     },
     {
       "map": 95687173,
@@ -446,37 +446,37 @@
       "map": 217449476,
       "element": 522395,
       "document": 456,
-      "why": "Wanted poster of quest 1680: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52883, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1684: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52883; the element -> document pair is measured (MeasuredReadableTests)."
     },
     {
       "map": 217449476,
       "element": 523696,
       "document": 455,
-      "why": "Wanted poster of quest 1681: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52884, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1683: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52884, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522397,
       "document": 453,
-      "why": "Wanted poster of quest 1682: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52885, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1681: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52885, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522398,
       "document": 452,
-      "why": "Wanted poster of quest 1683: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52886, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1680: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52886, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522391,
       "document": 460,
-      "why": "Wanted poster of quest 1684: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52887, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1688: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52887, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522388,
       "document": 459,
-      "why": "Wanted poster of quest 1685: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52888, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1687: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52888, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
@@ -488,31 +488,31 @@
       "map": 217449476,
       "element": 522399,
       "document": 457,
-      "why": "Wanted poster of quest 1687: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52890, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1685: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52890, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 523695,
       "document": 512,
-      "why": "Wanted poster of quest 1688: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59680, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1928: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59680, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522349,
       "document": 511,
-      "why": "Wanted poster of quest 1922: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59681, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1927: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59681, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522348,
       "document": 514,
-      "why": "Wanted poster of quest 1923: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59682, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1930: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59682, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522353,
       "document": 506,
-      "why": "Wanted poster of quest 1924: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59683, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1933: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59683, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
@@ -524,37 +524,37 @@
       "map": 217449476,
       "element": 522356,
       "document": 507,
-      "why": "Wanted poster of quest 1927: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59690, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1922: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59690, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522358,
       "document": 513,
-      "why": "Wanted poster of quest 1928: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59691, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1929: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59691, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 522369,
       "document": 509,
-      "why": "Wanted poster of quest 1929: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59692, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1932: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 59692, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 523690,
       "document": 454,
-      "why": "Wanted poster of quest 1930: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 304627, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1682: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 304627, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 523692,
       "document": 505,
-      "why": "Wanted poster of quest 1932: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 304629, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1924: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 304629, its place among the board's by order (INFERRED)."
     },
     {
       "map": 217449476,
       "element": 523691,
       "document": 508,
-      "why": "Wanted poster of quest 1933: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 304631, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1923: Bonta's militia [-32,-57], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 304631, its place among the board's by order (INFERRED)."
     },
     {
       "map": 216663298,
@@ -566,7 +566,7 @@
       "map": 216663298,
       "element": 522362,
       "document": 456,
-      "why": "Wanted poster of quest 1681: Brâkmar's militia [-25,33], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52883, its place among the board's by order (INFERRED)."
+      "why": "Wanted poster of quest 1681: Brâkmar's militia [-25,33], the wanted room, where Dofus pour les noobs' «On recherche» page puts it; the poster's gfx 52883; the element -> document pair is measured (MeasuredReadableTests)."
     },
     {
       "map": 216663298,
@@ -844,6 +844,20 @@
         {"skill": 315, "document": 444}
       ],
       "why": "Galilea's telescope over the lake, [-1,1] (graphic 32525, cell 369; objective 9826 of «Bird's-eye» asks to use it). Skills of the client's SkillsDataRoot, element action 16: 310 «Look Towards Sidimote», 313 «Frigost», 315 «Ohwymi»; pictures of its DocumentsDataRoot: 439 «Sidimote», 440 «Frigost Island», 444 «Ohwymi». Which sights this one offers: Gamosaurus, «Solution de la quête : Vu du ciel» (Galilea: Saharach, Frigost, Sidimote). INFERRED: the order of the skills, and that the answer is the reading's iwn + kkt (no capture uses a telescope)."
-    }
+    },
+    {
+      "map": 225970691,
+      "element": 529536,
+      "document": 663,
+      "why": "Quest2478: native client interaction element 529536 opened document 663; the visible document was then closed. Item effect620 identifies the document. Dialogue edges, scene cells and route landings remain reconstructed; see docs/valonia-2478-native-validation.md."
+    },
+    {
+      "map": 225970691,
+      "element": 529534,
+      "document": 662,
+      "why": "Quest2478: native client interaction element 529534 opened document 662; the visible document was then closed. Item effect620 identifies the document. The observed gfx39403 is a closed-book pile on the floor. Dialogue edges, scene cells and route landings remain reconstructed; see docs/valonia-2478-native-validation.md."
+    },
+    {"map": 153356296, "element": 516631, "document": 568, "why": "«Lee el primer tomo de Recuerdos de entre los mundos» (772906): the book on the table in front of Master Yakasi, Incarnam library; document 568 «Recuerdos de entre los mundos, Tomo I». Dofus pour les noobs «Le silence est d'Aure». Element ids 516631-516633 are the three consecutive new interactives of the quest."},
+    {"map": 95685121, "element": 516632, "document": 569, "why": "«Lee el segundo tomo de Recuerdos de entre los mundos» (772908): the book on the stack of the middle table, Amakna castle's left library; document 569 «Tomo II». Dofus pour les noobs «Le silence est d'Aure»."}
   ]
 }

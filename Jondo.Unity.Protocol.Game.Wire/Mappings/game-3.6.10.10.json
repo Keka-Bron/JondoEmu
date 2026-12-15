@@ -1132,8 +1132,8 @@
     "jqd": {
       "name": "MapComplementaryHavenBagInformation",
       "fields": {
-        "fuok": "Theme",
-        "fuol": "RoomId",
+        "fuok": "RoomId",
+        "fuol": "Theme",
         "fuoo": "OwnerInformation"
       },
       "oneofs": {},
@@ -3416,6 +3416,30 @@
       "name": "CharacterNameSuggestionEvent",
       "fields": {
         "fzjv": "Suggestion"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
+    "kvj": {
+      "name": "CharacterSelectionWithRemodelRequest",
+      "fields": {
+        "fzjq": "Character",
+        "fzjr": "CharacterId"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "kvq": {
+      "name": "CharacterListWithRemodelingEvent",
+      "fields": {
+        "fzkt": "Characters",
+        "fzku": "CharactersToRemodel"
       },
       "oneofs": {},
       "ignoredStableMembers": [],

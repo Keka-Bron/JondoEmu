@@ -327,7 +327,8 @@ namespace Jondo.Unity.Server.Handlers
                 else if (byName != null && byName.Id != alliance.Id) result = AllianceProtocol.CreationNameUsed;
                 else if (byTag != null && byTag.Id != alliance.Id) result = AllianceProtocol.CreationTagUsed;
             }
-            if (result == AllianceProtocol.CreationOk && emblem != null && !potion.Emblem)
+            if (result == AllianceProtocol.CreationOk && emblem != null
+                && (!potion.Emblem || AllianceStore.RankOf(who) != AllianceStore.RankLeader))
                 result = AllianceProtocol.CreationRequirementUnmet;
             if (result == AllianceProtocol.CreationOk && !await ItemUseHandler.SpendOneAsync(SessionContext.Current, potion.Uid))
                 result = AllianceProtocol.CreationRequirementUnmet;

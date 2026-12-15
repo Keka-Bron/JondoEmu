@@ -39,6 +39,16 @@ namespace JondoOpenWorld
         // After a step every drawn map moved and had its wind points set anew in that frame (some 14 ms): the
         // maps next to the centre are done at once, the farther ones (off screen) a couple of milliseconds a frame.
         private static bool _sceneryPending;
+        internal static bool _sceneryInView = true;
+        public static int SceneryPutOff;
+
+        /// <summary>A map placed at off overlaps the camera's view, widened by margin (trees stand out of their map).</summary>
+        private static bool MapInView(Vector3 off, float margin)
+        {
+            if (_zoomNow <= 0f) return true;
+            float halfW = _zoomNow * _aspect + MapW / 2f + margin, halfH = _zoomNow + MapH / 2f + margin;
+            return Math.Abs(off.x - _camAt.x) < halfW && Math.Abs(off.y + GridCentreY - _camAt.y) < halfH;
+        }
         internal static void Scenery(MapRenderer main)
         {
             try
@@ -49,8 +59,12 @@ namespace JondoOpenWorld
                 {
                     if (Wanted.TryGetValue(mapId, out var off))
                     {
+                        // What is on the screen at once; the rest a couple of milliseconds a frame. The ring round
+                        // the centre all at once cost 11-14 ms in the recentre's frame where scenery is thick (676
+                        // materials' wind points), most of it maps behind the camera.
                         var (cx, cy) = CellOf(off);
-                        if (Math.Max(Math.Abs(cx), Math.Abs(cy)) > 1 && MsSince(t0) > 2.0) { _sceneryPending = true; continue; }
+                        bool later = _sceneryInView ? !MapInView(off, 300f) : Math.Max(Math.Abs(cx), Math.Abs(cy)) > 1;
+                        if (later && MsSince(t0) > 2.0) { _sceneryPending = true; SceneryPutOff++; continue; }
                     }
                     SceneryOf(mapId, r);
                 }
@@ -339,6 +353,7 @@ namespace JondoOpenWorld
                 switch (a[i])
                 {
                     case "pivots": _fixPivots = on; break;
+                    case "inview": _sceneryInView = on; break;
                     case "depth": _depthByRow = on; break;
                     case "bake": _bake = on; break;
                     case "trim": _trimGround = on; Uncull(); _culledSignature = int.MinValue; break;
@@ -354,7 +369,7 @@ namespace JondoOpenWorld
                         break;
                 }
             }
-            sb.AppendLine($"bake {_bake} pivots {_fixPivots} depth {_depthByRow} anim {_showAnimated} inter {_showInteractives} part {_showParticles} props {string.Join(",", _pivotProps)}");
+            sb.AppendLine($"bake {_bake} pivots {_fixPivots} (on screen first {_sceneryInView}, maps put off {SceneryPutOff}) depth {_depthByRow} anim {_showAnimated} inter {_showInteractives} part {_showParticles} props {string.Join(",", _pivotProps)}");
             var main = Main();
             if (main != null && _mode != 0)
             {

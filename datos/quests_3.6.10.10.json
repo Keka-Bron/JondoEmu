@@ -78099,7 +78099,7 @@
 "quest": 2059,
 "name": 787879,
 "description": 788272,
-"dialog": 9183,
+"dialog": 34339,
 "level": 200,
 "duration": 1,
 "objectives": [
@@ -78495,7 +78495,7 @@
 "quest": 2077,
 "name": 795496,
 "description": 795497,
-"dialog": 35362,
+"dialog": 35361,
 "level": 200,
 "duration": 0.5,
 "objectives": [

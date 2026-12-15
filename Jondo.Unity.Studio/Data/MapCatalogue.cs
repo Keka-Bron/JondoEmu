@@ -56,6 +56,12 @@ namespace Jondo.Unity.Studio.Data
         private readonly IReadOnlyDictionary<long, int>? _npcsPerMap;
         private List<MapPlace>? _all;
 
+        internal MapCatalogue(IEnumerable<MapPlace> places)
+        {
+            _all = new List<MapPlace>(places);
+            foreach (var place in _all) _byId[place.MapId] = place;
+        }
+
         /// <param name="npcsPerMap">
         /// How many NPCs stand on each map, worked out by the caller from the content layers.
         /// </param>

@@ -1,4 +1,4 @@
-using Jondo.Unity.Launcher;
+﻿using Jondo.Unity.Launcher;
 using System;
 using System.IO;
 using System.IO.Compression;
@@ -253,39 +253,28 @@ namespace Jondo.Unity.Server
                     Console.WriteLine($"[DatabaseManager] {puestas} account(s) with no subscription date; " +
                                       $"they are given a year.");
 
-                // The test account, keka / test, administrator, on every installation: whoever
-                // downloads the emulator signs in with it, finds keka's characters -- the ones
-                // datos/world.zip carries, at their level and with their items -- and has the
-                // administration commands to try it out. It is created through the same path as
-                // any account -- the password hashed, the subscription written --, under the id
-                // those characters belong to, and only when there is no keka yet, so an existing
-                // one keeps its own password.
-                //
-                // DECIDED ON PURPOSE, 04/10/2026, and written down here because a review flags it
-                // every time. It was taken out on 28/08/2026 because the password is published in
-                // this repository: on a server reachable from outside, anybody can sign in as
-                // administrator with it. Santiago brought it back: it is a test account, and
-                // without it nobody who downloads the emulator can try the administration
-                // commands. Whoever opens a server to the outside (JONDO_PUBLIC_BIND=1) has to
-                // change that password or delete the account first; the README says so.
+                // The test account, keka / test, administrator, on every installation (kept on purpose,
+                // 04/10/2026 and 12/12/2026): the bundled demo characters belong to it, and with it
+                // whoever downloads the emulator can try the administration commands and the admin
+                // window. Its password is published in this repository (README, "The test account").
+                // It is made an administrator only when it is created, and no other login is promoted
+                // at start: whoever runs a server for others lowers its role or changes its password by
+                // hand, and that stays (a deleted one comes back at the next start).
                 if (!AccountExists(TestAccountLogin))
                 {
-                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string porQue,
+                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string reason,
                                            id: TestAccountId))
-                        Console.WriteLine($"[DatabaseManager] Test account created: {TestAccountLogin} / {TestAccountPassword}.");
+                    {
+                        var admin = authConnection.CreateCommand();
+                        admin.CommandText = "UPDATE Accounts SET Role = $admin WHERE Id = $id;";
+                        admin.Parameters.AddWithValue("$admin", Roles.Administrador);
+                        admin.Parameters.AddWithValue("$id", TestAccountId);
+                        admin.ExecuteNonQuery();
+                        Console.WriteLine("[DatabaseManager] Test account created, administrator.");
+                    }
                     else
-                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {porQue}");
+                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {reason}");
                 }
-
-                // And the two who run the server are administrators: keka, and dragonlord once he
-                // has signed up. In ANY installation, whoever holds one of those two logins is an
-                // administrator at the next start -- the same caveat as the test account's.
-                var duenos = authConnection.CreateCommand();
-                duenos.CommandText = "UPDATE Accounts SET Role = $admin " +
-                                     "WHERE Login IN ('keka', 'dragonlord') AND Role < $admin;";
-                duenos.Parameters.AddWithValue("$admin", Roles.Administrador);
-                int promovidos = duenos.ExecuteNonQuery();
-                if (promovidos > 0) Console.WriteLine($"[DatabaseManager] {promovidos} account(s) made administrator.");
             }
 
             using (var worldConnection = new SqliteConnection(WorldConnectionString))
@@ -1308,7 +1297,8 @@ namespace Jondo.Unity.Server
                 int subAreaId = kvp.Value;
 
                 if (!subareas.TryGetValue(subAreaId, out var allowedMonsters) || allowedMonsters.Count == 0) continue;
-                var validMonsters = MobSpawnManager.RoamingRoster(allowedMonsters, monsters);
+                var validMonsters = MobSpawnManager.RoamingRoster(allowedMonsters, monsters)
+                    .Where(id => !MobSpawnManager.BossOutsideItsDungeon(mapId, id)).ToList();
                 if (validMonsters.Count == 0) continue;
 
                 int numMobs = rand.Next(2, 5); // 2 to 4 groups
@@ -1422,7 +1412,7 @@ namespace Jondo.Unity.Server
                         {
                             Id = reader.GetInt64(0),
                             Login = reader.GetString(1),
-                            Nickname = reader.GetString(2),
+                            Nickname = AccountPublicIdentity.NicknameOf(reader.GetInt64(0), reader.GetString(2)),
                             Role = reader.IsDBNull(3) ? Roles.PorDefecto : reader.GetInt32(3),
                         };
 
@@ -1564,6 +1554,13 @@ namespace Jondo.Unity.Server
 
             if (string.IsNullOrEmpty(nickname)) nickname = login;
 
+            lock (AccountPublicIdentity.Gate)
+            {
+            if (AccountPublicIdentity.ProtectedNickname(nickname))
+            {
+                errorMessage = "That public nickname is already used or reserved.";
+                return false;
+            }
             try
             {
                 using var connection = new SqliteConnection(AuthConnectionString);
@@ -1610,6 +1607,7 @@ namespace Jondo.Unity.Server
                 errorMessage = $"Error registering the account: {ex.Message}";
                 return false;
             }
+            }
         }
 
         /// <summary>
@@ -1650,6 +1648,10 @@ namespace Jondo.Unity.Server
         /// happened once with GetAccountIdByToken and took down the whole continuous integration.
         /// </remarks>
         public static string GetSubscriptionEnd(long accountId)
+            => Managers.ShopStore.Live.SubscriptionEnd(accountId, GetRawSubscriptionEnd(accountId));
+
+        // The shop extends the entitlement atomically in world.db and never edits auth.db.
+        internal static string GetRawSubscriptionEnd(long accountId)
         {
             if (accountId <= 0) return "";
             try
@@ -1762,7 +1764,7 @@ namespace Jondo.Unity.Server
                     {
                         Id = reader.GetInt64(0),
                         Login = reader.GetString(1),
-                        Nickname = reader.GetString(2)
+                        Nickname = AccountPublicIdentity.NicknameOf(accountId, reader.GetString(2))
                     };
                 }
             }
@@ -2413,7 +2415,7 @@ namespace Jondo.Unity.Server
         /// is worse than one that is still there, and a transaction is what keeps the thirteen
         /// tables and the character itself on the same side of the outcome.
         /// </remarks>
-        public static string DeleteCharacter(long characterId, long accountId)
+        public static string DeleteCharacter(long characterId, long accountId, bool archiveForRestoration = false)
         {
             if (characterId <= 0 || accountId <= 0) return "";
 
@@ -2438,6 +2440,8 @@ namespace Jondo.Unity.Server
                 }
 
                 var owned = OwnedTables(connection, transaction);
+                if (archiveForRestoration)
+                    CharacterArchives.Capture(connection, transaction, characterId, accountId, owned, DateTimeOffset.UtcNow);
                 foreach (string table in owned)
                 {
                     var cleanup = connection.CreateCommand();
@@ -2680,10 +2684,20 @@ namespace Jondo.Unity.Server
             {
                 using var connection = new SqliteConnection(AuthConnectionString);
                 connection.Open();
-                var command = connection.CreateCommand();
-                command.CommandText = "SELECT Id FROM Accounts WHERE Nickname = $n COLLATE NOCASE LIMIT 1;";
-                command.Parameters.AddWithValue("$n", nickname.Trim());
-                return command.ExecuteScalar() is long accountId ? accountId : 0;
+                string sought = nickname.Trim();
+                long renamed = AccountPublicIdentity.Resolve(sought);
+                if (renamed > 0) return renamed;
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id,Nickname FROM Accounts WHERE Nickname = $n COLLATE NOCASE;";
+                command.Parameters.AddWithValue("$n", sought);
+                using var reader = command.ExecuteReader();
+                while (reader.Read())
+                {
+                    long accountId = reader.GetInt64(0);
+                    string effective = AccountPublicIdentity.NicknameOf(accountId, reader.GetString(1));
+                    if (AccountPublicIdentity.Normalize(effective) == AccountPublicIdentity.Normalize(sought)) return accountId;
+                }
+                return 0;
             }
             catch (Exception)
             {
@@ -3110,6 +3124,7 @@ namespace Jondo.Unity.Server
                 using var connection = new SqliteConnection(WorldConnectionString);
                 connection.Open();
 
+                CharacterSlotEntitlements.EnsureSchema(connection);
                 long id = NextCharacterId(connection);
 
                 // The cell: the one asked for, or next to the map's zaap, not on it.
@@ -3126,6 +3141,17 @@ namespace Jondo.Unity.Server
                 foreach (var _ in starterSet) starterUids.Add(NextItemUid());
 
                 using var transaction = connection.BeginTransaction();
+                // Creation and paid restoration enforce the same allowance under the world write transaction.
+                using (var count = connection.CreateCommand())
+                {
+                    count.Transaction = transaction;
+                    count.CommandText = "SELECT COUNT(*) FROM Characters WHERE AccountId=$account AND ServerId=$server;";
+                    count.Parameters.AddWithValue("$account", accountId);
+                    count.Parameters.AddWithValue("$server", serverId);
+                    int limit = CharacterSlotEntitlements.LimitFor(connection, transaction, accountId,
+                        CharacterSlotEntitlements.BaseSlots);
+                    if (Convert.ToInt64(count.ExecuteScalar()) >= limit) return 0;
+                }
 
                 // The scrolls go in THEIR columns and the base starts at zero: the base is the points
                 // the player spends, and a freshly made character has spent none. What it has to
@@ -3538,6 +3564,57 @@ namespace Jondo.Unity.Server
             catch (Exception ex)
             {
                 Console.WriteLine($"[SQLite] Could not destroy item {uid}: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Commits one ordinary item-template deposit and its negative quest-use mark together.
+        /// Existing marks, stale ownership/quantity and any SQL failure debit nothing.
+        /// Only the explicit useMarks path calls this; ordinary inventory takes are unchanged.
+        /// </summary>
+        internal static bool SpendItemAndRememberUse(long characterId, int template, int count, int mark,
+            IReadOnlyList<(long Uid, int Quantity)> taking)
+        {
+            if (characterId <= 0 || template <= 0 || count <= 0 || mark >= 0 || taking.Count == 0) return false;
+            long total = 0;
+            var uids = new HashSet<long>();
+            foreach (var item in taking)
+            {
+                if (item.Uid <= 0 || item.Quantity <= 0 || !uids.Add(item.Uid)) return false;
+                total += item.Quantity;
+            }
+            if (total != count) return false;
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                using var note = connection.CreateCommand();
+                note.Transaction = transaction;
+                note.CommandText = "INSERT OR IGNORE INTO CharacterElements (CharacterId, ElementId) VALUES ($c, $e);";
+                note.Parameters.AddWithValue("$c", characterId);
+                note.Parameters.AddWithValue("$e", mark);
+                if (note.ExecuteNonQuery() != 1) return false; // A persisted replay never spends twice.
+                foreach (var item in taking)
+                {
+                    using var owned = connection.CreateCommand();
+                    owned.Transaction = transaction;
+                    owned.CommandText = "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Uid=$u AND Gid=$g AND Quantity >= $n;";
+                    owned.Parameters.AddWithValue("$c", characterId);
+                    owned.Parameters.AddWithValue("$u", item.Uid);
+                    owned.Parameters.AddWithValue("$g", template);
+                    owned.Parameters.AddWithValue("$n", item.Quantity);
+                    if (Convert.ToInt64(owned.ExecuteScalar()) != 1 ||
+                        !DestroyCharacterItem(connection, transaction, characterId, item.Uid, item.Quantity))
+                        return false;
+                }
+                transaction.Commit();
+                return true;
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not commit quest use {mark}: {ex.Message}");
                 return false;
             }
         }
@@ -4668,6 +4745,9 @@ namespace Jondo.Unity.Server
         /// <summary>«#1 a #2 de robo del mejor elemento»: Tijeras del destino's hit.</summary>
         private const int BestElementSteal = 2828;
 
+        internal static bool IsWeaponDamageEffect(int effect)
+            => effect is >= 91 and <= 100 or BestElementDamage or WorstElementDamage or BestElementSteal;
+
         /// <summary>
         /// The equipped weapon, expressed as if it were a spell, so that a weapon hit goes down
         /// the same path as a regular cast.
@@ -4768,9 +4848,7 @@ namespace Jondo.Unity.Server
             {
                 // 91 to 100, and the best and worst element's damage, which Cocobur, Garra de
                 // Gargandias and Fervor de Amayiro hit with: left out, they had no damage at all.
-                bool deDano = (efecto.Effect >= 91 && efecto.Effect <= 100)
-                              || efecto.Effect == BestElementDamage || efecto.Effect == WorstElementDamage
-                              || efecto.Effect == BestElementSteal;
+                bool deDano = IsWeaponDamageEffect(efecto.Effect);
 
                 // The rest of what the weapon does on a hit -- the catalogue's weapon category: its
                 // AP or MP taken (101, 127), its MP stolen (77), its push or pull (5, 6), its heal
@@ -4919,6 +4997,7 @@ namespace Jondo.Unity.Server
                     double pct = 0;
                     if (e.TryGetProperty(percentKey, out var p)) pct = p.GetDouble();
                     else if (e.TryGetProperty("percentDropForGrade1", out var p1)) pct = p1.GetDouble();
+                    if (criterion.Length > 0 && AlmanaxActivityLoot.IsGuaranteed(monsterId, oid.GetInt32())) pct = 100;
                     if (pct <= 0) continue;
 
                     bool noProspecting = e.TryGetProperty("disableDropModificator", out var off)
@@ -5777,7 +5856,9 @@ namespace Jondo.Unity.Server
                 command.CommandText = "SELECT MAX(Uid) FROM CharacterItems " +
                                       "WHERE Uid > 0 AND Uid <= $max;";
                 command.Parameters.AddWithValue("$max", MaxClientItemUid);
-                return command.ExecuteScalar() is long max ? max : 0;
+                long inventory = command.ExecuteScalar() is long max ? max : 0;
+                // Deleted inventory keeps its UIDs reserved across restarts until it can be restored.
+                return Math.Max(inventory, CharacterArchives.MaximumReservedUid(connection));
             }
             catch (Exception ex)
             {

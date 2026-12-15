@@ -265,7 +265,7 @@ namespace JondoFix
         }
 
         /// <summary>Resolves a data file: new root first, legacy path as fallback.</summary>
-        private static string DataFile(string relative)
+        internal static string DataFile(string relative)
         {
             string preferred = Path.Combine(EmulatorRoot, relative);
             if (File.Exists(preferred) || Directory.Exists(Path.GetDirectoryName(preferred) ?? ""))
@@ -426,6 +426,7 @@ namespace JondoFix
             StaffConsole.HookAdminMenu(LoggerInstance);
             LoadItemNames();
             LoadVendorNames();
+            ContributorStatues.Load(LoggerInstance, DataFile(Path.Combine("content", "world", "contributor_statues.json")));
             UseLocalRedirect = IsEmulatorActive();
             IsJondoAdministrator = UseLocalRedirect &&
                 int.TryParse(Environment.GetEnvironmentVariable("JONDO_ACCOUNT_ROLE"), out int role) &&
@@ -754,13 +755,25 @@ namespace JondoFix
             }
         }
 
+        /// <summary>After the client's own frame: what is drawn beside its entities follows them.</summary>
+        public override void OnLateUpdate()
+        {
+            try { ContributorStatues.Tick(); }
+            catch (Exception ex) { if (_statueErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Statues: {ex.Message}"); }
+        }
+
+        private static int _statueErrors;
+
         public override void OnUpdate()
         {
             // The test harness's pointer and keyboard, when the client was started for it.
             TestInput.Tick();
+            NativeShop.Tick();
 
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();
+            MapInfoRefresh.Tick();
+            InitialHudViewportGuard.Tick();
 
             // The administrator's item window: its key, and what the server answered it.
             if (IsJondoAdministrator)

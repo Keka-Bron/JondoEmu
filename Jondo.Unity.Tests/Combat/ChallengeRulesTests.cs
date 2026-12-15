@@ -64,6 +64,50 @@ namespace Jondo.Unity.Tests.Combat
                 Assert.Equal(id, Challenges.KindOf(id));
         }
 
+        /// <summary>Every challenge these sides can be offered.</summary>
+        private static HashSet<int> Offered(int players, int monsters)
+            => Challenges.Candidates(500, (players, monsters), Array.Empty<int>()).Select(reto => reto.Id).ToHashSet();
+
+        [Fact]
+        public void The_sides_decide_what_is_offered()
+        {
+            if (!Available) return;
+            Load();
+
+            // A player alone: nothing whose activation asks for more than one on the players' side.
+            var alone = Offered(players: 1, monsters: 3);
+            Assert.Contains(ChallengeWatcher.Zombi, alone);
+            Assert.Contains(ChallengeWatcher.Focalizacion, alone);
+            Assert.Empty(alone.Intersect(new[] { ChallengeWatcher.Pegajoso, ChallengeWatcher.Anacoreta, ChallengeWatcher.MismoLinaje,
+                ChallengeWatcher.Diagonal, ChallengeWatcher.Duelo, ChallengeWatcher.Superviviente, ChallengeWatcher.Espejo,
+                ChallengeWatcher.Reparto, ChallengeWatcher.CadaUnoConSuMonstruo, ChallengeWatcher.SinCorazon,
+                ChallengeWatcher.Elemental, ChallengeWatcher.Blitzkrieg, ChallengeWatcher.Imprevisible, ChallengeWatcher.Ahorrador }));
+            Assert.Contains(ChallengeWatcher.MismoLinaje, Offered(players: 2, monsters: 3));
+
+            // A lone monster: nothing that needs more than one.
+            var single = Offered(players: 2, monsters: 1);
+            Assert.Contains(ChallengeWatcher.Pegajoso, single);
+            Assert.Empty(single.Intersect(new[] { ChallengeWatcher.Primero, ChallengeWatcher.Ultimo,
+                                                  ChallengeWatcher.Focalizacion, ChallengeWatcher.Elitista }));
+        }
+
+        [Theory]   // «|» and brackets: an even count of monsters, a share of them, an ally and fewer than six.
+        [InlineData(ChallengeWatcher.DosPorUno, 1, 2, true)]
+        [InlineData(ChallengeWatcher.DosPorUno, 1, 3, false)]
+        [InlineData(ChallengeWatcher.DosPorUno, 1, 4, true)]
+        [InlineData(ChallengeWatcher.Reparto, 2, 2, true)]
+        [InlineData(ChallengeWatcher.Reparto, 3, 2, false)]
+        [InlineData(ChallengeWatcher.Reparto, 1, 4, false)]
+        [InlineData(ChallengeWatcher.SiNoSeVe, 2, 5, true)]
+        [InlineData(ChallengeWatcher.SiNoSeVe, 2, 6, false)]
+        public void The_activation_is_read_as_a_formula(int id, int players, int monsters, bool fits)
+        {
+            if (!Available) return;
+            Load();
+
+            Assert.Equal(fits, Challenges.FitsParty(Challenges.Get(id)!, (players, monsters)));
+        }
+
         [Fact]
         public async Task Clean_hands_breaks_on_a_direct_hit_only()
         {

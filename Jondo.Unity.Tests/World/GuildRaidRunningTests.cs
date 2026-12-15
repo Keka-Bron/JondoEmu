@@ -8,6 +8,7 @@ using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
+using Jondo.Unity.World.Fights;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -30,6 +31,27 @@ namespace Jondo.Unity.Tests.World
             GuildStore.ConnectionStringOverride = $"Data Source={_file}";
             GuildRaidBoard.Forget();
             GuildRaidManager.Forget();
+        }
+
+        [Fact]
+        public void Surviving_round_three_wins_the_escape_without_killing_either_side()
+        {
+            var fight = new FightInstance(1, 1) { Reglas = FightRules.GigalodonEscape };
+            var player = new Fighter { Id = 7001, TeamId = FightInstance.Azules, MaxHP = 5_000, CurrentHP = 2_500 };
+            var boss = new Fighter { Id = -1, TeamId = FightInstance.Rojos, MonsterId = GuildRaidManager.GigalodonMonster,
+                                     IsMonster = true, MaxHP = 1_000_000, CurrentHP = 960_000 };
+            fight.AddPlayer(player);
+            fight.AddMonster(boss);
+            fight.StartFight();
+            for (int i = 0; i < 8 && fight.State == FightState.Ongoing; i++) fight.NextTurn();
+
+            Assert.Equal(4, fight.RoundNumber);
+            Assert.Equal(FightState.Ended, fight.State);
+            Assert.True(fight.HaGanado(player.Id));
+            Assert.False(fight.HaGanado(boss.Id));
+            Assert.Equal(2_500, player.CurrentHP);
+            Assert.Equal(960_000, boss.CurrentHP);
+            Assert.False(fight.Reglas.ReparteBotin);
         }
 
         public void Dispose()
@@ -219,6 +241,32 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(new[] { 14 }, GuildRaidManager.MetGoals(abyss));
         }
 
+        [Fact]
+        public async Task Sanctuary_boss_victory_closes_the_raid_only_after_fight_return()
+        {
+            const long princessMap = 238297364;
+            if (!DatabaseManager.MapsOfSubArea(Raids.Of(Raids.EternalGardens).Floors[^1]).Contains(princessMap)) return;
+            var (board, raid) = await Launched(Raids.EternalGardens);
+            raid.Add(7001);
+            await GuildRaidManager.AdvanceGoalAsync(raid, 11, 1);
+            var fight = new FightInstance(801, princessMap);
+            fight.AddPlayer(new Fighter { Id = 7001, TeamId = FightInstance.Azules });
+            fight.AddMonster(new Fighter
+            {
+                Id = -1, TeamId = FightInstance.Rojos, IsMonster = true, MonsterId = GuildRaidSanctuary.Princesa,
+            });
+
+            await GuildRaidManager.FightEndedAsync(fight, 7001, won: true);
+            Assert.True(raid.Running);
+            Assert.Equal(0, raid.GoalAt(10));
+
+            await GuildRaidManager.SanctuaryFightReturnedAsync(fight, won: true);
+            await GuildRaidManager.SanctuaryFightReturnedAsync(fight, won: true);
+            Assert.False(raid.Running);
+            Assert.Equal(1, raid.GoalAt(10));
+            Assert.Equal(20_000, board.Score);
+        }
+
         /// <summary>
         /// The Gigalodón's light fades a band every two minutes from where it was set (the guides);
         /// its first floor starts fully lit, and a floor opened by its goal starts at one band.
@@ -283,6 +331,26 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(0, GuildRaidManager.VariablesOf(raid)[Luminomachine.SaltVariable]);
         }
 
+        [Fact]
+        public async Task Concurrent_salt_credits_and_deposits_preserve_the_shared_balance()
+        {
+            var (_, raid) = await Launched(Raids.Gigalodon);
+            raid.Add(7001);
+            raid.Add(7002);
+            const int credits = 4_096;
+            Parallel.For(0, credits, index => GuildRaidManager.RefundSalt(7001 + index % 2, 1));
+            Assert.Equal(credits, GuildRaidManager.SaltOf(7001));
+
+            int purchases = 0;
+            Parallel.For(0, credits, index =>
+            {
+                if (GuildRaidManager.SpendSalt(7001 + index % 2, 3))
+                    System.Threading.Interlocked.Increment(ref purchases);
+            });
+            Assert.Equal(credits / 3, purchases);
+            Assert.Equal(credits % 3, GuildRaidManager.SaltOf(7002));
+        }
+
         /// <summary>
         /// The Santuario has 20 health (the guides): a fight lost costs one per character, the
         /// panel shows it in f3, and at none the raid is over. Beating its two final bosses ends it
@@ -332,6 +400,36 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(new[] { 19 }, GuildRaidManager.MetGoals(raid));
             await GuildRaidManager.DamageDealtAsync(raid, 9_999);
             Assert.Equal(3_000, raid.Score);
+        }
+
+        [Fact]
+        public async Task The_exploration_clock_cannot_end_a_started_Gigalodon_fight()
+        {
+            var (board, raid) = await Launched(Raids.Gigalodon);
+            Assert.False(raid.TryStartFinalFight(raid.EndsUtc));
+            Assert.True(raid.TryStartFinalFight(raid.EndsUtc.AddMilliseconds(-1)));
+            Assert.False(raid.TryStartFinalFight(raid.EndsUtc.AddMilliseconds(-1)));
+
+            await GuildRaidManager.FinishAsync(raid, RaidInstance.Ending.TimeUp);
+            Assert.True(raid.Running);
+            Assert.Same(raid, GuildRaidManager.RunningOf(7001));
+
+            await GuildRaidManager.DamageDealtAsync(raid, 55_006);
+            await GuildRaidManager.FinishAsync(raid, RaidInstance.Ending.Beaten);
+            Assert.Equal(RaidInstance.Ending.Beaten, raid.Over);
+            Assert.Equal(GuildRaidBoard.State.Finished, board.State);
+            Assert.Equal(3_000, board.Score);
+            Assert.Contains(RaidChest.EscapeGoal, board.ValidatedGoals);
+        }
+
+        [Fact]
+        public async Task An_unsuccessful_final_fight_start_releases_the_raid_clock()
+        {
+            var (_, raid) = await Launched(Raids.Gigalodon);
+            Assert.True(raid.TryStartFinalFight(raid.EndsUtc.AddMilliseconds(-1)));
+            raid.CancelFinalFightStart();
+            await GuildRaidManager.FinishAsync(raid, RaidInstance.Ending.TimeUp);
+            Assert.Equal(RaidInstance.Ending.TimeUp, raid.Over);
         }
 
         /// <summary>

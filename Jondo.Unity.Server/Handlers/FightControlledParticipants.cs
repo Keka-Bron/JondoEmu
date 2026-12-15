@@ -9,9 +9,10 @@ namespace Jondo.Unity.Server.Handlers;
 
 public static partial class FightHandler
 {
-    private sealed record ControlledBar(FightSpellLayout.Layout Layout, IReadOnlyList<(int Slot, int Spell)> Slots);
+    private sealed record ControlledCharacter(GameSession Session, FightSpellLayout.Layout Layout,
+        IReadOnlyList<(int Slot, int Spell)> Slots);
 
-    private static readonly ConditionalWeakTable<Fighter, ControlledBar> _controlledBars = new();
+    private static readonly ConditionalWeakTable<Fighter, ControlledCharacter> _controlledCharacters = new();
 
     private static void AdmitOpeningParticipants(FightInstance fight, GameSession opener,
         IFightParticipantPolicy policy, IReadOnlyList<ControlledFightParticipant> participants)
@@ -53,7 +54,8 @@ public static partial class FightHandler
             fighter.IsReady = true;
             AssignAllyController(fighter, participant.ControllerId);
             fighter.HechizosDeInvocado = layout.Spells.ToList();
-            _controlledBars.Add(fighter, new(layout, bar));
+            // The controller can disconnect before settlement. The fighter still owns this session.
+            _controlledCharacters.Add(fighter, new(session, layout, bar));
             fight.AddPlayer(fighter);
         }
     }
@@ -63,20 +65,20 @@ public static partial class FightHandler
         using (SessionContext.Push(session)) return SheetFromState();
     }
 
-    private static GameSession? SessionToPay(long characterId)
-        => SessionRegistry.FindByCharacter(characterId)
-           ?? FightParticipants.Policy?.FindParticipant(characterId)?.Session as GameSession;
+    private static GameSession? SessionToPay(Fighter fighter)
+        => SessionRegistry.FindByCharacter(fighter.Id)
+           ?? (_controlledCharacters.TryGetValue(fighter, out var participant) ? participant.Session : null);
 
     private static void SettleControlledParticipants(FightInstance fight)
     {
-        var policy = FightParticipants.Policy;
-        if (policy == null) return;
         foreach (var fighter in fight.Azul.Concat(fight.Rojo).ToList())
         {
-            if (policy.FindParticipant(fighter.Id) is not { } participant
-                || participant.Session is not GameSession session || session.State.FightId != fight.FightId)
+            if (!_controlledCharacters.TryGetValue(fighter, out var participant)
+                || participant.Session.State.FightId != fight.FightId
+                || SessionRegistry.FindByCharacter(fighter.Id) != null)
                 continue;
 
+            var session = participant.Session;
             try
             {
                 using var context = SessionContext.Push(session);
@@ -95,7 +97,7 @@ public static partial class FightHandler
                 bool won = fight.SigueVivo(fighter.TeamId);
                 if (fight.Reglas.AvanzaDeSala && (won || DefeatCostsIn(fight)))
                     DungeonHandler.RecordFightProgress(fighter.Id, fight.RoleplayMapId, won);
-                if (SessionRegistry.FindByCharacter(participant.ControllerId) is { } controller)
+                if (SessionRegistry.FindByCharacter(fighter.DrivenBy) is { } controller)
                 {
                     session.State.MapId = fight.RoleplayMapId;
                     session.State.CellId = controller.State.CellId;

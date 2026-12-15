@@ -109,6 +109,19 @@ namespace Jondo.Unity.Server.Handlers
             if (action == Npcs.Talk && await PrismHandler.TalkAsync(stream, mapId, contextualId)) return;
             // And a divine dimension's portal, which speaks as its NPC (DimensionPortalHandler).
             if (action == Npcs.Talk && await DimensionPortalHandler.TalkAsync(stream, mapId, contextualId)) return;
+            // And a contributor's statue, whose sign names its contributor (ContributorStatues): the
+            // dialogue of the statue's NPC, its one sentence the sign in the player's language. Its
+            // «Leave» closes like a tax collector's (TaxCollectorHandler.CloseTalkAsync).
+            if (action == Npcs.Talk && ContributorStatues.ByContext(mapId, contextualId) is { } statue)
+            {
+                session.State.OpenActorDialogue = contextualId;
+                await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)contextualId)));
+                await session.SendAsync(new Game.NpcDialogQuestionEvent(statue.Message, statue.Reply != 0 ? new Game.VisibleReply[] { new(statue.Reply, []) } : [],
+                    statue.ReplyText.Count > 0
+                        ? [ContributorStatues.Sign(statue, session.State.Language), ContributorStatues.ReplyWords(statue, session.State.Language)]
+                        : [ContributorStatues.Sign(statue, session.State.Language)]));
+                return;
+            }
 
             var npc = Npcs.Find(mapId, contextualId);
             if (npc == null)
@@ -303,6 +316,11 @@ namespace Jondo.Unity.Server.Handlers
             // quests' NPC answers the hand-over with the next step's line straight away (Guemado
             // Elwapo's «Gracias por las patatas» as the sacks change hands).
             await Managers.Quests.OnTalkingToAsync(session, npc.NpcId);
+
+            // Silver Dofus: the Astrub council conversation with Rathrosk
+            // completes the last BI=1 objective when its four prerequisites hold.
+            if (npc.NpcId == 4443 && mapId == 192414726)
+                await Managers.Achievements.OnRathroskCouncilTalkAsync(session);
 
             var template = Npcs.TemplateOf(npc.NpcId);
             var escrito = NpcDialogues.For(npc.NpcId, mapId);
@@ -595,7 +613,11 @@ namespace Jondo.Unity.Server.Handlers
 
                 // The Gigalodón comes out for whoever takes the chest (the guides); the raid ends
                 // with its fight. Only where there is no Gigalodón to fight does taking it end the raid.
-                if (await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa)) return;
+                if (cual == Raids.Gigalodon)
+                {
+                    await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa);
+                    return;
+                }
 
                 long guild = raid?.GuildId ?? 0;
                 long puntos = await Managers.RaidChests.TakeAsync(who);
@@ -887,6 +909,21 @@ namespace Jondo.Unity.Server.Handlers
         /// Any place that ends the conversation on its own needs it, like a dungeon guardian who accepts
         /// the key and puts you inside.
         /// </remarks>
+        /// <summary>The reply of a gate statue being talked to: the dialogue closed and the player taken through. False otherwise.</summary>
+        private static async Task<bool> StatueGateAsync(GameSession session, long reply)
+        {
+            var state = session.State;
+            if (state.OpenActorDialogue == 0) return false;
+            var gate = ContributorStatues.ByContext(state.MapId, state.OpenActorDialogue);
+            if (gate == null || gate.Reply == 0 || gate.Reply != reply || gate.ToMap == 0) return false;
+            state.OpenActorDialogue = 0;
+            await CloseAsync(session);
+            if (state.IsInFight) return true;
+            Console.WriteLine($"[Statues] {state.CharacterName} goes through {gate.Login}'s gate to map {gate.ToMap}.");
+            await TeleportHandler.ToMapAsync(session, gate.ToMap, gate.ToCell);
+            return true;
+        }
+
         public static Task CloseAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
@@ -983,13 +1020,30 @@ namespace Jondo.Unity.Server.Handlers
             foreach (int npc in choice.AlsoShows) await ComesInAsync(session, npc);
         }
 
+        /// <summary>
+        /// Remove every explicitly named placement whose criterion now hides it, for this
+        /// character only. A continuing conversation must show its changed scene immediately.
+        /// </summary>
+        private static async Task HideNpcsAsync(GameSession session, DialogueChoice choice)
+        {
+            using var context = SessionContext.Push(session);
+            long map = session.State.OpenDialogueMapId;
+            if (choice.HidesNpcs.Count == 0 || map == 0 || map != session.MapId || session.State.IsInFight)
+                return;
+            var ids = choice.HidesNpcs.ToHashSet();
+            var gone = Npcs.Of(map).Where(s => ids.Contains(s.NpcId) && !Npcs.VisibleNow(s))
+                .Select(s => s.ContextualId).Distinct().ToArray();
+            foreach (long actor in gone)
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.BuildActorRemoved(actor));
+        }
+
         /// <summary>An NPC of this map comes in, for this character (jsn), without a word.</summary>
-        public static async Task ComesInAsync(GameSession session, int npcId)
+        public static async Task ComesInAsync(GameSession session, int npcId, bool includeQuestActors = false)
         {
             using var context = SessionContext.Push(session);
             long mapId = session.MapId;
             var spawn = Npcs.OnMap(mapId).FirstOrDefault(s => s.NpcId == npcId);
-            if (spawn == null || CriterionActors.FollowsQuestState(spawn)) return;
+            if (spawn == null || (!includeQuestActors && CriterionActors.FollowsQuestState(spawn))) return;
             await session.SendAsync(MapActorMessages.NpcShown(spawn, mapId));
         }
 
@@ -1027,7 +1081,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <see cref="LasQueTocan"/> for a single choice, so that a reply a line offers twice --
         /// once for a quest, once for everybody -- is read as the one that was on screen.
         /// </summary>
-        private static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
+        internal static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
         {
             if (!HasTradeCurrency(choice)) return false;
             var diario = SessionContext.State.Quests;
@@ -1413,6 +1467,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // A dimension's portal: its one reply goes through it.
             if (await DimensionPortalHandler.ReplyAsync(session, reply)) return;
+            // A statue that is a gate (ContributorStatues): its one reply takes the player where it leads.
+            if (await StatueGateAsync(session, reply)) return;
 
             // A reply that starts a fight (content/fights/npc_fights.json): the tutorial's chafers.
             long talkedOn = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;
@@ -1711,6 +1767,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply))
+                await FleasterHideAndSeek.OnReplyAsync(session, SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
+
             // Does the answer buy something? Before the quest, takesAll consumption and marks, because
             // a purchase that fails must not leave marks, take items or start the quest.
             bool sinPagar = false;
@@ -1749,6 +1808,11 @@ namespace Jondo.Unity.Server.Handlers
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
             if (elegidaAhora != null && elegidaAhora.Marks != 0 && SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks))
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+
+            // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,
+            // so the actors leave while the original conversation remains open.
+            if (elegidaAhora != null && elegidaAhora.HidesNpcs.Count > 0)
+                await HideNpcsAsync(session, elegidaAhora);
 
             // Does the answer touch the dream points? It is the fountain's shop, which has no protocol
             // of its own: it is this same dialogue, and what it buys is written in the answer.
@@ -1973,11 +2037,22 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Food explicitly offered in the Almanax rescue dialogues. It changes no quest,
+            // costs nothing, and is only applied after the current reply has been validated.
+            if (elegidaAhora is { RestoresLife: true } && !SessionContext.State.IsInFight && !sinPagar)
+            {
+                Managers.RestingLife.Clear(session.CharacterId);
+                await CharacteristicsMessages.Live.SendAsync(session);
+            }
+
             // An emote taught by the reply («teachesEmote»): Shaca's juggling, backstage at Dramak's
             // Theatre, learnt as the character follows her instructions. Learning one he already has
             // does nothing.
             if (elegidaAhora is { TeachesEmote: > 0 })
                 await Managers.Emotes.LearnAsync(session, elegidaAhora.TeachesEmote);
+            if (elegidaAhora != null)
+                foreach (int more in elegidaAhora.TeachesEmotes)
+                    await Managers.Emotes.LearnAsync(session, more);
 
             // A reply that gets the character killed («dies»): Karon's answer to whoever insists on
             // haggling. The conversation ends and the death is a lost fight's.

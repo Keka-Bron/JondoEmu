@@ -14,6 +14,18 @@
     {"map": 212599811, "cell": 539, "walk": true, "why": "Bonta [-32,-56]: walkable in roleplay. Part of the path from the captured stair landing on cell 539 to the street."},
     {"map": 212599811, "cell": 524, "walk": true, "why": "Bonta [-32,-56]: walkable in roleplay. Part of the path from the captured stair landing on cell 539 to the street."},
     {"map": 212599811, "cell": 511, "walk": true, "why": "Bonta [-32,-56]: walkable in roleplay. Part of the path from the captured stair landing on cell 539 to the street."},
-    {"map": 212599811, "cell": 496, "walk": true, "why": "Bonta [-32,-56]: walkable in roleplay. Part of the path from the captured stair landing on cell 539 to the street."}
+    {"map": 212599811, "cell": 496, "walk": true, "why": "Bonta [-32,-56]: walkable in roleplay. Part of the path from the captured stair landing on cell 539 to the street."},
+    {
+      "map": 223346956,
+      "cell": 362,
+      "walk": true,
+      "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted."
+    },
+    {
+      "map": 223346956,
+      "cell": 376,
+      "walk": true,
+      "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted."
+    }
   ]
 }

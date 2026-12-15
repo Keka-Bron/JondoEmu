@@ -96,7 +96,9 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public async Task The_door_rejects_the_whole_group_then_accepts_a_retry_with_two_payers()
         {
-            const long account = 8_900_000_314, entrance = 990_314_001, room = 990_314_002;
+            // A fresh account each run: creation honours the account's character slots.
+            long account = 8_900_314_000_000 + System.Random.Shared.Next(1, 1_000_000);
+            const long entrance = 990_314_001, room = 990_314_002;
             const int dungeonId = int.MaxValue - 12, key = 999999;
             var dungeon = new DungeonManager.Dungeon { Id = dungeonId, EntranceMapId = entrance, OnKeyring = true };
             dungeon.Rooms.Add(room);

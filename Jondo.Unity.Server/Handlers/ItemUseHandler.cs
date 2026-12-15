@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
@@ -66,6 +66,9 @@ namespace Jondo.Unity.Server.Handlers
             var item = Equipment.ByUid(uid);
             if (item == null || item.Quantity <= 0) return;
 
+            if (await FleasterCacao.TryToggleRingAsync(session, item.Template)) return;
+            if (await FleasterCacao.TryInvokeEnergyAsync(session, item.Template)) return;
+
             // The alliance's potions and the guild's: changing its name or its emblem opens the editor.
             if (await AllianceHandler.TryUsePotionAsync(stream, item)) return;
             if (await GuildHandler.TryUsePotionAsync(stream, item)) return;
@@ -110,6 +113,7 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var objectiveEffects = itemEffects
                 .Where(e => e.EffectId == ReadingItemHandler.ObjectiveEffect && e.Value != 0).ToList();
+            var box = LootBoxes.BoxOf(item.Template);
 
             // One that also sets an alteration does both there, the alteration first: the flux switch
             // of Dofzzbz's laboratory (31559) opens the thermoprobe (HA=782) on every use, its
@@ -117,7 +121,7 @@ namespace Jondo.Unity.Server.Handlers
             if (objectiveEffects.Count > 0 && BonusItemHandler.GivesAlterations(itemEffects, item.Template)
                 && await BonusItemHandler.TryUseAsync(session, item)) return;
 
-            if (objectiveEffects.Count > 0)
+            if (objectiveEffects.Count > 0 && box == null)
             {
                 // Its own condition first: Nistracolamus' holy waters of «Eterno descanso» call
                 // their spirit out only on its map («Qo=14181&Pm=190842368»).
@@ -175,6 +179,9 @@ namespace Jondo.Unity.Server.Handlers
             // A name or sex change potion: the change waits for the next connection.
             if (await RemodelHandler.TryUseAsync(session, item)) return;
 
+            // A native haven-bag pack: the item and its account theme unlock commit together.
+            if (await HavenBagThemeItemHandler.TryUseAsync(session, item)) return;
+
             // A face, a body or a pose for the appearance window: unlocked for the account.
             if (await AppearanceUnlockItemHandler.TryUseAsync(session, item)) return;
 
@@ -190,10 +197,21 @@ namespace Jondo.Unity.Server.Handlers
             // A spell scroll: a special spell learnt.
             if (await SpellItemHandler.TryUseAsync(session, item)) return;
 
+            // A companion's sign holder opens into the companion's sign, which is what the companions'
+            // window counts as unlocked (the sign's effect 1161, in the bag or the companion slot).
+            if (Companions.SignOfHolder(item.Template) is > 0 and var sign)
+            {
+                if (!await SpendOneAsync(session, uid)) return;
+                if (await WorkshopHandler.GiveAsync(stream, sign, 1))
+                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
+                        ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", sign.ToString())));
+                Console.WriteLine($"[Items] Sign holder {item.Template} (uid {uid}) opened: sign {sign}.");
+                return;
+            }
+
             // A purse of kamas (effect 194, ┬½+#1 kamas┬╗): the Bourses de 1000, 5000 and 10000 Kamas.
             // Nothing handled it, and using one did nothing at all. A box with kamas besides (the
             // chest of the bandits of Cania: their three scales and 1510 kamas) opens as a box below.
-            var box = LootBoxes.BoxOf(item.Template);
             var purse = itemEffects.FirstOrDefault(e => e.EffectId == KamasEffect);
             long KamasOf(DatabaseManager.ItemEffectData p) => p.DiceSide > p.DiceNum ? Random.Shared.Next(p.DiceNum, p.DiceSide + 1)
                                               : p.DiceNum > 0 ? p.DiceNum : p.Value;
@@ -219,9 +237,12 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             long character = SessionContext.State.CharacterId;
+            if (objectives.Count > 0 && !await CriterionHoldsAsync(session, item)) return;
             if (!await SpendOneAsync(session, uid)) return;
 
             var given = LootBoxes.Open(opened.Group, opened.Draws, Random.Shared);
+            TreasureQuests.ReplaceMilivarPoints(item.Template, given,
+                Equipment.HowMany(TreasureQuests.MilivarPoint));
             foreach (var (gid, quantity) in given)
             {
                 if (!await WorkshopHandler.GiveAsync(stream, gid, quantity)) continue;

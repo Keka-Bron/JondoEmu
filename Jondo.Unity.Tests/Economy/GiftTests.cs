@@ -21,6 +21,36 @@ namespace Jondo.Unity.Tests.Economy
         private const long Account = 8_900_000_001;
         private const int Rune = 1523;
 
+        [Fact]
+        public async Task The_haven_bag_lottery_grants_one_gift_per_account_and_day()
+        {
+            const long lotteryAccount = Account + 700;
+            var day = new DateOnly(2026, 12, 12);
+            try
+            {
+                var grants = await Task.WhenAll(Enumerable.Range(0, 6)
+                    .Select(_ => Task.Run(() => Gifts.GrantHavenBagLottery(lotteryAccount, Rune, day))));
+                int first = Assert.Single(grants, id => id > 0);
+                Assert.Equal(first, Assert.Single(Gifts.Of(lotteryAccount)).Id);
+                Assert.NotNull(Gifts.Take(lotteryAccount, first));
+                Assert.Equal(0, Gifts.GrantHavenBagLottery(lotteryAccount, Rune, day));
+                Assert.Equal(0, Gifts.GrantHavenBagLottery(lotteryAccount, Rune, day.AddDays(-1)));
+                int next = Gifts.GrantHavenBagLottery(lotteryAccount, Rune, day.AddDays(1));
+                Assert.True(next > first);
+                Assert.Equal(next, Assert.Single(Gifts.Of(lotteryAccount)).Id);
+            }
+            finally
+            {
+                foreach (var gift in Gifts.Of(lotteryAccount)) Gifts.Take(lotteryAccount, gift.Id);
+                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                using var cleanup = connection.CreateCommand();
+                cleanup.CommandText = "DELETE FROM AccountHavenBagLottery WHERE AccountId = $account;";
+                cleanup.Parameters.AddWithValue("$account", lotteryAccount);
+                cleanup.ExecuteNonQuery();
+            }
+        }
+
         private static long Create(string name)
             => DatabaseManager.CreateCharacter(Account, 1, name, 8, 0, 1, new long[] { -1, -1, -1, -1, -1 },
                                                191105026, 1, 0, 0, Array.Empty<(int, int)>());

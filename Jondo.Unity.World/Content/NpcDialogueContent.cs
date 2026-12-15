@@ -4,12 +4,14 @@ using System.IO;
 using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Jondo.Unity.World.Content
 {
     /// <summary>One thing the player can say, and where saying it leads.</summary>
     public sealed class DialogueChoice
     {
+        internal JsonElement Raw { get; init; }
         /// <summary>The reply's id, out of the ones the NPC's template declares.</summary>
         public long Reply { get => _reply; init => _reply = value; }
         private long _reply;
@@ -120,6 +122,12 @@ namespace Jondo.Unity.World.Content
 
         /// <summary>True when the reply is for somebody who has already finished the quest.</summary>
         public bool AfterQuest { get; init; }
+
+        /// <summary>Legacy numeric data, preserved without changing the existing boolean interpretation.</summary>
+        public string? OpaqueAfterQuest
+            => Raw.ValueKind == JsonValueKind.Object
+               && Raw.TryGetProperty("afterQuest", out var value)
+               && value.ValueKind == JsonValueKind.Number ? value.GetRawText() : null;
 
         /// <summary>The objective that has to have been met for the reply to be offered.</summary>
         /// <remarks>
@@ -318,6 +326,12 @@ namespace Jondo.Unity.World.Content
         public int TeachesEmote { get; init; }
 
         /// <summary>
+        /// More emotes this reply teaches besides <see cref="TeachesEmote"/> («teachesEmotes»): Grizmine's
+        /// Roshambo is three emotes (rock, paper, scissors) learnt together.
+        /// </summary>
+        public IReadOnlyList<int> TeachesEmotes { get; init; } = Array.Empty<int>();
+
+        /// <summary>
         /// True when the reply opens the NPC's shop as the conversation closes («shop»): Fifi de
         /// Lificha's «Dar uma olhada no que ele tem a oferecer.» and Tokageko's «Resolver dar uma
         /// olhada na loja desse mercenário.», measured on the official server (packet capture,
@@ -367,6 +381,9 @@ namespace Jondo.Unity.World.Content
         /// in «Jusqu'à leur dernier soupir»: "si vous marchandez il vous tue" (the guides).
         /// </summary>
         public bool Dies { get; init; }
+
+        /// <summary>The NPC's offered food restores life outside combat ("restoresLife").</summary>
+        public bool RestoresLife { get; init; }
 
         /// <summary>
         /// With <see cref="CompletesAll"/>: the reply hands over whatever of its objectives' items is
@@ -553,6 +570,13 @@ namespace Jondo.Unity.World.Content
         public IReadOnlyList<int> AlsoLeaves { get; init; } = Array.Empty<int>();
 
         /// <summary>
+        /// NPC templates whose now-hidden placements leave immediately, before the next sentence
+        /// (hidesNpcs). Their own visibility criteria must already be false. Unlike alsoLeaves,
+        /// this does not wait for the conversation to close and removes every matching placement.
+        /// </summary>
+        public IReadOnlyList<int> HidesNpcs { get; init; } = Array.Empty<int>();
+
+        /// <summary>
         /// More objectives of <see cref="Quest"/> this reply does, beside <see cref="Completes"/>:
         /// Vey Gana's «Darle los ingredientes.» hands over the four slobbers, four objectives.
         /// </summary>
@@ -651,6 +675,9 @@ namespace Jondo.Unity.World.Content
     /// <summary>One thing the NPC says, and what can be said back.</summary>
     public sealed class DialogueLine
     {
+        internal JsonElement Raw { get; init; }
+        public IReadOnlyDictionary<string, JsonElement> ExtensionFields { get; init; }
+            = System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonElement>.Empty;
         public long Message { get; init; }
 
         /// <summary>
@@ -816,6 +843,9 @@ namespace Jondo.Unity.World.Content
     /// </remarks>
     public sealed class DialogueOpening
     {
+        internal JsonElement Raw { get; init; }
+        public IReadOnlyDictionary<string, JsonElement> ExtensionFields { get; init; }
+            = System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonElement>.Empty;
         /// <summary>The line, for every class but those in <see cref="ByBreed"/>.</summary>
         public long Message { get; init; }
 
@@ -858,7 +888,18 @@ namespace Jondo.Unity.World.Content
         /// recruiting captains of Bonta and Brakmar greet a neutral after the duel with the way to
         /// the militia, and someone of either side otherwise.
         /// </summary>
-        public string Criterion { get; init; } = "";
+        public string Criterion { get => _criterion; init => _criterion = value; }
+        private string _criterion = "";
+
+        /// <summary>Copy this opening, including its original and extension fields.</summary>
+        public DialogueOpening Copy() => (DialogueOpening)MemberwiseClone();
+
+        public DialogueOpening WithCriterion(string criterion)
+        {
+            var copy = (DialogueOpening)MemberwiseClone();
+            copy._criterion = criterion;
+            return copy;
+        }
 
         /// <summary>
         /// Only to a character standing on one of these cells, or anywhere when empty: the wabbit
@@ -922,8 +963,12 @@ namespace Jondo.Unity.World.Content
     /// <summary>A whole conversation with one NPC.</summary>
     public sealed class NpcDialogue
     {
+        internal JsonElement Raw { get; init; }
+        public IReadOnlyDictionary<string, JsonElement> ExtensionFields { get; init; }
+            = System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonElement>.Empty;
         /// <summary>The lines it opens with by quest, in order. See <see cref="DialogueOpening"/>.</summary>
-        public IReadOnlyList<DialogueOpening> Openings { get; init; } = Array.Empty<DialogueOpening>();
+        public IReadOnlyList<DialogueOpening> Openings { get => _openings; init => _openings = value; }
+        private IReadOnlyList<DialogueOpening> _openings = Array.Empty<DialogueOpening>();
 
         /// <summary>The lines it opens on by itself when a step ends. See <see cref="DialoguePush"/>.</summary>
         public IReadOnlyList<DialoguePush> Pushes { get; init; } = Array.Empty<DialoguePush>();
@@ -958,7 +1003,8 @@ namespace Jondo.Unity.World.Content
         public int NpcId { get; init; }
 
         /// <summary>Which map this is for. Zero means wherever the NPC stands.</summary>
-        public long MapId { get; init; }
+        public long MapId { get => _mapId; init => _mapId = value; }
+        private long _mapId;
 
         /// <summary>The line it opens with. Zero falls back to the template's.</summary>
         public long Opening { get => _opening; init => _opening = value; }
@@ -985,6 +1031,21 @@ namespace Jondo.Unity.World.Content
             var copy = (NpcDialogue)MemberwiseClone();
             copy._opening = opening;
             copy._lines = lines;
+            return copy;
+        }
+
+        /// <summary>This same tree for another map.</summary>
+        public NpcDialogue WithMap(long mapId)
+        {
+            var copy = (NpcDialogue)MemberwiseClone();
+            copy._mapId = mapId;
+            return copy;
+        }
+
+        public NpcDialogue WithOpenings(IReadOnlyList<DialogueOpening> openings)
+        {
+            var copy = (NpcDialogue)MemberwiseClone();
+            copy._openings = openings;
             return copy;
         }
 
@@ -1140,7 +1201,7 @@ namespace Jondo.Unity.World.Content
         }
 
         /// <summary>An opening, or a push's line: the message, per class, and the quest state it holds in.</summary>
-        private static DialogueOpening ReadOpening(JsonElement entry)
+        private static DialogueOpening ReadOpening(JsonElement entry, bool push = false)
         {
             var byBreed = new Dictionary<int, long>();
             if (entry.TryGetProperty("byBreed", out var breeds) && breeds.ValueKind == JsonValueKind.Object)
@@ -1155,6 +1216,8 @@ namespace Jondo.Unity.World.Content
 
             return new DialogueOpening
             {
+                Raw = entry.Clone(),
+                ExtensionFields = ReadExtensions(entry, push ? KnownPushFields : KnownOpeningFields),
                 Message = Number(entry, "message"),
                 ByBreed = byBreed,
                 Quest = (int)Number(entry, "quest"),
@@ -1193,7 +1256,7 @@ namespace Jondo.Unity.World.Content
                 read.Add(new DialoguePush
                 {
                     AfterStep = step,
-                    Line = ReadOpening(item),
+                    Line = ReadOpening(item, push: true),
                     StagingsBefore = Numbers(item, "stagingsBefore").Select(o => (int)o).ToArray(),
                     Stagings = Numbers(item, "stagings").Select(o => (int)o).ToArray(),
                 });
@@ -1228,6 +1291,7 @@ namespace Jondo.Unity.World.Content
             }
             WriteIds(writer, "stagingsBefore", stagingsBefore);
             WriteIds(writer, "stagings", stagings);
+            WriteExtensions(writer, opening.ExtensionFields, afterStep != 0 ? KnownPushFields : KnownOpeningFields);
             writer.WriteEndObject();
         }
 
@@ -1245,40 +1309,10 @@ namespace Jondo.Unity.World.Content
             var store = new ContentStore<NpcDialogueKey, NpcDialogue>();
             if (string.IsNullOrEmpty(authoredPath) || !File.Exists(authoredPath)) return store;
 
-            var from = Origin.Authored(Path.GetFileName(authoredPath));
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(authoredPath));
-                if (!doc.RootElement.TryGetProperty("dialogues", out var list)) return store;
-
-                foreach (var entry in list.EnumerateArray())
-                {
-                    int npcId = (int)Number(entry, "npc");
-                    if (npcId == 0) continue;
-
-                    long mapId = Number(entry, "map");
-                    var key = new NpcDialogueKey(npcId, mapId);
-
-                    if (entry.TryGetProperty("remove", out var gone) && gone.ValueKind == JsonValueKind.True)
-                    {
-                        store.Erase(key, from);
-                        continue;
-                    }
-
-                    store.Put(key, new NpcDialogue
-                    {
-                        NpcId = npcId,
-                        MapId = mapId,
-                        Opening = Number(entry, "opening"),
-                        Openings = ReadOpenings(entry),
-                        Pushes = ReadPushes(entry),
-                        SulkLine = Number(entry, "sulkLine"),
-                        Lines = ReadLines(entry, report, npcId),
-                        Why = Text(entry, "why"),
-                        ByHand = entry.TryGetProperty("_byHand", out var byHand) && byHand.ValueKind == JsonValueKind.True,
-                        SourceNote = Text(entry, "_source"),
-                    }, from);
-                }
+                ReadDocument(doc.RootElement, store, authoredPath, report);
             }
             catch (Exception ex)
             {
@@ -1286,6 +1320,200 @@ namespace Jondo.Unity.World.Content
             }
 
             return store;
+        }
+
+        /// <summary>Reads one exact JSON image, rejecting data the editor cannot safely round-trip.</summary>
+        public static ContentStore<NpcDialogueKey, NpcDialogue> LoadStrict(byte[] json, string source)
+        {
+            using var doc = JsonDocument.Parse(ContentJsonFormatting.WithoutBom(json));
+            ValidateDocument(doc.RootElement);
+            var store = new ContentStore<NpcDialogueKey, NpcDialogue>();
+            ReadDocument(doc.RootElement, store, source, null);
+            return store;
+        }
+
+        private static void ReadDocument(JsonElement root, ContentStore<NpcDialogueKey, NpcDialogue> store,
+                                         string source, Action<string>? report)
+        {
+            var from = Origin.Authored(Path.GetFileName(source));
+            if (!root.TryGetProperty("dialogues", out var list)) return;
+            foreach (var entry in list.EnumerateArray())
+            {
+                int npcId = (int)Number(entry, "npc");
+                if (npcId == 0) continue;
+                long mapId = Number(entry, "map");
+                var key = new NpcDialogueKey(npcId, mapId);
+                if (entry.TryGetProperty("remove", out var gone) && gone.ValueKind == JsonValueKind.True)
+                {
+                    store.Erase(key, from);
+                    continue;
+                }
+                store.Put(key, new NpcDialogue
+                {
+                    Raw = entry.Clone(),
+                    NpcId = npcId,
+                    ExtensionFields = ReadExtensions(entry, KnownTreeFields),
+                    MapId = mapId,
+                    Opening = Number(entry, "opening"),
+                    Openings = ReadOpenings(entry),
+                    Pushes = ReadPushes(entry),
+                    SulkLine = Number(entry, "sulkLine"),
+                    Lines = ReadLines(entry, report, npcId),
+                    Why = Text(entry, "why"),
+                    ByHand = entry.TryGetProperty("_byHand", out var byHand) && byHand.ValueKind == JsonValueKind.True,
+                    SourceNote = Text(entry, "_source"),
+                }, from);
+            }
+        }
+
+        private static void ValidateDocument(JsonElement root)
+        {
+            ValidateUniqueProperties(root);
+            if (root.ValueKind != JsonValueKind.Object
+                || !root.TryGetProperty("dialogues", out var trees)
+                || trees.ValueKind != JsonValueKind.Array)
+                throw new JsonException("Expected a dialogues array.");
+
+            var keys = new HashSet<NpcDialogueKey>();
+            foreach (var tree in trees.EnumerateArray())
+            {
+                if (tree.ValueKind != JsonValueKind.Object || !tree.TryGetProperty("npc", out var npc)
+                    || npc.ValueKind != JsonValueKind.Number || !npc.TryGetInt32(out int npcId) || npcId <= 0)
+                    throw new JsonException("Invalid dialogue NPC.");
+                if (tree.TryGetProperty("map", out var map)
+                    && (map.ValueKind != JsonValueKind.Number || !map.TryGetInt64(out _)))
+                    throw new JsonException("Invalid dialogue map.");
+                var key = new NpcDialogueKey(npcId, Number(tree, "map"));
+                if (!keys.Add(key)) throw new JsonException($"Duplicate dialogue {key}.");
+                if (tree.TryGetProperty("remove", out _))
+                    throw new JsonException($"Unsupported dialogue removal {key}.");
+                ValidateFields(tree, KnownTreeFields, TreeArrays, TreeStrings, TreeBooleans, TreeNullable);
+                if (tree.TryGetProperty("openings", out var openings))
+                    foreach (var opening in openings.EnumerateArray()) ValidateOpening(opening, false);
+                if (tree.TryGetProperty("pushes", out var pushes))
+                    foreach (var push in pushes.EnumerateArray()) ValidateOpening(push, true);
+                if (!tree.TryGetProperty("lines", out var lines) || lines.ValueKind != JsonValueKind.Array)
+                    throw new JsonException($"Missing dialogue lines for {key}.");
+                var messages = new HashSet<long>();
+                foreach (var line in lines.EnumerateArray())
+                {
+                    if (line.ValueKind != JsonValueKind.Object || Number(line, "message") <= 0
+                        || !messages.Add(Number(line, "message")))
+                        throw new JsonException($"Invalid or duplicate dialogue line in {key}.");
+                    ValidateFields(line, KnownLineFields, LineArrays, EmptyFields, LineBooleans, EmptyFields);
+                    if (!line.TryGetProperty("choices", out var choices) || choices.ValueKind != JsonValueKind.Array)
+                        throw new JsonException($"Missing choices in {key}.");
+                    foreach (var choice in choices.EnumerateArray())
+                    {
+                        if (choice.ValueKind != JsonValueKind.Object || Number(choice, "reply") <= 0)
+                            throw new JsonException($"Invalid reply in {key}.");
+                        try
+                        {
+                            ValidateFields(choice, KnownChoiceFields, ChoiceArrays, ChoiceStrings, ChoiceBooleans, ChoiceNullable);
+                            ValidateCounts(choice);
+                        }
+
+                        catch (JsonException ex)
+                        {
+                            throw new JsonException($"Dialogue {key}, line {Number(line, "message")}, reply {Number(choice, "reply")}: {ex.Message}", ex);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void ValidateCounts(JsonElement choice)
+        {
+            foreach (var name in new[] { "buyCount", "tradeCount", "givesCount", "holdsCount", "takesCount" })
+            {
+                if (!choice.TryGetProperty(name, out _)) continue;
+                long count = Number(choice, name);
+                if (count < 1) throw new JsonException($"Invalid {name}.");
+                if (count == 1) continue;
+                bool hasItem = name switch
+                {
+                    "buyCount" => Number(choice, "buyItem") != 0,
+                    "tradeCount" => Number(choice, "trade") != 0,
+                    "givesCount" => Number(choice, "gives") != 0,
+                    "holdsCount" => Number(choice, "holds") != 0,
+                    _ => Number(choice, "takes") != 0
+                        || (choice.TryGetProperty("takesAll", out var items) && items.GetArrayLength() > 0),
+                };
+                if (!hasItem) throw new JsonException($"{name} has no associated item.");
+            }
+        }
+
+        private static void ValidateOpening(JsonElement entry, bool push)
+        {
+            if (entry.ValueKind != JsonValueKind.Object || (push && Number(entry, "afterStep") <= 0))
+                throw new JsonException("Invalid dialogue opening or push.");
+            ValidateFields(entry, push ? KnownPushFields : KnownOpeningFields, OpeningArrays, OpeningStrings, EmptyFields, EmptyFields);
+            if (entry.TryGetProperty("byBreed", out var breeds))
+            {
+                if (breeds.ValueKind != JsonValueKind.Object) throw new JsonException("Invalid byBreed.");
+                foreach (var breed in breeds.EnumerateObject())
+                    if (!int.TryParse(breed.Name, out _) || breed.Value.ValueKind != JsonValueKind.Number
+                        || !breed.Value.TryGetInt64(out _)) throw new JsonException("Invalid byBreed entry.");
+            }
+        }
+
+        private static void ValidateUniqueProperties(JsonElement element)
+        {
+            if (element.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var child in element.EnumerateArray()) ValidateUniqueProperties(child);
+            }
+            else if (element.ValueKind == JsonValueKind.Object)
+            {
+                var names = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (!names.Add(property.Name)) throw new JsonException($"Duplicate property {property.Name}.");
+                    ValidateUniqueProperties(property.Value);
+                }
+            }
+        }
+
+        private static void ValidateFields(JsonElement entry, HashSet<string> known, HashSet<string> arrays,
+                                           HashSet<string> strings, HashSet<string> booleans, HashSet<string> nullable)
+        {
+            foreach (var field in entry.EnumerateObject())
+            {
+                if (!known.Contains(field.Name) || field.Name == "byBreed") continue;
+                var value = field.Value;
+                if (nullable.Contains(field.Name) && value.ValueKind == JsonValueKind.Null) continue;
+                if (arrays.Contains(field.Name))
+                {
+                    if (value.ValueKind != JsonValueKind.Array) throw new JsonException($"Invalid {field.Name}.");
+                    if (field.Name is "lines" or "choices" or "openings" or "pushes") continue;
+                    foreach (var item in value.EnumerateArray())
+                    {
+                        if (field.Name == "params" && item.ValueKind == JsonValueKind.Array)
+                        {
+                            if (item.GetArrayLength() == 0) throw new JsonException("Empty params entry.");
+                            foreach (var part in item.EnumerateArray())
+                                if (part.ValueKind != JsonValueKind.Number || !part.TryGetInt64(out _))
+                                    throw new JsonException("Invalid params entry.");
+                        }
+                        else if (item.ValueKind != JsonValueKind.Number
+                                 || (field.Name == "params" ? !item.TryGetInt64(out _) : !item.TryGetInt32(out _)))
+                            throw new JsonException($"Invalid {field.Name} entry.");
+                    }
+                }
+                else if (strings.Contains(field.Name))
+                {
+                    if (value.ValueKind != JsonValueKind.String) throw new JsonException($"Invalid {field.Name}.");
+                }
+                else if (booleans.Contains(field.Name))
+                {
+                    if (field.Name == "afterQuest" && value.ValueKind == JsonValueKind.Number) continue;
+                    if (value.ValueKind != JsonValueKind.True && value.ValueKind != JsonValueKind.False)
+                        throw new JsonException($"Invalid {field.Name}.");
+                }
+                else if (value.ValueKind != JsonValueKind.Number
+                         || (LongFields.Contains(field.Name) ? !value.TryGetInt64(out _) : !value.TryGetInt32(out _)))
+                    throw new JsonException($"Invalid {field.Name}.");
+            }
         }
 
         private static DialogueLine[] ReadLines(JsonElement entry, Action<string>? report, int npcId)
@@ -1314,6 +1542,7 @@ namespace Jondo.Unity.World.Content
                         if (reply == 0) continue;
                         choices.Add(new DialogueChoice
                         {
+                            Raw = choice.Clone(),
                             Reply = reply,
                             Next = Number(choice, "next"),
                             Quest = (int)Number(choice, "quest"),
@@ -1348,6 +1577,7 @@ namespace Jondo.Unity.World.Content
                             Leaves = choice.TryGetProperty("leaves", out var leaves)
                                      && leaves.ValueKind == JsonValueKind.True,
                             TeachesEmote = (int)Number(choice, "teachesEmote"),
+                            TeachesEmotes = Numbers(choice, "teachesEmotes").Select(o => (int)o).ToArray(),
                             OpensShop = choice.TryGetProperty("shop", out var shop)
                                         && shop.ValueKind == JsonValueKind.True,
                             ReturnsHome = choice.TryGetProperty("teleportBack", out var back)
@@ -1376,6 +1606,7 @@ namespace Jondo.Unity.World.Content
                             ShowsNpc = (int)Number(choice, "showsNpc"),
                             AlsoShows = Numbers(choice, "alsoShows").Select(o => (int)o).ToArray(),
                             AlsoLeaves = Numbers(choice, "alsoLeaves").Select(o => (int)o).ToArray(),
+                            HidesNpcs = Numbers(choice, "hidesNpcs").Select(o => (int)o).ToArray(),
                             CompletesAll = Numbers(choice, "completesAll").Select(o => (int)o).ToArray(),
                             Gives = (int)Number(choice, "gives"),
                             MinLevel = (int)Number(choice, "minLevel"),
@@ -1390,6 +1621,7 @@ namespace Jondo.Unity.World.Content
                                            && ends.ValueKind == JsonValueKind.True,
                             PhantomPhoenix = Number(choice, "phantom"),
                             Dies = choice.TryGetProperty("dies", out var dies) && dies.ValueKind == JsonValueKind.True,
+                            RestoresLife = choice.TryGetProperty("restoresLife", out var restoresLife) && restoresLife.ValueKind == JsonValueKind.True,
                             Partial = choice.TryGetProperty("partial", out var partial)
                                       && partial.ValueKind == JsonValueKind.True,
                             Forfeits = (int)Number(choice, "forfeits"),
@@ -1408,7 +1640,9 @@ namespace Jondo.Unity.World.Content
 
                 read.Add(new DialogueLine
                 {
+                    Raw = line.Clone(),
                     Message = message,
+                    ExtensionFields = ReadExtensions(line, KnownLineFields),
                     Choices = choices.ToArray(),
                     NamesTheCharacter = line.TryGetProperty("names", out var names) && names.ValueKind == JsonValueKind.True,
                     HoursToDailyReset = line.TryGetProperty("untilDaily", out var daily) && daily.ValueKind == JsonValueKind.True,
@@ -1431,16 +1665,21 @@ namespace Jondo.Unity.World.Content
         }
 
         /// <summary>
-        /// Writes the authored file back out, in a fixed order and through a temporary file.
+        /// Writes the authored file back out, preserving existing text and using a temporary file.
         /// </summary>
         /// <remarks>
-        /// Same reasoning as every other authored file: the order is fixed so that changing one
-        /// line gives a one-line diff, and the write goes through a temporary file so that closing
-        /// the editor mid-save cannot leave half a JSON file where the server will look for one.
+        /// Existing order and formatting are retained, with new trees appended. The write goes
+        /// through a temporary file so closing the editor mid-save cannot leave half a JSON file
+        /// where the server will look for one.
+        /// A zero-length destination is a new file; nonempty invalid content is never replaced.
         /// </remarks>
         public static void Save(string path, IEnumerable<NpcDialogue> dialogues,
-                                IEnumerable<string>? comment = null)
+                                IEnumerable<string>? comment = null, Action? beforeReplace = null)
         {
+            byte[]? originalBytes = ReadExistingFile(path);
+            using var original = originalBytes == null || originalBytes.Length == 0
+                ? null : JsonDocument.Parse(ContentJsonFormatting.WithoutBom(originalBytes));
+            if (original != null) ValidateDocument(original.RootElement);
             var ordered = new List<NpcDialogue>(dialogues);
             ordered.Sort((a, b) =>
             {
@@ -1457,19 +1696,34 @@ namespace Jondo.Unity.World.Content
             {
                 writer.WriteStartObject();
 
+                if (original != null)
+                    foreach (var property in original.RootElement.EnumerateObject())
+                        if (property.Name != "_comment" && property.Name != "dialogues")
+                        {
+                            writer.WritePropertyName(property.Name);
+                            property.Value.WriteTo(writer);
+                        }
+
                 writer.WritePropertyName("_comment");
-                writer.WriteStartArray();
-                foreach (string line in comment ?? CommentOf(path) ?? DefaultComment) writer.WriteStringValue(line);
-                writer.WriteEndArray();
+                if (comment == null && original != null && original.RootElement.TryGetProperty("_comment", out var rawComment))
+                    rawComment.WriteTo(writer);
+                else
+                {
+                    writer.WriteStartArray();
+                    foreach (string line in comment ?? DefaultComment) writer.WriteStringValue(line);
+                    writer.WriteEndArray();
+                }
 
                 writer.WritePropertyName("dialogues");
                 writer.WriteStartArray();
                 foreach (var dialogue in ordered)
                 {
                     writer.WriteStartObject();
+                    WriteExtensions(writer, dialogue.ExtensionFields, KnownTreeFields);
                     writer.WriteNumber("npc", dialogue.NpcId);
                     writer.WriteNumber("map", dialogue.MapId);
                     if (dialogue.Opening != 0) writer.WriteNumber("opening", dialogue.Opening);
+                    else WriteNullExtension(writer, dialogue.ExtensionFields, "opening");
                     if (dialogue.ByHand) writer.WriteBoolean("_byHand", true);
                     if (dialogue.SulkLine != 0) writer.WriteNumber("sulkLine", dialogue.SulkLine);
                     if (dialogue.SourceNote.Length > 0) writer.WriteString("_source", dialogue.SourceNote);
@@ -1491,6 +1745,7 @@ namespace Jondo.Unity.World.Content
                     foreach (var line in dialogue.Lines)
                     {
                         writer.WriteStartObject();
+                        WriteExtensions(writer, line.ExtensionFields, KnownLineFields);
                         writer.WriteNumber("message", line.Message);
                         if (line.NamesTheCharacter) writer.WriteBoolean("names", true);
                         if (line.HoursToDailyReset) writer.WriteBoolean("untilDaily", true);
@@ -1502,6 +1757,7 @@ namespace Jondo.Unity.World.Content
                             writer.WriteStartObject();
                             writer.WriteNumber("reply", choice.Reply);
                             if (!choice.Ends) writer.WriteNumber("next", choice.Next);
+                            else WriteNullExtension(writer, choice.ExtensionFields, "next");
                             if (choice.Quest != 0) writer.WriteNumber("quest", choice.Quest);
                             if (choice.Step != 0) writer.WriteNumber("step", choice.Step);
                             if (choice.StartsQuest != 0) writer.WriteNumber("startsQuest", choice.StartsQuest);
@@ -1512,8 +1768,14 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteEndArray();
                             }
                             if (choice.AfterQuest) writer.WriteBoolean("afterQuest", true);
+                            else if (choice.OpaqueAfterQuest != null)
+                            {
+                                writer.WritePropertyName("afterQuest");
+                                choice.Raw.GetProperty("afterQuest").WriteTo(writer);
+                            }
                             if (choice.AfterObjective != 0)
                                 writer.WriteNumber("afterObjective", choice.AfterObjective);
+                            else WriteNullExtension(writer, choice.ExtensionFields, "afterObjective");
                             if (choice.AfterObjectives.Count > 0)
                             {
                                 writer.WriteStartArray("afterObjectives");
@@ -1570,6 +1832,12 @@ namespace Jondo.Unity.World.Content
                             if (choice.DreamFavor) writer.WriteBoolean("dreamFavor", true);
                             if (choice.Leaves) writer.WriteBoolean("leaves", true);
                             if (choice.TeachesEmote != 0) writer.WriteNumber("teachesEmote", choice.TeachesEmote);
+                            if (choice.TeachesEmotes.Count > 0)
+                            {
+                                writer.WriteStartArray("teachesEmotes");
+                                foreach (int o in choice.TeachesEmotes) writer.WriteNumberValue(o);
+                                writer.WriteEndArray();
+                            }
                             if (choice.OpensShop) writer.WriteBoolean("shop", true);
                             if (choice.Parameters.Count > 0)
                             {
@@ -1645,6 +1913,12 @@ namespace Jondo.Unity.World.Content
                                 foreach (int npc in choice.AlsoLeaves) writer.WriteNumberValue(npc);
                                 writer.WriteEndArray();
                             }
+                            if (choice.HidesNpcs.Count > 0)
+                            {
+                                writer.WriteStartArray("hidesNpcs");
+                                foreach (int npc in choice.HidesNpcs) writer.WriteNumberValue(npc);
+                                writer.WriteEndArray();
+                            }
                             if (choice.CompletesAll.Count > 0)
                             {
                                 writer.WriteStartArray("completesAll");
@@ -1668,6 +1942,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.EndsMutation) writer.WriteBoolean("endsMutation", true);
                             if (choice.PhantomPhoenix != 0) writer.WriteNumber("phantom", choice.PhantomPhoenix);
                             if (choice.Dies) writer.WriteBoolean("dies", true);
+                            if (choice.RestoresLife) writer.WriteBoolean("restoresLife", true);
                             if (choice.Partial) writer.WriteBoolean("partial", true);
                             if (choice.Forfeits != 0) writer.WriteNumber("forfeits", choice.Forfeits);
                             if (choice.AlsoGives.Count > 0)
@@ -1708,9 +1983,101 @@ namespace Jondo.Unity.World.Content
             string? folder = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
-            string temporary = path + ".writing";
-            File.WriteAllBytes(temporary, buffer.ToArray());
-            File.Move(temporary, path, overwrite: true);
+            string temporary = path + "." + Guid.NewGuid().ToString("N") + ".writing";
+            bool created = false;
+            try
+            {
+                byte[] savedBytes = PreserveExplicitDefaults(buffer.ToArray(), ordered);
+                savedBytes = ContentJsonFormatting.Preserve(originalBytes, savedBytes,
+                    "dialogues", new[] { "npc", "map" }, preserveComment: comment == null);
+                using (var candidate = JsonDocument.Parse(ContentJsonFormatting.WithoutBom(savedBytes))) ValidateDocument(candidate.RootElement);
+                using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                {
+                    created = true;
+                    stream.Write(savedBytes);
+                }
+                beforeReplace?.Invoke();
+                byte[]? current = ReadExistingFile(path);
+                if ((originalBytes == null) != (current == null)
+                    || (originalBytes != null && current != null && !originalBytes.AsSpan().SequenceEqual(current)))
+                    throw new IOException($"Dialogue file changed before saving: {path}");
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                if (created && File.Exists(temporary)) File.Delete(temporary);
+            }
+        }
+
+        private static byte[] PreserveExplicitDefaults(byte[] json, IReadOnlyList<NpcDialogue> dialogues)
+        {
+            var root = JsonNode.Parse(json)!.AsObject();
+            var trees = root["dialogues"]!.AsArray();
+            bool changed = false;
+            for (int i = 0; i < dialogues.Count; i++)
+            {
+                var tree = dialogues[i];
+                var output = trees[i]!.AsObject();
+                if (tree.Raw.ValueKind == JsonValueKind.Object && tree.MapId == 0 &&
+                    !tree.Raw.TryGetProperty("map", out _))
+                {
+                    output.Remove("map");
+                    changed = true;
+                }
+                changed |= PreserveDefaults(output, tree.Raw, KnownTreeFields);
+                if (output["openings"] is JsonArray openings)
+                    for (int j = 0; j < tree.Openings.Count; j++)
+                        changed |= PreserveDefaults(openings[j]!.AsObject(), tree.Openings[j].Raw, KnownOpeningFields);
+                if (output["pushes"] is JsonArray pushes)
+                    for (int j = 0; j < tree.Pushes.Count; j++)
+                        changed |= PreserveDefaults(pushes[j]!.AsObject(), tree.Pushes[j].Line.Raw, KnownPushFields);
+                var lines = output["lines"]!.AsArray();
+                for (int j = 0; j < tree.Lines.Count; j++)
+                {
+                    var line = tree.Lines[j];
+                    var savedLine = lines[j]!.AsObject();
+                    changed |= PreserveDefaults(savedLine, line.Raw, KnownLineFields);
+                    var choices = savedLine["choices"]!.AsArray();
+                    for (int k = 0; k < line.Choices.Count; k++)
+                        changed |= PreserveDefaults(choices[k]!.AsObject(), line.Choices[k].Raw, KnownChoiceFields);
+                }
+            }
+            return changed
+                ? JsonSerializer.SerializeToUtf8Bytes(root, new JsonSerializerOptions
+                {
+                    WriteIndented = true,
+                    Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+                })
+                : json;
+        }
+
+        private static bool PreserveDefaults(JsonObject output, JsonElement raw, HashSet<string> known)
+        {
+            if (raw.ValueKind != JsonValueKind.Object) return false;
+            bool changed = false;
+            foreach (var field in raw.EnumerateObject())
+            {
+                if (!known.Contains(field.Name) || output.ContainsKey(field.Name)) continue;
+                var value = field.Value;
+                bool isDefault = value.ValueKind == JsonValueKind.Null
+                    || value.ValueKind == JsonValueKind.False
+                    || (value.ValueKind == JsonValueKind.String && value.GetString() == "")
+                    || (value.ValueKind == JsonValueKind.Array && value.GetArrayLength() == 0)
+                    || (value.ValueKind == JsonValueKind.Object && !value.EnumerateObject().Any())
+                    || (value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out long number)
+                        && (number == 0 || (number == 1 && field.Name.EndsWith("Count", StringComparison.Ordinal))));
+                if (!isDefault) continue;
+                output[field.Name] = JsonNode.Parse(value.GetRawText());
+                changed = true;
+            }
+            return changed;
+        }
+
+        private static byte[]? ReadExistingFile(string path)
+        {
+            try { return File.ReadAllBytes(path); }
+            catch (FileNotFoundException) { return null; }
+            catch (DirectoryNotFoundException) { return null; }
         }
 
         /// <summary>
@@ -1798,21 +2165,89 @@ namespace Jondo.Unity.World.Content
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
-            "givesCount", "givesKamas", "givesOneOf", "hand", "holds", "holdsCount", "kothRole", "leaves", "marks",
+            "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
-            "teachesEmote", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
+            "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
             "waited"
         };
 
+        private static readonly HashSet<string> KnownTreeFields = new(StringComparer.Ordinal)
+        {
+            "npc", "map", "opening", "openings", "pushes", "sulkLine", "lines", "why", "_byHand", "_source",
+        };
+        private static readonly HashSet<string> KnownLineFields = new(StringComparer.Ordinal)
+        {
+            "message", "names", "untilDaily", "choices",
+        };
+        private static readonly HashSet<string> KnownOpeningFields = new(StringComparer.Ordinal)
+        {
+            "message", "before", "quest", "step", "objective", "pending", "after", "canStart", "holds",
+            "criterion", "cells", "afterElement", "byBreed",
+        };
+        private static readonly HashSet<string> KnownPushFields = new(KnownOpeningFields, StringComparer.Ordinal)
+        {
+            "afterStep", "stagingsBefore", "stagings",
+        };
+        private static readonly HashSet<string> EmptyFields = new(StringComparer.Ordinal);
+        private static readonly HashSet<string> LongFields = new(StringComparer.Ordinal)
+        {
+            "map", "opening", "sulkLine", "message", "reply", "next", "teleport",
+            "buyPrice", "refused", "otherwise", "thenLine", "phantom", "givesKamas",
+        };
+        private static readonly HashSet<string> TreeArrays = new(StringComparer.Ordinal) { "lines", "openings", "pushes" };
+        private static readonly HashSet<string> TreeStrings = new(StringComparer.Ordinal) { "why", "_source" };
+        private static readonly HashSet<string> TreeBooleans = new(StringComparer.Ordinal) { "_byHand" };
+        private static readonly HashSet<string> TreeNullable = new(StringComparer.Ordinal) { "opening" };
+        private static readonly HashSet<string> LineArrays = new(StringComparer.Ordinal) { "choices" };
+        private static readonly HashSet<string> LineBooleans = new(StringComparer.Ordinal) { "names", "untilDaily" };
+        private static readonly HashSet<string> OpeningArrays = new(StringComparer.Ordinal) { "cells", "stagings", "stagingsBefore" };
+        private static readonly HashSet<string> OpeningStrings = new(StringComparer.Ordinal) { "criterion" };
+        private static readonly HashSet<string> ChoiceArrays = new(StringComparer.Ordinal)
+        {
+            "params", "afterObjectives", "waited", "stillWaiting", "marksBelow", "marksReached", "hand",
+            "givesOneOf", "takesAlterations", "alsoShows", "alsoLeaves", "completesAll", "takesAll",
+            "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf", "teachesEmotes", "hidesNpcs",
+        };
+        private static readonly HashSet<string> ChoiceStrings = new(StringComparer.Ordinal) { "criterion", "door" };
+        private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
+        {
+            "afterQuest", "dreamFavor", "leaves", "shop", "teleportBack", "duel", "verdict",
+            "endsMutation", "dies", "partial", "restoresLife",
+        };
+        private static readonly HashSet<string> ChoiceNullable = new(StringComparer.Ordinal) { "next", "afterObjective" };
+
+        private static IReadOnlyDictionary<string, JsonElement> ReadExtensions(JsonElement entry, HashSet<string> known)
+        {
+            var result = new Dictionary<string, JsonElement>(StringComparer.Ordinal);
+            foreach (var field in entry.EnumerateObject())
+                if (!known.Contains(field.Name) || field.Value.ValueKind == JsonValueKind.Null)
+                    result.Add(field.Name, field.Value.Clone());
+            return result;
+        }
+
+        private static void WriteExtensions(Utf8JsonWriter writer, IReadOnlyDictionary<string, JsonElement> fields,
+                                            HashSet<string> known)
+        {
+            foreach (var field in fields)
+                if (!known.Contains(field.Key))
+                {
+                    writer.WritePropertyName(field.Key);
+                    field.Value.WriteTo(writer);
+                }
+        }
+
+        private static void WriteNullExtension(Utf8JsonWriter writer, IReadOnlyDictionary<string, JsonElement> fields,
+                                               string name)
+        {
+            if (fields.TryGetValue(name, out var value) && value.ValueKind == JsonValueKind.Null)
+                writer.WriteNull(name);
+        }
+
         private static IReadOnlyDictionary<string, JsonElement> ReadChoiceExtensions(JsonElement choice)
         {
-            Dictionary<string, JsonElement>? fields = null;
-            foreach (var field in choice.EnumerateObject())
-                if (!KnownChoiceFields.Contains(field.Name))
-                    (fields ??= new(StringComparer.Ordinal))[field.Name] = field.Value.Clone();
-            return fields == null ? System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonElement>.Empty : fields;
+            return ReadExtensions(choice, KnownChoiceFields);
         }
 
         private static long Number(JsonElement element, string name)

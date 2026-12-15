@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
+using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -108,6 +109,7 @@ namespace Jondo.Unity.Server.Managers
 
         public static Season SeasonOf(DateTime date)
         {
+            date = QuestCriterion.OnParisClock(date);
             int md = date.Month * 100 + date.Day;
             var season = Season.Winter;
             foreach (var (s, month, day) in Starts)
@@ -120,6 +122,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Which of its season's three months a day falls in, a month running from the 21st.</summary>
         public static int ThirdOf(DateTime date)
         {
+            date = QuestCriterion.OnParisClock(date);
             int month = date.Day >= 21 ? date.Month : date.Month - 1;
             if (month == 0) month = 12;
             int k = (month - FirstMonth(SeasonOf(date)) + 12) % 12;
@@ -221,7 +224,7 @@ namespace Jondo.Unity.Server.Managers
         public static void KeepSaint(long mapId)
         {
             if (!IsRoom(mapId)) return;
-            var now = Almanax.Clock();
+            var now = QuestCriterion.OnParisClock(Almanax.Clock());
             if (Volatile.Read(ref _placedDay) == now.Date.Ticks) return;
 
             lock (_gate)

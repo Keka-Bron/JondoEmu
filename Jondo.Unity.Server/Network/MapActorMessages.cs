@@ -160,4 +160,13 @@ internal static class MapActorMessages
         int area = Math.Max(0, Interactives.AreaOfSubArea(MapManager.GetMapInfo(portal.Dimension.EntryMap)?.SubAreaId ?? 0));
         return Roleplay(portal.ContextId, portal.Cell, DimensionPortals.Facing, look, new RolePlayActorCasePortalActor(new(portal.Type, area)));
     }
+
+    /// <summary>A contributor's statue: an NPC with no quest, its template the talk-only one the file names for it.</summary>
+    internal static ActorPositionInformation Statue(ContributorStatues.Statue statue, ContributorStatues.Table table)
+    {
+        var variant = Npcs.Variantes(statue.Look.Length > 0 ? statue.Look : table.Look).FirstOrDefault();
+        var look = variant == null ? NpcLook(0, [], [], []) : NpcLook(variant.Bones, variant.Skins, variant.Colors, variant.Scales);
+        return Roleplay(statue.ContextId, statue.Cell, statue.Orientation, look,
+            new RolePlayActorCaseNpcStaticInformation(new("", null, Gender.Male, 0, statue.Npc, [])));
+    }
 }

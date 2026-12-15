@@ -135,6 +135,34 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal("2026-12-01", TreasureQuests.DayOf(new DateTimeOffset(2026, 12, 1, 6, 0, 0, TimeSpan.Zero)));
         }
 
+        [Fact]
+        public void A_failed_attempt_releases_only_its_own_day_and_quest()
+        {
+            if (!System.IO.File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            const long hunter = -25390001, otherHunter = -25390002;
+            const int daily = TreasureQuests.Daily, otherQuest = 2538;
+            const string earlierDay = "2026-12-11", day = "2026-12-12";
+            try
+            {
+                TreasureQuests.MarkHunted(hunter, daily, day);
+                TreasureQuests.MarkHunted(hunter, otherQuest, day);
+                TreasureQuests.MarkHunted(otherHunter, daily, day);
+
+                TreasureQuests.ReleaseDay(hunter, daily, earlierDay);
+                Assert.Equal(day, TreasureQuests.HuntedOn(hunter, daily));
+                TreasureQuests.ReleaseDay(hunter, daily, day);
+                Assert.Equal("", TreasureQuests.HuntedOn(hunter, daily));
+                Assert.Equal(day, TreasureQuests.HuntedOn(hunter, otherQuest));
+                Assert.Equal(day, TreasureQuests.HuntedOn(otherHunter, daily));
+            }
+            finally
+            {
+                TreasureQuests.ReleaseDay(hunter, daily, day);
+                TreasureQuests.ReleaseDay(hunter, otherQuest, day);
+                TreasureQuests.ReleaseDay(otherHunter, daily, day);
+            }
+        }
+
         /// <summary>A classic hunt: its own stages and steps, its quest, and the stages in the hunt's f4.</summary>
         [Fact]
         public void A_classic_hunt_has_its_stages()

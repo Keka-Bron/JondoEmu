@@ -76,6 +76,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The Cangrancio's statues, levers of its enigma (GuildRaidExecrabe).</summary>
         RaidStatue,
 
+        /// <summary>Entrance to the existing Mureine encounter.</summary>
+        RaidMureineHole,
+
         /// <summary>The Santuario's manuscript, whose pages are torn one per zone (GuildRaidSanctuary).</summary>
         RaidManuscript,
 
@@ -648,6 +651,12 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
 
+            var mureineHole = Interactives.ElementsOf(GuildRaidManager.MureineMap)
+                                        .FirstOrDefault(element => element.Id == GuildRaidManager.MureineHole);
+            if (mureineHole.Id != 0 && !_byElement.ContainsKey((GuildRaidManager.MureineMap, mureineHole.Id)))
+                Register(GuildRaidManager.MureineMap, mureineHole, TeleportManager.GenericTeleportType,
+                         InteractiveActionKind.RaidMureineHole, TeleportManager.UseSkill);
+
             // The abyssal base's levers, each lighting its door's light for a battery.
             foreach (var lever in AbyssalBase.Levers)
             {
@@ -738,9 +747,11 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var trigger in InteractiveTriggers.TriggersOn(mapId))
                 {
                     var element = Interactives.ByElementId(mapId, trigger.Element);
-                    if (element.Id == 0)
+                    if (element.Id == 0 || HasActionsAt(mapId, element.Id) ||
+                        InteractiveMessages.Of(mapId, element.Id) != null ||
+                        Readables.Of(mapId, element.Id) != null || PlateGates.IsLever(mapId, element.Id))
                     {
-                        Console.WriteLine($"[InteractiveTriggers] Lever {trigger.Element} not found on map {mapId}.");
+                        Console.WriteLine($"[InteractiveTriggers] Lever {mapId}:{trigger.Element} is missing or already in use.");
                         continue;
                     }
                     Register(mapId, element, Jondo.Unity.World.Quests.QuestBinding.DefaultType,

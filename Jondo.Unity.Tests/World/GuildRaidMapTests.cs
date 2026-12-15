@@ -20,6 +20,17 @@ namespace Jondo.Unity.Tests.World
         private static bool HasWorld => DatabaseManager.MapsOfSubArea(Raids.Of(Raids.Gigalodon).Floors[0]).Count > 0
                                         && Interactives.ElementsOf(239081984).Count > 0;
 
+        [Fact]
+        public void The_Execrabe_water_interactives_connect_the_boss_and_statue_maps()
+        {
+            if (!HasWorld) return;
+            var routes = GuildRaidPassages.Derive();
+            Assert.Contains(routes, route => route.SourceMapId == 239081990 && route.ElementId == 541484
+                                           && route.DestinationMapId == 239083016);
+            Assert.Contains(routes, route => route.SourceMapId == 239083016 && route.ElementId == 541486
+                                           && route.DestinationMapId == 239081990);
+        }
+
         /// <summary>
         /// The lifts go to the nearest lift of the next floor: -1 [4,3] down to -2 [4,5], -2 [2,7] down
         /// to -3 [2,9], and the diving cage -5 [10,14] down to -6 [10,16]; the passages join -3 [4,12]
@@ -146,17 +157,32 @@ namespace Jondo.Unity.Tests.World
 
             var raid = new RaidInstance(77, Raids.Gigalodon, 1, 7001, DateTimeOffset.UtcNow, TimeSpan.FromHours(1));
             raid.Add(7001);
-            var lit = Enumerable.Repeat(true, 16).ToArray();
-            GuildRaidLuminarium.Press(lit, 0);                        // one press from solved
-            GuildRaidLuminarium.Set(raid, lit);
-            Assert.Same(lit, GuildRaidLuminarium.Of(raid));
-            Assert.Equal(GuildRaidLuminarium.Out, GuildRaidLuminarium.StateFor(raid, board.MapId, board.Fish[0].Id));
+            try
+            {
+                GuildRaidLuminarium.Shuffle(raid);
+                Assert.Empty(MobSpawnManager.GetMobsForMap(board.MapId));
+                Assert.Contains(1002, GuildRaidStagings.Standing(raid, board.MapId));
+                var lit = Enumerable.Repeat(true, 16).ToArray();
+                GuildRaidLuminarium.Press(lit, 0);                    // one press from solved
+                GuildRaidLuminarium.Set(raid, lit);
+                Assert.Same(lit, GuildRaidLuminarium.Of(raid));
+                Assert.Equal(GuildRaidLuminarium.Out, GuildRaidLuminarium.StateFor(raid, board.MapId, board.Fish[0].Id));
 
-            Assert.True(await GuildRaidLuminarium.PressAsync(null, raid, board.MapId, board.Fish[0].Id, GuildRaidLuminarium.FishSkill));
-            Assert.True(lit.All(l => l));
-            Assert.Equal(1, raid.GoalAt(15));
-            Assert.True(raid.IsOpen(4));
-            Assert.False(await GuildRaidLuminarium.PressAsync(null, raid, 1L, board.Fish[0].Id, GuildRaidLuminarium.FishSkill));
+                var finalPress = GuildRaidLuminarium.PressAsync(null, raid, board.MapId, board.Fish[0].Id, GuildRaidLuminarium.FishSkill);
+                Assert.False(raid.IsOpen(4));
+                Assert.True(await finalPress);
+                Assert.All(lit, on => Assert.True(on));
+                Assert.Equal(1, raid.GoalAt(15));
+                Assert.True(raid.IsOpen(4));
+                Assert.Equal(new[] { 1003 }, GuildRaidStagings.Standing(raid, board.MapId));
+                Assert.False(await GuildRaidLuminarium.PressAsync(null, raid, 1L, board.Fish[0].Id, GuildRaidLuminarium.FishSkill));
+            }
+            finally
+            {
+                GuildRaidLuminarium.Forget(raid);
+                GuildRaidStagings.Forget(raid);
+                MobSpawnManager.RestoreMap(board.MapId);
+            }
         }
 
         /// <summary>
@@ -279,16 +305,22 @@ namespace Jondo.Unity.Tests.World
 
             var order = new[] { 6726, 6724, 6727, 6725 };
             raid.SetSequence(GuildRaidExecrabe.OrderSequence, order);
-            Assert.Equal(GuildRaidExecrabe.Lit, GuildRaidExecrabe.StateFor(raid, 6725));
+            Assert.Equal(GuildRaidExecrabe.Out, GuildRaidExecrabe.StateFor(raid, 6726));
 
             Assert.True(await Press(6726));
+            Assert.Equal(GuildRaidExecrabe.Lit, GuildRaidExecrabe.StateFor(raid, 6726));
+            Assert.Contains(130, GuildRaidStagings.Standing(raid, statues.MapId));
             Assert.True(await Press(6727));                     // out of order
             Assert.Equal(-GuildRaidExecrabe.MistakeCost, raid.Score);
             Assert.Equal(0, raid.Get(GuildRaidExecrabe.ProgressVariable));
+            Assert.Equal(GuildRaidExecrabe.Out, GuildRaidExecrabe.StateFor(raid, 6726));
+            Assert.DoesNotContain(130, GuildRaidStagings.Standing(raid, statues.MapId));
 
             foreach (int form in order) Assert.True(await Press(form));
             Assert.Equal(1, raid.GoalAt(16));
             Assert.True(raid.IsOpen(5));
+            Assert.Equal(new[] { 130, 110, 140, 120, 600, 1001 }, GuildRaidStagings.Standing(raid, statues.MapId));
+            GuildRaidStagings.Forget(raid);
             Assert.False(await GuildRaidExecrabe.PressAsync(null, raid, 1L, StatueOf(6724), GuildRaidExecrabe.StatueSkill));
         }
 

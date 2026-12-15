@@ -136,6 +136,29 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async Task Lake_lance_announces_its_missing_water_script_on_a_free_aimed_cell()
+        {
+            // Lance du Lac requires a free cell for the Immortal Lance, not a cell
+            // occupied by an enemy (the other base spell tests intentionally aim
+            // directly at their victim).
+            var owner = Person(cell: 260); owner.Buffs.PonerEstado(3360);
+            var enemy = Person(-1, 0, 314); enemy.IsMonster = true; enemy.TeamId = 1;
+            var fight = Board(owner, enemy);
+            int aimed = Jondo.Unity.World.Maps.MapGeometry.GetNeighbors(314)
+                .First(cell => cell != owner.CellId && cell != enemy.CellId);
+            await using var wire = await PortalTests.Wire.Open(Player);
+            await FightHandler.AplicarEfectosAsync(wire.Session.Stream, fight, owner, 23432, 1, null,
+                EffectEngine.AlLanzar, aimed, orderedForgelance: true);
+            var frames = await wire.Drain();
+            var markers = frames.Where(f => f.Op == "jwe" && Value(f.Payload, 14) == 3792)
+                .Select(f => Value(Sub(f.Payload, 25), 5)).ToArray();
+            Assert.Contains(21067L, markers);
+            Assert.Contains(21158L, markers);
+            Assert.Contains(21066L, markers);
+            Assert.True(Array.IndexOf(markers, 21066L) < Array.IndexOf(markers, 21158L));
+        }
+
+        [Fact]
         public async Task Returning_from_guard_is_broadcast_to_both_fighters()
         {
             var owner = KoliseoBots.BuildFighter(new() { Id = Player, Breed = 20 });

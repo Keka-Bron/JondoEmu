@@ -1035,6 +1035,134 @@
     {"map": 128975876, "group": -2497002, "cell": 327, "orientation": 3, "members": [{"monster": 3684, "grade": 0}, {"monster": 3684, "grade": 0}, {"monster": 3684, "grade": 0}], "criterion": "Qa=1497&Qo<8421", "why": "Quest 1497: the three poacher parties at [0,-4], [1,-3], [2,-4] from Dofus pour les noobs, La meilleure defense, c'est l'attaque. Counts and monsters from quest objectives; placement and grade inferred. Only active unfinished quest objectives see these groups."},
     {"map": 128976898, "group": -2497003, "cell": 327, "orientation": 3, "members": [{"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}], "criterion": "Qa=1497&Qo<8422", "why": "Quest 1497: the three poacher parties at [0,-4], [1,-3], [2,-4] from Dofus pour les noobs, La meilleure defense, c'est l'attaque. Counts and monsters from quest objectives; placement and grade inferred. Only active unfinished quest objectives see these groups."},
     {"map": 175641857, "group": -1027471, "remove": true, "why": "Restoration from native Tabasma4763, native map geometry and the guide contract: defeat Tabasma at14,-75 to open the third-part door11,-74 until he respawns. The authored modular roster, grade0, cell312, respawn interval and landing cells are reconstructed and require native verification. One Tabasma plus ordinary pyramid monsters, no special win item, quest mark or synthetic reward. The generated DB group replaced here contained three Tabasma and was not a reliable encounter definition."},
-    {"map": 175641857, "group": -2183300, "cell": 312, "orientation": 1, "modular": true, "members": [{"monster": 4763, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}, {"monster": 4739, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}], "why": "Restoration from native Tabasma4763, native map geometry and the guide contract: defeat Tabasma at14,-75 to open the third-part door11,-74 until he respawns. The authored modular roster, grade0, cell312, respawn interval and landing cells are reconstructed and require native verification. One Tabasma plus ordinary pyramid monsters, no special win item, quest mark or synthetic reward. The generated DB group replaced here contained three Tabasma and was not a reliable encounter definition."}
+    {"map": 175641857, "group": -2183300, "cell": 312, "orientation": 1, "modular": true, "members": [{"monster": 4763, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}, {"monster": 4739, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}], "why": "Restoration from native Tabasma4763, native map geometry and the guide contract: defeat Tabasma at14,-75 to open the third-part door11,-74 until he respawns. The authored modular roster, grade0, cell312, respawn interval and landing cells are reconstructed and require native verification. One Tabasma plus ordinary pyramid monsters, no special win item, quest mark or synthetic reward. The generated DB group replaced here contained three Tabasma and was not a reliable encounter definition."},
+    {
+      "map": 69995522,
+      "group": -1693001,
+      "cell": 268,
+      "orientation": 1,
+      "members": [{"monster": 4324, "grade": 0}],
+      "criterion": "Qa=1693&Qo>10569&Qo<10570&PO!17555",
+      "why": "Quest 1693: the Frenzied Roaring Mouse (Raraton zascandil, 4324) on the boat of Madrestam harbour [13,0] (Dofus pour les noobs: «Entrez dans le bateau et combattez la souris»). Cell INFERRED; seen only while the mouse is wanted."
+    },
+    {
+      "map": 161222914,
+      "group": -1693002,
+      "cell": 273,
+      "orientation": 1,
+      "members": [{"monster": 4325, "grade": 0}, {"monster": 4327, "grade": 0}],
+      "criterion": "Qa=1693&Qo>10577&Qo<10579",
+      "why": "Quest 1693: the fleas (Hungry and Watchful Zurcapulga, 4325/4327: poisonous dejection, infestation, ectoparasite) at the rock of [3,-9] (guide: «on clique sur le rocher. Un combat se lance»). The rock is not an interactive of the map data: the group stands beside it. Members and cell INFERRED."
+    },
+    {
+      "map": 161220614,
+      "group": -1693003,
+      "cell": 271,
+      "orientation": 1,
+      "members": [{"monster": 4326, "grade": 0}],
+      "criterion": "Qa=1693&Qo>10579&Qo<10581&PO=1324",
+      "why": "Quest 1693: the Frenzied Adventurer (4326) at [1,-5]; the guide says the fight starts only with a cat-nip herb (1324) in the bag. Cell INFERRED."
+    },
+    {
+      "map": 142084098,
+      "group": -2064001,
+      "cell": 330,
+      "orientation": 1,
+      "members": [{"monster": 366, "grade": 0}],
+      "criterion": "Qa=64&Qo<1491",
+      "why": "Quest 64 «The Aggressive Boar» (official en.bin): the Aggressive Boar (monster 366, a quest monster the zone rosters flag and the generated groups drop) in the Cania Fields [-34,-48], south of Bonta (Dofus pour les noobs, Alignement 10: «Le Sanglier agressif se trouve quelque part dans la zone Champs de Cania»). Seen only while the boar is wanted. INFERRED: the map and the cell inside the zone."
+    },
+    {
+      "map": 160959745,
+      "group": -1698001,
+      "cell": 296,
+      "orientation": 1,
+      "members": [{"monster": 4320, "grade": 0}],
+      "criterion": "Qa=1698&Qo>10425&Qo<10427",
+      "why": "Quest 1698: the Fire Keeper (Gardien de la Flamme, 4320) at [5,-1] (guide: «Affrontez le Gardien de la Flamme. Un combat se lance»). Seen only while the fight is wanted. Cell INFERRED."
+    },
+    {
+      "map": 161352704,
+      "group": -1703001,
+      "cell": 296,
+      "orientation": 1,
+      "members": [{"monster": 4338, "grade": 0}],
+      "criterion": "Qa=1703&Qo>10598&Qo<10453",
+      "why": "Quest 1703: the Sour Ecaflee (4338) of [-4,-8], first shield test (\"Test the Sponghield in a fight against a Sour Ecaflee\", 608415). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). Cell INFERRED; seen only while the fight is wanted."
+    },
+    {
+      "map": 161219592,
+      "group": -1703002,
+      "cell": 296,
+      "orientation": 1,
+      "members": [{"monster": 4338, "grade": 0}],
+      "criterion": "Qa=1703&Qo>10453&Qo<10597",
+      "why": "Quest 1703: the Sour Ecaflee (4338) of [0,-4], second shield test (\"Test the Woolly Shield in a fight against a Sour Ecaflee\", 608475). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161221632,
+      "group": -1703003,
+      "cell": 296,
+      "orientation": 1,
+      "members": [{"monster": 4338, "grade": 0}],
+      "criterion": "Qa=1703&Qo>10600&Qo<10601",
+      "why": "Quest 1703: the Sour Ecaflee (4338) of [2,-8], Trud Shield test (\"Test the Trud Shield in a fight against a Sour Ecaflee\", 608385). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161219594,
+      "group": -1704001,
+      "cell": 262,
+      "orientation": 1,
+      "members": [{"monster": 4339, "grade": 0}],
+      "allies": [{"monster": 4340, "grade": 0}],
+      "criterion": "Qa=1704&Qo<10454",
+      "why": "Quest 1704: the Boulder Biter of [0,-3] (\"Test the FMRL Prototype in a fight against a Boulder Biter\", 614265), fought beside the FMRL Prototype. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). Cell chosen on open ground (INFERRED); seen only while the fight is wanted."
+    },
+    {
+      "map": 161350662,
+      "group": -1704002,
+      "cell": 272,
+      "orientation": 1,
+      "members": [{"monster": 4339, "grade": 0}],
+      "allies": [{"monster": 4341, "grade": 0}],
+      "criterion": "Qa=1704&Qo>10603&Qo<10604",
+      "why": "Quest 1704: the Boulder Biter of [-2,-5] (\"Test the Hizgon Prototype in a fight against a Boulder Biter\", 614263), fought beside the Hizgon Prototype (the one that runs away). Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161355010,
+      "group": -1704003,
+      "cell": 276,
+      "orientation": 1,
+      "members": [{"monster": 4339, "grade": 0}, {"monster": 4342, "grade": 0}],
+      "criterion": "Qa=1704&Qo>10605&Qo<10606",
+      "why": "Quest 1704: the Boulder Biter of [-6,-9] (\"Test the Obaydinuf Prototype in a fight against a Boulder Biter\", 614264); the Obaydinuf Prototype rebels and is on the Biter's side (guide: \"le prototype se rebelle et vous affronte\"). Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160956417,
+      "group": -1708001,
+      "cell": 330,
+      "orientation": 1,
+      "members": [{"monster": 4299, "grade": 2}, {"monster": 4299, "grade": 1}],
+      "criterion": "Qa=1708&Qo>10485&Qo<10487",
+      "why": "Quest 1708: 'Get one of Calleyat's Eyes' (608503): every group of the zone on [0,1] holds a Catzino (4363), which keeps itself invulnerable behind its endless summons, so the Calleyat pair of the quest stands apart, seen only while the eye is wanted. The Calleyat drops the eye by the client's own drop criterion (10486 pending). Dofus pour les noobs (De mauvais poil, Hairy Moor [0,1]). Cell chosen on open ground (INFERRED)."
+    },
+    {
+      "map": 160957955,
+      "group": -1708002,
+      "cell": 230,
+      "orientation": 1,
+      "members": [{"monster": 4296, "grade": 3}, {"monster": 4296, "grade": 2}],
+      "criterion": "Qa=1708&Qo>10486&Qo<10488",
+      "why": "Quest 1708: 'Get one of Catsquatch's Eyes' (608406): the zone's groups on [3,3] mix Catichan (whose delayed One Inch Scratch 6517 strikes a character down through invulnerability) and Catzino (an invulnerable summoner), so the Catsquatch pair of the quest stands apart, seen only while the eye is wanted. The Catsquatch drops the eye by the client's own drop criterion (10487 pending). Dofus pour les noobs (De mauvais poil, Hairy Moor [3,3]). Cell chosen on open ground (INFERRED)."
+    },
+    {
+      "map": 216400644,
+      "group": -70001,
+      "cell": 311,
+      "orientation": 1,
+      "members": [{"monster": 6814, "grade": 0}],
+      "criterion": "Qa=70&Qo>9939&Qo<9940&PO!6602",
+      "why": "Quest 70 «Sewer Time» (Dofus pour les noobs «D'égouts temps», Alignement 16): «Il va falloir combattre un Rat contaminé dans la zone pour récupérer du Sang de rat contaminé»; the Contaminated Rat (6814, a quest monster kept out of the wild groups) stands in the generator room [-32,-56] while the blood (6602) is wanted. The client's own drop criterion ((Qo=9940|Qo=9946)&PO!6602, 100 %) gives the blood. Cell chosen on open ground (INFERRED)."
+    }
   ]
 }

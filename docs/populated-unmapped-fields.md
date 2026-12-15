@@ -420,9 +420,10 @@ only the reviewed semantic fields. In particular:
   populated it from `Merkasako.Rooms`. Direct map snapshots omit it. Tag **4**,
   property **198343**, has the same indeterminate classification and was not populated
   by that writer; no type-only child or gameplay value is invented for it.
-- The reviewed haven-bag values are **theme at tag 1** and **room ID at tag 2**.
-  Direct snapshots supply the actual theme and current owner's room, correcting the
-  legacy writer's reversed arguments. Owner ID/name/level retain their own presence,
+- The haven-bag values are **room ID at tag 1** and **theme at tag 2**, as the legacy
+  writer had them: with the theme at tag 1, the 3.6.10.11 client's haven bag menu
+  ticked the room numbered by the theme and no theme. Direct snapshots supply the
+  actual theme and current owner's room. Owner ID/name/level retain their own presence,
   including an absent character-basic complement.
 
 These are explicit outbound omission/construction decisions for the migrated map

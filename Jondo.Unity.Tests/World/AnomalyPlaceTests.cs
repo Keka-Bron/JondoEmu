@@ -191,8 +191,8 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(new SubareaRewardRateEvent(0), reset.Content);
                 Assert.Null(reset.Uid);
             }
-            await owner.Quiet();
-            await other.Quiet();
+            await NoAnomalyFrame(owner);
+            await NoAnomalyFrame(other);
         }
 
         /// <summary>
@@ -208,6 +208,26 @@ namespace Jondo.Unity.Tests.World
                 if (frame.Content is SubareaRewardRateEvent or AnomalyStateEvent or StagingEvent
                     || frame.Content is TextInformationEvent { MessageId: AnomalyHandler.AnomalyOpenHere })
                     return frame;
+            }
+        }
+
+        /// <summary>
+        /// No anomaly frame in the next 300 ms. The outside map is shared with tests of other collections,
+        /// whose broadcasts may arrive meanwhile; only a frame of this kind is a failure.
+        /// </summary>
+        private static async Task NoAnomalyFrame(ClientPipe pipe)
+        {
+            var until = DateTime.UtcNow.AddMilliseconds(300);
+            while (true)
+            {
+                var left = until - DateTime.UtcNow;
+                if (left <= TimeSpan.Zero) return;
+                var read = Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer);
+                if (await Task.WhenAny(read, Task.Delay(left)) != read) return;
+                var frame = new GameCodec().Decode(await read);
+                Assert.False(frame.Content is SubareaRewardRateEvent or AnomalyStateEvent or StagingEvent
+                             || frame.Content is TextInformationEvent { MessageId: AnomalyHandler.AnomalyOpenHere },
+                             $"an anomaly frame arrived where nothing was expected: {frame.Content}");
             }
         }
 

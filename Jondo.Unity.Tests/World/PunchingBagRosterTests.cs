@@ -29,6 +29,33 @@ namespace Jondo.Unity.Tests.World
             Assert.False(MobSpawnManager.Roams(MobSpawnManager.PunchingBag));
         }
 
+        private const int MilifutaieSubarea = 482;
+
+        [Theory]
+        [InlineData(3588)]
+        [InlineData(3589)]
+        [InlineData(3590)]
+        [InlineData(3591)]
+        [InlineData(3592)]
+        public void The_training_punchbags_of_Milifutaie_never_roam(int bag)
+        {
+            Assert.True(MobSpawnManager.IsTrainingBag(bag));
+            Assert.False(MobSpawnManager.Roams(bag));
+            Assert.False(MobSpawnManager.Roams(88081169, bag));
+        }
+
+        [Fact]
+        public void No_subarea_roster_puts_a_training_punchbag_in_its_groups()
+        {
+            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString + ";Mode=ReadOnly");
+            try { connection.Open(); } catch (SqliteException) { return; }   // no data
+            var rosters = MobSpawnManager.LoadSubareaRosters(connection);
+            if (!rosters.TryGetValue(MilifutaieSubarea, out var milifutaie) || milifutaie.Count == 0) return;   // no data
+
+            Assert.DoesNotContain(milifutaie, MobSpawnManager.IsTrainingBag);
+            Assert.NotEmpty(milifutaie);   // the zone's piwis and arachnids stay
+        }
+
         [Fact]
         public void A_roster_holding_only_the_punching_bag_is_skipped_not_rebuilt_from_the_unfiltered_list()
         {

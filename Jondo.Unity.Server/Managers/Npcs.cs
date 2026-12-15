@@ -57,6 +57,13 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// Jondo's own placement criterion, never the client's: the NPC stands there once no monster
+        /// group does. A dungeon room's NPC who speaks of the room's fight as won -- Al Howin, whose
+        /// every line mourns the Devhorror of his room 4 -- was there before it, offering to fight him.
+        /// </summary>
+        public const string RoomBeaten = "JR=1";
+
+        /// <summary>
         /// Whether this placement is there for the character of the session: an NPC a quest brings
         /// in (the tutorial's Ganymed after the chafers) is drawn, talked to and marked only when
         /// its criterion holds.
@@ -64,7 +71,13 @@ namespace Jondo.Unity.Server.Managers
         public static bool VisibleNow(Spawn spawn)
         {
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            // Eligible final Astrub achievement: keep Rathrosk visible after
+            // his earlier quest-only phase without affecting other NPCs.
+            if (spawn.MapId == 192414726 && spawn.NpcId == 4443 &&
+                Achievements.CanTalkToRathroskForSilver) return true;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
+            if (spawn.Criterion == RoomBeaten) return !MobSpawnManager.HasGroups(spawn.MapId);
             if (KeepsItsDoor(spawn)) return true;
             var log = Managers.Quests.Log;
             if (log == null) return false;
@@ -241,6 +254,7 @@ namespace Jondo.Unity.Server.Managers
             // they would be left without a look, because what is read from NpcTemplates is only what is
             // needed for the ones already placed.
             SembrarLosDelMundo();
+            FleasterHideAndSeek.RefreshHideouts();
             SembrarLasLuminomaquinas();
             NpcDialogues.Load();
 

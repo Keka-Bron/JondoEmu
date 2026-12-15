@@ -1,7 +1,8 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace Jondo.Unity.Server.Managers
@@ -48,15 +49,16 @@ namespace Jondo.Unity.Server.Managers
         public const int DefaultTheme = 1;
 
         /// <summary>
-        /// How many rooms a bag has: four, rooms 0 to 3, as the captured account's (jbf) and its
-        /// jss's f3. Every character has them all.
+        /// The two rooms included for a new account. Purchased and legacy rooms are
+        /// resolved per account by HavenBagAccess.
         /// </summary>
-        public const int Rooms = 4;
+        public const int Rooms = HavenBagAccess.BaseRooms;
 
         private static readonly Dictionary<int, long> _themes = new Dictionary<int, long>();
         private static readonly Dictionary<long, int> _themeOfMap = new Dictionary<long, int>();
         private static readonly HashSet<long> _maps = new HashSet<long>();
         private static readonly HashSet<long> _furniture = new HashSet<long>();
+        private static readonly Dictionary<int, Dictionary<string, string>> _names = new Dictionary<int, Dictionary<string, string>>();
 
         public static void Initialize()
         {
@@ -128,6 +130,18 @@ namespace Jondo.Unity.Server.Managers
                     }
                 }
 
+                if (doc.RootElement.TryGetProperty("names", out var names))
+                {
+                    foreach (var entry in names.EnumerateObject())
+                    {
+                        if (!int.TryParse(entry.Name, out int id)) continue;
+                        var byLanguage = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                        foreach (var name in entry.Value.EnumerateObject())
+                            byLanguage[name.Name] = name.Value.GetString() ?? "";
+                        _names[id] = byLanguage;
+                    }
+                }
+
                 if (doc.RootElement.TryGetProperty("furniture", out var muebles))
                 {
                     foreach (var entry in muebles.EnumerateObject())
@@ -144,7 +158,7 @@ namespace Jondo.Unity.Server.Managers
 
         public static bool IsHavenBag(long mapId) => _maps.Contains(mapId);
 
-        /// <summary>Every theme with a map, in order: all of them are everybody's here.</summary>
+        /// <summary>Every native theme with a map; ownership is resolved by HavenBagAccess.</summary>
         public static IReadOnlyList<int> Themes
         {
             get
@@ -154,6 +168,25 @@ namespace Jondo.Unity.Server.Managers
                 return all;
             }
         }
+
+        /// <summary>A theme's name as the client shows it in that language («es» when it has none there).</summary>
+        public static string NameOf(int theme, string? language)
+        {
+            if (!_names.TryGetValue(theme, out var byLanguage)) return "";
+            if (language != null && byLanguage.TryGetValue(language, out var name) && name.Length > 0) return name;
+            return byLanguage.TryGetValue("es", out var spanish) ? spanish : "";
+        }
+
+        /// <summary>
+        /// The themes in the order of the client's «Elegir tema» menu. The menu sorts the names
+        /// but keeps the ids in the order they came: sent as 1, 2 it read «Amakna» (2) as 1 and
+        /// «Kerubim» (1) as 2, so choosing Kerubim sent 2 and loaded Amakna's room, and the room
+        /// one stood in was never the one ticked. Sent already sorted by name, each name gets its id.
+        /// </summary>
+        public static IReadOnlyList<int> InMenuOrder(IEnumerable<int> themes, string? language)
+            => themes.OrderBy(theme => NameOf(theme, language), StringComparer.InvariantCultureIgnoreCase)
+                     .ThenBy(theme => theme)
+                     .ToArray();
 
         /// <summary>Whether this theme exists and has a map.</summary>
         public static bool IsTheme(int theme) => _themes.ContainsKey(theme);

@@ -175,6 +175,13 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        /// <summary>Drop unsaved edits after a class change; saved equipment builds remain.</summary>
+        internal static void DiscardAll(long characterId)
+        {
+            foreach (var key in _drafts.Keys.Where(k => k.Character == characterId).ToList())
+                _drafts.TryRemove(key, out _);
+        }
+
         /// <summary>Forgets a character's builds and drafts, for the tests and a deleted character.</summary>
         internal static void Forget(long characterId)
         {

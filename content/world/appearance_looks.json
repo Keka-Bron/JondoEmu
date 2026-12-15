@@ -1,6 +1,11 @@
 {
  "source": "Looks for the appearance ids the 3.6 client no longer carries. Effect 149 (Changes appearance) on the roleplay buffs and curses, and kind 4 of effect 148 (Someone follows you), name an appearance, not bones: their ids (394 on the disguises, those of 87 followers) sit in the same range as the client's AppearancesDataRoot (182 ids kept) without ever colliding with it. Drawn as bones they give other creatures (1039, a bworky, is a ghost dragoturkey in the client's bones). Each look here is the one the client itself gives the creature the item names: a monster, an NPC or a pet of the same name, or, for the stealth disguises, the client's stealth bones in the same order. The unresolved ids have no creature to match (faces, hoods, class attitudes, coloured balloons) and are not drawn.",
  "looks": {
+ "1398": {
+   "look": "{4226}",
+   "from": "Muerte aparente (item 20341, Quiet is Golden / 2051 ghost form): INFERRED look, the Externam mane NPC 4063 (Mane perdido, bones 4226); no official appearance capture."
+  },
+  "1450": {"look": "{85||3=11970830}", "from": "Anonymous Chocomancien NPC 4845 (Fleaster disguise)"},
   "877": {
    "look": "{895}",
    "from": "stealth bones: the bin"
@@ -1112,6 +1117,30 @@
   "3462": {
    "look": "{6891|||75}",
    "from": "pet 26749 Terrak"
+  },
+  "2087": {
+   "look": "{1|3221,3104,298,189|1=#f4c7b3,2=#854c14,3=#65494b,4=#c12d30,5=#c1a9c2|53}",
+   "from": "Valonia follower item 27653, appearance 2087: exact native NPC 6811 / monster 7260 look (Pierrail de Bagard). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2088": {
+   "look": "{1|3221,3095,1113,1465|1=#f6d4c6,2=#56300d,3=#ac8c8f,4=#876453,5=#bfa69e|53}",
+   "from": "Valonia follower item 27653, appearance 2088: exact native NPC 6812 / monster 7261 look (Jacky du Maquis). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2092": {
+   "look": "{7198|||115}",
+   "from": "Valonia follower item 27691, appearance 2092: exact native NPC 6899 / monster 7262 look (Bentlaitue). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2093": {
+   "look": "{7193}",
+   "from": "Valonia follower item 27691, appearance 2093: exact native NPC 6814 / monster 7257 look (Aster Bou). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2094": {
+   "look": "{7194}",
+   "from": "Valonia follower item 27691, appearance 2094: exact native NPC 6815 / monster 7258 look (Arfinn Hékipe). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2095": {
+   "look": "{7195}",
+   "from": "Valonia follower item 27691, appearance 2095: exact native NPC 6816 / monster 7259 look (Bjarni Amblok). INFERRED association in native item-description/effect order; no official appearance capture."
   }
  },
  "unresolved": {
@@ -1284,9 +1313,6 @@
   ],
   "1357": [
    "Morros de Martillelo"
-  ],
-  "1398": [
-   "Muerte aparente"
   ],
   "1428": [
    "Morros de dragón"
@@ -1471,24 +1497,6 @@
   ],
   "2079": [
    "En recuerdo de Atcham"
-  ],
-  "2087": [
-   "Guardias de Albuera"
-  ],
-  "2088": [
-   "Guardias de Albuera"
-  ],
-  "2092": [
-   "Bentlechuga y conspiradores POMS"
-  ],
-  "2093": [
-   "Bentlechuga y conspiradores POMS"
-  ],
-  "2094": [
-   "Bentlechuga y conspiradores POMS"
-  ],
-  "2095": [
-   "Bentlechuga y conspiradores POMS"
   ],
   "2122": [
    "Maskarada de los Riktus"

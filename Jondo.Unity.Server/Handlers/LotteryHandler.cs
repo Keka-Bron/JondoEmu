@@ -1,14 +1,18 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.World.Quests;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
-    /// The haven bag's lottery machine. No limit on draws: you click and something comes out.
+    /// The haven bag's lottery machine, with an optional daily account-gift catalogue.
     ///
     /// From the two real captures of using it, one with a prize and the other refused for having
     /// already used it that day:
@@ -18,16 +22,8 @@ namespace Jondo.Unity.Server.Handlers
     ///   server   jbs { f2: 406096900 }    with a prize
     ///   server   jbs { f3: 1 }            refused
     ///
-    /// f2 has the shape of an item identifier, so the prize's goes there. f3 is the refusal reason: the
-    /// machine does not run out here, so it only refuses when the server's settings turn it off
-    /// (<see cref="ServerSettings.HavenBagLottery"/>).
-    ///
-    /// After it the item goes to the bag, which is our business -- the real server delivers it by
-    /// another road the capture does not get to show --, and the weight.
-    ///
-    /// What comes out carries effects no item of the game has -- +3 AP, +3 MP, five hundred-odd of a
-    /// characteristic -- and is signed by #LOTTERY#, which is how the client draws an exomage: effect
-    /// 988 is "Fabricado por: #4" (Crafted by: #4).
+    /// The result carries the prize identifier or the refusal reason.
+    /// Daily rewards go into pending account gifts. The equipment lottery delivers its prize directly.
     /// </summary>
     public static class LotteryHandler
     {
@@ -42,6 +38,12 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine("[Lottery] Off in the server's settings; the machine refuses.");
                 await session.SendAsync(ConnectionProtocol.Push(Op.Jbs, ConnectionProtocol.BuildLotteryRefused()));
+                return;
+            }
+
+            if (ServerSettings.Current.HavenBagLotteryPrizes is { Count: > 0 } prizes)
+            {
+                await DrawDailyAsync(session, prizes);
                 return;
             }
 
@@ -67,6 +69,40 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(prize)));
 
             await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)), checked((int)ConnectionProtocol.Capacity(session.State))));
+        }
+
+        private static async Task DrawDailyAsync(GameSession session, IReadOnlyDictionary<int, int> prizes)
+        {
+            var now = DateTimeOffset.UtcNow;
+            int giftId = 0;
+            if (session.State.CharacterLevel >= 10 &&
+                DateTimeOffset.TryParse(Subscription.EndDateFor(session.AccountId), CultureInfo.InvariantCulture,
+                                        DateTimeStyles.None, out var expiry) && expiry > now)
+            {
+                var possible = prizes.Where(p => p.Key > 0 && p.Value > 0 &&
+                    DatabaseManager.GetItemTemplateType(p.Key) > 0).ToArray();
+                long weight = possible.Sum(p => (long)p.Value);
+                if (weight > 0)
+                {
+                    long roll = Random.Shared.NextInt64(weight);
+                    foreach (var prize in possible)
+                    {
+                        roll -= prize.Value;
+                        if (roll >= 0) continue;
+                        var day = DateOnly.FromDateTime(QuestCriterion.OnParisClock(now.UtcDateTime));
+                        giftId = Gifts.GrantHavenBagLottery(session.AccountId, prize.Key, day);
+                        break;
+                    }
+                }
+            }
+            if (giftId == 0)
+            {
+                await session.SendAsync(ConnectionProtocol.Push(Op.Jbs, ConnectionProtocol.BuildLotteryRefused()));
+                return;
+            }
+
+            await session.SendAsync(new Game.HavenBagLotteryResultEvent(giftId));
+            await GiftHandler.TellAsync(session.AccountId);
         }
     }
 }

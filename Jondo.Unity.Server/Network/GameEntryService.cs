@@ -10,6 +10,7 @@ internal interface IGameEntryBackend
     IReadOnlyList<DbCharacter> GetCharacters(GameSession session);
     bool CanResumeFight(long characterId);
     bool SelectCharacter(GameSession session, long characterId);
+    bool RemodelCharacter(GameSession session, long characterId, CharacterRemodelingInformation model) => false;
     bool ResumeFight(GameSession session, long characterId);
     Task AbandonFightAsync(long characterId);
     Task SendWelcomeAsync(GameSession session, IReadOnlyList<DbCharacter> characters, bool withList);
@@ -56,7 +57,7 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
     public async Task<GameEntryResult> HandleAsync(GameFrame frame)
     {
         if (frame.Content is not GameRequest request || request is not (IdentificationRequest
-            or CharacterListRequest or CharacterSelectionRequest or CharacterFirstSelectionRequest
+            or CharacterListRequest or CharacterSelectionRequest or CharacterFirstSelectionRequest or CharacterSelectionWithRemodelRequest
             or CharacterForceSelectionReadyRequest or SequenceNumberRequest or ContextCreationRequest
              or ContextReadyRequest or MapInformationRequest or FightPingsRequest or PingRequest
              or ChatChannelSubscriptionRequest or ReloginRequest))
@@ -82,6 +83,17 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
                 }
                 await SendCharacterListAsync();
                 return GameEntryResult.Handled;
+            case CharacterSelectionWithRemodelRequest remodeled:
+                // The native client leaves the nested character id at zero; the outer id selects
+                // the owned character. A nonzero, conflicting nested id is never accepted.
+                if (remodeled.Character.Id != 0 && remodeled.Character.Id != remodeled.CharacterId
+                    || remodeled.Character.ComplementCase is not CharacterComplementCaseCharacterRemodelingInformation changed
+                    || !backend.RemodelCharacter(session, remodeled.CharacterId, changed.Value))
+                {
+                    await session.SendAsync(new CharacterSelectionEventCaseError(new CharacterSelectionError()));
+                    return GameEntryResult.Handled;
+                }
+                return await SelectAsync(remodeled.CharacterId);
             case CharacterSelectionRequest selected:
                 return await SelectAsync(selected.CharacterId);
             case CharacterFirstSelectionRequest first:
@@ -125,7 +137,8 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
                 return GameEntryResult.Handled;
             case ContextReadyRequest ready:
                 if (await backend.TrySendFightMapAsync(session, request)) return GameEntryResult.Handled;
-                return ready.MapId == session.MapId ? GameEntryResult.Handled : GameEntryResult.Close;
+                return ready.MapId == session.MapId || session.IsSupersededMap(ready.MapId)
+                    ? GameEntryResult.Handled : GameEntryResult.Close;
             case FightPingsRequest:
                 // A stale readiness notification has no response, but still belongs to this handler.
                 await backend.TrySendFightMapAsync(session, request);
@@ -134,7 +147,10 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
                 if (await backend.TrySendFightMapAsync(session, request)) return GameEntryResult.Handled;
                 // A client that draws the maps around its own asks for theirs too (OpenWorldView).
                 if (map.MapId != session.MapId)
+                {
+                    if (session.IsSupersededMap(map.MapId)) return GameEntryResult.Handled;
                     return await backend.TryNeighbourViewAsync(session, map.MapId) ? GameEntryResult.Handled : GameEntryResult.Close;
+                }
                 backend.EndNeighbourView(session);
                 // Neither fighters nor spectators should receive roleplay actors into the arena.
                 if (SessionRegistry.StandsOnTheMap(session) && backend.FindCharacter(session.CharacterId) is { } character)
@@ -263,6 +279,13 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
     {
         // Entry initialization belongs to entering the world, not to ordinary map travel.
         _hasSentMapInitialization = true;
+    }
+
+    /// <summary>A consumed name, class or sex service returns to its required selection screen before further gameplay.</summary>
+    internal async Task ReturnForPendingRemodelAsync()
+    {
+        if (session.IsInWorld && CharacterRemodel.NeedsSelection(session.CharacterId))
+            await ReturnToSelectionAsync();
     }
 
     private async Task ReturnToSelectionAsync()

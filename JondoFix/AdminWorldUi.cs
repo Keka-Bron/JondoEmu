@@ -1034,13 +1034,46 @@ namespace JondoFix
             var line = AdminItemsUi.Row();
             line.style.alignItems = new StyleEnum<Align>(Align.Center);
             line.style.marginBottom = new StyleLength(6f);
-            var label = AdminItemsUi.Label(text);
-            label.style.flexGrow = new StyleFloat(1f);
-            label.style.flexShrink = new StyleFloat(1f);
-            label.style.marginRight = new StyleLength(12f);
-            line.Add(label);
+            // The client's label keeps one line's height however its text wraps: a group of eight
+            // monsters, two or three lines long, was drawn over the next row. Its lines are cut here,
+            // each a label of its own that never wraps, and the row is as tall as they are.
+            var lines = new VisualElement();
+            lines.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Column);
+            lines.style.flexGrow = new StyleFloat(1f);
+            lines.style.flexShrink = new StyleFloat(1f);
+            lines.style.marginRight = new StyleLength(12f);
+            foreach (string part in LinesOf(text, MapLineWidth))
+            {
+                var label = AdminItemsUi.Label(part);
+                label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+                label.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                lines.Add(label);
+            }
+            line.Add(lines);
             line.Add(ClientButton(T("spawn.remove"), false, remove));
             return line;
+        }
+
+        /// <summary>Characters a line of the map's list holds: some 67 fit beside its button.</summary>
+        private const int MapLineWidth = 56;
+
+        /// <summary>A text cut into lines of at most <paramref name="width"/> characters, between words.</summary>
+        internal static List<string> LinesOf(string text, int width)
+        {
+            var lines = new List<string>();
+            var current = new System.Text.StringBuilder();
+            foreach (string word in text.Split(' '))
+            {
+                if (current.Length > 0 && current.Length + 1 + word.Length > width)
+                {
+                    lines.Add(current.ToString());
+                    current.Clear();
+                }
+                if (current.Length > 0) current.Append(' ');
+                current.Append(word);
+            }
+            if (current.Length > 0 || lines.Count == 0) lines.Add(current.ToString());
+            return lines;
         }
 
         // ─── Jail ────────────────────────────────────────────────────────────────────────

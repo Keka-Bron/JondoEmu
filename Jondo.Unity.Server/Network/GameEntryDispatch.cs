@@ -9,7 +9,7 @@ internal static class GameEntryDispatch
     {
         IdentificationRequest => !session.IsAuthenticated,
         PingRequest or ReloginRequest => session.IsAuthenticated,
-        CharacterListRequest or CharacterSelectionRequest or CharacterFirstSelectionRequest
+        CharacterListRequest or CharacterSelectionRequest or CharacterFirstSelectionRequest or CharacterSelectionWithRemodelRequest
             or CharacterForceSelectionReadyRequest
             => session.IsAuthenticated && !session.IsInWorld,
         _ => session.IsAuthenticated && session.HasCharacter && session.IsInWorld,

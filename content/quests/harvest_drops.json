@@ -10,6 +10,7 @@
     "pío (the client's own loot row); the other four come from the jobs, one of each."
   ],
   "drops": [
+    {"resource": 289, "item": 20828, "criterion": "Qa=2070&Qo<14919&PO!20828&PB=3", "why": "Reaping wheat in the Ingalsse field while the rare ear objective is pending awards one ear."},
     {
       "resource": 289,
       "item": 19646,

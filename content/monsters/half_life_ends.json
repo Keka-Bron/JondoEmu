@@ -1,0 +1,14 @@
+{
+  "_comment": [
+    "Monsters whose fight is won once they are down to half their life (Managers.MonsterHalfLife).",
+    "The client's data gives no such end, so each row is a guide's word, quoted in its why.",
+    "",
+    "  monster   the monster template"
+  ],
+  "monsters": [
+    {
+      "monster": 5378,
+      "why": "Rathrosk's trial in «En las fauces del dragón» (2048): «il suffit de le mettre à la moitié de ses PV» (Dofus pour les noobs, «Dans la gueule du dragon»); 22,000 life at level 200."
+    }
+  ]
+}

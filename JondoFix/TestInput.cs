@@ -257,6 +257,19 @@ namespace JondoFix
                         }, 2);
                         return;
                     }
+                    case "scene":
+                    {
+                        // «scene root prefix»: the scene's objects under a root, as SceneDump says them.
+                        string root = words.Length > 1 ? words[1] : "entities";
+                        string prefix = words.Length > 2 ? words[2] : "";
+                        Then(() =>
+                        {
+                            try { request.Reply = "ok " + SceneDump.Describe(root, prefix); }
+                            catch (Exception ex) { request.Reply = "error: " + ex.Message; }
+                            request.Done.Set();
+                        });
+                        return;
+                    }
                     case "shot":
                     {
                         // After whatever was asked before it has been played, at the end of a frame:

@@ -359,8 +359,8 @@ namespace Jondo.Unity.Server.Network
         /// 83 tenths left and the jyt keeps 41, the next jzc carries them in its f4; 401 to use,
         /// 158 used, 121 kept; 481, 137, 172. Across the captures f2 + f4 never goes beyond 600 --
         /// a turn of 370 carries 230 at most, one of 430 carries 170 -- and this server goes to
-        /// 900, a minute and a half, which is what its owner asked for. Passed by the clock,
-        /// nothing is left and nothing is kept.
+        /// 900, a minute and a half, which is what its owner asked for. No account role changes
+        /// it. Passed by the clock, nothing is left and nothing is kept.
         /// </remarks>
         public static int SavedAfter(int remainingDeciseconds, int baseDeciseconds)
             => Math.Max(0, Math.Min(remainingDeciseconds / 2, MaxTurnDeciseconds - baseDeciseconds));

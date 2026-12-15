@@ -61,6 +61,7 @@ namespace Jondo.Unity.Studio.Pages
 
         private bool _loaded;
         private bool _dirty;
+        private int _textRevision;
 
         public MonsterGroupsPage(WorldData world) => _world = world;
 
@@ -88,7 +89,7 @@ namespace Jondo.Unity.Studio.Pages
 
         public Control Build()
         {
-            if (!_loaded) Load();
+            if (!_loaded || _textRevision != _world.TextRevision) Load();
 
             if (_catalogue == null || !_catalogue.Ready)
             {
@@ -100,6 +101,7 @@ namespace Jondo.Unity.Studio.Pages
 
             var groupList = new ListBox
             {
+                Name = "MonsterGroups",
                 ItemTemplate = new FuncDataTemplate<Row>((row, _) => GroupRow(row, Describe(row.Members)),
                                                           supportsRecycling: true),
             };
@@ -107,6 +109,7 @@ namespace Jondo.Unity.Studio.Pages
 
             var memberList = new ListBox
             {
+                Name = "MonsterMembers",
                 ItemTemplate = new FuncDataTemplate<MobMemberSpec>(
                     (member, _) => MemberRow(member, NameOf(member), _icons.Of(GfxOf(member.MonsterId))),
                     supportsRecycling: true),
@@ -139,6 +142,7 @@ namespace Jondo.Unity.Studio.Pages
             var measured = new List<MeasuredGroup>();
             Draft? draft = null;
             Row? chosen = null;
+            bool refreshingGroups = false;
 
             // ─── the working set ──────────────────────────────────────────────────
 
@@ -231,10 +235,21 @@ namespace Jondo.Unity.Studio.Pages
                 hint.Text = draft.Placed ? Words.T("mob.hintMove") : Words.T("mob.hintDrop");
             }
 
-            void ShowAll()
+            void ShowAll(bool refreshGroups = true)
             {
                 var rows = Rows();
-                groupList.ItemsSource = rows;
+                if (refreshGroups)
+                {
+                    refreshingGroups = true;
+                    try
+                    {
+                        var selectedKey = draft?.Origin ?? chosen?.Key;
+                        groupList.ItemsSource = rows;
+                        chosen = rows.FirstOrDefault(row => selectedKey.HasValue && row.Key.Equals(selectedKey.Value));
+                        groupList.SelectedItem = chosen;
+                    }
+                    finally { refreshingGroups = false; }
+                }
                 memberList.ItemsSource = draft == null
                     ? Array.Empty<MobMemberSpec>()
                     : draft.Members.ToList();
@@ -330,7 +345,7 @@ namespace Jondo.Unity.Studio.Pages
                 };
 
                 draft.Members.AddRange(row.Members);
-                ShowAll();
+                ShowAll(refreshGroups: false);
             }
 
             void OpenMap(long mapId)
@@ -356,12 +371,13 @@ namespace Jondo.Unity.Studio.Pages
 
             groupList.SelectionChanged += (_, _) =>
             {
+                if (refreshingGroups) return;
                 chosen = groupList.SelectedItem as Row;
 
                 // Selecting opens it for editing straight away. A separate "edit" button would be
                 // one more click for the only thing anybody clicks a row to do.
                 if (chosen is { Removed: false }) Open(chosen);
-                else ShowAll();
+                else ShowAll(refreshGroups: false);
             };
 
             memberList.SelectionChanged += (_, _)
@@ -553,9 +569,13 @@ namespace Jondo.Unity.Studio.Pages
 
         private void Load()
         {
+            _catalogue?.Dispose();
+            _maps?.Dispose();
             _catalogue = new MonsterCatalogue(_world.Text, _world.Complaints.Add);
             _maps = new MapCatalogue(_world.Text, _world.Complaints.Add, _world.NpcsPerMap());
 
+            _npcNames.Clear();
+            _npcLooks.Clear();
             // The NPCs too, by name and by look: a monster group standing on a merchant is the
             // mistake this screen exists to catch, and "un NPC" on a grey diamond does not catch it.
             using (var npcs = new NpcCatalogue(_world.Text, _world.Complaints.Add))
@@ -573,11 +593,15 @@ namespace Jondo.Unity.Studio.Pages
             _monsters = _catalogue.Ready ? _catalogue.All() : new List<MonsterSummary>();
             _byId = _monsters.ToDictionary(monster => monster.Id);
 
-            var stored = MobGroupContent.Load(Paths.ContentFile(MobGroupContent.AuthoredFile),
-                                              _world.Complaints.Add);
-            foreach (var pair in stored.Rows) _placed[pair.Key] = pair.Value.Value;
-            foreach (var key in stored.ErasedKeys) _removed.Add(key);
+            if (!_loaded)
+            {
+                var stored = MobGroupContent.Load(Paths.ContentFile(MobGroupContent.AuthoredFile),
+                                                  _world.Complaints.Add);
+                foreach (var pair in stored.Rows) _placed[pair.Key] = pair.Value.Value;
+                foreach (var key in stored.ErasedKeys) _removed.Add(key);
+            }
 
+            _textRevision = _world.TextRevision;
             _loaded = true;
         }
 

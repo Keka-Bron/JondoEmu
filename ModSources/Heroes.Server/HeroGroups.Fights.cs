@@ -40,5 +40,9 @@ internal sealed partial class HeroGroups : IFightParticipantPolicy
         return recipients;
     }
 
-    public Task RestoreFollowerPresenceAsync(ICharacterSession controller) => MasterMovedAsync(controller, 0);
+    public Task RestoreFollowerPresenceAsync(ICharacterSession controller)
+    {
+        Regroup(controller);
+        return MasterMovedAsync(controller, 0);
+    }
 }

@@ -265,7 +265,9 @@ namespace Jondo.Unity.Server.Handlers
                 else if (!IsValidGuildName(name)) result = ResultInvalidName;
                 else if (byName != null && byName.Id != guild.Id) result = ResultNameUsed;
             }
-            if (result == ResultOk && emblem != null && !potion.Emblem) result = ResultRequirementUnmet;
+            if (result == ResultOk && emblem != null
+                && (!potion.Emblem || GuildStore.RankOf(who) != GuildStore.RankLeader))
+                result = ResultRequirementUnmet;
             if (result == ResultOk && !await ItemUseHandler.SpendOneAsync(SessionContext.Current, potion.Uid)) result = ResultRequirementUnmet;
 
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Jhq, BuildResult(result)));
@@ -1495,9 +1497,11 @@ namespace Jondo.Unity.Server.Handlers
         /// A character deleted, out of his guild as if he had left it. The deletion keeps the
         /// guilds' rows (DatabaseManager.DeleteCharacter), so he stayed a member in its list.
         /// </summary>
-        public static async Task CharacterGoneAsync(long characterId)
+        public static Task CharacterGoneAsync(long characterId) => CharacterGoneAsync(characterId, null, 0);
+
+        internal static async Task CharacterGoneAsync(long characterId, string? previousName, long previousAccountId)
         {
-            var departure = GuildStore.Leave(characterId);
+            var departure = GuildStore.Leave(characterId, previousName, previousAccountId);
             if (departure == null) return;
             await DepartedAsync(departure, characterId);
             Console.WriteLine($"[Guild] {characterId} leaves «{departure.Guild.Name}»: the character is deleted.");

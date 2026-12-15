@@ -246,6 +246,32 @@ namespace Jondo.Unity.Tests.Combat
             Assert.True(fight.Rojo.Max(m => m.Id) < -4);
         }
 
+        [Fact]
+        public void A_companion_takes_a_combat_place_and_scales_the_dungeon_group()
+        {
+            MobSpawnManager.EnsureMonsterData();
+            var room = new MobSpawnManager.MobGroup
+            {
+                Modular = true,
+                Members = MobSpawnManager.ComposeRoom(Jalatos, Array.Empty<int>(), 0, 5, 121373185),
+            };
+            var fight = new FightInstance(9002, 121373185, 121373185);
+            fight.SetPlacementCells(Enumerable.Range(200, 8), Enumerable.Range(400, 8));
+            for (int id = 1; id <= 4; id++)
+                fight.AddPlayer(Person(id, "P" + id, 100));
+            var companion = Person(-20, "Companion", 100);
+            companion.IsMonster = true;
+            companion.CompanionId = 1;
+            companion.DrivenBy = 1;
+            fight.AddPlayer(companion);
+
+            var (_, added) = FightHandler.RegrowMonsters(fight, room);
+
+            Assert.Equal(4, fight.PeopleIn(FightInstance.Azules));
+            Assert.Equal(5, added.Count);
+            Assert.Equal(FightInstance.JoinRefusal.TeamFull, fight.CanJoin(FightInstance.Azules, 5));
+        }
+
         /// <summary>An ordinary group is not touched: the follow capture's poutch is still -1.</summary>
         [Fact]
         public void An_ordinary_group_stays_as_it_is()

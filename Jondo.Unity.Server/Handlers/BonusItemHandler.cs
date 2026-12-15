@@ -110,6 +110,18 @@ namespace Jondo.Unity.Server.Handlers
                && ((effect.EffectId == GainItems && effect.Value == own) || (effect.EffectId == GainItem && effect.DiceNum == own));
 
         /// <summary>
+        /// RECONSTRUCTED_SERVER_BEHAVIOR: native quest 2477 dialogue 51819 assumes
+        /// the previously forged amulet is still held. Its exact native signature gives
+        /// alteration 82 and pickaxe 27619; neither effect returns 27618. Keep its original
+        /// stack only for that signature, without changing its criterion or pickaxe grant.
+        /// This retention is inferred from narrative continuity, not an extracted item flag.
+        /// </summary>
+        internal static bool KeepsNascheriteAmulet(int own, IReadOnlyList<DatabaseManager.ItemEffectData> effects)
+            => own == 27618 && effects.Count == 2
+               && effects.Any(e => e.EffectId == GainAlteration && e.DiceNum == 82 && e.DiceSide == 0 && e.Value == 0)
+               && effects.Any(e => e.EffectId == GainItem && e.DiceNum == 27619 && e.DiceSide == 0 && e.Value == 0);
+
+        /// <summary>
         /// The items an item gives and how many of each, or null when it does anything else besides.
         /// <paramref name="own"/> is the item's own template, for a 192 that uses it up. An alteration set
         /// or taken beside the items (2892, 2893) is done on use too (<see cref="GiveItemsAsync"/>): a
@@ -247,7 +259,14 @@ namespace Jondo.Unity.Server.Handlers
             var typed = given.Select(g => (g.Template, g.Quantity, Type: DatabaseManager.GetItemTemplateType(g.Template)))
                              .ToList();
             if (await BlessingRefusedAsync(stream, item, typed.Select(g => g.Type), gains)) return true;
-            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
+            if (KeepsNascheriteAmulet(item.Template, own))
+            {
+                // Spending used to verify ownership too. A stale or missing UID must
+                // not grant an alteration or another quest tool when the item is kept.
+                var held = Equipment.ByUid(item.Uid);
+                if (held == null || held.Template != item.Template || held.Quantity <= 0) return true;
+            }
+            else if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
             if (typed.Any(g => g.Type == BonusSlots.BoostFoodType) || gains.Any(AlterationCatalogue.IsCandy))
                 await AlterationHandler.DropCandyEffectsAsync(stream);
             if (own.Any(e => e.EffectId == Dismounts))

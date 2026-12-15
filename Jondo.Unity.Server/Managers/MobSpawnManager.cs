@@ -261,6 +261,9 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Items each winner of a fight against it is given, one of each.</summary>
             public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
+
+            /// <summary>Monsters that fight beside the attacker (groups.json «allies»).</summary>
+            public IReadOnlyList<(int Monster, int Grade)> Allies { get; set; } = Array.Empty<(int, int)>();
         }
 
         /// <summary>
@@ -425,6 +428,7 @@ namespace Jondo.Unity.Server.Managers
                 int bajoTecho = 0;
                 int beasts = 0;
                 int questOnly = 0;
+                int strayBosses = 0;
                 MonsterFlags.Preload(connection);
                 using (var reader = cmdMapMobs.ExecuteReader())
                 {
@@ -492,6 +496,9 @@ namespace Jondo.Unity.Server.Managers
                                     // Nor a quest's monster: the Shoon Mine's groups had its quest's
                                     // level-140 creatures among its own miners.
                                     if (QuestOnly(mapId, ids[i])) { questOnly++; continue; }
+                                    // Nor a dungeon's boss: the Crackler Mountain foothills' roster
+                                    // names the Maxiloubo, whose lair opens beside them.
+                                    if (BossOutsideItsDungeon(mapId, ids[i])) { strayBosses++; continue; }
                                     if (_monsters.TryGetValue(ids[i], out var mData)) {
                                         // Same as above: the database stores grades the
                                         // client does not accept, and they have to be trimmed here too.
@@ -576,6 +583,8 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[MobSpawnManager] {beasts} La Bête member(s) taken out of groups outside {LaBeteBasement}.");
                 if (questOnly > 0)
                     Console.WriteLine($"[MobSpawnManager] {questOnly} quest monster(s) taken out of the wild groups.");
+                if (strayBosses > 0)
+                    Console.WriteLine($"[MobSpawnManager] {strayBosses} dungeon boss(es) taken out of the wild groups.");
                 if (uniques > 0)
                 {
                     Console.WriteLine($"[MobSpawnManager] {uniques} unique monster(s) swapped for their ordinary version; " +
@@ -1004,6 +1013,14 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The Kanojedo's punching bag: placed by hand there and in the dojo, never met in the wild.</summary>
         internal const int PunchingBag = 494;
 
+        /// <summary>
+        /// The five training punchbags (Vil Smisse, Shadow, Scampihorse, Sylargh, Pink Skull: 3588 to 3592).
+        /// The Milifutaie subarea (482) roster lists them, and the generated groups mixed them in with
+        /// the zone's piwis and arachnids, so several stood in the open. Like the Kanojedo's one, they
+        /// are never met in a wandering group.
+        /// </summary>
+        internal static bool IsTrainingBag(int monster) => monster is >= 3588 and <= 3592;
+
         /// <summary>La Bête, the vaccine quest's boss: its only home is Albert Pess's cellar.</summary>
         internal const int LaBete = 2911;
 
@@ -1022,6 +1039,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The same rule for a group on a known map: La Bête only survives in its cellar.</summary>
         internal static bool Roams(long mapId, int monster)
             => monster != PunchingBag
+               && !IsTrainingBag(monster)
                && !WantedPosters.Is(monster)
                && !VictoryRespawnGates.Reserves(monster)
                && (monster != LaBete || mapId == LaBeteBasement);
@@ -1041,6 +1059,15 @@ namespace Jondo.Unity.Server.Managers
                && !DungeonManager.IsRoom(mapId)
                && !EventGuests.IsGuest(monster)
                && !(monster == LaBete && mapId == LaBeteBasement);
+
+        /// <summary>
+        /// Whether a monster is a dungeon's boss standing away from its dungeon: on a map of a
+        /// subarea none of its rooms belong to. A few subarea rosters name the boss of the dungeon
+        /// that opens beside them -- the Crackler Mountain foothills list the Maxiloubo, the boss of
+        /// its lair -- and the generated groups were led by him in the open.
+        /// </summary>
+        internal static bool BossOutsideItsDungeon(long mapId, int monster)
+            => !DungeonManager.IsRoom(mapId) && DungeonManager.BossAwayFromItsDungeons(monster, mapId);
 
         /// <summary>
         /// The subarea roster entries that may stand in a generated group: only living templates
@@ -1191,6 +1218,7 @@ namespace Jondo.Unity.Server.Managers
                         Modular = escrito.Modular,
                         Criterion = escrito.Criterion ?? "",
                         WinItems = escrito.WinItems ?? Array.Empty<int>(),
+                        Allies = escrito.Allies.Select(a => (a.MonsterId, a.Grade)).ToList(),
                     };
 
                     foreach (var miembro in escrito.Members)
@@ -1380,6 +1408,9 @@ namespace Jondo.Unity.Server.Managers
 
         private static MobGroup? BuildRandomGroup(long mapId, List<int> availableMonsters, List<int> validCells, HashSet<int> usedCells)
         {
+            // A subarea's cached pool (built from the groups loaded before this rule) may still hold the
+            // training punchbags; a group that comes out now never has them.
+            if (availableMonsters.Any(IsTrainingBag)) availableMonsters = availableMonsters.Where(id => !IsTrainingBag(id)).ToList();
             if (availableMonsters.Count == 0 || validCells.Count == 0) return null;
 
             int cellId = validCells[_rand.Next(validCells.Count)];
@@ -1694,6 +1725,7 @@ namespace Jondo.Unity.Server.Managers
             CanRoam = group.CanRoam,
             Criterion = group.Criterion,
             WinItems = group.WinItems,
+            Allies = group.Allies,
             Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level }).ToList(),
         };
 
@@ -1702,12 +1734,20 @@ namespace Jondo.Unity.Server.Managers
         /// standing again and the ones that came in their place gone: what a guild raid's floors
         /// are when a raid starts, since inside a raid nothing comes back.
         /// </summary>
-        public static int RestoreMap(long mapId)
+        public static int RestoreMap(long mapId) => RestoreMap(mapId, omittedMonster: 0);
+
+        internal static int RestoreMap(long mapId, int omittedMonster)
         {
             lock (_candado)
             {
                 WantedPosters.ReleasedFrom(mapId, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 var groups = _asLoaded.TryGetValue(mapId, out var loaded) ? loaded.Select(CloneOf).ToList() : new List<MobGroup>();
+                if (omittedMonster > 0)
+                {
+                    foreach (var group in groups)
+                        group.Members.RemoveAll(member => member.Monster.Id == omittedMonster);
+                    groups.RemoveAll(group => group.Members.Count == 0);
+                }
                 _mapMobs[mapId] = groups;
                 _emptiedByHand.Remove(mapId);
                 return groups.Count;

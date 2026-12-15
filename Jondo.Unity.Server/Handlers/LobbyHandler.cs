@@ -5,6 +5,7 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Server.Bots;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -75,6 +76,27 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        /// <summary>Generated companions use precisely the client's ordinary member-in/out notifications.</summary>
+        internal static Task GeneratedMemberJoinedAsync(Lobbies.Lobby lobby, Lobbies.Player player)
+            => TellAsync(AudienceOf(lobby), ConnectionProtocol.Push(Op.Jpk,
+                LobbyProtocol.BuildMemberIn(player, lobby.Uid)));
+
+        internal static Task GeneratedMemberLeftAsync(Lobbies.Lobby lobby, Lobbies.Player player)
+            => TellAsync(AudienceOf(lobby).Append(player.CharacterId), ConnectionProtocol.Push(Op.Jor,
+                LobbyProtocol.BuildMemberOut(lobby.Uid, player.Uid)));
+
+        private static async Task FormNativeLobbyPartyAsync(Lobbies.Lobby lobby, Lobbies.Player member)
+        {
+            if (lobby.Type != 1 || !SimulatedPlayers.HasActiveLobbyBots(lobby.Uid)) return;
+            if (SessionRegistry.FindByCharacter(lobby.Owner.CharacterId)?.IsInWorld != true
+                || SessionRegistry.FindByCharacter(member.CharacterId)?.IsInWorld != true) return;
+            var owned = Parties.Of(lobby.Owner.CharacterId);
+            if (owned != null && owned.LeaderId != lobby.Owner.CharacterId) return;
+            if (Parties.Of(member.CharacterId) != null) return;
+            try { await PartyHandler.FormAsync(new[] { lobby.Owner.CharacterId, member.CharacterId }); }
+            catch (Exception ex) { Console.WriteLine("[Lobbies] Native party join: " + ex.Message); }
+        }
+
         /// <summary>The board (jmu → jpx): every announcement whose owner is on, and the player's waiting applications.</summary>
         public static async Task BoardAsync(NetworkStream stream, byte[] frame)
         {
@@ -113,6 +135,8 @@ namespace Jondo.Unity.Server.Handlers
                                   $"{lobby.GroupSize} players{(lobby.AutoJoin ? ", open" : "")}.");
             await WriteAsync(stream, ConnectionProtocol.Answer(Op.Joq,
                 LobbyProtocol.BuildPosted(code, lobby?.Uid), ConnectionProtocol.RequestId(frame)));
+            if (code == Lobbies.CreateCode.Ok && lobby != null)
+                SimulatedPlayers.StartLobbyBots(lobby);
         }
 
         /// <summary>Editing (jov → jps), and the new text and tags to whoever hears it (jnt).</summary>
@@ -136,6 +160,7 @@ namespace Jondo.Unity.Server.Handlers
             if (who == 0 || uid == null) return;
             var audience = Lobbies.ByUid(uid) is { } before ? AudienceOf(before) : new List<long>();
             var (code, lobby) = Lobbies.Delete(who, uid);
+            if (lobby != null) SimulatedPlayers.StopLobbyBots(lobby.Uid);
             if (lobby != null)
                 await TellAsync(audience.Append(who), ConnectionProtocol.Push(Op.Jnz, LobbyProtocol.BuildGone(lobby.Uid)));
             await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jnk, LobbyProtocol.BuildDeleted(code), ConnectionProtocol.RequestId(frame)));
@@ -150,9 +175,16 @@ namespace Jondo.Unity.Server.Handlers
             var me = Me();
             string uid = LobbyProtocol.ReadString(ConnectionProtocol.ReadPayload(frame, Op.Joc), 1);
             if (me == null || uid == null) return;
+            var target = Lobbies.ByUid(uid);
+            if (target is { IsFull: true } && me.Level >= target.MinLevel
+                && target.Owner.CharacterId != me.CharacterId
+                && SessionRegistry.FindByCharacter(me.CharacterId) is { } applicant
+                && !SimulatedPlayers.IsSimulated(applicant.AccountId))
+                await SimulatedPlayers.YieldLobbySeatAsync(uid);
             var (code, lobby) = Lobbies.Apply(me, uid);
             if (code == Lobbies.ApplyCode.Joined)
             {
+                await FormNativeLobbyPartyAsync(lobby, me);
                 await TellAsync(AudienceOf(lobby), ConnectionProtocol.Push(Op.Jpk, LobbyProtocol.BuildMemberIn(me, lobby.Uid)));
                 await WriteAsync(stream, ConnectionProtocol.Push(Op.Jnu, Array.Empty<byte>()));
             }
@@ -170,6 +202,12 @@ namespace Jondo.Unity.Server.Handlers
             string uid = LobbyProtocol.ReadString(ConnectionProtocol.ReadPayload(frame, Op.Jny), 1);
             if (who == 0 || uid == null) return;
             var (code, lobby, was, wasMember) = Lobbies.Leave(who, uid);
+            if (code == Lobbies.LeaveCode.Ok && wasMember && SimulatedPlayers.HasActiveLobbyBots(uid))
+            {
+                var party = Parties.Of(who);
+                if (party != null && party.LeaderId == lobby.Owner.CharacterId)
+                    await PartyHandler.PutOutAsync(party, who);
+            }
             if (code == Lobbies.LeaveCode.Ok && wasMember)
                 await TellAsync(AudienceOf(lobby).Append(who), ConnectionProtocol.Push(Op.Jor, LobbyProtocol.BuildMemberOut(lobby.Uid, was.Uid)));
             else if (code == Lobbies.LeaveCode.Ok)
@@ -196,7 +234,10 @@ namespace Jondo.Unity.Server.Handlers
             await TellAsync(new[] { applicant.CharacterId },
                 ConnectionProtocol.Push(Op.Jmv, LobbyProtocol.BuildApplicationAnswered(lobby.Uid, accepted)));
             if (accepted)
+            {
+                await FormNativeLobbyPartyAsync(lobby, applicant);
                 await TellAsync(AudienceOf(lobby), ConnectionProtocol.Push(Op.Jpk, LobbyProtocol.BuildMemberIn(applicant, lobby.Uid)));
+            }
         }
 
         /// <summary>Throwing rejected applicants away (joh → jpb): they may apply again.</summary>
