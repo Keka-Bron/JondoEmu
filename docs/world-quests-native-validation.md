@@ -1,0 +1,17 @@
+# World Quests native validation
+
+## 15 December 2026
+
+### Revenons à nos bouftons (2006)
+
+An isolated, muted game client completed the prerequisite quest 2005 before accepting quest 2006 from Metag Robill in the Astrub inn. The active quest began with all three objectives pending. The character entered the Royal Gobball's Court with the dungeon guardian and won all five fights through the game's combat UI. The final fight included Royal Gobball (147).
+
+| Objective | Observed result |
+| --- | --- |
+| 13798 | The royal boss victory credited the kill in the dungeon. |
+| 13799 | Victory loaded the dedicated exit room (121375235) at cell 232. Rotabla's reply 10533 then led outside. |
+| 13800 | Metag Robill's reply 36709 closed the quest in the journal and awarded 172,311 XP, 3,552 kamas and one Royal Gobball Wool (880). |
+
+Equipment preparation used ordinary items on the private QA character. Travel between separated locations used QA relocation and left objective state unchanged. Entrance, fights, post-boss arrival, guardian exit and the final hand-in were exercised through the game client. The reward figures are the changes observed at the hand-in and exclude fight loot. The final reward matches the published quest route. [Quest guide](https://www.dofuspourlesnoobs.com/revenons-a-nos-bouftons.html)
+
+The native run covered the authored Metag Robill dialogue and the dedicated Royal Gobball exit room. The World Quests count increases from 79 to 80. The Malle aux trésors (1482) and Le tour du monde (2005) were also replayed and were already accounted for.
