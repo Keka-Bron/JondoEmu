@@ -1,6 +1,12 @@
 {
  "_": ["The content rows each played quest stands on (written by quest_rows.py lock).", "A test checks each is still there: an edit that drops another quest's row fails the suite.", "Remove a row here only when the quest was replayed without it."],
  "quests": {
+  "2504": [
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"opening":11454},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11454,"reply":12727},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11439,"reply":75702},
+    {"file":"world/dungeon_exits.json","_list":"exits","dungeon":138,"bossRoom":221778432,"room":221778434,"cell":413,"npc":6673}
+  ],
   "897": [
     {"file":"npcs/dialogues.json","npc":1577,"map":0,"opening":11449},
     {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11449,"reply":12722},

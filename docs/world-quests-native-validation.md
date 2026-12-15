@@ -31,3 +31,7 @@ The client accepted Emma Tompouce’s offer after the prerequisite, defeated Kan
 ### Donjon en lambeaux (897)
 
 The client accepted Emma Tompouce’s offer after the prerequisite, defeated Boostache, entered the dedicated exit room (163583488) and used the guardian’s exit reply. Emma’s final hand-in completed the third objective and awarded **305,121 XP and 5,712 kamas, and one Boostache Moustache (11814)**. The amounts exclude fight rewards. The preceding quest was completed on the same test character.
+
+### Donjon éducatif (2504)
+
+The client accepted Emma Tompouce’s offer after the prerequisite, defeated Grunob, entered the dedicated exit room (221778434) and used the guardian’s exit reply. Emma’s final hand-in completed the third objective and awarded **305,121 XP and 5,712 kamas**. The amounts exclude fight rewards. The preceding quest was completed on the same test character.
