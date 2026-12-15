@@ -455,7 +455,7 @@ namespace Jondo.Unity.Studio.Pages
                 var originalOpening = node.OpeningIndex >= 0 ? draft.Openings[node.OpeningIndex] : null;
                 var choice = node.Kind == DialogueNodeKind.Reply ? node.Choice : null;
                 if (originalOpening == null && choice == null) return;
-                string? value = await CriterionEditor.Open(criterion, originalOpening?.Criterion ?? choice!.Freeze().Criterion);
+                string? value = await CriterionEditor.Open(criterion, originalOpening?.Criterion ?? choice!.Freeze().Criterion, _world);
                 if (value == null || !ReferenceEquals(draft, editedDraft)) return;
                 if (originalOpening != null)
                 {
