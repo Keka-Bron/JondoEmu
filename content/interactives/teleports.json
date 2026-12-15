@@ -3387,6 +3387,66 @@
       "toCell": 399,
       "criterion": "(Qa=2041&Qo>14518)|Qf=2041",
       "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+    },
+    {
+      "map": 195299334,
+      "element": 516567,
+      "cell": 530,
+      "gfx": 44035,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195298310,
+      "toCell": 488,
+      "criterion": "Qa=2042",
+      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+    },
+    {
+      "map": 195298310,
+      "element": 516566,
+      "cell": 512,
+      "gfx": 44035,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195299334,
+      "toCell": 505,
+      "criterion": "Qa=2042",
+      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+    },
+    {
+      "map": 195298310,
+      "element": 516756,
+      "cell": 296,
+      "gfx": 55112,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195298310,
+      "toCell": 296,
+      "criterion": "Qa=2042&Qo<14525",
+      "why": "Declare the existing sarcophagus for a quest inspection. The pending objective keeps the character in the room."
+    },
+    {
+      "map": 195301386,
+      "element": 516758,
+      "cell": 401,
+      "gfx": 14166,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195301386,
+      "toCell": 401,
+      "criterion": "Qa=2042&Qo>14532&Qo<14533",
+      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+    },
+    {
+      "map": 195300358,
+      "element": 516568,
+      "cell": 543,
+      "gfx": 39767,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195299334,
+      "toCell": 101,
+      "criterion": "Qa=2042|Qf=2042",
+      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
     }
   ]
 }

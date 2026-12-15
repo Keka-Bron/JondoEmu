@@ -24650,6 +24650,209 @@
        14518
      ],
      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2042,
+     "objective": 14525,
+     "kind": "click",
+     "map": 195298310,
+     "elements": [
+       {
+         "map": 195298310,
+         "element": 516756
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+   },
+   {
+     "quest": 2042,
+     "objective": 14527,
+     "kind": "order",
+     "afterObjectives": [
+       14525
+     ],
+     "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+   },
+   {
+     "quest": 2042,
+     "objective": 14529,
+     "kind": "order",
+     "afterObjectives": [
+       14527
+     ],
+     "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+   },
+   {
+     "quest": 2042,
+     "objective": 14530,
+     "kind": "order",
+     "afterObjectives": [
+       14529
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14531,
+     "kind": "order",
+     "afterObjectives": [
+       14530
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14532,
+     "kind": "order",
+     "afterObjectives": [
+       14531
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14533,
+     "kind": "click",
+     "map": 195301386,
+     "skill": 114,
+     "elements": [
+       {
+         "map": 195301386,
+         "element": 516758
+       }
+     ],
+     "stayOnMap": true,
+     "afterObjectives": [
+       14532
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14534,
+     "kind": "order",
+     "afterObjectives": [
+       14533
+     ],
+     "why": "Bout d'chair explains the arrest after his 20,000-kama fee."
+   },
+   {
+     "quest": 2042,
+     "objective": 14535,
+     "kind": "enter",
+     "map": 172492290,
+     "afterObjectives": [
+       14534
+     ],
+     "why": "Gisgoul tower and the ritual chamber."
+   },
+   {
+     "quest": 2042,
+     "objective": 14536,
+     "kind": "enter",
+     "map": 195302406,
+     "afterObjectives": [
+       14535
+     ],
+     "why": "Gisgoul tower and the ritual chamber."
+   },
+   {
+     "quest": 2042,
+     "objective": 14538,
+     "kind": "enter",
+     "afterObjectives": [
+       14537
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 171706375
+   },
+   {
+     "quest": 2042,
+     "objective": 14539,
+     "kind": "order",
+     "afterObjectives": [
+       14538
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+   },
+   {
+     "quest": 2042,
+     "objective": 14540,
+     "kind": "beat",
+     "afterObjectives": [
+       14539
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 171706375,
+     "monster": 5391
+   },
+   {
+     "quest": 2042,
+     "objective": 14541,
+     "kind": "order",
+     "afterObjectives": [
+       14540
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+   },
+   {
+     "quest": 2042,
+     "objective": 14542,
+     "kind": "enter",
+     "afterObjectives": [
+       14541
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 167381514
+   },
+   {
+     "quest": 2042,
+     "objective": 14543,
+     "kind": "order",
+     "afterObjectives": [
+       14542
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+   },
+   {
+     "quest": 2042,
+     "objective": 14545,
+     "kind": "beat",
+     "afterObjectives": [
+       14543
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 167381514,
+     "monster": 5383
+   },
+   {
+     "quest": 2042,
+     "objective": 14546,
+     "kind": "order",
+     "afterObjectives": [
+       14545
+     ],
+     "why": "Return the urn and report the emperor's story."
+   },
+   {
+     "quest": 2042,
+     "objective": 14547,
+     "kind": "order",
+     "afterObjectives": [
+       14546
+     ],
+     "why": "Return the urn and report the emperor's story."
+   },
+   {
+     "quest": 2042,
+     "objective": 14785,
+     "kind": "order",
+     "afterObjectives": [
+       14547
+     ],
+     "why": "Return the urn and report the emperor's story."
    }
   ]
 }

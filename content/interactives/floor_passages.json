@@ -751,6 +751,14 @@
       "toCell": 399,
       "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
       "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195299334,
+      "cell": 88,
+      "toMap": 195300358,
+      "toCell": 399,
+      "criterion": "Qa=2042&Qo>14527",
+      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
     }
   ]
 }

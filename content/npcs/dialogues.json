@@ -44816,7 +44816,20 @@
             { "reply": 39552, "next": 32572, "criterion": "Qf=2037&PL>179", "beforeQuest": 2038 },
             { "reply": 39631, "next": 32631, "criterion": "(Qa=2038&Qo>14439)|Qf=2038", "beforeQuest": 2039 },
             { "reply": 40591, "next": 33373, "criterion": "PL>189", "beforeQuest": 2048 },
-            { "reply": 39972, "next": 32884, "quest": 2051, "criterion": "Qa=2051&Qo>14713&Qo<14714" }
+            { "reply": 39972, "next": 32884, "quest": 2051, "criterion": "Qa=2051&Qo>14713&Qo<14714" },
+            {
+              "reply": 40875,
+              "quest": 2042,
+              "completes": 14785,
+              "params": [
+                [
+                  30,
+                  14785
+                ]
+              ],
+              "next": 33603,
+              "criterion": "Qa=2042&Qo>14547&Qo<14785"
+            }
           ]
         },
         {
@@ -45886,6 +45899,14 @@
           "message": 32733,
           "choices": [
             { "reply": 39768, "startsQuest": 2040, "params": [[34, 2040]], "criterion": "Qf=2039" }
+          ]
+        },
+        {
+          "message": 33603,
+          "choices": [
+            {
+              "reply": 40874
+            }
           ]
         }
       ],
@@ -73969,12 +73990,67 @@
         {
           "message": 47463,
           "choices": [
-            { "reply": 63001, "next": 47464, "quest": 378, "completes": 1544, "params": [[30, 1544]], "gives": 1869, "criterion": "Qa=378&Qo<1544" }
+            { "reply": 63001, "next": 47464, "quest": 378, "completes": 1544, "params": [[30, 1544]], "gives": 1869, "criterion": "Qa=378&Qo<1544" },
+            {
+              "reply": 63018,
+              "next": 47466,
+              "criterion": "Qa=2042&Qo>14533&Qo<14534"
+            }
           ]
         },
         {
           "message": 47464,
           "choices": []
+        },
+        {
+          "message": 47466,
+          "choices": [
+            {
+              "reply": 63012,
+              "next": 47467
+            },
+            {
+              "reply": 63013
+            }
+          ]
+        },
+        {
+          "message": 47467,
+          "choices": [
+            {
+              "reply": 63005,
+              "buyPrice": 20000,
+              "next": 47468
+            },
+            {
+              "reply": 63011
+            }
+          ]
+        },
+        {
+          "message": 47468,
+          "choices": [
+            {
+              "reply": 63004,
+              "next": 47469
+            }
+          ]
+        },
+        {
+          "message": 47469,
+          "choices": [
+            {
+              "reply": 63003,
+              "quest": 2042,
+              "completes": 14534,
+              "params": [
+                [
+                  30,
+                  14534
+                ]
+              ]
+            }
+          ]
         }
       ],
       "why": "As the official server says it, with no quest under way. Quest 378 objective 1544: 63001 'Preguntar como se arrancan los dientes del chafer' -> 47464 hands the Arrancador de dientes (1869). Dofus pour les noobs (Le dentiste dement). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
@@ -166612,6 +166688,10 @@
           "objective": 14518,
           "pending": 14519,
           "message": 33541
+        },
+        {
+          "canStart": 2042,
+          "message": 33549
         }
       ],
       "lines": [
@@ -166689,6 +166769,21 @@
                 [
                   30,
                   14519
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 33549,
+          "choices": [
+            {
+              "reply": 40802,
+              "startsQuest": 2042,
+              "params": [
+                [
+                  34,
+                  2042
                 ]
               ]
             }
@@ -167130,6 +167225,496 @@
       ],
       "openings": [],
       "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+    },
+    {
+      "map": 195298310,
+      "npc": 4623,
+      "opening": 33551,
+      "lines": [
+        {
+          "message": 33551,
+          "choices": [
+            {
+              "reply": 40813,
+              "next": 33552
+            },
+            {
+              "reply": 40873,
+              "next": 33600,
+              "criterion": "Qa=2042&Qo>14546&Qo<14547"
+            }
+          ]
+        },
+        {
+          "message": 33552,
+          "choices": [
+            {
+              "reply": 40812,
+              "next": 33553
+            }
+          ]
+        },
+        {
+          "message": 33553,
+          "choices": [
+            {
+              "reply": 40811,
+              "next": 33554
+            }
+          ]
+        },
+        {
+          "message": 33554,
+          "choices": [
+            {
+              "reply": 40810,
+              "next": 33555
+            }
+          ]
+        },
+        {
+          "message": 33555,
+          "choices": [
+            {
+              "reply": 40809,
+              "next": 33556
+            }
+          ]
+        },
+        {
+          "message": 33556,
+          "choices": [
+            {
+              "reply": 40808,
+              "next": 33557
+            }
+          ]
+        },
+        {
+          "message": 33557,
+          "choices": [
+            {
+              "reply": 40807,
+              "next": 33558
+            }
+          ]
+        },
+        {
+          "message": 33558,
+          "choices": [
+            {
+              "reply": 40806,
+              "quest": 2042,
+              "completes": 14527,
+              "params": [
+                [
+                  30,
+                  14527
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 33600,
+          "choices": [
+            {
+              "reply": 40872,
+              "next": 33601
+            }
+          ]
+        },
+        {
+          "message": 33601,
+          "choices": [
+            {
+              "reply": 40871,
+              "next": 33602
+            }
+          ]
+        },
+        {
+          "message": 33602,
+          "choices": [
+            {
+              "reply": 40870,
+              "quest": 2042,
+              "completes": 14547,
+              "params": [
+                [
+                  30,
+                  14547
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives.",
+      "openings": [
+        {
+          "criterion": "Qa=2042&Qo>14546&Qo<14547",
+          "message": 33551
+        }
+      ]
+    },
+    {
+      "map": 195300358,
+      "npc": 4626,
+      "opening": 33560,
+      "lines": [
+        {
+          "message": 33560,
+          "choices": [
+            {
+              "reply": 40818,
+              "next": 33561
+            }
+          ]
+        },
+        {
+          "message": 33561,
+          "choices": [
+            {
+              "reply": 40817,
+              "next": 33562
+            }
+          ]
+        },
+        {
+          "message": 33562,
+          "choices": [
+            {
+              "reply": 40816,
+              "next": 33563
+            }
+          ]
+        },
+        {
+          "message": 33563,
+          "choices": [
+            {
+              "reply": 40815,
+              "quest": 2042,
+              "completes": 14529,
+              "gives": 20229,
+              "params": [
+                [
+                  30,
+                  14529
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 33598,
+          "choices": [
+            {
+              "reply": 40869,
+              "next": 33599
+            }
+          ]
+        },
+        {
+          "message": 33599,
+          "choices": [
+            {
+              "reply": 40868,
+              "quest": 2042,
+              "completes": 14546,
+              "params": [
+                [
+                  30,
+                  14546
+                ]
+              ],
+              "takes": 20229
+            }
+          ]
+        }
+      ],
+      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives.",
+      "openings": [
+        {
+          "criterion": "Qa=2042&Qo>14545&Qo<14546",
+          "message": 33598
+        }
+      ]
+    },
+    {
+      "map": 136194,
+      "npc": 4627,
+      "opening": 33568,
+      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone.",
+      "openings": [
+        {
+          "criterion": "Qa=2042&Qo>14531&Qo<14532",
+          "message": 33427
+        }
+      ],
+      "lines": [
+        {
+          "message": 33568,
+          "choices": [
+            {
+              "reply": 40820,
+              "next": 33564
+            }
+          ]
+        },
+        {
+          "message": 33564,
+          "choices": [
+            {
+              "reply": 40819,
+              "quest": 2042,
+              "completes": 14530,
+              "params": [
+                [
+                  30,
+                  14530
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 33427,
+          "choices": [
+            {
+              "reply": 40825,
+              "next": 33565
+            },
+            {
+              "reply": 40824
+            },
+            {
+              "reply": 40821
+            }
+          ]
+        },
+        {
+          "message": 33565,
+          "choices": [
+            {
+              "reply": 40826,
+              "next": 33566
+            }
+          ]
+        },
+        {
+          "message": 33566,
+          "choices": [
+            {
+              "reply": 40823,
+              "next": 33567
+            }
+          ]
+        },
+        {
+          "message": 33567,
+          "choices": [
+            {
+              "reply": 40822,
+              "quest": 2042,
+              "completes": 14532,
+              "params": [
+                [
+                  30,
+                  14532
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4628,
+      "map": 195302406,
+      "opening": 33580,
+      "lines": [
+        {
+          "message": 33580,
+          "choices": [
+            {
+              "reply": 40849,
+              "next": 33581
+            }
+          ]
+        },
+        {
+          "message": 33581,
+          "choices": [
+            {
+              "reply": 40848,
+              "next": 33582
+            }
+          ]
+        },
+        {
+          "message": 33582,
+          "choices": [
+            {
+              "reply": 40847,
+              "next": 33583
+            }
+          ]
+        },
+        {
+          "message": 33583,
+          "choices": [
+            {
+              "reply": 40846,
+              "quest": 2042,
+              "completes": 14537,
+              "params": [
+                [
+                  30,
+                  14537
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "Restore the priestess's account after finding the Gisgoul ritual chamber."
+    },
+    {
+      "npc": 4629,
+      "map": 167381514,
+      "opening": 33594,
+      "lines": [
+        {
+          "message": 33594,
+          "choices": [
+            {
+              "reply": 40865,
+              "next": 33595
+            }
+          ]
+        },
+        {
+          "message": 33595,
+          "choices": [
+            {
+              "reply": 40864,
+              "next": 33596
+            }
+          ]
+        },
+        {
+          "message": 33596,
+          "choices": [
+            {
+              "reply": 40863,
+              "quest": 2042,
+              "completes": 14543,
+              "params": [
+                [
+                  30,
+                  14543
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4630,
+      "map": 167381514,
+      "opening": 33597,
+      "lines": [
+        {
+          "message": 33597,
+          "choices": [
+            {
+              "reply": 40866,
+              "criterion": "PO=20229"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4774,
+      "map": 171706375,
+      "opening": 33584,
+      "lines": [
+        {
+          "message": 33584,
+          "choices": [
+            {
+              "reply": 40853,
+              "next": 33585
+            }
+          ]
+        },
+        {
+          "message": 33585,
+          "choices": [
+            {
+              "reply": 40852,
+              "next": 33586
+            }
+          ]
+        },
+        {
+          "message": 33586,
+          "choices": [
+            {
+              "reply": 40851,
+              "next": 33587
+            }
+          ]
+        },
+        {
+          "message": 33587,
+          "choices": [
+            {
+              "reply": 40850,
+              "quest": 2042,
+              "completes": 14541,
+              "params": [
+                [
+                  30,
+                  14541
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4776,
+      "map": 171706375,
+      "opening": 33592,
+      "lines": [
+        {
+          "message": 33592,
+          "choices": [
+            {
+              "reply": 40861,
+              "quest": 2042,
+              "completes": 14539,
+              "params": [
+                [
+                  30,
+                  14539
+                ]
+              ],
+              "criterion": "Qa=2042&Qo<14539"
+            },
+            {
+              "reply": 40862,
+              "criterion": "Qa=2042&Qo>14539&Qo<14540"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
