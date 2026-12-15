@@ -188,7 +188,7 @@ namespace Jondo.Unity.Server.Managers
         /// Whether an item made from its template keeps the effect's three numbers whole: the compound
         /// ones the captures show travelling as f6 with all three, not rolled. A job scroll's 614 is
         /// «f6 { f1: 100, f3: 28 }», the farmer's job in its third number; a bag's 209 «f6 { f1: the item,
-        /// f3: how many }»; a soul stone's 621 «f6 { f2: the grade, f3: the monster }» -- each its
+        /// f3: how many }»; a soul stone's 623 «f6 { f1: the monster, f2: the grade }» -- each its
         /// template's numbers as they are.
         /// </summary>
         public static bool TravelsWhole(int effect)

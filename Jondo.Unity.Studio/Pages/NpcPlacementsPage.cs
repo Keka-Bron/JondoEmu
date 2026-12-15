@@ -514,7 +514,7 @@ namespace Jondo.Unity.Studio.Pages
             {
                 if (_loadError != null || chosen == null || !_wanted.TryGetValue(chosen.Key, out var before)) return;
                 var key = chosen.Key;
-                string? result = await CriterionEditor.Open(criterion, before.Criterion);
+                string? result = await CriterionEditor.Open(criterion, before.Criterion, _world);
                 if (result == null || result == (before.Criterion ?? "")) return;
                 _wanted[key] = new NpcSpawn { MapId = before.MapId, NpcId = before.NpcId,
                     Cell = before.Cell, Orientation = before.Orientation, Criterion = result };

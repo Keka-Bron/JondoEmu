@@ -84,6 +84,7 @@ namespace Jondo.Unity.Server.Network
         internal bool HasTransport => Stream != null || _sendPacket != null;
 
         public SessionState State { get; } = new SessionState();
+        internal Task? ArchmonsterFairyUse { get; set; }
         /// <summary>Captures this owner's current human combat totals, independent of the ambient session.</summary>
         public CombatCharacteristics Combat => new(this);
         public long AccountId { get; private set; }

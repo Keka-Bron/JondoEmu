@@ -4921,7 +4921,7 @@ namespace Jondo.Unity.Server
         /// would receive them (PlayerCriteria): a database reader does not know the player.
         /// </summary>
         /// <summary>
-        /// A monster's «souls»: the item its captured soul turns into, besides the full stone, and
+        /// A monster's «souls»: its named capture stone or a quest-specific soul item, and
         /// the criterion it is given under (MonsterTemplates.Data → souls[]). Of the 409 monsters
         /// that have one, 103 carry a criterion -- the plants of «Plantas contra mediomuertos»
         /// (1951): «Alma capturada: Girasol salvaje» (34209) under «Qa=1951&amp;Qo&gt;13679&amp;...».
