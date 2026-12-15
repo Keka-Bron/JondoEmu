@@ -105,9 +105,7 @@ namespace Jondo.Unity.Tests.World
 
             using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(
                 Jondo.Unity.Launcher.Paths.ContentFile(DungeonExitRooms.File)));
-            var rows = doc.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
-                          .SelectMany(p => p.Value.EnumerateArray())
-                          .Where(r => r.ValueKind == System.Text.Json.JsonValueKind.Object).ToList();
+            var rows = doc.RootElement.GetProperty("exits").EnumerateArray().ToList();
             Assert.NotEmpty(rows);
 
             var shutIn = rows.Where(r => r.GetProperty("npc").GetInt32() != 0
