@@ -161986,6 +161986,22 @@
                 ]
               ],
               "next": 11518
+            },
+            {
+              "reply": 75497,
+              "quest": 1431,
+              "completes": 7942,
+              "afterObjectives": [
+                7940,
+                7941
+              ],
+              "params": [
+                [
+                  30,
+                  7942
+                ]
+              ],
+              "next": 55963
             }
           ]
         },
@@ -162036,6 +162052,28 @@
         {
           "message": 11518,
           "choices": []
+        },
+        {
+          "message": 16358,
+          "choices": [
+            {
+              "reply": 19453,
+              "startsQuest": 1431,
+              "params": [
+                [
+                  34,
+                  1431
+                ]
+              ]
+            },
+            {
+              "reply": 19454
+            }
+          ]
+        },
+        {
+          "message": 55963,
+          "choices": []
         }
       ],
       "openings": [
@@ -162046,6 +162084,10 @@
         {
           "canStart": 909,
           "message": 11514
+        },
+        {
+          "canStart": 1431,
+          "message": 16358
         }
       ]
     }
