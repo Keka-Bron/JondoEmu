@@ -3363,6 +3363,30 @@
       "toMap": 195301380,
       "toCell": 155,
       "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195299332,
+      "element": 516609,
+      "cell": 142,
+      "gfx": 300583,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195297286,
+      "toCell": 350,
+      "criterion": "(Qa=2041&Qo>14517)|Qf=2041",
+      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+    },
+    {
+      "map": 195299334,
+      "element": 516606,
+      "cell": 212,
+      "gfx": 300580,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195297288,
+      "toCell": 399,
+      "criterion": "(Qa=2041&Qo>14518)|Qf=2041",
+      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
     }
   ]
 }

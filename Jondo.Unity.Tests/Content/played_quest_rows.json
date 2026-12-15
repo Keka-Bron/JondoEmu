@@ -1,6 +1,32 @@
 {
  "_": ["The content rows each played quest stands on (written by quest_rows.py lock).", "A test checks each is still there: an edit that drops another quest's row fails the suite.", "Remove a row here only when the quest was replayed without it."],
  "quests": {
+  "2041": [
+    {"file":"quests/objectives.json","quest":2041,"objective":14505,"kind":"enter","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14507,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14520,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14522,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14523,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14524,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14509,"kind":"walk","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14510,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14511,"kind":"enter","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14512,"kind":"enter","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14513,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14514,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14515,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14516,"kind":"enter","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14789,"kind":"enter","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14517,"kind":"click","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14518,"kind":"beat","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2041,"objective":14519,"kind":"order","_list":"bindings"},
+    {"file":"fights/npc_fights.json","map":195297286,"enter":true,"_list":"fights"},
+    {"file":"fights/npc_fights.json","map":195429378,"npc":4749,"reply":40958,"_list":"fights"},
+    {"file":"npcs/dialogues.json","npc":2205,"map":195301382,"line":32780,"reply":39821},
+    {"file":"npcs/dialogues.json","npc":4500,"map":195040256,"line":33464,"reply":40706},
+    {"file":"npcs/dialogues.json","npc":2045,"map":110364674,"line":33478,"reply":40722},
+    {"file":"npcs/dialogues.json","npc":4621,"map":195297288,"line":33548,"reply":40793}
+  ],
   "2040": [
     {"file":"quests/objectives.json","quest":2040,"objective":14483,"kind":"walk","_list":"bindings"},
     {"file":"quests/objectives.json","quest":2040,"objective":14484,"kind":"enter","_list":"bindings"},

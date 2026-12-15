@@ -105717,7 +105717,12 @@
           "message": 14799,
           "choices": [
             { "reply": 17394, "next": 14840, "quest": 1338, "afterObjective": 7385, "beforeObjective": 7386 },
-            { "reply": 17331 }
+            { "reply": 17331 },
+            {
+              "reply": 40729,
+              "next": 33472,
+              "criterion": "Qa=2041&Qo>14506&Qo<14507&PO=20227"
+            }
           ]
         },
         {
@@ -105736,6 +105741,79 @@
           "message": 14842,
           "choices": [
             { "reply": 17481, "quest": 1338, "completes": 7386, "params": [[30, 7386]] }
+          ]
+        },
+        {
+          "message": 33472,
+          "choices": [
+            {
+              "reply": 40728,
+              "next": 33473
+            }
+          ]
+        },
+        {
+          "message": 33473,
+          "choices": [
+            {
+              "reply": 40727,
+              "next": 33474
+            }
+          ]
+        },
+        {
+          "message": 33474,
+          "choices": [
+            {
+              "reply": 40726,
+              "next": 33475
+            }
+          ]
+        },
+        {
+          "message": 33475,
+          "choices": [
+            {
+              "reply": 40725,
+              "next": 33476
+            }
+          ]
+        },
+        {
+          "message": 33476,
+          "choices": [
+            {
+              "reply": 40724,
+              "next": 33477
+            }
+          ]
+        },
+        {
+          "message": 33477,
+          "choices": [
+            {
+              "reply": 40723,
+              "next": 33478
+            }
+          ]
+        },
+        {
+          "message": 33478,
+          "choices": [
+            {
+              "reply": 40722,
+              "quest": 2041,
+              "completes": 14507,
+              "takes": 20227,
+              "gives": 20228,
+              "params": [
+                [
+                  30,
+                  14507
+                ]
+              ],
+              "criterion": "PO=20227&Qo<14507"
+            }
           ]
         }
       ],
@@ -115387,7 +115465,12 @@
           "message": 32058,
           "choices": [
             { "reply": 79688, "next": 58275, "quest": 2517, "criterion": "Qo>19367&Qo<19369" },
-            { "reply": 79689 }
+            { "reply": 79689 },
+            {
+              "reply": 40746,
+              "criterion": "Qa=2041&Qo>14520&Qo<14523&PO<20444,2",
+              "next": 33491
+            }
           ]
         },
         {
@@ -115424,6 +115507,32 @@
           "message": 58280,
           "choices": [
             { "reply": 79682 }
+          ]
+        },
+        {
+          "message": 33491,
+          "choices": [
+            {
+              "reply": 40744,
+              "holds": 11102,
+              "holdsCount": 20,
+              "takes": 11102,
+              "takesCount": 20,
+              "gives": 20444,
+              "givesCount": 2,
+              "next": 33492
+            },
+            {
+              "reply": 40745
+            }
+          ]
+        },
+        {
+          "message": 33492,
+          "choices": [
+            {
+              "reply": 40743
+            }
           ]
         }
       ],
@@ -166062,6 +166171,48 @@
               ]
             }
           ]
+        },
+        {
+          "message": 32777,
+          "choices": [
+            {
+              "reply": 39824,
+              "next": 32778
+            }
+          ]
+        },
+        {
+          "message": 32778,
+          "choices": [
+            {
+              "reply": 39823,
+              "next": 32779
+            }
+          ]
+        },
+        {
+          "message": 32779,
+          "choices": [
+            {
+              "reply": 39822,
+              "next": 32780
+            }
+          ]
+        },
+        {
+          "message": 32780,
+          "choices": [
+            {
+              "reply": 39821,
+              "startsQuest": 2041,
+              "params": [
+                [
+                  34,
+                  2041
+                ]
+              ]
+            }
+          ]
         }
       ],
       "openings": [
@@ -166115,6 +166266,10 @@
           "objective": 14498,
           "pending": 14499,
           "message": 32782
+        },
+        {
+          "canStart": 2041,
+          "message": 32777
         }
       ],
       "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
@@ -166206,6 +166361,775 @@
         }
       ],
       "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4500,
+      "map": 195040256,
+      "opening": 31798,
+      "openings": [
+        {
+          "criterion": "Qa=2011&Qf=2013&Qo>14287&Qo<14289",
+          "message": 31993
+        }
+      ],
+      "lines": [
+        {
+          "message": 31798,
+          "choices": [
+            {
+              "reply": 38739,
+              "quest": 2013,
+              "criterion": "Qa=2013&Qo>14319&Qo>14323&Qo>14331&Qo<14315&PO>19942,19",
+              "next": 31993
+            },
+            {
+              "reply": 38735,
+              "next": 31984,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            },
+            {
+              "reply": 38736
+            },
+            {
+              "reply": 40713,
+              "next": 33458,
+              "criterion": "Qa=2041&Qo>14505&Qo<14506&Qf=2011"
+            }
+          ]
+        },
+        {
+          "message": 31984,
+          "choices": [
+            {
+              "reply": 38734,
+              "next": 31985,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286",
+              "holds": 19939
+            }
+          ]
+        },
+        {
+          "message": 31985,
+          "choices": [
+            {
+              "reply": 38733,
+              "next": 31986,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            }
+          ]
+        },
+        {
+          "message": 31986,
+          "choices": [
+            {
+              "reply": 38732,
+              "next": 31987,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            }
+          ]
+        },
+        {
+          "message": 31987,
+          "choices": [
+            {
+              "reply": 38731,
+              "next": 31988,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            }
+          ]
+        },
+        {
+          "message": 31988,
+          "choices": [
+            {
+              "reply": 38730,
+              "next": 31989,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            },
+            {
+              "reply": 38728,
+              "next": 31990,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            }
+          ]
+        },
+        {
+          "message": 31989,
+          "choices": [
+            {
+              "reply": 38729,
+              "next": 31990,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            }
+          ]
+        },
+        {
+          "message": 31990,
+          "choices": [
+            {
+              "reply": 38727,
+              "next": 31991,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            }
+          ]
+        },
+        {
+          "message": 31991,
+          "choices": [
+            {
+              "reply": 38727,
+              "next": 31992,
+              "criterion": "Qa=2011&Qo<14287&Qo>14286"
+            }
+          ]
+        },
+        {
+          "message": 31992,
+          "choices": [
+            {
+              "reply": 38726,
+              "quest": 2011,
+              "completes": 14287,
+              "params": [
+                [
+                  30,
+                  14287
+                ]
+              ],
+              "criterion": "Qa=2011&Qo<14287&Qo>14286",
+              "holds": 19939,
+              "takes": 19939
+            }
+          ]
+        },
+        {
+          "message": 31993,
+          "choices": [
+            {
+              "reply": 38738,
+              "quest": 2011,
+              "criterion": "Qa=2011&Qf=2013&Qo<14289",
+              "next": 31994
+            }
+          ]
+        },
+        {
+          "message": 31994,
+          "choices": [
+            {
+              "reply": 38737,
+              "quest": 2011,
+              "criterion": "Qa=2011&Qf=2013&Qo<14289",
+              "next": 31995
+            }
+          ]
+        },
+        {
+          "message": 31995,
+          "choices": []
+        },
+        {
+          "message": 33458,
+          "choices": [
+            {
+              "reply": 40712,
+              "next": 33459
+            }
+          ]
+        },
+        {
+          "message": 33459,
+          "choices": [
+            {
+              "reply": 40711,
+              "next": 33460
+            }
+          ]
+        },
+        {
+          "message": 33460,
+          "choices": [
+            {
+              "reply": 40710,
+              "next": 33461
+            }
+          ]
+        },
+        {
+          "message": 33461,
+          "choices": [
+            {
+              "reply": 40709,
+              "next": 33462
+            }
+          ]
+        },
+        {
+          "message": 33462,
+          "choices": [
+            {
+              "reply": 40708,
+              "next": 33463
+            }
+          ]
+        },
+        {
+          "message": 33463,
+          "choices": [
+            {
+              "reply": 40707,
+              "next": 33464
+            }
+          ]
+        },
+        {
+          "message": 33464,
+          "choices": [
+            {
+              "reply": 40706,
+              "quest": 2041,
+              "completes": 14506,
+              "gives": 20227,
+              "params": [
+                [
+                  30,
+                  14506
+                ]
+              ],
+              "criterion": "Qf=2011&Qo<14506"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4621,
+      "map": 195297288,
+      "opening": 33541,
+      "openings": [
+        {
+          "quest": 2041,
+          "objective": 14518,
+          "pending": 14519,
+          "message": 33541
+        }
+      ],
+      "lines": [
+        {
+          "message": 33541,
+          "choices": [
+            {
+              "reply": 40800,
+              "next": 33542
+            }
+          ]
+        },
+        {
+          "message": 33542,
+          "choices": [
+            {
+              "reply": 40799,
+              "next": 33543
+            }
+          ]
+        },
+        {
+          "message": 33543,
+          "choices": [
+            {
+              "reply": 40798,
+              "next": 33544
+            }
+          ]
+        },
+        {
+          "message": 33544,
+          "choices": [
+            {
+              "reply": 40797,
+              "next": 33545
+            }
+          ]
+        },
+        {
+          "message": 33545,
+          "choices": [
+            {
+              "reply": 40796,
+              "next": 33546
+            }
+          ]
+        },
+        {
+          "message": 33546,
+          "choices": [
+            {
+              "reply": 40795,
+              "next": 33547
+            }
+          ]
+        },
+        {
+          "message": 33547,
+          "choices": [
+            {
+              "reply": 40794,
+              "next": 33548
+            }
+          ]
+        },
+        {
+          "message": 33548,
+          "choices": [
+            {
+              "reply": 40793,
+              "quest": 2041,
+              "completes": 14519,
+              "params": [
+                [
+                  30,
+                  14519
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+    },
+    {
+      "npc": 4622,
+      "map": 62129668,
+      "opening": 33479,
+      "lines": [
+        {
+          "message": 33479,
+          "choices": [
+            {
+              "reply": 40738,
+              "next": 33480
+            }
+          ]
+        },
+        {
+          "message": 33480,
+          "choices": [
+            {
+              "reply": 40737,
+              "next": 33481
+            }
+          ]
+        },
+        {
+          "message": 33481,
+          "choices": [
+            {
+              "reply": 40736,
+              "next": 33482
+            }
+          ]
+        },
+        {
+          "message": 33482,
+          "choices": [
+            {
+              "reply": 40735,
+              "next": 33483
+            }
+          ]
+        },
+        {
+          "message": 33483,
+          "choices": [
+            {
+              "reply": 40734,
+              "next": 33484
+            }
+          ]
+        },
+        {
+          "message": 33484,
+          "choices": [
+            {
+              "reply": 40733,
+              "next": 33485
+            }
+          ]
+        },
+        {
+          "message": 33485,
+          "choices": [
+            {
+              "reply": 40732,
+              "next": 33486
+            }
+          ]
+        },
+        {
+          "message": 33486,
+          "choices": [
+            {
+              "reply": 40731,
+              "next": 33487
+            }
+          ]
+        },
+        {
+          "message": 33487,
+          "choices": [
+            {
+              "reply": 40730,
+              "quest": 2041,
+              "completes": 14520,
+              "params": [
+                [
+                  30,
+                  14520
+                ]
+              ]
+            },
+            {
+              "reply": 40742,
+              "quest": 2041,
+              "completesAll": [
+                14522,
+                14523,
+                14524
+              ],
+              "criterion": "Qa=2041&Qo>14520&Qo<14523&PO>17205,9&PO>20444,1&PO>19954,4",
+              "next": 33488,
+              "params": [
+                [
+                  30,
+                  14524
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 33488,
+          "choices": [
+            {
+              "reply": 40740,
+              "gives": 20450,
+              "beforeElement": -204114524,
+              "marks": -204114524,
+              "next": 33489
+            }
+          ]
+        },
+        {
+          "message": 33489,
+          "choices": [
+            {
+              "reply": 40739,
+              "next": 33490
+            }
+          ]
+        },
+        {
+          "message": 33490,
+          "choices": [
+            {
+              "reply": 40739
+            }
+          ]
+        }
+      ],
+      "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities.",
+      "openings": [
+        {
+          "message": 33488,
+          "criterion": "Qa=2041&Qo>14524&Ue!-204114524"
+        },
+        {
+          "message": 33490,
+          "criterion": "Qa=2041&Qo>14524&Ue=-204114524"
+        },
+        {
+          "message": 33487,
+          "criterion": "Qa=2041&Qo>14520&Qo<14523"
+        }
+      ]
+    },
+    {
+      "npc": 4624,
+      "map": 195300352,
+      "opening": 33523,
+      "lines": [
+        {
+          "message": 33523,
+          "choices": [
+            {
+              "reply": 40783,
+              "next": 33524
+            }
+          ]
+        },
+        {
+          "message": 33524,
+          "choices": [
+            {
+              "reply": 40782,
+              "holds": 20228,
+              "next": 33525
+            }
+          ]
+        },
+        {
+          "message": 33525,
+          "choices": [
+            {
+              "reply": 40781,
+              "next": 33526
+            }
+          ]
+        },
+        {
+          "message": 33526,
+          "choices": [
+            {
+              "reply": 40780,
+              "next": 33527
+            }
+          ]
+        },
+        {
+          "message": 33527,
+          "choices": [
+            {
+              "reply": 40779,
+              "next": 33528
+            }
+          ]
+        },
+        {
+          "message": 33528,
+          "choices": [
+            {
+              "reply": 40778,
+              "next": 33529
+            }
+          ]
+        },
+        {
+          "message": 33529,
+          "choices": [
+            {
+              "reply": 40777,
+              "takes": 20228,
+              "quest": 2041,
+              "completes": 14514,
+              "params": [
+                [
+                  30,
+                  14514
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [],
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+    },
+    {
+      "npc": 4749,
+      "map": 195429378,
+      "opening": 33536,
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter.",
+      "lines": [
+        {
+          "message": 33536,
+          "choices": [
+            {
+              "reply": 40958,
+              "criterion": "Qa=2041&Qo>14515&Qo<14517&PO!20453"
+            },
+            {
+              "reply": 40956
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4750,
+      "map": 195298304,
+      "opening": 33493,
+      "lines": [
+        {
+          "message": 33493,
+          "choices": [
+            {
+              "reply": 40754,
+              "next": 33499
+            }
+          ]
+        },
+        {
+          "message": 33494,
+          "choices": [
+            {
+              "reply": 40754,
+              "next": 33496
+            }
+          ]
+        },
+        {
+          "message": 33499,
+          "choices": [
+            {
+              "reply": 40753,
+              "takes": 19960
+            }
+          ]
+        },
+        {
+          "message": 33496,
+          "choices": [
+            {
+              "reply": 40752,
+              "next": 33497
+            }
+          ]
+        },
+        {
+          "message": 33497,
+          "choices": [
+            {
+              "reply": 40760,
+              "holds": 20228,
+              "next": 33501
+            }
+          ]
+        },
+        {
+          "message": 33501,
+          "choices": [
+            {
+              "reply": 40758,
+              "holds": 20228,
+              "next": 33503
+            }
+          ]
+        },
+        {
+          "message": 33503,
+          "choices": [
+            {
+              "reply": 40757,
+              "teleport": 195299328,
+              "cell": 399
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "message": 33494,
+          "criterion": "PO!19960"
+        }
+      ],
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+    },
+    {
+      "npc": 4751,
+      "map": 195298304,
+      "opening": 33531,
+      "lines": [
+        {
+          "message": 33531,
+          "choices": [
+            {
+              "reply": 40788,
+              "next": 33532
+            }
+          ]
+        },
+        {
+          "message": 33532,
+          "choices": [
+            {
+              "reply": 40787,
+              "next": 33533
+            }
+          ]
+        },
+        {
+          "message": 33533,
+          "choices": [
+            {
+              "reply": 40786,
+              "teleport": 195297282,
+              "cell": 300,
+              "quest": 2041,
+              "completes": 14515,
+              "params": [
+                [
+                  30,
+                  14515
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [],
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+    },
+    {
+      "npc": 4752,
+      "map": 195299328,
+      "opening": 33511,
+      "lines": [
+        {
+          "message": 33511,
+          "choices": [
+            {
+              "reply": 40774,
+              "next": 33512
+            }
+          ]
+        },
+        {
+          "message": 33512,
+          "choices": [
+            {
+              "reply": 40773,
+              "next": 33513
+            }
+          ]
+        },
+        {
+          "message": 33513,
+          "choices": [
+            {
+              "reply": 40772,
+              "next": 33514
+            }
+          ]
+        },
+        {
+          "message": 33514,
+          "choices": [
+            {
+              "reply": 40771,
+              "quest": 2041,
+              "completes": 14513,
+              "params": [
+                [
+                  30,
+                  14513
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [],
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
     }
   ]
 }

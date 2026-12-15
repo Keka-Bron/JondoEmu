@@ -5971,6 +5971,45 @@
         }
       ],
       "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+    },
+    {
+      "map": 195297286,
+      "enter": true,
+      "criterion": "Qa=2041&Qo>14517&Qo<14518",
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 5437,
+          "grade": 4
+        },
+        {
+          "monster": 5437,
+          "grade": 4
+        }
+      ],
+      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+    },
+    {
+      "npc": 4749,
+      "map": 195429378,
+      "reply": 40958,
+      "criterion": "Qa=2041&Qo>14515&Qo<14517&PO!20453",
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 5435,
+          "grade": 4
+        },
+        {
+          "monster": 5435,
+          "grade": 4
+        },
+        {
+          "monster": 5435,
+          "grade": 4
+        }
+      ],
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
     }
   ]
 }

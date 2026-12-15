@@ -663,6 +663,94 @@
       "toCell": 459,
       "criterion": "Qa=2040|Qf=2040",
       "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195297280,
+      "cell": 363,
+      "toMap": 195298304,
+      "toCell": 286,
+      "criterion": "(Qa=2041&Qo>14511)|Qf=2041",
+      "why": "The walkable eastern exit from the Nimbos portal leads to the existing Vert-de-gris sentinels map."
+    },
+    {
+      "map": 195299328,
+      "cell": 350,
+      "toMap": 195298304,
+      "toCell": 314,
+      "criterion": "(Qa=2041&Qo>14514)|Qf=2041",
+      "why": "The fort's western way leads back outside to the Vert-de-gris guide."
+    },
+    {
+      "map": 195297282,
+      "cell": 91,
+      "toMap": 195298306,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195298306,
+      "cell": 291,
+      "toMap": 195299330,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195299330,
+      "cell": 91,
+      "toMap": 195429378,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195429378,
+      "cell": 291,
+      "toMap": 195297284,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195297284,
+      "cell": 249,
+      "toMap": 195298308,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195297284,
+      "cell": 281,
+      "toMap": 195429378,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195298308,
+      "cell": 179,
+      "toMap": 195429380,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195429380,
+      "cell": 88,
+      "toMap": 195299332,
+      "toCell": 282,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "map": 195297286,
+      "cell": 91,
+      "toMap": 195299334,
+      "toCell": 399,
+      "criterion": "(Qa=2041&Qo>14515)|Qf=2041",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
     }
   ]
 }

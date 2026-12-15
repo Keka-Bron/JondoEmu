@@ -11115,7 +11115,7 @@
       "npc": 4523,
       "cell": 350,
       "orientation": 1,
-      "criterion": "Qa=2517&Qo>19367&Qo<19370",
+      "criterion": "(Qa=2517&Qo>19367&Qo<19370)|(Qa=2041&Qo>14520&Qo<14523)",
       "why": "Chef Tapotiño (Graillevent in French) (4523) at [-65,-72] in the Martegel kingdom, who kept the blue apple (2517 19368/19369, Dofus pour les noobs, «La proie des vérités»). Cell chosen on the walkable cells."
     },
     {
@@ -17390,7 +17390,7 @@
       "map": 195301382,
       "cell": 129,
       "orientation": 1,
-      "criterion": "Qa=2040&Qo>14498&Qo<14504",
+      "criterion": "(Qa=2040&Qo>14498&Qo<14504)|(Qf=2040&Qa!2041&Qf!2041)",
       "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
     },
     {
@@ -17408,6 +17408,54 @@
       "orientation": 1,
       "criterion": "Qa=2040&Qo>14500&Qo<14502",
       "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+    },
+    {
+      "map": 62129668,
+      "npc": 4622,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2041&Qo>14506",
+      "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+    },
+    {
+      "npc": 4624,
+      "map": 195300352,
+      "cell": 422,
+      "orientation": 1,
+      "criterion": "Qa=2041&Qo>14513&Qo<14514",
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+    },
+    {
+      "npc": 4749,
+      "map": 195429378,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2041&Qo>14515&Qo<14517&PO!20453",
+      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
+    },
+    {
+      "npc": 4750,
+      "map": 195298304,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2041&Qo>14511&Qo<14512",
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+    },
+    {
+      "npc": 4751,
+      "map": 195298304,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2041&Qo>14514&Qo<14515",
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+    },
+    {
+      "npc": 4752,
+      "map": 195299328,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=2041&Qo>14512&Qo<14513",
+      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
     }
   ]
 }

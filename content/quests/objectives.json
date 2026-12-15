@@ -24456,6 +24456,200 @@
        14503
      ],
      "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2041,
+     "objective": 14505,
+     "kind": "enter",
+     "map": 194772992,
+     "why": "Entering the kingdom through the Coldiron Gate."
+   },
+   {
+     "quest": 2041,
+     "objective": 14507,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14506
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14520,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14506
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14522,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14520
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14523,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14520
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14524,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14520
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14509,
+     "kind": "walk",
+     "map": 195301388,
+     "cells": [
+       231
+     ],
+     "afterObjectives": [
+       14507,
+       14522,
+       14523,
+       14524
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14510,
+     "kind": "order",
+     "afterObjectives": [
+       14509
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14511,
+     "kind": "enter",
+     "map": 195297280,
+     "afterObjectives": [
+       14510
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14512,
+     "kind": "enter",
+     "map": 195299328,
+     "afterObjectives": [
+       14511
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14513,
+     "kind": "order",
+     "afterObjectives": [
+       14512
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14514,
+     "kind": "order",
+     "afterObjectives": [
+       14513
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14515,
+     "kind": "order",
+     "afterObjectives": [
+       14514
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14516,
+     "kind": "enter",
+     "map": 195297284,
+     "afterObjectives": [
+       14515
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2041,
+     "objective": 14789,
+     "kind": "enter",
+     "map": 195299332,
+     "afterObjectives": [
+       14516
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2041,
+     "objective": 14517,
+     "kind": "click",
+     "elements": [
+       {
+         "map": 195299332,
+         "element": 516737
+       }
+     ],
+     "requires": [
+       {
+         "item": 20453,
+         "count": 1
+       }
+     ],
+     "spends": true,
+     "stayOnMap": true,
+     "afterObjectives": [
+       14789
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue.",
+     "map": 195299332,
+     "skill": 114
+   },
+   {
+     "quest": 2041,
+     "objective": 14518,
+     "kind": "beat",
+     "map": 195297286,
+     "monster": 5437,
+     "afterObjectives": [
+       14517
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2041,
+     "objective": 14519,
+     "kind": "order",
+     "afterObjectives": [
+       14518
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
    }
   ]
 }
