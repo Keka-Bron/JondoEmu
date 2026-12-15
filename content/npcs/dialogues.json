@@ -160677,20 +160677,56 @@
         {
           "message": 34529,
           "choices": [
-            { "reply": 43492, "next": 34530, "quest": 2073, "criterion": "Qa=2073&Qo>14935&Qo<14936", "completes": 14936, "params": [[30, 14936]] },
-            { "reply": 43490, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" },
-            { "reply": 43491, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" }
+            {
+              "reply": 43492,
+              "next": 34530,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14935&Qo<14936",
+              "completes": 14936,
+              "params": [
+                [
+                  30,
+                  14936
+                ]
+              ]
+            },
+            {
+              "reply": 43490,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            },
+            {
+              "reply": 43491,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            }
           ]
         },
         {
           "message": 34530,
           "choices": [
-            { "reply": 43490, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" },
-            { "reply": 43491, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" }
+            {
+              "reply": 43490,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            },
+            {
+              "reply": 43491,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            }
           ]
         }
       ],
-      "why": "Kidnapper 4897 at the hunters' camp [1,10]: quest 2073 («Evolution Resolution»), Dofus pour les noobs «Question d'évolution» (2073): order them to free Nafs (43492, ends 14936) -> 34530, then beat them (43490, real fight) or go for reinforcements (43491)."
+      "why": "Kidnapper 4897 at the hunters' camp [1,10]: quest 2073 («Evolution Resolution»), Dofus pour les noobs «Question d'évolution» (2073): order them to free Nafs (43492, ends 14936) -> 34530, then beat them (43490, real fight) or go for reinforcements (43491).",
+      "openings": [
+        {
+          "quest": 2073,
+          "objective": 14936,
+          "pending": 14937,
+          "message": 34530
+        }
+      ]
     },
     {
       "npc": 4898,
@@ -160769,15 +160805,42 @@
         {
           "message": 34528,
           "choices": [
-            { "reply": 43506, "next": 34543, "quest": 2073, "criterion": "Qa=2073&Qo>14937&Qo<14938", "completes": 14938, "params": [[30, 14938]] }
+            {
+              "reply": 43506,
+              "next": 34543,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14937&Qo<14938",
+              "completes": 14938,
+              "params": [
+                [
+                  30,
+                  14938
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 34543,
-          "choices": []
+          "choices": [
+            {
+              "reply": 43505,
+              "quest": 2073,
+              "afterObjectives": [
+                14938
+              ]
+            }
+          ]
         }
       ],
-      "why": "Nafs tied up at the hunters' camp [1,10]: quest 2073, Dofus pour les noobs «Question d'évolution» (2073): untie him (43506, ends 14938); he asks to meet at his home (34543)."
+      "why": "Nafs tied up at the hunters' camp [1,10]: quest 2073, Dofus pour les noobs «Question d'évolution» (2073): untie him (43506, ends 14938); he asks to meet at his home (34543).",
+      "openings": [
+        {
+          "quest": 2073,
+          "objective": 14938,
+          "message": 34543
+        }
+      ]
     },
     {
       "npc": 4896,
@@ -162873,6 +162936,184 @@
           "message": 55970
         }
       ]
+    },
+    {
+      "npc": 4893,
+      "map": 196215816,
+      "opening": 34507,
+      "lines": [
+        {
+          "message": 34507,
+          "choices": [
+            {
+              "reply": 43472,
+              "quest": 2073,
+              "next": 34508,
+              "afterObjectives": [
+                14930
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34508,
+          "choices": [
+            {
+              "reply": 43471,
+              "quest": 2073,
+              "next": 34509
+            }
+          ]
+        },
+        {
+          "message": 34509,
+          "choices": [
+            {
+              "reply": 43470,
+              "quest": 2073,
+              "next": 34510
+            }
+          ]
+        },
+        {
+          "message": 34510,
+          "choices": [
+            {
+              "reply": 43469,
+              "quest": 2073,
+              "completes": 14931,
+              "params": [
+                [
+                  30,
+                  14931
+                ]
+              ],
+              "afterObjectives": [
+                14930
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [],
+      "why": "Question d evolution: native quest catalogue IDs, with NPC reply order and the rescue encounter checked against the public quest guide."
+    },
+    {
+      "npc": 4895,
+      "map": 99094025,
+      "opening": 34517,
+      "lines": [
+        {
+          "message": 34517,
+          "choices": [
+            {
+              "reply": 43479,
+              "next": 34518,
+              "quest": 2073,
+              "completes": 14933,
+              "params": [
+                [
+                  30,
+                  14933
+                ]
+              ],
+              "afterObjectives": [
+                14932
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34518,
+          "choices": [
+            {
+              "reply": 43478,
+              "quest": 2073,
+              "next": 34519
+            }
+          ]
+        },
+        {
+          "message": 34519,
+          "choices": [
+            {
+              "reply": 43489,
+              "takes": 351,
+              "takesCount": 10,
+              "next": 34524,
+              "quest": 2073,
+              "completes": 14934,
+              "params": [
+                [
+                  30,
+                  14934
+                ]
+              ],
+              "afterObjectives": [
+                14933
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34524,
+          "choices": [
+            {
+              "reply": 43488,
+              "quest": 2073,
+              "next": 34525
+            }
+          ]
+        },
+        {
+          "message": 34525,
+          "choices": [
+            {
+              "reply": 43487,
+              "quest": 2073,
+              "next": 34526
+            }
+          ]
+        },
+        {
+          "message": 34526,
+          "choices": [
+            {
+              "reply": 43486,
+              "quest": 2073,
+              "next": 34527
+            }
+          ]
+        },
+        {
+          "message": 34527,
+          "choices": [
+            {
+              "reply": 43485,
+              "quest": 2073,
+              "completes": 14935,
+              "params": [
+                [
+                  30,
+                  14935
+                ]
+              ],
+              "afterObjectives": [
+                14934
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2073,
+          "objective": 14933,
+          "pending": 14934,
+          "message": 34519
+        }
+      ],
+      "why": "Question d evolution: native quest catalogue IDs, with NPC reply order and the rescue encounter checked against the public quest guide."
     }
   ]
 }
