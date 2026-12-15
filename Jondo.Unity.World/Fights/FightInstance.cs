@@ -38,6 +38,19 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool? SoulStoneFight { get; set; } = false;
 
+        private readonly HashSet<long> _soulCapturers = new();
+
+        public bool TryClaimSoulCapture(long characterId, bool shared = false)
+        {
+            lock (_soulCapturers)
+                return (shared || _soulCapturers.Count == 0) && _soulCapturers.Add(characterId);
+        }
+
+        public void ReleaseSoulCapture(long characterId)
+        {
+            lock (_soulCapturers) _soulCapturers.Remove(characterId);
+        }
+
         /// <summary>Whether there are people opposite and not monsters. The same IsDuel said.</summary>
         public bool EsPvp => !Reglas.EnfrenteHayMonstruos;
 

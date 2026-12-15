@@ -13406,6 +13406,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var gente = Publico(fight);
             PlanRewards(fight);
+            await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
             RecordLadder(fight);
             await ACadaUnoAsync(fight, sesion =>
@@ -13567,8 +13568,10 @@ namespace Jondo.Unity.Server.Handlers
             // And a divine dimension's fissure beaten: its portal, and the hunt that led to it over.
             await TreasureHuntHandler.FightEndedAsync(stream, fight, won);
 
-            // And the souls of the beaten, for whoever cast «Captura de Almas» with a stone on.
-            await SoulCaptureHandler.FightEndedAsync(stream, fight, won);
+            var soulReward = RewardOf(fight, GameState.CharacterId);
+            int? capturedSoulStone = soulReward is { SoulCaptureSettled: true }
+                ? soulReward.CapturedSoulStone
+                : await SoulCaptureHandler.FightEndedAsync(stream, fight, won);
 
             // And a wanted criminal, for whoever is after him.
             await WantedHandler.FightEndedAsync(stream, fight, won);
@@ -13616,6 +13619,10 @@ namespace Jondo.Unity.Server.Handlers
                 loot = won && fight.Reglas != FightRules.GigalodonEscape
                     ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
             }
+
+            // The capture was already given with its own effects; count it without granting it again.
+            if (capturedSoulStone is { } soulStone)
+                loot[soulStone] = loot.GetValueOrDefault(soulStone) + 1;
 
             NpcHarvests.FightEnded(session, fight.FightId, won, caidos.Select(item => item.ItemId));
 

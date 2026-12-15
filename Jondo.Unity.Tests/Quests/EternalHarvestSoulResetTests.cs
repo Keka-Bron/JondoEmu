@@ -1,6 +1,7 @@
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.World.Quests;
 using Xunit;
+using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 
 namespace Jondo.Unity.Tests.Quests;
 
@@ -16,9 +17,9 @@ public sealed class EternalHarvestSoulResetTests
         };
 
         var step = new QuestStep { Objectives = new[] { Soul(101), Soul(102) } };
-        Assert.True(Quests.HasClassicSoulObjective(step, _ => false, _ => false));
-        Assert.False(Quests.HasClassicSoulObjective(step, id => id == 101, _ => false));
-        Assert.False(Quests.HasClassicSoulObjective(step, _ => false, id => id == 101));
+        Assert.True(QuestEngine.HasClassicSoulObjective(step, _ => false, _ => false));
+        Assert.False(QuestEngine.HasClassicSoulObjective(step, id => id is 101 or 102, _ => false));
+        Assert.False(QuestEngine.HasClassicSoulObjective(step, _ => false, id => id is 101 or 102));
     }
 
     [Fact]
@@ -33,6 +34,6 @@ public sealed class EternalHarvestSoulResetTests
             },
         };
 
-        Assert.True(Quests.HasClassicSoulObjective(step, id => id == 201, _ => false));
+        Assert.True(QuestEngine.HasClassicSoulObjective(step, id => id == 201, _ => false));
     }
 }

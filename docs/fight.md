@@ -234,6 +234,48 @@ that drifts fails there instead of in the client.
 Still unwired: `FightHandler` has not been changed over to these yet, so the
 preparation does not run end to end in game.
 
+## Soul capture settlement
+
+A successful boss capture awards at most one stone per fight, containing all
+captured bosses. Archmonster fights are the exception: each eligible character
+may receive one stone containing the captured souls, never several stones for
+the same character. Only successful capturers spend an empty stone.
+The server uses the eligible named item from the monster's `souls` data instead
+of awarding it in addition to a generic legacy stone. Other conditional quest
+items are separate rewards.
+
+After a successful capture consumes the equipped empty stone, one identical
+template from the bag is automatically equipped if available. A spare stack is
+split so that only one stone occupies the slot; other empty-stone templates are
+left alone. The regular equipment path persists the position and updates the client.
+Legacy duplicate occupants do not prevent replacement: they return to the bag.
+If an old inventory has a whole stack equipped, its remaining stones are split
+the same way, keeping one equipped and the rest in the bag. Capture logs report
+whether a replacement was equipped, unavailable, or could not be equipped.
+
+Soul effects use action 623 on legacy stones and 4058 on named stones. Both carry
+the monster ID in `Value`, the one-based grade in `DiceNum`, and zero in
+`DiceSide`. The client resolves the grade to a level when formatting the tooltip.
+Earlier server-generated field layouts are normalized when sending inventory
+effects, without changing the saved items.
+
+The captured stone is created with its soul effects, then counted in the
+fight-result loot without going through ordinary item delivery a second time.
+Named stones retain their template's group-release metadata.
+
+For archmonsters, one ally with the soul-seeker state still active enables shared
+capture. Other participants must know spell 413 and equip the smallest standard
+stone sufficient for the strongest monster in the entire group, including ordinary
+monsters (powers 50, 100, 150, 190, 1000). A caster with the active state may use any
+sufficient power. Summons, companions and characters who left cannot capture.
+Soul-stone fights still cannot be recaptured.
+
+Captures are settled for all winners before any result screen is sent. If at least
+one archmonster capture succeeds, each remaining winner receives exactly one
+Truk divin (26264), regardless of the number of archmonsters. No capture means no
+Truks, and capturers receive none. Both captures and Truks appear in the shared
+results without duplicating inventory grants.
+
 ## Consumable equipment
 
 The consumable slot (31) holds one item, whether a soul stone or a capture net.

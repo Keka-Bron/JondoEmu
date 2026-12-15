@@ -491,8 +491,8 @@ namespace Jondo.Unity.Server.Managers
         /// The souls an objective asks for, taken with the full soul stones that hold them.
         /// </summary>
         /// <remarks>
-        /// A full stone keeps one 623 «#3 (#2)» a soul (SoulCapture): the monster in the third
-        /// value and its grade in the second. The stones go whole -- a soul is not taken out of one
+        /// A full stone keeps one 623 (4058 for named stones) a soul (SoulCapture): the monster
+        /// in value and its grade in diceNum. The stones go whole -- a soul is not taken out of one
         /// -- the ones holding the fewest souls first, so that a stone full of others is the last to
         /// go. The earlier server-generated field order is also recognized for existing stones.
         /// </remarks>
