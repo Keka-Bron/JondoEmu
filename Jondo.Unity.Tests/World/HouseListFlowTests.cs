@@ -286,6 +286,20 @@ public sealed class HouseListFlowTests : IDisposable
         await viewer.NextEvent<HousePropertiesEvent>();
         await pipe.DispatchAsync(new HouseGuildRightsViewRequest(id, 0), entry);
         Assert.Equal(rights, await pipe.NextEvent<HouseGuildRightsEvent>());
+
+        // Back inside, the owner is told the guild and its rights again, and nobody else is.
+        Assert.True(Houses.TryGetDoor(Street, Door, out var door));
+        foreach (var inside in new[] { pipe.Session, viewer.Session })
+        {
+            inside.State.MapId = door.InteriorMapId;
+            inside.State.HouseEntryMapId = Street;
+            inside.State.HouseEntryElementId = Door;
+            inside.State.HouseEntryInstance = 1;
+            await HouseHandler.OnMapLoadedAsync(inside);
+            inside.State.MapId = Street;
+            await HouseHandler.OnMapLoadedAsync(inside);
+        }
+        Assert.Equal(rights, await pipe.NextEvent<HouseGuildRightsEvent>());
         await pipe.DispatchAsync(request with { Share = false }, entry);
         Assert.Equal(new GuildHouseRemovedEvent(1, id), await pipe.NextEvent<GuildHouseRemovedEvent>());
         Assert.Equal(new HouseGuildRightsEvent(1, id), await pipe.NextEvent<HouseGuildRightsEvent>());

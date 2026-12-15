@@ -1051,6 +1051,23 @@ namespace Jondo.Unity.Server.Handlers
             if (house.Owned && session.AccountId == house.AccountId) await SendGuildRightsAsync(session, houseId, house);
         }
 
+        /// <summary>
+        /// The owner is back inside a house he shares. The list of his houses (jaa) names no guild,
+        /// and «Mi casa» on the map opens the guild window with the list's house and the rights of
+        /// the last jak, without asking (3.6.10.11: MapInfoUI passes its own field, and only -1
+        /// makes the window send jai). Without this one it says the house is not shared.
+        /// INFERRED: that the official server says it at this point; the client's reading is not.
+        /// </summary>
+        internal static async Task OnMapLoadedAsync(GameSession session)
+        {
+            if (!Houses.IsInterior(session.MapId)) return;
+            var (mapId, elementId, instance) = HouseOf(session.State);
+            if (mapId == 0) return;
+            var house = HouseStore.Of(mapId, elementId, instance);
+            if (!house.Owned || house.AccountId != session.AccountId || !house.SharedWithGuild) return;
+            await SendGuildRightsAsync(session, Houses.HouseIdOf(mapId, elementId), house);
+        }
+
         private static Task SendGuildRightsAsync(GameSession session, int houseId, HouseStore.House house) =>
             session.SendAsync(new Game.HouseGuildRightsEvent(house.Instance, houseId, MapHouseMessages.GuildOf(house), house.GuildRights));
 
