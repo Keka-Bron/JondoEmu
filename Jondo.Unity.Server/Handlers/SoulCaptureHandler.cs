@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
@@ -29,7 +30,7 @@ namespace Jondo.Unity.Server.Handlers
 
         public static async Task FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
         {
-            if (!won) return;
+            if (!won || fight.SoulStoneFight == true) return;
             long who = SessionContext.State.CharacterId;
             var me = fight.Buscar(who);
             if (me == null || !me.Buffs.TieneEstado(SoulCapture.SeekerState)) return;
@@ -39,14 +40,16 @@ namespace Jondo.Unity.Server.Handlers
             var (maxLevel, chance) = SoulCapture.PowerOf(stone.Effects);
             if (maxLevel <= 0) return;
 
+            long roleplayMap = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId;
+            var dungeon = DungeonHandler.IsBossRoom(roleplayMap) ? DungeonManager.OfRoom(roleplayMap) : null;
+            var bossIds = dungeon?.Bosses ?? [];
             var beaten = fight.Rojo.Where(m => m.BeatenAsGroupMember && m.MonsterId > 0).ToList();
-            if (beaten.Count == 0) return;
-            bool bossRoom = DungeonHandler.IsBossRoom(fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId);
-            var guardian = bossRoom
-                ? beaten.Where(m => !Archimonsters.Is(m.MonsterId)).OrderByDescending(m => m.Level).FirstOrDefault()
-                : null;
-            var souls = beaten.Select(m => new SoulCapture.Soul(m.MonsterId, m.GradeIndex + 1, m.Level,
-                                                                Archimonsters.Is(m.MonsterId), m == guardian)).ToList();
+            var souls = beaten
+                .Where(m => Archimonsters.Is(m.MonsterId) || bossIds.Contains(m.MonsterId))
+                .Select(m => new SoulCapture.Soul(m.MonsterId, m.GradeIndex + 1, m.Level,
+                    Archimonsters.Is(m.MonsterId), bossIds.Contains(m.MonsterId)))
+                .ToList();
+            if (souls.Count == 0) return;
 
             var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice);
             if (stones.Count == 0)
@@ -58,7 +61,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, stone.Uid)) return;
             foreach (var full in stones) await GrantAsync(stream, full);
-            foreach (var monster in beaten.Select(m => m.MonsterId).Distinct())
+            foreach (var monster in souls.Select(s => s.Monster).Distinct())
                 foreach (var (item, criterion) in DatabaseManager.GetMonsterSouls(monster))
                 {
                     // Only the souls the client's data puts a condition on: the quests' (the
@@ -70,6 +73,40 @@ namespace Jondo.Unity.Server.Handlers
                         Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s capture of monster {monster} yields item {item}.");
                 }
             Console.WriteLine($"[Souls] {SessionContext.State.CharacterName} captures {souls.Count} soul(s) in {stones.Count} stone(s).");
+        }
+
+        /// <summary>Starts an arena fight from captured dungeon-boss souls, never from archmonsters.</summary>
+        public static async Task<bool> TryReleaseAsync(GameSession session, Equipment.Item item)
+        {
+            var effects = item.Effects.Where(SoulCapture.IsSoulEffect).ToList();
+            if (effects.Count == 0) return false;
+
+            var released = new List<(int Monster, int Grade)>();
+            foreach (var effect in effects)
+            {
+                long monster = SoulCapture.MonsterOf(effect);
+                int grade = SoulCapture.GradeOf(effect);
+                if (monster <= 0 || monster > int.MaxValue || grade == 0
+                    || Archimonsters.Is((int)monster) || !DungeonManager.IsBoss((int)monster))
+                {
+                    Console.WriteLine($"[Souls] {session.State.CharacterName} cannot release soul stone {item.Template}: " +
+                                      "it contains something other than dungeon bosses.");
+                    return true;
+                }
+                released.Add(((int)monster, grade));
+            }
+
+            if (!MapManager.IsArena(session.MapId))
+            {
+                Console.WriteLine($"[Souls] {session.State.CharacterName} can release soul stone {item.Template} only in an arena.");
+                return true;
+            }
+            if (MobSpawnManager.ComposeOffMap(released) is not { } foes) return true;
+            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid)) return true;
+
+            await FightHandler.InitiateFightFromMobCollision(session.Stream, foes, session.MapId,
+                arenaMapId: session.MapId, soulStoneFight: true);
+            return true;
         }
 
         /// <summary>

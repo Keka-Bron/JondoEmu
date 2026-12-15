@@ -34,8 +34,7 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>
         /// Whether this monster fight began from a soul stone, or null when its origin is unknown.
-        /// No fight here starts from a soul stone yet, so every fight is a plain one unless told
-        /// otherwise: left null, the 1,629 loot rows that ask «Ms=0» would never drop.
+        /// Soul-stone fights are marked to keep their quest and capture rules distinct.
         /// </summary>
         public bool? SoulStoneFight { get; set; } = false;
 
