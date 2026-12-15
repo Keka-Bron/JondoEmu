@@ -59,6 +59,86 @@
   ],
   "dialogues": [
     {
+      "npc": 2346,
+      "map": 128452097,
+      "opening": 17487,
+      "lines": [
+        {
+          "message": 17487,
+          "choices": [
+            {
+              "reply": 20943,
+              "next": 17488
+            },
+            {
+              "reply": 20942
+            }
+          ]
+        },
+        {
+          "message": 17488,
+          "choices": [
+            {
+              "reply": 20944,
+              "quest": 1483,
+              "beforeObjective": 8338,
+              "completes": 8338,
+              "params": [
+                [
+                  30,
+                  8338
+                ]
+              ]
+            },
+            {
+              "reply": 20944
+            }
+          ]
+        }
+      ],
+      "why": "Terra Carta: Mollie introduces her role. Native client lines; DPLN."
+    },
+    {
+      "npc": 2347,
+      "map": 128452097,
+      "opening": 17503,
+      "lines": [
+        {
+          "message": 17503,
+          "choices": [
+            {
+              "reply": 20961,
+              "next": 17504
+            },
+            {
+              "reply": 20960
+            }
+          ]
+        },
+        {
+          "message": 17504,
+          "choices": [
+            {
+              "reply": 20962,
+              "quest": 1483,
+              "beforeObjective": 8339,
+              "completes": 8339,
+              "params": [
+                [
+                  30,
+                  8339
+                ]
+              ]
+            },
+            {
+              "reply": 20962
+            }
+          ]
+        }
+      ],
+      "why": "Terra Carta: Vigotte introduces her role. Native client lines; DPLN."
+    },
+    {
       "npc": 1581,
       "map": 0,
       "opening": 11541,
@@ -467,17 +547,70 @@
         {
           "message": 59923,
           "choices": [
-            { "reply": 82197, "startsQuest": 2539, "next": 59925 },
-            { "reply": 82220, "startsQuest": 2538, "next": 59937 },
-            { "reply": 82222, "startsQuest": 2540, "next": 59938 },
-            { "reply": 82224, "startsQuest": 2541, "next": 59939 },
-            { "reply": 82226, "startsQuest": 2542, "next": 59940 },
-            { "reply": 82228, "startsQuest": 2543, "next": 59941 },
-            { "reply": 82203, "next": 59928 },
-            { "reply": 82212, "next": 59927 },
-            { "reply": 82206, "next": 59930, "quest": 1483, "completes": 8341, "params": [[30, 8341]], "afterObjective": 8340 },
-            { "reply": 82207, "next": 59931 },
-            { "reply": 82199 }
+            {
+              "reply": 82197,
+              "startsQuest": 2539,
+              "next": 59925
+            },
+            {
+              "reply": 82220,
+              "startsQuest": 2538,
+              "next": 59937
+            },
+            {
+              "reply": 82222,
+              "startsQuest": 2540,
+              "next": 59938
+            },
+            {
+              "reply": 82224,
+              "startsQuest": 2541,
+              "next": 59939
+            },
+            {
+              "reply": 82226,
+              "startsQuest": 2542,
+              "next": 59940
+            },
+            {
+              "reply": 82228,
+              "startsQuest": 2543,
+              "next": 59941
+            },
+            {
+              "reply": 82203,
+              "next": 59928
+            },
+            {
+              "reply": 82212,
+              "next": 59927
+            },
+            {
+              "reply": 82206,
+              "next": 59930,
+              "quest": 1483,
+              "completes": 8341,
+              "params": [
+                [
+                  30,
+                  8341
+                ]
+              ],
+              "afterObjective": 8340,
+              "afterObjectives": [
+                8338,
+                8339,
+                8340
+              ],
+              "beforeObjective": 8341
+            },
+            {
+              "reply": 82207,
+              "next": 59931
+            },
+            {
+              "reply": 82199
+            }
           ]
         },
         {
@@ -533,8 +666,29 @@
         {
           "message": 59929,
           "choices": [
-            { "reply": 82200 },
-            { "reply": 82202 }
+            {
+              "reply": 82200,
+              "startsQuest": 1483,
+              "params": [
+                [
+                  34,
+                  1483
+                ]
+              ]
+            },
+            {
+              "reply": 82202
+            },
+            {
+              "reply": 82208,
+              "startsQuest": 1483,
+              "params": [
+                [
+                  34,
+                  1483
+                ]
+              ]
+            }
           ]
         },
         {
@@ -47669,7 +47823,18 @@
         {
           "message": 17514,
           "choices": [
-            { "reply": 20975 }
+            {
+              "reply": 20975,
+              "quest": 1483,
+              "beforeObjective": 8340,
+              "completes": 8340,
+              "params": [
+                [
+                  30,
+                  8340
+                ]
+              ]
+            }
           ]
         },
         {
