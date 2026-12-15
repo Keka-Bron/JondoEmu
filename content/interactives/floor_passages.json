@@ -655,6 +655,14 @@
       "toMap": 150214662,
       "toCell": 283,
       "why": "Right border cell of Lyeno's clearing (150214660), leading to the goblins' clearing (150214662) of «Lyeno, Abraknyde Despite Himself» (79): the world data has no border between them, and borders.json (read once at start) is not live until a restart. INFERRED: the right side."
+    },
+    {
+      "map": 195301380,
+      "cell": 141,
+      "toMap": 195301382,
+      "toCell": 459,
+      "criterion": "Qa=2040|Qf=2040",
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
     }
   ]
 }

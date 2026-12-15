@@ -5863,6 +5863,114 @@
   {"npc": 4647, "map": 122422272, "reply": 39755, "solo": true, "criterion": "Qa=2039&Qo>14478&Qo<14480", "monsters": [{"monster": 5429, "grade": 0}], "why": "«El crisol de Meriana» (2039): a component out of its order (39755) wakes a noxious vapour, and the placing starts again. Dofus pour les noobs («Le creuset de Mériana»): «Respectez cet ordre précis sinon vous êtes agressé par un monstre et vous devez recommencer»."},
   {"npc": 4647, "map": 122422272, "reply": 39757, "solo": true, "criterion": "Qa=2039&Qo>14478&Qo<14480", "monsters": [{"monster": 5430, "grade": 0}], "why": "«El crisol de Meriana» (2039): a component out of its order (39757) wakes a noxious vapour, and the placing starts again. Dofus pour les noobs («Le creuset de Mériana»): «Respectez cet ordre précis sinon vous êtes agressé par un monstre et vous devez recommencer»."},
   {"npc": 4647, "map": 122422272, "reply": 39759, "solo": true, "criterion": "Qa=2039&Qo>14478&Qo<14480", "monsters": [{"monster": 5431, "grade": 0}], "why": "«El crisol de Meriana» (2039): a component out of its order (39759) wakes a noxious vapour, and the placing starts again. Dofus pour les noobs («Le creuset de Mériana»): «Respectez cet ordre précis sinon vous êtes agressé par un monstre et vous devez recommencer»."},
-  {"npc": 4647, "map": 122422272, "reply": 39760, "solo": true, "criterion": "Qa=2039&Qo>14478&Qo<14480", "monsters": [{"monster": 5429, "grade": 0}], "why": "«El crisol de Meriana» (2039): a component out of its order (39760) wakes a noxious vapour, and the placing starts again. Dofus pour les noobs («Le creuset de Mériana»): «Respectez cet ordre précis sinon vous êtes agressé par un monstre et vous devez recommencer»."}
+  {"npc": 4647, "map": 122422272, "reply": 39760, "solo": true, "criterion": "Qa=2039&Qo>14478&Qo<14480", "monsters": [{"monster": 5429, "grade": 0}], "why": "«El crisol de Meriana» (2039): a component out of its order (39760) wakes a noxious vapour, and the placing starts again. Dofus pour les noobs («Le creuset de Mériana»): «Respectez cet ordre précis sinon vous êtes agressé par un monstre et vous devez recommencer»."},
+    {
+      "map": 195301382,
+      "npc": 4688,
+      "reply": 39777,
+      "solo": false,
+      "criterion": "Qa=2040&Qo>14487&Ue!-204001",
+      "monsters": [
+        {
+          "monster": 5429,
+          "grade": 4
+        }
+      ],
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph.",
+      "marks": -204001
+    },
+    {
+      "map": 195301380,
+      "npc": 4689,
+      "reply": 39778,
+      "solo": false,
+      "criterion": "Qa=2040&Ue=-204001&Ue!-204002",
+      "monsters": [
+        {
+          "monster": 5430,
+          "grade": 4
+        },
+        {
+          "monster": 5430,
+          "grade": 4
+        },
+        {
+          "monster": 5430,
+          "grade": 4
+        }
+      ],
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph.",
+      "marks": -204002
+    },
+    {
+      "map": 195301380,
+      "npc": 4690,
+      "reply": 39779,
+      "solo": false,
+      "criterion": "Qa=2040&Ue=-204002&Qo<14485",
+      "monsters": [
+        {
+          "monster": 5431,
+          "grade": 4
+        },
+        {
+          "monster": 5431,
+          "grade": 4
+        },
+        {
+          "monster": 5431,
+          "grade": 4
+        }
+      ],
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "npc": 4692,
+      "map": 195429382,
+      "reply": 39786,
+      "criterion": "Qa=2040&Qo>14493&Qo<14494",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 5432,
+          "grade": 4
+        },
+        {
+          "monster": 5432,
+          "grade": 4
+        },
+        {
+          "monster": 5432,
+          "grade": 4
+        },
+        {
+          "monster": 5433,
+          "grade": 4
+        }
+      ],
+      "allies": [
+        {
+          "monster": 5434,
+          "grade": 4
+        }
+      ],
+      "loseMap": 159649805,
+      "loseCell": 479,
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4620,
+      "map": 195301382,
+      "reply": 39816,
+      "solo": true,
+      "criterion": "Qa=2040&Qo>14500&Qo<14502",
+      "monsters": [
+        {
+          "monster": 5394,
+          "grade": 4
+        }
+      ],
+      "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+    }
   ]
 }

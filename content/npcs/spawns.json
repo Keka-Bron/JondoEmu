@@ -17320,6 +17320,94 @@
       "orientation": 3,
       "criterion": "(Qa=2039&Qo>14477)|Qf=2039",
       "why": "«El crisol de Meriana» (2039): the solitary alchemist in his workshop, read on the guide's picture."
+    },
+    {
+      "map": 195301382,
+      "npc": 4688,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2040&Qo>14487&Ue!-204001",
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195301380,
+      "npc": 4689,
+      "cell": 282,
+      "orientation": 1,
+      "criterion": "Qa=2040&Ue=-204001&Ue!-204002",
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195301380,
+      "npc": 4690,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2040&Ue=-204002&Qo<14485",
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "npc": 4691,
+      "map": 159649805,
+      "cell": 445,
+      "orientation": 1,
+      "criterion": "(Qa=2040&Qo>14486&Qo<14488)|(Qa=2040&Qo>14493&Qo<14494)",
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4692,
+      "map": 195429384,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "(Qa=2040&Qo>14488&Qo<14489)|(Qa=2040&Qo>14491&Qo<14492)",
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 2206,
+      "map": 195429384,
+      "cell": 340,
+      "orientation": 1,
+      "criterion": "Qa=2040&Qo>14489&Qo<14490",
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4692,
+      "map": 195429382,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2040&Qo>14492&Qo<14494",
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 2978,
+      "map": 195429382,
+      "cell": 345,
+      "orientation": 1,
+      "criterion": "Qa=2040&Qo>14494&Qo<14495",
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 2205,
+      "map": 195301382,
+      "cell": 129,
+      "orientation": 1,
+      "criterion": "Qa=2040&Qo>14498&Qo<14504",
+      "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+    },
+    {
+      "npc": 4617,
+      "map": 195301382,
+      "cell": 117,
+      "orientation": 1,
+      "criterion": "Qa=2040&Qo>14498&Qo<14503",
+      "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+    },
+    {
+      "npc": 4620,
+      "map": 195301382,
+      "cell": 186,
+      "orientation": 1,
+      "criterion": "Qa=2040&Qo>14500&Qo<14502",
+      "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
     }
   ]
 }

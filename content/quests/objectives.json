@@ -24305,6 +24305,157 @@
   {"objective": 14476, "quest": 2039, "kind": "order", "anyOrder": true},
   {"objective": 14477, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14476]},
   {"objective": 14478, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14477]},
-  {"objective": 14479, "quest": 2039, "kind": "order", "anyOrder": true}
+  {"objective": 14479, "quest": 2039, "kind": "order", "anyOrder": true},
+   {
+     "quest": 2040,
+     "objective": 14483,
+     "kind": "walk",
+     "map": 159649805,
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph.",
+     "cells": [
+       479,
+       480,
+       466,
+       453,
+       425
+     ]
+   },
+   {
+     "quest": 2040,
+     "objective": 14484,
+     "kind": "enter",
+     "map": 195301380,
+     "afterObjectives": [
+       14483
+     ],
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+   },
+   {
+     "quest": 2040,
+     "objective": 14487,
+     "kind": "enter",
+     "map": 195301382,
+     "afterObjectives": [
+       14484
+     ],
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+   },
+   {
+     "quest": 2040,
+     "objective": 14485,
+     "kind": "beat",
+     "map": 195301380,
+     "monster": 5431,
+     "criterion": "Ue=-204001&Ue=-204002",
+     "afterObjectives": [
+       14487
+     ],
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+   },
+   {
+     "quest": 2040,
+     "objective": 14486,
+     "kind": "enter",
+     "map": 159649805,
+     "afterObjectives": [
+       14485
+     ],
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+   },
+   {
+     "quest": 2040,
+     "objective": 14491,
+     "kind": "click",
+     "map": 195429384,
+     "skill": 114,
+     "afterObjectives": [
+       14490
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue.",
+     "elements": [
+       {
+         "map": 195429384,
+         "element": 523601
+       }
+     ]
+   },
+   {
+     "quest": 2040,
+     "objective": 14494,
+     "kind": "beat",
+     "map": 195429382,
+     "monster": 5433,
+     "afterObjectives": [
+       14493
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14496,
+     "kind": "enter",
+     "map": 219152384,
+     "afterObjectives": [
+       14495
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14497,
+     "kind": "order",
+     "afterObjectives": [
+       14496
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14498,
+     "kind": "enter",
+     "map": 195301382,
+     "afterObjectives": [
+       14497
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14502,
+     "kind": "beat",
+     "map": 195301382,
+     "monster": 5394,
+     "afterObjectives": [
+       14500
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2040,
+     "objective": 14499,
+     "kind": "order",
+     "afterObjectives": [
+       14498
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2040,
+     "objective": 14503,
+     "kind": "order",
+     "afterObjectives": [
+       14502
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2040,
+     "objective": 14504,
+     "kind": "order",
+     "afterObjectives": [
+       14503
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   }
   ]
 }

@@ -44747,7 +44747,11 @@
       "opening": 16694,
       "openings": [
         { "quest": 1524, "objective": 8676, "pending": 8677, "message": 18317 },
-        { "quest": 1653, "objective": 9963, "pending": 9964, "message": 21484 }
+        { "quest": 1653, "objective": 9963, "pending": 9964, "message": 21484 },
+        {
+          "canStart": 2040,
+          "message": 32733
+        }
       ],
       "lines": [
         {
@@ -62311,6 +62315,12 @@
         "quest": 1906,
         "objective": 13026,
         "message": 28741
+      },
+      {
+        "quest": 2040,
+        "objective": 14496,
+        "pending": 14497,
+        "message": 32767
       }
     ],
     "lines": [
@@ -62521,6 +62531,31 @@
               ]
             ],
             "afterElement": -24800021
+          }
+        ]
+      },
+      {
+        "message": 32767,
+        "choices": [
+          {
+            "reply": 39815,
+            "next": 32768
+          }
+        ]
+      },
+      {
+        "message": 32768,
+        "choices": [
+          {
+            "reply": 39814,
+            "quest": 2040,
+            "completes": 14497,
+            "params": [
+              [
+                30,
+                14497
+              ]
+            ]
           }
         ]
       }
@@ -165482,6 +165517,695 @@
           ]
         }
       ]
+    },
+    {
+      "map": 195301382,
+      "npc": 4688,
+      "opening": 32739,
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph.",
+      "lines": [
+        {
+          "message": 32739,
+          "choices": [
+            {
+              "reply": 39777,
+              "criterion": "Qa=2040&Qo>14487&Ue!-204001"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "map": 195301380,
+      "npc": 4689,
+      "opening": 32740,
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph.",
+      "lines": [
+        {
+          "message": 32740,
+          "choices": [
+            {
+              "reply": 39778,
+              "criterion": "Qa=2040&Ue=-204001&Ue!-204002"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "map": 195301380,
+      "npc": 4690,
+      "opening": 32741,
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph.",
+      "lines": [
+        {
+          "message": 32741,
+          "choices": [
+            {
+              "reply": 39779,
+              "criterion": "Qa=2040&Ue=-204002&Qo<14485"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4691,
+      "map": 159649805,
+      "opening": 32742,
+      "lines": [
+        {
+          "message": 32742,
+          "choices": [
+            {
+              "reply": 39782,
+              "next": 32745
+            }
+          ]
+        },
+        {
+          "message": 32745,
+          "choices": [
+            {
+              "reply": 39780,
+              "teleport": 195429384,
+              "cell": 330,
+              "quest": 2040,
+              "completes": 14488,
+              "params": [
+                [
+                  30,
+                  14488
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 32746,
+          "choices": [
+            {
+              "reply": 39785,
+              "teleport": 195429382,
+              "cell": 316
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14486,
+          "pending": 14488,
+          "message": 32742
+        },
+        {
+          "quest": 2040,
+          "objective": 14493,
+          "pending": 14494,
+          "message": 32746
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4692,
+      "map": 195429384,
+      "opening": 32751,
+      "lines": [
+        {
+          "message": 32751,
+          "choices": [
+            {
+              "reply": 39792,
+              "next": 32752
+            }
+          ]
+        },
+        {
+          "message": 32752,
+          "choices": [
+            {
+              "reply": 39791,
+              "next": 32753
+            }
+          ]
+        },
+        {
+          "message": 32753,
+          "choices": [
+            {
+              "reply": 39795,
+              "next": 32755,
+              "quest": 2040,
+              "completes": 14489,
+              "params": [
+                [
+                  30,
+                  14489
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 32755,
+          "choices": []
+        },
+        {
+          "message": 32748,
+          "choices": [
+            {
+              "reply": 39787,
+              "next": 32749
+            }
+          ]
+        },
+        {
+          "message": 32749,
+          "choices": [
+            {
+              "reply": 39788,
+              "teleport": 195429382,
+              "cell": 316,
+              "quest": 2040,
+              "completes": 14492,
+              "params": [
+                [
+                  30,
+                  14492
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14488,
+          "pending": 14489,
+          "message": 32751
+        },
+        {
+          "quest": 2040,
+          "objective": 14491,
+          "pending": 14492,
+          "message": 32748
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 2206,
+      "map": 195429384,
+      "opening": 16731,
+      "lines": [
+        {
+          "message": 16731,
+          "choices": [
+            {
+              "reply": 39804,
+              "next": 32761
+            }
+          ]
+        },
+        {
+          "message": 32761,
+          "choices": [
+            {
+              "reply": 39803,
+              "next": 32762
+            }
+          ]
+        },
+        {
+          "message": 32762,
+          "choices": [
+            {
+              "reply": 39805,
+              "next": 32763
+            }
+          ]
+        },
+        {
+          "message": 32763,
+          "choices": [
+            {
+              "reply": 39802,
+              "quest": 2040,
+              "completes": 14490,
+              "params": [
+                [
+                  30,
+                  14490
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14489,
+          "pending": 14490,
+          "message": 16731
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4692,
+      "map": 195429382,
+      "opening": 32750,
+      "lines": [
+        {
+          "message": 32750,
+          "choices": [
+            {
+              "reply": 39801,
+              "next": 32756,
+              "quest": 2040,
+              "completes": 14493,
+              "params": [
+                [
+                  30,
+                  14493
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 32756,
+          "choices": [
+            {
+              "reply": 39800,
+              "next": 32757
+            }
+          ]
+        },
+        {
+          "message": 32757,
+          "choices": [
+            {
+              "reply": 39799,
+              "next": 32758
+            }
+          ]
+        },
+        {
+          "message": 32758,
+          "choices": [
+            {
+              "reply": 39798,
+              "next": 32759
+            }
+          ]
+        },
+        {
+          "message": 32759,
+          "choices": [
+            {
+              "reply": 39797,
+              "next": 32760
+            }
+          ]
+        },
+        {
+          "message": 32760,
+          "choices": [
+            {
+              "reply": 39786,
+              "criterion": "Qa=2040&Qo>14493&Qo<14494"
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14493,
+          "pending": 14494,
+          "message": 32756
+        },
+        {
+          "quest": 2040,
+          "objective": 14492,
+          "pending": 14493,
+          "message": 32750
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 2978,
+      "map": 195429382,
+      "opening": 32764,
+      "lines": [
+        {
+          "message": 32764,
+          "choices": [
+            {
+              "reply": 39809,
+              "next": 32765
+            }
+          ]
+        },
+        {
+          "message": 32765,
+          "choices": [
+            {
+              "reply": 39808,
+              "next": 32766
+            }
+          ]
+        },
+        {
+          "message": 32766,
+          "choices": [
+            {
+              "reply": 39806,
+              "teleport": 219152384,
+              "cell": 300,
+              "quest": 2040,
+              "completes": 14495,
+              "params": [
+                [
+                  30,
+                  14495
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14494,
+          "pending": 14495,
+          "message": 32764
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 2205,
+      "map": 195301382,
+      "opening": 32782,
+      "lines": [
+        {
+          "message": 32782,
+          "choices": [
+            {
+              "reply": 39828,
+              "next": 32783
+            }
+          ]
+        },
+        {
+          "message": 32783,
+          "choices": [
+            {
+              "reply": 39829,
+              "next": 32784,
+              "quest": 2040,
+              "completes": 14499,
+              "params": [
+                [
+                  30,
+                  14499
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 32784,
+          "choices": [
+            {
+              "reply": 39835,
+              "marks": -204015000,
+              "beforeElement": -204015000,
+              "cells": [
+                144
+              ],
+              "criterion": "Qa=2040&Qo>14499&Qo<14500"
+            },
+            {
+              "reply": 39836
+            }
+          ]
+        },
+        {
+          "message": 32790,
+          "choices": [
+            {
+              "reply": 39836
+            }
+          ]
+        },
+        {
+          "message": 32785,
+          "choices": [
+            {
+              "reply": 39834,
+              "cells": [
+                131
+              ],
+              "next": 32786
+            }
+          ]
+        },
+        {
+          "message": 32786,
+          "choices": [
+            {
+              "reply": 39833,
+              "cells": [
+                131
+              ],
+              "next": 32787
+            }
+          ]
+        },
+        {
+          "message": 32787,
+          "choices": [
+            {
+              "reply": 39832,
+              "cells": [
+                131
+              ],
+              "next": 32788
+            }
+          ]
+        },
+        {
+          "message": 32788,
+          "choices": [
+            {
+              "reply": 39831,
+              "cells": [
+                131
+              ],
+              "next": 32789
+            }
+          ]
+        },
+        {
+          "message": 32789,
+          "choices": [
+            {
+              "reply": 39830,
+              "cells": [
+                131
+              ],
+              "quest": 2040,
+              "completes": 14500,
+              "params": [
+                [
+                  30,
+                  14500
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 32781,
+          "choices": []
+        },
+        {
+          "message": 32775,
+          "choices": [
+            {
+              "reply": 39825,
+              "next": 32776
+            }
+          ]
+        },
+        {
+          "message": 32776,
+          "choices": [
+            {
+              "reply": 39826,
+              "quest": 2040,
+              "completes": 14504,
+              "params": [
+                [
+                  30,
+                  14504
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14503,
+          "pending": 14504,
+          "message": 32775
+        },
+        {
+          "quest": 2040,
+          "objective": 14500,
+          "pending": 14502,
+          "message": 32781
+        },
+        {
+          "quest": 2040,
+          "objective": 14499,
+          "pending": 14500,
+          "message": 32785,
+          "afterElement": -204015000,
+          "cells": [
+            131
+          ]
+        },
+        {
+          "quest": 2040,
+          "objective": 14499,
+          "pending": 14500,
+          "message": 32784,
+          "criterion": "Ue!-204015000",
+          "cells": [
+            144
+          ]
+        },
+        {
+          "quest": 2040,
+          "objective": 14499,
+          "pending": 14500,
+          "message": 32790,
+          "afterElement": -204015000
+        },
+        {
+          "quest": 2040,
+          "objective": 14499,
+          "pending": 14500,
+          "message": 32784
+        },
+        {
+          "quest": 2040,
+          "objective": 14498,
+          "pending": 14499,
+          "message": 32782
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4620,
+      "map": 195301382,
+      "opening": 32769,
+      "lines": [
+        {
+          "message": 32769,
+          "choices": [
+            {
+              "reply": 39816,
+              "criterion": "Qa=2040&Qo>14500&Qo<14502"
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14500,
+          "pending": 14502,
+          "message": 32769
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+    },
+    {
+      "npc": 4617,
+      "map": 195301382,
+      "opening": 32774,
+      "lines": [
+        {
+          "message": 32774,
+          "choices": []
+        },
+        {
+          "message": 32770,
+          "choices": [
+            {
+              "reply": 39820,
+              "next": 32771
+            }
+          ]
+        },
+        {
+          "message": 32771,
+          "choices": [
+            {
+              "reply": 39819,
+              "next": 32772
+            }
+          ]
+        },
+        {
+          "message": 32772,
+          "choices": [
+            {
+              "reply": 39818,
+              "next": 32773
+            }
+          ]
+        },
+        {
+          "message": 32773,
+          "choices": [
+            {
+              "reply": 39817,
+              "quest": 2040,
+              "completes": 14503,
+              "params": [
+                [
+                  30,
+                  14503
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2040,
+          "objective": 14502,
+          "pending": 14503,
+          "message": 32770
+        }
+      ],
+      "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
     }
   ]
 }

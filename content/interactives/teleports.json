@@ -3340,6 +3340,29 @@
       "toMap": 161481988,
       "toCell": 298,
       "why": "Quest 1712: «Sortez de la salle par le portail» (Dofus pour les noobs) after the chest; the room's own portal (2.73 graph pair 503183, which only leads back to the trap room) takes the character out to Astrea's map [-13,-19]. DESTINATION INFERRED (the guide gives no map); arrival cell 298 is the walkable cell the harness landed on. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+    },
+    {
+      "map": 159649805,
+      "element": 516586,
+      "cell": 464,
+      "gfx": 53047,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195301380,
+      "toCell": 250,
+      "criterion": "PO=9935&(Qa=2040|Qf=2040)",
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195301382,
+      "element": 516626,
+      "cell": 487,
+      "gfx": 44035,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195301380,
+      "toCell": 155,
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
     }
   ]
 }

@@ -40,3 +40,9 @@ The client accepted Emma Tompouce’s offer after the prerequisite, defeated Gru
 
 - **2074 — Les animaux fantastiques.** Native client showed both essence drops, the glacial and volcanic trials, ten atelier deposits, the Mage Ax fragment after a tier II fight at Dream III, and the eight-spirit victory. The sanctuary's four-plate route was replayed in the native client with three isolated QA peer sessions. Final rewards were 5,249,999 XP and 87,960 kamas. External prerequisite quests were prepared on the QA character.
 - **2075 — Rencontres d'un soir.** Native start, all three suppliers and the final Nafd dialogue granted 656,249 XP and 10,995 kamas.
+
+### Une douloureuse séparation (2040)
+
+The isolated native client accepted Mériana's quest, found the crevasse, entered with the rope, defeated all three vapor encounters, and returned above ground. It went through the arrest, Strig's dialogue, the bench, the militia ambush with Joris as an ally, and King Beldarion's audience. The native client returned to the cave, completed the two-position ritual, defeated Crocoburio, and spoke with Léane and Mériana. The final dialogue awarded **6,299,999 XP, 105,552 kamas and five crocodaille tears (20704)**.
+
+The isolated test character had the prerequisite 2039 prepared and received one ordinary climbing rope. QA travel between distant locations left quest objectives unchanged. NPC and ritual cells were placed using the native map geometry and verified by playing the route. The tankier test character was already equipped for the combat suite.
