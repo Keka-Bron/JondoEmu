@@ -16,7 +16,8 @@ internal sealed class ConnectionBackend : IConnectionBackend
         var characters = DatabaseManager.GetCharactersByAccountId(accountId);
         Console.WriteLine($"[Connection Server] Account {accountId}: {servers.Count} server(s), {characters.Count} character(s).");
         return new IdentificationSuccess(accountId, account?.Nickname ?? "Jondo", GameServerProxy.BuildAccountTag(accountId),
-            ConnectionAccountProjection.ServerList(servers, characters, DateTimeOffset.Now),
+            ConnectionAccountProjection.ServerList(servers, characters, DateTimeOffset.Now,
+                Managers.CharacterSlotEntitlements.LimitFor(accountId)),
             Subscription.EndDateFor(accountId),
             // The client builds its admin menu (ffa.bdwh) from the identification's rights: only
             // the second flag matters, and it is the staff's (moderator and above).
@@ -43,7 +44,7 @@ internal static class ConnectionAccountProjection
     internal const string DateFormat = "yyyy-MM-ddTHH:mm:ss.fffzzz";
 
     internal static ServerList ServerList(IReadOnlyList<DatabaseManager.DbServer> servers,
-        IReadOnlyList<DbCharacter> characters, DateTimeOffset now)
+        IReadOnlyList<DbCharacter> characters, DateTimeOffset now, int? characterSlots = null)
         => new(servers.Select(server => new ServerInformation(
             // DB Status is an HTTP enum (3=online), not the connection enum. What the client
             // draws is this status: a server nobody can join shows as offline, or a new player
@@ -55,7 +56,8 @@ internal static class ConnectionAccountProjection
                 c.Name, Breed(c.Breed), Gender(c.Sex), c.Level,
                 string.IsNullOrEmpty(c.LastConnection) ? now.ToString(DateFormat, CultureInfo.InvariantCulture) : c.LastConnection))
                 .ToArray())).ToArray(),
-            Enumerable.Range(0, 7).Select(category => new ServerSlots(Category(category), ConnectionService.MaxCharactersPerServer)).ToArray());
+            Enumerable.Range(0, 7).Select(category => new ServerSlots(Category(category),
+                characterSlots ?? ConnectionService.MaxCharactersPerServer)).ToArray());
 
     private static ServerCategory Category(int value) => value switch
     {

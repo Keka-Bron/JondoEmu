@@ -11,12 +11,16 @@ namespace Jondo.Unity.Tests.Combat
 {
     /// <summary>
     /// The turn a character is given, as the jzc tells his client: on a server not started for the
-    /// test harness it is the real game's 40 s, and the turn clock is armed with the same.
+    /// test harness it is the character's own allowance, never under the real game's 40 s, and the
+    /// turn clock is armed with the same.
     /// </summary>
     public class TurnClockWireTests
     {
         // These characters and their fight must not share another test's registry keys.
         private const long Hero = 54_000_009_301, Foe = 54_000_009_302;
+
+        // Level 200, 7 AP and 3 MP against monsters: 15 + 7 + 3 + 10 + 15 seconds.
+        private const int OrdinaryTurn = 500;
 
         [Fact]
         public async Task A_characters_turn_goes_out_at_the_servers_own_clock()
@@ -41,7 +45,7 @@ namespace Jondo.Unity.Tests.Combat
 
                 // The test run is a server not started for the harness unless JONDO_TEST_KEY is
                 // set around it; either way the jzc carries what TurnDeciseconds decides.
-                int expected = ControlApi.TestKey.Length > 0 ? FightHandler.HarnessTurnDeciseconds : 400;
+                int expected = ControlApi.TestKey.Length > 0 ? FightHandler.HarnessTurnDeciseconds : OrdinaryTurn;
                 var jzc = (await wire.Drain()).Where(f => f.Op == Op.Jzc).Select(f => ProtoMessage.Parse(f.Payload)).First();
                 Assert.Equal(Hero, jzc.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
                 Assert.Equal(expected, jzc.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
@@ -92,7 +96,7 @@ namespace Jondo.Unity.Tests.Combat
 
                 using (SessionContext.Push(wire.Session)) await FightHandler.HisClientLeftAsync(wire.Session);
                 Assert.Equal(Leaver, fight.LastAnnouncedTurn.FighterId);
-                Assert.Equal(400, fight.LastAnnouncedTurn.Deciseconds);
+                Assert.Equal(OrdinaryTurn, fight.LastAnnouncedTurn.Deciseconds);
                 Assert.NotNull(fight.TurnTimerCts);
                 Assert.NotSame(clock, fight.TurnTimerCts);
             }

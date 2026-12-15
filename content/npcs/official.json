@@ -2447,7 +2447,7 @@
      "orientation": 1,
      "criterion": "Qa=1266",
      "name": "Aprendiz de cozinheira",
-     "kept": "quest [1266] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -2571,9 +2571,9 @@
      "npc": 1990,
      "cell": 230,
      "orientation": 1,
-     "criterion": "(PL>19&Ad=263)|Qa=1266|Qf=1266",
+     "criterion": "(PL>19&Ad=263)|Qa=1266",
      "name": "Gabriela Kravikanella",
-     "kept": "gives quest [1266] here; shown once it can be started (its start criterion), under way or done"
+     "kept": "Quest 1266 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
     }
    ]
   },
@@ -3675,6 +3675,13 @@
      "cell": 354,
      "orientation": 1,
      "name": "Don Ruan"
+    },
+    {
+     "npc": 1756,
+     "cell": 303,
+     "orientation": 1,
+     "criterion": "(PL>19&Ad=18)|Qa=1063",
+     "kept": "Quest 1063 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
     }
    ]
   },
@@ -3754,7 +3761,7 @@
      "orientation": 1,
      "criterion": "Qa=1063",
      "name": "Colhedora de maçãs",
-     "kept": "quest [1063] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -4870,7 +4877,7 @@
      "orientation": 1,
      "criterion": "Qa=1063",
      "name": "Colhedor de maçãs",
-     "kept": "quest [1063] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -8664,7 +8671,7 @@
      "npc": 1628,
      "cell": 313,
      "orientation": 1,
-     "criterion": "Qa=1770|Qa=2120",
+     "criterion": "Qa=953|Qf=953|Qa=1770|Qa=2120",
      "name": "Xanamla",
      "kept": "authored in Jondo, not shown to the capturing character; its conversation only serves these quests: shown while one is under way"
     }
@@ -11001,9 +11008,9 @@
      "npc": 4631,
      "cell": 356,
      "orientation": 1,
-     "criterion": "Qa=2044",
+     "criterion": "(Qa=2044)|(Qa=2051)",
      "name": "Mestre Yakasi",
-     "kept": "quest [2044] sends the player to it on this map"
+     "kept": "quests [2044, 2051] send the player to it on this map"
     }
    ]
   },
@@ -12546,7 +12553,7 @@
      "orientation": 1,
      "criterion": "Qa=1064",
      "name": "Brakmaratonista",
-     "kept": "quest [1064] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -17310,19 +17317,27 @@
    "spawns": [
     {
      "npc": 4471,
-     "cell": 328,
+     "cell": 345,
      "orientation": 1,
      "criterion": "Qa=1971",
      "name": "Ladra de Tomate",
-     "kept": "quest [1971] sends the player to it on this map"
+     "kept": "quest [1971] sends the player to it on this map; one of the two thieves («deux Voleuses de tomates», Millenium), beside the tomato crates of the stall (the crates stand on 359): this one at their upper left, facing 1, as a video of the official game shows her (https://youtu.be/UTBvYmjoP0w?t=266)"
+    },
+    {
+     "npc": 7630,
+     "cell": 387,
+     "orientation": 7,
+     "criterion": "Qa=1971",
+     "name": "Ladra de Tomate",
+     "kept": "quest [1971] sends the player to it on this map; the second thief, the blond Cra one of the client's templates (7630, «Ladrona de tomates», look {1|91,5238|...}), in front of the tomato crates with her back to the camera, as the same video shows her (https://youtu.be/UTBvYmjoP0w?t=266). Only her template's line, «*titubea tras recibir un buen golpe en la cabeza*» (57262): the quest is 4471's (14167)"
     },
     {
      "npc": 4351,
-     "cell": 342,
+     "cell": 372,
      "orientation": 1,
-     "criterion": "Qa=1971",
+     "criterion": "Qa=1971&Qo>14167",
      "name": "Mercenário de Astrub",
-     "kept": "quest [1971] sends the player to it on this map"
+     "kept": "quest [1971] sends the player to it on this map (objective 14168 names it), called by the thief's «Llamar a un mercenario para que las conduzca a la celda.»: there once 14167 is done, as a video of the official game shows him come only after the talk with the thief (https://youtu.be/UTBvYmjoP0w?t=266). His cell is INFERRED, no capture places him: on the open grass by the thieves, facing them; the derived cell (342) hid him behind the tree"
     }
    ]
   },
@@ -19491,7 +19506,7 @@
      "orientation": 1,
      "criterion": "Qa=1266",
      "name": "Aprendiz de cozinheira",
-     "kept": "quest [1266] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     },
     {
      "npc": 749,
@@ -19720,11 +19735,27 @@
    "spawns": [
     {
      "npc": 4472,
-     "cell": 287,
+     "cell": 421,
+     "orientation": 1,
+     "criterion": "Qa=1971&Qo<14171",
+     "name": "Ladrão de Maçã",
+     "kept": "authored in Jondo, not shown to the capturing character; one of the three apple thieves around their cart (element 516185 on 423), as a video of the official game shows them (https://youtu.be/UTBvYmjoP0w?t=420): this one on the grass left of the cart, facing it (1). The client has a single «Ladrón de manzanas» template (4472), so the three are that one"
+    },
+    {
+     "npc": 4472,
+     "cell": 437,
      "orientation": 3,
      "criterion": "Qa=1971&Qo<14171",
      "name": "Ladrão de Maçã",
-     "kept": "authored in Jondo, not shown to the capturing character"
+     "kept": "authored in Jondo, not shown to the capturing character; the second apple thief, right of the cart against its crate, facing the cart (3), as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420). The cell is not walkable (the crate): he stands there anyway, as on the official server"
+    },
+    {
+     "npc": 4472,
+     "cell": 478,
+     "orientation": 7,
+     "criterion": "Qa=1971&Qo<14171",
+     "name": "Ladrão de Maçã",
+     "kept": "authored in Jondo, not shown to the capturing character; the third apple thief, in front of the cart with his back to the camera (7), as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420). The derived cell (287) put a single thief behind the trees in the middle of the meadow"
     }
    ]
   },
@@ -19741,7 +19772,7 @@
      "orientation": 1,
      "criterion": "Qa=1266",
      "name": "Aprendiz de cozinheiro",
-     "kept": "quest [1266] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -20431,7 +20462,7 @@
      "npc": 4697,
      "cell": 300,
      "orientation": 1,
-     "criterion": "Qa=2051",
+     "criterion": "Qa=2051&Qo>14724&Qo<14729",
      "name": "Aura",
      "kept": "quest [2051] sends the player to it on this map"
     }
@@ -20460,14 +20491,6 @@
     -10
    ],
    "spawns": [
-    {
-     "npc": 4418,
-     "cell": 231,
-     "orientation": 1,
-     "criterion": "Qa=1991",
-     "name": "Rathrosk",
-     "kept": "quest [1991] sends the player to it on this map"
-    },
     {
      "npc": 4418,
      "cell": 276,
@@ -22285,7 +22308,7 @@
      "npc": 4896,
      "cell": 357,
      "orientation": 1,
-     "criterion": "(Qf=2073)|(Qf=2074)|Qa=2074|Qa=2075|Qf=2074|Qf=2075",
+     "criterion": "(Qa=2073&Qo>14938)|(Qf=2073)|(Qf=2074)|Qa=2074|Qa=2075|Qf=2074|Qf=2075",
      "name": "Niut",
      "kept": "gives quest [2074, 2075] here; shown once it can be started (its start criterion), under way or done"
     }
@@ -24189,6 +24212,13 @@
      "cell": 231,
      "orientation": 3,
      "name": "[!] PNJ décors- Soldat bontarien 3"
+    },
+    {
+     "npc": 2161,
+     "cell": 302,
+     "orientation": 1,
+     "criterion": "Qa=1421&Qo<7895",
+     "kept": "Native quest map and enemy identity; cell302 checked in map_walkable_cells.json, exact official position not known."
     }
    ]
   },
@@ -24241,6 +24271,13 @@
      "cell": 430,
      "orientation": 1,
      "name": "Vicky Facheyon"
+    },
+    {
+     "npc": 2160,
+     "cell": 302,
+     "orientation": 1,
+     "criterion": "Qa=1421&Qo<7894",
+     "kept": "Native quest map and enemy identity; cell302 checked in map_walkable_cells.json, exact official position not known."
     }
    ]
   },
@@ -24817,6 +24854,13 @@
      "cell": 235,
      "orientation": 3,
      "name": null
+    },
+    {
+     "npc": 2159,
+     "cell": 302,
+     "orientation": 1,
+     "criterion": "Qa=1421&Qo<7893",
+     "kept": "Native quest map and enemy identity; cell302 checked in map_walkable_cells.json, exact official position not known."
     }
    ]
   },
@@ -29350,9 +29394,9 @@
      "npc": 2157,
      "cell": 342,
      "orientation": 1,
-     "criterion": "(PL>19&Ad=123&Ps=1)|Qa=1421|Qf=1421",
+     "criterion": "(PL>19&Ad=123&Ps=1)|Qa=1421",
      "name": "Sargento Peira",
-     "kept": "gives quest [1421] here; shown once it can be started (its start criterion), under way or done"
+     "kept": "Quest 1421 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
     }
    ]
   },

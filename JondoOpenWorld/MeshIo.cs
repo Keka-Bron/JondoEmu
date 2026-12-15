@@ -72,6 +72,47 @@ namespace JondoOpenWorld
             mesh.uv = b.Uv;
         }
 
+        // Scratch arrays of an exact length, lent for one piece of work and given back: a layer's vertices copied
+        // for each cull write or depth reading were a new array each time (a quarter of a megabyte for a big
+        // layer), on the large object heap, and every few dozen of them a full collection of the mod's heap
+        // stopped a frame. One array is kept per length; a second one lent of the same length is a new one.
+        private static readonly Dictionary<int, Vector3[]> ScratchV3 = new Dictionary<int, Vector3[]>();
+        private static readonly Dictionary<int, Vector2[]> ScratchV2 = new Dictionary<int, Vector2[]>();
+        public static int ScratchLent, ScratchMade;
+        private static T[] Lend<T>(Dictionary<int, T[]> pool, int n)
+        {
+            ScratchLent++;
+            if (pool.Remove(n, out var a)) return a;
+            ScratchMade++;
+            return new T[n];
+        }
+        private static void GiveBack<T>(Dictionary<int, T[]> pool, T[] a)
+        {
+            if (a == null) return;
+            if (pool.Count >= 512) pool.Clear();
+            pool[a.Length] = a;
+        }
+        private static T[] LentCopy<T>(Dictionary<int, T[]> pool, T[] from)
+        {
+            if (from == null) return null;
+            var a = Lend(pool, from.Length);
+            Array.Copy(from, a, from.Length);
+            return a;
+        }
+
+        /// <summary>The mesh's vertices now, in a lent array: give it back to ScratchV3 when done.</summary>
+        private static unsafe Vector3[] GetVerticesLent(Mesh mesh)
+        {
+            if (Buffers.TryGetValue(mesh.Pointer, out var b) && b.VertsCurrent && b.Verts != null && b.Id == mesh.GetInstanceID() && b.Verts.Length == mesh.vertexCount)
+            {
+                var v = Lend(ScratchV3, b.Verts.Length);
+                long bytes = (long)v.Length * sizeof(Vector3);
+                fixed (Vector3* dst = v) Buffer.MemoryCopy((void*)DataOf(b.Verts), dst, bytes, bytes);
+                return v;
+            }
+            return Managed(mesh.vertices);
+        }
+
         /// <summary>The mesh's vertices now: from the kept array when the mesh was last written from it.</summary>
         private static unsafe Vector3[] GetVertices(Mesh mesh)
         {

@@ -811,6 +811,26 @@ namespace Jondo.Unity.World.Fights
         }
 
         /// <summary>
+        /// The states a spell put with no end, whatever their grade. A monster aura's own grade goes
+        /// when its holder leaves it (<see cref="QuitarDelHechizo(int, int)"/>), but a state it cast on
+        /// with no end -- the small Llamas' «on its glyph» 890, put by grade 3 of a grade 2 glyph -- would
+        /// stay on a fighter pulled off the glyph for good.
+        /// </summary>
+        public List<Buff> QuitarEstadosSinFinDelHechizo(int hechizo)
+        {
+            bool sinFin(Buff e) => e.HechizoOrigen == hechizo && e.CaducaEnRonda < 0
+                                   && e.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState;
+            var quitados = _puestos.FindAll(sinFin);
+            _puestos.RemoveAll(sinFin);
+            SeVan(quitados);
+            foreach (var quitado in quitados)
+            {
+                if (quitado.Estado != 0 && !SigueHabiendo(quitado.Estado)) _estados.Remove(quitado.Estado);
+            }
+            return quitados;
+        }
+
+        /// <summary>
         /// The rows the last <see cref="Poner"/> took off to make room for the new one: the
         /// refreshed row of a spell that does not stack, the oldest of one that stacks up to a
         /// cap. The real server announces each as gone -- jya and jwe 514 -- before the new

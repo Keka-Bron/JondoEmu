@@ -85,9 +85,16 @@ internal sealed class ServerSettingsView : UserControl
         var loot = Toggle("RandomLoot", "RandomLootHint", s.RandomLoot, v => { s.RandomLoot = v; LootState(v); });
         LootState(s.RandomLoot);
         var lootCard = Card("Loot", loot, chance, rarities, levels);
+        var lobbyMax = Number("LobbyBotsMax", "LobbyBotsMaxHint", s.MaxLobbyBots, 1, 64, 1, "", v => s.MaxLobbyBots = (int)v);
         var raids = Card("Raids",
             Number("RaidMin", "RaidMinHint", s.RaidMinPlayers, 0, 16, 1, "", v => s.RaidMinPlayers = (int)v),
-            Number("Matchmaking", "MatchmakingHint", s.MatchmakingGroupSize, 0, 4, 1, "", v => s.MatchmakingGroupSize = (int)v));
+            Number("Matchmaking", "MatchmakingHint", s.MatchmakingGroupSize, 0, 4, 1, "", v => s.MatchmakingGroupSize = (int)v),
+            Toggle("DisableDungeonPenalties", "DisableDungeonPenaltiesHint", s.DisableDungeonSearchPenalties,
+                v => s.DisableDungeonSearchPenalties = v),
+            Toggle("LobbyBotsOn", "LobbyBotsOnHint", s.EnableLobbyBots,
+                v => { s.EnableLobbyBots = v; lobbyMax.IsEnabled = v; }),
+            lobbyMax);
+        lobbyMax.IsEnabled = s.EnableLobbyBots;
         var world = Card("World",
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
             Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),

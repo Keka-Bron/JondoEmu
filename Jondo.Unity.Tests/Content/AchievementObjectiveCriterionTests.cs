@@ -31,6 +31,47 @@ namespace Jondo.Unity.Tests.Content
         private static bool Met(string criterion, PlayerCriteria.Facts facts)
             => Criterion.Met(criterion, condition => PlayerCriteria.Resolve(condition, facts));
 
+        private sealed class RathroskFacts : IQuestFacts
+        {
+            public bool SpokeWithRathrosk { get; set; }
+            public int Level => 200;
+            public long MapId => 192414726;
+            public bool Finished(int questId) => false;
+            public bool Active(int questId) => false;
+            public bool ObjectiveDone(int objectiveId) => false;
+            public long? Count(string op, long key, string flag)
+                => op == "Ue" && key == 99001679
+                    ? SpokeWithRathrosk ? 1 : 0 : null;
+        }
+
+        [Fact]
+        public void Silver_Dofus_requires_Rathrosk_after_the_four_Astrub_achievements_and_is_paid_once()
+        {
+            if (!File.Exists(Paths.AchievementsJson) || !File.Exists(Paths.AchievementLinksJson))
+                return;
+            var book = new AchievementCatalogue();
+            var silver = Assert.IsType<Achievement>(book.Of(1679));
+            Assert.Contains(silver.Objectives, o => o.Id == 5379 && o.Criterion == "Ue=99001679");
+            Assert.Contains(silver.Rewards, r => r.Items.Any(i => i.Item == 19629 && i.Count == 1));
+
+            var facts = new RathroskFacts();
+            var log = new AchievementLog(book, facts);
+            foreach (int prerequisite in new[] { 1378, 644, 1678, 1677 })
+                log.Restore(prerequisite, claimed: true);
+
+            Assert.Equal(Answer.False, log.ObjectiveState(5379));
+            Assert.False(log.Holds(1679));
+            Assert.False(log.Check(1679).Earned);
+
+            facts.SpokeWithRathrosk = true;
+            Assert.Equal(Answer.True, log.ObjectiveState(5379));
+            Assert.True(log.Holds(1679));
+            Assert.True(log.Check(1679).Earned);
+            Assert.False(log.Check(1679).Earned);
+            Assert.True(log.MarkClaimed(1679));
+            Assert.False(log.MarkClaimed(1679)); // no second Silver Dofus
+        }
+
         [Fact]
         public void A_BI_objective_with_an_authored_criterion_is_judged_by_it()
         {

@@ -357,7 +357,7 @@ namespace Jondo.Unity.Server.Handlers
             int room = 0;
             foreach (var field in ProtoMessage.Parse(jbl).Fields)
                 if (field.FieldNumber == 1 && field.WireType == 0) room = (int)field.VarIntValue;
-            if (room < 0 || room >= Merkasako.Rooms) return;
+            if (room < 0 || room >= HavenBagAccess.RoomsFor(SessionContext.State.CharacterId)) return;
 
             HavenBagStore.SetCurrentRoom(SessionContext.State.CharacterId, room);
             await GoToRoomAsync(stream, room, entering: false);
@@ -365,8 +365,8 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// The room's theme changed (jbt { f1 theme }), once its popup is accepted: the room takes
-        /// it, is loaded again in it, and the rooms' list (jbf) follows. Every theme is everybody's
-        /// here (<see cref="Merkasako.Themes"/>).
+        /// it, is loaded again in it, and the rooms' list (jbf) follows. The server verifies
+        /// account ownership before changing the saved theme.
         /// </summary>
         public static async Task ChangeThemeAsync(NetworkStream stream, byte[] payload)
         {
@@ -376,7 +376,7 @@ namespace Jondo.Unity.Server.Handlers
             int theme = 0;
             foreach (var field in ProtoMessage.Parse(jbt).Fields)
                 if (field.FieldNumber == 1 && field.WireType == 0) theme = (int)field.VarIntValue;
-            if (!Merkasako.IsTheme(theme)) return;
+            if (!HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, theme)) return;
 
             long who = SessionContext.State.CharacterId;
             int room = HavenBagStore.CurrentRoom(who);

@@ -195,6 +195,16 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (objective.MonsterId == 0 || (objective.DungeonOnly && !inDungeon)) continue;
                     if (!beaten.TryGetValue(objective.MonsterId, out int killed)) continue;
+                    // A native one-fight objective can name one representative of an encounter.
+                    // An order row constrains that native tally to the complete roster, never a second closing path.
+                    var roster = Quests.Bindings?.Of(objective.Id);
+                    if (roster?.Kind == QuestBindingKind.Order && roster.AllMonsters
+                        && roster.AnyOfMonsters.Contains(objective.MonsterId))
+                    {
+                        if (!roster.NamesOneOf(beaten.ContainsKey)) continue;
+                        if (roster.MapId != 0 && roster.MapId != mapId) continue;
+                        killed = roster.AnyOfMonsters.Distinct().Sum(id => beaten[id]);
+                    }
                     if (Quests.Bindings?.Of(objective.Id)?.Lost == true) continue;
 
                     // What its row asks to be worn through the fight: the Sankwa duel against

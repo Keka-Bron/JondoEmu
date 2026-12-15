@@ -81,6 +81,42 @@ namespace Jondo.Unity.Tests.Content
             var only = written.RootElement.GetProperty("groups")[0];
             Assert.False(only.TryGetProperty("criterion", out _));
             Assert.False(only.TryGetProperty("winItems", out _));
+            Assert.False(only.TryGetProperty("allies", out _));
+            Assert.Empty(row.Value.Allies);
+        }
+
+        /// <summary>
+        /// A group's «allies» fight on the attacker's side (the robot prototypes of quest 1704):
+        /// they survive a save, and the spawned group carries them to the fight.
+        /// </summary>
+        [Fact]
+        public void A_group_s_allies_survive_being_written_and_read_and_reach_the_spawn()
+        {
+            var group = new MobGroupSpawn
+            {
+                MapId = Map, GroupId = -2198004, Cell = 262,
+                Members = new List<MobMemberSpec> { new MobMemberSpec { MonsterId = 4339, Grade = 0 } },
+                Allies = new List<MobMemberSpec> { new MobMemberSpec { MonsterId = 4340, Grade = 2 } }
+            };
+            MobGroupContent.Save(_path, new[] { group }, Array.Empty<MobGroupKey>());
+
+            Assert.True(MobGroupContent.Load(_path).TryGet(new MobGroupKey(Map, -2198004), out var row));
+            var ally = Assert.Single(row.Value.Allies);
+            Assert.Equal(4340, ally.MonsterId);
+            Assert.Equal(2, ally.Grade);
+        }
+
+        /// <summary>The three Boulder Biters of 1704: the first two are fought beside a prototype.</summary>
+        [Theory]
+        [InlineData(161219594L, -1704001L, 4340)]
+        [InlineData(161350662L, -1704002L, 4341)]
+        public void The_prototype_tests_of_1704_put_a_robot_on_the_player_s_side(long map, long groupId, int robot)
+        {
+            var groups = MobGroupContent.Load(Jondo.Unity.Launcher.Paths.ContentFile(MobGroupContent.AuthoredFile), _ => { });
+
+            Assert.True(groups.TryGet(new MobGroupKey(map, groupId), out var row));
+            Assert.Equal(robot, Assert.Single(row.Value.Allies).MonsterId);
+            Assert.DoesNotContain(row.Value.Members, m => m.MonsterId == robot);
         }
 
         // ─── Who sees a group ───────────────────────────────────────────────────

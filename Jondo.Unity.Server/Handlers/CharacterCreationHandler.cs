@@ -209,7 +209,7 @@ namespace Jondo.Unity.Server.Handlers
             // is kept here.
             int held = SlotsTaken(DatabaseManager.GetServers(),
                                   DatabaseManager.GetCharactersByAccountId(accountId), serverId);
-            if (held >= ConnectionService.MaxCharactersPerServer)
+            if (held >= CharacterSlotEntitlements.LimitFor(accountId))
             {
                 Console.WriteLine($"[Characters] Account {accountId} already has {held} characters in that " +
                                   "category of server; no more are made.");

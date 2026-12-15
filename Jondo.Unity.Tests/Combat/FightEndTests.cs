@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
@@ -132,6 +133,132 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Empty(client.Frames);
             Assert.Equal(0, fight.FinPendiente);
         }
+
+        /// <summary>
+        /// The harness's "kill" of a side's last fighter asks for the end like any other death: a
+        /// rehearsal whose foes were all struck down stayed "Ongoing", and its characters could
+        /// not leave it.
+        /// </summary>
+        [Fact]
+        public async Task A_harness_kill_of_a_sides_last_fighter_ends_the_fight()
+        {
+            using var client = new Client();
+            var fight = AgainstABot(out var human, out var bot);
+
+            await FightHandler.TestKillAsync(null!, fight, bot, human);
+
+            Assert.False(bot.IsAlive);
+            Assert.True(await FightHandler.TestSettleAfterAKillAsync(null!, fight));
+            Assert.NotEqual(0, fight.FinPendiente);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Forced_win_finishes_the_requesting_side_including_remaining_waves(bool playerOnRed)
+        {
+            using var client = new Client();
+            var fight = new FightInstance(8_950_102, 1, 1);
+            var human = new Fighter { Id = Player, MaxHP = 100, CurrentHP = 100, Initiative = 100 };
+            var foe = new Fighter { Id = -10, IsMonster = true, MaxHP = 100, CurrentHP = 100, Initiative = 1 };
+            var summon = new Fighter { Id = -11, IsMonster = true, Invocador = -99, MaxHP = 100, CurrentHP = 100 };
+            if (playerOnRed)
+            {
+                fight.AddPlayer(foe);
+                fight.AddPlayer(summon);
+                fight.AddOpponent(human);
+            }
+            else
+            {
+                fight.AddPlayer(human);
+                fight.AddOpponent(foe);
+                fight.AddOpponent(summon);
+            }
+            fight.TimedWaves.Add(new FightInstance.TimedWave(1, [(31, 1)]));
+            fight.StartFight();
+            fight.TurnTimerCts = new CancellationTokenSource();
+            var turnTimer = fight.TurnTimerCts.Token;
+            var active = ActiveFights();
+            Assert.True(active.TryAdd(fight.FightId, fight));
+            try
+            {
+                client.Session.State.FightId = fight.FightId;
+                client.Session.State.IsInFight = true;
+                var result = await FightHandler.ForceWinAsync(client.Session, null!);
+
+                Assert.Equal(FightHandler.ForceWinResult.Started, result);
+                Assert.True(human.IsAlive);
+                Assert.False(foe.IsAlive);
+                Assert.False(summon.IsAlive);
+                Assert.True(fight.HaGanado(human.Id));
+                Assert.True(turnTimer.IsCancellationRequested);
+                Assert.Single(fight.TimedWaves);
+                Assert.Equal(FightInstance.WaitsForTheJwz, fight.FinPendiente);
+                Assert.Contains(client.Frames, f => f.Content is SequenceStartEvent);
+                Assert.Contains(client.Frames, f => f.Content is FightIsTurnReadyEvent);
+            }
+            finally { active.TryRemove(fight.FightId, out _); }
+        }
+
+        [Fact]
+        public async Task Forced_win_rejects_missing_placement_and_already_ending_fights()
+        {
+            using var client = new Client();
+            Assert.Equal(FightHandler.ForceWinResult.NoFight, await FightHandler.ForceWinAsync(client.Session, null!));
+
+            var fight = new FightInstance(8_950_103, 1, 1);
+            var human = new Fighter { Id = Player, MaxHP = 100, CurrentHP = 100 };
+            var foe = new Fighter { Id = -10, IsMonster = true, MaxHP = 100, CurrentHP = 100 };
+            fight.AddPlayer(human);
+            fight.AddOpponent(foe);
+            var active = ActiveFights();
+            Assert.True(active.TryAdd(fight.FightId, fight));
+            try
+            {
+                client.Session.State.FightId = fight.FightId;
+                client.Session.State.IsInFight = true;
+                Assert.Equal(FightHandler.ForceWinResult.NotOngoing, await FightHandler.ForceWinAsync(client.Session, null!));
+                fight.StartFight();
+                fight.FinPendiente = FightInstance.WaitsForTheJwz;
+                Assert.Equal(FightHandler.ForceWinResult.AlreadyEnding, await FightHandler.ForceWinAsync(client.Session, null!));
+                fight.FinPendiente = 0;
+                human.CurrentHP = 0;
+                Assert.Equal(FightHandler.ForceWinResult.NoLivingAlly, await FightHandler.ForceWinAsync(client.Session, null!));
+                Assert.True(foe.IsAlive);
+                Assert.Empty(client.Frames);
+            }
+            finally { active.TryRemove(fight.FightId, out _); }
+        }
+
+        [Fact]
+        public async Task Forced_win_rechecks_the_fight_after_waiting_for_its_lock()
+        {
+            using var client = new Client();
+            var fight = AgainstABot(out _, out var foe);
+            var active = ActiveFights();
+            Assert.True(active.TryAdd(fight.FightId, fight));
+            client.Session.State.FightId = fight.FightId;
+            client.Session.State.IsInFight = true;
+            await fight.Turno.WaitAsync();
+            try
+            {
+                var pending = FightHandler.ForceWinAsync(client.Session, null!);
+                Assert.False(pending.IsCompleted);
+                Assert.True(active.TryRemove(fight.FightId, out _));
+                fight.Turno.Release();
+                Assert.Equal(FightHandler.ForceWinResult.NoFight, await pending);
+                Assert.True(foe.IsAlive);
+            }
+            finally
+            {
+                if (fight.Turno.CurrentCount == 0) fight.Turno.Release();
+                active.TryRemove(fight.FightId, out _);
+            }
+        }
+
+        private static ConcurrentDictionary<long, FightInstance> ActiveFights()
+            => (ConcurrentDictionary<long, FightInstance>)typeof(FightHandler)
+                .GetField("_activeFights", BindingFlags.Static | BindingFlags.NonPublic)!.GetValue(null)!;
 
         private sealed class Client : IDisposable
         {

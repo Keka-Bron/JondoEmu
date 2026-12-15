@@ -251,6 +251,7 @@ namespace JondoOpenWorld
             }
             int cell = BorderCell(main, dir, new Vector2(g.x, g.y));
             if (cell < 0) { MelonLogger.Warning($"[OpenWorld] no border cell toward {next}"); _goal = null; return; }
+            HoldModGc();
             border.baap(next, cell);
             _hopTo = next; _hopFrom = main.dfkf; _hopFrame = _frame; _arrivedFrame = -1;
             _hopStillSince = Time.unscaledTime;

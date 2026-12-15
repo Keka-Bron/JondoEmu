@@ -285,6 +285,8 @@ namespace Jondo.Unity.Tests.Sessions
             QuestEngine.Load();
             Achievements.Load();
             Almanax.Load();
+            Wardrobe.Initialize();
+            Titles.Initialize();
             Forget();
 
             void Clean()
@@ -293,7 +295,8 @@ namespace Jondo.Unity.Tests.Sessions
                 connection.Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId = $c; " +
-                                      "DELETE FROM CharacterItems WHERE CharacterId = $c AND Gid IN (13344, 13345, 27399);";
+                                      "DELETE FROM CharacterItems WHERE CharacterId = $c AND Gid IN (13344, 13345, 27399); " +
+                                      "DELETE FROM CharacterTitles WHERE CharacterId = $c AND TitleId = 116;";
                 command.Parameters.AddWithValue("$c", Character);
                 try { command.ExecuteNonQuery(); } catch (SqliteException) { }
             }
@@ -325,18 +328,48 @@ namespace Jondo.Unity.Tests.Sessions
                     Assert.False(QuestEngine.Log!.Active(965));
                     Assert.Equal(1, Equipment.HowMany(13345));
 
-                    // A year of them, brought to Ontoral: the pages go, the Dolmanax comes.
-                    Assert.True(await Equipment.GiveAsync(at.ToClient, 13345, 364));
+                    // A year of them, brought to Ontoral: the pages go and the achievement is earned.
+                    Assert.True(await Equipment.GiveAsync(at.ToClient, 13345, 363));
+                    Assert.DoesNotContain(AlmanaxOfferingHandler.ShowThePages, AlmanaxOfferingHandler.Opening().Replies);
+                    Assert.True(QuestEngine.Log!.Active(954));
+                    Assert.True(await Equipment.GiveAsync(at.ToClient, 13345, 1));
                     await QuestEngine.OnTalkingToAsync(at.Player, 1625);
                     Assert.True(QuestEngine.Log!.Active(954));   // a hello hands nothing over
                     Assert.Contains(AlmanaxOfferingHandler.ShowThePages, AlmanaxOfferingHandler.Opening().Replies);
                     Assert.Equal(AlmanaxOfferingHandler.Proud,
                                  (await AlmanaxOfferingHandler.ReplyAsync(at.ToClient, AlmanaxOfferingHandler.ShowThePages)).Question);
+                    at.Player.State.OpenDialogueMessage = AlmanaxOfferingHandler.Proud;
                     Assert.Equal(AlmanaxOfferingHandler.DolmanaxGiven,
                                  (await AlmanaxOfferingHandler.ReplyAsync(at.ToClient, AlmanaxOfferingHandler.Accept)).Question);
                     Assert.False(QuestEngine.Log!.Active(954));
                     Assert.Equal(0, Equipment.HowMany(13345));
+
+                    // The client awards the Dolmanax through achievement 568, not twice via the
+                    // quest hand-in and then the achievement's claimable reward.
+                    const int DragonAchievement = 568;
+                    Assert.Equal(0, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.True(Achievements.Log!.Has(DragonAchievement));
+                    Assert.False(Achievements.Log.WasClaimed(DragonAchievement));
+                    var payout = Achievements.Log.Payout(DragonAchievement, at.Player.State.CharacterLevel,
+                        CombatExperience.CharacterBonusPercent);
+                    Assert.Contains((Almanax.Dolmanax, 1), payout.Items);
+                    Assert.Contains(116, payout.Titles);
+                    long experienceBefore = at.Player.State.Experience;
+                    long kamasBefore = at.Player.State.Kamas;
+
+                    await Achievements.ClaimAsync(at.Player, DragonAchievement);
                     Assert.Equal(1, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(experienceBefore + payout.Experience, at.Player.State.Experience);
+                    Assert.Equal(kamasBefore + payout.Kamas, at.Player.State.Kamas);
+                    Assert.True(Achievements.Log.WasClaimed(DragonAchievement));
+                    Assert.True(Titles.Knows(Character, 116));
+                    Assert.Contains((DragonAchievement, true), DatabaseManager.LoadAchievements(Character));
+
+                    // Duplicate network requests must not pay the item, XP or kamas again.
+                    await Achievements.ClaimAsync(at.Player, DragonAchievement);
+                    Assert.Equal(1, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(experienceBefore + payout.Experience, at.Player.State.Experience);
+                    Assert.Equal(kamasBefore + payout.Kamas, at.Player.State.Kamas);
                 }
             }
             finally

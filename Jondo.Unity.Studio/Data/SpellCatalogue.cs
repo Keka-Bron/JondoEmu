@@ -142,31 +142,16 @@ namespace Jondo.Unity.Studio.Data
         {
             if (_world == null) return;
 
-            using var command = _world.CreateCommand();
-            command.CommandText =
-                "SELECT Id, DescriptionId, Description, Characteristic, Category FROM Effects;";
-
             int direct = 0, characteristic = 0, panelOnly = 0;
 
-            using var reader = command.ExecuteReader();
-            while (reader.Read())
+            foreach (var effect in ClientEffectCatalogue.Read(_world, _text))
             {
-                int id = reader.GetInt32(0);
-
-                // The client's own table first, so the words follow the language; the one baked
-                // into world.db is the fallback and speaks whichever language was extracted.
-                string said = "";
-                if (!reader.IsDBNull(1) && _text != null) said = _text.Of(reader.GetInt64(1));
-                if (said.Length == 0 && !reader.IsDBNull(2)) said = reader.GetString(2);
-
-                if (said.Length > 0) _effectNames[id] = said;
+                if (effect.Description.Length > 0) _effectNames[effect.Id] = effect.Description;
 
                 // Classified by the same code the engine uses, so the two cannot drift.
-                var kind = EffectSupport.Classify(id,
-                    reader.IsDBNull(3) ? 0 : reader.GetInt32(3),
-                    reader.IsDBNull(4) ? 0 : reader.GetInt32(4));
+                var kind = EffectSupport.Classify(effect.Id, effect.Characteristic, effect.Category);
 
-                _support[id] = kind;
+                _support[effect.Id] = kind;
                 if (kind == EffectSupportKind.Direct) direct++;
                 else if (kind == EffectSupportKind.Characteristic) characteristic++;
                 else panelOnly++;

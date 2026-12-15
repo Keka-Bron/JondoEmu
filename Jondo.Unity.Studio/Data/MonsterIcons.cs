@@ -174,7 +174,7 @@ namespace Jondo.Unity.Studio.Data
         /// wants it and upside down for everything else. Flipping here rather than at draw time
         /// costs one pass over 16 KB, once per monster.
         /// </remarks>
-        private static Bitmap FromBgra(byte[] pixels, int width, int height)
+        internal static Bitmap FromBgra(byte[] pixels, int width, int height)
         {
             int stride = width * 4;
             var flipped = new byte[stride * height];

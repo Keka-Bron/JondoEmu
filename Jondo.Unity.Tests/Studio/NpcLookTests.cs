@@ -18,6 +18,21 @@ namespace Jondo.Unity.Tests.Studio
     public class NpcLookTests
     {
         [Fact]
+        public async System.Threading.Tasks.Task Async_draws_share_the_cache_and_honour_cancellation()
+        {
+            using var sprites = new NpcSprites();
+            var results = await System.Threading.Tasks.Task.WhenAll(Enumerable.Range(0, 8)
+                .Select(_ => sprites.OfAsync("{abc}")));
+            Assert.All(results, picture => Assert.Null(picture));
+            Assert.Equal(1, sprites.Failed);
+            Assert.Null(sprites.Of("{abc}"));
+            Assert.Equal(1, sprites.Failed);
+            using var cancellation = new System.Threading.CancellationTokenSource();
+            cancellation.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => sprites.OfAsync("{abc}", cancellation.Token));
+        }
+
+        [Fact]
         public void A_bare_bone_is_a_whole_look()
         {
             var look = NpcLook.Parse("{2713}");

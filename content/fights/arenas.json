@@ -15,7 +15,13 @@
     "«twins»: a quest room with no capture, whose own board is plain to see -- a map at (0,0)",
     "with the arena flag, next to it in ids and drawn with the same scenery (tools/dibujar_mapa.py)",
     "-- where the rule takes another: a twin of another subarea, or one with a name. A measured",
-    "arena goes first."
+    "arena goes first.",
+    "",
+    "«seen»: a map no capture covers, whose fight a video of the official game shows: the board",
+    "seen there, matched cell for cell against the fight cells of every arena (datos/",
+    "map_fight_cells.json). The official game always sends a map to the same arena (the 14 starts",
+    "of 146802688 above all went to one of its subarea's 18), so one fight seen is the pairing.",
+    "Weaker than a capture: a capture that says otherwise replaces it. It goes before the twins."
   ],
   "arenas": [
     { "map": 99090957,  "arena": 99222029,  "measured": "4 starts and 5 returns across Clases/Hipermago, Clases/Zurkarak and four Combate captures" },
@@ -26,6 +32,9 @@
     { "map": 241439745, "arena": 241439749, "measured": "the guided tutorial's celestial gobball and gobbly: the same capture, jru 241439749 and back to 241439745" },
     { "map": 241441793, "arena": 241441797, "measured": "the guided tutorial's chafers with Master Darmas: the same capture, jru 241441797 and back to 241441793" },
     { "map": 212602887, "arena": 212736260, "measured": "3 starts and the return in the Combate capture of entering, disconnecting and reconnecting to a fight at [-28,-54]" }
+  ],
+  "seen": [
+    { "map": 190580740, "arena": 190710788, "seen": "«C'est pour ta pomme» (1971): the apple thieves' fight by their cart at [7,-10] (Astrub Meadows, 173), in a video of the official Dofus 3 (https://youtu.be/UTBvYmjoP0w?t=420). Its board matches 190710788 best of the 3,357 arenas (0.655 of its fight cells; then 190711810 0.547 and 190711808 0.545 of the subarea's five), and a one-cell shift matches worse. The subarea's arenas have no small id offset to the meadow, so the rule fell back to its hash and took 190710784 (0.428). No capture of this fight: a capture that names another arena replaces this one" }
   ],
   "twins": [
     { "map": 183241218, "arena": 183243778, "why": "«Examen de paso» (1906): the ailurophile alchemist's cave under the abandoned house [-54,14] (Oscura Jungla), fought on its candles, cushions and milk bowl; the twin is filed under the fight maps' subarea (1036), so the rule took a jungle hut of the subarea (88607750)" },

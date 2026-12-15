@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "Monsters that never take a turn of their own (Managers.MonsterStillness). Each row is a guide's word, quoted in its why.",
+    "",
+    "  monster   the monster template"
+  ],
+  "still": [
+    { "monster": 5520, "why": "Small Llama (esmeralda) of 2048 «Quemadura celestial»: the player pushes it over the board with the white glyphs and «une fois sur son glyphe, ne bougera plus du tout» (Dofus pour les noobs, «Dans la gueule du dragon»); on its own turn it walked to the player and hit him, so no push could be planned. It takes no turn." },
+    { "monster": 5523, "why": "Small Llama (purpura) of 2048 «Quemadura celestial»: the player pushes it over the board with the white glyphs and «une fois sur son glyphe, ne bougera plus du tout» (Dofus pour les noobs, «Dans la gueule du dragon»); on its own turn it walked to the player and hit him, so no push could be planned. It takes no turn." },
+    { "monster": 5522, "why": "Small Llama (turquesa) of 2048 «Quemadura celestial»: the player pushes it over the board with the white glyphs and «une fois sur son glyphe, ne bougera plus du tout» (Dofus pour les noobs, «Dans la gueule du dragon»); on its own turn it walked to the player and hit him, so no push could be planned. It takes no turn." },
+    { "monster": 5524, "why": "Small Llama (ocre) of 2048 «Quemadura celestial»: the player pushes it over the board with the white glyphs and «une fois sur son glyphe, ne bougera plus du tout» (Dofus pour les noobs, «Dans la gueule du dragon»); on its own turn it walked to the player and hit him, so no push could be planned. It takes no turn." },
+    { "monster": 5525, "why": "Small Llama (marfil) of 2048 «Quemadura celestial»: the player pushes it over the board with the white glyphs and «une fois sur son glyphe, ne bougera plus du tout» (Dofus pour les noobs, «Dans la gueule du dragon»); on its own turn it walked to the player and hit him, so no push could be planned. It takes no turn." },
+    { "monster": 5521, "why": "Small Llama (ebano) of 2048 «Quemadura celestial»: the player pushes it over the board with the white glyphs and «une fois sur son glyphe, ne bougera plus du tout» (Dofus pour les noobs, «Dans la gueule du dragon»); on its own turn it walked to the player and hit him, so no push could be planned. It takes no turn." }
+  ]
+}

@@ -99,6 +99,36 @@ namespace Jondo.Unity.Server.Handlers
         private static IEnumerable<DungeonManager.Dungeon> SearchDungeons()
             => DungeonManager.All.Values.Where(d => d.AutoGroup && d.FirstRoom != 0);
 
+        /// <summary>
+        /// Some old dungeons have a very low MinLevel even though their
+        /// intended/optimal level is around 200. The group finder previously
+        /// checked only MinLevel, so a level 10-30 party could be sent straight
+        /// into a high-level dungeon. Apply an upper safety bound on its
+        /// advertised optimal level, for random and classic search alike.
+        /// High-level characters may still explicitly select lower dungeons.
+        /// </summary>
+        public static bool FitsGroupLevel(DungeonManager.Dungeon dungeon, int lowestMemberLevel)
+        {
+            if (dungeon == null || lowestMemberLevel <= 0
+                || dungeon.MinLevel > lowestMemberLevel) return false;
+            if (dungeon.OptimalLevel <= 0) return true;
+            return dungeon.OptimalLevel <= Math.Min(200, lowestMemberLevel + 20);
+        }
+
+        /// <summary>
+        /// The client sends the chosen random-dungeon brackets as enum kjz
+        /// values 1..10 (one 20-level band each). A player who selects only
+        /// the lowest brackets must never be matched to a 200 dungeon even
+        /// when their own character level is 200.
+        /// </summary>
+        internal static int RandomTierForOptimalLevel(int optimalLevel)
+            => optimalLevel <= 0 ? 0 : Math.Clamp((optimalLevel - 1) / 20 + 1, 1, 10);
+
+        internal static bool MatchesRandomTier(DungeonManager.Dungeon dungeon,
+            IReadOnlyCollection<int> requestedTiers)
+            => dungeon != null && requestedTiers != null
+               && requestedTiers.Contains(RandomTierForOptimalLevel(dungeon.OptimalLevel));
+
         // ─── Searching ──────────────────────────────────────────────────────
 
         /// <summary>
@@ -167,8 +197,15 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // The random-search packet carries selected level brackets in
+            // kke.f2.f2. Previously these were thrown away and the server
+            // advertised every dungeon on the server, including level 200.
+            var tiers = kind == MatchmakingProtocol.Kind.Random
+                ? MatchmakingProtocol.ReadRandomTiers(kke)
+                : new List<int>();
             var offered = (kind == MatchmakingProtocol.Kind.Random
-                    ? SearchDungeons().Select(d => d.Id)
+                    ? SearchDungeons().Where(d => MatchesRandomTier(d, tiers))
+                        .Select(d => d.Id)
                     : asked.Distinct())
                 .Select(DungeonManager.Get)
                 .Where(d => d != null && d.AutoGroup && d.FirstRoom != 0)
@@ -179,7 +216,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             int lowest = members.Min(LevelOf);
-            var levelled = offered.Where(d => d.MinLevel <= lowest).ToList();
+            var levelled = offered.Where(d => FitsGroupLevel(d, lowest)).ToList();
             if (levelled.Count == 0)
             {
                 await RefuseAsync(MatchmakingProtocol.JoinCode.BadRequiredLevel);
@@ -276,7 +313,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             int refusal = SessionContext.State.IsInFight ? MatchmakingProtocol.AcceptCode.PlayerOccupied
-                        : !DungeonHandler.CanEnterByMatch(DungeonManager.Get(offer.DungeonId), LevelOf(who), who)
+                        : !FitsGroupLevel(DungeonManager.Get(offer.DungeonId), LevelOf(who))
+                          || !DungeonHandler.CanEnterByMatch(DungeonManager.Get(offer.DungeonId), LevelOf(who), who)
                             ? MatchmakingProtocol.AcceptCode.KeyNeeded
                             : MatchmakingProtocol.AcceptCode.Ok;
             if (refusal != MatchmakingProtocol.AcceptCode.Ok)
@@ -591,7 +629,7 @@ namespace Jondo.Unity.Server.Handlers
             var group = Matchmaking.GroupOf(party.Id);
             if (group == null) return;
             var now = DateTime.UtcNow;
-            if (penalised)
+            if (penalised && !ServerSettings.Current.DisableDungeonSearchPenalties)
             {
                 Matchmaking.Ban(who, now.AddSeconds(Matchmaking.BanSeconds));
                 await TellAsync(who, ConnectionProtocol.Push(Op.Kjo, MatchmakingProtocol.BuildLeaveCooldown(Matchmaking.BanSeconds)));

@@ -269,6 +269,16 @@ namespace Jondo.Unity.Server.Handlers
             // 4 value} --, and the guided tutorial's «Equipa a tu personaje» is only validated by the
             // client (idw) once it has seen the whole set worn.
             var moved = Managers.Equipment.ByUid(uid);
+            // A Dofus or a tool worn gives its attitude (effect 10): the client lists it once the server owns it.
+            if (moved != null && position != Bag)
+            {
+                var dofusEffects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(moved.Template));
+                foreach (var attitude in dofusEffects.Where(e => e.EffectId == AttitudeItemHandler.ScrollEffect))
+                {
+                    bool learnt = await Managers.Emotes.LearnAsync(session, attitude.DiceNum);
+                    Console.WriteLine($"[Attitudes] Worn item {moved.Template} gives attitude {attitude.DiceNum} (new: {learnt}).");
+                }
+            }
             if (moved != null)
             {
                 var worn = Managers.Equipment.WornTemplates();

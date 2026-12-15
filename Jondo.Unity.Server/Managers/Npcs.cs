@@ -65,6 +65,10 @@ namespace Jondo.Unity.Server.Managers
         {
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            // Eligible final Astrub achievement: keep Rathrosk visible after
+            // his earlier quest-only phase without affecting other NPCs.
+            if (spawn.MapId == 192414726 && spawn.NpcId == 4443 &&
+                Achievements.CanTalkToRathroskForSilver) return true;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (KeepsItsDoor(spawn)) return true;
             var log = Managers.Quests.Log;

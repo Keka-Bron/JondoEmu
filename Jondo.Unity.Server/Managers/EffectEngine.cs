@@ -719,13 +719,19 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static int ConLaCaidaDeLaZona(int dano, SpellEffect efecto, int lejos)
         {
-            if (dano <= 0 || lejos <= 0 || efecto.PasoDeCaida <= 0) return dano;
+            if (dano <= 0) return dano;
+            return (int)Math.Round(dano * (double)DamagePercentInZone(efecto, lejos) / 100);
+        }
+
+        internal static int DamagePercentInZone(SpellEffect efecto, int lejos)
+        {
+            if (lejos <= 0 || efecto.PasoDeCaida <= 0) return 100;
 
             // The client's grz::blil: the steps capped at the zone's count (a count of zero caps
             // them at zero), times the percentage, never past all of it. It is one subtraction,
             // not a percentage of a percentage: four steps of 10% leave 60%, not 66%.
             int lost = Math.Min(Math.Min(lejos, Math.Max(0, efecto.TopeDeCaida)) * efecto.PasoDeCaida, 100);
-            return Math.Max(0, (int)Math.Round(dano * (100 - lost) / 100.0));
+            return 100 - lost;
         }
 
         /// <summary>
@@ -1297,6 +1303,24 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         internal static bool CountsItsTriggerRounds(SpellEffect row)
             => row != null && row.Duration == 0 && row.TriggerDuration > 0 && row.TriggerDuration < NoLimitTriggerDuration;
+
+        /// <summary>
+        /// Whether a row is half of an alternating clock: a "793 under D" with a real trigger
+        /// duration, in a spell the behaviour chains (not the behaviour itself) that also casts,
+        /// with a delay, the spell that takes its turn. Count Harebourg's Alternancia (3647: Huso
+        /// on a blow, Medio Tiempo next round) and Medio Tiempo (3648: Reloj de Bolsillo on a
+        /// blow, Alternancia next round) are the two. Such a row listens for its trigger
+        /// duration's rounds from each cast and no longer: hooked for good with its behaviour,
+        /// both halves answered every blow, so on an even round the attacker was rotated and
+        /// the Count thrown about the rotated cell.
+        /// </summary>
+        internal static bool IsAnAlternatingHook(Fighter caster, int spell, int grade, SpellEffect row)
+        {
+            if (caster == null || row == null || (row.EffectId != 793 && row.EffectId != 1018) || row.Delay != 0 || !CountsItsTriggerRounds(row)) return false;
+            if (!row.Disparadores().Any(d => string.Equals(d, "D", StringComparison.OrdinalIgnoreCase))) return false;
+            if (caster.Conducta == (spell, grade)) return false;
+            return SpellEffects.De(spell, grade).Any(other => other.EffectId == 793 && other.Delay > 0 && other.Duration == 0);
+        }
 
         /// <summary>How many times each behaviour row of a monster has gone off, for the ones that go off a set number of times.</summary>
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Fighter, Dictionary<(int Spell, int Grade, int Effect, int DiceNum, int DiceSide, string Triggers), int>> BehaviourGoOffs = new();
@@ -2049,6 +2073,53 @@ namespace Jondo.Unity.Server.Managers
         {
             var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
             return cell >= 0 && (walkable == null || walkable.Contains(cell)) && EnLaCasilla(combat, cell) == null;
+        }
+
+        /// <summary>
+        /// Where a summon's line teleport takes it when the direction comes from the board's direction
+        /// glyphs: the way from the middle of the glyph group to the glyph cell whose state its owner
+        /// carries, as many cells as the zone is long, stopping at the first cell that is taken or not
+        /// ground. -1 when no glyph names a direction.
+        /// </summary>
+        /// <remarks>
+        /// The large llamas of the 2048 fight («Quemadura celestial», 11661) carry one of the states
+        /// 886-889 while the player stands on one of four white glyphs (11662, grades 1-4); each
+        /// Llamita's grade 3/4 teleport (11681-11683, 11689) is a line zone aimed at itself, so the
+        /// data holds no direction. The guide has the white glyph's cell say it: the glyph up moves the
+        /// balls up, and so on. Nothing here names a spell: a glyph is a direction glyph when its rows
+        /// put a state the owner carries, and its direction is read off the cells.
+        /// </remarks>
+        internal static int DestinoPorGlifoDeDireccion(FightInstance combat, Fighter caster, SpellEffect efecto)
+        {
+            if (!caster.EsInvocado || efecto.Tamano <= 0) return -1;
+            var owner = combat.Buscar(caster.Invocador);
+            if (owner == null) return -1;
+            foreach (var mark in combat.Glifos)
+            {
+                if (mark.Casillas.Count == 0) continue;
+                bool names = SpellEffects.De(mark.Hechizo, mark.Grado).Any(row =>
+                    row.EffectId == PonerEstado && row.Value > 0 && owner.Buffs.TieneEstado(row.Value));
+                if (!names) continue;
+                // The glyph group: every cell of every mark of the same spell.
+                var group = combat.Glifos.Where(g => g.Hechizo == mark.Hechizo).SelectMany(g => g.Casillas)
+                    .Distinct().Select(Jondo.Unity.World.Maps.MapGeometry.CellToPoint).ToList();
+                if (group.Count < 2) continue;
+                double cx = group.Average(p => p.X), cy = group.Average(p => p.Y);
+                var own = mark.Casillas.Select(Jondo.Unity.World.Maps.MapGeometry.CellToPoint).ToList();
+                int dx = Math.Sign(own.Average(p => p.X) - cx), dy = Math.Sign(own.Average(p => p.Y) - cy);
+                if (dx == 0 && dy == 0) continue;
+                var (x, y) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(caster.CellId);
+                int last = -1;
+                for (int step = 0; step < efecto.Tamano; step++)
+                {
+                    x += dx; y += dy;
+                    int next = Jondo.Unity.World.Maps.MapGeometry.PointToCell(x, y);
+                    if (next < 0 || !LibreYPisable(combat, next)) break;
+                    last = next;
+                }
+                return last;
+            }
+            return -1;
         }
 
         /// <summary>Whether a fighter stays where he is whatever moves him: Indesplazable, or a flagged state.</summary>
@@ -3546,6 +3617,11 @@ namespace Jondo.Unity.Server.Managers
                             : BehindInItsMelee(caster.CellId, aimedCell, efecto.Tamano);
                         int libre = linea
                             .FirstOrDefault(cell => (walkable == null || walkable.Contains(cell)) && EnLaCasilla(combat, cell) == null, -1);
+                        // The assigned diagonal is full to its end (the large llamas of 11661 start side by
+                        // side, and each raises its Llamita): the first free cell of the other diagonals.
+                        for (int otra = 1; libre < 0 && aimedCell == caster.CellId && otra < 4; otra++)
+                            libre = AlongItsDiagonal(aimedCell, diagonalesTomadas + otra, efecto.Tamano)
+                                .FirstOrDefault(cell => (walkable == null || walkable.Contains(cell)) && EnLaCasilla(combat, cell) == null, -1);
                         if (libre < 0) continue;
                         dondeVan = new List<int> { libre };
                     }
@@ -3611,7 +3687,12 @@ namespace Jondo.Unity.Server.Managers
                     // segment to that opponent can cross only unwalkable gaps (e.g. 165 -> 233
                     // in the actual arena), leaving her on the lethal island while enabling
                     // her melee spells. Use the same ring ordering as the other boss scripts.
-                    if (spell == 23793 && grade == 2 && caster.MonsterId == 7210
+                    // A line teleport aimed at its own caster has no direction of its own; a board of
+                    // direction glyphs gives it one (the Llamitas of «Quemadura celestial»).
+                    int porGlifo = efecto.Forma == Jondo.Unity.World.Maps.Zone.Linea && aDonde == caster.CellId
+                        ? DestinoPorGlifoDeDireccion(combat, caster, efecto) : -1;
+                    if (porGlifo >= 0) aDonde = porGlifo;
+                    else if (spell == 23793 && grade == 2 && caster.MonsterId == 7210
                         && EnLaCasilla(combat, aDonde) is { } opponent && opponent != caster)
                     {
                         aDonde = Handlers.FightHandler.PrimeraDelAnillo(
@@ -6759,7 +6840,7 @@ namespace Jondo.Unity.Server.Managers
                 EmpiezaEnRonda = Empieza(efecto, ronda),
                 Apila = SeApila(efecto),
                 // A monster's behaviour (2188) is read back by the AI from the row's own numbers.
-                Dado = efecto.EffectId == EffectSupport.MonsterBehaviour ? efecto.DiceNum : 0,
+                Dado = efecto.EffectId == EffectSupport.MonsterBehaviour || efecto.EffectId == EffectSupport.EntityTurnDuration ? efecto.DiceNum : 0,
                 Valor = efecto.EffectId == EffectSupport.MonsterBehaviour ? efecto.Value : 0,
             }, combate.SiguienteEmbrujo);
 
@@ -7304,7 +7385,7 @@ namespace Jondo.Unity.Server.Managers
             if (Math.Abs(suma - 100.0) < 0.5 || alAzar.Count > 1)
             {
                 // One draw over the whole level, weighted by each row's share.
-                double tirada = SiguienteAzar() * suma;
+                double tirada = DadoDelSorteo() * suma;
                 double acumulado = 0;
                 SpellEffect elegido = alAzar[alAzar.Count - 1];
                 foreach (var e in alAzar)
@@ -7321,9 +7402,27 @@ namespace Jondo.Unity.Server.Managers
             }
 
             // A single random row that is not the whole draw: its own roll.
-            if (SiguienteAzar() * 100.0 > alAzar[0].Probabilidad) fuera.Add(alAzar[0]);
+            if (DadoDelSorteo() * 100.0 > alAzar[0].Probabilidad) fuera.Add(alAzar[0]);
             return fuera;
         }
+
+        /// <summary>
+        /// The die behind <see cref="Sortear"/>, one draw in [0, 1) per level drawn. Tests set it to pick
+        /// the row they check within their own execution flow, as <see cref="DadoDeRetirada"/> does
+        /// for removals: the Kwapa's bombombre turns on 16814's 95% row and stays as it is on its
+        /// 5% one, so a test left to the engine's dice failed one run in twenty. Without an
+        /// override the fight uses the engine's own random source.
+        /// </summary>
+        private static readonly AsyncLocal<Func<double>?> _drawDie = new();
+
+        internal static Func<double> DadoDelSorteo
+        {
+            get => _drawDie.Value ?? SiguienteAzar;
+            set => _drawDie.Value = value;
+        }
+
+        /// <summary>The fight's own draw again, for a test that borrowed it.</summary>
+        internal static void DadoDelSorteoPorDefecto() => _drawDie.Value = null;
 
         private static readonly Random _azar = new Random();
 

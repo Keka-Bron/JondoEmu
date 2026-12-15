@@ -304,6 +304,11 @@ namespace Jondo.Unity.Server.Handlers
             // Elwapo's «Gracias por las patatas» as the sacks change hands).
             await Managers.Quests.OnTalkingToAsync(session, npc.NpcId);
 
+            // Silver Dofus: the Astrub council conversation with Rathrosk
+            // completes the last BI=1 objective when its four prerequisites hold.
+            if (npc.NpcId == 4443 && mapId == 192414726)
+                await Managers.Achievements.OnRathroskCouncilTalkAsync(session);
+
             var template = Npcs.TemplateOf(npc.NpcId);
             var escrito = NpcDialogues.For(npc.NpcId, mapId);
             var primera = escrito == null ? null : OpeningFor(escrito);
@@ -2015,11 +2020,22 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Food explicitly offered in the Almanax rescue dialogues. It changes no quest,
+            // costs nothing, and is only applied after the current reply has been validated.
+            if (elegidaAhora is { RestoresLife: true } && !SessionContext.State.IsInFight && !sinPagar)
+            {
+                Managers.RestingLife.Clear(session.CharacterId);
+                await CharacteristicsMessages.Live.SendAsync(session);
+            }
+
             // An emote taught by the reply («teachesEmote»): Shaca's juggling, backstage at Dramak's
             // Theatre, learnt as the character follows her instructions. Learning one he already has
             // does nothing.
             if (elegidaAhora is { TeachesEmote: > 0 })
                 await Managers.Emotes.LearnAsync(session, elegidaAhora.TeachesEmote);
+            if (elegidaAhora != null)
+                foreach (int more in elegidaAhora.TeachesEmotes)
+                    await Managers.Emotes.LearnAsync(session, more);
 
             // A reply that gets the character killed («dies»): Karon's answer to whoever insists on
             // haggling. The conversation ends and the death is a lost fight's.

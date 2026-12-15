@@ -904,10 +904,26 @@
     {
       "map": 190580740,
       "npc": 4472,
-      "cell": 287,
+      "cell": 421,
+      "orientation": 1,
+      "criterion": "Qa=1971&Qo<14171",
+      "why": "The apple thieves, at the meadow only while «C'est pour ta pomme» has them still to beat (14171). Three of them around their cart (element 516185 on 423), as a video of the official game shows them (https://youtu.be/UTBvYmjoP0w?t=420), all the client's one «Ladrón de manzanas» template: this one on the grass left of the cart, facing it."
+    },
+    {
+      "map": 190580740,
+      "npc": 4472,
+      "cell": 437,
       "orientation": 3,
       "criterion": "Qa=1971&Qo<14171",
-      "why": "The apple thieves, at the meadow only while «C'est pour ta pomme» has them still to beat (14171). The cell is the derived layer's."
+      "why": "The second apple thief, right of the cart against its crate, facing the cart, as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420). The cell (the crate) is not walkable: he stands there anyway, as on the official server."
+    },
+    {
+      "map": 190580740,
+      "npc": 4472,
+      "cell": 478,
+      "orientation": 7,
+      "criterion": "Qa=1971&Qo<14171",
+      "why": "The third apple thief, in front of the cart with his back to the camera, as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420)."
     },
     {
       "map": 192414726,
@@ -10985,7 +11001,7 @@
       "map": 207624192,
       "cell": 257,
       "orientation": 3,
-      "criterion": "(Qa=2150&Qo>16383&Qo<16512)|(Qa=2197&Qo>16573&Qo<16574)",
+      "criterion": "(Qa=2150&Qo>16383&Qo<16512)|(Qa=2197&Qo>16573&Qo<16574)|(Qa=2048&Qo>14624&Qo<14625)",
       "why": "Pandawelo manifested in the Pandassembly hall once the Daimia has called him (2150's 16383, her «Seguir las instrucciones de la Daimia», 53430, brings him in) until the drink (16512): «Placez-vous sur le tapis devant l'estrade pour voir Le Grandapan faire son apparition» (Dofus pour les noobs, «À la croisée des mondes»). INFERRED cell: the estrade's walkable edge behind the mat (270). And in «Sudando tinta» (2197) once the Daimia has heard of the ink dofus (16573) until the drink (16574): «Placez-vous sur le tapis devant l'estrade afin de faire apparaitre le Grandapan»."
     },
     {
@@ -14881,7 +14897,7 @@
     {"map": 192416778, "npc": 4965, "cell": 342, "orientation": 1, "criterion": "Qa=2085&Qo>15077", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"map": 190841347, "npc": 4966, "cell": 272, "orientation": 3, "criterion": "Qa=2085&Qo>15085&Qo<15087", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"map": 196086794, "npc": 4963, "cell": 302, "orientation": 1, "criterion": "Qa=2085&Qo>15089", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
-    {"map": 196085770, "npc": 4964, "cell": 260, "orientation": 1, "criterion": "Qa=2085&Qo>15089", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
+    {"map": 196085770, "npc": 4964, "cell": 260, "orientation": 1, "criterion": "Qa=2085&Qo>15092", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"npc": 4964, "map": 197920772, "cell": 204, "orientation": 1, "criterion": "Qf=2085&Qa!2086&Qf!2086", "why": "Crocuzko quest 2086: native quest catalogue, NPC messages and replies, WorldGraph and Dofus pour les noobs (Plongee dans un bain de sang, 2026-10-06). Actor cells and dialogue linking inferred; native replay required."},
     {"npc": 4991, "map": 197919744, "cell": 270, "orientation": 1, "criterion": "Qa=2086&Qo>15096&Qo<15097", "why": "Crocuzko quest 2086: native quest catalogue, NPC messages and replies, WorldGraph and Dofus pour les noobs (Plongee dans un bain de sang, 2026-10-06). Actor cells and dialogue linking inferred; native replay required."},
     {"npc": 4988, "map": 197918722, "cell": 314, "orientation": 1, "criterion": "Qa=2086|Qf=2086", "why": "Crocuzko quest 2086: native quest catalogue, NPC messages and replies, WorldGraph and Dofus pour les noobs (Plongee dans un bain de sang, 2026-10-06). Actor cells and dialogue linking inferred; native replay required."},
@@ -16330,6 +16346,603 @@
       "orientation": 1,
       "criterion": "Qa=2481&Qo>18812&Qo<18814",
       "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "map": 99093007,
+      "npc": 1756,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "(PL>19&Ad=18)|Qa=1063",
+      "kept": "Quest 1063 catalogue lists this shooting-ground map; cell303 is walkable."
+    },
+    {
+      "map": 88084749,
+      "npc": 1759,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1063",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 88081677,
+      "npc": 1758,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1063",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 172232193,
+      "npc": 1763,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "(PL>19&Ad=90)|Qa=1064",
+      "kept": "Quest 1064 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
+    },
+    {
+      "map": 172229633,
+      "npc": 1765,
+      "cell": 230,
+      "orientation": 1,
+      "criterion": "Qa=1064",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 172360199,
+      "npc": 1767,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=1064",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 172234753,
+      "npc": 1764,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1064",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 88081689,
+      "npc": 1987,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1266",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142086659,
+      "npc": 2139,
+      "cell": 271,
+      "orientation": 1,
+      "criterion": "(PL>19&Ad=352)|Qa=1419",
+      "kept": "Quest 1419 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
+    },
+    {
+      "map": 142085640,
+      "npc": 2135,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142088205,
+      "npc": 2136,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142088714,
+      "npc": 2137,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142090247,
+      "npc": 2138,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "npc": 1898,
+      "map": 88081687,
+      "cell": 285,
+      "orientation": 3,
+      "criterion": "Qa=1195&Qo>6733&Qo<6734&Ue=-1195002",
+      "why": "Walkable native cell285 beside Fanny272; exact placement is inferred, branches mutually exclusive."
+    },
+    {
+      "npc": 1899,
+      "map": 88081687,
+      "cell": 285,
+      "orientation": 3,
+      "criterion": "Qa=1195&Qo>6733&Qo<6734&Ue=-1195001",
+      "why": "Walkable native cell285 beside Fanny272; exact placement is inferred, branches mutually exclusive."
+    },
+    {
+      "npc": 2162,
+      "map": 212864005,
+      "cell": 302,
+      "orientation": 3,
+      "criterion": "Qa=1422&Qo<7897",
+      "why": "Native quest monster and modern objective map; chosen walkable placement from datos/map_walkable_cells.json, exact cell inferred."
+    },
+    {
+      "npc": 2163,
+      "map": 212860931,
+      "cell": 274,
+      "orientation": 3,
+      "criterion": "Qa=1422&Qo<7898",
+      "why": "Native quest monster and modern objective map; chosen walkable placement from datos/map_walkable_cells.json, exact cell inferred."
+    },
+    {
+      "npc": 2164,
+      "map": 212861697,
+      "cell": 302,
+      "orientation": 3,
+      "criterion": "Qa=1422&Qo<7899",
+      "why": "Native quest monster and modern objective map; chosen walkable placement from datos/map_walkable_cells.json, exact cell inferred."
+    },
+    {
+      "npc": 2158,
+      "map": 216530944,
+      "cell": 331,
+      "orientation": 3,
+      "criterion": "(PL>19&Ad=123&Ps=2)|Qa=1422|Qf=1422",
+      "why": "Native giver map is modern Brakmar militia216530944; walkable cell331 inferred. Old objective return map13631488 is superseded by explicit binding."
+    },
+    {
+      "map": 88086292,
+      "npc": 3717,
+      "cell": 385,
+      "orientation": 3,
+      "why": "Capitaine Belithe, who runs the Ouginak ship between Amakna and Saharach (26685; Almanax: «le bateau du capitaine Belithe» seen from the Goblins' cliffs). The client has her (NPC 3717) and her boarding replies, no capture places her: INFERRED, on the walkable cell nearest the ship's element (538607 on 88086292, 538606 on 176556034) that is not its landing cell."
+    },
+    {
+      "map": 176556034,
+      "npc": 3717,
+      "cell": 186,
+      "orientation": 3,
+      "why": "Capitaine Belithe, who runs the Ouginak ship between Amakna and Saharach (26685; Almanax: «le bateau du capitaine Belithe» seen from the Goblins' cliffs). The client has her (NPC 3717) and her boarding replies, no capture places her: INFERRED, on the walkable cell nearest the ship's element (538607 on 88086292, 538606 on 176556034) that is not its landing cell."
+    },
+    {
+      "map": 195299336,
+      "npc": 2019,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14628&Qo<14637",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the Nordes' sanctuary before the fire (circle room with the six unlit eggs). INFERRED cell, to be checked in the client."
+    },
+    {
+      "map": 195300360,
+      "npc": 2019,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14637&Qo<14639",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the same room with the primordial fire lit, where they are asked what they expect."
+    },
+    {
+      "map": 195299336,
+      "npc": 2018,
+      "cell": 219,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14628&Qo<14637",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the Nordes' sanctuary before the fire (circle room with the six unlit eggs). INFERRED cell, to be checked in the client."
+    },
+    {
+      "map": 195300360,
+      "npc": 2018,
+      "cell": 219,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14637&Qo<14639",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the same room with the primordial fire lit, where they are asked what they expect."
+    },
+    {
+      "map": 195299336,
+      "npc": 2020,
+      "cell": 247,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14628&Qo<14637",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the Nordes' sanctuary before the fire (circle room with the six unlit eggs). INFERRED cell, to be checked in the client."
+    },
+    {
+      "map": 195300360,
+      "npc": 2020,
+      "cell": 247,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14637&Qo<14639",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the same room with the primordial fire lit, where they are asked what they expect."
+    },
+    {
+      "map": 160433152,
+      "npc": 4054,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2048&Qo>14628&Qo<14636",
+      "why": "Dardondakal (14635), Dofus pour les noobs «Dans la gueule du dragon» (2048): «allez devant le donjon du Chaloeil, entrez dans la dernière salle». INFERRED cell, moved off 356 where another NPC (3102) already stands."
+    },
+    {
+      "map": 161218564,
+      "npc": 3095,
+      "cell": 315,
+      "orientation": 1,
+      "why": "Fisico, the goblin technomage of the Zurcalia outpost [-1,-6] (objective 10407 of quest 1691 names this map): the client's quest data places him here but no placement existed. Cell INFERRED: the next one in the column Leon (273), Bastos (287) and Groschinder (301) stand in."
+    },
+    {
+      "map": 161350660,
+      "npc": 3121,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "(Qa!1707&Qf!1707)|(Qa=1707&Qo>10630&Qo<10633)",
+      "why": "The Gobbowl fan at the Zurcalia outpost' stones [-2,-6] (quest 1707 launch position) before the quest, and again when he is brought back (10631/10632). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161220614,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10457&Qo<10620",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10457/10620, line 22957). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161222914,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10621&Qo<10622",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10621/10622, line 22958). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161355012,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10623&Qo<10624",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10623/10624, line 22959). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161356038,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10625&Qo<10626",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10625/10626, line 22961). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161484040,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10627&Qo<10628",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10627/10628, line 22962). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160565248,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10629&Qo<10630",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10629/10630, line 22963). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160958465,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10633&Qo<10639",
+      "why": "Quest 1707: the fan at the extra site [4,1] (10633-10638). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160956417,
+      "npc": 3114,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo<10585",
+      "why": "Quest 1694: Michodico («Chadik» in the guide) at [0,1]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED (the guide's screenshots were not read)."
+    },
+    {
+      "map": 160957952,
+      "npc": 3112,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo<10416",
+      "why": "Quest 1694: Miaunimal («Chabruti» in the guide) at [3,0]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
+    },
+    {
+      "map": 160957955,
+      "npc": 3113,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo<10584",
+      "why": "Quest 1694: Michalamalek («Chalamalek» in the guide) at [3,3]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
+    },
+    {
+      "map": 160956931,
+      "npc": 3102,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo>10586&Qo<10587",
+      "why": "Quest 1694: Chesir, south of the Hairy Heath [1,3], in front of the character until he is caressed and vanishes (guide: «Tentez de carresser Chester [...] celui-ci disparait soudainement»). Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
+    },
+    {
+      "map": 195298312,
+      "npc": 4639,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "(Qa=2048&Qo>14637)|Qf=2048",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048) and «Le silence est d'Aure» (2051): Rathrosk stays in his cave once 2048 is done, where 2051 starts and ends."
+    },
+    {
+      "map": 132123138,
+      "npc": 4695,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14713&Qo<14718",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Barda Yaga in the Cania plains [-9,-45], on open ground beside the privy (no capture; the walking house of the text is not on this map). INFERRED cell."
+    },
+    {
+      "map": 84411396,
+      "npc": 4702,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14717&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the star hunters digging at [-4,28]; cells INFERRED (no capture)."
+    },
+    {
+      "map": 84411396,
+      "npc": 4703,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14717&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the star hunters digging at [-4,28]; cells INFERRED (no capture)."
+    },
+    {
+      "map": 84411396,
+      "npc": 4704,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14717&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the star hunters digging at [-4,28]; cells INFERRED (no capture)."
+    },
+    {
+      "map": 185076224,
+      "npc": 4706,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14719&Qo<14721",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Avarus (Lhadr) past the first two Externam maps, on the right; cell INFERRED."
+    },
+    {
+      "map": 195300364,
+      "npc": 4076,
+      "cell": 330,
+      "orientation": 3,
+      "criterion": "Qa=2051&Qo>14719&Qo<14722",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Queen Thanatena in Externam's Citadel Hall [15,14], where 14721 sends the character; cell INFERRED."
+    },
+    {
+      "map": 190843393,
+      "npc": 4709,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14723&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the Firebird at [2,-13] (it becomes Aure after the fight); cell shared with Aure's official placement."
+    },
+    {
+      "map": 190843393,
+      "npc": 4695,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14725&Qo<14727",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Barda Yaga turns up at [2,-13] once the fight is won; cell INFERRED."
+    },
+    {
+      "map": 132382720,
+      "npc": 2365,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14726&Qo<14727",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the Enutrof god receives the character on his audience map [-5,-5]; cell INFERRED."
+    },
+    {
+      "map": 195298312,
+      "npc": 4697,
+      "cell": 299,
+      "orientation": 3,
+      "criterion": "Qa=2051&Qo>14728&Qo<14732",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Aure follows to Rathrosk's cave; cell INFERRED."
+    },
+    {"map": 190055682, "npc": 7584, "cell": 256, "orientation": 3, "why": "Marissa Domaseau beside the Sacred Isle stele. The exact NPC cell is reconstructed."},
+    {
+      "map": 88080653,
+      "npc": 4897,
+      "cell": 367,
+      "orientation": 3,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; DPLN has the character talk to the kidnappers there; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4898,
+      "cell": 369,
+      "orientation": 3,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4899,
+      "cell": 424,
+      "orientation": 1,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4900,
+      "cell": 440,
+      "orientation": 1,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4896,
+      "cell": 410,
+      "orientation": 3,
+      "criterion": "Qa=2073&Qo>14935&Qo<14939",
+      "why": "Evolution Resolution (2073): Nafs held prisoner at the camp [1,10] until he is freed; cell inferred."
+    },
+    {
+      "map": 217055234,
+      "npc": 2923,
+      "cell": 368,
+      "orientation": 1,
+      "why": "Plumalia, the writer waiting for her speech beer, at a table of the Alakarte tavern [-36,-58] (Dofus pour les noobs, Alignement 11: «Aller voir Plumalia (-36,-58)»). INFERRED cell: beside the central round table the page's screenshot shows her at."
+    },
+    {
+      "map": 160956929,
+      "npc": 3141,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10531",
+      "why": "Quest 1697: Purritate (the guide's Chaminerv, angry at the caricature of the god Ecaflip's toilet) at [1,1]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160957441,
+      "npc": 3140,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10533",
+      "why": "Quest 1697: Sara Kiti (the guide's Chara, who says the Brakmarians were looking for Charblie too) at [2,1]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160956928,
+      "npc": 3144,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo>10545&Qo<10546",
+      "why": "Quest 1697: the soul of Nubrian at [1,0], once Patapay asks for him (10546). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160956931,
+      "npc": 3153,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10552",
+      "why": "Quest 1697: Agent Innes (the guide's Agent Bre, angry about the goddess drinking mineral water) at [1,3]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160957443,
+      "npc": 3154,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10554",
+      "why": "Quest 1697: the tiny Catsquatch (the guide's Chasquatch Rikiki) at [2,3]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160957955,
+      "npc": 3155,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10556",
+      "why": "Quest 1697: the Brakmarian soldier at [3,3]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 161218568,
+      "npc": 3096,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10417&Qo<10590",
+      "why": "Quest 1695: Kwantum, Groschinder's assistant, at [-1,-4] until he has the three Divine Sparks. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED (not read off the guide's screenshots)."
+    },
+    {
+      "map": 161220614,
+      "npc": 3111,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10589&Qo<10590&POE17684,1&PO!17685",
+      "why": "Quest 1695: the first Divine Spark at [1,-5]; only seen with the Improbability Magnifier worn (guide: «il vous faudra equiper la Loupe d'improbabilite sur votre tete»). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161220608,
+      "npc": 3111,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10589&Qo<10590&POE17684,1&PO!17686",
+      "why": "Quest 1695: the second Divine Spark at [1,-8]; only seen with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161350658,
+      "npc": 3111,
+      "cell": 311,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10589&Qo<10590&POE17684,1&PO!17687",
+      "why": "Quest 1695: the third Divine Spark at [-2,-7]; only seen with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161483014,
+      "npc": 3102,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10591&Qo<10595&POE17684,1",
+      "why": "Quest 1695: Chester in the Kerub temple at [-12,-20], seen only with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161218564,
+      "npc": 2532,
+      "cell": 191,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10594&Qo<10595",
+      "why": "Quest 1695: Gizmond Quelyn's Krosmoglob (element 503193, cell 191) of the outpost, the last objective (608482). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+    },
+    {
+      "map": 160956416,
+      "npc": 3147,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1698&((Qo>10430&Qo<10432)|(Qo>10436&Qo<10438)|(Qo>10444&Qo<10449))",
+      "why": "Quest 1698: Dgibi, the krosmoz scholar, at [0,0]: 10431 (his first talk), 10437 (the latrines found), 10445 (what Lilsmelliting said), 10447 and 10448 (the fuel: fresh meat). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 160957955,
+      "npc": 3166,
+      "cell": 340,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10434&Qo<10435",
+      "why": "Quest 1698: D'Lice (Catrice, aka D'Lice) at [3,3], the one to scratch («Scratch D'Lice», 10435), after the third die. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 163315716,
+      "npc": 3147,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10437&Qo<10439",
+      "why": "Quest 1698: Dgibi in the abandoned latrines (10438). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 163315716,
+      "npc": 3163,
+      "cell": 255,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10439&Qo<10440",
+      "why": "Quest 1698: Lilsmelliting comes out of the latrines after one object is clicked (10439, 10440). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 156501504,
+      "npc": 3163,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10441&Qo<10443",
+      "why": "Quest 1698: Lilsmelliting on Moon Island's Forbidden Jungle (10443). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
     },
     {"map": 62128648, "npc": 1394, "cell": 329, "orientation": 1, "criterion": "Qa=606&Qo>4325&Qo<4326", "why": "Willy offers the passage out of the Serlecc chamber after the creature is fed."},
     {"map": 56365058, "npc": 1357, "cell": 316, "orientation": 1, "why": "Place the native dungeon guard in the post-boss exit."},

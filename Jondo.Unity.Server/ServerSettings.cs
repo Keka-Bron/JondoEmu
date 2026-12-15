@@ -27,6 +27,15 @@ namespace Jondo.Unity.Server
         /// </summary>
         public int MatchmakingGroupSize { get; set; }
 
+        /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
+        public bool DisableDungeonSearchPenalties { get; set; }
+
+        /// <summary>Fill player-created dungeon announcements with temporary connected playerbots.</summary>
+        public bool EnableLobbyBots { get; set; }
+
+        /// <summary>Maximum temporary announcement bots across all active rooms (1-64).</summary>
+        public int MaxLobbyBots { get; set; } = 64;
+
         /// <summary>The most action points a character can have; 0 means no cap (the official one is 12).</summary>
         public int MaxActionPoints { get; set; }
 

@@ -108,13 +108,18 @@ namespace Jondo.Unity.Tests.Social
                 await AssertSpentAsync(pipe, potion);
                 await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 44);
                 Assert.Equal(CharacterRemodel.Change.Sex, CharacterRemodel.PendingOf(character));
-                Assert.True(CharacterRemodel.ApplySexChange(character));
+                Assert.True((await pipe.NextEvent<ReloginTokenEvent>()).ValidToken);
+                Assert.False(pipe.Session.IsInWorld);
+                var offered = CharacterRemodel.SelectionFor(DatabaseManager.GetCharacterById(character)!)!;
+                Assert.Equal(CharacterRemodel.SexMask, offered.CharacterToRemodelInformation!.MandatoryChangeMask);
+                var remodeled = offered with { Gender = Gender.Female, Head = HeadTable.Counterpart(maleHead, Sacrier, 0), BodyId = BodyTable.BaseOf(Sacrier, 1) };
+                Assert.True(CharacterRemodel.Apply(Account + 1, 1, character, remodeled));
                 var changed = DatabaseManager.GetCharacterById(character)!;
                 Assert.Equal(1, changed.Sex);
                 Assert.Equal(HeadTable.Counterpart(maleHead, Sacrier, 0), changed.HeadId);
                 Assert.True(HeadTable.Fits(changed.HeadId, Sacrier, 1));
                 Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
-                Assert.False(CharacterRemodel.ApplySexChange(character));
+                Assert.False(CharacterRemodel.Apply(Account + 1, 1, character, remodeled));
             }
             finally
             {

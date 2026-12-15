@@ -74,6 +74,20 @@ namespace Jondo.Unity.Server.Managers
 
         public static Kind? OfChest(int item) => Kinds.FirstOrDefault(k => k.Chest == item);
 
+        public const int MilivarChest = 32384, MilivarPoint = 29637, MilivarMedal = 32390;
+
+        /// <summary>
+        /// Milivar's chest gives two merit points, or one medal when four points were already
+        /// carried before opening it (DofusPourLesNoobs, Chasse au trésor de Milivar).
+        /// </summary>
+        internal static void ReplaceMilivarPoints(int chest, List<(int ItemId, int Quantity)> loot,
+                                                  int pointsAlreadyHeld)
+        {
+            if (chest != MilivarChest || pointsAlreadyHeld < 4) return;
+            int point = loot.FindIndex(item => item.ItemId == MilivarPoint);
+            if (point >= 0) loot[point] = (MilivarMedal, 1);
+        }
+
         /// <summary>
         /// The Treasure's grade for a hunter: the highest whose level he has reached, the first when
         /// none -- the client's grades go from 20 to 200, by twenty.

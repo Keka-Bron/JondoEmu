@@ -180,6 +180,13 @@ namespace Jondo.Unity.World.Combat
         public const int TakesControl = 2027;
 
         /// <summary>
+        /// 2883, the turn length of a controlled entity, in seconds, in the row's dice: Bethel's
+        /// freed Dagon (5123, spell 9571) carries «30», so the player who plays it has 30 seconds
+        /// for each of its turns, not the 15 of an ordinary summon.
+        /// </summary>
+        public const int EntityTurnDuration = 2883;
+
+        /// <summary>
         /// 1033 and 1078, minus and plus a percentage of VITALITY. Measured on Último Aliento:
         /// -50% on 1150 vitality goes out as the sheet's vitality hole f8 = -575 and a buff of
         /// effect 153 ("-#1 vitalidad") worth 575, so the percentage is of the characteristic and

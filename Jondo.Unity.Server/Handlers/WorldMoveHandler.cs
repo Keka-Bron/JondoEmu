@@ -122,8 +122,7 @@ namespace Jondo.Unity.Server.Handlers
             var cells = ExpandRoleplayPath(steps);
             if (cells.Count == 0) return cells;
 
-            if (cells.Skip(cells[0] == state.CellId ? 1 : 0)
-                .Any(cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
+            if (CrossesClosedGate(cells, state.CellId, cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
             {
                 blocked = true;
                 Console.WriteLine($"[Move] {state.CharacterName} attempted to cross a closed interactive obstacle on {state.MapId}.");
@@ -144,6 +143,9 @@ namespace Jondo.Unity.Server.Handlers
 
             return cells;
         }
+
+        internal static bool CrossesClosedGate(IReadOnlyList<int> cells, int current, Func<int, bool> blocked)
+            => cells.Skip(cells.Count > 0 && cells[0] == current ? 1 : 0).Any(blocked);
 
         // Clockwise from visual east, in MapGeometry's (x, y) coordinates. Roleplay
         // permits all eight directions, unlike the four-neighbour combat pathfinder.
@@ -213,7 +215,18 @@ namespace Jondo.Unity.Server.Handlers
             if (session.State.IsInFight) return;
             using var context = SessionContext.Push(session);
             await session.SendAsync(new MapMovementConfirmedResponse(), uid);
+            long previousMap = session.State.MapId;
             await CompleteMovementAsync(session, session.Stream);
+            // The Unity client drops the pet subentity after a map movement
+            // confirmation. Re-announce a character who actually wears a pet
+            // only after the walk completed, so the pet reappears at the new
+            // location rather than remaining at the cell the player left.
+            // Avoid an extra snapshot on a map transition (Travel handles it).
+            if (session.State.MapId == previousMap && !session.State.IsInFight &&
+                Managers.Equipment.WornOf(session.CharacterId).Any(item =>
+                    item.Slot == 8 && Managers.Cosmetics.PetOf(item.Template) is { Bones: > 0 }) &&
+                DatabaseManager.GetCharacterById(session.CharacterId) is { } character)
+                await MapPresenceService.Live.RefreshAsync(session, character);
         }
 
         private static async Task CompleteMovementAsync(GameSession session, NetworkStream? stream)

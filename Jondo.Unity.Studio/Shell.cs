@@ -1,10 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Jondo.Unity.Launcher;
 using Jondo.Unity.Studio.Data;
 using Jondo.Unity.Studio.Pages;
 using Jondo.Unity.Studio.Ui;
@@ -47,8 +50,18 @@ namespace Jondo.Unity.Studio
             MinHeight = 620;
             Background = Skin.BaseBrush;
 
+            var languageProblems = new List<string>();
+            Words.Use(StudioLanguage.ReadDefault(Path.Combine(Paths.Root, ".env"), languageProblems.Add));
             _world = WorldData.Load();
+            _world.Complaints.AddRange(languageProblems);
             _pages.AddRange(Sections(_world));
+            var placements = _pages.OfType<NpcPlacementsPage>().Single();
+            var dialogues = _pages.OfType<NpcDialoguesPage>().Single();
+            placements.OpenDialogues += (npc, map) =>
+            {
+                dialogues.OpenAt(npc, map);
+                Show(_pages.IndexOf(dialogues));
+            };
 
             var layout = new DockPanel { LastChildFill = true };
             var bar = BuildBar();
@@ -243,7 +256,9 @@ namespace Jondo.Unity.Studio
             new MonsterGroupsPage(world),
             new SpellsPage(world),
             new QuestsPage(world),
+            new DungeonsPage(world),
             new PassagesPage(world),
+            new MapEventsPage(world),
             new MapCellsPage(world),
         };
 

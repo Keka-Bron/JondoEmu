@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia;
 
 namespace Jondo.Unity.Studio.Ui
 {
@@ -33,15 +36,20 @@ namespace Jondo.Unity.Studio.Ui
         /// <param name="chosen">Called with the item once one is picked.</param>
         public static AutoCompleteBox Of<T>(IEnumerable<T> items, Func<T, string> line, Func<T, long> key,
                                             string placeholder, Action<T> chosen, double width = 300,
-                                            Func<T, IImage?>? picture = null)
+                                            Func<T, IImage?>? picture = null,
+                                            Func<T, CancellationToken, Task<IImage?>>? loadPicture = null)
             where T : class
         {
+            var choices = new List<T>(items);
+            var labels = new Dictionary<T, (string Name, string Id)>(ReferenceEqualityComparer.Instance);
+            foreach (var item in choices) labels[item] = (line(item), key(item).ToString());
             var box = new AutoCompleteBox
             {
-                ItemsSource = items,
+                ItemsSource = choices,
                 Width = width,
                 Watermark = placeholder,
                 MinimumPrefixLength = 1,
+                MinimumPopulateDelay = TimeSpan.FromMilliseconds(120),
                 MaxDropDownHeight = 420,
                 FilterMode = AutoCompleteFilterMode.None,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -50,23 +58,28 @@ namespace Jondo.Unity.Studio.Ui
             // Matching is done here rather than by FilterMode so that the id counts too, and so
             // that the list is cut off before it becomes a wall.
             int matched = 0;
+            string? previousSearch = null;
             box.ItemFilter = (search, item) =>
             {
-                if (item is not T typed) return false;
+                if (!string.Equals(previousSearch, search, StringComparison.Ordinal))
+                {
+                    previousSearch = search;
+                    matched = 0;
+                }
+                if (matched >= Shown || item is not T typed) return false;
 
                 search = (search ?? "").Trim();
                 if (search.Length == 0) return false;
 
-                bool hit = line(typed).Contains(search, StringComparison.CurrentCultureIgnoreCase)
-                        || key(typed).ToString().Contains(search, StringComparison.Ordinal);
+                var label = labels[typed];
+                bool hit = label.Name.Contains(search, StringComparison.CurrentCultureIgnoreCase)
+                        || label.Id.Contains(search, StringComparison.Ordinal);
 
                 if (!hit) return false;
                 return matched++ < Shown;
             };
 
-            // The counter has to start again for every keystroke, and the filter is called once
-            // per item per keystroke, so it is reset when the text changes.
-            box.TextChanged += (_, _) => matched = 0;
+            box.Populating += (_, _) => matched = 0;
 
             box.ItemTemplate = new FuncDataTemplate<T>((item, _) =>
             {
@@ -75,7 +88,7 @@ namespace Jondo.Unity.Studio.Ui
                 // The picture when there is one, and nothing at all when there is not: a row of
                 // empty boxes reads as a list that failed to load.
                 var image = picture?.Invoke(item);
-                if (image != null)
+                if (image != null || loadPicture != null)
                 {
                     var shown = new Image
                     {
@@ -86,15 +99,16 @@ namespace Jondo.Unity.Studio.Ui
                     };
                     Grid.SetColumn(shown, 0);
                     row.Children.Add(shown);
+                    if (loadPicture != null) LoadPicture(shown, token => loadPicture(item, token));
                 }
 
-                var id = Skin.Fixed(key(item).ToString(), Skin.TextFaintBrush);
+                var id = Skin.Fixed(labels[item].Id, Skin.TextFaintBrush);
                 Grid.SetColumn(id, 1);
                 row.Children.Add(id);
 
                 var name = new TextBlock
                 {
-                    Text = line(item),
+                    Text = labels[item].Name,
                     Foreground = Skin.TextBrush,
                     TextTrimming = TextTrimming.CharacterEllipsis,
                     VerticalAlignment = VerticalAlignment.Center,
@@ -113,11 +127,55 @@ namespace Jondo.Unity.Studio.Ui
             return box;
         }
 
+        internal static void LoadPicture(Image target, Func<CancellationToken, Task<IImage?>> load)
+        {
+            CancellationTokenSource? pending = null;
+            target.AttachedToVisualTree += async (_, _) =>
+            {
+                pending?.Cancel();
+                using var cancellation = new CancellationTokenSource();
+                pending = cancellation;
+                try
+                {
+                    var image = await load(cancellation.Token);
+                    if (!cancellation.IsCancellationRequested) target.Source = image;
+                }
+                catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
+                finally
+                {
+                    if (ReferenceEquals(pending, cancellation)) pending = null;
+                }
+            };
+            target.DetachedFromVisualTree += (_, _) => pending?.Cancel();
+        }
+
         /// <summary>Empties the field, so the next search starts clean.</summary>
         public static void Clear(AutoCompleteBox box)
         {
             box.SelectedItem = null;
             box.Text = "";
+        }
+
+        internal static Grid WithManualId(AutoCompleteBox search, string buttonName, string tooltip,
+                                          Func<int, bool> canAdd, Action<int> chosen)
+        {
+            var add = new Button { Name = buttonName, Content = "+", IsEnabled = false, Margin = new Thickness(4, 0, 0, 0) };
+            ToolTip.SetTip(add, tooltip);
+            search.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != AutoCompleteBox.TextProperty) return;
+                add.IsEnabled = int.TryParse(search.Text, out int id) && id > 0 && canAdd(id);
+            };
+            add.Click += (_, _) =>
+            {
+                if (!int.TryParse(search.Text, out int id) || id <= 0 || !canAdd(id)) return;
+                chosen(id);
+            };
+            var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), HorizontalAlignment = HorizontalAlignment.Stretch };
+            Grid.SetColumn(add, 1);
+            line.Children.Add(search);
+            line.Children.Add(add);
+            return line;
         }
     }
 }

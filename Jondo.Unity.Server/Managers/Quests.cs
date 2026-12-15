@@ -293,7 +293,9 @@ namespace Jondo.Unity.Server.Managers
                                                                   Func<Task<bool>>? team = null)
         {
             if (run.Finished || run.StepId != step.Id || run.Done.Contains(objective.Id)) return false;
-            if (run.QuestId == Almanax.Dragon.Quest || !Revealed(step, objective, run)) return false;
+            if (run.QuestId == Almanax.Dragon.Quest
+                || run.QuestId == Handlers.AlmanaxOfferingHandler.CompensationQuest
+                || !Revealed(step, objective, run)) return false;
 
             long mapId = SessionContext.State.MapId;
             var tree = NpcDialogues.For(npcId, mapId);
@@ -1366,7 +1368,8 @@ namespace Jondo.Unity.Server.Managers
 
             if (!talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
 
-            if (binding.SpawnsMonster != 0)
+            if (binding.SpawnsMonster != 0
+                && (binding.SpawnsChance == 0 || Random.Shared.Next(100) < binding.SpawnsChance))
                 await SpawnAsync(session, binding);
 
             if (binding.ShowsNpc != 0)
@@ -1610,6 +1613,34 @@ namespace Jondo.Unity.Server.Managers
                     if (binding == null || binding.Kind != QuestBindingKind.Walk || !ArrivesOn(binding, mapId)) continue;
                     if (!EndsOn(binding, cellId)) continue;
                     await CloseSharedAsync(session, binding, () => EndsOn(binding, SessionContext.State.CellId));
+                }
+            }
+        }
+
+        /// <summary>
+        /// An emote has been played: an objective bound as «emote» on this map closes once every
+        /// emote it names was played there and the items it names are worn.
+        /// </summary>
+        public static async Task OnEmoteAsync(GameSession session, long mapId, int emoteId)
+        {
+            using var context = SessionContext.Push(session);
+            var state = SessionContext.State;
+            if (state.MapEmotesMap != mapId) { state.MapEmotes.Clear(); state.MapEmotesMap = mapId; }
+            state.MapEmotes.Add(emoteId);
+            var log = Log;
+            if (log == null || _book == null) return;
+            foreach (var run in new List<QuestRun>(log.Doing()))
+            {
+                var step = _book.Step(run.StepId);
+                if (step == null) continue;
+                foreach (var objective in step.Objectives)
+                {
+                    var binding = Bindings.Of(objective.Id);
+                    if (binding == null || binding.Kind != QuestBindingKind.Emote || binding.MapId != mapId) continue;
+                    if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                    if (!binding.Emotes.All(state.MapEmotes.Contains)) continue;
+                    if (!binding.Wears.All(item => Equipment.All.Any(i => i.Template == item && Equipment.IsWorn(i.Position)))) continue;
+                    await CloseAsync(session, binding);
                 }
             }
         }
@@ -2270,6 +2301,15 @@ namespace Jondo.Unity.Server.Managers
             // picking the next day too, and were remembered as taken for the whole session.
             SessionContext.State.QuestElementsTaken.RemoveWhere(taken => Bindings.Of(taken.Objective)?.QuestId == questId);
 
+            // The same day's next Almanax activity is a fresh run too: Isidowe's colour and
+            // other conversation/fight marks belong to the previous run, not to the character.
+            if (AlmanaxActivities.RepeatsDuringEvent(questId))
+            {
+                int first = -(questId * QuestMarkSpan + QuestMarkSpan - 1), last = -(questId * QuestMarkSpan);
+                if (SessionContext.State.ElementsUsed.RemoveWhere(e => e >= first && e <= last) > 0)
+                    DatabaseManager.ForgetElements(SessionContext.State.CharacterId, first, last);
+            }
+
             // Said once per start rather than swallowed: a quest handed out on a condition that was
             // only half read is a different thing from one whose condition passed, and the person
             // running the server is the only one who can judge whether it matters.
@@ -2545,6 +2585,13 @@ namespace Jondo.Unity.Server.Managers
             var offers = new List<int>();
             if (log == null) return offers;
 
+            // A further cylinder is offered even while the previous compensation stays in
+            // the completed journal; it is reopened only on accepting the exchange.
+            if (npcId == Almanax.Giver && mapId == AlmanaxTemple.Sanctuary
+                && log.Finished(Handlers.AlmanaxOfferingHandler.CompensationQuest)
+                && Handlers.AlmanaxOfferingHandler.CanRedeemCylinder())
+                offers.Add(Handlers.AlmanaxOfferingHandler.CompensationQuest);
+
             HashSet<int>? reachable = ReachableNow(npcId, mapId, log);
             foreach (int questId in QuestsOfferedBy(npcId, mapId))
             {
@@ -2742,6 +2789,9 @@ namespace Jondo.Unity.Server.Managers
         {
             var quest = _book?.Of(questId);
             if (quest == null) return false;
+
+            if (npcId == Almanax.Giver && questId == Handlers.AlmanaxOfferingHandler.CompensationQuest)
+                return true;
 
             var written = NpcDialogues.For(npcId, mapId);
             if (written != null)
@@ -2968,10 +3018,6 @@ namespace Jondo.Unity.Server.Managers
                         Console.WriteLine($"[Almanax] The calendar page {dragon.Page} could not be given.");
                 }
 
-                // The 365 pages brought: the Dolmanax, as Ontoral hands it over.
-                if (questId == Almanax.Dragon.Quest && !await Equipment.GiveAsync(stream, Almanax.Dolmanax, 1))
-                    Console.WriteLine($"[Almanax] The Dolmanax {Almanax.Dolmanax} could not be given.");
-
                 // An alignment quest raises the alignment level, an order's apprenticeship the rank.
                 await Handlers.AlignmentHandler.AfterQuestAsync(stream, questId);
 
@@ -2993,7 +3039,7 @@ namespace Jondo.Unity.Server.Managers
             // And an NPC of the map who speaks on his own once that step is done (the tutorial's
             // voice, idz 3226 then ioc and ios with no iov between).
             if (move.StepFinished && stream != null)
-                await Handlers.NpcHandler.PushAfterStepAsync(session, move.FinishedStep);
+                await QuestStateService.PushAfterStepAsync(session, move.FinishedStep);
         }
 
         /// <summary>
