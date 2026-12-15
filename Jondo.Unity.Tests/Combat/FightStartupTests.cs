@@ -156,6 +156,41 @@ public sealed class FightStartupTests
         }
     }
 
+    [Fact]
+    public async Task Hovering_a_challenge_in_the_fight_points_its_target_out_again_where_it_stands_now()
+    {
+        var sent = new List<(long Recipient, GameEvent Event)>();
+        using var first = new Client(9_300_901, sent);
+        var fight = new FightInstance(FightId, Arena - 1, Arena);
+        fight.AddPlayer(Player(first, 200, 1000));
+        var hunted = new Fighter { Id = -1, CellId = 300, MaxHP = 150, CurrentHP = 99, IsMonster = true, Level = 10 };
+        var focused = new Fighter { Id = -3, CellId = 320, MaxHP = 150, CurrentHP = 99, IsMonster = true, Level = 10 };
+        fight.AddMonster(hunted);
+        fight.AddMonster(focused);
+        fight.ChallengesFixed.AddRange([(ChallengeWatcher.AsesinoASueldo, 70), (ChallengeWatcher.Focalizacion, 60), (ChallengeWatcher.Zombi, 80)]);
+        fight.ChallengeTargets[ChallengeWatcher.AsesinoASueldo] = hunted.Id;
+        fight.ChallengeFocus = focused.Id; // Focus: the first one hit
+        Assert.True(Active.TryAdd(FightId, fight));
+        try
+        {
+            fight.StartFight();
+            hunted.CellId = 262; // it has walked since the start
+            await first.Request(new ChallengeTargetsRequest(ChallengeWatcher.AsesinoASueldo));
+            await first.Request(new ChallengeTargetsRequest(ChallengeWatcher.Focalizacion));
+            Assert.Equal([(ChallengeWatcher.AsesinoASueldo, 70, 262, hunted.Id), (ChallengeWatcher.Focalizacion, 60, 320, focused.Id)],
+                sent.Select(item => Assert.IsType<ChallengeTargetsEvent>(item.Event).Challenge!)
+                    .Select(c => (c.ChallengeId, c.DropBonus, c.Targets[0].CellId, c.Targets[0].FighterId)));
+
+            // Nothing to point at: no target, or already settled.
+            sent.Clear();
+            await first.Request(new ChallengeTargetsRequest(ChallengeWatcher.Zombi));
+            fight.ChallengesBroken.Add(ChallengeWatcher.AsesinoASueldo);
+            await first.Request(new ChallengeTargetsRequest(ChallengeWatcher.AsesinoASueldo));
+            Assert.Empty(sent);
+        }
+        finally { fight.CancelTurnTimer(); Active.TryRemove(FightId, out _); }
+    }
+
     private static Fighter Player(Client client, int cell, int initiative) => new()
     {
         Id = client.Session.CharacterId, CellId = cell, Initiative = initiative, Level = 50,

@@ -1356,8 +1356,11 @@ namespace Jondo.Unity.Server.Network
                 case Game.ChallengeReadyRequest or Game.ChallengeSelectionRequest or Game.ChallengeValidateRequest or Game.ChallengeBonusChoiceRequest:
                     await FightHandler.HandleChallengeAsync(session, (Game.GameRequest)frame.Content);
                     break;
-                case Game.ChallengeModSelectRequest or Game.ChallengeTargetsRequest:
-                    break; // Placement panel mode and hover notifications have no reply.
+                case Game.ChallengeModSelectRequest:
+                    break; // The placement panel mode has no reply.
+                case Game.ChallengeTargetsRequest hover:
+                    await FightHandler.ShowChallengeTargetAsync(session, hover);
+                    break;
                 case Game.FightReadyRequest ready:
                     await FightHandler.HandleReadyAsync(session, ready);
                     break;

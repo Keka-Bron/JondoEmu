@@ -220,6 +220,17 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal((121375235L, 232), DungeonHandler.AfterAWinIn(121374211));
         }
 
+        [Theory]
+        [InlineData(87033346, 87034370, 400, 6459, 65567, 82314753)]
+        [InlineData(96209922, 96210946, 300, 777, 13401, 88082705)]
+        public void Key_Master_dungeons_reach_their_quest_exit_and_guardian(
+            long boss, long room, int cell, int guardian, long reply, long outside)
+        {
+            Load();
+            Assert.Equal((room, cell), DungeonHandler.AfterAWinIn(boss));
+            Assert.Equal(outside, DungeonHandler.ExitForReply(guardian, room, reply));
+        }
+
         private static long Number(byte[] body, int field)
             => ProtoMessage.Parse(body).Fields.FirstOrDefault(f => f.FieldNumber == field && f.WireType == 0)?.VarIntValue ?? 0;
     }

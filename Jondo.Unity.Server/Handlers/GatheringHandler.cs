@@ -227,10 +227,11 @@ namespace Jondo.Unity.Server.Handlers
 
                 // A Gigalodón salt deposit gives its one salt to the raid's pool, not to the bag.
                 bool deposit = GuildRaidSaltDeposits.IsDeposit(resource);
-                int cuantos = deposit ? GuildRaidSaltDeposits.SaltPerDeposit : Roll(jobLevel, resource.LevelMin);
+                int cuantos = deposit ? GuildRaidSaltDeposits.SaltPerDeposit
+                    : resource.Yield > 0 ? resource.Yield : Roll(jobLevel, resource.LevelMin);
                 // Today's Almanax may make the harvest bigger: «La cantidad de mineral que consigan los
                 // mineros ... aumentará en un 100%» (type 7, by job or by skill).
-                if (!deposit)
+                if (!deposit && resource.Yield == 0)
                     cuantos = (int)Managers.Almanax.WithBonus(Managers.Almanax.BonusType.HarvestQuantity, cuantos,
                         Managers.Almanax.Where.AtWork(resource.JobId, skillId));
                 long characterId = SessionContext.State.CharacterId;
@@ -277,17 +278,22 @@ namespace Jondo.Unity.Server.Handlers
                     checked((int)ConnectionProtocol.Capacity(session.State))));
                 await session.SendAsync(new Game.ObtainedItemEvent(resource.ItemId, cuantos));
 
-                bool subeNivel = SessionContext.State.AddJobExperience(
-                    resource.JobId,
-                    awardXp,
-                    out long total, out int nivel);
-                DatabaseManager.SaveJobExperience(characterId, resource.JobId, total);
+                // The base job has no level (WorkshopHandler.BaseJob): what needs no profession teaches none.
+                bool teaches = resource.JobId != WorkshopHandler.BaseJob;
+                bool subeNivel = false;
+                int nivel = jobLevel;
+                long total = 0;
+                if (teaches)
+                {
+                    subeNivel = SessionContext.State.AddJobExperience(resource.JobId, awardXp, out total, out nivel);
+                    DatabaseManager.SaveJobExperience(characterId, resource.JobId, total);
+                }
 
                 // The new level goes before the experience, as the wheat that took the farmer to
                 // level 2 sends it: isz, then irq.
                 if (subeNivel) await WorkshopHandler.SendLevelUpAsync(session, resource.JobId, nivel);
 
-                await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(resource.JobId, JobExperience.Next(nivel),
+                if (teaches) await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(resource.JobId, JobExperience.Next(nivel),
                     nivel, JobExperience.Floor(nivel), total)]));
 
                 // The job achievements: "Alcanzar el nivel 10 en 1 oficio" and its kind.
@@ -306,7 +312,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ResourceProtectors.MayComeOutAsync(session.Stream, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
-                                  $"+{JobExperience.PerGather} exp, level {nivel}" +
+                                  $"+{(teaches ? JobExperience.PerGather : 0)} exp, level {nivel}" +
                                   (subeNivel ? " (level up!)" : "") + $", map {resource.MapId}.");
             }
             catch (Exception ex)

@@ -101,6 +101,23 @@ On the dialogue page, duplication destinations show the map ID, area name and co
 Hovering an NPC entry shows NPC, Map and Dialogues sections, including current dialogue counts,
 opening information and any use of the all-maps default. Map details come from the cached catalogue.
 
+On the monsters page, the monster search sits below the map search and offers names, IDs and
+icons. The two searches combine: a monster's groups are filtered by any entered map ID,
+coordinates or area; an empty map field searches across all maps. Results include the map ID,
+area and coordinates; selecting one opens its map while keeping the search filters.
+Hovering a group shows its map, group ID, cell, provenance, members and grades, plus any
+visibility criterion, victory items and placement reason.
+The **Criterion** button opens the same advanced editor as dialogues, including detailed
+condition descriptions. Criterion edits follow the existing fork-on-edit and Save behavior,
+preserving the group's other encounter settings.
+Monster-group saves also retain unknown group/member properties (including `_level`), explicitly
+written default values such as `orientation: 1`, and metadata on removed groups.
+Criterion value fields offer name/ID searches for quests, steps, objectives, items, monsters,
+spells, professions, emotes, alterations, achievements, maps, areas, subareas and classes.
+Choosing a suggestion writes the ID without losing additional arguments such as quantities.
+Condition and group summaries show both IDs and resolved names; scalar values and uncatalogued
+IDs remain editable as raw values. Catalogue-loading errors are shown in the editor.
+
 Dialogue tree rows embed the installed client's Dofus images directly in the text, immediately
 after the Message/Reply type separator and before the sentence: quest starts
 (exclamation mark), objective completion/rearming, quest links, conditions, commerce, items,

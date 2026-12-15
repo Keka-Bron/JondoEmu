@@ -16,18 +16,15 @@ namespace Jondo.Unity.Server.Managers
     /// («HS=2768») and puts 2 «Buscador de almas» on its caster for two turns -- «Permite capturar
     /// las almas de las criaturas vencidas al final del combate». A stone's 705 says «Captura de almas
     /// de nivel #3 como máximo», 50 to 1,000, its first number 100; a full stone holds its souls in
-    /// 623, «#3 (#2)»: the monster, and its grade.
+    /// 623 (4058 for named stones), with the monster in value and its grade in diceNum.
     /// </para>
     /// <para>
     /// The guides (JOL, Les pierres d'âme; Dofus 2.63): «le dernier monstre du groupe doit mourir
     /// avant que l'état ne se dissipe» -- the state still on at the end --, «une pierre ne peut
     /// capturer un groupe que si son niveau dépasse celui du monstre le plus fort du groupe», and a
     /// capture that cannot be fails. INFERRED: the 705's first number is the chance, in percent; the
-    /// stone is spent; the group's archmonsters each go in a «Piedra de alma de archimonstruo» (10418)
-    /// -- the Ochre quest asks for each archmonster --, the rest together in a «Piedra de alma llena»
-    /// (7010). A dungeon's guardian takes its group along in a «Piedra de alma de guardián de
-    /// mazmorra» (10417): Dofus pour les noobs' «Frankenstruche» shows «Gardien de donjon : Haute
-    /// Truche» holding five souls, the Haute Truche, a Gruche, two Truchmuches and a Truchtine.
+    /// stone is spent; all eligible souls from one fight share one stone.
+    /// Ordinary monsters are no longer captured.
     /// </para>
     /// </remarks>
     public static class SoulCapture
@@ -41,10 +38,19 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>«Captura de almas de nivel #3 como máximo».</summary>
         public const int PowerEffect = 705;
 
-        /// <summary>A full stone's soul: «#3 (#2)», the monster and its grade.</summary>
-        public const int SoulEffect = 623;
+        /// <summary>The client resolves the monster from value and its level from the diceNum grade.</summary>
+        public const int SoulEffect = 623, NamedSoulEffect = 4058;
+
+        public const int GuardianType = 327, ArchmonsterType = 328;
 
         public const int FullStone = 7010, ArchmonsterStone = 10418, GuardianStone = 10417;
+
+        public const int DivineTruk = 26264;
+
+        private static readonly int[] StandardPowers = [50, 100, 150, 190, 1000];
+
+        internal static int MinimumPowerFor(int level)
+            => StandardPowers.FirstOrDefault(power => power >= level);
 
         /// <summary>One beaten monster: its id, its grade (from 1), its level, and what kind it is.</summary>
         public sealed record Soul(int Monster, int Grade, int Level, bool Archmonster, bool Guardian);
@@ -52,10 +58,38 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>A full stone to hand over: its item and the souls inside.</summary>
         public sealed record Stone(int Item, IReadOnlyList<Soul> Souls)
         {
-            /// <summary>Its effects as the database keeps them: one 623 a soul.</summary>
+            public int SoulAction { get; init; } = SoulEffect;
+            public IReadOnlyList<Equipment.ItemEffect> OtherEffects { get; init; } = Array.Empty<Equipment.ItemEffect>();
+
             public IReadOnlyList<Equipment.ItemEffect> Effects
-                => Souls.Select(s => new Equipment.ItemEffect(SoulEffect, s.Monster, 0, s.Grade)).ToList();
+                => OtherEffects.Concat(Souls.Select(s => new Equipment.ItemEffect(SoulAction, s.Monster, s.Grade, 0))).ToList();
         }
+
+        internal static Stone WithTemplate(Stone stone, Forgemagic.Template template)
+            => stone with
+            {
+                Item = template.Gid,
+                SoulAction = NamedSoulEffect,
+                OtherEffects = template.Lines.Where(l => l.Effect is not (SoulEffect or NamedSoulEffect))
+                    .Select(l => new Equipment.ItemEffect(l.Effect, l.Value, l.Min, l.Max)).ToList(),
+            };
+
+        /// <summary>The monster id from either the native or earlier server-generated soul effect.</summary>
+        public static long MonsterOf(Equipment.ItemEffect effect)
+            => !IsSoulEffect(effect) ? 0 : effect.Value > 0 ? effect.Value : effect.DiceSide;
+
+        /// <summary>The one-based grade carried by a native or earlier server-generated soul entry.</summary>
+        public static int GradeOf(Equipment.ItemEffect effect)
+        {
+            long grade = !IsSoulEffect(effect) ? 0
+                : effect.DiceNum > 0 ? effect.DiceNum
+                : effect.DiceSide;
+            return grade is > 0 and <= int.MaxValue ? (int)grade : 0;
+        }
+
+        /// <summary>Whether an effect is a soul entry.</summary>
+        public static bool IsSoulEffect(Equipment.ItemEffect effect)
+            => effect.Effect is SoulEffect or NamedSoulEffect;
 
         /// <summary>A stone's power: the highest level it captures and its chance, from its 705.</summary>
         public static (int MaxLevel, int Chance) PowerOf(IEnumerable<Equipment.ItemEffect> effects)
@@ -67,21 +101,17 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// What a capture yields: nothing when the strongest soul is past the stone or the roll fails;
-        /// otherwise a stone for each archmonster and guardian, and one for the rest.
+        /// What a capture yields: only archmonsters and dungeon guardians can be captured.
+        /// All eligible souls share a single stone, including groups with multiple bosses or archmonsters.
         /// </summary>
         public static IReadOnlyList<Stone> Capture(IReadOnlyList<Soul> souls, int maxLevel, int chance, Random dice)
         {
-            if (souls.Count == 0 || maxLevel <= 0) return Array.Empty<Stone>();
+            var capturable = souls.Where(s => s.Archmonster || s.Guardian).ToList();
+            if (capturable.Count == 0 || maxLevel <= 0) return Array.Empty<Stone>();
             if (souls.Max(s => s.Level) > maxLevel) return Array.Empty<Stone>();
             if (dice.Next(100) >= chance) return Array.Empty<Stone>();
 
-            var stones = new List<Stone>();
-            foreach (var soul in souls)
-                if (soul.Archmonster) stones.Add(new Stone(ArchmonsterStone, new[] { soul }));
-            var rest = souls.Where(s => !s.Archmonster).OrderByDescending(s => s.Guardian).ToList();
-            if (rest.Count > 0) stones.Add(new Stone(rest[0].Guardian ? GuardianStone : FullStone, rest));
-            return stones;
+            return new[] { new Stone(capturable.Any(s => s.Guardian) ? GuardianStone : ArchmonsterStone, capturable) };
         }
     }
 }

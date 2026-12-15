@@ -54,6 +54,27 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {
+      "map": 128452097,
+      "npc": 2346,
+      "cell": 386,
+      "orientation": 1,
+      "why": "Terra Carta; native derived quest placement, explicit to retain the family on map."
+    },
+    {
+      "map": 128452097,
+      "npc": 2347,
+      "cell": 369,
+      "orientation": 1,
+      "why": "Terra Carta; native derived quest placement, explicit to retain the family on map."
+    },
+    {
+      "map": 128452097,
+      "npc": 2348,
+      "cell": 397,
+      "orientation": 1,
+      "why": "Terra Carta; native derived quest placement, explicit to retain the family on map."
+    },
     {"map": 101192704, "npc": 1769, "cell": 356, "orientation": 1, "criterion": "JR=1"},
     {"map": 197133316, "npc": 4827, "cell": 282, "orientation": 3, "criterion": "Qa=2060&Qo<14846&Ue!-2060001"},
     {"map": 196608258, "npc": 4804, "cell": 385, "orientation": 3, "criterion": "Qa=2060&Qo>14854&Qo<14855"},
@@ -17155,6 +17176,150 @@
       "orientation": 1,
       "criterion": "Qa=1712&Qo>10470&Qo<10472",
       "why": "Quest 1712: the miaumiau on the last map. Cell INFERRED. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+    },
+    {
+      "map": 156240388,
+      "npc": 4677,
+      "cell": 285,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14470&PO!20280&Ue!-2039001",
+      "why": "«El crisol de Meriana» (2039): the running water of the pond at [-3,-40], read on the guide's picture; gone while it follows and once the well has had it."
+    },
+    {
+      "map": 156238340,
+      "npc": 4677,
+      "cell": 214,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14470&PO!20281&Ue!-2039002",
+      "why": "«El crisol de Meriana» (2039): the running water of the pond at [-7,-40], read on the guide's picture; gone while it follows and once the well has had it."
+    },
+    {
+      "map": 156238856,
+      "npc": 4677,
+      "cell": 232,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14470&PO!20282&Ue!-2039003",
+      "why": "«El crisol de Meriana» (2039): the running water of the pond at [-6,-36], read on the guide's picture; gone while it follows and once the well has had it."
+    },
+    {
+      "map": 173279489,
+      "npc": 4678,
+      "cell": 345,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14471&Ue!-2039031",
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of Saharach [17,-61], read on the guide's picture, until it is beaten."
+    },
+    {
+      "map": 99747073,
+      "npc": 4679,
+      "cell": 244,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14471&Ue!-2039032",
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Barrow Islet [22,-11], read on the guide's picture, until it is beaten."
+    },
+    {
+      "map": 64488194,
+      "npc": 4680,
+      "cell": 272,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14471&Ue!-2039033",
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Primitive Cemetery [-12,17], read on the guide's picture, until it is beaten."
+    },
+    {
+      "map": 147851267,
+      "npc": 4681,
+      "cell": 288,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20167&Ue!-2039011",
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of the Treechnid Forest [-10,-12], read on the guide's picture, until its twig is taken."
+    },
+    {
+      "map": 205520899,
+      "npc": 4681,
+      "cell": 328,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20167&Ue!-2039012",
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of the Pandala forest [24,-32], read on the guide's picture, until its twig is taken."
+    },
+    {
+      "map": 156500485,
+      "npc": 4681,
+      "cell": 311,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20167&Ue!-2039013",
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of the Forest of Masks [30,11], read on the guide's picture, until its twig is taken."
+    },
+    {
+      "map": 88082185,
+      "npc": 4681,
+      "cell": 286,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20167&Ue!-2039014",
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of the Amakna Forest [4,14], read on the guide's picture, until its twig is taken."
+    },
+    {
+      "map": 220987397,
+      "npc": 4681,
+      "cell": 425,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20167&Ue!-2039015",
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of the Evil Forest [-5,18], read on the guide's picture, until its twig is taken."
+    },
+    {
+      "map": 54160171,
+      "npc": 4681,
+      "cell": 284,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20167&Ue!-2039016",
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of the Snowbound forest [-53,-43], read on the guide's picture, until its twig is taken."
+    },
+    {
+      "map": 60036103,
+      "npc": 4681,
+      "cell": 303,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20167&Ue!-2039017",
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of the Petrified Forest [-74,-66], read on the guide's picture, until its twig is taken."
+    },
+    {
+      "map": 172235780,
+      "npc": 4741,
+      "cell": 469,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469",
+      "why": "«El crisol de Meriana» (2039): the disillusioned spectre of [-18,33], gardening; read on the guide's picture."
+    },
+    {
+      "map": 181146632,
+      "npc": 4742,
+      "cell": 439,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14469&Qo<14476",
+      "why": "«El crisol de Meriana» (2039): the dark mycologist in the Fungus Caverns [-9,33]; read on the guide's picture."
+    },
+    {
+      "map": 195299338,
+      "npc": 4742,
+      "cell": 285,
+      "orientation": 3,
+      "criterion": "Qa=2039&Qo>14476&Qo<14477&Ue!-2039021",
+      "why": "«El crisol de Meriana» (2039): the mycologist waiting in the clearing, until she goes into her workshop."
+    },
+    {
+      "map": 195299338,
+      "npc": 4743,
+      "cell": 215,
+      "orientation": 3,
+      "criterion": "(Qa=2039&Qo>14476)|Qf=2039",
+      "why": "«El crisol de Meriana» (2039): the gnarled tree of the clearing, read on the guide's picture."
+    },
+    {
+      "map": 195300362,
+      "npc": 4619,
+      "cell": 286,
+      "orientation": 3,
+      "criterion": "(Qa=2039&Qo>14477)|Qf=2039",
+      "why": "«El crisol de Meriana» (2039): the solitary alchemist in his workshop, read on the guide's picture."
     }
   ]
 }

@@ -861,6 +861,69 @@
       "element": 529465,
       "type": 400,
       "skill": 410
+    },
+    {
+      "map": 88085264,
+      "element": 516760,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88085264,
+      "element": 516761,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88085776,
+      "element": 516762,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88085776,
+      "element": 516763,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88085777,
+      "element": 516765,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88085777,
+      "element": 516766,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88085777,
+      "element": 516767,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88085777,
+      "element": 516768,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
+    },
+    {
+      "map": 88086289,
+      "element": 516764,
+      "type": 321,
+      "skill": 370,
+      "yield": 1
     }
  ]
 }

@@ -58,6 +58,620 @@
     "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico)."
   ],
   "dialogues": [
+    {
+      "npc": 2346,
+      "map": 128452097,
+      "opening": 17487,
+      "lines": [
+        {
+          "message": 17487,
+          "choices": [
+            {
+              "reply": 20943,
+              "next": 17488
+            },
+            {
+              "reply": 20942
+            }
+          ]
+        },
+        {
+          "message": 17488,
+          "choices": [
+            {
+              "reply": 20944,
+              "quest": 1483,
+              "beforeObjective": 8338,
+              "completes": 8338,
+              "params": [
+                [
+                  30,
+                  8338
+                ]
+              ]
+            },
+            {
+              "reply": 20944
+            }
+          ]
+        }
+      ],
+      "why": "Terra Carta: Mollie introduces her role. Native client lines; DPLN."
+    },
+    {
+      "npc": 2347,
+      "map": 128452097,
+      "opening": 17503,
+      "lines": [
+        {
+          "message": 17503,
+          "choices": [
+            {
+              "reply": 20961,
+              "next": 17504
+            },
+            {
+              "reply": 20960
+            }
+          ]
+        },
+        {
+          "message": 17504,
+          "choices": [
+            {
+              "reply": 20962,
+              "quest": 1483,
+              "beforeObjective": 8339,
+              "completes": 8339,
+              "params": [
+                [
+                  30,
+                  8339
+                ]
+              ]
+            },
+            {
+              "reply": 20962
+            }
+          ]
+        }
+      ],
+      "why": "Terra Carta: Vigotte introduces her role. Native client lines; DPLN."
+    },
+    {
+      "npc": 1581,
+      "map": 0,
+      "opening": 11541,
+      "why": "Dungeon progression from native quest catalogue and NPC messages/replies; Dofus pour les noobs Premiere edition de donjons, Donjons avances, Donjons trois point cinq, Siege and Tornade. Reply pairing inferred, exact IDs from client.",
+      "lines": [
+        {
+          "message": 11541,
+          "choices": [
+            {
+              "reply": 12847,
+              "quest": 912,
+              "completes": 19247,
+              "afterObjectives": [
+                5578,
+                5579,
+                5580
+              ],
+              "params": [
+                [
+                  30,
+                  19247
+                ]
+              ],
+              "next": 11542
+            },
+            {
+              "reply": 75647,
+              "quest": 913,
+              "completes": 5583,
+              "afterObjectives": [
+                5581,
+                5582
+              ],
+              "params": [
+                [
+                  30,
+                  5583
+                ]
+              ],
+              "next": 56049
+            },
+            {
+              "reply": 12854,
+              "quest": 914,
+              "completes": 5587,
+              "afterObjectives": [
+                5585,
+                5586
+              ],
+              "params": [
+                [
+                  30,
+                  5587
+                ]
+              ],
+              "next": 11547
+            },
+            {
+              "reply": 12861,
+              "quest": 915,
+              "completes": 5590,
+              "afterObjectives": [
+                5588,
+                5589
+              ],
+              "params": [
+                [
+                  30,
+                  5590
+                ]
+              ],
+              "next": 11552
+            },
+            {
+              "reply": 19561,
+              "quest": 916,
+              "completes": 5593,
+              "afterObjectives": [
+                5591,
+                5592
+              ],
+              "params": [
+                [
+                  30,
+                  5593
+                ]
+              ],
+              "next": 16425
+            },
+            {
+              "reply": 19569,
+              "quest": 917,
+              "completes": 7988,
+              "afterObjectives": [
+                7986,
+                7987
+              ],
+              "params": [
+                [
+                  30,
+                  7988
+                ]
+              ],
+              "next": 16432
+            }
+          ]
+        },
+        {
+          "message": 11542,
+          "choices": []
+        },
+        {
+          "message": 11543,
+          "choices": [
+            {
+              "reply": 12849,
+              "startsQuest": 913,
+              "params": [
+                [
+                  34,
+                  913
+                ]
+              ]
+            },
+            {
+              "reply": 12850
+            }
+          ]
+        },
+        {
+          "message": 56049,
+          "choices": []
+        },
+        {
+          "message": 56050,
+          "choices": [
+            {
+              "reply": 75648,
+              "startsQuest": 914,
+              "params": [
+                [
+                  34,
+                  914
+                ]
+              ]
+            },
+            {
+              "reply": 75649
+            }
+          ]
+        },
+        {
+          "message": 11547,
+          "choices": []
+        },
+        {
+          "message": 11548,
+          "choices": [
+            {
+              "reply": 12856,
+              "startsQuest": 915,
+              "params": [
+                [
+                  34,
+                  915
+                ]
+              ]
+            },
+            {
+              "reply": 12857
+            }
+          ]
+        },
+        {
+          "message": 11552,
+          "choices": []
+        },
+        {
+          "message": 11553,
+          "choices": [
+            {
+              "reply": 12863,
+              "startsQuest": 916,
+              "params": [
+                [
+                  34,
+                  916
+                ]
+              ]
+            },
+            {
+              "reply": 12864
+            }
+          ]
+        },
+        {
+          "message": 16425,
+          "choices": []
+        },
+        {
+          "message": 16427,
+          "choices": [
+            {
+              "reply": 19557,
+              "startsQuest": 917,
+              "params": [
+                [
+                  34,
+                  917
+                ]
+              ]
+            },
+            {
+              "reply": 19558
+            }
+          ]
+        },
+        {
+          "message": 16432,
+          "choices": []
+        }
+      ],
+      "openings": [
+        {
+          "canStart": 913,
+          "message": 11543
+        },
+        {
+          "canStart": 914,
+          "message": 56050
+        },
+        {
+          "canStart": 915,
+          "message": 11548
+        },
+        {
+          "canStart": 916,
+          "message": 11553
+        },
+        {
+          "canStart": 917,
+          "message": 16427
+        }
+      ]
+    },
+    {
+      "npc": 1580,
+      "map": 0,
+      "opening": 11519,
+      "why": "Dungeon progression from native quest catalogue and NPC messages/replies; Dofus pour les noobs Premiere edition de donjons, Donjons avances, Donjons trois point cinq, Siege and Tornade. Reply pairing inferred, exact IDs from client.",
+      "lines": [
+        {
+          "message": 11519,
+          "choices": [
+            {
+              "reply": 19463,
+              "quest": 2508,
+              "completes": 19240,
+              "afterObjectives": [
+                19237,
+                19238,
+                19239
+              ],
+              "params": [
+                [
+                  30,
+                  19240
+                ]
+              ],
+              "next": 16363
+            },
+            {
+              "reply": 75529,
+              "quest": 2509,
+              "completes": 19243,
+              "afterObjectives": [
+                19241,
+                19242
+              ],
+              "params": [
+                [
+                  30,
+                  19243
+                ]
+              ],
+              "next": 55982
+            },
+            {
+              "reply": 75513,
+              "quest": 2510,
+              "completes": 19246,
+              "afterObjectives": [
+                19244,
+                19245
+              ],
+              "params": [
+                [
+                  30,
+                  19246
+                ]
+              ],
+              "next": 55973
+            },
+            {
+              "reply": 12818,
+              "quest": 1432,
+              "completes": 7945,
+              "afterObjectives": [
+                7943,
+                7944
+              ],
+              "params": [
+                [
+                  30,
+                  7945
+                ]
+              ],
+              "next": 11520
+            },
+            {
+              "reply": 12825,
+              "quest": 910,
+              "completes": 5574,
+              "afterObjectives": [
+                5572,
+                5573
+              ],
+              "params": [
+                [
+                  30,
+                  5574
+                ]
+              ],
+              "next": 11525
+            },
+            {
+              "reply": 12832,
+              "quest": 911,
+              "completes": 5577,
+              "afterObjectives": [
+                5575,
+                5576
+              ],
+              "params": [
+                [
+                  30,
+                  5577
+                ]
+              ],
+              "next": 11530
+            },
+            {
+              "reply": 12839,
+              "quest": 912,
+              "completes": 5580,
+              "afterObjectives": [
+                5578,
+                5579
+              ],
+              "params": [
+                [
+                  30,
+                  5580
+                ]
+              ],
+              "next": 11535
+            }
+          ]
+        },
+        {
+          "message": 16363,
+          "choices": []
+        },
+        {
+          "message": 16364,
+          "choices": [
+            {
+              "reply": 19464,
+              "startsQuest": 2509,
+              "params": [
+                [
+                  34,
+                  2509
+                ]
+              ]
+            },
+            {
+              "reply": 19465
+            }
+          ]
+        },
+        {
+          "message": 55982,
+          "choices": []
+        },
+        {
+          "message": 55983,
+          "choices": [
+            {
+              "reply": 75518,
+              "startsQuest": 2510,
+              "params": [
+                [
+                  34,
+                  2510
+                ]
+              ]
+            },
+            {
+              "reply": 75519
+            }
+          ]
+        },
+        {
+          "message": 55973,
+          "choices": []
+        },
+        {
+          "message": 16366,
+          "choices": [
+            {
+              "reply": 19460,
+              "startsQuest": 1432,
+              "params": [
+                [
+                  34,
+                  1432
+                ]
+              ]
+            },
+            {
+              "reply": 19461
+            }
+          ]
+        },
+        {
+          "message": 11520,
+          "choices": []
+        },
+        {
+          "message": 11521,
+          "choices": [
+            {
+              "reply": 12820,
+              "startsQuest": 910,
+              "params": [
+                [
+                  34,
+                  910
+                ]
+              ]
+            },
+            {
+              "reply": 12821
+            }
+          ]
+        },
+        {
+          "message": 11525,
+          "choices": []
+        },
+        {
+          "message": 11526,
+          "choices": [
+            {
+              "reply": 12827,
+              "startsQuest": 911,
+              "params": [
+                [
+                  34,
+                  911
+                ]
+              ]
+            },
+            {
+              "reply": 12828
+            }
+          ]
+        },
+        {
+          "message": 11530,
+          "choices": []
+        },
+        {
+          "message": 11531,
+          "choices": [
+            {
+              "reply": 12834,
+              "startsQuest": 912,
+              "params": [
+                [
+                  34,
+                  912
+                ]
+              ]
+            },
+            {
+              "reply": 12835
+            }
+          ]
+        },
+        {
+          "message": 11535,
+          "choices": []
+        }
+      ],
+      "openings": [
+        {
+          "canStart": 2509,
+          "message": 16364
+        },
+        {
+          "canStart": 2510,
+          "message": 55983
+        },
+        {
+          "canStart": 1432,
+          "message": 16366
+        },
+        {
+          "canStart": 910,
+          "message": 11521
+        },
+        {
+          "canStart": 911,
+          "message": 11526
+        },
+        {
+          "canStart": 912,
+          "message": 11531
+        }
+      ]
+    },
     {"npc": 4804, "map": 196608258, "opening": 34265, "lines": [{"message": 34265, "choices": [{"reply": 43147, "quest": 2060, "criterion": "Qa=2060&Qo>14854&Qo<14855&PO=20841", "next": 34264}]}, {"message": 34264, "choices": [{"reply": 43146, "next": 34264}, {"reply": 43145, "quest": 2060, "completes": 14855, "takes": 20841, "gives": 20842, "criterion": "Qa=2060&Qo>14854&Qo<14855&PO=20841"}]}]},
     {"npc": 4842, "map": 196608000, "opening": 34289, "lines": [{"message": 34289, "choices": [{"reply": 43180, "next": 34290}]}, {"message": 34290, "choices": [{"reply": 43179, "next": 34291}]}, {"message": 34291, "choices": [{"reply": 43178, "next": 34292}]}, {"message": 34292, "choices": [{"reply": 43176, "next": 34293}]}, {"message": 34293, "choices": [{"reply": 43175, "next": 34294}]}, {"message": 34294, "choices": [{"reply": 43174, "quest": 2060, "completes": 14859, "takesAll": [20833, 21097], "teleport": 196609030, "cell": 351, "criterion": "Qa=2060&Qo>14856&Qo<14859&PO=21097"}]}]},
     {"npc": 4832, "map": 196609030, "opening": 34272, "lines": [{"message": 34272, "choices": [{"reply": 43159, "next": 34273}]}, {"message": 34273, "choices": [{"reply": 43158, "next": 34274}]}, {"message": 34274, "choices": [{"reply": 43157, "next": 34275}]}, {"message": 34275, "choices": [{"reply": 43156, "quest": 2060, "completes": 14860, "criterion": "Qa=2060&Qo>14859&Qo<14860"}]}]},
@@ -145,17 +759,70 @@
         {
           "message": 59923,
           "choices": [
-            { "reply": 82197, "startsQuest": 2539, "next": 59925 },
-            { "reply": 82220, "startsQuest": 2538, "next": 59937 },
-            { "reply": 82222, "startsQuest": 2540, "next": 59938 },
-            { "reply": 82224, "startsQuest": 2541, "next": 59939 },
-            { "reply": 82226, "startsQuest": 2542, "next": 59940 },
-            { "reply": 82228, "startsQuest": 2543, "next": 59941 },
-            { "reply": 82203, "next": 59928 },
-            { "reply": 82212, "next": 59927 },
-            { "reply": 82206, "next": 59930, "quest": 1483, "completes": 8341, "params": [[30, 8341]], "afterObjective": 8340 },
-            { "reply": 82207, "next": 59931 },
-            { "reply": 82199 }
+            {
+              "reply": 82197,
+              "startsQuest": 2539,
+              "next": 59925
+            },
+            {
+              "reply": 82220,
+              "startsQuest": 2538,
+              "next": 59937
+            },
+            {
+              "reply": 82222,
+              "startsQuest": 2540,
+              "next": 59938
+            },
+            {
+              "reply": 82224,
+              "startsQuest": 2541,
+              "next": 59939
+            },
+            {
+              "reply": 82226,
+              "startsQuest": 2542,
+              "next": 59940
+            },
+            {
+              "reply": 82228,
+              "startsQuest": 2543,
+              "next": 59941
+            },
+            {
+              "reply": 82203,
+              "next": 59928
+            },
+            {
+              "reply": 82212,
+              "next": 59927
+            },
+            {
+              "reply": 82206,
+              "next": 59930,
+              "quest": 1483,
+              "completes": 8341,
+              "params": [
+                [
+                  30,
+                  8341
+                ]
+              ],
+              "afterObjective": 8340,
+              "afterObjectives": [
+                8338,
+                8339,
+                8340
+              ],
+              "beforeObjective": 8341
+            },
+            {
+              "reply": 82207,
+              "next": 59931
+            },
+            {
+              "reply": 82199
+            }
           ]
         },
         {
@@ -211,8 +878,29 @@
         {
           "message": 59929,
           "choices": [
-            { "reply": 82200 },
-            { "reply": 82202 }
+            {
+              "reply": 82200,
+              "startsQuest": 1483,
+              "params": [
+                [
+                  34,
+                  1483
+                ]
+              ]
+            },
+            {
+              "reply": 82202
+            },
+            {
+              "reply": 82208,
+              "startsQuest": 1483,
+              "params": [
+                [
+                  34,
+                  1483
+                ]
+              ]
+            }
           ]
         },
         {
@@ -1556,6 +2244,8 @@
         {
           "message": 30925,
           "choices": [
+            { "reply": 40545, "next": 33327, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476", "beforeElement": -2039020 },
+            { "reply": 40696, "next": 33451, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476&Ue=-2039020" },
             { "reply": 37492, "quest": 1960, "completes": 13945, "params": [[30, 13945]], "next": 31053, "afterObjective": 13944 },
             { "reply": 37342, "next": 30926, "quest": 1975, "afterObjective": 13963, "beforeObjective": 13964, "params": [[30, 13964]], "completes": 13964, "showsNpc": 4411 },
             { "reply": 37740, "next": 31246, "quest": 1960, "afterObjective": 13945, "beforeQuest": 1988 },
@@ -1709,6 +2399,60 @@
           "message": 31141,
           "choices": [
             { "reply": 37600, "quest": 1970, "completes": 14043, "params": [[30, 14043]], "gives": 19697 }
+          ]
+        },
+        {
+          "message": 33327,
+          "choices": [
+            { "reply": 40544, "next": 33328 }
+          ]
+        },
+        {
+          "message": 33328,
+          "choices": [
+            { "reply": 40543, "next": 33329 }
+          ]
+        },
+        {
+          "message": 33329,
+          "choices": [
+            { "reply": 40542, "next": 33330 }
+          ]
+        },
+        {
+          "message": 33330,
+          "choices": [
+            { "reply": 40541, "next": 33331 }
+          ]
+        },
+        {
+          "message": 33331,
+          "choices": [
+            { "reply": 40540, "next": 33332, "marks": -2039020 }
+          ]
+        },
+        {
+          "message": 33332,
+          "choices": [
+            { "reply": 40539 }
+          ]
+        },
+        {
+          "message": 33451,
+          "choices": [
+            { "reply": 40695, "next": 33452 }
+          ]
+        },
+        {
+          "message": 33452,
+          "choices": [
+            { "reply": 40694, "next": 33453 }
+          ]
+        },
+        {
+          "message": 33453,
+          "choices": [
+            { "reply": 40693 }
           ]
         }
       ],
@@ -12703,6 +13447,7 @@
         {
           "message": 2967,
           "choices": [
+            { "reply": 40411, "next": 33230, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" },
             { "reply": 13543, "next": 12039, "beforeQuest": 953 },
             { "reply": 8798, "quest": 716, "completes": 4642, "params": [[30, 4642]], "next": 8771 },
             { "reply": 37658, "quest": 1989, "completes": 14000, "params": [[30, 14000]], "next": 31186 },
@@ -12905,7 +13650,25 @@
         },
         {"message": 35504, "choices": [{"reply": 46935, "next": 35505}]},
         {"message": 35505, "choices": [{"reply": 46934, "next": 35506}]},
-        {"message": 35506, "choices": [{"reply": 46933, "quest": 2085, "beforeObjective": 15077, "completes": 15077, "params": [[30, 15077]]}]}
+        {"message": 35506, "choices": [{"reply": 46933, "quest": 2085, "beforeObjective": 15077, "completes": 15077, "params": [[30, 15077]]}]},
+        {
+          "message": 33230,
+          "choices": [
+            { "reply": 40420, "next": 33231 }
+          ]
+        },
+        {
+          "message": 33231,
+          "choices": [
+            { "reply": 40419, "next": 33232 }
+          ]
+        },
+        {
+          "message": 33232,
+          "choices": [
+            { "reply": 40418 }
+          ]
+        }
       ],
       "why": "The Mage of Zo, creator of the Almanax, in the alchemists' workshop [3,-21], from his own lines and replies, by «Restauration rapide» of Dofus pour les noobs: the burnt book shown (14000), a bibliomancy spell of three weeks (31186, 31187) or the short one with century-old bark and gobbly milk (31188), the stump south of Tainela and the gobball farm (31189); the milk and the bark handed over (14003), the disguise he took them for (31190, 31191), the book given, the spell (31192, 31193) and the enchanted bark for Primir (31194, 19686). «Golémancien»: whether the character made every part (30538), the quintain set down for its enchanting (30539, 13846), the spell (30540, 30541), animated for Badufron (30542, 19645). «Zobal Hibaba et les 40 Roublards»: forty spark potions, too busy watching the apprentices: Nibe Lula (8771: 4642). «Extinción de los fuegos» (1654): «Vengo de parte de Meriana» (25943): the astral shadow and the obscure dimension's creatures (21596), «Escuchar más» (25945): see Giro Sintuerca (21597), «Voy a ver a Giro Sintuerca» (25944) is 10130; «Esta es la piel de obscuranti» (25947) is 9973: now the shamanic smoke and the magic thread (21598), «Voy a buscar los componentes» (25946); «Aquí tienes los componentes que he podido encontrar» (25950) hands the skin, the smoke and the thread over (9974, 9975) and gets the Velo astral (16947), worked on in the astral plane (21599, 21600). 2097 (Pesadillas premonitorias): the Mago de Zo blames Draconiros (38637-38639); 50310 closes 15190. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Mage Ax (7189). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Mage Ax / Mago de Zo (726) at [3,-21] (Dofus pour les noobs, «Partie de chasse»: «Dire que vous cherchez à rencontrer un disciple de Krûnsh»): 50447 -> 38740 (he played chess with a disciple of Krunsh) -> «¿Sabes dónde podría encontrarlo?» (50444) -> 38741 (in Astrub, on an errand for Sirea) -> «Gracias. Adiós.» (50443) closes 15208. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
@@ -13300,6 +14063,11 @@
             "afterObjective": 14011
           },
           {
+            "reply": 38417,
+            "next": 31770,
+            "criterion": "OA=1378&OA=644&OA=1678&OA=1677&OA!1679"
+          },
+          {
             "reply": 69686,
             "quest": 2478,
             "afterObjective": 18790,
@@ -13429,9 +14197,75 @@
             "marks": -2478092
           }
         ]
+      },
+      {
+        "message": 31770,
+        "choices": [
+          {
+            "reply": 38425,
+            "next": 31771
+          }
+        ]
+      },
+      {
+        "message": 31771,
+        "choices": [
+          {
+            "reply": 38424,
+            "next": 31772
+          }
+        ]
+      },
+      {
+        "message": 31772,
+        "choices": [
+          {
+            "reply": 38423,
+            "next": 31773
+          }
+        ]
+      },
+      {
+        "message": 31773,
+        "choices": [
+          {
+            "reply": 38422,
+            "next": 31774
+          }
+        ]
+      },
+      {
+        "message": 31774,
+        "choices": [
+          {
+            "reply": 38421,
+            "next": 31775
+          }
+        ]
+      },
+      {
+        "message": 31775,
+        "choices": [
+          {
+            "reply": 38419,
+            "next": 31776,
+            "marks": 99001679
+          },
+          {
+            "reply": 38420
+          }
+        ]
+      },
+      {
+        "message": 31776,
+        "choices": [
+          {
+            "reply": 38418
+          }
+        ]
       }
     ],
-    "why": "Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained."
+    "why": "The silver egg: the last objective of «D'Incarnam à Astrub» (1679, 5379) is «Parler à Rathrosk» with the four other achievements earned. https://www.dofuserie.com/dofus/dofus-argente/ has him at [4,-19] and the reply «Dire que ce serait un grand honneur et prendre l'œuf d'argent» (38419); the lines before it (31770 to 31775, replies 38417 and 38425 to 38421) are the client's own, one answer to each. Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained."
   },
   {
       "npc": 4446,
@@ -21767,7 +22601,7 @@
         {
           "message": 49104,
           "choices": [
-            { "reply": 65567 },
+            { "reply": 65567, "teleport": 82314753 },
             { "reply": 65566, "next": 49102 },
             { "reply": 65569 }
           ]
@@ -21775,6 +22609,8 @@
       ],
       "why": "Chaferfu (6459) in the Skeleton Dungeon's boss room, the Chafer Ronin beaten (JeuxOnline, «Donjon des Squelettes»: talk to him and follow his instructions to learn the spell). His template's four lines: the greeting and his secret (49101), the secret of the summon (49102), the summon taught (49103) and the knitting answer to leaving (49104). «Pedir que te enseñen la invocación de chaferloko.» (65565) teaches Invocation de Chaferfu (373) for good; text 1119887 names its variant (24028) with it. «Solo quiero salir de este lugar.» (65568) gets 49104, whose «Aceptar para salir de aquí.» (65567) leaves the dungeon (dungeon_exits.json). INFERRED: which reply goes under which line, from their wording (the template lists them without it); «Hola.» (65563, 65570), «Adiós.» (65564), «Me niego a responder...» (65571) and «Ya basta de esta conversación absurda.» (65569) close the dialogue."
     },
+    {"npc":6459,"map":87034370,"opening":49101,"lines":[{"message":49101,"choices":[{"reply":65566,"next":49102},{"reply":65568,"next":49104},{"reply":65563},{"reply":65571}]},{"message":49102,"choices":[{"reply":65565,"teaches":373,"next":49103},{"reply":65569}]},{"message":49103,"choices":[{"reply":65570},{"reply":65564}]},{"message":49104,"choices":[{"reply":65567},{"reply":65566,"next":49102},{"reply":65569}]}],"why":"Chaferfu teaches the invocation and offers the way out after Chafer Ronin in the dedicated Skeleton Dungeon exit."},
+    {"npc":777,"map":96210946,"opening":11936,"lines":[{"message":11936,"choices":[{"reply":13401}]}],"why":"Kourk Ingalsse offers the way out after the Batofu fight, using template line 11936 and reply 13401."},
   {
       "npc": 2860,
       "map": 0,
@@ -43835,6 +44671,9 @@
         {
           "message": 16694,
           "choices": [
+            { "reply": 39770, "next": 32732, "quest": 2039, "afterObjective": 14480, "beforeObjective": 14482, "criterion": "PO=20285", "completes": 14482, "params": [[30, 14482]] },
+            { "reply": 39764, "next": 32730, "quest": 2039, "criterion": "Qa=2039&Qo>14469", "completesAll": [14470, 14471, 14472, 14473, 14474, 14475, 14479], "partial": true, "params": [[30, 14470], [30, 14471], [30, 14472], [30, 14473], [30, 14474], [30, 14475], [30, 14479]] },
+            { "reply": 40702, "next": 33457, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20371&PO!20167" },
             { "reply": 20131, "next": 16880, "criterion": "Qf=1467&PL>79", "beforeQuest": 1469 },
             { "reply": 25821, "next": 21510, "quest": 1656, "afterObjective": 9997, "beforeObjective": 10133, "criterion": "PO=16953", "completes": 10133, "params": [[30, 10133]] },
             { "reply": 25820, "next": 21511, "quest": 1656, "afterObjective": 10133, "beforeObjective": 10000, "criterion": "PO!16890" },
@@ -44886,7 +45725,7 @@
           "message": 32648,
           "names": true,
           "choices": [
-            { "reply": 39635, "startsQuest": 2039, "params": [[34, 2039]], "criterion": "Qf=2038" }
+            { "reply": 39635, "startsQuest": 2039, "params": [[34, 2039]], "criterion": "Qf=2038", "gives": 20258 }
           ]
         },
         {
@@ -44930,6 +45769,37 @@
           "message": 32886,
           "choices": [
             { "reply": 39969, "quest": 2051, "criterion": "Qa=2051&Qo>14713&Qo<14714", "completes": 14714, "params": [[30, 14714]] }
+          ]
+        },
+        {
+          "message": 32730,
+          "choices": [
+            { "reply": 39767, "next": 32731, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479" },
+            { "reply": 39765 }
+          ]
+        },
+        {
+          "message": 32731,
+          "choices": [
+            { "reply": 39766 }
+          ]
+        },
+        {
+          "message": 33457,
+          "choices": [
+            { "reply": 40701 }
+          ]
+        },
+        {
+          "message": 32732,
+          "choices": [
+            { "reply": 39769, "next": 32733 }
+          ]
+        },
+        {
+          "message": 32733,
+          "choices": [
+            { "reply": 39768, "startsQuest": 2040, "params": [[34, 2040]], "criterion": "Qf=2039" }
           ]
         }
       ],
@@ -47485,7 +48355,18 @@
         {
           "message": 17514,
           "choices": [
-            { "reply": 20975 }
+            {
+              "reply": 20975,
+              "quest": 1483,
+              "beforeObjective": 8340,
+              "completes": 8340,
+              "params": [
+                [
+                  30,
+                  8340
+                ]
+              ]
+            }
           ]
         },
         {
@@ -60839,6 +61720,9 @@
         {
           "message": 32466,
           "choices": [
+            { "reply": 39732, "next": 32722, "quest": 2039, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479&PO>20159,2&PO>20160,2&PO=20161&PO=20163&PO>20165,6&PO=20167&PO=20164" },
+            { "reply": 39733, "quest": 2039, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479&PO>20159,2&PO>20160,2&PO=20161&PO=20163&PO>20165,6&PO=20167&PO=20164" },
+            { "reply": 39734, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14480&(PO<20159,3|PO<20160,3|PO<20161,1|PO<20163,1|PO<20165,7|PO<20167,1|PO<20164,1)" },
             { "reply": 39404, "next": 32467, "quest": 2035, "afterObjective": 14579, "beforeObjective": 14580, "criterion": "PO=20235&PO=20232&PO>20234,2" },
             { "reply": 39405, "quest": 2035, "afterObjective": 14579, "beforeObjective": 14580, "criterion": "PO!20235|PO!20232|PO<20234,3" }
           ]
@@ -60847,6 +61731,75 @@
           "message": 32467,
           "choices": [
             { "reply": 39403 }
+          ]
+        },
+        {
+          "message": 32722,
+          "choices": [
+            { "reply": 39735, "next": 32723 },
+            { "reply": 39736 },
+            { "reply": 39737 },
+            { "reply": 39738 },
+            { "reply": 39739 },
+            { "reply": 39740 },
+            { "reply": 39741 }
+          ]
+        },
+        {
+          "message": 32723,
+          "choices": [
+            { "reply": 39742 },
+            { "reply": 39743 },
+            { "reply": 39744 },
+            { "reply": 39745 },
+            { "reply": 39746, "next": 32724 },
+            { "reply": 39747 }
+          ]
+        },
+        {
+          "message": 32724,
+          "choices": [
+            { "reply": 39748 },
+            { "reply": 39749, "next": 32725 },
+            { "reply": 39750 },
+            { "reply": 39751 },
+            { "reply": 39752 }
+          ]
+        },
+        {
+          "message": 32725,
+          "choices": [
+            { "reply": 39753 },
+            { "reply": 39754 },
+            { "reply": 39755 },
+            { "reply": 39756, "next": 32726 }
+          ]
+        },
+        {
+          "message": 32726,
+          "choices": [
+            { "reply": 39757 },
+            { "reply": 39758, "next": 32727 },
+            { "reply": 39759 }
+          ]
+        },
+        {
+          "message": 32727,
+          "choices": [
+            { "reply": 39760 },
+            { "reply": 39761, "next": 32728 }
+          ]
+        },
+        {
+          "message": 32728,
+          "choices": [
+            { "reply": 39763, "next": 32729 }
+          ]
+        },
+        {
+          "message": 32729,
+          "choices": [
+            { "reply": 39762, "quest": 2039, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479&PO>20159,2&PO>20160,2&PO=20161&PO=20163&PO>20165,6&PO=20167&PO=20164", "takesAll": [20159, 20159, 20159, 20160, 20160, 20160, 20161, 20163, 20165, 20165, 20165, 20165, 20165, 20165, 20165, 20167, 20164], "gives": 20285, "completes": 14480, "params": [[30, 14480]] }
           ]
         }
       ],
@@ -65264,55 +66217,304 @@
       "why": "Cornelia Trancos in the haunted temple in «El último de nosotros» (2486). Arriving: «Una magia primitiva encanta estas viejas piedras... Es el reflejo de las creencias de antaño.» (53921). Once the Discípula is dead (18926): «*mira a su alrededor con desconcierto* ¡Que los dioses nos ayuden!» (53920). Once the gods are gone (18928): «Parece que lo hemos conseguido... Empezaba a desesperarme.» (53916), «¿El maestro mencionado por la diosa Campeadol es el siniestro maestro Cuerbok?» (72296) → «Se trata de él, sí...» (53917), «Su mala reputación debe desalentar a los inoportunos visitantes.» (72295) → (53918), «Gracias por tu ayuda.» (72294) → «...Es hora de que me vaya a las llanuras de Cania. ¡Hasta pronto, #1!» (53919), «Despedirte de Cornelia y abandonar el templo encantado.» (72293) does 18929 and takes the character out to the Antro del Cil's door. Dofus pour les noobs («Les derniers d'entre nous»): «Parlez à Cornelia Granpa qui vous explique que le maître dont le petit Dieu a fait mention est bien le maître Corbac … elle part en direction de Cania». INFERRED: where leaving the temple lands."
     },
   {
-      "npc": 1577,
-      "map": 0,
-      "opening": 11439,
-      "_source": "official server packet captures, 2026-11-17 to 11-21",
-      "openings": [
-        { "quest": 896, "objective": 5525, "message": 11444, "pending": 5526 }
-      ],
-      "lines": [
-        {
-          "message": 11439,
-          "choices": [
-            { "reply": 12706, "next": 11440 },
-            { "reply": 12707, "next": 11441 }
-          ]
-        },
-        {
-          "message": 11440,
-          "choices": []
-        },
-        {
-          "message": 11441,
-          "choices": [
-            { "reply": 12717, "next": 11445 }
-          ]
-        },
-        {
-          "message": 11445,
-          "choices": [
-            { "reply": 12709, "startsQuest": 896, "params": [[34, 896]], "next": 30451, "criterion": "Qf!896&Qa!896&PL>19" },
-            { "reply": 12710 }
-          ]
-        },
-        {
-          "message": 30451,
-          "choices": []
-        },
-        {
-          "message": 11444,
-          "choices": [
-            { "reply": 12718, "quest": 896, "completes": 5526, "params": [[30, 5526]], "next": 11446, "afterObjective": 5525 }
-          ]
-        },
-        {
-          "message": 11446,
-          "choices": []
-        }
-      ],
-      "why": "As the official server says it, with no quest under way. Penelop Ulgar (896 «Mazmorra veraniega»), from the NPC's own lines and replies: after the Sandy Castle is beaten and left, «Informarle sobre el Castillo de Arena» (12718) hands in (11446). Dofus pour les noobs, «Donjon en mousse»."
-    },
+    "npc": 1577,
+    "map": 0,
+    "opening": 11439,
+    "_source": "official server packet captures, 2026-11-17 to 11-21",
+    "openings": [
+      {
+        "quest": 896,
+        "objective": 5525,
+        "message": 11444,
+        "pending": 5526
+      },
+      {
+        "canStart": 2003,
+        "message": 30455
+      },
+      {
+        "canStart": 897,
+        "message": 11449
+      },
+      {
+        "canStart": 2504,
+        "message": 11454
+      },
+      {
+        "canStart": 898,
+        "message": 56080
+      },
+      {
+        "canStart": 899,
+        "message": 11457
+      }
+    ],
+    "lines": [
+      {
+        "message": 11439,
+        "choices": [
+          {
+            "reply": 12706,
+            "next": 11440
+          },
+          {
+            "reply": 12707,
+            "next": 11441
+          },
+          {
+            "reply": 36728,
+            "quest": 2003,
+            "completes": 13803,
+            "afterObjectives": [
+              13801,
+              13802
+            ],
+            "params": [
+              [
+                30,
+                13803
+              ]
+            ],
+            "next": 30460
+          },
+          {
+            "reply": 12725,
+            "quest": 897,
+            "completes": 5529,
+            "afterObjectives": [
+              5527,
+              5528
+            ],
+            "params": [
+              [
+                30,
+                5529
+              ]
+            ],
+            "next": 11451
+          },
+          {
+            "reply": 75702,
+            "quest": 2504,
+            "completes": 19226,
+            "afterObjectives": [
+              19224,
+              19225
+            ],
+            "params": [
+              [
+                30,
+                19226
+              ]
+            ],
+            "next": 56079
+          },
+          {
+            "reply": 12732,
+            "quest": 898,
+            "completes": 5532,
+            "afterObjectives": [
+              5530,
+              5531
+            ],
+            "params": [
+              [
+                30,
+                5532
+              ]
+            ],
+            "next": 11456
+          },
+          {
+            "reply": 12739,
+            "quest": 899,
+            "completes": 5535,
+            "afterObjectives": [
+              5533,
+              5534
+            ],
+            "params": [
+              [
+                30,
+                5535
+              ]
+            ],
+            "next": 11461
+          }
+        ]
+      },
+      {
+        "message": 11440,
+        "choices": []
+      },
+      {
+        "message": 11441,
+        "choices": [
+          {
+            "reply": 12717,
+            "next": 11445
+          }
+        ]
+      },
+      {
+        "message": 11445,
+        "choices": [
+          {
+            "reply": 12709,
+            "startsQuest": 896,
+            "params": [
+              [
+                34,
+                896
+              ]
+            ],
+            "next": 30451,
+            "criterion": "Qf!896&Qa!896&PL>19"
+          },
+          {
+            "reply": 12710
+          }
+        ]
+      },
+      {
+        "message": 30451,
+        "choices": []
+      },
+      {
+        "message": 11444,
+        "choices": [
+          {
+            "reply": 12718,
+            "quest": 896,
+            "completes": 5526,
+            "params": [
+              [
+                30,
+                5526
+              ]
+            ],
+            "next": 11446,
+            "afterObjective": 5525
+          }
+        ]
+      },
+      {
+        "message": 11446,
+        "choices": []
+      },
+      {
+        "message": 30455,
+        "choices": [
+          {
+            "reply": 36721,
+            "startsQuest": 2003,
+            "params": [
+              [
+                34,
+                2003
+              ]
+            ]
+          },
+          {
+            "reply": 36722
+          }
+        ]
+      },
+      {
+        "message": 30460,
+        "choices": []
+      },
+      {
+        "message": 11449,
+        "choices": [
+          {
+            "reply": 12722,
+            "startsQuest": 897,
+            "params": [
+              [
+                34,
+                897
+              ]
+            ]
+          },
+          {
+            "reply": 12723
+          }
+        ]
+      },
+      {
+        "message": 11451,
+        "choices": []
+      },
+      {
+        "message": 11454,
+        "choices": [
+          {
+            "reply": 12727,
+            "startsQuest": 2504,
+            "params": [
+              [
+                34,
+                2504
+              ]
+            ]
+          },
+          {
+            "reply": 12728
+          }
+        ]
+      },
+      {
+        "message": 56079,
+        "choices": []
+      },
+      {
+        "message": 56080,
+        "choices": [
+          {
+            "reply": 75703,
+            "startsQuest": 898,
+            "params": [
+              [
+                34,
+                898
+              ]
+            ]
+          },
+          {
+            "reply": 75704
+          }
+        ]
+      },
+      {
+        "message": 11456,
+        "choices": []
+      },
+      {
+        "message": 11457,
+        "choices": [
+          {
+            "reply": 12734,
+            "startsQuest": 899,
+            "params": [
+              [
+                34,
+                899
+              ]
+            ]
+          },
+          {
+            "reply": 12735
+          }
+        ]
+      },
+      {
+        "message": 11461,
+        "choices": []
+      }
+    ],
+    "why": "As the official server says it, with no quest under way. Penelop Ulgar (896 «Mazmorra veraniega»), from the NPC's own lines and replies: after the Sandy Castle is beaten and left, «Informarle sobre el Castillo de Arena» (12718) hands in (11446). Dofus pour les noobs, «Donjon en mousse»."
+  },
   {
       "npc": 540,
       "map": 0,
@@ -65714,7 +66916,9 @@
             { "reply": 36701, "next": 30438 },
             { "reply": 36707, "next": 30444, "criterion": "Qf=2005&Qf!2006&Qa!2006&PL>19" },
             { "reply": 36709, "quest": 2006, "completes": 13800, "params": [[30, 13800]], "next": 30448, "afterObjective": 13799 },
-            { "reply": 36731, "startsQuest": 153, "params": [[34, 153]], "next": 30463, "criterion": "Qf=2006&Qf!153&Qa!153&PL>29" }
+            { "reply": 36731, "startsQuest": 153, "params": [[34, 153]], "next": 30463, "criterion": "Qf=2006&Qf!153&Qa!153&PL>29" },
+            { "reply": 36734, "quest": 157, "completes": 629, "beforeObjective": 629, "params": [[30, 629]], "next": 30464 },
+            { "reply": 36737, "criterion": "Qf=157&Qf!893&Qa!893", "next": 30465 }
           ]
         },
         {
@@ -65786,9 +66990,22 @@
             { "reply": 36729 },
             { "reply": 36730 }
           ]
+        },
+        {
+          "message": 30464,
+          "choices": [
+            { "reply": 36733 }
+          ]
+        },
+        {
+          "message": 30465,
+          "choices": [
+            { "reply": 36735, "startsQuest": 893, "params": [[34, 893]], "criterion": "Qf=157&Qf!893&Qa!893" },
+            { "reply": 36736 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Mega Jug'Onh of the peasants' workshop and the Astrub inn (2005 «La vuelta al mundo»), from the NPC's own lines and replies. The order of the lines is INFERRED from them: «Sí, lo tienes delante» (36701) -> his relic (30438); «Aceptar el desafío» (36700) starts the quest and he asks how the character will prove it (30439, 36699, 30440, 36698); the step line (30441) sends the character to the Famished Sunflower and promises to wait in the inn; back in the inn «Enseñarle el trofeo conseguido tras vencer al Girasol Hambriento» (36703) hands in (30443 -> 30444). Dofus pour les noobs, «Le tour du monde». The next two quests he gives in the inn, 2006 «Volvamos a nuestros jalatines» and 153 «El amo de las llaves», were missing: with a tree written, only a startsQuest reply hands a quest over, so nobody could take them. Their part is INFERRED from his lines and replies the same way, the step lines named by the catalogue (2006: 30445, 153: 30463) being where each is handed over. After 2005 «¡Muy bien! Estoy deseando ver tu reacción cuando te anuncie quién será tu próximo enemigo» (30444) and «Exigir que Mega Jug'Onh deje de andarse por las ramas» (36706) starts 2006: «¡Siempre tan directo! [...] vas a tener que enfrentarte al Jalató Real» (30445), answered with «Sugerirle preparar la barbacoa, porque habrá jalató para comer» (36704 -> 30446, Dofus pour les noobs, «Revenons à nos bouftons») or «Emitir tus reservas» (36705 -> «Ya sabes lo que espero de ti. Vuelve a verme cuando estés listo», 30447). Whoever left before, or was below level 20 then, comes back to «¿Acaso existe un verdadero guerrero en algún lugar?» (30437) with «Anunciar que estás fresco y disponible para la siguiente prueba» (36707 -> 30444). Back from the Royal Gobbly, «Afirmar que el Jalató Real no era tan impresionante como dicen» (36709) hands 2006 in (-> 30448, «Toma una silla y celebremos tu victoria»), where «Saborear el momento» (36708) ends and «Exijo una nueva prueba» (36731) starts 153 from level 30, on its step line «Oh, no tan rápido [...] ve a ver al amo de las llaves» (30463: «Ir a ver al amo de las llaves» 36729, «No tomar una decisión directamente» 36730); the same reply opens it from 30437 for whoever comes back once level 30. The relic and the end of the series (30464, 30465, 36733 to 36737), 30670 (37026, 37027) and «Seguiré tu consejo» (36702) are left out: they belong to later quests or to no state this tree can place yet."
+      "why": "As the official server says it, with no quest under way. Mega Jug'Onh of the peasants' workshop and the Astrub inn (2005 «La vuelta al mundo»), from the NPC's own lines and replies. The order of the lines is INFERRED from them: «Sí, lo tienes delante» (36701) -> his relic (30438); «Aceptar el desafío» (36700) starts the quest and he asks how the character will prove it (30439, 36699, 30440, 36698); the step line (30441) sends the character to the Famished Sunflower and promises to wait in the inn; back in the inn «Enseñarle el trofeo conseguido tras vencer al Girasol Hambriento» (36703) hands in (30443 -> 30444). Dofus pour les noobs, «Le tour du monde». The next two quests he gives in the inn, 2006 «Volvamos a nuestros jalatines» and 153 «El amo de las llaves», were missing: with a tree written, only a startsQuest reply hands a quest over, so nobody could take them. Their part is INFERRED from his lines and replies the same way, the step lines named by the catalogue (2006: 30445, 153: 30463) being where each is handed over. After 2005 «¡Muy bien! Estoy deseando ver tu reacción cuando te anuncie quién será tu próximo enemigo» (30444) and «Exigir que Mega Jug'Onh deje de andarse por las ramas» (36706) starts 2006: «¡Siempre tan directo! [...] vas a tener que enfrentarte al Jalató Real» (30445), answered with «Sugerirle preparar la barbacoa, porque habrá jalató para comer» (36704 -> 30446, Dofus pour les noobs, «Revenons à nos bouftons») or «Emitir tus reservas» (36705 -> «Ya sabes lo que espero de ti. Vuelve a verme cuando estés listo», 30447). Whoever left before, or was below level 20 then, comes back to «¿Acaso existe un verdadero guerrero en algún lugar?» (30437) with «Anunciar que estás fresco y disponible para la siguiente prueba» (36707 -> 30444). Back from the Royal Gobbly, «Afirmar que el Jalató Real no era tan impresionante como dicen» (36709) hands 2006 in (-> 30448, «Toma una silla y celebremos tu victoria»), where «Saborear el momento» (36708) ends and «Exijo una nueva prueba» (36731) starts 153 from level 30, on its step line «Oh, no tan rápido [...] ve a ver al amo de las llaves» (30463: «Ir a ver al amo de las llaves» 36729, «No tomar una decisión directamente» 36730); the same reply opens it from 30437 for whoever comes back once level 30. The relic and the end of the series (30464, 30465, 36733 to 36737), 30670 (37026, 37027) and «Seguiré tu consejo» (36702) are left out: they belong to later quests or to no state this tree can place yet. 157 ends with «Como acordamos, exijo mi recompensa» (36734) and the relic (30464); then «¿Qué te preocupa?» (36737, 30465) offers 893. Dofus pour les noobs («La voie du guerrier», «Le tracas du guerrier»)."
     },
   {
       "npc": 465,
@@ -66423,11 +67640,72 @@
       "npc": 814,
       "map": 0,
       "opening": 3388,
-      "lines": [
-        { "message": 3388, "choices": [] }
+      "openings": [
+        { "quest": 154, "objective": 5483, "pending": 583, "message": 3382 },
+        { "quest": 154, "objective": 5484, "pending": 585, "message": 3383 },
+        { "quest": 154, "objective": 5485, "pending": 587, "message": 3384 },
+        { "quest": 154, "objective": 5486, "pending": 589, "message": 3385 },
+        { "quest": 154, "objective": 5487, "pending": 591, "message": 3387 },
+        { "quest": 154, "objective": 5488, "pending": 593, "message": 3386 },
+        { "quest": 154, "message": 3381, "pending": 593 },
+        { "canStart": 154, "message": 3380 }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "lines": [
+        {
+          "message": 3388,
+          "choices": []
+        },
+        {
+          "message": 3380,
+          "choices": [
+            { "reply": 3018, "startsQuest": 154, "params": [[34, 154]] },
+            { "reply": 3019 }
+          ]
+        },
+        {
+          "message": 3381,
+          "choices": [
+            { "reply": 3019 }
+          ]
+        },
+        {
+          "message": 3382,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 583, "afterObjective": 5483, "params": [[30, 583]] }
+          ]
+        },
+        {
+          "message": 3383,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 585, "afterObjective": 5484, "params": [[30, 585]] }
+          ]
+        },
+        {
+          "message": 3384,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 587, "afterObjective": 5485, "params": [[30, 587]] }
+          ]
+        },
+        {
+          "message": 3385,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 589, "afterObjective": 5486, "params": [[30, 589]] }
+          ]
+        },
+        {
+          "message": 3387,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 591, "afterObjective": 5487, "params": [[30, 591]] }
+          ]
+        },
+        {
+          "message": 3386,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 593, "afterObjective": 5488, "params": [[30, 593]] }
+          ]
+        }
+      ],
+      "why": "Dofus pour les noobs («Les sbires du maître»). Pat Adekabra offers 154 (3380, the line its steps name) on «De acuerdo» (3018), hands the next key after each dungeon (3382-3385, 3387), complains while it is not done (3381) and has no more after the sixth (3386: go and see Chrisis). His idle line (3388) as the official server says it, 2026-11-17 to 11-21. INFERRED: which of the five identical key lines goes with which dungeon."
     },
   {
       "npc": 35,
@@ -66880,15 +68158,297 @@
       "why": "As the official server says it, with no quest under way. 1953: negotiating the posters (13708). Dofus pour les noobs («Battre le fer tant qu'il est chaud»)."
     },
   {
-      "npc": 1578,
-      "map": 0,
-      "opening": 11462,
-      "lines": [
-        { "message": 11462, "choices": [] }
-      ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
-    },
+    "npc": 1578,
+    "map": 0,
+    "opening": 11462,
+    "lines": [
+      {
+        "message": 11462,
+        "choices": [
+          {
+            "reply": 12740,
+            "quest": 899,
+            "completes": 5536,
+            "afterObjectives": [
+              5533,
+              5534,
+              5535
+            ],
+            "params": [
+              [
+                30,
+                5536
+              ]
+            ],
+            "next": 11463
+          },
+          {
+            "reply": 12747,
+            "quest": 2505,
+            "completes": 19229,
+            "afterObjectives": [
+              19227,
+              19228
+            ],
+            "params": [
+              [
+                30,
+                19229
+              ]
+            ],
+            "next": 11468
+          },
+          {
+            "reply": 12775,
+            "quest": 904,
+            "completes": 5551,
+            "afterObjectives": [
+              5549,
+              5550
+            ],
+            "params": [
+              [
+                30,
+                5551
+              ]
+            ],
+            "next": 11488
+          },
+          {
+            "reply": 12786,
+            "quest": 905,
+            "completes": 5554,
+            "afterObjectives": [
+              5552,
+              5553
+            ],
+            "params": [
+              [
+                30,
+                5554
+              ]
+            ],
+            "next": 11494
+          },
+          {
+            "reply": 75487,
+            "quest": 906,
+            "completes": 5561,
+            "afterObjectives": [
+              5556,
+              5557,
+              5558,
+              5559,
+              5560
+            ],
+            "params": [
+              [
+                30,
+                5561
+              ]
+            ],
+            "next": 55956
+          },
+          {
+            "reply": 75483,
+            "quest": 2506,
+            "completes": 19233,
+            "afterObjectives": [
+              19231,
+              19232
+            ],
+            "params": [
+              [
+                30,
+                19233
+              ]
+            ],
+            "next": 55951
+          },
+          {
+            "reply": 75494,
+            "quest": 907,
+            "completes": 5564,
+            "afterObjectives": [
+              5562,
+              5563
+            ],
+            "params": [
+              [
+                30,
+                5564
+              ]
+            ],
+            "next": 55962
+          }
+        ]
+      },
+      {
+        "message": 11463,
+        "choices": []
+      },
+      {
+        "message": 11466,
+        "choices": [
+          {
+            "reply": 12744,
+            "startsQuest": 2505,
+            "params": [
+              [
+                34,
+                2505
+              ]
+            ]
+          },
+          {
+            "reply": 12745
+          }
+        ]
+      },
+      {
+        "message": 11468,
+        "choices": []
+      },
+      {
+        "message": 11484,
+        "choices": [
+          {
+            "reply": 12770,
+            "startsQuest": 904,
+            "params": [
+              [
+                34,
+                904
+              ]
+            ]
+          },
+          {
+            "reply": 12771
+          }
+        ]
+      },
+      {
+        "message": 11488,
+        "choices": []
+      },
+      {
+        "message": 11489,
+        "choices": [
+          {
+            "reply": 12777,
+            "startsQuest": 905,
+            "params": [
+              [
+                34,
+                905
+              ]
+            ]
+          },
+          {
+            "reply": 12778
+          }
+        ]
+      },
+      {
+        "message": 11494,
+        "choices": []
+      },
+      {
+        "message": 55946,
+        "choices": [
+          {
+            "reply": 75480,
+            "startsQuest": 906,
+            "params": [
+              [
+                34,
+                906
+              ]
+            ]
+          },
+          {
+            "reply": 75481
+          }
+        ]
+      },
+      {
+        "message": 55956,
+        "choices": []
+      },
+      {
+        "message": 55959,
+        "choices": [
+          {
+            "reply": 75484,
+            "startsQuest": 2506,
+            "params": [
+              [
+                34,
+                2506
+              ]
+            ]
+          },
+          {
+            "reply": 75485
+          }
+        ]
+      },
+      {
+        "message": 55951,
+        "choices": []
+      },
+      {
+        "message": 55952,
+        "choices": [
+          {
+            "reply": 75492,
+            "startsQuest": 907,
+            "params": [
+              [
+                34,
+                907
+              ]
+            ]
+          },
+          {
+            "reply": 75493
+          }
+        ]
+      },
+      {
+        "message": 55962,
+        "choices": []
+      }
+    ],
+    "why": "As the official server says it, with no quest under way.",
+    "_source": "official server packet captures, 2026-11-17 to 11-21",
+    "openings": [
+      {
+        "canStart": 2505,
+        "message": 11466
+      },
+      {
+        "canStart": 904,
+        "message": 11484
+      },
+      {
+        "canStart": 905,
+        "message": 11489
+      },
+      {
+        "canStart": 906,
+        "message": 55946
+      },
+      {
+        "canStart": 2506,
+        "message": 55959
+      },
+      {
+        "canStart": 907,
+        "message": 55952
+      }
+    ]
+  },
   {
       "npc": 100,
       "map": 0,
@@ -84241,6 +85801,7 @@
         {
           "message": 4058,
           "choices": [
+            { "reply": 40407, "next": 33222, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" },
             { "reply": 3543, "next": 6161 },
             { "reply": 67325, "next": 50415, "criterion": "Qf=1781&PL>39&Qa=439", "beforeQuest": 2442 },
             { "reply": 67840, "next": 50605, "criterion": "Qf=2442&PL>39", "beforeQuest": 2443 },
@@ -84501,6 +86062,12 @@
         {
           "message": 7789,
           "choices": []
+        },
+        {
+          "message": 33222,
+          "choices": [
+            { "reply": 40406 }
+          ]
         }
       ],
       "why": "Otomai on his island's treetop [-55,15] (Dofus pour les noobs, «Le Dofus et l'alchimiste»: «Dès que vous engagez la conversation avec Otomaï, la quête se termine automatiquement, mais en continuant « En savoir plus sur lui »...»): the greeting (4058) ends 1781 by itself (objective 11465, «Ve a ver a Otomai»); «Cuéntame cosas sobre ti» (3543) -> his arch and the lost creatures (6161). INFERRED: which reply leads to which line; the later chains (439, 2442-2448) extend this tree. «La razón del más fuerte» (2442): «Hablar con Otomai» once «El dofus y el alquimista» is done and «La eterna cosecha» (439) is in hand (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50415-50425, 50409, 50410): the DPLN page gives the story, not the replies. «Después de él, el diluvio» (2443): «Hablar con Otomai» once «La razón del más fuerte» (2442) is done; he hands the Ocre ring (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50605-50614) and reply ids (67840-67851). «El juramento del ámbar» (2448): «Informar a Otomai del éxito de la misión y devolverle el anillo ocre» (68144); he says what he knows of the demoness and that a dream may tell the rest (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1937: Otomai asks for the toxic bark (13458) and takes the three barks (13459). Dofus pour les noobs («Le piège se referme»). 1937: reply 35990 hands over the Pocion de toxinmunidad (19507) (Dofus pour les noobs: Otomai fabrique une potion de toximmunite). 1937: the engine takes the three barks itself when the reply completes the bring objective 13459 (an explicit takes ran first and left the check short). 2082: Otomai, guardian of the Ocre, sculpts the offering (35911-35915). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 439 «La eterna cosecha»: Otomai's «Cuéntame cosas sobre ti» (3543) runs his story (6161-6166, «Continuar con la conversación» 5347) and «Proponer tu ayuda» (5362) opens 50362 (PL>39) or the refusal 50363; «Aceptar» (5343) starts the quest, the assistant waits outside (Dofus pour les noobs). INFERRED: the reply ids that link the messages (the template lists none); the quest's criterion is PL>39. Otomai (914) in his tree [-55,15]: the envelope of Wogew Lewmitanyo (11218, objective 3736, Dofus pour les noobs, «Gène et tique» (554, «Agarra la garrapata»)) -> 7789. His data has no reply text of its own for the hand-over: «Darle el sobre.» (27430) is the client's wording from another NPC (INFERRED). Review fix of 554: the hand-over reply is Otomai's own «Continuar con la conversación.» (5347), because the client draws no button for a reply id his data does not hold (27430 «Darle el sobre.» is another NPC's) and his data has no envelope reply (INFERRED)."
@@ -159606,20 +161173,56 @@
         {
           "message": 34529,
           "choices": [
-            { "reply": 43492, "next": 34530, "quest": 2073, "criterion": "Qa=2073&Qo>14935&Qo<14936", "completes": 14936, "params": [[30, 14936]] },
-            { "reply": 43490, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" },
-            { "reply": 43491, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" }
+            {
+              "reply": 43492,
+              "next": 34530,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14935&Qo<14936",
+              "completes": 14936,
+              "params": [
+                [
+                  30,
+                  14936
+                ]
+              ]
+            },
+            {
+              "reply": 43490,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            },
+            {
+              "reply": 43491,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            }
           ]
         },
         {
           "message": 34530,
           "choices": [
-            { "reply": 43490, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" },
-            { "reply": 43491, "quest": 2073, "criterion": "Qa=2073&Qo>14936&Qo<14937" }
+            {
+              "reply": 43490,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            },
+            {
+              "reply": 43491,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14936&Qo<14937"
+            }
           ]
         }
       ],
-      "why": "Kidnapper 4897 at the hunters' camp [1,10]: quest 2073 («Evolution Resolution»), Dofus pour les noobs «Question d'évolution» (2073): order them to free Nafs (43492, ends 14936) -> 34530, then beat them (43490, real fight) or go for reinforcements (43491)."
+      "why": "Kidnapper 4897 at the hunters' camp [1,10]: quest 2073 («Evolution Resolution»), Dofus pour les noobs «Question d'évolution» (2073): order them to free Nafs (43492, ends 14936) -> 34530, then beat them (43490, real fight) or go for reinforcements (43491).",
+      "openings": [
+        {
+          "quest": 2073,
+          "objective": 14936,
+          "pending": 14937,
+          "message": 34530
+        }
+      ]
     },
     {
       "npc": 4898,
@@ -159698,15 +161301,42 @@
         {
           "message": 34528,
           "choices": [
-            { "reply": 43506, "next": 34543, "quest": 2073, "criterion": "Qa=2073&Qo>14937&Qo<14938", "completes": 14938, "params": [[30, 14938]] }
+            {
+              "reply": 43506,
+              "next": 34543,
+              "quest": 2073,
+              "criterion": "Qa=2073&Qo>14937&Qo<14938",
+              "completes": 14938,
+              "params": [
+                [
+                  30,
+                  14938
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 34543,
-          "choices": []
+          "choices": [
+            {
+              "reply": 43505,
+              "quest": 2073,
+              "afterObjectives": [
+                14938
+              ]
+            }
+          ]
         }
       ],
-      "why": "Nafs tied up at the hunters' camp [1,10]: quest 2073, Dofus pour les noobs «Question d'évolution» (2073): untie him (43506, ends 14938); he asks to meet at his home (34543)."
+      "why": "Nafs tied up at the hunters' camp [1,10]: quest 2073, Dofus pour les noobs «Question d'évolution» (2073): untie him (43506, ends 14938); he asks to meet at his home (34543).",
+      "openings": [
+        {
+          "quest": 2073,
+          "objective": 14938,
+          "message": 34543
+        }
+      ]
     },
     {
       "npc": 4896,
@@ -160969,19 +162599,109 @@
       "npc": 813,
       "map": 0,
       "opening": 24882,
+      "openings": [
+        { "quest": 153, "step": 2623, "message": 3371 },
+        { "quest": 153, "objective": 5481, "pending": 579, "message": 3376 },
+        { "quest": 153, "objective": 5482, "pending": 581, "message": 3376 },
+        { "quest": 153, "pending": 581, "message": 3373 },
+        { "quest": 156, "step": 297, "message": 3406 },
+        { "quest": 157, "objective": 5500, "pending": 622, "message": 3428 },
+        { "quest": 157, "objective": 5501, "pending": 632, "message": 3429 },
+        { "quest": 157, "objective": 5502, "pending": 634, "message": 3409 },
+        { "quest": 157, "objective": 5503, "pending": 624, "message": 3410 },
+        { "quest": 157, "objective": 5504, "pending": 626, "message": 3411 },
+        { "quest": 157, "objective": 5505, "pending": 628, "message": 3378 },
+        { "quest": 157, "pending": 628, "message": 3373 },
+        { "canStart": 157, "message": 3406 }
+      ],
       "lines": [
         {
           "message": 24882,
           "choices": [
-            { "reply": 24744, "next": 20670, "quest": 77, "afterObjective": 0, "beforeObjective": 9682, "completes": 9682, "gives": 16361 }
+            { "reply": 24744, "next": 20670, "quest": 77, "afterObjective": 0, "beforeObjective": 9682, "completes": 9682, "gives": 16361 },
+            { "reply": 12614, "quest": 893, "beforeObjective": 5509, "next": 11407 }
           ]
         },
         {
           "message": 20670,
           "choices": []
+        },
+        {
+          "message": 3371,
+          "choices": [
+            { "reply": 36732, "quest": 153, "completes": 13804, "params": [[30, 13804]] }
+          ]
+        },
+        {
+          "message": 3373,
+          "choices": []
+        },
+        {
+          "message": 3376,
+          "choices": [
+            { "reply": 36732, "quest": 153, "completes": 579, "params": [[30, 579]], "afterObjective": 5481 },
+            { "reply": 36732, "quest": 153, "completes": 581, "params": [[30, 581]], "afterObjective": 5482 }
+          ]
+        },
+        {
+          "message": 3406,
+          "choices": [
+            { "reply": 3023, "quest": 156, "beforeObjective": 620, "completes": 620, "params": [[30, 620]], "next": 3408 },
+            { "reply": 3023, "startsQuest": 157, "params": [[34, 157]], "next": 3408, "criterion": "Qf=156&Qf!157&Qa!157" },
+            { "reply": 3024 }
+          ]
+        },
+        {
+          "message": 3408,
+          "choices": [
+            { "reply": 36732, "startsQuest": 157, "params": [[34, 157]], "criterion": "Qf=156&Qf!157&Qa!157" },
+            { "reply": 36732 }
+          ]
+        },
+        {
+          "message": 3428,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 622, "params": [[30, 622]], "afterObjective": 5500 }
+          ]
+        },
+        {
+          "message": 3429,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 632, "params": [[30, 632]], "afterObjective": 5501 }
+          ]
+        },
+        {
+          "message": 3409,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 634, "params": [[30, 634]], "afterObjective": 5502 }
+          ]
+        },
+        {
+          "message": 3410,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 624, "params": [[30, 624]], "afterObjective": 5503 }
+          ]
+        },
+        {
+          "message": 3411,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 626, "params": [[30, 626]], "afterObjective": 5504 }
+          ]
+        },
+        {
+          "message": 3378,
+          "choices": [
+            { "reply": 3023, "quest": 157, "completes": 628, "afterObjective": 5505, "params": [[30, 628]] }
+          ]
+        },
+        {
+          "message": 11407,
+          "choices": [
+            { "reply": 12615, "quest": 893, "completes": 5509, "params": [[30, 5509]] }
+          ]
         }
       ],
-      "why": "Quest 77: the Key Master of the Zooooooornal offices [-6,-37] (no tree before). His greeting is the INFERRED 24882 («I've lived in many different places... Finally, I moved into the Zooooooornal»); «Ask for the item ordered by Amayiro.» (24744) -> 20670 (the article was made simple and catchy) ticks 9682 and gives the article 16361 (quest item). INFERRED: the greeting and the pairing; 25493 is the second «Ask for the item ordered by Amayiro» of the template, unused. Dofus pour les noobs («Des capes Bontariennes», Alignement 23)."
+      "why": "Quest 77: the Key Master of the Zooooooornal offices [-6,-37] (no tree before). His greeting is the INFERRED 24882 («I've lived in many different places... Finally, I moved into the Zooooooornal»); «Ask for the item ordered by Amayiro.» (24744) -> 20670 (the article was made simple and catchy) ticks 9682 and gives the article 16361 (quest item). INFERRED: the greeting and the pairing; 25493 is the second «Ask for the item ordered by Amayiro» of the template, unused. Dofus pour les noobs («Des capes Bontariennes», Alignement 23). The quests of the dungeons: 153 (3371 and its key, 3376 after each of its two dungeons), 157 (3406 «Sí, está claro... ¿Podemos continuar?», then a key after each dungeon and 3378 after the sixth) and 893 (11407, the chewed helmet). Dofus pour les noobs («Le maître des clefs», «La voie du guerrier», «Le tracas du guerrier»); 157's steps name 3408-3411. INFERRED: 3428 and 3429 with the two dungeons added later, whose steps name no line."
     },
     {
       "npc": 3117,
@@ -161806,6 +163526,907 @@
         }
       ],
       "why": "Quest 1712: dying Perfohuan 22670 -> 27261 closes 10476. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19]). INFERRED: the order of the lines (the client holds sentences, not their order). Quest 1712: dying Perfohuan 22670 -> 27261 closes 10476. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19]). INFERRED: the order of the lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 1579,
+      "map": 0,
+      "opening": 11495,
+      "lines": [
+        {
+          "message": 11495,
+          "choices": [
+            {
+              "reply": 12787,
+              "quest": 907,
+              "completes": 19230,
+              "afterObjectives": [
+                5562,
+                5563,
+                5564
+              ],
+              "params": [
+                [
+                  30,
+                  19230
+                ]
+              ],
+              "next": 11496
+            },
+            {
+              "reply": 12810,
+              "quest": 908,
+              "completes": 5567,
+              "afterObjectives": [
+                5565,
+                5566
+              ],
+              "params": [
+                [
+                  30,
+                  5567
+                ]
+              ],
+              "next": 11513
+            },
+            {
+              "reply": 12817,
+              "quest": 909,
+              "completes": 5570,
+              "afterObjectives": [
+                5568,
+                5569
+              ],
+              "params": [
+                [
+                  30,
+                  5570
+                ]
+              ],
+              "next": 11518
+            },
+            {
+              "reply": 75497,
+              "quest": 1431,
+              "completes": 7942,
+              "afterObjectives": [
+                7940,
+                7941
+              ],
+              "params": [
+                [
+                  30,
+                  7942
+                ]
+              ],
+              "next": 55963
+            },
+            {
+              "reply": 75506,
+              "quest": 2507,
+              "completes": 19236,
+              "afterObjectives": [
+                19234,
+                19235
+              ],
+              "params": [
+                [
+                  30,
+                  19236
+                ]
+              ],
+              "next": 55967
+            },
+            {
+              "reply": 19459,
+              "quest": 2508,
+              "completes": 19239,
+              "afterObjectives": [
+                19237,
+                19238
+              ],
+              "params": [
+                [
+                  30,
+                  19239
+                ]
+              ],
+              "next": 16362
+            }
+          ]
+        },
+        {
+          "message": 11496,
+          "choices": []
+        },
+        {
+          "message": 11500,
+          "choices": [
+            {
+              "reply": 12792,
+              "startsQuest": 908,
+              "params": [
+                [
+                  34,
+                  908
+                ]
+              ]
+            },
+            {
+              "reply": 12793
+            }
+          ]
+        },
+        {
+          "message": 11513,
+          "choices": []
+        },
+        {
+          "message": 11514,
+          "choices": [
+            {
+              "reply": 12812,
+              "startsQuest": 909,
+              "params": [
+                [
+                  34,
+                  909
+                ]
+              ]
+            },
+            {
+              "reply": 12813
+            }
+          ]
+        },
+        {
+          "message": 11518,
+          "choices": []
+        },
+        {
+          "message": 16358,
+          "choices": [
+            {
+              "reply": 19453,
+              "startsQuest": 1431,
+              "params": [
+                [
+                  34,
+                  1431
+                ]
+              ]
+            },
+            {
+              "reply": 19454
+            }
+          ]
+        },
+        {
+          "message": 55963,
+          "choices": []
+        },
+        {
+          "message": 55966,
+          "choices": [
+            {
+              "reply": 75504,
+              "startsQuest": 2507,
+              "params": [
+                [
+                  34,
+                  2507
+                ]
+              ]
+            },
+            {
+              "reply": 75505
+            }
+          ]
+        },
+        {
+          "message": 55967,
+          "choices": []
+        },
+        {
+          "message": 55970,
+          "choices": [
+            {
+              "reply": 75507,
+              "startsQuest": 2508,
+              "params": [
+                [
+                  34,
+                  2508
+                ]
+              ]
+            },
+            {
+              "reply": 75508
+            }
+          ]
+        },
+        {
+          "message": 16362,
+          "choices": []
+        }
+      ],
+      "openings": [
+        {
+          "canStart": 908,
+          "message": 11500
+        },
+        {
+          "canStart": 909,
+          "message": 11514
+        },
+        {
+          "canStart": 1431,
+          "message": 16358
+        },
+        {
+          "canStart": 2507,
+          "message": 55966
+        },
+        {
+          "canStart": 2508,
+          "message": 55970
+        }
+      ]
+    },
+    {
+      "npc": 815,
+      "map": 0,
+      "opening": 3397,
+      "openings": [
+        { "quest": 155, "objective": 5489, "pending": 598, "message": 3391 },
+        { "quest": 155, "objective": 5490, "pending": 600, "message": 3392 },
+        { "quest": 155, "objective": 5491, "pending": 602, "message": 3393 },
+        { "quest": 155, "objective": 5492, "pending": 604, "message": 3394 },
+        { "quest": 155, "objective": 5493, "pending": 606, "message": 3395 },
+        { "quest": 155, "objective": 5494, "pending": 608, "message": 3396 },
+        { "quest": 155, "message": 3390, "pending": 608 },
+        { "canStart": 155, "message": 3389 }
+      ],
+      "lines": [
+        {
+          "message": 3397,
+          "choices": []
+        },
+        {
+          "message": 3389,
+          "choices": [
+            { "reply": 3020, "startsQuest": 155, "params": [[34, 155]] },
+            { "reply": 3021 }
+          ]
+        },
+        {
+          "message": 3390,
+          "choices": [
+            { "reply": 3021 }
+          ]
+        },
+        {
+          "message": 3391,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 598, "afterObjective": 5489, "params": [[30, 598]] }
+          ]
+        },
+        {
+          "message": 3392,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 600, "afterObjective": 5490, "params": [[30, 600]] }
+          ]
+        },
+        {
+          "message": 3393,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 602, "afterObjective": 5491, "params": [[30, 602]] }
+          ]
+        },
+        {
+          "message": 3394,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 604, "afterObjective": 5492, "params": [[30, 604]] }
+          ]
+        },
+        {
+          "message": 3395,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 606, "afterObjective": 5493, "params": [[30, 606]] }
+          ]
+        },
+        {
+          "message": 3396,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 608, "afterObjective": 5494, "params": [[30, 608]] }
+          ]
+        }
+      ],
+      "why": "Dofus pour les noobs («Un juge hystérique»). Chrisis Denervios offers 155 (3389, the line its steps name) on «Cálmese, ya me voy» (3020), hands the next key after each dungeon (3391-3395), throws the character out while it is not done (3390) and has nothing left after the sixth (3396: go and see Kal Vicie). INFERRED: which of the five identical key lines goes with which dungeon."
+    },
+    {
+      "npc": 817,
+      "map": 0,
+      "opening": 3404,
+      "openings": [
+        { "quest": 156, "objective": 5495, "pending": 611, "message": 3400 },
+        { "quest": 156, "objective": 5496, "pending": 613, "message": 3401 },
+        { "quest": 156, "objective": 5497, "pending": 615, "message": 3402 },
+        { "quest": 156, "objective": 5498, "pending": 617, "message": 3403 },
+        { "quest": 156, "objective": 5499, "pending": 619, "message": 3405 },
+        { "quest": 156, "message": 3399, "pending": 619 },
+        { "canStart": 156, "message": 3398 }
+      ],
+      "lines": [
+        {
+          "message": 3404,
+          "choices": []
+        },
+        {
+          "message": 3398,
+          "choices": [
+            { "reply": 3022, "startsQuest": 156, "params": [[34, 156]] },
+            { "reply": 3034 }
+          ]
+        },
+        {
+          "message": 3399,
+          "choices": [
+            { "reply": 3034 }
+          ]
+        },
+        {
+          "message": 3400,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 611, "afterObjective": 5495, "params": [[30, 611]] }
+          ]
+        },
+        {
+          "message": 3401,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 613, "afterObjective": 5496, "params": [[30, 613]] }
+          ]
+        },
+        {
+          "message": 3402,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 615, "afterObjective": 5497, "params": [[30, 615]] }
+          ]
+        },
+        {
+          "message": 3403,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 617, "afterObjective": 5498, "params": [[30, 617]] }
+          ]
+        },
+        {
+          "message": 3405,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 619, "afterObjective": 5499, "params": [[30, 619]] }
+          ]
+        }
+      ],
+      "why": "Dofus pour les noobs («Des donjons, encore des donjons»). Kal Vicie offers 156 (3398, the line its steps name) on «Quiero completar esta misión» (3022), hands the next dungeon after each one (3400-3403, 3405) and reminds of it while it is not done (3399). INFERRED: which of the five identical lines goes with which dungeon, and 3404 as what he says with nothing for the character."
+    },
+    {
+      "npc": 4893,
+      "map": 196215816,
+      "opening": 34507,
+      "lines": [
+        {
+          "message": 34507,
+          "choices": [
+            {
+              "reply": 43472,
+              "quest": 2073,
+              "next": 34508,
+              "afterObjectives": [
+                14930
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34508,
+          "choices": [
+            {
+              "reply": 43471,
+              "quest": 2073,
+              "next": 34509
+            }
+          ]
+        },
+        {
+          "message": 34509,
+          "choices": [
+            {
+              "reply": 43470,
+              "quest": 2073,
+              "next": 34510
+            }
+          ]
+        },
+        {
+          "message": 34510,
+          "choices": [
+            {
+              "reply": 43469,
+              "quest": 2073,
+              "completes": 14931,
+              "params": [
+                [
+                  30,
+                  14931
+                ]
+              ],
+              "afterObjectives": [
+                14930
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [],
+      "why": "Question d evolution: native quest catalogue IDs, with NPC reply order and the rescue encounter checked against the public quest guide."
+    },
+    {
+      "npc": 4895,
+      "map": 99094025,
+      "opening": 34517,
+      "lines": [
+        {
+          "message": 34517,
+          "choices": [
+            {
+              "reply": 43479,
+              "next": 34518,
+              "quest": 2073,
+              "completes": 14933,
+              "params": [
+                [
+                  30,
+                  14933
+                ]
+              ],
+              "afterObjectives": [
+                14932
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34518,
+          "choices": [
+            {
+              "reply": 43478,
+              "quest": 2073,
+              "next": 34519
+            }
+          ]
+        },
+        {
+          "message": 34519,
+          "choices": [
+            {
+              "reply": 43489,
+              "takes": 351,
+              "takesCount": 10,
+              "next": 34524,
+              "quest": 2073,
+              "completes": 14934,
+              "params": [
+                [
+                  30,
+                  14934
+                ]
+              ],
+              "afterObjectives": [
+                14933
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34524,
+          "choices": [
+            {
+              "reply": 43488,
+              "quest": 2073,
+              "next": 34525
+            }
+          ]
+        },
+        {
+          "message": 34525,
+          "choices": [
+            {
+              "reply": 43487,
+              "quest": 2073,
+              "next": 34526
+            }
+          ]
+        },
+        {
+          "message": 34526,
+          "choices": [
+            {
+              "reply": 43486,
+              "quest": 2073,
+              "next": 34527
+            }
+          ]
+        },
+        {
+          "message": 34527,
+          "choices": [
+            {
+              "reply": 43485,
+              "quest": 2073
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2073,
+          "objective": 14933,
+          "pending": 14934,
+          "message": 34519
+        }
+      ],
+      "why": "Question d evolution: native quest catalogue IDs, with NPC reply order and the rescue encounter checked against the public quest guide."
+    },
+    {
+      "npc": 4677,
+      "map": 0,
+      "opening": 32734,
+      "lines": [
+        {
+          "message": 32734,
+          "choices": [
+            { "reply": 39771, "quest": 2039, "criterion": "Pm=156240388&Qa=2039&Qo>14469&Qo<14470&PO!20280&PO!20281&PO!20282", "beforeElement": -2039001, "gives": 20280, "leaves": true },
+            { "reply": 39771, "quest": 2039, "criterion": "Pm=156238340&Qa=2039&Qo>14469&Qo<14470&PO!20280&PO!20281&PO!20282", "beforeElement": -2039002, "gives": 20281, "leaves": true },
+            { "reply": 39771, "quest": 2039, "criterion": "Pm=156238856&Qa=2039&Qo>14469&Qo<14470&PO!20280&PO!20281&PO!20282", "beforeElement": -2039003, "gives": 20282, "leaves": true }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the running water of three ponds. «Llamar la atención del elemental para llevarlo cerca de un pozo» (39771) makes it follow, one follower per pond (20280-20282, «Guía a este elemental»), and the well of [-1,0] turns it into spring water (20159; content/fights/npc_fights.json). Dofus pour les noobs («Le creuset de Mériana»): «allez en [-3,-40] et parlez à l'Eau courante pour qu'elle vous suive», then [-7,-40] and [-6,-36]. Each pond gives its water once (marks -2039001 to -2039003, left by the well)."
+    },
+    {
+      "npc": 4678,
+      "map": 173279489,
+      "opening": 32735,
+      "lines": [
+        {
+          "message": 32735,
+          "choices": [
+            { "reply": 39772, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14471" }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of Saharach [17,-61]. «Atacar al chafer milenario» (39772) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4680,
+      "map": 64488194,
+      "opening": 32736,
+      "lines": [
+        {
+          "message": 32736,
+          "choices": [
+            { "reply": 39773, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14471" }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Primitive Cemetery [-12,17]. «Atacar al chafer milenario» (39773) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4679,
+      "map": 99747073,
+      "opening": 32737,
+      "lines": [
+        {
+          "message": 32737,
+          "choices": [
+            { "reply": 39774, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14471" }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Barrow Islet [22,-11]. «Atacar al chafer milenario» (39774) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4681,
+      "map": 0,
+      "opening": 32738,
+      "lines": [
+        {
+          "message": 32738,
+          "choices": [
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=147851267&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039011, "marks": -2039011, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=205520899&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039012, "marks": -2039012, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=156500485&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039013, "marks": -2039013, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=88082185&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039014, "marks": -2039014, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=220987397&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039015, "marks": -2039015, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=54160171&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039016, "marks": -2039016, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=60036103&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039017, "marks": -2039017, "gives": 20166 }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of seven forests. «Romper un trocito de la rama y pedir perdón» (39775) gives a twig (20166), one per forest (marks -2039011 to -2039017). Dofus pour les noobs («Le creuset de Mériana»): «Attention des combats peuvent avoir lieu aléatoirement auquel cas une fois le combat terminé vous devez réitérer l'arrachage de la branche»: the fight is the row with «chance» of content/fights/npc_fights.json."
+    },
+    {
+      "npc": 4741,
+      "map": 172235780,
+      "opening": 33358,
+      "lines": [
+        {
+          "message": 33358,
+          "choices": [
+            { "reply": 40574, "next": 33359, "quest": 2039, "criterion": "Qa=2039&Qo>14469" }
+          ]
+        },
+        {
+          "message": 33359,
+          "choices": [
+            { "reply": 40573, "next": 33360 }
+          ]
+        },
+        {
+          "message": 33360,
+          "choices": [
+            { "reply": 40572, "next": 33361 }
+          ]
+        },
+        {
+          "message": 33361,
+          "choices": [
+            { "reply": 40571, "next": 33362 }
+          ]
+        },
+        {
+          "message": 33362,
+          "choices": [
+            { "reply": 40570, "next": 33363 }
+          ]
+        },
+        {
+          "message": 33363,
+          "choices": [
+            { "reply": 40569 }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the disillusioned spectre of [-18,33], who sends whoever insists to the mushrooms of the caverns (33363). Dofus pour les noobs («Le creuset de Mériana»): «un Spectre désabusé vous dit que les alchimistes apprécient les champignons des cavernes». The wiring follows the order of the template's lines and replies."
+    },
+    {
+      "npc": 4742,
+      "map": 181146632,
+      "opening": 33333,
+      "lines": [
+        {
+          "message": 33333,
+          "choices": [
+            { "reply": 40549, "next": 33334, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" }
+          ]
+        },
+        {
+          "message": 33334,
+          "choices": [
+            { "reply": 40548, "next": 33335, "quest": 2039, "criterion": "PO=20336", "takes": 20336 },
+            { "reply": 40699, "next": 33454, "quest": 2039, "criterion": "PO!20336" }
+          ]
+        },
+        {
+          "message": 33454,
+          "choices": [
+            { "reply": 40698 }
+          ]
+        },
+        {
+          "message": 33335,
+          "choices": [
+            { "reply": 40547, "next": 33336 }
+          ]
+        },
+        {
+          "message": 33336,
+          "choices": [
+            { "reply": 40546, "quest": 2039, "completes": 14476, "params": [[30, 14476]] }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the dark mycologist among the mushrooms of the Fungus Caverns [-9,33]. She only listens to whoever brings verbena (20336, 40548; without it 33454), and «Dirigirte a las Tierras Desacralizadas» (40546) ends «find an alchemist» (14476). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4742,
+      "map": 195299338,
+      "opening": 33337,
+      "lines": [
+        {
+          "message": 33337,
+          "choices": [
+            { "reply": 40552, "next": 33338, "quest": 2039, "criterion": "Qo>14476&Qo<14477" }
+          ]
+        },
+        {
+          "message": 33338,
+          "choices": [
+            { "reply": 40551, "next": 33339 }
+          ]
+        },
+        {
+          "message": 33339,
+          "choices": [
+            { "reply": 40550, "quest": 2039, "marks": -2039021, "leaves": true }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the mycologist in the hidden clearing of [-18,27] asks for a fruit of the gnarled tree to be eaten and goes into her workshop (40550, «Acercarte al árbol mientras la alquimista desaparece en su taller»; mark -2039021). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4743,
+      "map": 195299338,
+      "opening": 33356,
+      "openings": [
+        { "quest": 2039, "criterion": "Qo>14476&Qo<14477&Ue=-2039021", "message": 33369 },
+        { "criterion": "(Qa=2039&Qo>14477)|Qf=2039", "message": 33364 }
+      ],
+      "lines": [
+        {
+          "message": 33356,
+          "choices": []
+        },
+        {
+          "message": 33364,
+          "choices": []
+        },
+        {
+          "message": 33369,
+          "choices": [
+            { "reply": 40584, "next": 33370, "quest": 2039, "criterion": "Qo>14476&Qo<14477&Ue=-2039021" },
+            { "reply": 40585 }
+          ]
+        },
+        {
+          "message": 33370,
+          "choices": [
+            { "reply": 40582, "next": 33371 },
+            { "reply": 40583 }
+          ]
+        },
+        {
+          "message": 33371,
+          "choices": [
+            { "reply": 40580, "next": 33372 },
+            { "reply": 40581 }
+          ]
+        },
+        {
+          "message": 33372,
+          "choices": [
+            { "reply": 40578 },
+            { "reply": 40586, "quest": 2039, "gives": 16225, "completes": 14477, "params": [[30, 14477]] }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the gnarled tree. Its fruit eaten to the end and «Te agarras a un recuerdo placentero para ignorar el sufrimiento» (40586) prove the determination (14477) and open the workshop's door; any other answer drops the fruit and it has to be done again. Dofus pour les noobs («Le creuset de Mériana»): «vous obtenez un malus de 1000 initiative». INFERRED: the curse, «Veneno insistente» (16225), the one of the client's curses of -1000 initiative that speaks of a poison, as the tree does («ralentizar el envenenamiento»)."
+    },
+    {
+      "npc": 4619,
+      "map": 195300362,
+      "opening": 33357,
+      "openings": [
+        { "quest": 2039, "criterion": "Qo>14477&Qo<14478", "message": 33401 }
+      ],
+      "lines": [
+        {
+          "message": 33357,
+          "choices": [
+            { "reply": 40568 }
+          ]
+        },
+        {
+          "message": 33401,
+          "names": true,
+          "choices": [
+            { "reply": 40625, "next": 33402 }
+          ]
+        },
+        {
+          "message": 33402,
+          "choices": [
+            { "reply": 40624, "next": 33403 }
+          ]
+        },
+        {
+          "message": 33403,
+          "choices": [
+            { "reply": 40623, "next": 33404 }
+          ]
+        },
+        {
+          "message": 33404,
+          "choices": [
+            { "reply": 40622, "next": 33405 }
+          ]
+        },
+        {
+          "message": 33405,
+          "choices": [
+            { "reply": 40621, "next": 33406 }
+          ]
+        },
+        {
+          "message": 33406,
+          "choices": [
+            { "reply": 40620, "next": 33407 }
+          ]
+        },
+        {
+          "message": 33407,
+          "choices": [
+            { "reply": 40619, "next": 33408 },
+            { "reply": 40627, "next": 33412 }
+          ]
+        },
+        {
+          "message": 33408,
+          "choices": [
+            { "reply": 40618, "next": 33409 }
+          ]
+        },
+        {
+          "message": 33409,
+          "choices": [
+            { "reply": 40617, "next": 33410 }
+          ]
+        },
+        {
+          "message": 33410,
+          "choices": [
+            { "reply": 40616, "next": 33411 }
+          ]
+        },
+        {
+          "message": 33411,
+          "names": true,
+          "choices": [
+            { "reply": 40615, "quest": 2039, "gives": 20164, "completes": 14478, "params": [[30, 14478]] }
+          ]
+        },
+        {
+          "message": 33412,
+          "choices": [
+            { "reply": 40628, "next": 33414 },
+            { "reply": 40626 }
+          ]
+        },
+        {
+          "message": 33414,
+          "choices": [
+            { "reply": 40640, "next": 33415 }
+          ]
+        },
+        {
+          "message": 33415,
+          "choices": [
+            { "reply": 40639, "next": 33416 }
+          ]
+        },
+        {
+          "message": 33416,
+          "choices": [
+            { "reply": 40638, "next": 33417 }
+          ]
+        },
+        {
+          "message": 33417,
+          "names": true,
+          "choices": [
+            { "reply": 40637, "quest": 2039, "gives": 20164, "completes": 14478, "params": [[30, 14478]] }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): Yliaste, the solitary alchemist, in the workshop behind the clearing. A hair for a fragment of the stone (20164); refused (40627), the offer stands (33412) and can still be taken (40628). Dofus pour les noobs («Le creuset de Mériana»): «Accepter non sans une certaine inquiétude quant aux motivations d'Yliaste». The wiring follows the order of the template's lines and replies."
     }
   ]
 }

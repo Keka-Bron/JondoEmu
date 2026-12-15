@@ -20,6 +20,48 @@ public sealed class Action11ShopTests
     private const long TokagekoMap = 191105026;
 
     [Fact]
+    public async Task Jykel_sells_clone_boxes_for_divine_truks_only_after_the_introduction_quest()
+    {
+        Load();
+        QuestEngine.Load();
+        const long map = 88604676, character = 8_900_116_670;
+        const int npc = 6670, quest = 2442, box = 26265;
+        Clear(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, map);
+            using var context = SessionContext.Push(pipe.Session);
+            QuestEngine.LoadFrom(character);
+            bool Meets(string rule) => PlayerCriteria.Met(rule, map);
+            Assert.Empty(NpcShops.CatalogueFor(npc, Meets));
+            Assert.False(NpcShops.CanBuy(npc, box, Meets));
+            Assert.Contains(Npcs.OnMap(map), spawn => spawn.NpcId == npc);
+            QuestEngine.Log!.Restore(quest, QuestEngine.Book!.Of(quest)!.Steps[^1].Id, null, true);
+            var catalogue = await Open(pipe, npc, map);
+            Assert.Equal(16, catalogue.Objects.Count);
+            Assert.Equal(6, ShopPrice(catalogue, box));
+            Assert.Equal(3, ShopPrice(catalogue, 26280));
+            Assert.Equal(SoulCapture.DivineTruk, catalogue.TokenId);
+            Give(character, SoulCapture.DivineTruk, 6);
+            QuestEngine.Log.Restore(quest, QuestEngine.Book.Of(quest)!.Steps[0].Id, null, false);
+            await Buy(pipe, box);
+            Assert.Equal(6, Equipment.HowMany(SoulCapture.DivineTruk));
+            Assert.Equal(0, Equipment.HowMany(box));
+            QuestEngine.Log.Restore(quest, QuestEngine.Book.Of(quest)!.Steps[^1].Id, null, true);
+            await Open(pipe, npc, map);
+            await Buy(pipe, box);
+            Assert.Equal(0, Equipment.HowMany(SoulCapture.DivineTruk));
+            Assert.Equal(1, Equipment.HowMany(box));
+            Assert.False(ItemBinding.BlocksTransfer(Equipment.All.Single(item => item.Template == box).Effects,
+                DateTimeOffset.UtcNow));
+        }
+        finally
+        {
+            Clear(character);
+        }
+    }
+
+    [Fact]
     public async Task Tokageko_grants_one_item_debits_badges_and_persists_the_exchange_date()
     {
         Load();

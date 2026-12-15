@@ -62,6 +62,10 @@ internal sealed class ItemEffectMessages(
         if (!string.IsNullOrEmpty(effect.Text))
             return new(effect.Effect, new ObjectEffectCaseValueString(effect.Text));
 
+        if (SoulCapture.IsSoulEffect(effect))
+            return new(effect.Effect, new ObjectEffectCaseValueDice(new(
+                checked((int)SoulCapture.MonsterOf(effect)), SoulCapture.GradeOf(effect), 0)));
+
         if (itemId > 0 && effect.Effect == Pets.Level && Pets.IsPet(itemId)
             && Forgemagic.TemplateOf(itemId) is { } template)
         {

@@ -66,6 +66,8 @@ namespace Jondo.Unity.Server.Handlers
             var item = Equipment.ByUid(uid);
             if (item == null || item.Quantity <= 0) return;
 
+            if (await SoulCaptureHandler.TryReleaseAsync(session, item)) return;
+
             if (await FleasterCacao.TryToggleRingAsync(session, item.Template)) return;
             if (await FleasterCacao.TryInvokeEnergyAsync(session, item.Template)) return;
 
