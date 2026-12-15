@@ -84,8 +84,39 @@ namespace Jondo.Unity.Server.Handlers
             var used = SessionContext.State.ElementsUsed;
             var fight = NpcFights.ForElement(mapId, elementId, used.Contains);
             if (fight == null) return false;
+            if (!fight.BreaksOut(Random.Shared.Next))
+            {
+                await SpareAsync(session, fight, elementId);
+                return true;
+            }
             Console.WriteLine($"[ScriptedFight] Element {elementId} of {mapId} starts its fight for {SessionContext.State.CharacterName}.");
-            return await StartAsync(session, fight, mapId);
+            // What it spends goes before the fight takes the character off the map, and comes back if none starts.
+            int spent = await SpendAsync(session, fight);
+            if (await StartAsync(session, fight, mapId)) return true;
+            if (spent != 0) await QuestFollowers.GiveAsync(session.Stream, spent, 1);
+            return false;
+        }
+
+        /// <summary>The element's fight did not break out this time: it takes what it takes and gives its prize at once.</summary>
+        private static async Task SpareAsync(GameSession session, NpcFights.Fight fight, int elementId)
+        {
+            Console.WriteLine($"[ScriptedFight] Element {elementId} of {fight.MapId} spares its fight this time.");
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, Jondo.Unity.World.Quests.QuestBinding.DefaultSkill));
+            await SpendAsync(session, fight);
+            foreach (int item in fight.Spared)
+                if (await Equipment.GiveAsync(session, item, 1))
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, item));
+            // The mark a win would have left: this is done as well.
+            if (fight.Marks != 0 && SessionContext.State.ElementsUsed.Add(fight.Marks))
+                DatabaseManager.RememberElement(SessionContext.State.CharacterId, fight.Marks);
+            await session.SendAsync(InteractiveUseMessages.Ended(elementId));
+        }
+
+        /// <summary>Takes the first of the fight's «takes» the character holds, and says which; a follower leaves his slot with it.</summary>
+        private static async Task<int> SpendAsync(GameSession session, NpcFights.Fight fight)
+        {
+            int held = fight.Takes.FirstOrDefault(item => Equipment.HowMany(item) > 0);
+            return held != 0 && await QuestFollowers.TakeAsync(session.Stream, held, 1) ? held : 0;
         }
 
         /// <summary>

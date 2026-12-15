@@ -24114,6 +24114,16 @@
    "map": 87297539,
    "afterObjectives": [584],
    "why": "«Discover the exit of the Blacksmith Dungeon»: the cauldron's room, where the winners stand. Dofus pour les noobs («Les sbires du maître»)."
-  }
+  },
+  {"objective": 14470, "quest": 2039, "kind": "order", "anyOrder": true, "why": "The components are gathered and shown in any order, beside the search for the alchemist. Dofus pour les noobs («Le creuset de Mériana»): «Vous pouvez remettre tous les composants récupérés précédemment à Mériana en attendant de trouver l'alchimiste»."},
+  {"objective": 14471, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14472, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14473, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14474, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14475, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14476, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14477, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14476]},
+  {"objective": 14478, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14477]},
+  {"objective": 14479, "quest": 2039, "kind": "order", "anyOrder": true}
   ]
 }

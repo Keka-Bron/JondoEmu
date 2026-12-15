@@ -2244,6 +2244,8 @@
         {
           "message": 30925,
           "choices": [
+            { "reply": 40545, "next": 33327, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476", "beforeElement": -2039020 },
+            { "reply": 40696, "next": 33451, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476&Ue=-2039020" },
             { "reply": 37492, "quest": 1960, "completes": 13945, "params": [[30, 13945]], "next": 31053, "afterObjective": 13944 },
             { "reply": 37342, "next": 30926, "quest": 1975, "afterObjective": 13963, "beforeObjective": 13964, "params": [[30, 13964]], "completes": 13964, "showsNpc": 4411 },
             { "reply": 37740, "next": 31246, "quest": 1960, "afterObjective": 13945, "beforeQuest": 1988 },
@@ -2397,6 +2399,60 @@
           "message": 31141,
           "choices": [
             { "reply": 37600, "quest": 1970, "completes": 14043, "params": [[30, 14043]], "gives": 19697 }
+          ]
+        },
+        {
+          "message": 33327,
+          "choices": [
+            { "reply": 40544, "next": 33328 }
+          ]
+        },
+        {
+          "message": 33328,
+          "choices": [
+            { "reply": 40543, "next": 33329 }
+          ]
+        },
+        {
+          "message": 33329,
+          "choices": [
+            { "reply": 40542, "next": 33330 }
+          ]
+        },
+        {
+          "message": 33330,
+          "choices": [
+            { "reply": 40541, "next": 33331 }
+          ]
+        },
+        {
+          "message": 33331,
+          "choices": [
+            { "reply": 40540, "next": 33332, "marks": -2039020 }
+          ]
+        },
+        {
+          "message": 33332,
+          "choices": [
+            { "reply": 40539 }
+          ]
+        },
+        {
+          "message": 33451,
+          "choices": [
+            { "reply": 40695, "next": 33452 }
+          ]
+        },
+        {
+          "message": 33452,
+          "choices": [
+            { "reply": 40694, "next": 33453 }
+          ]
+        },
+        {
+          "message": 33453,
+          "choices": [
+            { "reply": 40693 }
           ]
         }
       ],
@@ -13391,6 +13447,7 @@
         {
           "message": 2967,
           "choices": [
+            { "reply": 40411, "next": 33230, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" },
             { "reply": 13543, "next": 12039, "beforeQuest": 953 },
             { "reply": 8798, "quest": 716, "completes": 4642, "params": [[30, 4642]], "next": 8771 },
             { "reply": 37658, "quest": 1989, "completes": 14000, "params": [[30, 14000]], "next": 31186 },
@@ -13593,7 +13650,25 @@
         },
         {"message": 35504, "choices": [{"reply": 46935, "next": 35505}]},
         {"message": 35505, "choices": [{"reply": 46934, "next": 35506}]},
-        {"message": 35506, "choices": [{"reply": 46933, "quest": 2085, "beforeObjective": 15077, "completes": 15077, "params": [[30, 15077]]}]}
+        {"message": 35506, "choices": [{"reply": 46933, "quest": 2085, "beforeObjective": 15077, "completes": 15077, "params": [[30, 15077]]}]},
+        {
+          "message": 33230,
+          "choices": [
+            { "reply": 40420, "next": 33231 }
+          ]
+        },
+        {
+          "message": 33231,
+          "choices": [
+            { "reply": 40419, "next": 33232 }
+          ]
+        },
+        {
+          "message": 33232,
+          "choices": [
+            { "reply": 40418 }
+          ]
+        }
       ],
       "why": "The Mage of Zo, creator of the Almanax, in the alchemists' workshop [3,-21], from his own lines and replies, by «Restauration rapide» of Dofus pour les noobs: the burnt book shown (14000), a bibliomancy spell of three weeks (31186, 31187) or the short one with century-old bark and gobbly milk (31188), the stump south of Tainela and the gobball farm (31189); the milk and the bark handed over (14003), the disguise he took them for (31190, 31191), the book given, the spell (31192, 31193) and the enchanted bark for Primir (31194, 19686). «Golémancien»: whether the character made every part (30538), the quintain set down for its enchanting (30539, 13846), the spell (30540, 30541), animated for Badufron (30542, 19645). «Zobal Hibaba et les 40 Roublards»: forty spark potions, too busy watching the apprentices: Nibe Lula (8771: 4642). «Extinción de los fuegos» (1654): «Vengo de parte de Meriana» (25943): the astral shadow and the obscure dimension's creatures (21596), «Escuchar más» (25945): see Giro Sintuerca (21597), «Voy a ver a Giro Sintuerca» (25944) is 10130; «Esta es la piel de obscuranti» (25947) is 9973: now the shamanic smoke and the magic thread (21598), «Voy a buscar los componentes» (25946); «Aquí tienes los componentes que he podido encontrar» (25950) hands the skin, the smoke and the thread over (9974, 9975) and gets the Velo astral (16947), worked on in the astral plane (21599, 21600). 2097 (Pesadillas premonitorias): the Mago de Zo blames Draconiros (38637-38639); 50310 closes 15190. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Mage Ax (7189). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Mage Ax / Mago de Zo (726) at [3,-21] (Dofus pour les noobs, «Partie de chasse»: «Dire que vous cherchez à rencontrer un disciple de Krûnsh»): 50447 -> 38740 (he played chess with a disciple of Krunsh) -> «¿Sabes dónde podría encontrarlo?» (50444) -> 38741 (in Astrub, on an errand for Sirea) -> «Gracias. Adiós.» (50443) closes 15208. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
@@ -44525,6 +44600,9 @@
         {
           "message": 16694,
           "choices": [
+            { "reply": 39770, "next": 32732, "quest": 2039, "afterObjective": 14480, "beforeObjective": 14482, "criterion": "PO=20285", "completes": 14482, "params": [[30, 14482]] },
+            { "reply": 39764, "next": 32730, "quest": 2039, "criterion": "Qa=2039&Qo>14469", "completesAll": [14470, 14471, 14472, 14473, 14474, 14475, 14479], "partial": true, "params": [[30, 14470], [30, 14471], [30, 14472], [30, 14473], [30, 14474], [30, 14475], [30, 14479]] },
+            { "reply": 40702, "next": 33457, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20371&PO!20167" },
             { "reply": 20131, "next": 16880, "criterion": "Qf=1467&PL>79", "beforeQuest": 1469 },
             { "reply": 25821, "next": 21510, "quest": 1656, "afterObjective": 9997, "beforeObjective": 10133, "criterion": "PO=16953", "completes": 10133, "params": [[30, 10133]] },
             { "reply": 25820, "next": 21511, "quest": 1656, "afterObjective": 10133, "beforeObjective": 10000, "criterion": "PO!16890" },
@@ -45576,7 +45654,7 @@
           "message": 32648,
           "names": true,
           "choices": [
-            { "reply": 39635, "startsQuest": 2039, "params": [[34, 2039]], "criterion": "Qf=2038" }
+            { "reply": 39635, "startsQuest": 2039, "params": [[34, 2039]], "criterion": "Qf=2038", "gives": 20258 }
           ]
         },
         {
@@ -45620,6 +45698,37 @@
           "message": 32886,
           "choices": [
             { "reply": 39969, "quest": 2051, "criterion": "Qa=2051&Qo>14713&Qo<14714", "completes": 14714, "params": [[30, 14714]] }
+          ]
+        },
+        {
+          "message": 32730,
+          "choices": [
+            { "reply": 39767, "next": 32731, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479" },
+            { "reply": 39765 }
+          ]
+        },
+        {
+          "message": 32731,
+          "choices": [
+            { "reply": 39766 }
+          ]
+        },
+        {
+          "message": 33457,
+          "choices": [
+            { "reply": 40701 }
+          ]
+        },
+        {
+          "message": 32732,
+          "choices": [
+            { "reply": 39769, "next": 32733 }
+          ]
+        },
+        {
+          "message": 32733,
+          "choices": [
+            { "reply": 39768, "startsQuest": 2040, "params": [[34, 2040]], "criterion": "Qf=2039" }
           ]
         }
       ],
@@ -61540,6 +61649,9 @@
         {
           "message": 32466,
           "choices": [
+            { "reply": 39732, "next": 32722, "quest": 2039, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479&PO>20159,2&PO>20160,2&PO=20161&PO=20163&PO>20165,6&PO=20167&PO=20164" },
+            { "reply": 39733, "quest": 2039, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479&PO>20159,2&PO>20160,2&PO=20161&PO=20163&PO>20165,6&PO=20167&PO=20164" },
+            { "reply": 39734, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14480&(PO<20159,3|PO<20160,3|PO<20161,1|PO<20163,1|PO<20165,7|PO<20167,1|PO<20164,1)" },
             { "reply": 39404, "next": 32467, "quest": 2035, "afterObjective": 14579, "beforeObjective": 14580, "criterion": "PO=20235&PO=20232&PO>20234,2" },
             { "reply": 39405, "quest": 2035, "afterObjective": 14579, "beforeObjective": 14580, "criterion": "PO!20235|PO!20232|PO<20234,3" }
           ]
@@ -61548,6 +61660,75 @@
           "message": 32467,
           "choices": [
             { "reply": 39403 }
+          ]
+        },
+        {
+          "message": 32722,
+          "choices": [
+            { "reply": 39735, "next": 32723 },
+            { "reply": 39736 },
+            { "reply": 39737 },
+            { "reply": 39738 },
+            { "reply": 39739 },
+            { "reply": 39740 },
+            { "reply": 39741 }
+          ]
+        },
+        {
+          "message": 32723,
+          "choices": [
+            { "reply": 39742 },
+            { "reply": 39743 },
+            { "reply": 39744 },
+            { "reply": 39745 },
+            { "reply": 39746, "next": 32724 },
+            { "reply": 39747 }
+          ]
+        },
+        {
+          "message": 32724,
+          "choices": [
+            { "reply": 39748 },
+            { "reply": 39749, "next": 32725 },
+            { "reply": 39750 },
+            { "reply": 39751 },
+            { "reply": 39752 }
+          ]
+        },
+        {
+          "message": 32725,
+          "choices": [
+            { "reply": 39753 },
+            { "reply": 39754 },
+            { "reply": 39755 },
+            { "reply": 39756, "next": 32726 }
+          ]
+        },
+        {
+          "message": 32726,
+          "choices": [
+            { "reply": 39757 },
+            { "reply": 39758, "next": 32727 },
+            { "reply": 39759 }
+          ]
+        },
+        {
+          "message": 32727,
+          "choices": [
+            { "reply": 39760 },
+            { "reply": 39761, "next": 32728 }
+          ]
+        },
+        {
+          "message": 32728,
+          "choices": [
+            { "reply": 39763, "next": 32729 }
+          ]
+        },
+        {
+          "message": 32729,
+          "choices": [
+            { "reply": 39762, "quest": 2039, "criterion": "Qo>14478&Qo<14480&Qo>14470&Qo>14471&Qo>14472&Qo>14473&Qo>14474&Qo>14475&Qo>14479&PO>20159,2&PO>20160,2&PO=20161&PO=20163&PO>20165,6&PO=20167&PO=20164", "takesAll": [20159, 20159, 20159, 20160, 20160, 20160, 20161, 20163, 20165, 20165, 20165, 20165, 20165, 20165, 20165, 20167, 20164], "gives": 20285, "completes": 14480, "params": [[30, 14480]] }
           ]
         }
       ],
@@ -85549,6 +85730,7 @@
         {
           "message": 4058,
           "choices": [
+            { "reply": 40407, "next": 33222, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" },
             { "reply": 3543, "next": 6161 },
             { "reply": 67325, "next": 50415, "criterion": "Qf=1781&PL>39&Qa=439", "beforeQuest": 2442 },
             { "reply": 67840, "next": 50605, "criterion": "Qf=2442&PL>39", "beforeQuest": 2443 },
@@ -85809,6 +85991,12 @@
         {
           "message": 7789,
           "choices": []
+        },
+        {
+          "message": 33222,
+          "choices": [
+            { "reply": 40406 }
+          ]
         }
       ],
       "why": "Otomai on his island's treetop [-55,15] (Dofus pour les noobs, «Le Dofus et l'alchimiste»: «Dès que vous engagez la conversation avec Otomaï, la quête se termine automatiquement, mais en continuant « En savoir plus sur lui »...»): the greeting (4058) ends 1781 by itself (objective 11465, «Ve a ver a Otomai»); «Cuéntame cosas sobre ti» (3543) -> his arch and the lost creatures (6161). INFERRED: which reply leads to which line; the later chains (439, 2442-2448) extend this tree. «La razón del más fuerte» (2442): «Hablar con Otomai» once «El dofus y el alquimista» is done and «La eterna cosecha» (439) is in hand (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50415-50425, 50409, 50410): the DPLN page gives the story, not the replies. «Después de él, el diluvio» (2443): «Hablar con Otomai» once «La razón del más fuerte» (2442) is done; he hands the Ocre ring (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50605-50614) and reply ids (67840-67851). «El juramento del ámbar» (2448): «Informar a Otomai del éxito de la misión y devolverle el anillo ocre» (68144); he says what he knows of the demoness and that a dream may tell the rest (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1937: Otomai asks for the toxic bark (13458) and takes the three barks (13459). Dofus pour les noobs («Le piège se referme»). 1937: reply 35990 hands over the Pocion de toxinmunidad (19507) (Dofus pour les noobs: Otomai fabrique une potion de toximmunite). 1937: the engine takes the three barks itself when the reply completes the bring objective 13459 (an explicit takes ran first and left the check short). 2082: Otomai, guardian of the Ocre, sculpts the offering (35911-35915). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 439 «La eterna cosecha»: Otomai's «Cuéntame cosas sobre ti» (3543) runs his story (6161-6166, «Continuar con la conversación» 5347) and «Proponer tu ayuda» (5362) opens 50362 (PL>39) or the refusal 50363; «Aceptar» (5343) starts the quest, the assistant waits outside (Dofus pour les noobs). INFERRED: the reply ids that link the messages (the template lists none); the quest's criterion is PL>39. Otomai (914) in his tree [-55,15]: the envelope of Wogew Lewmitanyo (11218, objective 3736, Dofus pour les noobs, «Gène et tique» (554, «Agarra la garrapata»)) -> 7789. His data has no reply text of its own for the hand-over: «Darle el sobre.» (27430) is the client's wording from another NPC (INFERRED). Review fix of 554: the hand-over reply is Otomai's own «Continuar con la conversación.» (5347), because the client draws no button for a reply id his data does not hold (27430 «Darle el sobre.» is another NPC's) and his data has no envelope reply (INFERRED)."
@@ -163815,6 +164003,359 @@
         }
       ],
       "why": "Question d evolution: native quest catalogue IDs, with NPC reply order and the rescue encounter checked against the public quest guide."
+    },
+    {
+      "npc": 4677,
+      "map": 0,
+      "opening": 32734,
+      "lines": [
+        {
+          "message": 32734,
+          "choices": [
+            { "reply": 39771, "quest": 2039, "criterion": "Pm=156240388&Qa=2039&Qo>14469&Qo<14470&PO!20280&PO!20281&PO!20282", "beforeElement": -2039001, "gives": 20280, "leaves": true },
+            { "reply": 39771, "quest": 2039, "criterion": "Pm=156238340&Qa=2039&Qo>14469&Qo<14470&PO!20280&PO!20281&PO!20282", "beforeElement": -2039002, "gives": 20281, "leaves": true },
+            { "reply": 39771, "quest": 2039, "criterion": "Pm=156238856&Qa=2039&Qo>14469&Qo<14470&PO!20280&PO!20281&PO!20282", "beforeElement": -2039003, "gives": 20282, "leaves": true }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the running water of three ponds. «Llamar la atención del elemental para llevarlo cerca de un pozo» (39771) makes it follow, one follower per pond (20280-20282, «Guía a este elemental»), and the well of [-1,0] turns it into spring water (20159; content/fights/npc_fights.json). Dofus pour les noobs («Le creuset de Mériana»): «allez en [-3,-40] et parlez à l'Eau courante pour qu'elle vous suive», then [-7,-40] and [-6,-36]. Each pond gives its water once (marks -2039001 to -2039003, left by the well)."
+    },
+    {
+      "npc": 4678,
+      "map": 173279489,
+      "opening": 32735,
+      "lines": [
+        {
+          "message": 32735,
+          "choices": [
+            { "reply": 39772, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14471" }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of Saharach [17,-61]. «Atacar al chafer milenario» (39772) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4680,
+      "map": 99747073,
+      "opening": 32736,
+      "lines": [
+        {
+          "message": 32736,
+          "choices": [
+            { "reply": 39773, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14471" }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Barrow Islet [22,-11]. «Atacar al chafer milenario» (39773) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4679,
+      "map": 64488194,
+      "opening": 32737,
+      "lines": [
+        {
+          "message": 32737,
+          "choices": [
+            { "reply": 39774, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14471" }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Primitive Cemetery [-12,17]. «Atacar al chafer milenario» (39774) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4681,
+      "map": 0,
+      "opening": 32738,
+      "lines": [
+        {
+          "message": 32738,
+          "choices": [
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=147851267&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039011, "marks": -2039011, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=205520899&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039012, "marks": -2039012, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=156500485&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039013, "marks": -2039013, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=88082185&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039014, "marks": -2039014, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=220987397&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039015, "marks": -2039015, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=54160171&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039016, "marks": -2039016, "gives": 20166 },
+            { "reply": 39775, "quest": 2039, "criterion": "Pm=60036103&Qa=2039&Qo>14469&Qo<14475&PO!20167", "beforeElement": -2039017, "marks": -2039017, "gives": 20166 }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the evergreen branch of seven forests. «Romper un trocito de la rama y pedir perdón» (39775) gives a twig (20166), one per forest (marks -2039011 to -2039017). Dofus pour les noobs («Le creuset de Mériana»): «Attention des combats peuvent avoir lieu aléatoirement auquel cas une fois le combat terminé vous devez réitérer l'arrachage de la branche»: the fight is the row with «chance» of content/fights/npc_fights.json."
+    },
+    {
+      "npc": 4741,
+      "map": 172235780,
+      "opening": 33358,
+      "lines": [
+        {
+          "message": 33358,
+          "choices": [
+            { "reply": 40574, "next": 33359, "quest": 2039, "criterion": "Qa=2039&Qo>14469" }
+          ]
+        },
+        {
+          "message": 33359,
+          "choices": [
+            { "reply": 40573, "next": 33360 }
+          ]
+        },
+        {
+          "message": 33360,
+          "choices": [
+            { "reply": 40572, "next": 33361 }
+          ]
+        },
+        {
+          "message": 33361,
+          "choices": [
+            { "reply": 40571, "next": 33362 }
+          ]
+        },
+        {
+          "message": 33362,
+          "choices": [
+            { "reply": 40570, "next": 33363 }
+          ]
+        },
+        {
+          "message": 33363,
+          "choices": [
+            { "reply": 40569 }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the disillusioned spectre of [-18,33], who sends whoever insists to the mushrooms of the caverns (33363). Dofus pour les noobs («Le creuset de Mériana»): «un Spectre désabusé vous dit que les alchimistes apprécient les champignons des cavernes». The wiring follows the order of the template's lines and replies."
+    },
+    {
+      "npc": 4742,
+      "map": 181146632,
+      "opening": 33333,
+      "lines": [
+        {
+          "message": 33333,
+          "choices": [
+            { "reply": 40549, "next": 33334, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" }
+          ]
+        },
+        {
+          "message": 33334,
+          "choices": [
+            { "reply": 40548, "next": 33335, "quest": 2039, "criterion": "PO=20336", "takes": 20336 },
+            { "reply": 40699, "next": 33454, "quest": 2039, "criterion": "PO!20336" }
+          ]
+        },
+        {
+          "message": 33454,
+          "choices": [
+            { "reply": 40698 }
+          ]
+        },
+        {
+          "message": 33335,
+          "choices": [
+            { "reply": 40547, "next": 33336 }
+          ]
+        },
+        {
+          "message": 33336,
+          "choices": [
+            { "reply": 40546, "quest": 2039, "completes": 14476, "params": [[30, 14476]] }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the dark mycologist among the mushrooms of the Fungus Caverns [-9,33]. She only listens to whoever brings verbena (20336, 40548; without it 33454), and «Dirigirte a las Tierras Desacralizadas» (40546) ends «find an alchemist» (14476). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4742,
+      "map": 195299338,
+      "opening": 33337,
+      "lines": [
+        {
+          "message": 33337,
+          "choices": [
+            { "reply": 40552, "next": 33338, "quest": 2039, "criterion": "Qo>14476&Qo<14477" }
+          ]
+        },
+        {
+          "message": 33338,
+          "choices": [
+            { "reply": 40551, "next": 33339 }
+          ]
+        },
+        {
+          "message": 33339,
+          "choices": [
+            { "reply": 40550, "quest": 2039, "marks": -2039021, "leaves": true }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the mycologist in the hidden clearing of [-18,27] asks for a fruit of the gnarled tree to be eaten and goes into her workshop (40550, «Acercarte al árbol mientras la alquimista desaparece en su taller»; mark -2039021). Dofus pour les noobs («Le creuset de Mériana»)."
+    },
+    {
+      "npc": 4743,
+      "map": 195299338,
+      "opening": 33356,
+      "openings": [
+        { "quest": 2039, "criterion": "Qo>14476&Qo<14477&Ue=-2039021", "message": 33369 },
+        { "criterion": "(Qa=2039&Qo>14477)|Qf=2039", "message": 33364 }
+      ],
+      "lines": [
+        {
+          "message": 33356,
+          "choices": []
+        },
+        {
+          "message": 33364,
+          "choices": []
+        },
+        {
+          "message": 33369,
+          "choices": [
+            { "reply": 40584, "next": 33370, "quest": 2039, "criterion": "Qo>14476&Qo<14477&Ue=-2039021" },
+            { "reply": 40585 }
+          ]
+        },
+        {
+          "message": 33370,
+          "choices": [
+            { "reply": 40582, "next": 33371 },
+            { "reply": 40583 }
+          ]
+        },
+        {
+          "message": 33371,
+          "choices": [
+            { "reply": 40580, "next": 33372 },
+            { "reply": 40581 }
+          ]
+        },
+        {
+          "message": 33372,
+          "choices": [
+            { "reply": 40578 },
+            { "reply": 40586, "quest": 2039, "gives": 16225, "completes": 14477, "params": [[30, 14477]] }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): the gnarled tree. Its fruit eaten to the end and «Te agarras a un recuerdo placentero para ignorar el sufrimiento» (40586) prove the determination (14477) and open the workshop's door; any other answer drops the fruit and it has to be done again. Dofus pour les noobs («Le creuset de Mériana»): «vous obtenez un malus de 1000 initiative». INFERRED: the curse, «Veneno insistente» (16225), the one of the client's curses of -1000 initiative that speaks of a poison, as the tree does («ralentizar el envenenamiento»)."
+    },
+    {
+      "npc": 4619,
+      "map": 195300362,
+      "opening": 33357,
+      "openings": [
+        { "quest": 2039, "criterion": "Qo>14477&Qo<14478", "message": 33401 }
+      ],
+      "lines": [
+        {
+          "message": 33357,
+          "choices": [
+            { "reply": 40568 }
+          ]
+        },
+        {
+          "message": 33401,
+          "names": true,
+          "choices": [
+            { "reply": 40625, "next": 33402 }
+          ]
+        },
+        {
+          "message": 33402,
+          "choices": [
+            { "reply": 40624, "next": 33403 }
+          ]
+        },
+        {
+          "message": 33403,
+          "choices": [
+            { "reply": 40623, "next": 33404 }
+          ]
+        },
+        {
+          "message": 33404,
+          "choices": [
+            { "reply": 40622, "next": 33405 }
+          ]
+        },
+        {
+          "message": 33405,
+          "choices": [
+            { "reply": 40621, "next": 33406 }
+          ]
+        },
+        {
+          "message": 33406,
+          "choices": [
+            { "reply": 40620, "next": 33407 }
+          ]
+        },
+        {
+          "message": 33407,
+          "choices": [
+            { "reply": 40619, "next": 33408 },
+            { "reply": 40627, "next": 33412 }
+          ]
+        },
+        {
+          "message": 33408,
+          "choices": [
+            { "reply": 40618, "next": 33409 }
+          ]
+        },
+        {
+          "message": 33409,
+          "choices": [
+            { "reply": 40617, "next": 33410 }
+          ]
+        },
+        {
+          "message": 33410,
+          "choices": [
+            { "reply": 40616, "next": 33411 }
+          ]
+        },
+        {
+          "message": 33411,
+          "names": true,
+          "choices": [
+            { "reply": 40615, "quest": 2039, "gives": 20164, "completes": 14478, "params": [[30, 14478]] }
+          ]
+        },
+        {
+          "message": 33412,
+          "choices": [
+            { "reply": 40628, "next": 33414 },
+            { "reply": 40626 }
+          ]
+        },
+        {
+          "message": 33414,
+          "choices": [
+            { "reply": 40640, "next": 33415 }
+          ]
+        },
+        {
+          "message": 33415,
+          "choices": [
+            { "reply": 40639, "next": 33416 }
+          ]
+        },
+        {
+          "message": 33416,
+          "choices": [
+            { "reply": 40638, "next": 33417 }
+          ]
+        },
+        {
+          "message": 33417,
+          "names": true,
+          "choices": [
+            { "reply": 40637, "quest": 2039, "gives": 20164, "completes": 14478, "params": [[30, 14478]] }
+          ]
+        }
+      ],
+      "why": "«El crisol de Meriana» (2039): Yliaste, the solitary alchemist, in the workshop behind the clearing. A hair for a fragment of the stone (20164); refused (40627), the offer stands (33412) and can still be taken (40628). Dofus pour les noobs («Le creuset de Mériana»): «Accepter non sans une certaine inquiétude quant aux motivations d'Yliaste». The wiring follows the order of the template's lines and replies."
     }
   ]
 }

@@ -1501,6 +1501,9 @@ namespace Jondo.Unity.Server.Handlers
                 var offered = NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
                                           ?.Line(SessionContext.State.OpenDialogueMessage)?.Choice(reply, SeLeOfrece);
                 if (offered != null && offered.Next != 0 && offered.Criterion.Length > 0) npcFight = null;
+                // And a fight that only breaks out now and then: the rest of the times the reply does
+                // what its row says (the Branche pérenne lets its twig be broken off).
+                else if (offered != null && !npcFight.BreaksOut(Random.Shared.Next)) npcFight = null;
             }
             if (npcFight != null)
             {
