@@ -67014,16 +67014,60 @@
               ]
             ],
             "next": 11463
+          },
+          {
+            "reply": 12747,
+            "quest": 2505,
+            "completes": 19229,
+            "afterObjectives": [
+              19227,
+              19228
+            ],
+            "params": [
+              [
+                30,
+                19229
+              ]
+            ],
+            "next": 11468
           }
         ]
       },
       {
         "message": 11463,
         "choices": []
+      },
+      {
+        "message": 11466,
+        "choices": [
+          {
+            "reply": 12744,
+            "startsQuest": 2505,
+            "params": [
+              [
+                34,
+                2505
+              ]
+            ]
+          },
+          {
+            "reply": 12745
+          }
+        ]
+      },
+      {
+        "message": 11468,
+        "choices": []
       }
     ],
     "why": "As the official server says it, with no quest under way.",
-    "_source": "official server packet captures, 2026-11-17 to 11-21"
+    "_source": "official server packet captures, 2026-11-17 to 11-21",
+    "openings": [
+      {
+        "canStart": 2505,
+        "message": 11466
+      }
+    ]
   },
   {
       "npc": 100,

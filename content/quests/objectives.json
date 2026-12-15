@@ -23989,6 +23989,24 @@
    "map": 150214662,
    "afterObjectives": [1512],
    "why": "«Defeat the Goblins» (891115): the goblins' fight on 150214662. Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25)."
-  }
+  },
+    {
+      "objective": 19227,
+      "quest": 2505,
+      "kind": "beat",
+      "monsters": [
+        1184,
+        1185,
+        1186,
+        1187
+      ],
+      "fightMaps": [
+        166988802,
+        166985730,
+        166986754,
+        166987778
+      ],
+      "why": "Native objective text: one royal Blop in its own dungeon room. Four authored branch maps; reject arena fights."
+    }
   ]
 }
