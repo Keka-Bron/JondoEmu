@@ -4719,13 +4719,9 @@ namespace Jondo.Unity.Server.Handlers
             var caidos = fight.QuitarLosGlifosCaducados(g => !Managers.BombWalls.IsWall(g) && EsSuTiempo(g), SinDueno);
             if (caidos.Count == 0) return;
 
-            await ATodosAsync(fight, new Game.SequenceStartEvent(Game.SequenceType.Triggered));
+            await MarksGoneAsync(fight, quienEmpieza, caidos);
             foreach (var caido in caidos)
-            {
-                await MarcaQuitadaAsync(fight, caido);
                 Program.LogDebug($"[Fight] Glyph {caido.Id} of {caido.Dueno} drops at the start of {quienEmpieza.Id}'s turn.");
-            }
-            await ATodosAsync(fight, new Game.SequenceEndEvent(fight.SiguienteAccion(), quienEmpieza.Id));
             await AurasQueCaenAsync(stream, fight, caidos);
         }
 
@@ -7737,9 +7733,35 @@ namespace Jondo.Unity.Server.Handlers
             if (mark.QuitadaAvisada) return Task.CompletedTask;
             mark.QuitadaAvisada = true;
             var frame = CombatActions.GlyphGone(mark.Dueno, mark.Id);
-            return mark.SoloParaSuBando && fight.Buscar(mark.Dueno) is { } dueno
-                ? ASuBandoAsync(fight, dueno.TeamId, frame)
-                : ATodosAsync(fight, frame);
+            return mark.SoloParaSuBando ? ASuBandoAsync(fight, SideThatKnows(fight, mark), frame) : ATodosAsync(fight, frame);
+        }
+
+        private static int SideThatKnows(FightInstance fight, Glifo mark)
+            => mark.OwnerSide >= 0 ? mark.OwnerSide : fight.EquipoDe(mark.Dueno);
+
+        /// <summary>
+        /// Marks off the board in a sequence of <paramref name="quien"/>'s: those everybody knows in
+        /// one told to everybody, the traps their owner's foes never saw in one for his side alone.
+        /// </summary>
+        /// <remarks>
+        /// One sequence for them all reached the foes with nothing in it, closed in the name of the
+        /// owner who had just fallen, and the client (3.6.10.11) never acknowledged it: no jti, no
+        /// jwz, every later turn opened after the 20 s wait. In the quarry of Astrub [8,-19], whose
+        /// Gremóguiz (5230) lays the trap 10236, each kill left the player having to restart the game.
+        /// </remarks>
+        internal static async Task MarksGoneAsync(FightInstance fight, Fighter quien, IReadOnlyCollection<Glifo> marks)
+        {
+            await DentroDeUnaSecuenciaAsync(fight, quien, async () =>
+            {
+                foreach (var mark in marks.Where(m => !m.SoloParaSuBando)) await MarcaQuitadaAsync(fight, mark);
+            });
+            foreach (var hidden in marks.Where(m => m.SoloParaSuBando && !m.QuitadaAvisada)
+                                        .GroupBy(m => SideThatKnows(fight, m)).ToList())
+            {
+                await ASuBandoAsync(fight, hidden.Key, new Game.SequenceStartEvent(Game.SequenceType.Triggered));
+                foreach (var mark in hidden) await MarcaQuitadaAsync(fight, mark);
+                await ASuBandoAsync(fight, hidden.Key, new Game.SequenceEndEvent(fight.SiguienteAccion(), quien.Id));
+            }
         }
 
         /// <summary>
@@ -7811,11 +7833,12 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task SendToTeamAsync(FightInstance fight, int teamId, Func<GameSession, Task> send)
         {
+            // Nobody on that side to hear it: the sequence owed stays owed, or the others would get it empty.
+            var suyos = Publico(fight).Where(s => fight.Buscar(s.State.CharacterId)?.TeamId == teamId).ToList();
+            if (suyos.Count == 0) return;
             await AbrirLoDebidoAsync(fight);
-            foreach (var sesion in Publico(fight))
+            foreach (var sesion in suyos)
             {
-                var suyo = fight.Buscar(sesion.State.CharacterId);
-                if (suyo == null || suyo.TeamId != teamId) continue;
                 try
                 {
                     await send(sesion);
@@ -9007,6 +9030,7 @@ namespace Jondo.Unity.Server.Handlers
                         // podrán ver… casillas donde se active una trampa», the Sram's sheet says:
                         // before that they do not see it.
                         glyph.SoloParaSuBando = true;
+                        glyph.OwnerSide = dueno.TeamId;
                         await ASuBandoAsync(fight, dueno.TeamId, CombatMarks.Trap(glyph, apuntada, c.HechizoOrigen, c.NivelOrigen));
                     }
                     else
@@ -11954,10 +11978,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (suyos.Count > 0)
                 {
                     foreach (var glifo in suyos) fight.Glifos.Remove(glifo);
-                    await DentroDeUnaSecuenciaAsync(fight, muerto, async () =>
-                    {
-                        foreach (var glifo in suyos) await MarcaQuitadaAsync(fight, glifo);
-                    });
+                    await MarksGoneAsync(fight, muerto, suyos);
                     await AurasQueCaenAsync(stream, fight, suyos);
                     Program.LogDebug($"[Fight] The {suyos.Count} glyph(s) of {muerto.Id} go with him.");
                 }
