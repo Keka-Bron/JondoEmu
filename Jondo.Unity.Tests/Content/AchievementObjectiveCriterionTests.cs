@@ -72,6 +72,36 @@ namespace Jondo.Unity.Tests.Content
             Assert.False(log.MarkClaimed(1679)); // no second Silver Dofus
         }
 
+        /// <summary>
+        /// The mark 5379 asks for is left by the reply that takes the silver egg, at the end of
+        /// Rathrosk's own talk, and by no other: not by the hello, nor by declining it.
+        /// </summary>
+        [Fact]
+        public void The_silver_egg_is_taken_by_the_reply_that_says_so()
+        {
+            var tree = NpcDialogues.For(4443, 192414726);
+            if (tree == null) return;
+
+            var hello = tree.Line(31266)!.Choice(38417);
+            Assert.NotNull(hello);
+            Assert.Equal("OA=1378&OA=644&OA=1678&OA=1677&OA!1679", hello!.Criterion);
+
+            long line = hello.Next;
+            foreach (int reply in new[] { 38425, 38424, 38423, 38422, 38421 })
+            {
+                var choice = tree.Line(line)!.Choice(reply);
+                Assert.NotNull(choice);
+                Assert.Equal(0, choice!.Marks);
+                line = choice.Next;
+            }
+
+            Assert.Equal(31775, line);
+            Assert.Equal(0, tree.Line(line)!.Choice(38420)!.Marks);
+            var egg = tree.Line(line)!.Choice(38419)!;
+            Assert.Equal(99001679, egg.Marks);
+            Assert.Equal(31776, egg.Next);
+        }
+
         [Fact]
         public void A_BI_objective_with_an_authored_criterion_is_judged_by_it()
         {

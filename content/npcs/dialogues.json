@@ -14063,6 +14063,11 @@
             "afterObjective": 14011
           },
           {
+            "reply": 38417,
+            "next": 31770,
+            "criterion": "OA=1378&OA=644&OA=1678&OA=1677&OA!1679"
+          },
+          {
             "reply": 69686,
             "quest": 2478,
             "afterObjective": 18790,
@@ -14192,9 +14197,75 @@
             "marks": -2478092
           }
         ]
+      },
+      {
+        "message": 31770,
+        "choices": [
+          {
+            "reply": 38425,
+            "next": 31771
+          }
+        ]
+      },
+      {
+        "message": 31771,
+        "choices": [
+          {
+            "reply": 38424,
+            "next": 31772
+          }
+        ]
+      },
+      {
+        "message": 31772,
+        "choices": [
+          {
+            "reply": 38423,
+            "next": 31773
+          }
+        ]
+      },
+      {
+        "message": 31773,
+        "choices": [
+          {
+            "reply": 38422,
+            "next": 31774
+          }
+        ]
+      },
+      {
+        "message": 31774,
+        "choices": [
+          {
+            "reply": 38421,
+            "next": 31775
+          }
+        ]
+      },
+      {
+        "message": 31775,
+        "choices": [
+          {
+            "reply": 38419,
+            "next": 31776,
+            "marks": 99001679
+          },
+          {
+            "reply": 38420
+          }
+        ]
+      },
+      {
+        "message": 31776,
+        "choices": [
+          {
+            "reply": 38418
+          }
+        ]
       }
     ],
-    "why": "Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained."
+    "why": "The silver egg: the last objective of «D'Incarnam à Astrub» (1679, 5379) is «Parler à Rathrosk» with the four other achievements earned. https://www.dofuserie.com/dofus/dofus-argente/ has him at [4,-19] and the reply «Dire que ce serait un grand honneur et prendre l'œuf d'argent» (38419); the lines before it (31770 to 31775, replies 38417 and 38425 to 38421) are the client's own, one answer to each. Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained."
   },
   {
       "npc": 4446,
