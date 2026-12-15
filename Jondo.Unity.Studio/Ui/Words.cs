@@ -777,6 +777,12 @@ namespace Jondo.Unity.Studio.Ui
 
             // ─── Monsters ─────────────────────────────────────────────────────────
             ["mob.save"] = ("Guardar los grupos", "Save the groups", "Enregistrer les groupes"),
+            ["mob.searchMonster"] = ("Buscar grupos por monstruo (nombre o ID)…", "Find groups by monster (name or ID)…", "Chercher les groupes par monstre (nom ou ID)…"),
+            ["mob.found"] = ("{0}: {1} grupo(s)", "{0}: {1} group(s)", "{0} : {1} groupe(s)"),
+            ["mob.infoGroup"] = ("Grupo", "Group", "Groupe"),
+            ["mob.groupDetails"] = ("ID {0} · casilla {1}", "ID {0} · cell {1}", "ID {0} · cellule {1}"),
+            ["mob.winItems"] = ("Objetos al ganar", "Items on victory", "Objets à la victoire"),
+            ["mob.why"] = ("Origen", "Reason", "Origine"),
             ["mob.pick"] = ("un monstruo para meter…", "a monster to add…", "un monstre à ajouter…"),
             ["mob.grade"] = ("grado {0}", "grade {0}", "grade {0}"),
             ["mob.noSpells"] = ("sin hechizos", "no spells", "sans sorts"),
