@@ -22,6 +22,186 @@
  ],
  "bindings": [
     {
+      "quest": 2074,
+      "objective": 14941,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 168821776,
+          "element": 517149
+        },
+        {
+          "map": 169083920,
+          "element": 517150
+        },
+        {
+          "map": 168560652,
+          "element": 517151
+        }
+      ],
+      "onlyGives": true,
+      "givesEach": true,
+      "allElements": true,
+      "gives": [
+        {
+          "item": 21003,
+          "count": 2
+        }
+      ],
+      "why": "One of three Abyssal algae gives the two samples specified by the native objective. Handover is handled by Helene Meyer.",
+      "anyOrder": true,
+      "afterObjectives": [
+        14940
+      ],
+      "stayOnMap": true,
+      "eachCount": 2
+    },
+    {
+      "quest": 2074,
+      "objective": 14942,
+      "kind": "order",
+      "anyOrder": true
+    },
+    {
+      "quest": 2074,
+      "objective": 14943,
+      "kind": "order",
+      "anyOrder": true
+    },
+    {
+      "quest": 2074,
+      "objective": 14944,
+      "kind": "order",
+      "anyOrder": true
+    },
+    {
+      "quest": 2074,
+      "objective": 14945,
+      "kind": "order",
+      "anyOrder": true,
+      "afterObjectives": [
+        14944
+      ]
+    },
+    {
+      "quest": 2074,
+      "objective": 14946,
+      "kind": "order",
+      "anyOrder": true,
+      "afterObjectives": [
+        14945
+      ]
+    },
+    {
+      "quest": 2074,
+      "objective": 14947,
+      "kind": "order",
+      "anyOrder": true,
+      "afterObjectives": [
+        14946
+      ]
+    },
+    {
+      "quest": 2074,
+      "objective": 14948,
+      "kind": "order",
+      "anyOrder": true,
+      "afterObjectives": [
+        14947
+      ]
+    },
+    {
+      "quest": 2074,
+      "objective": 14949,
+      "kind": "order",
+      "anyOrder": true,
+      "afterObjectives": [
+        14948
+      ]
+    },
+    {
+      "quest": 2074,
+      "objective": 14951,
+      "kind": "click",
+      "anyOrder": true,
+      "afterObjectives": [
+        14950
+      ],
+      "elements": [
+        {
+          "map": 111674368,
+          "element": 517154
+        }
+      ],
+      "requires": [
+        {
+          "item": 21004,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "stayOnMap": true,
+      "why": "Waldos leads to the glacial trial cave; native element 517154 belongs to the same quest batch as the three abyssal algae."
+    },
+    {
+      "quest": 2074,
+      "objective": 14952,
+      "kind": "order",
+      "anyOrder": true,
+      "afterObjectives": [
+        14950
+      ]
+    },
+    {
+      "quest": 2074,
+      "objective": 14953,
+      "kind": "order",
+      "anyOrder": true,
+      "afterObjectives": [
+        14950
+      ]
+    },
+    {
+      "quest": 2075,
+      "objective": 14961,
+      "kind": "order",
+      "anyOrder": true
+    },
+    {
+      "quest": 2075,
+      "objective": 14962,
+      "kind": "order",
+      "anyOrder": true
+    },
+    {
+      "quest": 2075,
+      "objective": 14963,
+      "kind": "order",
+      "anyOrder": true
+    },
+    {
+      "quest": 2074,
+      "objective": 14957,
+      "kind": "beat",
+      "map": 196216842,
+      "monsters": [
+        5773,
+        5774,
+        5775,
+        5776,
+        5777,
+        5778,
+        5779,
+        5780
+      ],
+      "allMonsters": true,
+      "afterObjectives": [
+        14955,
+        14956
+      ],
+      "why": "Victory over the complete group of eight native sanctuary spirits."
+    },
+    {
       "objective": 19247,
       "quest": 912,
       "kind": "order",

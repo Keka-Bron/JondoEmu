@@ -1450,7 +1450,12 @@
             { "reply": 12620 },
             { "reply": 35861, "next": 29838, "quest": 1935, "afterObjective": 13434, "beforeObjective": 13435, "completes": 13435, "params": [[30, 13435]] },
             { "reply": 35869, "next": 29840, "quest": 1935, "afterObjective": 13435, "beforeObjective": 13436 },
-            { "reply": 35868, "next": 29841, "takes": 19479, "gives": 19480, "quest": 1935, "afterObjective": 13435, "beforeObjective": 13436, "completes": 13436, "params": [[30, 13436]] }
+            { "reply": 35868, "next": 29841, "takes": 19479, "gives": 19480, "quest": 1935, "afterObjective": 13435, "beforeObjective": 13436, "completes": 13436, "params": [[30, 13436]] },
+            {
+              "reply": 43551,
+              "criterion": "Qa=2074&Qo>14944&Qo<14945",
+              "next": 34583
+            }
           ]
         },
         {
@@ -1604,6 +1609,32 @@
           "message": 29846,
           "choices": [
             { "reply": 35871 }
+          ]
+        },
+        {
+          "message": 34583,
+          "choices": [
+            {
+              "reply": 43550,
+              "next": 34584
+            }
+          ]
+        },
+        {
+          "message": 34584,
+          "choices": [
+            {
+              "reply": 43549,
+              "gives": 21006,
+              "quest": 2074,
+              "completes": 14945,
+              "params": [
+                [
+                  30,
+                  14945
+                ]
+              ]
+            }
           ]
         }
       ],
@@ -13460,7 +13491,33 @@
             { "reply": 50313, "next": 38637, "criterion": "Qa=2097&Qo<15191" },
             { "reply": 17018, "next": 14548, "quest": 1317, "afterObjective": 7188, "beforeObjective": 7190 },
             { "reply": 50447, "next": 38740, "criterion": "Qa=2098&Qo=15208" },
-            {"reply": 46936, "next": 35504, "quest": 2085, "beforeObjective": 15077, "afterObjective": 15076}
+            {"reply": 46936, "next": 35504, "quest": 2085, "beforeObjective": 15077, "afterObjective": 15076},
+            {
+              "reply": 43548,
+              "criterion": "Qa=2074&Qo<14944",
+              "next": 34582,
+              "quest": 2074,
+              "completes": 14944,
+              "params": [
+                [
+                  30,
+                  14944
+                ]
+              ]
+            },
+            {
+              "reply": 43554,
+              "criterion": "Qa=2074&Qo>14946&Qo<14947&PO=21007",
+              "next": 34585,
+              "quest": 2074,
+              "completes": 14947,
+              "params": [
+                [
+                  30,
+                  14947
+                ]
+              ]
+            }
           ]
         },
         {
@@ -13667,6 +13724,31 @@
           "message": 33232,
           "choices": [
             { "reply": 40418 }
+          ]
+        },
+        {
+          "message": 34582,
+          "choices": [
+            {
+              "reply": 43547
+            }
+          ]
+        },
+        {
+          "message": 34585,
+          "choices": [
+            {
+              "reply": 43553,
+              "next": 34586
+            }
+          ]
+        },
+        {
+          "message": 34586,
+          "choices": [
+            {
+              "reply": 43552
+            }
           ]
         }
       ],
@@ -53970,7 +54052,13 @@
             { "reply": 8210, "quest": 620, "afterQuest": true, "door": "key" },
             { "reply": 8208, "quest": 620, "door": "keyring" },
             { "reply": 8208, "quest": 620, "afterQuest": true, "door": "keyring" },
-            { "reply": 7901, "quest": 620, "completes": 3814, "params": [[30, 3814]], "next": 7885 }
+            { "reply": 7901, "quest": 620, "completes": 3814, "params": [[30, 3814]], "next": 7885 },
+            {
+              "reply": 17351,
+              "criterion": "Qa=2074&Qo>14950&Qo<14951&Qf=1286&PO=21004",
+              "teleport": 111674368,
+              "cell": 300
+            }
           ]
         },
         {
@@ -72246,7 +72334,27 @@
       "map": 0,
       "opening": 21201,
       "lines": [
-        { "message": 21201, "choices": [] }
+        { "message": 21201, "choices": [ {
+  "reply": 46802,
+  "criterion": "Qa=2075&Qo<14962",
+  "next": 35396,
+  "quest": 2075,
+  "completes": 14962,
+  "params": [
+    [
+      30,
+      14962
+    ]
+  ]
+}] },
+        {
+          "message": 35396,
+          "choices": [
+            {
+              "reply": 46801
+            }
+          ]
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -72938,7 +73046,27 @@
       "map": 0,
       "opening": 21202,
       "lines": [
-        { "message": 21202, "choices": [] }
+        { "message": 21202, "choices": [ {
+  "reply": 46804,
+  "criterion": "Qa=2075&Qo<14962",
+  "next": 35397,
+  "quest": 2075,
+  "completes": 14962,
+  "params": [
+    [
+      30,
+      14962
+    ]
+  ]
+}] },
+        {
+          "message": 35397,
+          "choices": [
+            {
+              "reply": 46803
+            }
+          ]
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -75514,7 +75642,35 @@
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
-  {"npc": 3253, "map": 0, "opening": 23889, "lines": [{"message": 23889, "choices": [{"reply": 28727, "next": 23890}, {"reply": 29369, "quest": 1750, "afterObjective": 11175, "beforeObjective": 11176, "next": 24451}, {"reply": 28740, "quest": 1733, "next": 23903, "beforeObjective": 11014, "completes": 11014, "params": [[30, 11014]], "afterObjective": 11013}, {"reply": 28726, "quest": 1745, "next": 23892, "afterObjective": 11116, "beforeObjective": 11117}, {"reply": 29418, "quest": 1756, "next": 24487, "afterObjective": 11240, "beforeObjective": 11234, "completes": 11234, "params": [[30, 11234]]}]}, {"message": 23890, "choices": [{"reply": 28720, "next": 23891}, {"reply": 28893, "quest": 1740, "next": 24016, "beforeObjective": 11063, "completes": 11063, "params": [[30, 11063]]}]}, {"message": 23891, "choices": [{"reply": 28719}]}, {"message": 24451, "choices": [{"reply": 29368, "quest": 1750, "completes": 11176, "params": [[30, 11176]], "gives": 18120, "next": 24452}]}, {"message": 24452, "choices": []}, {"message": 23903, "choices": [{"reply": 28739, "next": 23904}]}, {"message": 23904, "choices": [{"reply": 28738, "next": 23905}]}, {"message": 23905, "choices": [{"reply": 28737}]}, {"message": 24016, "choices": [{"reply": 28892, "next": 24017}]}, {"message": 24017, "choices": []}, {"message": 23892, "choices": [{"reply": 28725, "quest": 1745, "next": 23893}]}, {"message": 23893, "choices": [{"reply": 28729, "quest": 1745, "takes": 17863, "takesCount": 20, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28734, "quest": 1745, "takes": 17988, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28724, "quest": 1745, "criterion": "PO=17967&PO!17988", "completes": 11117, "params": [[30, 11117]]}]}, {"message": 24487, "choices": [{"reply": 29417, "quest": 1756, "next": 24488}]}, {"message": 24488, "choices": [{"reply": 29416, "quest": 1756, "next": 24489}]}, {"message": 24489, "choices": [{"reply": 29415, "quest": 1756, "next": 24490}]}, {"message": 24490, "choices": [{"reply": 29414, "quest": 1756, "gives": 17870, "criterion": "PO!17870&PO!17968"}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"quest": 1740, "objective": 11062, "message": 23890}]},
+  {"npc": 3253, "map": 0, "opening": 23889, "lines": [{"message": 23889, "choices": [{"reply": 28727, "next": 23890}, {"reply": 29369, "quest": 1750, "afterObjective": 11175, "beforeObjective": 11176, "next": 24451}, {"reply": 28740, "quest": 1733, "next": 23903, "beforeObjective": 11014, "completes": 11014, "params": [[30, 11014]], "afterObjective": 11013}, {"reply": 28726, "quest": 1745, "next": 23892, "afterObjective": 11116, "beforeObjective": 11117}, {"reply": 29418, "quest": 1756, "next": 24487, "afterObjective": 11240, "beforeObjective": 11234, "completes": 11234, "params": [[30, 11234]]}, {
+  "reply": 46794,
+  "criterion": "Qa=2075&Qo<14961",
+  "next": 35392,
+  "quest": 2075,
+  "completes": 14961,
+  "params": [
+    [
+      30,
+      14961
+    ]
+  ]
+}]}, {"message": 23890, "choices": [{"reply": 28720, "next": 23891}, {"reply": 28893, "quest": 1740, "next": 24016, "beforeObjective": 11063, "completes": 11063, "params": [[30, 11063]]}]}, {"message": 23891, "choices": [{"reply": 28719}]}, {"message": 24451, "choices": [{"reply": 29368, "quest": 1750, "completes": 11176, "params": [[30, 11176]], "gives": 18120, "next": 24452}]}, {"message": 24452, "choices": []}, {"message": 23903, "choices": [{"reply": 28739, "next": 23904}]}, {"message": 23904, "choices": [{"reply": 28738, "next": 23905}]}, {"message": 23905, "choices": [{"reply": 28737}]}, {"message": 24016, "choices": [{"reply": 28892, "next": 24017}]}, {"message": 24017, "choices": []}, {"message": 23892, "choices": [{"reply": 28725, "quest": 1745, "next": 23893}]}, {"message": 23893, "choices": [{"reply": 28729, "quest": 1745, "takes": 17863, "takesCount": 20, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28734, "quest": 1745, "takes": 17988, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28724, "quest": 1745, "criterion": "PO=17967&PO!17988", "completes": 11117, "params": [[30, 11117]]}]}, {"message": 24487, "choices": [{"reply": 29417, "quest": 1756, "next": 24488}]}, {"message": 24488, "choices": [{"reply": 29416, "quest": 1756, "next": 24489}]}, {"message": 24489, "choices": [{"reply": 29415, "quest": 1756, "next": 24490}]}, {"message": 24490, "choices": [{"reply": 29414, "quest": 1756, "gives": 17870, "criterion": "PO!17870&PO!17968"}]}, {
+  "message": 35392,
+  "choices": [
+    {
+      "reply": 46793,
+      "next": 35393
+    }
+  ]
+}, {
+  "message": 35393,
+  "choices": [
+    {
+      "reply": 46792,
+      "next": 35394
+    }
+  ]
+}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"quest": 1740, "objective": 11062, "message": 23890}]},
   {"npc": 3249, "map": 0, "opening": 23885, "lines": [{"message": 23885, "choices": [{"reply": 28716, "next": 23886}, {"reply": 28718, "quest": 1731, "next": 23888, "beforeObjective": 10973, "completes": 10973, "params": [[30, 10973]]}]}, {"message": 23886, "choices": [{"reply": 28715, "next": 23887}]}, {"message": 23887, "choices": []}, {"message": 23888, "choices": [{"reply": 28717}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21"},
   {
       "npc": 7642,
@@ -97479,7 +97635,12 @@
         {
           "message": 27813,
           "choices": [
-            { "reply": 33377, "next": 27814 }
+            { "reply": 33377, "next": 27814 },
+            {
+              "reply": 43580,
+              "criterion": "Qa=2074&Qo>14950&Qo<14952&Qf=1869&PO=21005",
+              "next": 34602
+            }
           ]
         },
         {
@@ -97507,9 +97668,56 @@
           "choices": [
             { "reply": 33373, "passage": 3922001 }
           ]
+        },
+        {
+          "message": 34602,
+          "choices": [
+            {
+              "reply": 43579,
+              "takes": 21005,
+              "criterion": "Qa=2074&Qo>14950&Qo<14952&Qf=1869&PO=21005",
+              "next": 34603,
+              "marks": -207414952,
+              "beforeElement": -207414952
+            }
+          ]
+        },
+        {
+          "message": 34603,
+          "choices": [
+            {
+              "reply": 43578,
+              "next": 34604,
+              "quest": 2074,
+              "completes": 14952,
+              "params": [
+                [
+                  30,
+                  14952
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34604,
+          "choices": [
+            {
+              "reply": 43577
+            }
+          ]
         }
       ],
-      "why": "«Le fléau de Burin» (1869, Dofus pour les noobs («Le fléau de Burin»)): Volkaragnar in front of the character at the heart of the volcano (map 178783244 [-28,24]): «Saludar con amabilidad al herrero.» (33377) -> 27814 -> «Rechazar identificarte y mostrarle el puñal.» (33376) -> 27815 (he thinks it is stolen) -> «El puñal se ha usado para cometer un asesinato.» (33375) -> 27816 (he thinks of revenge) -> 33374 / «Desafiar al herrero.» (33372) -> 27817, he invites the character to touch his anvil: «Poner la mano sobre el yunque.» (33373) leaves for the crater (the anvil's own passage). INFERRED reply order; the branch 27861 / 33434 (a fight against him) is not authored."
+      "why": "«Le fléau de Burin» (1869, Dofus pour les noobs («Le fléau de Burin»)): Volkaragnar in front of the character at the heart of the volcano (map 178783244 [-28,24]): «Saludar con amabilidad al herrero.» (33377) -> 27814 -> «Rechazar identificarte y mostrarle el puñal.» (33376) -> 27815 (he thinks it is stolen) -> «El puñal se ha usado para cometer un asesinato.» (33375) -> 27816 (he thinks of revenge) -> 33374 / «Desafiar al herrero.» (33372) -> 27817, he invites the character to touch his anvil: «Poner la mano sobre el yunque.» (33373) leaves for the crater (the anvil's own passage). INFERRED reply order; the branch 27861 / 33434 (a fight against him) is not authored.",
+    "openings": [
+      {
+        "quest": 2074,
+        "objective": 14950,
+        "pending": 14952,
+        "message": 34603,
+        "criterion": "Ue=-207414952"
+      }
+    ]
     },
   {
       "npc": 3925,
@@ -105394,7 +105602,20 @@
           "message": 14382,
           "choices": [
             { "reply": 16809, "next": 14383 },
-            { "reply": 17368, "next": 14825, "quest": 1335, "afterObjective": 7346, "beforeObjective": 7347, "completes": 7347, "params": [[30, 7347]] }
+            { "reply": 17368, "next": 14825, "quest": 1335, "afterObjective": 7346, "beforeObjective": 7347, "completes": 7347, "params": [[30, 7347]] },
+            {
+              "reply": 46807,
+              "criterion": "Qa=2075&Qo<14963",
+              "next": 35398,
+              "quest": 2075,
+              "completes": 14963,
+              "params": [
+                [
+                  30,
+                  14963
+                ]
+              ]
+            }
           ]
         },
         {
@@ -105404,6 +105625,23 @@
         {
           "message": 14825,
           "choices": []
+        },
+        {
+          "message": 35398,
+          "choices": [
+            {
+              "reply": 46806,
+              "next": 35399
+            }
+          ]
+        },
+        {
+          "message": 35399,
+          "choices": [
+            {
+              "reply": 46805
+            }
+          ]
         }
       ],
       "why": "Cehesege at the castle zaap (1335, 7347): 17368 hands her the messenger's satchel and she starts defusing it (14825); 16809 asks about her mission (14383). Her later quests (1321, 1324, 2075) are not written yet. Dofus pour les noobs («La vie de château», «Le tour de guet», «Guerre froide», «Les desseins de Sylargh», «Vous avez demandé la peau lisse ?», «La dernière carte»)."
@@ -161346,7 +161584,63 @@
         {
           "message": 34544,
           "choices": [
-            { "reply": 43513, "next": 34545, "quest": 2073, "criterion": "Qa=2073&Qo>14938&Qo<14939", "completes": 14939, "params": [[30, 14939]] }
+            { "reply": 43513, "next": 34545, "quest": 2073, "criterion": "Qa=2073&Qo>14938&Qo<14939", "completes": 14939, "params": [[30, 14939]] },
+            {
+              "reply": 43529,
+              "criterion": "Qf=2073&Qa!2074&Qf!2074",
+              "next": 34556
+            },
+            {
+              "reply": 43569,
+              "criterion": "Qa=2074&Qo>14949&Qo<14950",
+              "next": 34594,
+              "quest": 2074,
+              "completes": 14950,
+              "params": [
+                [
+                  30,
+                  14950
+                ]
+              ]
+            },
+            {
+              "reply": 43590,
+              "criterion": "Qa=2074&Qo>14951&Qo>14952&Qo>14953&Qo<14954",
+              "next": 34606,
+              "quest": 2074,
+              "completes": 14954,
+              "params": [
+                [
+                  30,
+                  14954
+                ]
+              ],
+              "takes": 21008,
+              "takesCount": 9
+            },
+            {
+              "reply": 45184,
+              "criterion": "Qa=2074&Qo>14958&Qo<14959",
+              "next": 34954,
+              "quest": 2074,
+              "completes": 14959,
+              "params": [
+                [
+                  30,
+                  14959
+                ]
+              ]
+            },
+            {
+              "reply": 45212,
+              "criterion": "Qf=2074&Qa!2075&Qf!2075",
+              "next": 34972
+            },
+            {
+              "reply": 45265,
+              "criterion": "Qa=2075&Qo>14961&Qo>14962&Qo>14963&Qo<14964",
+              "next": 35005
+            }
           ]
         },
         {
@@ -161376,6 +161670,369 @@
         {
           "message": 34549,
           "choices": []
+        },
+        {
+          "message": 34556,
+          "choices": [
+            {
+              "reply": 43527,
+              "next": 34557
+            },
+            {
+              "reply": 43528
+            }
+          ]
+        },
+        {
+          "message": 34557,
+          "choices": [
+            {
+              "reply": 43525,
+              "startsQuest": 2074,
+              "params": [
+                [
+                  34,
+                  2074
+                ]
+              ],
+              "next": 34558
+            },
+            {
+              "reply": 43526
+            }
+          ]
+        },
+        {
+          "message": 34558,
+          "choices": [
+            {
+              "reply": 43524,
+              "next": 34559
+            }
+          ]
+        },
+        {
+          "message": 34559,
+          "choices": [
+            {
+              "reply": 43523,
+              "next": 34560
+            }
+          ]
+        },
+        {
+          "message": 34560,
+          "choices": [
+            {
+              "reply": 43522,
+              "next": 34561
+            }
+          ]
+        },
+        {
+          "message": 34561,
+          "choices": [
+            {
+              "reply": 43521
+            }
+          ]
+        },
+        {
+          "message": 34594,
+          "choices": [
+            {
+              "reply": 43568,
+              "next": 34595
+            },
+            {
+              "reply": 43574,
+              "next": 34598
+            },
+            {
+              "reply": 43576,
+              "next": 34601
+            }
+          ]
+        },
+        {
+          "message": 34595,
+          "choices": [
+            {
+              "reply": 43564,
+              "criterion": "Qf=1869",
+              "next": 34596
+            },
+            {
+              "reply": 43565,
+              "criterion": "Qf!1869",
+              "next": 34597
+            }
+          ]
+        },
+        {
+          "message": 34596,
+          "choices": [
+            {
+              "reply": 43563
+            }
+          ]
+        },
+        {
+          "message": 34597,
+          "choices": [
+            {
+              "reply": 43566
+            },
+            {
+              "reply": 43567
+            }
+          ]
+        },
+        {
+          "message": 34598,
+          "choices": [
+            {
+              "reply": 43570,
+              "criterion": "Qf=1286",
+              "next": 34599
+            },
+            {
+              "reply": 43571,
+              "criterion": "Qf!1286",
+              "next": 34600
+            }
+          ]
+        },
+        {
+          "message": 34599,
+          "choices": [
+            {
+              "reply": 43572
+            }
+          ]
+        },
+        {
+          "message": 34600,
+          "choices": [
+            {
+              "reply": 43573
+            }
+          ]
+        },
+        {
+          "message": 34601,
+          "choices": [
+            {
+              "reply": 43575
+            }
+          ]
+        },
+        {
+          "message": 34606,
+          "choices": [
+            {
+              "reply": 43589,
+              "next": 34607
+            }
+          ]
+        },
+        {
+          "message": 34607,
+          "choices": [
+            {
+              "reply": 43588,
+              "next": 34608
+            }
+          ]
+        },
+        {
+          "message": 34608,
+          "choices": [
+            {
+              "reply": 43587
+            }
+          ]
+        },
+        {
+          "message": 34954,
+          "choices": [
+            {
+              "reply": 45183,
+              "next": 34955
+            }
+          ]
+        },
+        {
+          "message": 34955,
+          "choices": [
+            {
+              "reply": 45181,
+              "next": 34969
+            },
+            {
+              "reply": 45182
+            }
+          ]
+        },
+        {
+          "message": 34969,
+          "choices": [
+            {
+              "reply": 45207,
+              "next": 34970
+            }
+          ]
+        },
+        {
+          "message": 34970,
+          "choices": [
+            {
+              "reply": 45206,
+              "next": 34971
+            }
+          ]
+        },
+        {
+          "message": 34971,
+          "choices": [
+            {
+              "reply": 45204,
+              "startsQuest": 2075,
+              "params": [
+                [
+                  34,
+                  2075
+                ]
+              ]
+            },
+            {
+              "reply": 45205
+            }
+          ]
+        },
+        {
+          "message": 34972,
+          "choices": [
+            {
+              "reply": 45211,
+              "next": 34973
+            }
+          ]
+        },
+        {
+          "message": 34973,
+          "choices": [
+            {
+              "reply": 45210,
+              "next": 34974
+            }
+          ]
+        },
+        {
+          "message": 34974,
+          "choices": [
+            {
+              "reply": 45208,
+              "startsQuest": 2075,
+              "params": [
+                [
+                  34,
+                  2075
+                ]
+              ]
+            },
+            {
+              "reply": 45209
+            }
+          ]
+        },
+        {
+          "message": 35005,
+          "choices": [
+            {
+              "reply": 45264,
+              "next": 35006
+            }
+          ]
+        },
+        {
+          "message": 35006,
+          "choices": [
+            {
+              "reply": 45263,
+              "next": 35007
+            }
+          ]
+        },
+        {
+          "message": 35007,
+          "choices": [
+            {
+              "reply": 45262,
+              "next": 35008
+            }
+          ]
+        },
+        {
+          "message": 35008,
+          "choices": [
+            {
+              "reply": 45261,
+              "next": 35009
+            }
+          ]
+        },
+        {
+          "message": 35009,
+          "choices": [
+            {
+              "reply": 45260,
+              "next": 35010
+            }
+          ]
+        },
+        {
+          "message": 35010,
+          "choices": [
+            {
+              "reply": 45259,
+              "next": 35011
+            }
+          ]
+        },
+        {
+          "message": 35011,
+          "choices": [
+            {
+              "reply": 45258,
+              "next": 35012
+            }
+          ]
+        },
+        {
+          "message": 35012,
+          "choices": [
+            {
+              "reply": 45257,
+              "next": 35013
+            }
+          ]
+        },
+        {
+          "message": 35013,
+          "choices": [
+            {
+              "reply": 45256,
+              "quest": 2075,
+              "completes": 14964,
+              "params": [
+                [
+                  30,
+                  14964
+                ]
+              ]
+            }
+          ]
         }
       ],
       "why": "Nafs at his home [3,6]: quest 2073, Dofus pour les noobs «Question d'évolution» (2073): «Ask what the kidnappers wanted with him.» (43513) ends the quest (14939); the rest of the talk (43512 .. 43509) leads to his proposal for the next quest."
@@ -164427,6 +165084,404 @@
         }
       ],
       "why": "«El crisol de Meriana» (2039): Yliaste, the solitary alchemist, in the workshop behind the clearing. A hair for a fragment of the stone (20164); refused (40627), the offer stands (33412) and can still be taken (40628). Dofus pour les noobs («Le creuset de Mériana»): «Accepter non sans une certaine inquiétude quant aux motivations d'Yliaste». The wiring follows the order of the template's lines and replies."
+    },
+    {
+      "npc": 955,
+      "map": 88606728,
+      "opening": 34562,
+      "why": "Les animaux fantastiques: Nafd's apprenticeship and the preparatory branches in the native catalogue.",
+      "lines": [
+        {
+          "message": 34562,
+          "choices": [
+            {
+              "reply": 43533,
+              "criterion": "Qa=2074&Qo<14940",
+              "next": 34563,
+              "quest": 2074,
+              "completes": 14940,
+              "params": [
+                [
+                  30,
+                  14940
+                ]
+              ]
+            },
+            {
+              "reply": 43546,
+              "criterion": "Qa=2074&Qo>14940&Qo<14942&PO=21001&PO=21002&PO>21003,1",
+              "takesAll": [
+                21001,
+                21002,
+                21003
+              ],
+              "takesCount": 1,
+              "completesAll": [
+                14941,
+                14942
+              ],
+              "next": 34580,
+              "quest": 2074,
+              "completes": 14942,
+              "params": [
+                [
+                  30,
+                  14942
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 34563,
+          "choices": [
+            {
+              "reply": 43532,
+              "next": 34564
+            }
+          ]
+        },
+        {
+          "message": 34564,
+          "choices": [
+            {
+              "reply": 43531,
+              "next": 34565
+            }
+          ]
+        },
+        {
+          "message": 34565,
+          "choices": [
+            {
+              "reply": 43530
+            }
+          ]
+        },
+        {
+          "message": 34580,
+          "choices": [
+            {
+              "reply": 43545,
+              "next": 34581,
+              "quest": 2074,
+              "completes": 14943,
+              "params": [
+                [
+                  30,
+                  14943
+                ]
+              ],
+              "takes": 21003
+            }
+          ]
+        },
+        {
+          "message": 34581,
+          "choices": [
+            {
+              "reply": 43544,
+              "gives": 21004,
+              "alsoGives": [
+                21005
+              ],
+              "beforeElement": -207414943,
+              "marks": -207414943
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "quest": 2074,
+          "objective": 14942,
+          "pending": 14943,
+          "message": 34580
+        },
+        {
+          "quest": 2074,
+          "objective": 14943,
+          "criterion": "Ue!-207414943",
+          "message": 34581
+        }
+      ]
+    },
+    {
+      "npc": 4901,
+      "opening": 34587,
+      "why": "Mage Ax fragment from a qualifying Infinite Dreams room, native quest reply.",
+      "lines": [
+        {
+          "message": 34587,
+          "choices": [
+            {
+              "reply": 43555,
+              "criterion": "Qa=2074&Qo=14949",
+              "quest": 2074,
+              "completes": 14949,
+              "params": [
+                [
+                  30,
+                  14949
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4902,
+      "map": 121637890,
+      "opening": 34605,
+      "why": "Atelier obscur, the ten resource deposits in Les animaux fantastiques.",
+      "lines": [
+        {
+          "message": 34605,
+          "choices": [
+            {
+              "reply": 43586
+            },
+            {
+              "reply": 43581,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11102,99&PO=21008,9",
+              "takes": 11102,
+              "takesCount": 100,
+              "quest": 2074,
+              "completes": 14953,
+              "params": [
+                [
+                  30,
+                  14953
+                ]
+              ]
+            },
+            {
+              "reply": 43581,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11102,99&PO<21008,9",
+              "takes": 11102,
+              "takesCount": 100,
+              "gives": 21008
+            },
+            {
+              "reply": 43582,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11107,749&PO=21008,9",
+              "takes": 11107,
+              "takesCount": 750,
+              "quest": 2074,
+              "completes": 14953,
+              "params": [
+                [
+                  30,
+                  14953
+                ]
+              ]
+            },
+            {
+              "reply": 43582,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11107,749&PO<21008,9",
+              "takes": 11107,
+              "takesCount": 750,
+              "gives": 21008
+            },
+            {
+              "reply": 43583,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11110,749&PO=21008,9",
+              "takes": 11110,
+              "takesCount": 750,
+              "quest": 2074,
+              "completes": 14953,
+              "params": [
+                [
+                  30,
+                  14953
+                ]
+              ]
+            },
+            {
+              "reply": 43583,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11110,749&PO<21008,9",
+              "takes": 11110,
+              "takesCount": 750,
+              "gives": 21008
+            },
+            {
+              "reply": 43584,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11109,99&PO=21008,9",
+              "takes": 11109,
+              "takesCount": 100,
+              "quest": 2074,
+              "completes": 14953,
+              "params": [
+                [
+                  30,
+                  14953
+                ]
+              ]
+            },
+            {
+              "reply": 43584,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11109,99&PO<21008,9",
+              "takes": 11109,
+              "takesCount": 100,
+              "gives": 21008
+            },
+            {
+              "reply": 43585,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11106,99&PO=21008,9",
+              "takes": 11106,
+              "takesCount": 100,
+              "quest": 2074,
+              "completes": 14953,
+              "params": [
+                [
+                  30,
+                  14953
+                ]
+              ]
+            },
+            {
+              "reply": 43585,
+              "criterion": "Qa=2074&Qo>14950&Qo<14953&PO>11106,99&PO<21008,9",
+              "takes": 11106,
+              "takesCount": 100,
+              "gives": 21008
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4903,
+      "map": 196215818,
+      "opening": 34949,
+      "why": "Oshima explains the link between the sanctuary and Nafd after the native spirit victory.",
+      "lines": [
+        {
+          "message": 34949,
+          "choices": [
+            {
+              "reply": 45179,
+              "criterion": "Qa=2074&Qo>14957&Qo<14958",
+              "next": 34950
+            },
+            {
+              "reply": 45180
+            }
+          ]
+        },
+        {
+          "message": 34950,
+          "choices": [
+            {
+              "reply": 45178,
+              "next": 34951
+            }
+          ]
+        },
+        {
+          "message": 34951,
+          "choices": [
+            {
+              "reply": 45177,
+              "next": 34952
+            }
+          ]
+        },
+        {
+          "message": 34952,
+          "choices": [
+            {
+              "reply": 45176,
+              "next": 34953
+            }
+          ]
+        },
+        {
+          "message": 34953,
+          "choices": [
+            {
+              "reply": 45175,
+              "quest": 2074,
+              "completes": 14958,
+              "params": [
+                [
+                  30,
+                  14958
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4909,
+      "map": 196216842,
+      "opening": 35027,
+      "why": "Native sanctuary spirit that challenges the player and starts the shared eight-spirit encounter.",
+      "lines": [
+        {
+          "message": 35027,
+          "choices": [
+            {
+              "reply": 45287,
+              "criterion": "Qa=2074&Qo>14954&Qo<14957"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4911,
+      "map": 196216842,
+      "opening": 35334,
+      "why": "Native sanctuary spirit that challenges the player and starts the shared eight-spirit encounter.",
+      "lines": [
+        {
+          "message": 35334,
+          "choices": [
+            {
+              "reply": 46694,
+              "criterion": "Qa=2074&Qo>14954&Qo<14957"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4912,
+      "map": 196216842,
+      "opening": 35336,
+      "why": "Native sanctuary spirit that challenges the player and starts the shared eight-spirit encounter.",
+      "lines": [
+        {
+          "message": 35336,
+          "choices": [
+            {
+              "reply": 46700,
+              "criterion": "Qa=2074&Qo>14954&Qo<14957"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4913,
+      "map": 196216842,
+      "opening": 35338,
+      "why": "Native sanctuary spirit that challenges the player and starts the shared eight-spirit encounter.",
+      "lines": [
+        {
+          "message": 35338,
+          "choices": [
+            {
+              "reply": 46706,
+              "criterion": "Qa=2074&Qo>14954&Qo<14957"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

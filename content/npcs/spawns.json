@@ -8626,7 +8626,7 @@
       "npc": 3922,
       "cell": 458,
       "orientation": 3,
-      "criterion": "Qa=1869&Qo>12486&Qo<12488",
+      "criterion": "(Qa=1869&Qo>12486&Qo<12488)|(Qa=2074&Qo>14950&Qo<14954&Qf=1869)",
       "why": "Volkaragnar in his smith's shape before his anvil, from the character's arrival until he has talked to the dragon (Dofus pour les noobs («Le fléau de Burin»)). INFERRED cell."
     },
     {

@@ -41,6 +41,178 @@
     "these items the character holds, whether it ends in a fight or not."
   ],
   "fights": [
+    {
+      "npc": 4909,
+      "map": 196216842,
+      "reply": 45287,
+      "criterion": "Qa=2074&Qo>14954&Qo<14957",
+      "winMap": 196215818,
+      "winCell": 300,
+      "monsters": [
+        {
+          "monster": 5773,
+          "grade": 0
+        },
+        {
+          "monster": 5774,
+          "grade": 0
+        },
+        {
+          "monster": 5775,
+          "grade": 0
+        },
+        {
+          "monster": 5776,
+          "grade": 0
+        },
+        {
+          "monster": 5777,
+          "grade": 0
+        },
+        {
+          "monster": 5778,
+          "grade": 0
+        },
+        {
+          "monster": 5779,
+          "grade": 0
+        },
+        {
+          "monster": 5780,
+          "grade": 0
+        }
+      ],
+      "why": "The eight native spirit templates, two per species, enter together. Victory reveals Oshima in the next room."
+    },
+    {
+      "npc": 4911,
+      "map": 196216842,
+      "reply": 46694,
+      "criterion": "Qa=2074&Qo>14954&Qo<14957",
+      "winMap": 196215818,
+      "winCell": 300,
+      "monsters": [
+        {
+          "monster": 5773,
+          "grade": 0
+        },
+        {
+          "monster": 5774,
+          "grade": 0
+        },
+        {
+          "monster": 5775,
+          "grade": 0
+        },
+        {
+          "monster": 5776,
+          "grade": 0
+        },
+        {
+          "monster": 5777,
+          "grade": 0
+        },
+        {
+          "monster": 5778,
+          "grade": 0
+        },
+        {
+          "monster": 5779,
+          "grade": 0
+        },
+        {
+          "monster": 5780,
+          "grade": 0
+        }
+      ],
+      "why": "The eight native spirit templates, two per species, enter together. Victory reveals Oshima in the next room."
+    },
+    {
+      "npc": 4912,
+      "map": 196216842,
+      "reply": 46700,
+      "criterion": "Qa=2074&Qo>14954&Qo<14957",
+      "winMap": 196215818,
+      "winCell": 300,
+      "monsters": [
+        {
+          "monster": 5773,
+          "grade": 0
+        },
+        {
+          "monster": 5774,
+          "grade": 0
+        },
+        {
+          "monster": 5775,
+          "grade": 0
+        },
+        {
+          "monster": 5776,
+          "grade": 0
+        },
+        {
+          "monster": 5777,
+          "grade": 0
+        },
+        {
+          "monster": 5778,
+          "grade": 0
+        },
+        {
+          "monster": 5779,
+          "grade": 0
+        },
+        {
+          "monster": 5780,
+          "grade": 0
+        }
+      ],
+      "why": "The eight native spirit templates, two per species, enter together. Victory reveals Oshima in the next room."
+    },
+    {
+      "npc": 4913,
+      "map": 196216842,
+      "reply": 46706,
+      "criterion": "Qa=2074&Qo>14954&Qo<14957",
+      "winMap": 196215818,
+      "winCell": 300,
+      "monsters": [
+        {
+          "monster": 5773,
+          "grade": 0
+        },
+        {
+          "monster": 5774,
+          "grade": 0
+        },
+        {
+          "monster": 5775,
+          "grade": 0
+        },
+        {
+          "monster": 5776,
+          "grade": 0
+        },
+        {
+          "monster": 5777,
+          "grade": 0
+        },
+        {
+          "monster": 5778,
+          "grade": 0
+        },
+        {
+          "monster": 5779,
+          "grade": 0
+        },
+        {
+          "monster": 5780,
+          "grade": 0
+        }
+      ],
+      "why": "The eight native spirit templates, two per species, enter together. Victory reveals Oshima in the next room."
+    },
     {"npc": 4801, "map": 197264388, "reply": 43371, "criterion": "Qa=2059&Qo>14925&Qo<14828", "solo": true, "monsters": [{"monster": 5725, "grade": 4}, {"monster": 5725, "grade": 4}]},
     {"npc": 4814, "map": 197002246, "reply": 41099, "criterion": "Qa=2057&Qo>14804&Qo<14805", "solo": true, "monsters": [{"monster": 5694, "grade": 0}]},
     {"npc": 4814, "map": 197002246, "reply": 45193, "criterion": "Qa=2057&Qo>14804&Qo<14805", "solo": true, "monsters": [{"monster": 5694, "grade": 0}]},

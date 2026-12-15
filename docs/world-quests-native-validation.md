@@ -35,3 +35,8 @@ The client accepted Emma Tompouce’s offer after the prerequisite, defeated Boo
 ### Donjon éducatif (2504)
 
 The client accepted Emma Tompouce’s offer after the prerequisite, defeated Grunob, entered the dedicated exit room (221778434) and used the guardian’s exit reply. Emma’s final hand-in completed the third objective and awarded **305,121 XP and 5,712 kamas**. The amounts exclude fight rewards. The preceding quest was completed on the same test character.
+
+### Legendary pet apprenticeship and suppliers
+
+- **2074 — Les animaux fantastiques.** Native client showed both essence drops, the glacial and volcanic trials, ten atelier deposits, the Mage Ax fragment after a tier II fight at Dream III, and the eight-spirit victory. The sanctuary's four-plate route was replayed in the native client with three isolated QA peer sessions. Final rewards were 5,249,999 XP and 87,960 kamas. External prerequisite quests were prepared on the QA character.
+- **2075 — Rencontres d'un soir.** Native start, all three suppliers and the final Nafd dialogue granted 656,249 XP and 10,995 kamas.

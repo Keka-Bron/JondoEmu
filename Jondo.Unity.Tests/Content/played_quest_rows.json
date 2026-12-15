@@ -1,6 +1,30 @@
 {
  "_": ["The content rows each played quest stands on (written by quest_rows.py lock).", "A test checks each is still there: an edit that drops another quest's row fails the suite.", "Remove a row here only when the quest was replayed without it."],
  "quests": {
+  "2074": [
+    {"file":"quests/objectives.json","quest":2074,"objective":14941,"kind":"click","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14942,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14943,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14944,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14945,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14946,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14947,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14948,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14949,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14951,"kind":"click","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14952,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14953,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2074,"objective":14957,"kind":"beat","_list":"bindings"},
+    {"file":"fights/npc_fights.json","npc":4909,"map":196216842,"reply":45287,"_list":"fights"},
+    {"file":"fights/npc_fights.json","npc":4911,"map":196216842,"reply":46694,"_list":"fights"},
+    {"file":"fights/npc_fights.json","npc":4912,"map":196216842,"reply":46700,"_list":"fights"},
+    {"file":"fights/npc_fights.json","npc":4913,"map":196216842,"reply":46706,"_list":"fights"}
+  ],
+  "2075": [
+    {"file":"quests/objectives.json","quest":2075,"objective":14961,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2075,"objective":14962,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2075,"objective":14963,"kind":"order","_list":"bindings"}
+  ],
   "2038": [
     {"file":"fights/npc_fights.json","npc":4615,"map":54165823,"reply":39695,"_list":"fights"},
     {"file":"fights/npc_fights.json","npc":4616,"map":54166332,"reply":39686,"_list":"fights"},

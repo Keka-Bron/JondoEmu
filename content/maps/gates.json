@@ -7,6 +7,25 @@
   ],
   "gates": [
     {
+      "map": 97256989,
+      "elements": [
+        474347,
+        517224
+      ],
+      "obstacles": [
+        356
+      ],
+      "plates": [
+        382,
+        424,
+        440,
+        453
+      ],
+      "openSeconds": 30,
+      "drawsState": false,
+      "why": "Four distinct characters on the mine plates open the sanctuary route; companions need not be on the quest."
+    },
+    {
       "map": 106694162,
       "elements": [482595, 482596],
       "obstacles": [269, 284],
