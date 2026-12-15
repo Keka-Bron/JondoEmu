@@ -1491,7 +1491,16 @@ namespace Jondo.Unity.World.Content
                     if (field.Name is "lines" or "choices" or "openings" or "pushes") continue;
                     foreach (var item in value.EnumerateArray())
                     {
-                        if (field.Name == "params" && item.ValueKind == JsonValueKind.Array)
+                        if (field.Name == "giftStacks")
+                        {
+                            if (item.ValueKind != JsonValueKind.Object
+                                || !item.TryGetProperty("item", out var giftItem) || giftItem.ValueKind != JsonValueKind.Number
+                                || !giftItem.TryGetInt32(out int giftId) || giftId <= 0
+                                || !item.TryGetProperty("count", out var giftCount) || giftCount.ValueKind != JsonValueKind.Number
+                                || !giftCount.TryGetInt32(out int quantity) || quantity <= 0)
+                                throw new JsonException("Invalid giftStacks entry.");
+                        }
+                        else if (field.Name == "params" && item.ValueKind == JsonValueKind.Array)
                         {
                             if (item.GetArrayLength() == 0) throw new JsonException("Empty params entry.");
                             foreach (var part in item.EnumerateArray())
@@ -2224,7 +2233,7 @@ namespace Jondo.Unity.World.Content
         {
             "params", "afterObjectives", "waited", "stillWaiting", "marksBelow", "marksReached", "hand",
             "givesOneOf", "takesAlterations", "alsoShows", "alsoLeaves", "completesAll", "takesAll",
-            "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf", "teachesEmotes", "hidesNpcs",
+            "alsoGives", "giftStacks", "compass", "stagings", "cells", "startsQuestOneOf", "teachesEmotes", "hidesNpcs",
         };
         private static readonly HashSet<string> ChoiceStrings = new(StringComparer.Ordinal) { "criterion", "door" };
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
