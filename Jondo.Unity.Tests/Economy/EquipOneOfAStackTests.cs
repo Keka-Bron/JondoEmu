@@ -1,9 +1,12 @@
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.World.Quests;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Economy
@@ -17,6 +20,95 @@ namespace Jondo.Unity.Tests.Economy
     {
         private const int Gelano = 2469, OfNoSet = 732, Ring = 2, OtherRing = 4;
         private const long Character = 8_940_100_011, Account = 8_940_000_011;
+
+        [Theory]
+        [InlineData(9690, 9718, 1)]
+        [InlineData(9718, 9690, 1)]
+        [InlineData(9690, 9718, 3)]
+        [InlineData(9718, 9690, 3)]
+        [InlineData(32521, 9690, 1)]
+        [InlineData(9690, 32521, 1)]
+        public async Task Replacing_a_consumable_returns_the_previous_item_to_the_bag(int previousTemplate, int nextTemplate, int quantity)
+        {
+            long character = DatabaseManager.CreateCharacter(Account, 1, "Consumable-Test", 5, 0, 1,
+                new long[] { -1, -1, -1, -1, -1 }, 191105026, 300, 0, 0, Array.Empty<(int, int)>());
+            Assert.True(character > 0);
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(Account, character, 191105026);
+                using (SessionContext.Push(pipe.Session))
+                {
+                    pipe.Session.State.CharacterLevel = 200;
+                    Assert.True(LearnedSpells.Learn(character, SoulCapture.Spell));
+                    var quests = new QuestLog(new QuestCatalogue(), () => 200, () => pipe.Session.MapId);
+                    quests.Restore(439, 0, null, finished: false);
+                    pipe.Session.State.Quests = quests;
+                    Equipment.LoadFrom(character);
+                    var previous = Equipment.Create(previousTemplate, 1, Array.Empty<Equipment.ItemEffect>())!;
+                    var next = Equipment.Create(nextTemplate, quantity, Array.Empty<Equipment.ItemEffect>())!;
+                    Equipment.Move(previous.Uid, RideCapture.ConsumableSlot);
+                    DatabaseManager.SaveItemPosition(previous.Uid, RideCapture.ConsumableSlot, character);
+
+                    Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, next.Uid, RideCapture.ConsumableSlot, sheet: false));
+
+                    var equipped = Assert.Single(Equipment.All.Where(i => i.Position == RideCapture.ConsumableSlot));
+                    Assert.Equal((nextTemplate, 1), (equipped.Template, equipped.Quantity));
+                    Assert.Equal(Equipment.Bag, previous.Position);
+                    Assert.Equal(1, Equipment.HowMany(previousTemplate));
+                    Assert.Equal(quantity, Equipment.HowMany(nextTemplate));
+                    if (quantity > 1)
+                    {
+                        Assert.Equal((Equipment.Bag, quantity - 1), (next.Position, next.Quantity));
+                        Assert.Equal(new ObjectUidWithQuantity(checked((int)next.Uid), quantity - 1),
+                            (await pipe.NextEvent<ObjectQuantityEvent>()).Object);
+                        await pipe.NextEvent<ObjectAddedEvent>();
+                    }
+                    Assert.Equal(new ObjectMovementEvent(checked((int)previous.Uid), Equipment.Bag),
+                        await pipe.NextEvent<ObjectMovementEvent>());
+                    Assert.Equal(new ObjectMovementEvent(checked((int)equipped.Uid), RideCapture.ConsumableSlot),
+                        await pipe.NextEvent<ObjectMovementEvent>());
+
+                    Equipment.LoadFrom(character);
+                    Assert.Equal(Equipment.Bag, Equipment.ByUid(previous.Uid)!.Position);
+                    Assert.Equal(equipped.Uid, Assert.Single(Equipment.All.Where(i => i.Position == RideCapture.ConsumableSlot)).Uid);
+                    Assert.Equal(quantity, Equipment.HowMany(nextTemplate));
+                }
+            }
+            finally
+            {
+                DatabaseManager.DeleteCharacter(character, Account);
+            }
+        }
+
+        [Fact]
+        public async Task Loading_duplicate_consumables_recovers_the_hidden_item_in_the_bag()
+        {
+            RecyclingTests.ClearBag(Character);
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026);
+                using (SessionContext.Push(pipe.Session))
+                {
+                    Equipment.LoadFrom(Character);
+                    var first = Equipment.Create(9690, 1, Array.Empty<Equipment.ItemEffect>())!;
+                    var second = Equipment.Create(9718, 1, Array.Empty<Equipment.ItemEffect>())!;
+                    DatabaseManager.SaveItemPosition(first.Uid, RideCapture.ConsumableSlot, Character);
+                    DatabaseManager.SaveItemPosition(second.Uid, RideCapture.ConsumableSlot, Character);
+
+                    Equipment.LoadFrom(Character);
+                    Assert.Single(Equipment.All.Where(i => i.Position == RideCapture.ConsumableSlot));
+                    long recovered = Assert.Single(Equipment.All.Where(i => i.Position == Equipment.Bag)).Uid;
+                    Equipment.LoadFrom(Character);
+                    Assert.Equal(Equipment.Bag, Equipment.ByUid(recovered)!.Position);
+                    Assert.Equal(1, Equipment.HowMany(9690));
+                    Assert.Equal(1, Equipment.HowMany(9718));
+                }
+            }
+            finally
+            {
+                RecyclingTests.ClearBag(Character);
+            }
+        }
 
         [Fact]
         public async Task Refusal_uses_the_owners_inventory_and_sends_the_correction_to_the_owner()

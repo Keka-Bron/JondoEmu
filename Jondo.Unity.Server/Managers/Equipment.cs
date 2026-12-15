@@ -109,8 +109,9 @@ namespace Jondo.Unity.Server.Managers
         public const int CompanionSlot = 28;
         public const int CompanionFamily = 23;
 
-        /// <summary>Whether a slot holds a single item: the worn ones and the companion's.</summary>
-        public static bool HoldsOne(int position) => IsWorn(position) || position == CompanionSlot;
+        /// <summary>Whether a slot holds a single item: worn equipment, companions and consumables.</summary>
+        public static bool HoldsOne(int position)
+            => IsWorn(position) || position == CompanionSlot || position == RideCapture.ConsumableSlot;
 
         /// <summary>
         /// The client's item type 203, «Objeto invisible» (datos/item_types_3.6.10.11.json: super type
@@ -165,7 +166,7 @@ namespace Jondo.Unity.Server.Managers
         public static bool MayGoIn(int template, int position)
         {
             if (BonusSlots.IsBonusSlot(position)) return false;
-            if (!HoldsOne(position)) return true;
+            if (!IsWorn(position) && position != CompanionSlot) return true;
 
             int? family = RandomLoot.FamilyOf(Forgemagic.TemplateOf(template)?.Type ?? 0);
             // With no item types read, nothing has a family: refusing then would undress everybody.

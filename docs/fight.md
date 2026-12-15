@@ -234,6 +234,13 @@ that drifts fails there instead of in the client.
 Still unwired: `FightHandler` has not been changed over to these yet, so the
 preparation does not run end to end in game.
 
+## Consumable equipment
+
+The consumable slot (31) holds one item, whether a soul stone or a capture net.
+Replacing it returns the previous item to the bag and notifies the client before
+equipping the replacement. Loading an inventory also returns duplicate occupants
+of this slot to the bag, recovering items hidden by earlier replacements.
+
 ## Still to measure
 
 Everything past the start of the fight proper. In particular:
