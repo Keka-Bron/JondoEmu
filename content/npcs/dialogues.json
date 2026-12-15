@@ -66538,7 +66538,9 @@
             { "reply": 36701, "next": 30438 },
             { "reply": 36707, "next": 30444, "criterion": "Qf=2005&Qf!2006&Qa!2006&PL>19" },
             { "reply": 36709, "quest": 2006, "completes": 13800, "params": [[30, 13800]], "next": 30448, "afterObjective": 13799 },
-            { "reply": 36731, "startsQuest": 153, "params": [[34, 153]], "next": 30463, "criterion": "Qf=2006&Qf!153&Qa!153&PL>29" }
+            { "reply": 36731, "startsQuest": 153, "params": [[34, 153]], "next": 30463, "criterion": "Qf=2006&Qf!153&Qa!153&PL>29" },
+            { "reply": 36734, "quest": 157, "completes": 629, "beforeObjective": 629, "params": [[30, 629]], "next": 30464 },
+            { "reply": 36737, "criterion": "Qf=157&Qf!893&Qa!893", "next": 30465 }
           ]
         },
         {
@@ -66610,9 +66612,22 @@
             { "reply": 36729 },
             { "reply": 36730 }
           ]
+        },
+        {
+          "message": 30464,
+          "choices": [
+            { "reply": 36733 }
+          ]
+        },
+        {
+          "message": 30465,
+          "choices": [
+            { "reply": 36735, "startsQuest": 893, "params": [[34, 893]], "criterion": "Qf=157&Qf!893&Qa!893" },
+            { "reply": 36736 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Mega Jug'Onh of the peasants' workshop and the Astrub inn (2005 «La vuelta al mundo»), from the NPC's own lines and replies. The order of the lines is INFERRED from them: «Sí, lo tienes delante» (36701) -> his relic (30438); «Aceptar el desafío» (36700) starts the quest and he asks how the character will prove it (30439, 36699, 30440, 36698); the step line (30441) sends the character to the Famished Sunflower and promises to wait in the inn; back in the inn «Enseñarle el trofeo conseguido tras vencer al Girasol Hambriento» (36703) hands in (30443 -> 30444). Dofus pour les noobs, «Le tour du monde». The next two quests he gives in the inn, 2006 «Volvamos a nuestros jalatines» and 153 «El amo de las llaves», were missing: with a tree written, only a startsQuest reply hands a quest over, so nobody could take them. Their part is INFERRED from his lines and replies the same way, the step lines named by the catalogue (2006: 30445, 153: 30463) being where each is handed over. After 2005 «¡Muy bien! Estoy deseando ver tu reacción cuando te anuncie quién será tu próximo enemigo» (30444) and «Exigir que Mega Jug'Onh deje de andarse por las ramas» (36706) starts 2006: «¡Siempre tan directo! [...] vas a tener que enfrentarte al Jalató Real» (30445), answered with «Sugerirle preparar la barbacoa, porque habrá jalató para comer» (36704 -> 30446, Dofus pour les noobs, «Revenons à nos bouftons») or «Emitir tus reservas» (36705 -> «Ya sabes lo que espero de ti. Vuelve a verme cuando estés listo», 30447). Whoever left before, or was below level 20 then, comes back to «¿Acaso existe un verdadero guerrero en algún lugar?» (30437) with «Anunciar que estás fresco y disponible para la siguiente prueba» (36707 -> 30444). Back from the Royal Gobbly, «Afirmar que el Jalató Real no era tan impresionante como dicen» (36709) hands 2006 in (-> 30448, «Toma una silla y celebremos tu victoria»), where «Saborear el momento» (36708) ends and «Exijo una nueva prueba» (36731) starts 153 from level 30, on its step line «Oh, no tan rápido [...] ve a ver al amo de las llaves» (30463: «Ir a ver al amo de las llaves» 36729, «No tomar una decisión directamente» 36730); the same reply opens it from 30437 for whoever comes back once level 30. The relic and the end of the series (30464, 30465, 36733 to 36737), 30670 (37026, 37027) and «Seguiré tu consejo» (36702) are left out: they belong to later quests or to no state this tree can place yet."
+      "why": "As the official server says it, with no quest under way. Mega Jug'Onh of the peasants' workshop and the Astrub inn (2005 «La vuelta al mundo»), from the NPC's own lines and replies. The order of the lines is INFERRED from them: «Sí, lo tienes delante» (36701) -> his relic (30438); «Aceptar el desafío» (36700) starts the quest and he asks how the character will prove it (30439, 36699, 30440, 36698); the step line (30441) sends the character to the Famished Sunflower and promises to wait in the inn; back in the inn «Enseñarle el trofeo conseguido tras vencer al Girasol Hambriento» (36703) hands in (30443 -> 30444). Dofus pour les noobs, «Le tour du monde». The next two quests he gives in the inn, 2006 «Volvamos a nuestros jalatines» and 153 «El amo de las llaves», were missing: with a tree written, only a startsQuest reply hands a quest over, so nobody could take them. Their part is INFERRED from his lines and replies the same way, the step lines named by the catalogue (2006: 30445, 153: 30463) being where each is handed over. After 2005 «¡Muy bien! Estoy deseando ver tu reacción cuando te anuncie quién será tu próximo enemigo» (30444) and «Exigir que Mega Jug'Onh deje de andarse por las ramas» (36706) starts 2006: «¡Siempre tan directo! [...] vas a tener que enfrentarte al Jalató Real» (30445), answered with «Sugerirle preparar la barbacoa, porque habrá jalató para comer» (36704 -> 30446, Dofus pour les noobs, «Revenons à nos bouftons») or «Emitir tus reservas» (36705 -> «Ya sabes lo que espero de ti. Vuelve a verme cuando estés listo», 30447). Whoever left before, or was below level 20 then, comes back to «¿Acaso existe un verdadero guerrero en algún lugar?» (30437) with «Anunciar que estás fresco y disponible para la siguiente prueba» (36707 -> 30444). Back from the Royal Gobbly, «Afirmar que el Jalató Real no era tan impresionante como dicen» (36709) hands 2006 in (-> 30448, «Toma una silla y celebremos tu victoria»), where «Saborear el momento» (36708) ends and «Exijo una nueva prueba» (36731) starts 153 from level 30, on its step line «Oh, no tan rápido [...] ve a ver al amo de las llaves» (30463: «Ir a ver al amo de las llaves» 36729, «No tomar una decisión directamente» 36730); the same reply opens it from 30437 for whoever comes back once level 30. The relic and the end of the series (30464, 30465, 36733 to 36737), 30670 (37026, 37027) and «Seguiré tu consejo» (36702) are left out: they belong to later quests or to no state this tree can place yet. 157 ends with «Como acordamos, exijo mi recompensa» (36734) and the relic (30464); then «¿Qué te preocupa?» (36737, 30465) offers 893. Dofus pour les noobs («La voie du guerrier», «Le tracas du guerrier»)."
     },
   {
       "npc": 465,
@@ -67247,11 +67262,72 @@
       "npc": 814,
       "map": 0,
       "opening": 3388,
-      "lines": [
-        { "message": 3388, "choices": [] }
+      "openings": [
+        { "quest": 154, "objective": 5483, "pending": 583, "message": 3382 },
+        { "quest": 154, "objective": 5484, "pending": 585, "message": 3383 },
+        { "quest": 154, "objective": 5485, "pending": 587, "message": 3384 },
+        { "quest": 154, "objective": 5486, "pending": 589, "message": 3385 },
+        { "quest": 154, "objective": 5487, "pending": 591, "message": 3387 },
+        { "quest": 154, "objective": 5488, "pending": 593, "message": 3386 },
+        { "quest": 154, "message": 3381, "pending": 593 },
+        { "canStart": 154, "message": 3380 }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "lines": [
+        {
+          "message": 3388,
+          "choices": []
+        },
+        {
+          "message": 3380,
+          "choices": [
+            { "reply": 3018, "startsQuest": 154, "params": [[34, 154]] },
+            { "reply": 3019 }
+          ]
+        },
+        {
+          "message": 3381,
+          "choices": [
+            { "reply": 3019 }
+          ]
+        },
+        {
+          "message": 3382,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 583, "afterObjective": 5483, "params": [[30, 583]] }
+          ]
+        },
+        {
+          "message": 3383,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 585, "afterObjective": 5484, "params": [[30, 585]] }
+          ]
+        },
+        {
+          "message": 3384,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 587, "afterObjective": 5485, "params": [[30, 587]] }
+          ]
+        },
+        {
+          "message": 3385,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 589, "afterObjective": 5486, "params": [[30, 589]] }
+          ]
+        },
+        {
+          "message": 3387,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 591, "afterObjective": 5487, "params": [[30, 591]] }
+          ]
+        },
+        {
+          "message": 3386,
+          "choices": [
+            { "reply": 3018, "quest": 154, "completes": 593, "afterObjective": 5488, "params": [[30, 593]] }
+          ]
+        }
+      ],
+      "why": "Dofus pour les noobs («Les sbires du maître»). Pat Adekabra offers 154 (3380, the line its steps name) on «De acuerdo» (3018), hands the next key after each dungeon (3382-3385, 3387), complains while it is not done (3381) and has no more after the sixth (3386: go and see Chrisis). His idle line (3388) as the official server says it, 2026-11-17 to 11-21. INFERRED: which of the five identical key lines goes with which dungeon."
     },
   {
       "npc": 35,
@@ -162075,19 +162151,108 @@
       "npc": 813,
       "map": 0,
       "opening": 24882,
+      "openings": [
+        { "quest": 153, "step": 2623, "message": 3371 },
+        { "quest": 153, "objective": 5481, "pending": 579, "message": 3376 },
+        { "quest": 153, "objective": 5482, "pending": 581, "message": 3376 },
+        { "quest": 153, "pending": 581, "message": 3373 },
+        { "quest": 156, "step": 297, "message": 3406 },
+        { "quest": 157, "objective": 5500, "pending": 622, "message": 3428 },
+        { "quest": 157, "objective": 5501, "pending": 632, "message": 3429 },
+        { "quest": 157, "objective": 5502, "pending": 634, "message": 3409 },
+        { "quest": 157, "objective": 5503, "pending": 624, "message": 3410 },
+        { "quest": 157, "objective": 5504, "pending": 626, "message": 3411 },
+        { "quest": 157, "objective": 5505, "pending": 628, "message": 3378 },
+        { "quest": 157, "pending": 628, "message": 3373 },
+        { "canStart": 157, "message": 3406 }
+      ],
       "lines": [
         {
           "message": 24882,
           "choices": [
-            { "reply": 24744, "next": 20670, "quest": 77, "afterObjective": 0, "beforeObjective": 9682, "completes": 9682, "gives": 16361 }
+            { "reply": 24744, "next": 20670, "quest": 77, "afterObjective": 0, "beforeObjective": 9682, "completes": 9682, "gives": 16361 },
+            { "reply": 12614, "quest": 893, "beforeObjective": 5509, "next": 11407 }
           ]
         },
         {
           "message": 20670,
           "choices": []
+        },
+        {
+          "message": 3371,
+          "choices": [
+            { "reply": 36732, "quest": 153, "completes": 13804, "params": [[30, 13804]] }
+          ]
+        },
+        {
+          "message": 3373,
+          "choices": []
+        },
+        {
+          "message": 3376,
+          "choices": [
+            { "reply": 36732, "quest": 153, "completes": 579, "params": [[30, 579]], "afterObjective": 5481 },
+            { "reply": 36732, "quest": 153, "completes": 581, "params": [[30, 581]], "afterObjective": 5482 }
+          ]
+        },
+        {
+          "message": 3406,
+          "choices": [
+            { "reply": 3023, "quest": 156, "beforeObjective": 620, "completes": 620, "startsQuest": 157, "params": [[30, 620], [34, 157]], "next": 3408 },
+            { "reply": 3023, "startsQuest": 157, "params": [[34, 157]], "next": 3408, "criterion": "Qf=156&Qf!157&Qa!157" },
+            { "reply": 3024 }
+          ]
+        },
+        {
+          "message": 3408,
+          "choices": [
+            { "reply": 36732 }
+          ]
+        },
+        {
+          "message": 3428,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 622, "params": [[30, 622]], "afterObjective": 5500 }
+          ]
+        },
+        {
+          "message": 3429,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 632, "params": [[30, 632]], "afterObjective": 5501 }
+          ]
+        },
+        {
+          "message": 3409,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 634, "params": [[30, 634]], "afterObjective": 5502 }
+          ]
+        },
+        {
+          "message": 3410,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 624, "params": [[30, 624]], "afterObjective": 5503 }
+          ]
+        },
+        {
+          "message": 3411,
+          "choices": [
+            { "reply": 36732, "quest": 157, "completes": 626, "params": [[30, 626]], "afterObjective": 5504 }
+          ]
+        },
+        {
+          "message": 3378,
+          "choices": [
+            { "reply": 3023, "quest": 157, "completes": 628, "afterObjective": 5505, "params": [[30, 628]] }
+          ]
+        },
+        {
+          "message": 11407,
+          "choices": [
+            { "reply": 12615, "quest": 893, "completes": 5509, "params": [[30, 5509]] }
+          ]
         }
       ],
-      "why": "Quest 77: the Key Master of the Zooooooornal offices [-6,-37] (no tree before). His greeting is the INFERRED 24882 («I've lived in many different places... Finally, I moved into the Zooooooornal»); «Ask for the item ordered by Amayiro.» (24744) -> 20670 (the article was made simple and catchy) ticks 9682 and gives the article 16361 (quest item). INFERRED: the greeting and the pairing; 25493 is the second «Ask for the item ordered by Amayiro» of the template, unused. Dofus pour les noobs («Des capes Bontariennes», Alignement 23)."
+      "why": "Quest 77: the Key Master of the Zooooooornal offices [-6,-37] (no tree before). His greeting is the INFERRED 24882 («I've lived in many different places... Finally, I moved into the Zooooooornal»); «Ask for the item ordered by Amayiro.» (24744) -> 20670 (the article was made simple and catchy) ticks 9682 and gives the article 16361 (quest item). INFERRED: the greeting and the pairing; 25493 is the second «Ask for the item ordered by Amayiro» of the template, unused. Dofus pour les noobs («Des capes Bontariennes», Alignement 23). The quests of the dungeons: 153 (3371 and its key, 3376 after each of its two dungeons), 157 (3406 «Sí, está claro... ¿Podemos continuar?», then a key after each dungeon and 3378 after the sixth) and 893 (11407, the chewed helmet). Dofus pour les noobs («Le maître des clefs», «La voie du guerrier», «Le tracas du guerrier»); 157's steps name 3408-3411. INFERRED: 3428 and 3429 with the two dungeons added later, whose steps name no line."
     },
     {
       "npc": 3117,
@@ -163157,6 +163322,141 @@
           "message": 55970
         }
       ]
+    },
+    {
+      "npc": 815,
+      "map": 0,
+      "opening": 3397,
+      "openings": [
+        { "quest": 155, "objective": 5489, "pending": 598, "message": 3391 },
+        { "quest": 155, "objective": 5490, "pending": 600, "message": 3392 },
+        { "quest": 155, "objective": 5491, "pending": 602, "message": 3393 },
+        { "quest": 155, "objective": 5492, "pending": 604, "message": 3394 },
+        { "quest": 155, "objective": 5493, "pending": 606, "message": 3395 },
+        { "quest": 155, "objective": 5494, "pending": 608, "message": 3396 },
+        { "quest": 155, "message": 3390, "pending": 608 },
+        { "canStart": 155, "message": 3389 }
+      ],
+      "lines": [
+        {
+          "message": 3397,
+          "choices": []
+        },
+        {
+          "message": 3389,
+          "choices": [
+            { "reply": 3020, "startsQuest": 155, "params": [[34, 155]] },
+            { "reply": 3021 }
+          ]
+        },
+        {
+          "message": 3390,
+          "choices": [
+            { "reply": 3021 }
+          ]
+        },
+        {
+          "message": 3391,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 598, "afterObjective": 5489, "params": [[30, 598]] }
+          ]
+        },
+        {
+          "message": 3392,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 600, "afterObjective": 5490, "params": [[30, 600]] }
+          ]
+        },
+        {
+          "message": 3393,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 602, "afterObjective": 5491, "params": [[30, 602]] }
+          ]
+        },
+        {
+          "message": 3394,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 604, "afterObjective": 5492, "params": [[30, 604]] }
+          ]
+        },
+        {
+          "message": 3395,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 606, "afterObjective": 5493, "params": [[30, 606]] }
+          ]
+        },
+        {
+          "message": 3396,
+          "choices": [
+            { "reply": 3020, "quest": 155, "completes": 608, "afterObjective": 5494, "params": [[30, 608]] }
+          ]
+        }
+      ],
+      "why": "Dofus pour les noobs («Un juge hystérique»). Chrisis Denervios offers 155 (3389, the line its steps name) on «Cálmese, ya me voy» (3020), hands the next key after each dungeon (3391-3395), throws the character out while it is not done (3390) and has nothing left after the sixth (3396: go and see Kal Vicie). INFERRED: which of the five identical key lines goes with which dungeon."
+    },
+    {
+      "npc": 817,
+      "map": 0,
+      "opening": 3404,
+      "openings": [
+        { "quest": 156, "objective": 5495, "pending": 611, "message": 3400 },
+        { "quest": 156, "objective": 5496, "pending": 613, "message": 3401 },
+        { "quest": 156, "objective": 5497, "pending": 615, "message": 3402 },
+        { "quest": 156, "objective": 5498, "pending": 617, "message": 3403 },
+        { "quest": 156, "objective": 5499, "pending": 619, "message": 3405 },
+        { "quest": 156, "message": 3399, "pending": 619 },
+        { "canStart": 156, "message": 3398 }
+      ],
+      "lines": [
+        {
+          "message": 3404,
+          "choices": []
+        },
+        {
+          "message": 3398,
+          "choices": [
+            { "reply": 3022, "startsQuest": 156, "params": [[34, 156]] },
+            { "reply": 3034 }
+          ]
+        },
+        {
+          "message": 3399,
+          "choices": [
+            { "reply": 3034 }
+          ]
+        },
+        {
+          "message": 3400,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 611, "afterObjective": 5495, "params": [[30, 611]] }
+          ]
+        },
+        {
+          "message": 3401,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 613, "afterObjective": 5496, "params": [[30, 613]] }
+          ]
+        },
+        {
+          "message": 3402,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 615, "afterObjective": 5497, "params": [[30, 615]] }
+          ]
+        },
+        {
+          "message": 3403,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 617, "afterObjective": 5498, "params": [[30, 617]] }
+          ]
+        },
+        {
+          "message": 3405,
+          "choices": [
+            { "reply": 3022, "quest": 156, "completes": 619, "afterObjective": 5499, "params": [[30, 619]] }
+          ]
+        }
+      ],
+      "why": "Dofus pour les noobs («Des donjons, encore des donjons»). Kal Vicie offers 156 (3398, the line its steps name) on «Quiero completar esta misión» (3022), hands the next dungeon after each one (3400-3403, 3405) and reminds of it while it is not done (3399). INFERRED: which of the five identical lines goes with which dungeon, and 3404 as what he says with nothing for the character."
     }
   ]
 }

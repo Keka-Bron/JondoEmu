@@ -24106,6 +24106,14 @@
         5559
       ],
       "why": "Native exit name resolves uniquely to the Gelax exit shared by all five boss branches."
-    }
+    },
+  {
+   "objective": 5484,
+   "quest": 154,
+   "kind": "enter",
+   "map": 87297539,
+   "afterObjectives": [584],
+   "why": "«Discover the exit of the Blacksmith Dungeon»: the cauldron's room, where the winners stand. Dofus pour les noobs («Les sbires du maître»)."
+  }
   ]
 }
