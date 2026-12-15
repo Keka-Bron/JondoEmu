@@ -286,6 +286,11 @@ It searches the current subarea's standing, visible groups, excludes groups
 already in combat, and points the plain compass at the closest map by Manhattan
 distance. Native localized notices 1718/1719 report absence/presence.
 
+Jykel (6670) is already placed in Otomai's house (88604676, [-55,15]).
+His Bouataklone catalogue requires completed quest 2442, checked both when displayed
+and when buying: 6 Truks for a step-specific box, 3 for the random box. The
+Ocre narrative quests already carry their native Truk rewards.
+
 ## Consumable equipment
 
 The consumable slot (31) holds one item, whether a soul stone or a capture net.
