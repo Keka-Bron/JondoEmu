@@ -65142,6 +65142,10 @@
         {
           "canStart": 2003,
           "message": 30455
+        },
+        {
+          "canStart": 897,
+          "message": 11449
         }
       ],
       "lines": [
@@ -65171,6 +65175,22 @@
                 ]
               ],
               "next": 30460
+            },
+            {
+              "reply": 12725,
+              "quest": 897,
+              "completes": 5529,
+              "afterObjectives": [
+                5527,
+                5528
+              ],
+              "params": [
+                [
+                  30,
+                  5529
+                ]
+              ],
+              "next": 11451
             }
           ]
         },
@@ -65253,6 +65273,28 @@
         },
         {
           "message": 30460,
+          "choices": []
+        },
+        {
+          "message": 11449,
+          "choices": [
+            {
+              "reply": 12722,
+              "startsQuest": 897,
+              "params": [
+                [
+                  34,
+                  897
+                ]
+              ]
+            },
+            {
+              "reply": 12723
+            }
+          ]
+        },
+        {
+          "message": 11451,
           "choices": []
         }
       ],

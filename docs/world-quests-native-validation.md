@@ -27,3 +27,7 @@ The QA run used the keyring to enter both dungeons. The saved Chaferfu dialogue 
 ### Donjon rikiki (2003)
 
 The client accepted Emma Tompouce’s offer after the prerequisite, defeated Kankreblath, entered the dedicated exit room (146538496) and used the guardian’s exit reply. Emma’s final hand-in completed the third objective and awarded **305,121 XP and 5,712 kamas**. The amounts exclude fight rewards. The attic hitbox could not be activated during this run. QA relocation from the attic to the dungeon guardian left all objectives pending. The guardian dialogue, fights, exit and hand-in were exercised in the client.
+
+### Donjon en lambeaux (897)
+
+The client accepted Emma Tompouce’s offer after the prerequisite, defeated Boostache, entered the dedicated exit room (163583488) and used the guardian’s exit reply. Emma’s final hand-in completed the third objective and awarded **305,121 XP and 5,712 kamas, and one Boostache Moustache (11814)**. The amounts exclude fight rewards. The preceding quest was completed on the same test character.
