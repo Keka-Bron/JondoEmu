@@ -3332,6 +3332,7 @@
     },
     {"map": 123213824, "element": 30637, "npc": 3446, "cell": 213, "gfx": 0, "type": -1, "skill": 0, "toMap": 171182337, "toCell": 483, "why": "«La sombra de lo que era» (1785): Kalisto's arrow blinds the character: the same room in the dark. INFERRED cell: the one the character keeps before and after in every picture of the guide."},
     {"map": 171182337, "element": 30646, "npc": 3447, "cell": 410, "gfx": 0, "type": -1, "skill": 0, "toMap": 123213824, "toCell": 483, "why": "«La sombra de lo que era» (1785): the veil torn, back in the exit room, on the cell of the guide's pictures."},
-    {"map": 123213824, "element": 30311, "npc": 2205, "cell": 410, "gfx": 0, "type": -1, "skill": 0, "toMap": 88604676, "toCell": 298, "why": "«La sombra de lo que era» (1785): Meriana sends the character to Otomai's laboratory; cell read on the guide's picture."}
+    {"map": 123213824, "element": 30311, "npc": 2205, "cell": 410, "gfx": 0, "type": -1, "skill": 0, "toMap": 88604676, "toCell": 298, "why": "«La sombra de lo que era» (1785): Meriana sends the character to Otomai's laboratory; cell read on the guide's picture."},
+    {"map": 147850753, "element": 509431, "cell": 250, "gfx": 54773, "type": -1, "skill": 184, "toMap": 171183873, "toCell": 523, "why": "«Un remedio draconiano» (1786): «entrez par le passage secret dissimulé sous une racine» at [-11,-14], into Kokillette's refuge, whose lower edge leads back. INFERRED: the landing cell, by that edge. Dofus pour les noobs («Un remède draconien»)."}
   ]
 }

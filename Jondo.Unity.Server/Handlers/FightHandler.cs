@@ -860,6 +860,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         public static Fighter BuildPlayerFighter(FightInstance fight)
         {
+            // A quest's curse comes back with every fight (RecurringCurses), and the sheet is read with it.
+            Managers.RecurringCurses.CastForFight(SessionContext.Current);
             var playerFighter = SheetFromState();
             // The life he has, not the whole of it: what a defeat left missing comes back with
             // the regeneration, and the fight takes what is there (FightDefeat.cs).

@@ -32990,6 +32990,7 @@
           "choices": [
             { "reply": 10130, "quest": 762, "afterObjective": 4844, "completes": 4845, "params": [[30, 4845]], "next": 9651 },
             { "reply": 52912, "quest": 2194, "beforeObjective": 16292, "criterion": "PG=9", "next": 40620 },
+            { "reply": 30791, "next": 25655, "quest": 1786, "afterObjective": 11555, "beforeObjective": 11556 },
             { "reply": 36145, "next": 30067, "criterion": "PL>49&Qa!1938&Qf!1938" },
             { "reply": 36145, "next": 30069, "criterion": "PL<50" }
           ]
@@ -32997,6 +32998,18 @@
         {
           "message": 9651,
           "choices": []
+        },
+        {
+          "message": 25655,
+          "choices": [
+            { "reply": 30790, "next": 25656 }
+          ]
+        },
+        {
+          "message": 25656,
+          "choices": [
+            { "reply": 30789, "quest": 1786, "completes": 11556, "params": [[30, 11556]] }
+          ]
         },
         {
           "message": 40620,
@@ -39086,10 +39099,14 @@
       "npc": 141,
       "map": 0,
       "opening": 467,
+      "openings": [
+        { "quest": 1786, "objective": 11550, "pending": 11553, "message": 25588 }
+      ],
       "lines": [
         {
           "message": 467,
           "choices": [
+            { "reply": 30722, "next": 25593, "quest": 1786, "afterObjective": 11549, "beforeObjective": 11550 },
             { "reply": 391, "next": 15952 }
           ]
         },
@@ -39105,9 +39122,53 @@
             { "reply": 81610, "quest": 833, "completes": 5274, "params": [[30, 5274]], "criterion": "Qo<5275|Qo<5276" },
             { "reply": 81617, "quest": 833, "completes": 5274, "params": [[30, 5274]], "criterion": "Qo>5275&Qo>5276" }
           ]
+        },
+        {
+          "message": 25593,
+          "choices": [
+            { "reply": 30721, "next": 25594 }
+          ]
+        },
+        {
+          "message": 25594,
+          "choices": [
+            { "reply": 30720, "quest": 1786, "completes": 11550, "params": [[30, 11550]] }
+          ]
+        },
+        {
+          "message": 25588,
+          "choices": [
+            { "reply": 30715, "next": 25589, "quest": 833, "beforeObjective": 5274 },
+            { "reply": 30719, "next": 25590, "quest": 1786, "afterObjective": 11552, "beforeObjective": 11553, "criterion": "PO=18261" }
+          ]
+        },
+        {
+          "message": 25589,
+          "choices": [
+            { "reply": 81610, "quest": 833, "completes": 5274, "params": [[30, 5274]], "criterion": "Qo<5275|Qo<5276" },
+            { "reply": 81617, "quest": 833, "completes": 5274, "params": [[30, 5274]], "criterion": "Qo>5275&Qo>5276" }
+          ]
+        },
+        {
+          "message": 25590,
+          "choices": [
+            { "reply": 30718, "next": 25591 }
+          ]
+        },
+        {
+          "message": 25591,
+          "choices": [
+            { "reply": 30717, "next": 25592 }
+          ]
+        },
+        {
+          "message": 25592,
+          "choices": [
+            { "reply": 30716, "quest": 1786, "completes": 11553, "gives": 18262, "params": [[30, 11553]] }
+          ]
         }
       ],
-      "why": "«Jamais deux sans trois» (Dofus pour les noobs): the three keys of the Wa Wabbit's castle. In the client's own words the guards have lost them since: «Entrégame la llave del Castillo del Wey» is answered by the lost key, and the last of the three to be heard out ends with «Decidir ir a la entrada del castillo para ver si es posible prescindir de las tres llaves»; the others with «Tomo nota de la información»."
+      "why": "«Jamais deux sans trois» (Dofus pour les noobs): the three keys of the Wa Wabbit's castle. In the client's own words the guards have lost them since: «Entrégame la llave del Castillo del Wey» is answered by the lost key, and the last of the three to be heard out ends with «Decidir ir a la entrada del castillo para ver si es posible prescindir de las tres llaves»; the others with «Tomo nota de la información». And «Un remedio draconiano» (1786): the drop of morning dew, for a carrot cake («Dire que vous avez simplement besoin d'une goutte de rosée matinale», Dofus pour les noobs («Un remède draconien»)); while the cake is owed he opens with his baths of dew (25588), where the client also asks for the key (30715), ended as above."
     },
   {
       "npc": 143,
@@ -86022,6 +86083,8 @@
           "message": 4058,
           "choices": [
             { "reply": 30367, "next": 25308, "criterion": "(Qa=1785&Qo>11539&Qo<11540)|(Qf=1785&Qa!1786&Qf!1786)" },
+            { "reply": 30370, "next": 25313, "quest": 1786, "afterObjective": 11571, "completes": 11572, "params": [[30, 11572]] },
+            { "reply": 30370, "next": 25313, "criterion": "Qf=1786&Qa!1792&Qf!1792", "beforeQuest": 1792 },
             { "reply": 30344, "next": 25294, "quest": 1782, "beforeObjective": 11467 },
             { "reply": 30355, "next": 25305, "quest": 1782, "afterObjective": 11498, "completes": 11499, "params": [[30, 11499]] },
             { "reply": 30355, "next": 25305, "criterion": "Qf=1782&PO=18241", "beforeQuest": 1784 },
@@ -86387,6 +86450,18 @@
           "message": 25312,
           "choices": [
             { "reply": 30362, "startsQuest": 1786, "beforeQuest": 1786, "criterion": "Qf=1785", "params": [[34, 1786]] }
+          ]
+        },
+        {
+          "message": 25313,
+          "choices": [
+            { "reply": 30369, "next": 25314 }
+          ]
+        },
+        {
+          "message": 25314,
+          "choices": [
+            { "reply": 30368, "criterion": "Qf=1786", "beforeQuest": 1792, "startsQuest": 1792, "params": [[34, 1792]] }
           ]
         }
       ],
@@ -119936,6 +120011,9 @@
       "npc": 3449,
       "map": 0,
       "opening": 38697,
+      "openings": [
+        { "quest": 1786, "criterion": "Qa!2097|Qo<15200|Qo>15203", "message": 25531 }
+      ],
       "lines": [
         {
           "message": 38697,
@@ -119952,9 +120030,76 @@
           "choices": [
             { "reply": 50389, "quest": 2097, "completes": 15203, "params": [[30, 15203]], "gives": 21903 }
           ]
+        },
+        {
+          "message": 25531,
+          "choices": [
+            { "reply": 30658, "next": 25532, "quest": 1786, "beforeObjective": 11541 },
+            { "reply": 30661, "next": 25539, "quest": 1786, "afterObjective": 11548, "beforeObjective": 11549, "criterion": "PO=18260" },
+            { "reply": 30666, "next": 25543, "quest": 1786, "afterObjective": 11553, "beforeObjective": 11554 }
+          ]
+        },
+        {
+          "message": 25532,
+          "choices": [
+            { "reply": 30657, "next": 25533 },
+            { "reply": 30656, "next": 25534, "criterion": "PO=737&PO=694&PO=739&PO=7754" }
+          ]
+        },
+        {
+          "message": 25533,
+          "choices": []
+        },
+        {
+          "message": 25534,
+          "choices": [
+            { "reply": 30655, "next": 25535 }
+          ]
+        },
+        {
+          "message": 25535,
+          "choices": [
+            { "reply": 30654, "next": 25536 }
+          ]
+        },
+        {
+          "message": 25536,
+          "choices": [
+            { "reply": 30653, "next": 25537 }
+          ]
+        },
+        {
+          "message": 25537,
+          "choices": [
+            { "reply": 30652, "next": 25538 }
+          ]
+        },
+        {
+          "message": 25538,
+          "choices": [
+            { "reply": 30651, "quest": 1786, "completes": 11541, "params": [[30, 11541]] }
+          ]
+        },
+        {
+          "message": 25539,
+          "choices": [
+            { "reply": 30660, "next": 25540 }
+          ]
+        },
+        {
+          "message": 25540,
+          "choices": [
+            { "reply": 30659, "quest": 1786, "completes": 11549, "takes": 18260, "params": [[30, 11549]] }
+          ]
+        },
+        {
+          "message": 25543,
+          "choices": [
+            { "reply": 30665, "quest": 1786, "completes": 11554, "params": [[30, 11554]] }
+          ]
         }
       ],
-      "why": "Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+      "why": "Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). And «Un remedio draconiano» (1786): he chews his grass until spoken to; without the four primordial Dofus carried he is too busy («Afin de mettre à jour la quête en parlant à Silouate, vous devez avoir les 4 Dofus primordiaux … dans votre inventaire», Dofus pour les noobs («Un remède draconien»)); INFERRED: that the condition sits on the reply he smells them after."
     },
     {
       "npc": 3449,
@@ -166058,6 +166203,652 @@
         }
       ],
       "why": "«La sombra de lo que era» (1785): Meriana, who has got the character out of the dark: what happened, then, with Kalisto gone, her curse; she takes Sombra's soul and sends the character to Otomai. Dofus pour les noobs and JeuxOnline («Une ombre au tableau»)."
+    },
+    {
+      "npc": 3450,
+      "map": 164102668,
+      "opening": 25575,
+      "openings": [
+        { "quest": 1786, "objective": 11547, "message": 25581 },
+        { "quest": 1786, "objective": 11545, "pending": 11546, "message": 25568 }
+      ],
+      "lines": [
+        {
+          "message": 25575,
+          "choices": [
+            { "reply": 30704, "next": 25576, "quest": 1786, "afterObjective": 11541, "beforeObjective": 11542 },
+            { "reply": 30708, "next": 25578, "quest": 1786, "afterObjective": 11544, "beforeObjective": 11545, "criterion": "PO=18259" }
+          ]
+        },
+        {
+          "message": 25576,
+          "choices": [
+            { "reply": 30703, "next": 25577 }
+          ]
+        },
+        {
+          "message": 25577,
+          "choices": [
+            { "reply": 30702, "quest": 1786, "completes": 11542, "params": [[30, 11542]] }
+          ]
+        },
+        {
+          "message": 25578,
+          "choices": [
+            { "reply": 30707, "next": 25579 }
+          ]
+        },
+        {
+          "message": 25579,
+          "choices": [
+            { "reply": 30706, "next": 25580 }
+          ]
+        },
+        {
+          "message": 25580,
+          "choices": [
+            { "reply": 30705, "quest": 1786, "completes": 11545, "params": [[30, 11545]] }
+          ]
+        },
+        {
+          "message": 25568,
+          "choices": [
+            { "reply": 30695, "criterion": "Qa=1786&Qo>11545&Qo<11546" }
+          ]
+        },
+        {
+          "message": 25581,
+          "choices": [
+            { "reply": 30709, "quest": 1786, "afterObjective": 11547, "completes": 11548, "gives": 18260, "params": [[30, 11548]] },
+            { "reply": 30709, "gives": 18260, "criterion": "Qa=1786&Qo>11548&Qo<11549&PO!18260" }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): Botefón among the ruffians: the red scarf waved at him and the scouts who laugh at him, the brawl («Le combat s'effectue seul en compagnie de Taurgnol»), and, thrown out of the band, the way to Siluate, where he walks behind the character (18260). After a lost brawl he is still bellowing (25568, «Se lancer dans la bagarre»). INFERRED: lost on the way, he is taken along again here. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3451,
+      "map": 164102668,
+      "opening": 25585,
+      "lines": [
+        {
+          "message": 25585,
+          "choices": [
+            { "reply": 30712, "next": 25586, "quest": 1786, "afterObjective": 11542, "beforeObjective": 11543 },
+            { "reply": 30714, "next": 25587, "quest": 1786, "afterObjective": 11546, "beforeObjective": 11547 }
+          ]
+        },
+        {
+          "message": 25586,
+          "choices": [
+            { "reply": 30711, "quest": 1786, "completes": 11543, "params": [[30, 11543]] }
+          ]
+        },
+        {
+          "message": 25587,
+          "choices": [
+            { "reply": 30713, "quest": 1786, "completes": 11547, "params": [[30, 11547]] }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): Muzorro, chief of the ruffians: Botefón is a good recruit, out the next time he loses his temper; then the brawl is told to him. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3452,
+      "map": 164233743,
+      "opening": 25582,
+      "lines": [
+        {
+          "message": 25582,
+          "choices": [
+            { "reply": 30710, "criterion": "Qa=1786&Qo>11543&Qo<11544" }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): the sacrier of [-30,-19] whose red scarf is taken in a fight («attaquez le Sacrieur au foulard rouge … il peut se faire à plusieurs»). Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3453,
+      "map": 164102668,
+      "opening": 25583,
+      "lines": [
+        {
+          "message": 25583,
+          "choices": []
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): one of the two scouts Botefón brawls with; his only line. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3454,
+      "map": 164102668,
+      "opening": 25584,
+      "lines": [
+        {
+          "message": 25584,
+          "choices": []
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): one of the two scouts Botefón brawls with; his only line. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3455,
+      "map": 0,
+      "opening": 25595,
+      "lines": [
+        {
+          "message": 25595,
+          "choices": [
+            { "reply": 30724, "next": 25596, "quest": 1786, "afterObjective": 11550, "beforeObjective": 11551 },
+            { "reply": 30727, "next": 25597, "quest": 1786, "afterObjective": 11551, "beforeObjective": 11552, "criterion": "PO>14503,4" }
+          ]
+        },
+        {
+          "message": 25596,
+          "choices": [
+            { "reply": 30723, "quest": 1786, "completes": 11551, "params": [[30, 11551]] }
+          ]
+        },
+        {
+          "message": 25597,
+          "choices": [
+            { "reply": 30726, "next": 25598 }
+          ]
+        },
+        {
+          "message": 25598,
+          "choices": [
+            { "reply": 30725, "quest": 1786, "completes": 11552, "gives": 18261, "params": [[30, 11552]] }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): the wabbit pastry cook [25,-8], who bakes the carrot cake out of five fresh carrots. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3456,
+      "map": 164103168,
+      "opening": 25611,
+      "lines": [
+        {
+          "message": 25611,
+          "choices": [
+            { "reply": 30743, "next": 25612, "quest": 1786, "afterObjective": 11554, "beforeObjective": 11555, "criterion": "PO=18262" }
+          ]
+        },
+        {
+          "message": 25612,
+          "choices": [
+            { "reply": 30742, "next": 25613 }
+          ]
+        },
+        {
+          "message": 25613,
+          "choices": [
+            { "reply": 30741, "next": 25614 }
+          ]
+        },
+        {
+          "message": 25614,
+          "choices": [
+            { "reply": 30753, "next": 25615 }
+          ]
+        },
+        {
+          "message": 25615,
+          "choices": [
+            { "reply": 30752, "next": 25616 }
+          ]
+        },
+        {
+          "message": 25616,
+          "choices": [
+            { "reply": 30751, "next": 25617 }
+          ]
+        },
+        {
+          "message": 25617,
+          "choices": [
+            { "reply": 30750, "next": 25618 }
+          ]
+        },
+        {
+          "message": 25618,
+          "choices": [
+            { "reply": 30749, "next": 25619 }
+          ]
+        },
+        {
+          "message": 25619,
+          "choices": [
+            { "reply": 30748, "next": 25620 }
+          ]
+        },
+        {
+          "message": 25620,
+          "choices": [
+            { "reply": 30747, "next": 25621 }
+          ]
+        },
+        {
+          "message": 25621,
+          "choices": [
+            { "reply": 30746, "next": 25622 }
+          ]
+        },
+        {
+          "message": 25622,
+          "choices": [
+            { "reply": 30745, "next": 25623, "quest": 1786, "completes": 11555, "takes": 18262, "params": [[30, 11555]] }
+          ]
+        },
+        {
+          "message": 25623,
+          "choices": [
+            { "reply": 30744, "next": 25652, "startsQuest": 1787, "alsoStartsQuests": [1788, 1789, 1791], "params": [[34, 1787], [34, 1788], [34, 1789], [34, 1791]] }
+          ]
+        },
+        {
+          "message": 25652,
+          "choices": [
+            { "reply": 30785 }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): Rosal beside Siluate, given the drop of dew, and what the draconic panacea takes. The four dragons' quests start on the client's own line for them (25623), all four from its one reply. The client holds three replies of the same words to end with (30785-30787) and nothing to tell them apart: the first is used. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3456,
+      "map": 171180032,
+      "opening": 25608,
+      "openings": [
+        { "quest": 1786, "objective": 11555, "criterion": "(Qa!1787&Qf!1787)|(Qa!1788&Qf!1788)|(Qa!1789&Qf!1789)|(Qa!1791&Qf!1791)", "message": 25623 }
+      ],
+      "lines": [
+        {
+          "message": 25608,
+          "choices": [
+            { "reply": 30740, "next": 25609, "quest": 1786, "afterObjective": 11555, "beforeObjective": 11570 }
+          ]
+        },
+        {
+          "message": 25609,
+          "choices": [
+            { "reply": 30738, "next": 25610, "criterion": "PO=18268&PO=18267&PO=18263&PO=18264&PO=18265&PO=18266" },
+            { "reply": 30739 }
+          ]
+        },
+        {
+          "message": 25610,
+          "choices": [
+            { "reply": 30737, "quest": 1786, "completesAll": [11565, 11566, 11567, 11568, 11569, 11570], "params": [[30, 11565], [30, 11566], [30, 11567], [30, 11568], [30, 11569], [30, 11570]] }
+          ]
+        },
+        {
+          "message": 25623,
+          "choices": [
+            { "reply": 30744, "next": 25652, "startsQuest": 1787, "alsoStartsQuests": [1788, 1789, 1791], "params": [[34, 1787], [34, 1788], [34, 1789], [34, 1791]] }
+          ]
+        },
+        {
+          "message": 25652,
+          "choices": [
+            { "reply": 30785 }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): Rosal waits in the Canopy's council room («prenez la porte à gauche») for the pip, the nectar and the four bloods. INFERRED: a dragon's quest not under way (the talk with Siluate's friend left half way) is handed over here, the second place the client names for their giver. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3456,
+      "map": 88606724,
+      "opening": 25599,
+      "lines": [
+        {
+          "message": 25599,
+          "choices": [
+            { "reply": 30736, "next": 25600, "quest": 1786, "afterObjective": 11570, "beforeObjective": 11571 }
+          ]
+        },
+        {
+          "message": 25600,
+          "choices": [
+            { "reply": 30735, "next": 25601 }
+          ]
+        },
+        {
+          "message": 25601,
+          "choices": [
+            { "reply": 30734, "next": 25602 }
+          ]
+        },
+        {
+          "message": 25602,
+          "choices": [
+            { "reply": 30733, "next": 25603 }
+          ]
+        },
+        {
+          "message": 25603,
+          "choices": [
+            { "reply": 30732, "next": 25604, "quest": 1786, "beforeObjective": 11819, "completes": 11819, "params": [[30, 11819]] },
+            { "reply": 30732, "next": 25604, "quest": 1786, "afterObjective": 11819, "beforeObjective": 11571 }
+          ]
+        },
+        {
+          "message": 25604,
+          "choices": [
+            { "reply": 30731, "next": 25605, "quest": 1786, "completes": 11571, "params": [[30, 11571]] }
+          ]
+        },
+        {
+          "message": 25605,
+          "choices": [
+            { "reply": 30730, "next": 25606 }
+          ]
+        },
+        {
+          "message": 25606,
+          "choices": [
+            { "reply": 30729, "next": 25607 }
+          ]
+        },
+        {
+          "message": 25607,
+          "choices": [
+            { "reply": 30728 }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): Rosal in Otomai's workshop, the last mix and the remedy drunk, which ends the curse («votre malédiction disparait»). Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3457,
+      "map": 0,
+      "opening": 25657,
+      "lines": [
+        {
+          "message": 25657,
+          "choices": [
+            { "reply": 30794, "next": 25658 },
+            { "reply": 30797, "next": 25661, "quest": 1786, "afterObjective": 11556, "beforeObjective": 11557 },
+            { "reply": 30804, "next": 25664, "quest": 1786, "afterObjective": 11563, "beforeObjective": 11564, "criterion": "PO=18270" }
+          ]
+        },
+        {
+          "message": 25658,
+          "choices": [
+            { "reply": 30793, "next": 25659 }
+          ]
+        },
+        {
+          "message": 25659,
+          "choices": [
+            { "reply": 30792, "next": 25660 }
+          ]
+        },
+        {
+          "message": 25660,
+          "choices": []
+        },
+        {
+          "message": 25661,
+          "names": true,
+          "choices": [
+            { "reply": 30796, "next": 25662 }
+          ]
+        },
+        {
+          "message": 25662,
+          "choices": [
+            { "reply": 30795, "quest": 1786, "completes": 11557, "params": [[30, 11557]] }
+          ]
+        },
+        {
+          "message": 25664,
+          "choices": [
+            { "reply": 30803, "next": 25665 }
+          ]
+        },
+        {
+          "message": 25665,
+          "choices": [
+            { "reply": 30802, "next": 25666 }
+          ]
+        },
+        {
+          "message": 25666,
+          "choices": [
+            { "reply": 30801, "next": 25667 }
+          ]
+        },
+        {
+          "message": 25667,
+          "choices": [
+            { "reply": 30800, "next": 25668 }
+          ]
+        },
+        {
+          "message": 25668,
+          "names": true,
+          "choices": [
+            { "reply": 30799, "quest": 1786, "completes": 11564, "takes": 18270, "gives": 18268, "params": [[30, 11564]] }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): Kokillette in her refuge: a golden apple's pip for Razarbok caught. Her first two replies as on the guide's picture. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3461,
+      "map": 0,
+      "opening": 25670,
+      "lines": [
+        {
+          "message": 25670,
+          "choices": []
+        }
+      ],
+      "why": "Orus, who used to guard the refuge, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3462,
+      "map": 0,
+      "opening": 25672,
+      "lines": [
+        {
+          "message": 25672,
+          "choices": []
+        }
+      ],
+      "why": "Cookie, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3466,
+      "map": 0,
+      "opening": 25673,
+      "lines": [
+        {
+          "message": 25673,
+          "choices": []
+        }
+      ],
+      "why": "Jerry, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3467,
+      "map": 0,
+      "opening": 25676,
+      "lines": [
+        {
+          "message": 25676,
+          "choices": []
+        }
+      ],
+      "why": "Jimmy, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3468,
+      "map": 0,
+      "opening": 25677,
+      "lines": [
+        {
+          "message": 25677,
+          "choices": []
+        }
+      ],
+      "why": "Cuchicuchi, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3469,
+      "map": 0,
+      "opening": 25681,
+      "lines": [
+        {
+          "message": 25681,
+          "choices": []
+        }
+      ],
+      "why": "Mama, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3470,
+      "map": 0,
+      "opening": 25682,
+      "lines": [
+        {
+          "message": 25682,
+          "choices": []
+        }
+      ],
+      "why": "Fafa, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3471,
+      "map": 0,
+      "opening": 25683,
+      "lines": [
+        {
+          "message": 25683,
+          "choices": []
+        }
+      ],
+      "why": "Loom, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3472,
+      "map": 0,
+      "opening": 25684,
+      "lines": [
+        {
+          "message": 25684,
+          "choices": []
+        }
+      ],
+      "why": "Garaboto, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3473,
+      "map": 0,
+      "opening": 25685,
+      "lines": [
+        {
+          "message": 25685,
+          "choices": []
+        }
+      ],
+      "why": "Shado, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3474,
+      "map": 0,
+      "opening": 25686,
+      "lines": [
+        {
+          "message": 25686,
+          "choices": []
+        }
+      ],
+      "why": "Isis, in Kokillette's refuge: the client's first line of the NPC."
+    },
+    {
+      "npc": 3460,
+      "map": 126092545,
+      "opening": 25692,
+      "lines": [
+        {
+          "message": 25692,
+          "choices": [
+            { "reply": 30823, "next": 25693, "quest": 1786, "afterObjective": 11560, "beforeObjective": 11561 }
+          ]
+        },
+        {
+          "message": 25693,
+          "choices": [
+            { "reply": 30822, "next": 25694 }
+          ]
+        },
+        {
+          "message": 25694,
+          "choices": [
+            { "reply": 30821, "next": 25695 }
+          ]
+        },
+        {
+          "message": 25695,
+          "choices": [
+            { "reply": 30820, "next": 25696 },
+            { "reply": 30826, "next": 25698, "criterion": "PO=384" },
+            { "reply": 30831, "next": 25701 },
+            { "reply": 30833, "next": 25702 },
+            { "reply": 30829, "next": 25700, "criterion": "PO=886" }
+          ]
+        },
+        {
+          "message": 25696,
+          "choices": [
+            { "reply": 30819, "next": 25695 }
+          ]
+        },
+        {
+          "message": 25698,
+          "choices": [
+            { "reply": 30825, "next": 25695 }
+          ]
+        },
+        {
+          "message": 25701,
+          "choices": [
+            { "reply": 30830, "next": 25695 }
+          ]
+        },
+        {
+          "message": 25702,
+          "choices": [
+            { "reply": 30832, "next": 25695 }
+          ]
+        },
+        {
+          "message": 25700,
+          "choices": [
+            { "reply": 30828, "quest": 1786, "completes": 11561, "takes": 886, "gives": 18269, "params": [[30, 11561]] }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): the porkass trainer [-3,-30] gives his boar call for a royal gobball's leather. INFERRED: the gobball's wool is offered only by whoever carries some, as the guide's picture lacks that reply. Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3459,
+      "map": 142087181,
+      "opening": 25703,
+      "lines": [
+        {
+          "message": 25703,
+          "choices": [
+            { "reply": 30834, "criterion": "Qa=1786&Qo>11562&Qo<11563" },
+            { "reply": 30835, "gives": 18270, "criterion": "Qa=1786&Qo>11563&Qo<11564&PO!18270" }
+          ]
+        }
+      ],
+      "why": "«Un remedio draconiano» (1786): Razarbok, come at the boar call. Beaten, he follows the character (18270, his own drop). INFERRED: lost on the way, he is called to heel here («Ordonner d'un ton ferme à Razarbok de vous suivre»). Dofus pour les noobs («Un remède draconien»)."
     }
   ]
 }

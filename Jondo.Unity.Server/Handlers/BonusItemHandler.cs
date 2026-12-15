@@ -392,6 +392,9 @@ namespace Jondo.Unity.Server.Handlers
             if (placed) await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
             await ItemUseHandler.WeighAsync(stream);
             if (redraw) await SlotLookHandler.RedrawAsync(SessionContext.Current);
+            // The map was drawn before the item arrived: Razarbok stood there to be caught again
+            // beside the one the fight had just caught («Un remedio draconiano», 1786).
+            await CriterionActors.RefreshAsync(SessionContext.Current, pending.ToHashSet());
             Console.WriteLine($"[Items] {me.CharacterName}: the fight's {string.Join(", ", pending)} to their slots.");
         }
 

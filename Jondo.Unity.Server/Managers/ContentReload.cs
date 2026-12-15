@@ -60,6 +60,7 @@ namespace Jondo.Unity.Server.Managers
             Managers.MonsterSpellGates.Reload();
             Managers.MonsterLentSpells.Reload();
             Managers.ItemLentSpells.Reload();
+            Managers.RecurringCurses.Reload();
             Managers.MonsterPartyGrades.Reload();
             Managers.Cosmetics.ReloadLostAppearances();
             Managers.Readables.Forget();

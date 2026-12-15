@@ -927,11 +927,12 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
-        public static Task CloseAsync(GameSession session)
+        public static async Task CloseAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
             CerrarConversacion();
-            return session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
+            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
+            await CriterionActors.ReleaseHeldAsync(session);
         }
 
         /// <summary>
@@ -1128,6 +1129,8 @@ namespace Jondo.Unity.Server.Handlers
             // A reply that draws one of several quests is open while any of them is: Darwin
             // Chester's volunteer reply, hidden once none of his five hunts can be taken.
             if (choice.StartsQuestOneOf.Count > 0) return choice.DrawQuest(Managers.Quests.MayTake) != 0;
+            // One that hands over several at once, while any of them is still his to take.
+            if (choice.AlsoStartsQuests.Count > 0) return choice.QuestsItStarts().Any(Managers.Quests.MayTake);
             int quest = choice.StartsQuest != 0 ? choice.StartsQuest : choice.BeforeQuest;
             if (quest == 0) return true;
             var diario = SessionContext.State.Quests;
@@ -1371,6 +1374,18 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
+        {
+            await StartMainQuestFromReplyAsync(session, npcId, choice);
+            // The quests it hands over with that one, each on its own: what the reply gives and
+            // completes belongs to the first.
+            foreach (int quest in choice.AlsoStartsQuests)
+            {
+                if (!Quests.MayTake(quest) || !await Quests.StartAsync(session, quest)) continue;
+                await StartSharedQuestAsync(session, npcId, new DialogueChoice { Reply = choice.Reply, StartsQuest = quest }, completed: false);
+            }
+        }
+
+        private static async Task StartMainQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
         {
             // The objective a reply completes can be the last one of the quest it is written in
             // (handing over to the next quest) or one of the quest it starts.

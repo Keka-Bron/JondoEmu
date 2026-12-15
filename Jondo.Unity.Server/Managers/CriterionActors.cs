@@ -62,6 +62,9 @@ namespace Jondo.Unity.Server.Managers
             internal int Depth;
             internal long Map;
             internal Dictionary<long, Npcs.Spawn>? Before;
+            /// <summary>Who should have left, but is still talking to him (<see cref="ReleaseHeldAsync"/>); 0 for nobody.</summary>
+            internal long Held;
+            internal long HeldMap;
         }
 
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, QuestNpcState>
@@ -112,12 +115,42 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var npc in before.Values)
                     if (!after.TryGetValue(npc.ContextualId, out var current)
                         || current.NpcId != npc.NpcId || current.Cell != npc.Cell)
+                    {
+                        if (IsTalking(session, npc, map) && after.Values.All(other => other.NpcId != npc.NpcId))
+                        {
+                            state.Held = npc.ContextualId;
+                            state.HeldMap = map;
+                            continue;
+                        }
                         await session.SendAsync(new Game.ContextRemoveElementEvent(npc.ContextualId));
+                    }
                 foreach (var npc in after.Values)
                     if (!before.TryGetValue(npc.ContextualId, out var previous)
                         || previous.NpcId != npc.NpcId || previous.Cell != npc.Cell)
                         await session.SendAsync(MapActorMessages.NpcShown(npc, map));
             }
+        }
+
+        private static bool IsTalking(GameSession session, Npcs.Spawn npc, long map)
+            => session.State.OpenDialogueNpcId == npc.NpcId && session.State.OpenDialogueMapId == map;
+
+        /// <summary>
+        /// The conversation is over: whoever a quest step sent away in the middle of it leaves now.
+        /// </summary>
+        /// <remarks>
+        /// The client shuts the window of an NPC that is taken off its map, and the rest of what he
+        /// had to say was lost with it: Rosal is there for the step that ends at his twelfth answer,
+        /// and the one that hands over the four dragons («Un remedio draconiano») is the thirteenth.
+        /// </remarks>
+        internal static async Task ReleaseHeldAsync(GameSession session)
+        {
+            if (!QuestNpcStates.TryGetValue(session, out var state) || state.Held == 0) return;
+            long actor = state.Held, map = state.HeldMap;
+            state.Held = 0;
+            if (session.MapId != map || !CanRefreshQuestNpcs(session)) return;
+            using var context = SessionContext.Push(session);
+            if (Npcs.Of(map).Any(n => n.ContextualId == actor && Npcs.VisibleNow(n))) return;
+            await session.SendAsync(new Game.ContextRemoveElementEvent(actor));
         }
 
         private static async Task RefreshMatchingAsync(GameSession session, Func<string, bool> matches)

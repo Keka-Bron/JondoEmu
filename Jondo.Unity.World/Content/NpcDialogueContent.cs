@@ -86,10 +86,22 @@ namespace Jondo.Unity.World.Content
         public IReadOnlyList<int> StartsQuestOneOf { get => _startsQuestOneOf; init => _startsQuestOneOf = value; }
         private IReadOnlyList<int> _startsQuestOneOf = Array.Empty<int>();
 
-        /// <summary>Every quest this reply can hand over: <see cref="StartsQuest"/> and <see cref="StartsQuestOneOf"/>.</summary>
+        /// <summary>
+        /// Quests this reply hands over together with <see cref="StartsQuest"/> («alsoStartsQuests»):
+        /// Rosal's list of ingredients starts the four elemental dragons' quests at once, whose first
+        /// steps all name his same line (25623). One of them already taken or done is passed over.
+        /// </summary>
+        public IReadOnlyList<int> AlsoStartsQuests { get; init; } = Array.Empty<int>();
+
+        /// <summary>
+        /// Every quest this reply can hand over: <see cref="StartsQuest"/>, <see cref="AlsoStartsQuests"/>
+        /// and <see cref="StartsQuestOneOf"/>.
+        /// </summary>
         public IEnumerable<int> QuestsItStarts()
         {
             if (StartsQuest != 0) yield return StartsQuest;
+            foreach (int quest in AlsoStartsQuests.Distinct())
+                if (quest != 0 && quest != StartsQuest) yield return quest;
             foreach (int quest in StartsQuestOneOf.Distinct())
                 if (quest != 0 && quest != StartsQuest) yield return quest;
         }
@@ -1556,6 +1568,7 @@ namespace Jondo.Unity.World.Content
                             Step = (int)Number(choice, "step"),
                             StartsQuest = (int)Number(choice, "startsQuest"),
                             StartsQuestOneOf = Numbers(choice, "startsQuestOneOf").Select(o => (int)o).ToArray(),
+                            AlsoStartsQuests = Numbers(choice, "alsoStartsQuests").Select(o => (int)o).ToArray(),
                             AfterObjective = (int)Number(choice, "afterObjective"),
                             AfterObjectives = Numbers(choice, "afterObjectives").Select(o => (int)o).ToArray(),
                             BeforeObjective = (int)Number(choice, "beforeObjective"),
@@ -1773,6 +1786,12 @@ namespace Jondo.Unity.World.Content
                             {
                                 writer.WriteStartArray("startsQuestOneOf");
                                 foreach (int q in choice.StartsQuestOneOf) writer.WriteNumberValue(q);
+                                writer.WriteEndArray();
+                            }
+                            if (choice.AlsoStartsQuests.Count > 0)
+                            {
+                                writer.WriteStartArray("alsoStartsQuests");
+                                foreach (int q in choice.AlsoStartsQuests) writer.WriteNumberValue(q);
                                 writer.WriteEndArray();
                             }
                             if (choice.AfterQuest) writer.WriteBoolean("afterQuest", true);
@@ -2170,7 +2189,7 @@ namespace Jondo.Unity.World.Content
 
         private static readonly HashSet<string> KnownChoiceFields = new(StringComparer.Ordinal)
         {
-            "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves",
+            "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
@@ -2217,7 +2236,7 @@ namespace Jondo.Unity.World.Content
         {
             "params", "afterObjectives", "waited", "stillWaiting", "marksBelow", "marksReached", "hand",
             "givesOneOf", "takesAlterations", "alsoShows", "alsoLeaves", "completesAll", "takesAll",
-            "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf", "teachesEmotes", "hidesNpcs",
+            "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf", "alsoStartsQuests", "teachesEmotes", "hidesNpcs",
         };
         private static readonly HashSet<string> ChoiceStrings = new(StringComparer.Ordinal) { "criterion", "door" };
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)

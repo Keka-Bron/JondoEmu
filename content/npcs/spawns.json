@@ -11808,10 +11808,10 @@
     {
       "map": 164103168,
       "npc": 3449,
-      "cell": 311,
+      "cell": 302,
       "orientation": 1,
-      "criterion": "Qa=2097&Qo>15200&Qo<15204",
-      "why": "Siluate at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+      "criterion": "Qa=1786|(Qa=2097&Qo>15200&Qo<15204)",
+      "why": "Siluate at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»). Cell and facing read on the guide's picture of «Un remède draconien» (1786), which meets him here too."
     },
     {
       "map": 201067015,
@@ -17365,6 +17365,37 @@
     { "map": 123213824, "npc": 3432, "cell": 158, "orientation": 1, "criterion": "Qa=1785&Qo>11534&Qo<11538", "why": "«La sombra de lo que era» (1785): Miss Garra beside Kalisto; cell read on the guide's picture." },
     { "map": 123213824, "npc": 3433, "cell": 212, "orientation": 1, "criterion": "Qa=1785&Qo>11534&Qo<11538", "why": "«La sombra de lo que era» (1785): Miss Pata beside Kalisto; cell read on the guide's picture." },
     { "map": 123213824, "npc": 2205, "cell": 410, "orientation": 1, "criterion": "Qa=1785&Qo>11536", "why": "«La sombra de lo que era» (1785): Meriana, once the dark is gone; cell read on the guide's picture." },
-    { "map": 171182337, "npc": 3447, "cell": 410, "orientation": 1, "criterion": "Qa=1785", "why": "«La sombra de lo que era» (1785): the voice in the dark; the character has to stand on 425, the cell before it; cell read on the guide's picture." }
+    { "map": 171182337, "npc": 3447, "cell": 410, "orientation": 1, "criterion": "Qa=1785", "why": "«La sombra de lo que era» (1785): the voice in the dark; the character has to stand on 425, the cell before it; cell read on the guide's picture." },
+    { "map": 99616513, "npc": 141, "cell": 215, "remove": true },
+    { "map": 164103168, "npc": 3449, "cell": 315, "remove": true },
+    { "map": 164102668, "npc": 3450, "cell": 315, "remove": true },
+    { "map": 164102668, "npc": 3451, "cell": 313, "remove": true },
+    { "map": 116917258, "npc": 3455, "cell": 371, "remove": true },
+    { "map": 171183873, "npc": 3457, "cell": 315, "remove": true },
+    { "map": 164102668, "npc": 3450, "cell": 352, "orientation": 3, "criterion": "Qa=1786&(Qo<11548|(Qo<11549&PO!18260))", "why": "«Un remedio draconiano» (1786): Botefón in the ruffians' camp until he walks with the character; cell and facing read on the guide's picture." },
+    { "map": 164102668, "npc": 3451, "cell": 315, "orientation": 3, "criterion": "Qa=1786&(Qo<11543|Qo>11546)", "why": "«Un remedio draconiano» (1786): Muzorro, away once he has spoken («Laisser partir Ruzo») until the brawl is over; cell and facing read on the guide's picture." },
+    { "map": 164102668, "npc": 3453, "cell": 313, "orientation": 1, "criterion": "Qa=1786", "why": "«Un remedio draconiano» (1786): the mushroom scout, still there after the brawl on the guide's pictures; cell and facing read on the guide's picture." },
+    { "map": 164102668, "npc": 3454, "cell": 219, "orientation": 1, "criterion": "Qa=1786&Qo<11546", "why": "«Un remedio draconiano» (1786): the kanigrou scout, gone after the brawl; cell and facing read on the guide's picture." },
+    { "map": 164233743, "npc": 3452, "cell": 299, "orientation": 1, "criterion": "Qa=1786&Qo>11543&Qo<11544", "why": "«Un remedio draconiano» (1786): the sacrier with the red scarf; cell and facing read on the guide's picture." },
+    { "map": 164103168, "npc": 3450, "cell": 332, "orientation": 7, "criterion": "Qa=1786&Qo>11549", "why": "«Un remedio draconiano» (1786): Botefón back with his cousin; cell and facing read on the guide's picture." },
+    { "map": 164103168, "npc": 3456, "cell": 233, "orientation": 3, "criterion": "Qa=1786&Qo>11553&Qo<11555", "why": "«Un remedio draconiano» (1786): Rosal, called by Siluate; cell and facing read on the guide's picture." },
+    { "map": 99616513, "npc": 141, "cell": 191, "orientation": 3, "why": "«Un remedio draconiano» (1786): the Wabbit de la Mañana Wociada; cell and facing read on the guide's picture." },
+    { "map": 116917258, "npc": 3455, "cell": 315, "orientation": 5, "why": "«Un remedio draconiano» (1786): the pastry cook at his oven; cell and facing read on the guide's picture." },
+    { "map": 171183873, "npc": 3457, "cell": 345, "orientation": 3, "why": "«Un remedio draconiano» (1786): Kokillette in her refuge; cell and facing read on the guide's picture." },
+    { "map": 171183873, "npc": 3461, "cell": 329, "orientation": 1, "why": "«Un remedio draconiano» (1786): Orus beside Kokillette; cell and facing read on the guide's picture." },
+    { "map": 126092545, "npc": 3460, "cell": 150, "orientation": 1, "criterion": "Qa=1786", "why": "«Un remedio draconiano» (1786): the porkass trainer; cell and facing read on the guide's picture." },
+    { "map": 171183873, "npc": 3471, "cell": 92, "orientation": 3, "why": "Loom, in Kokillette's refuge; cell and facing read on the guide's pictures of the place («Un remedio draconiano», 1786)." },
+    { "map": 171183873, "npc": 3467, "cell": 156, "orientation": 1, "why": "Jimmy, in Kokillette's refuge; cell and facing read on the guide's pictures of the place («Un remedio draconiano», 1786)." },
+    { "map": 171183873, "npc": 3474, "cell": 174, "orientation": 3, "why": "Isis, in Kokillette's refuge; cell and facing read on the guide's pictures of the place («Un remedio draconiano», 1786)." },
+    { "map": 171183873, "npc": 3462, "cell": 285, "orientation": 3, "why": "Cookie, in Kokillette's refuge; cell and facing read on the guide's pictures of the place («Un remedio draconiano», 1786)." },
+    { "map": 171183873, "npc": 3472, "cell": 305, "orientation": 3, "why": "Garaboto, in Kokillette's refuge; cell and facing read on the guide's pictures of the place («Un remedio draconiano», 1786)." },
+    { "map": 171183873, "npc": 3466, "cell": 334, "orientation": 1, "why": "Jerry, in Kokillette's refuge; cell and facing read on the guide's pictures of the place («Un remedio draconiano», 1786)." },
+    { "map": 171183873, "npc": 3473, "cell": 359, "orientation": 3, "why": "Shado, in Kokillette's refuge; cell and facing read on the guide's pictures of the place («Un remedio draconiano», 1786)." },
+    { "map": 171183873, "npc": 3470, "cell": 387, "orientation": 3, "why": "Fafa, in Kokillette's refuge. INFERRED cell: the guide's dialogue windows cover his corner; placed beside the ball of string he plays with." },
+    { "map": 171183873, "npc": 3469, "cell": 413, "orientation": 7, "why": "Mama, in Kokillette's refuge. INFERRED cell: the guide's dialogue windows cover his corner; placed watching him, as her other line says." },
+    { "map": 171183873, "npc": 3468, "cell": 424, "orientation": 1, "why": "Cuchicuchi, in Kokillette's refuge. INFERRED cell: the guide's dialogue windows cover his corner; placed in the yard." },
+    { "map": 142087181, "npc": 3459, "cell": 123, "orientation": 1, "criterion": "Qa=1786&Qo>11562&(Qo<11563|(Qo<11564&PO!18270))", "why": "«Un remedio draconiano» (1786): Razarbok once the boar call has sounded; cell and facing read on the guide's picture." },
+    { "map": 171180032, "npc": 3456, "cell": 329, "orientation": 1, "criterion": "Qa=1786&Qo>11555&Qo<11570", "why": "«Un remedio draconiano» (1786): Rosal in the council room; cell and facing read on the guide's picture." },
+    { "map": 88606724, "npc": 3456, "cell": 313, "orientation": 1, "criterion": "Qa=1786&Qo>11570", "why": "«Un remedio draconiano» (1786): Rosal in Otomai's workshop; cell and facing read on the guide's picture." }
   ]
 }
