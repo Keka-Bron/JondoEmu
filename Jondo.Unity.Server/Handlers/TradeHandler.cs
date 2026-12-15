@@ -215,12 +215,21 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                if (index >= 0) offer[index] = (uid, now);
-                else offer.Add((uid, now));
-                var stack = InventoryMessages.FromCatalogue.InventoryItem(item!);
-                var added = WorkshopMessages.Added(stack with { Item = stack.Item with { Quantity = now } });
-                await me.SendAsync(added);
-                if (other != null) await other.SendAsync(added with { Remote = true });
+                var stack = WorkshopMessages.Stack(item!, now);
+                if (index >= 0)
+                {
+                    offer[index] = (uid, now);
+                    var modified = new Game.ExchangeObjectsModifiedEvent([stack], false);
+                    await me.SendAsync(modified);
+                    if (other != null) await other.SendAsync(modified with { Remote = true });
+                }
+                else
+                {
+                    offer.Add((uid, now));
+                    var added = WorkshopMessages.Added(stack);
+                    await me.SendAsync(added);
+                    if (other != null) await other.SendAsync(added with { Remote = true });
+                }
             }
             return true;
         }
