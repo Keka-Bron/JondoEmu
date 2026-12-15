@@ -2149,6 +2149,30 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // A native client can arrive at either tutorial group before sending its
+            // client-owned instruction confirmations (idw). Repair only those known
+            // free-text objectives, with normal quest packets, persistence and rewards.
+            // Do not skip either actual fight objective or Ganymede's dialogue.
+            if ((here == Managers.TutorialCombatGate.PuchMap
+                && group.Members.Any(m => m.Monster?.Id == Managers.TutorialCombatGate.PuchMonster))
+                || (here == Managers.TutorialCombatGate.GobballMap
+                && group.Members.Any(m => m.Monster?.Id == Managers.TutorialCombatGate.GobballMonster)))
+            {
+                if (here == Managers.TutorialCombatGate.PuchMap
+                    && Managers.Quests.Log?.Run(Managers.TutorialCombatGate.PuchQuest) == null)
+                    await Managers.Quests.StartAsync(session, Managers.TutorialCombatGate.PuchQuest);
+                for (int recovered = 0; recovered < 5; recovered++)
+                {
+                    int objective = Managers.TutorialCombatGate.PendingArrivalObjective(
+                        here, group.Members.Select(m => m.Monster?.Id ?? 0),
+                        Managers.Quests.Log, Managers.Quests.Book,
+                        id => Jondo.Unity.World.Quests.QuestClaims.ClientMayClaim(
+                            Managers.Quests.Book?.Objective(id), Managers.Quests.Bindings.Of(id)));
+                    if (objective == 0) break;
+                    await Managers.Quests.TickAsync(session, Managers.TutorialCombatGate.PuchQuest, objective);
+                }
+            }
+
             // Reject an early double-click before the tutorial's Puch or Gobball objective is active.
             // The client would otherwise enter placement while still following its previous step.
             if (!Managers.TutorialCombatGate.CanAttack(here, group.Members.Select(m => m.Monster?.Id ?? 0), Managers.Quests.Log))
