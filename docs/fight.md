@@ -297,6 +297,11 @@ The consumable slot (31) holds one item, whether a soul stone or a capture net.
 Replacing it returns the previous item to the bag and notifies the client before
 equipping the replacement. Loading an inventory also returns duplicate occupants
 of this slot to the bag, recovering items hidden by earlier replacements.
+Returned stackable items join an existing bag stack only when their template and
+effects match, both on manual removal and replacement (including duplicate-slot
+recovery at login). The merge updates the database atomically and tells the client
+to remove the old UID and update the surviving stack's quantity. Non-stackable
+equipment and items with different effects remain separate.
 
 ## Still to measure
 
