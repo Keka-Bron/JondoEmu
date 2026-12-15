@@ -59,6 +59,40 @@
   ],
   "dialogues": [
     {
+      "npc": 1581,
+      "map": 0,
+      "opening": 11541,
+      "why": "Dungeon progression from native quest catalogue and NPC messages/replies; Dofus pour les noobs Premiere edition de donjons, Donjons avances, Donjons trois point cinq, Siege and Tornade. Reply pairing inferred, exact IDs from client.",
+      "lines": [
+        {
+          "message": 11541,
+          "choices": [
+            {
+              "reply": 12847,
+              "quest": 912,
+              "completes": 19247,
+              "afterObjectives": [
+                5578,
+                5579,
+                5580
+              ],
+              "params": [
+                [
+                  30,
+                  19247
+                ]
+              ],
+              "next": 11542
+            }
+          ]
+        },
+        {
+          "message": 11542,
+          "choices": []
+        }
+      ]
+    },
+    {
       "npc": 1580,
       "map": 0,
       "opening": 11519,
@@ -163,6 +197,22 @@
                 ]
               ],
               "next": 11530
+            },
+            {
+              "reply": 12839,
+              "quest": 912,
+              "completes": 5580,
+              "afterObjectives": [
+                5578,
+                5579
+              ],
+              "params": [
+                [
+                  30,
+                  5580
+                ]
+              ],
+              "next": 11535
             }
           ]
         },
@@ -279,6 +329,28 @@
         {
           "message": 11530,
           "choices": []
+        },
+        {
+          "message": 11531,
+          "choices": [
+            {
+              "reply": 12834,
+              "startsQuest": 912,
+              "params": [
+                [
+                  34,
+                  912
+                ]
+              ]
+            },
+            {
+              "reply": 12835
+            }
+          ]
+        },
+        {
+          "message": 11535,
+          "choices": []
         }
       ],
       "openings": [
@@ -301,6 +373,10 @@
         {
           "canStart": 911,
           "message": 11526
+        },
+        {
+          "canStart": 912,
+          "message": 11531
         }
       ]
     },

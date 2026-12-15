@@ -21,6 +21,26 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {
+      "objective": 19247,
+      "quest": 912,
+      "kind": "order",
+      "afterObjectives": [
+        5578,
+        5579,
+        5580
+      ],
+      "why": "The new quest-giver handoff cannot precede the report to the previous guide."
+    },
+    {
+      "objective": 5579,
+      "quest": 912,
+      "kind": "objectives",
+      "afterObjectives": [
+        5578
+      ],
+      "why": "The client labels the exit on the boss map itself; after the successful Royal Rainbow Blop fight, dungeon returns directly to the exterior (guide Tour de table)."
+    },
   {
     "quest": 953,
     "objective": 5765,
