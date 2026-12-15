@@ -165,17 +165,9 @@ namespace Jondo.Unity.Server.Handlers
         /// one's own and the guild's «Casas» tab, which enables it for one's own and for the houses
         /// whose rights let the guild teleport (bit 128). Inside, as the home potion takes one.
         /// </summary>
-        public static async Task GoToHouseAsync(NetworkStream? stream, byte[] frame)
+        internal static async Task GoToHouseAsync(GameSession session, Game.HouseTeleportRequest request)
         {
-            byte[] jab = ConnectionProtocol.ReadPayload(frame, Op.Jab);
-            if (jab == null) return;
-            int houseId = 0, instance = 0;
-            foreach (var field in ProtoMessage.Parse(jab).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) houseId = (int)field.VarIntValue;
-                if (field.FieldNumber == 2) instance = (int)field.VarIntValue;
-            }
+            int houseId = request.HouseId, instance = request.InstanceId;
             if (instance == 0) instance = Houses.FirstInstance;
 
             if (!Houses.TryGetByHouseId(houseId, out var door) || !door.HasCopy(instance)
@@ -185,15 +177,19 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             var house = HouseStore.Of(door.MapId, door.ElementId, instance);
-            if (!MayTeleportTo(house, SessionContext.Current.AccountId, GuildIdOf(SessionContext.Current)))
+            if (!MayTeleportTo(house, session.AccountId, GuildIdOf(session)))
             {
-                Console.WriteLine($"[Houses] {SessionContext.State.CharacterName} may not go to house {houseId}, copy {instance}.");
+                Console.WriteLine($"[Houses] {session.State.CharacterName} may not go to house {houseId}, copy {instance}.");
                 return;
             }
-            if (await Managers.Jail.KeepsInAsync(stream)) return;
-            if (await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.House)) return;
-            if (stream != null && await ConquestHandler.HoldsInAsync(stream, ConquestHandler.NoTeleportInAWar)) return;
-            await GoHomeAsync(SessionContext.Current, door, instance);
+            if (Jail.HoldNotice(session) is { } notice)
+            {
+                await session.SendAsync(InfoMessages.Notice(notice));
+                return;
+            }
+            if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.House)) return;
+            if (await ConquestHandler.HoldsInAsync(session, ConquestHandler.NoTeleportInAWar)) return;
+            await GoHomeAsync(session, door, instance);
         }
 
         /// <summary>Whether one may go to a house from a list: one's own, or one's guild's that shares the teleport.</summary>
@@ -461,7 +457,11 @@ namespace Jondo.Unity.Server.Handlers
                 if (mine.Any(h => !h.ForSale)) skills.Add(Houses.SellSkill);
                 if (mine.Any(h => h.ForSale)) skills.Add(Houses.PriceSkill);
             }
-            if (copies.Any(h => !h.Owned || (h.ForSale && h.AccountId != viewerAccountId))) skills.Add(Houses.BuySkill);
+            // Keep the existing protocol's ability to buy another free copy
+            // or another owner's real sale. This menu action is independent
+            // of the tooltip, which shows only the owner's own copy.
+            if (copies.Any(h => !h.Owned || (h.ForSale && h.AccountId != viewerAccountId)))
+                skills.Add(Houses.BuySkill);
             return skills.ToArray();
         }
 
@@ -641,11 +641,17 @@ namespace Jondo.Unity.Server.Handlers
             if (guildId <= 0) return;
             var guild = GuildStore.ById(guildId);
             if (guild == null) return;
-            byte[] frame = house.GuildId == guildId && OwnedOf(house) is { } owned
-                ? ConnectionProtocol.Push(Op.Jjp, HouseProtocol.BuildGuildHouse(owned))
-                : ConnectionProtocol.Push(Op.Jjt, HouseProtocol.BuildGuildHouseGone(Houses.HouseIdOf(door.MapId, door.ElementId), house.Instance));
-            await GuildHandler.TellEveryoneAsync(guild, frame);
+            var update = house.GuildId == guildId ? new Game.GuildHouseUpdateEvent(HouseListMessages.Listed(house, door, guild: true)) : null;
+            foreach (var member in GuildStore.Members(guild.Id))
+            {
+                if (SessionRegistry.FindByCharacter(member.CharacterId) is not { } viewer) continue;
+                if (update != null) await viewer.SendAsync(update);
+                else await SendGuildHouseRemovedAsync(viewer, Houses.HouseIdOf(door.MapId, door.ElementId), house.Instance);
+            }
         }
+
+        private static Task SendGuildHouseRemovedAsync(GameSession session, int houseId, int instance)
+            => session.SendAsync(new Game.GuildHouseRemovedEvent(instance, houseId));
 
         // ─── Selling ────────────────────────────────────────────────────────────
 
@@ -707,7 +713,7 @@ namespace Jondo.Unity.Server.Handlers
             await SendDoorAndPlaqueAsync(session, door, offSale);
             if (house.ForSale)
             {
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jjt, HouseProtocol.BuildPutOnSale(instance, houseId)));
+                await SendGuildHouseRemovedAsync(session, houseId, instance);
                 await SendDoorAndPlaqueAsync(session, door, house);
                 if (sharedWith > 0) await TellTheGuildAsync(sharedWith, house, door);
             }
@@ -1036,50 +1042,59 @@ namespace Jondo.Unity.Server.Handlers
         /// jai { f3: house, f4: instance }: the guild house window asks what the house's guild may
         /// do, answered with jak. Only the owner's: the window is his. False when it names no house.
         /// </summary>
-        public static async Task<bool> GuildRightsAsync(NetworkStream? stream, byte[] payload)
+        internal static async Task GuildRightsAsync(GameSession session, Game.HouseGuildRightsViewRequest request)
         {
-            byte[]? jai = ConnectionProtocol.ReadPayload(payload, Op.Jai);
-            if (jai == null) return false;
-            int houseId = (int)VarOf(jai, 3);
-            int instance = (int)VarOf(jai, 4);
-            if (!Houses.TryGetByHouseId(houseId, out var door)) return false;
+            var (houseId, instance) = request;
+            if (!Houses.TryGetByHouseId(houseId, out var door)) return;
             if (!door.HasCopy(instance)) instance = Houses.FirstInstance;
             var house = HouseStore.Of(door.MapId, door.ElementId, instance);
-            if (!IsOwner(house)) return true;
-            await SendAsync(stream, Op.Jak, HouseProtocol.BuildGuildRights(houseId, instance, GuildBlockOf(house), house.GuildRights));
-            return true;
+            if (house.Owned && session.AccountId == house.AccountId) await SendGuildRightsAsync(session, houseId, house);
         }
+
+        /// <summary>
+        /// The owner is back inside a house he shares. The list of his houses (jaa) names no guild,
+        /// and «Mi casa» on the map opens the guild window with the list's house and the rights of
+        /// the last jak, without asking (3.6.10.11: MapInfoUI passes its own field, and only -1
+        /// makes the window send jai). Without this one it says the house is not shared.
+        /// INFERRED: that the official server says it at this point; the client's reading is not.
+        /// </summary>
+        internal static async Task OnMapLoadedAsync(GameSession session)
+        {
+            if (!Houses.IsInterior(session.MapId)) return;
+            var (mapId, elementId, instance) = HouseOf(session.State);
+            if (mapId == 0) return;
+            var house = HouseStore.Of(mapId, elementId, instance);
+            if (!house.Owned || house.AccountId != session.AccountId || !house.SharedWithGuild) return;
+            await SendGuildRightsAsync(session, Houses.HouseIdOf(mapId, elementId), house);
+        }
+
+        private static Task SendGuildRightsAsync(GameSession session, int houseId, HouseStore.House house) =>
+            session.SendAsync(new Game.HouseGuildRightsEvent(house.Instance, houseId, MapHouseMessages.GuildOf(house), house.GuildRights));
 
         /// <summary>
         /// jao { f1: share, f2: house, f3: instance, f4: rights }: the owner shares his house with
         /// his guild, with these rights, or stops sharing it. Not while it is on sale (1/336). The
         /// client is told with jak, the street with the plaque (izz) and the owner's list (jaa).
         /// </summary>
-        public static async Task<bool> ShareWithGuildAsync(GameSession session, byte[] payload)
+        internal static async Task ShareWithGuildAsync(GameSession session, Game.HouseGuildShareRequest request)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
-            byte[]? jao = ConnectionProtocol.ReadPayload(payload, Op.Jao);
-            if (jao == null) return false;
-            bool share = VarOf(jao, 1) != 0;
-            int houseId = (int)VarOf(jao, 2);
-            int instance = (int)VarOf(jao, 3);
-            int rights = (int)VarOf(jao, 4);
-            if (!Houses.TryGetByHouseId(houseId, out var door)) return false;
+            var (share, houseId, instance, rights) = request;
+            if (!Houses.TryGetByHouseId(houseId, out var door)) return;
             if (!door.HasCopy(instance)) instance = Houses.FirstInstance;
             var house = HouseStore.Of(door.MapId, door.ElementId, instance);
-            if (!IsOwner(house)) return true;
+            if (!house.Owned || house.AccountId != session.AccountId) return;
 
             long guildId = 0;
             if (share)
             {
                 if (house.ForSale)
                 {
-                    await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NoShareWhileOnSale));
-                    return true;
+                    await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, NoShareWhileOnSale, []));
+                    return;
                 }
                 guildId = GuildIdOf(session);
-                if (guildId == 0) return true;
+                if (guildId == 0) return;
             }
             long before = house.GuildId;
             await HouseStore.SetGuildShareAsync(door.MapId, door.ElementId, instance, house.AccountId, guildId, rights);
@@ -1087,11 +1102,10 @@ namespace Jondo.Unity.Server.Handlers
             house = HouseStore.Of(door.MapId, door.ElementId, instance);
             if (before > 0 && before != house.GuildId) await TellTheGuildAsync(before, house, door);
             if (house.GuildId > 0) await TellTheGuildAsync(house.GuildId, house, door);
-            await SendAsync(stream, Op.Jak, HouseProtocol.BuildGuildRights(houseId, instance, GuildBlockOf(house), house.GuildRights));
+            await SendGuildRightsAsync(session, houseId, house);
             await TellTheStreetAsync(door, house);
             await SendAccountHousesAsync(session);
             Console.WriteLine($"[Houses] House {houseId}/{instance} " + (guildId > 0 ? $"shared with guild {guildId}, rights {house.GuildRights}." : "no longer shared."));
-            return true;
         }
 
         /// <summary>
@@ -1112,15 +1126,6 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(ThrownOut, owner)));
             Console.WriteLine($"[Houses] {owner} throws {target} out of the house {mine.MapId}/{mine.ElementId}/{mine.Instance}.");
             return true;
-        }
-
-        private static long VarOf(byte[] body, int number)
-        {
-            foreach (var field in ProtoMessage.Parse(body).Fields)
-            {
-                if (field.FieldNumber == number && field.WireType == 0) return field.VarIntValue;
-            }
-            return 0;
         }
 
         // ─── The chest ──────────────────────────────────────────────────────────

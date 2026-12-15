@@ -1,80 +1,183 @@
-﻿using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
 
-namespace Jondo.Unity.Tests.Network
+namespace Jondo.Unity.Tests.Network;
+
+[Collection("MapManager")]
+public sealed class KoliseoEnrolTests : IDisposable
 {
-    /// <summary>
-    /// Which field the mode index comes from on signing up for the koliseo.
-    /// </summary>
-    /// <remarks>
-    /// They are TWO requests for the same button and the index does not travel in the same place, which is
-    /// what made nothing happen when in a party on pressing «encontrar una partida»:
-    ///
-    ///   alone     luy { f2 = index }     measured in the complete koliseo capture: «1001»
-    ///   in party  lsm { f1 = index }     measured on our client: «0801»
-    ///
-    /// Both with the SAME index for the same mode — 1 is the 2 versus 2, entry 1
-    /// of the ltd — so the only thing that changes is the field number. Reading 2 in an lsm returns
-    /// «no index», the handler keeps quiet, and the client is left waiting for an acknowledgement that never
-    /// arrives and without a single error anywhere.
-    /// </remarks>
-    public class KoliseoEnrolTests
+    private static readonly GameCodec Wire = new();
+    private readonly int _seasons = KoliseoLadder.LastSeasonNumber();
+    private readonly List<GameSession> _players = [];
+
+    public KoliseoEnrolTests()
     {
-        private static int IndiceDe(byte[] carga, int campo)
+        KoliseoQueue.ForgetEverything();
+        KoliseoQueue.Describe = (_, _) => new(200, 1000, true);
+    }
+
+    public void Dispose()
+    {
+        foreach (var player in _players)
         {
-            foreach (var field in ProtoMessage.Parse(carga).Fields)
+            if (KoliseoOffers.Of(player.CharacterId) is { } offer) KoliseoOffers.Close(offer);
+            SessionRegistry.Unregister(player);
+            KoliseoLadder.Erase(player.CharacterId);
+        }
+        KoliseoLadder.EraseSeasonsAfter(_seasons);
+        KoliseoOffers.ForgetEverything();
+        KoliseoQueue.ForgetEverything();
+    }
+
+    private GameSession Player(out List<GameFrame> received, bool failOnLeave = false)
+    {
+        var frames = received = [];
+        var session = new GameSession(Wire, bytes =>
+        {
+            var frame = Wire.Decode(bytes);
+            if (failOnLeave && frame.Content is ArenaRegistrationStatusEvent { Registered: false })
+                throw new IOException("Disconnected");
+            if (frame.Content is ArenaRegistrationStatusEvent { Registered: true })
             {
-                if (field.FieldNumber == campo && field.WireType == 0) return (int)field.VarIntValue;
+                var payload = Wire.ReadEnvelope(bytes).Content.Value;
+                var tag = GameCodec.JondoVersion switch { "3.8.1.2" => 2, "3.8.2.5" => 4, _ => 1 };
+                Assert.Equal(new byte[] { (byte)(tag << 3), 1 }, payload.ToByteArray());
             }
-            return -1;
-        }
+            frames.Add(frame);
+            return Task.CompletedTask;
+        });
+        long id = 8_950_001_100 + _players.Count;
+        session.BindAccount(id, 1);
+        session.State.CharacterId = id;
+        session.State.CharacterLevel = 200;
+        session.EnterWorld();
+        Assert.True(SessionRegistry.Register(session));
+        _players.Add(session);
+        return session;
+    }
 
-        [Fact]
-        public void Solo_el_indice_va_en_el_campo_2()
+    private static async Task Dispatch(GameSession session, GameRequest request, int uid = -9)
+    {
+        var result = await GameNodeProxy.DispatchPacketAsync(session, Wire.Encode(new(request, uid)),
+            new(session, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy routing"));
+        Assert.Equal(GameEntryResult.Handled, result);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(int.MinValue)]
+    [InlineData(int.MaxValue)]
+    public async Task Public_mode_table_and_return_keep_the_signed_request_id(int uid)
+    {
+        var player = Player(out var frames);
+        var guest = new GameSession(Wire, bytes => { frames.Add(Wire.Decode(bytes)); return Task.CompletedTask; });
+        await Dispatch(guest, new ArenaStateModeRequest(), uid);
+        var table = Assert.Single(frames);
+        Assert.Equal(uid, table.Uid);
+        var modes = Assert.IsType<ArenaStateModeResponse>(table.Content).Modes;
+        Assert.Equal(new[] { ArenaType.OneVsOne, ArenaType.TwoVsTwo, ArenaType.ThreeVsThree, ArenaType.Event },
+            modes.Select(m => m.ArenaType));
+        Assert.Equal(new[] { 1, 2, 3, 1 }, modes.Select(m => m.Configuration!.TeamSize));
+        Assert.All(modes, mode => Assert.True(mode.Enabled));
+        Assert.All(modes.Take(3), mode => Assert.True(mode.Configuration!.IsDefault));
+        Assert.False(modes[3].Configuration!.IsDefault);
+        Assert.EndsWith("Z", modes[3].Configuration!.End);
+        frames.Clear();
+        KoliseoQueue.Enrol(player.CharacterId, 2);
+        await Dispatch(player, new ArenaFightStatisticsAcknowledgementRequest(), uid);
+        Assert.False(KoliseoQueue.Waits(player.CharacterId));
+        Assert.Collection(frames,
+            f => { Assert.IsType<ArenaUpdatePlayerInformationEvent>(f.Content); Assert.Null(f.Uid); },
+            f => Assert.Equal(new GameFrame(new ReadyToLeaveArenaResponse(), uid), f),
+            f => Assert.Equal(new GameFrame(ArenaMessages.LeftQueue), f));
+    }
+
+    [Theory]
+    [InlineData(ArenaType.TwoVsTwo, 1)]
+    [InlineData(ArenaType.ThreeVsThree, 2)]
+    public async Task Party_registers_together_and_leaves_even_if_one_transport_fails(ArenaType type, int index)
+    {
+        var leader = Player(out var first, failOnLeave: true);
+        var member = Player(out var second);
+        var party = Parties.Create(leader.CharacterId);
+        try
         {
-            // «1001» just as it comes out of the capture, signing up for a 2 versus 2.
-            var luy = new byte[] { 0x10, 0x01 };
-
-            Assert.Equal(1, IndiceDe(luy, 2));
-            Assert.Equal(-1, IndiceDe(luy, 1));
+            Assert.True(Parties.Invite(party, member.CharacterId, leader.CharacterId));
+            Assert.True(Parties.Accept(party, member.CharacterId));
+            await Dispatch(leader, new ArenaRegisterRequest(type));
+            Assert.Equal(2, KoliseoQueue.CountIn(index));
+            Assert.Equal(new GameFrame(ArenaMessages.Searching), Assert.Single(first));
+            Assert.Empty(second);
+            await Dispatch(member, new ArenaUnregisterRequest());
+            Assert.Equal(0, KoliseoQueue.CountIn(index));
+            Assert.Equal(new GameFrame(ArenaMessages.LeftQueue), Assert.Single(second));
         }
+        finally { Parties.Dissolve(party); }
+    }
 
-        [Fact]
-        public void En_grupo_va_en_el_campo_1()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Default_mode_matches_and_refusal_or_timeout_only_penalizes_the_non_accepting_player(bool timeout)
+    {
+        var first = Player(out var accepted);
+        var second = Player(out var declined);
+        await Dispatch(first, new ArenaRegisterRequest(ArenaType.OneVsOne));
+        await Dispatch(second, new ArenaRegisterRequest(ArenaType.OneVsOne));
+        foreach (var frames in new[] { accepted, declined })
         {
-            // «0801», what our client sends with the party formed, in the same 2 versus 2.
-            var lsm = new byte[] { 0x08, 0x01 };
-
-            Assert.Equal(1, IndiceDe(lsm, 1));
-            Assert.Equal(-1, IndiceDe(lsm, 2));
+            Assert.Equal(new GameFrame(ArenaMessages.Searching), frames[0]);
+            var offer = Assert.IsType<ArenaFightPropositionEvent>(frames[1].Content);
+            Assert.Equal(59, offer.Duration);
+            Assert.Empty(offer.Allies);
+            Assert.Null(frames[1].Uid);
+            frames.Clear();
         }
+        var match = KoliseoOffers.Of(second.CharacterId)!;
+        await Dispatch(first, new ArenaFightAnswerRequest(true), 0);
+        if (timeout) await KoliseoHandler.OnDeadlineAsync(match);
+        else await Dispatch(second, new ArenaFightAnswerRequest(false), -25);
+        await KoliseoHandler.OnDeadlineAsync(match); // A late timer must not repeat cancellation.
+        Assert.Equal(new GameFrame(new ArenaFightAnswerResponse(true), 0), accepted[0]);
+        if (!timeout) Assert.Equal(new GameFrame(new ArenaFightAnswerResponse(false), -25), declined[0]);
+        var warning = Assert.IsType<TextInformationEvent>(declined[timeout ? 0 : 1].Content);
+        Assert.Equal(TextInformationType.TextInformationError, warning.MessageType);
+        Assert.Equal(503, warning.MessageId);
+        Assert.Equal(new DateTimeOffset(KoliseoOffers.BannedUntil(second.CharacterId)!.Value).ToUnixTimeSeconds().ToString(),
+            Assert.Single(warning.Parameters));
+        Assert.Equal(3, accepted.Count);
+        Assert.Equal(timeout ? 3 : 4, declined.Count);
+        foreach (var frames in new[] { accepted, declined })
+            Assert.Equal(new GameFrame(new ArenaFighterStatusEvent(0, 0, false)), frames[^2]);
+        Assert.Equal(new GameFrame(ArenaMessages.Searching), accepted[^1]);
+        Assert.Equal(new GameFrame(ArenaMessages.LeftQueue), declined[^1]);
+        Assert.True(KoliseoQueue.Waits(first.CharacterId));
+        Assert.False(KoliseoQueue.Waits(second.CharacterId));
+        await Dispatch(second, new ArenaRegisterRequest(ArenaType.OneVsOne));
+        var penalty = Assert.IsType<TextInformationEvent>(declined[^1].Content);
+        Assert.Equal(642, penalty.MessageId);
+        Assert.Equal(KoliseoOffers.Castigo.ToString(), Assert.Single(penalty.Parameters));
+    }
 
-        [Fact]
-        public void El_uno_contra_uno_es_el_indice_cero_y_no_viaja()
-        {
-            // The 1 versus 1 is the ltd's first entry, that is index 0, and protobuf does not send
-            // zeros: the payload arrives EMPTY. Reading that as «no index» -which is what it
-            // did, starting at minus one- the 1 versus 1 fell into «mode not open» and the
-            // client was left waiting for an acknowledgement that never came, without a single warning.
-            Assert.Equal(0, KoliseoHandler.IndiceDeModalidad(System.Array.Empty<byte>(), 1));
-            Assert.Equal(0, KoliseoHandler.IndiceDeModalidad(System.Array.Empty<byte>(), 2));
-
-            // And with the field set, whatever it says. 1 is the 2 versus 2.
-            Assert.Equal(1, KoliseoHandler.IndiceDeModalidad(new byte[] { 0x08, 0x01 }, 1));
-            Assert.Equal(1, KoliseoHandler.IndiceDeModalidad(new byte[] { 0x10, 0x01 }, 2));
-
-            // A field that is not its own does not count: reading 2 in an lsm would give zero, not the value.
-            Assert.Equal(0, KoliseoHandler.IndiceDeModalidad(new byte[] { 0x08, 0x02 }, 2));
-        }
-
-        [Fact]
-        public void Los_dos_opcodes_existen_y_no_se_confunden()
-        {
-            Assert.Equal("luy", Op.Luy);
-            Assert.Equal("lsm", Op.Lsm);
-            Assert.NotEqual(Op.Luy, Op.Lsm);
-        }
+    [Fact]
+    public async Task Event_mode_withdrawal_cancels_the_bot_offer_without_a_penalty()
+    {
+        var player = Player(out var frames);
+        await Dispatch(player, new ArenaRegisterRequest(ArenaType.Event));
+        var bot = Assert.Single(KoliseoOffers.Of(player.CharacterId)!.Red);
+        await Dispatch(player, new ArenaUnregisterRequest());
+        Assert.Null(KoliseoOffers.Of(player.CharacterId));
+        Assert.Null(KoliseoBots.Of(bot));
+        Assert.Null(KoliseoOffers.BannedUntil(player.CharacterId));
+        Assert.Collection(frames,
+            f => Assert.Equal(ArenaMessages.Searching, f.Content),
+            f => Assert.IsType<ArenaFightPropositionEvent>(f.Content),
+            f => Assert.Equal(new ArenaFighterStatusEvent(0, 0, false), f.Content),
+            f => Assert.Equal(ArenaMessages.LeftQueue, f.Content));
+        Assert.All(frames, f => Assert.Null(f.Uid));
     }
 }

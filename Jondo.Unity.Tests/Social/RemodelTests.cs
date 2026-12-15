@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.Social
 {
-    /// <summary>The name and sex change potions: the change waits for the next connection.</summary>
+    /// <summary>Name and sex potions require native selection remodeling; colour potions unlock palettes.</summary>
     [Collection("forgemagic")]
     public sealed class RemodelTests
     {
@@ -41,7 +41,7 @@ namespace Jondo.Unity.Tests.Social
         }
 
         [Fact]
-        public async Task A_name_potion_asks_for_the_name_on_the_next_entry()
+        public async Task A_name_potion_requires_name_only_remodel_on_the_next_selection()
         {
             long character = DatabaseManager.CreateCharacter(Account, 1, "Remodelo-Uno", 11, 0, 1,
                 new long[] { -1, -1, -1, -1, -1 }, 191105026, 50, 0, 0, Array.Empty<(int, int)>());
@@ -51,42 +51,61 @@ namespace Jondo.Unity.Tests.Social
                 await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_084, "Remodelo-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    var backend = new GameEntryBackend();
+                    var entry = new GameEntryService(pipe.Session, backend);
                     await pipe.DispatchAsync(new CharacterRenameRequest("No-Potion"), entry);
                     Assert.Equal("Remodelo-Uno", DatabaseManager.GetCharacterById(character)!.Name);
 
-                    // Used: spent, popup 41, the change waits.
+                    // Used exactly once: popup 41 is followed by the native return to selection.
                     long potion = Give(character, NamePotion);
                     await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), entry);
                     await AssertSpentAsync(pipe, potion);
                     await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 41);
                     Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
+                    Assert.True((await pipe.NextEvent<ReloginTokenEvent>()).ValidToken);
+                    Assert.False(pipe.Session.IsInWorld);
 
-                    // Another change while that one waits: popup 43, the potion stays.
+                    // Gameplay cannot continue after the return; another potion remains untouched.
                     long other = Give(character, SexPotion);
-                    await pipe.DispatchAsync(new ObjectUseRequest(checked((int)other)), entry);
-                    await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 43);
-                    Assert.NotNull(Equipment.ByUid(other));
+                    var secondUse = new ObjectUseRequest(checked((int)other));
+                    Assert.False(GameEntryDispatch.IsAllowed(pipe.Session, secondUse));
+                    // Recognized forbidden gameplay is Handled as a no-op, without invoking item use.
+                    await pipe.DispatchAsync(secondUse, entry);
+                    Equipment.LoadFrom(character);
+                    Assert.Equal(1, Equipment.ByUid(other)!.Quantity);
+                    Assert.Null(Equipment.ByUid(potion));
+                    Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
+                    Assert.False(pipe.Session.IsInWorld);
+                    Assert.False(CharacterRemodel.RequestAndSpend(Account, character, other, SexPotion, CharacterRemodel.Change.Sex));
+                    Assert.False(CharacterSelectionHandler.SelectCharacter(character, Account));
 
-                    // The next entry opens the Rename window with the name as it is.
+                    // The selection payload grants only the name field, never an in-world suggestion popup.
                     var me = DatabaseManager.GetCharacterById(character)!;
-                    await RemodelHandler.OnEnterWorldAsync(pipe.Session, me);
-                    Assert.Equal("Remodelo-Uno", (await pipe.NextEvent<CharacterNameSuggestionEvent>()).Suggestion);
+                    var offered = CharacterRemodel.SelectionFor(me)!;
+                    Assert.Equal("Remodelo-Uno", offered.Name);
+                    Assert.Equal(new CharacterToRemodelInformation(1, 1), offered.CharacterToRemodelInformation);
 
-                    // A badly made name is refused with popup 40; a good one is taken.
-                    await pipe.DispatchAsync(new CharacterRenameRequest("no vale"), entry, 23);
-                    await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 40);
+                    // Invalid selection remodeling retains the paid right; a valid name consumes that right.
+                    var invalid = new CharacterSelectionWithRemodelRequest(
+                        new(0, new CharacterComplementCaseCharacterRemodelingInformation(offered with { Name = "no vale" })),
+                        character);
+                    await pipe.DispatchAsync(invalid, entry, 23);
+                    await pipe.NextEvent<CharacterSelectionEventCaseError>();
                     Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
                     Assert.Equal("Remodelo-Uno", DatabaseManager.GetCharacterById(character)!.Name);
-                    await pipe.DispatchAsync(new CharacterRenameRequest(" Remodelo-Dos "), entry, -42);
-                    Assert.Equal("Remodelo-Dos", (await pipe.NextResponse<CharacterUpdatedNameEvent>(-42)).Name);
-                    Assert.Equal("Remodelo-Dos", pipe.Session.State.CharacterName);
+                    Assert.True(backend.RemodelCharacter(pipe.Session, character, offered with { Name = " Remodelo-Dos " }));
                     Assert.Equal("Remodelo-Dos", DatabaseManager.GetCharacterById(character)!.Name);
                     Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
+                    Assert.Null(CharacterRemodel.SelectionFor(DatabaseManager.GetCharacterById(character)!));
+                    Assert.False(backend.RemodelCharacter(pipe.Session, character, offered with { Name = "Remodelo-Twice" }));
+                    Equipment.LoadFrom(character);
+                    Assert.Null(Equipment.ByUid(potion));
+                    Assert.NotNull(Equipment.ByUid(other));
                 }
             }
             finally
             {
+                CharacterRemodel.Clear(character);
                 DatabaseManager.DeleteCharacter(character, Account);
             }
         }
@@ -108,13 +127,18 @@ namespace Jondo.Unity.Tests.Social
                 await AssertSpentAsync(pipe, potion);
                 await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 44);
                 Assert.Equal(CharacterRemodel.Change.Sex, CharacterRemodel.PendingOf(character));
-                Assert.True(CharacterRemodel.ApplySexChange(character));
+                Assert.True((await pipe.NextEvent<ReloginTokenEvent>()).ValidToken);
+                Assert.False(pipe.Session.IsInWorld);
+                var offered = CharacterRemodel.SelectionFor(DatabaseManager.GetCharacterById(character)!)!;
+                Assert.Equal(CharacterRemodel.SexMask, offered.CharacterToRemodelInformation!.MandatoryChangeMask);
+                var remodeled = offered with { Gender = Gender.Female, Head = HeadTable.Counterpart(maleHead, Sacrier, 0), BodyId = BodyTable.BaseOf(Sacrier, 1) };
+                Assert.True(CharacterRemodel.Apply(Account + 1, 1, character, remodeled));
                 var changed = DatabaseManager.GetCharacterById(character)!;
                 Assert.Equal(1, changed.Sex);
                 Assert.Equal(HeadTable.Counterpart(maleHead, Sacrier, 0), changed.HeadId);
                 Assert.True(HeadTable.Fits(changed.HeadId, Sacrier, 1));
                 Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
-                Assert.False(CharacterRemodel.ApplySexChange(character));
+                Assert.False(CharacterRemodel.Apply(Account + 1, 1, character, remodeled));
             }
             finally
             {

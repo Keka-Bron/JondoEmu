@@ -266,20 +266,19 @@ namespace JondoOpenWorld
             var pieces = PiecesOf(mesh);
             int subs = SubMeshCountOf(mesh);
             if (pieces.Comp == null || pieces.Tris == null || pieces.SubStart == null || pieces.IndexStart == null || pieces.SubStart.Length != subs + 1) return false;
-            var verts = GetVertices(mesh);
+            var verts = GetVerticesLent(mesh);
+            try { return KeysByCell(t, mesh, order, pieces, subs, verts); }
+            finally { GiveBack(ScratchV3, verts); }
+        }
+
+        private static bool KeysByCell(CellTable t, Mesh mesh, MapOrder order, MeshPieces pieces, int subs, Vector3[] verts)
+        {
             if (verts.Length != pieces.Comp.Length) return false;
             // Which pieces show: one the cull hid is a single point.
             int nv = verts.Length;
             var comp = pieces.Comp;
-            var bx0 = new float[nv]; var by0 = new float[nv]; var bx1 = new float[nv]; var by1 = new float[nv];
-            var met = new bool[nv];
-            for (int v = 0; v < nv; v++)
-            {
-                var w = verts[v]; int c = comp[v];
-                if (!met[c]) { met[c] = true; bx0[c] = w.x; by0[c] = w.y; bx1[c] = w.x; by1[c] = w.y; continue; }
-                if (w.x < bx0[c]) bx0[c] = w.x; if (w.y < by0[c]) by0[c] = w.y;
-                if (w.x > bx1[c]) bx1[c] = w.x; if (w.y > by1[c]) by1[c] = w.y;
-            }
+            PieceBoxes(verts, nv, comp);
+            var bx0 = _bx0; var by0 = _by0; var bx1 = _bx1; var by1 = _by1;
             var keys = new int[subs]; var last = new int[subs]; var counts = new int[subs + 1];
             int n = t.Start.Length, i = 0, prev = 0;
             for (int s = 0; s < subs; s++)
@@ -349,8 +348,39 @@ namespace JondoOpenWorld
         /// <summary>Per submesh of a neighbour's sortable mesh, the cell its first piece stands on (map coordinates).</summary>
         private static int[] PieceKeys(Mesh mesh)
         {
+            var verts = GetVerticesLent(mesh);
+            try { return PieceKeys(mesh, verts); }
+            finally { GiveBack(ScratchV3, verts); }
+        }
+
+        // Each piece's box, worked out into arrays kept from one call to the next: new ones each time were five
+        // arrays as long as the mesh's vertices (a big layer's on the large object heap) at every reading of a
+        // neighbour's order. Only the first nv entries are meant; met is cleared for them.
+        private static float[] _bx0 = new float[0], _by0 = new float[0], _bx1 = new float[0], _by1 = new float[0];
+        private static bool[] _met = new bool[0];
+        private static int[] _seenIn = new int[0];
+        private static void PieceBoxes(Vector3[] verts, int nv, int[] comp)
+        {
+            if (_bx0.Length < nv)
+            {
+                int n = Math.Max(nv, _bx0.Length * 2);
+                _bx0 = new float[n]; _by0 = new float[n]; _bx1 = new float[n]; _by1 = new float[n];
+                _met = new bool[n]; _seenIn = new int[n];
+            }
+            Array.Clear(_met, 0, nv);
+            var bx0 = _bx0; var by0 = _by0; var bx1 = _bx1; var by1 = _by1; var met = _met;
+            for (int v = 0; v < nv; v++)
+            {
+                var w = verts[v]; int c = comp[v];
+                if (!met[c]) { met[c] = true; bx0[c] = w.x; by0[c] = w.y; bx1[c] = w.x; by1[c] = w.y; continue; }
+                if (w.x < bx0[c]) bx0[c] = w.x; if (w.y < by0[c]) by0[c] = w.y;
+                if (w.x > bx1[c]) bx1[c] = w.x; if (w.y > by1[c]) by1[c] = w.y;
+            }
+        }
+
+        private static int[] PieceKeys(Mesh mesh, Vector3[] verts)
+        {
             // The pieces the cull hid are one point each (a margin piece that stands on another map): not counted.
-            var verts = GetVertices(mesh);
             var off = Baked.TryGetValue(mesh.Pointer, out var b) ? b.off : default(Vector3);
             // The cull read the mesh's pieces already (the same index buffer, so the same pieces).
             var pieces = PiecesOf(mesh);
@@ -363,16 +393,10 @@ namespace JondoOpenWorld
             if (ReferenceEquals(comp, pieces.Comp) && pieces.Tris != null && pieces.SubStart != null && pieces.SubStart.Length == keys.Length + 1)
             {
                 int nv = verts.Length;
-                var bx0 = new float[nv]; var by0 = new float[nv]; var bx1 = new float[nv]; var by1 = new float[nv];
-                var met = new bool[nv];
-                for (int v = 0; v < nv; v++)
-                {
-                    var w = verts[v]; int c = comp[v];
-                    if (!met[c]) { met[c] = true; bx0[c] = w.x; by0[c] = w.y; bx1[c] = w.x; by1[c] = w.y; continue; }
-                    if (w.x < bx0[c]) bx0[c] = w.x; if (w.y < by0[c]) by0[c] = w.y;
-                    if (w.x > bx1[c]) bx1[c] = w.x; if (w.y > by1[c]) by1[c] = w.y;
-                }
-                var seenIn = new int[nv];
+                PieceBoxes(verts, nv, comp);
+                var bx0 = _bx0; var by0 = _by0; var bx1 = _bx1; var by1 = _by1;
+                var seenIn = _seenIn;
+                Array.Clear(seenIn, 0, nv);
                 var tris = pieces.Tris;
                 for (int s = 0; s < keys.Length; s++)
                 {

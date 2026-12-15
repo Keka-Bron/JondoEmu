@@ -93,6 +93,15 @@ namespace Jondo.Unity.Server.Network
                     // JondoFix's monster group tooltip: its loot and achievements (ControlApiMonsterTooltip.cs).
                     case Prefijo + "monsters/tooltip": return ConSesion(cuerpo, cuenta => MonsterTooltip(cuerpo, cuenta));
                     case Prefijo + "palette/save": return ConSesion(cuerpo, cuenta => SavePalette(cuerpo, cuenta));
+                    case Prefijo + "account-services/state": return AccountServicesApi.Live.Respond("state", metodo, cuerpo);
+                    case Prefijo + "account-services/quote": return AccountServicesApi.Live.Respond("quote", metodo, cuerpo);
+                    case Prefijo + "account-services/purchase": return AccountServicesApi.Live.Respond("purchase", metodo, cuerpo);
+                    case Prefijo + "shop/gift-code/redeem":
+                        return ConSesion(cuerpo, cuenta => ShopGiftCodeRoutes.Respond(cuenta, metodo, cuerpo, issue: false));
+                    // Only admins can issue private codes; never log the raw code.
+                    case Prefijo + "shop/gift-code/create":
+                        return ConRol(cuerpo, Roles.Administrador, compte =>
+                            ShopGiftCodeRoutes.Respond(compte, metodo, cuerpo, issue: true));
 
                     // ─── Administration ─────────────────────────────────────────────────────
                     // They command the server, not an account. Role 4 and it is checked here,
@@ -274,7 +283,7 @@ namespace Jondo.Unity.Server.Network
                     if (update.Level.HasValue)
                     {
                         int requested = (int)Math.Clamp(update.Level.Value, int.MinValue, int.MaxValue);
-                        levelChange = CommandHandler.SetLevelAsync(sesion.Stream, requested)
+                        levelChange = CommandHandler.SetLevelAsync(sesion, requested)
                             .GetAwaiter().GetResult();
                     }
 
@@ -283,7 +292,7 @@ namespace Jondo.Unity.Server.Network
                         CommandHandler.RefreshSheetAsync(sesion).GetAwaiter().GetResult();
                     }
 
-                    // A delivery failure has to be stated. GrantItemAsync returns null when
+                    // A delivery failure has to be stated. Equipment.GrantAsync returns null when
                     // the template does not exist or the INSERT fails, and that null was not checked: the
                     // response went out with HTTP 200 and bien=true, only with objetoUid null, and
                     // the caller was left believing it had delivered something.
@@ -301,7 +310,7 @@ namespace Jondo.Unity.Server.Network
                         }
                         else
                         {
-                            granted = CommandHandler.GrantItemAsync(sesion.Stream, gid, quantity)
+                            granted = Managers.Equipment.GrantAsync(sesion, gid, quantity)
                                 .GetAwaiter().GetResult();
                             if (granted == null) return Mal(422, "objeto-no-entregado");
                         }
@@ -319,7 +328,7 @@ namespace Jondo.Unity.Server.Network
                     Managers.HavenBagStore.StoredItem? mount = null;
                     if (update.MountGid.HasValue)
                     {
-                        mount = CommandHandler.GrantItemAsync(sesion.Stream,
+                        mount = Managers.Equipment.GrantAsync(sesion,
                             (int)update.MountGid.Value, 1).GetAwaiter().GetResult();
                         if (mount == null) return Mal(422, "montura-no-entregada");
 
@@ -471,7 +480,7 @@ namespace Jondo.Unity.Server.Network
             return Bien(new
             {
                 maximo = Contract.ClientesPorIp,
-                capacidad = Contract.ClientesEnTotal,
+                capacidad = SessionRegistry.Capacity,
                 cuantos = cuentas.Count,
                 cuentas,
             });

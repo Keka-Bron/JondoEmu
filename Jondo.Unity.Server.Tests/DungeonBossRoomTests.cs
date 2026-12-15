@@ -21,6 +21,8 @@ public sealed class DungeonBossRoomTests
             [152834048] = "Kardorim's Crypt - Kardorim's Tomb",
         };
         Assert.Equal(152834048, DungeonManager.ResolveBossRoom(dungeon, names, 0, walked, 152833024));
+        DungeonManager.OrderRoom(dungeon, names, [], []);
+        Assert.Equal(152834048, dungeon.LastRoom);
         Assert.Equal(152835072, DungeonExitRooms.AfterBoss(152834048)!.MapId);
         Assert.Null(DungeonExitRooms.AfterBoss(152833024));
     }

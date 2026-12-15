@@ -327,7 +327,8 @@ namespace Jondo.Unity.Server.Handlers
                 else if (byName != null && byName.Id != alliance.Id) result = AllianceProtocol.CreationNameUsed;
                 else if (byTag != null && byTag.Id != alliance.Id) result = AllianceProtocol.CreationTagUsed;
             }
-            if (result == AllianceProtocol.CreationOk && emblem != null && !potion.Emblem)
+            if (result == AllianceProtocol.CreationOk && emblem != null
+                && (!potion.Emblem || AllianceStore.RankOf(who) != AllianceStore.RankLeader))
                 result = AllianceProtocol.CreationRequirementUnmet;
             if (result == AllianceProtocol.CreationOk && !await ItemUseHandler.SpendOneAsync(SessionContext.Current, potion.Uid))
                 result = AllianceProtocol.CreationRequirementUnmet;
@@ -1481,16 +1482,6 @@ namespace Jondo.Unity.Server.Handlers
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);
                 if (session != null) await session.SendAsync(warning);
             }
-        }
-
-        /// <summary>
-        /// A line said on the alliance channel (3) by a member: to the other members connected. It
-        /// went back only to whoever said it.
-        /// </summary>
-        public static async Task<int> SayAsync(long characterId, byte[] line)
-        {
-            var alliance = AllianceStore.AllianceOf(characterId);
-            return alliance == null ? 0 : await TellMembersAsync(alliance, line, characterId);
         }
 
         // ─── Shared pieces ──────────────────────────────────────────────────────

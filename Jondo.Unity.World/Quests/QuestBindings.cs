@@ -64,6 +64,13 @@ namespace Jondo.Unity.World.Quests
         Read,
 
         /// <summary>
+        /// Every emote of <see cref="QuestBinding.Emotes"/> played on the map (in any order) while the
+        /// items of <see cref="QuestBinding.Wears"/> are worn: «Colócate delante de la estatua
+        /// sujetando los dofus Marfil y Ébano», the attitudes the two Dofus give.
+        /// </summary>
+        Emote,
+
+        /// <summary>
         /// One of <see cref="QuestBinding.Replies"/> chosen in a conversation: «Habla con un
         /// veterano» is done when Noken gets to wishing the character luck, not on «hello».
         /// </summary>
@@ -241,6 +248,12 @@ namespace Jondo.Unity.World.Quests
         /// <summary>Items the click puts in the bag, if any: template and how many.</summary>
         public IReadOnlyList<(int Item, int Count)> Gives { get; init; }
             = Array.Empty<(int, int)>();
+
+        /// <summary>
+        /// Kamas paid once the objective closes, beside the step's own reward: Danathor's 10,000 for
+        /// the cake left at Rimaraf's (quest 80), which only that branch of the step earns.
+        /// </summary>
+        public int GivesKamas { get; init; }
 
         /// <summary>What has to be carried for the element to respond.</summary>
         /// <remarks>
@@ -491,6 +504,12 @@ namespace Jondo.Unity.World.Quests
 
         /// <summary>The replies that close it, for <see cref="QuestBindingKind.Reply"/>.</summary>
         public IReadOnlyList<int> Replies { get; init; } = Array.Empty<int>();
+
+        /// <summary>The emotes that close it once all played, for <see cref="QuestBindingKind.Emote"/>.</summary>
+        public IReadOnlyList<int> Emotes { get; init; } = Array.Empty<int>();
+
+        /// <summary>The items that must be worn (not in the bag) when the emotes are played.</summary>
+        public IReadOnlyList<int> Wears { get; init; } = Array.Empty<int>();
 
         /// <summary>
         /// Done in any order with the other objectives of its step marked the same («anyOrder»): the
@@ -1113,6 +1132,7 @@ namespace Jondo.Unity.World.Quests
                 ElementSays = elementSays,
                 ElementSpawns = elementSpawns,
                 Gives = gives,
+                GivesKamas = Int(row, "givesKamas"),
                 EachCount = Math.Max(1, Int(row, "eachCount")),
                 Requires = requires,
                 Worn = worn,
@@ -1143,6 +1163,8 @@ namespace Jondo.Unity.World.Quests
                 Waited = Ints(row, "waited"),
                 Within = Int(row, "within"),
                 Replies = Ints(row, "replies"),
+                Emotes = Ints(row, "emotes"),
+                Wears = Ints(row, "wears"),
                 AnyOrder = row.TryGetProperty("anyOrder", out var anyOrder) && anyOrder.ValueKind == JsonValueKind.True,
                 Pick = Math.Max(0, Int(row, "pick")),
                 PickGroup = row.TryGetProperty("pickGroup", out var pickGroup) && pickGroup.ValueKind == JsonValueKind.String
@@ -1231,6 +1253,7 @@ namespace Jondo.Unity.World.Quests
                 "gather" => QuestBindingKind.Gather,
                 "read" => QuestBindingKind.Read,
                 "reply" => QuestBindingKind.Reply,
+                "emote" => QuestBindingKind.Emote,
                 "use" => QuestBindingKind.Use,
                 "order" => QuestBindingKind.Order,
                 "quests" => QuestBindingKind.Quests,

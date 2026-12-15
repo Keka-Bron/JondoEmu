@@ -42,6 +42,23 @@ namespace Jondo.Unity.Server.Network
             = new ConcurrentDictionary<Guid, GameSession>();
 
         private static readonly object SessionGate = new object();
+        private static readonly HashSet<Guid> _playerbotSessions = new();
+
+        /// <summary>Ordinary clients retain their existing capacity; the optional mod owns a separate pool.</summary>
+        public static int Capacity => Contract.ClientesEnTotal + (Bots.SimulatedPlayers.PlayerbotOptions?.Population ?? 0)
+            + Bots.SimulatedPlayers.LobbyBotCapacity;
+
+        internal static bool HasCapacity(int total, int managed, bool managedSocket, int configuredBots)
+            => managedSocket ? managed < Math.Clamp(configuredBots, 0, Jondo.Unity.ServerMods.PlayerbotPopulationOptions.MaximumPopulation)
+                : total - managed < Contract.ClientesEnTotal;
+
+        // A socket already closed has no endpoint to read: it is not a bot's, and must not throw here.
+        private static bool IsManagedSocket(GameSession session)
+        {
+            try { return Bots.SimulatedPlayers.IsManagedBotSocket(session.Stream?.Socket?.RemoteEndPoint); }
+            catch (ObjectDisposedException) { return false; }
+            catch (System.Net.Sockets.SocketException) { return false; }
+        }
 
         public static bool Register(GameSession session)
         {
@@ -50,8 +67,12 @@ namespace Jondo.Unity.Server.Network
                 // The SERVER's capacity, which has nothing to do with how many clients a
                 // person opens. Here it had the multi-account launcher's cap -eight- and that is why the whole server
                 // rejected the ninth connection, whatever computer it came from.
-                if (_sessions.Count >= Contract.ClientesEnTotal) return false;
-                return _sessions.TryAdd(session.Id, session);
+                bool managed = IsManagedSocket(session);
+                if (!HasCapacity(_sessions.Count, _playerbotSessions.Count, managed,
+                        (Bots.SimulatedPlayers.PlayerbotOptions?.Population ?? 0) + Bots.SimulatedPlayers.LobbyBotCapacity)) return false;
+                if (!_sessions.TryAdd(session.Id, session)) return false;
+                if (managed) _playerbotSessions.Add(session.Id);
+                return true;
             }
         }
 
@@ -71,7 +92,11 @@ namespace Jondo.Unity.Server.Network
                 Managers.KoliseoQueue.Leave(yo);
             }
             OpenWorldView.Forget(session);
-            return _sessions.TryRemove(session.Id, out _);
+            lock (SessionGate)
+            {
+                _playerbotSessions.Remove(session.Id);
+                return _sessions.TryRemove(session.Id, out _);
+            }
         }
 
         /// <summary>

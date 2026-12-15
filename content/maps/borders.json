@@ -3,6 +3,22 @@
     "Authored corrections for map borders. A missing toCell keeps the usual landing."
   ],
   "borders": [
-    {"map": 212601347, "way": "left", "toMap": 212600322, "why": "Bonta [-30,-57] leads west to the bank exterior [-31,-57]. The bundled MapScrolls points to 212600835 instead."}
+    {"map": 212601347, "way": "left", "toMap": 212600322, "why": "Bonta [-30,-57] leads west to the bank exterior [-31,-57]. The bundled MapScrolls points to 212600835 instead."},
+    {"map": 206307328, "way": "up", "toMap": 209190912, "why": "Pandala Village [19,-31] to Aerdala [19,-32]. The measured MapPositions border is adjacent, but MapScrolls points to missing 206307585; no usable route crosses this subarea seam."},
+    {"map": 209190912, "way": "down", "toMap": 206307328, "why": "Return from Aerdala [19,-32] to Pandala Village [19,-31]. Old MapScrolls destination 209190913 is absent; the reverse crossing must work."},
+    {"map": 206307840, "way": "up", "toMap": 209191424, "why": "Second adjacent Pandala Village [20,-31] to Aerdala [20,-32] edge; missing original MapScrolls 206308097."},
+    {"map": 209191424, "way": "down", "toMap": 206307840, "why": "Reverse crossing for the [20,-32]/[20,-31] Aerdala/Pandala Village seam; absent original scroll destination."},
+    {
+      "map": 150214660,
+      "way": "right",
+      "toMap": 150214662,
+      "why": "The abraknyde mine's Lyeno clearing (150214660) leads on to the goblins' clearing (150214662) of «Lyeno, Abraknyde Despite Himself» (79): the world data has no border between them (MapScrolls names 150215172). Dofus pour les noobs: the goblins bar the road after Lyeno's map. INFERRED: the right side."
+    },
+    {
+      "map": 150214662,
+      "way": "left",
+      "toMap": 150214660,
+      "why": "Way back from the goblins' clearing (150214662) to Lyeno's (150214660)."
+    }
   ]
 }

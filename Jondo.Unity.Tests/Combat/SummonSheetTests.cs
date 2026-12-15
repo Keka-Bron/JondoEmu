@@ -71,6 +71,35 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(600, raised.Strength);
             Assert.Equal(600, raised.Intelligence);
             Assert.Equal(5000, raised.MaxHP);
+            Assert.Equal(raised.Level, raised.StatLevel);
+        }
+
+        /// <summary>
+        /// The Aniripsa's Cunejo (7370) and its Prevención (25786, «100% of the level as a shield»):
+        /// its sheet says level 1 and the shield was of one point at any level.
+        /// </summary>
+        [Theory]
+        [InlineData(1, 200, 200)]
+        [InlineData(3, 200, 200)]
+        [InlineData(1, 63, 63)]
+        [InlineData(1, 354, 200)]   // an Omega level adds nothing
+        public void A_summons_shield_goes_by_its_summoners_level(int grade, int level, int points)
+        {
+            var recipe = Summons.De(7370, grade);
+            if (recipe == null) return;   // no world base to read
+            var fight = new FightInstance(1, 1);
+            var owner = new Fighter { Id = 10, CellId = 300, MaxHP = 1000, CurrentHP = 1000, Breed = 7, Level = level };
+            var cunejo = new Fighter { Id = -5, CellId = 301, TeamId = 0, IsMonster = true, MonsterId = 7370, Invocador = 10 };
+            fight.AddPlayer(owner);
+            fight.AddMonster(new Fighter { Id = -50, CellId = 200, MaxHP = 500, CurrentHP = 500, IsMonster = true, Level = 100 });
+            Summons.Characteristics(cunejo, recipe, owner);
+            int sheetLevel = cunejo.Level;
+            fight.Azul.Add(cunejo);
+
+            EffectEngine.Resolver(fight, cunejo, 25786, grade, owner, EffectEngine.AlLanzar, fight.RoundNumber, celdaApuntada: owner.CellId);
+
+            Assert.Equal(points, owner.Buffs.Puestos.Single(r => r.EffectId == EffectEngine.ShieldPanelEffect).Cuanto);
+            Assert.Equal(recipe.Nivel, sheetLevel);
         }
 
         [Fact]

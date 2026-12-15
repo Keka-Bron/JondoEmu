@@ -2960,8 +2960,7 @@ public static class Op
     public const string Kuf = "kuf";
 
     /// <summary>
-    /// C→S: the chat status the player picks, from the chat's status menu or its commands. Built by
-    /// eak::usm as { f2 lcf { f1 status } }; the commands that carry a message build f1 instead.
+    /// C→S: the chat status the player picks. Tag 2 carries the status and any away text.
     /// </summary>
     public const string Kus = "kus";
 

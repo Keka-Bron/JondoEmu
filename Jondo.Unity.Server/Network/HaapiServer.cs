@@ -231,6 +231,36 @@ namespace Jondo.Unity.Server.Network
 
             try
             {
+                if (BakHttpApi.Handles(path))
+                {
+                    // The native Bourse aux Kamas belongs to the authenticated launch;
+                    // never accept caller-supplied account IDs as authorization.
+                    long bakAccount = ResolveRequestAccount(req, "", out _);
+                    var bak = await BakHttpApi.RespondAsync(path, req.HttpMethod, body, req.QueryString,
+                        bakAccount);
+                    byte[] bakBody = System.Text.Encoding.UTF8.GetBytes(bak.Json);
+                    resp.StatusCode = bak.StatusCode;
+                    resp.ContentType = "application/json; charset=utf-8";
+                    resp.Headers["Cache-Control"] = "no-store";
+                    resp.ContentLength64 = bak.StatusCode == 204 ? 0 : bakBody.Length;
+                    if (bak.StatusCode != 204) await resp.OutputStream.WriteAsync(bakBody);
+                    return;
+                }
+                if (ShopHttpApi.Handles(path))
+                {
+                    // Shop identity comes from a registered native/launcher token, never a body
+                    // account id or a guessed default. An unauthenticated catalogue also fails closed.
+                    long shopAccount = ResolveRequestAccount(req, "", out string shopToken);
+                    var shop = await ShopHttpApi.RespondAsync(path, req.HttpMethod, body, req.QueryString,
+                        shopAccount, authenticatedToken: shopToken);
+                    byte[] shopBody = System.Text.Encoding.UTF8.GetBytes(shop.Json);
+                    resp.StatusCode = shop.StatusCode;
+                    resp.ContentType = "application/json; charset=utf-8";
+                    resp.Headers["Cache-Control"] = "no-store";
+                    resp.ContentLength64 = shop.StatusCode == 204 ? 0 : shopBody.Length;
+                    if (shop.StatusCode != 204) await resp.OutputStream.WriteAsync(shopBody);
+                    return;
+                }
                 long accountId = ResolveRequestAccount(req, body);
                 string json = RouteHaapi(path, req.HttpMethod, body, accountId);
                 byte[] buf = System.Text.Encoding.UTF8.GetBytes(json);
@@ -411,7 +441,7 @@ namespace Jondo.Unity.Server.Network
             ""versionFileUrl"": """",
             ""haapiAnkamaUrl"": ""http://127.0.0.1:8888/json/Ankama/v5/"",
             ""haapiDofusUrl"": ""http://127.0.0.1:8888/json/Dofus/v3/"",
-            ""shopiDofusUrl"": ""http://127.0.0.1:8888/json/Shop/v1/"",
+            ""shopiDofusUrl"": ""http://127.0.0.1:8888/json/Shop/v1"",
             ""webShopDofusUrl"": ""https://store.ankama.com/"",
             ""gamesActivityDescriptorUrl"": ""https://launcher.cdn.ankama.com/configs/useractivities.json"",
             ""avatarUrlFormat"": ""https://avatar.ankama.lan/users/{0}.png"",
@@ -557,7 +587,11 @@ namespace Jondo.Unity.Server.Network
         }
 
         private static long ResolveRequestAccount(HttpListenerRequest request, string body)
+            => ResolveRequestAccount(request, body, out _);
+
+        private static long ResolveRequestAccount(HttpListenerRequest request, string body, out string authenticatedToken)
         {
+            authenticatedToken = "";
             var candidates = new List<string?>
             {
                 request.Headers["Authorization"],
@@ -572,7 +606,11 @@ namespace Jondo.Unity.Server.Network
                 if (candidate.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
                     candidate = candidate.Substring(7).Trim();
                 long accountId = ClientLaunchRegistry.ResolveToken(candidate);
-                if (accountId > 0) return accountId;
+                if (accountId > 0)
+                {
+                    authenticatedToken = candidate;
+                    return accountId;
+                }
             }
 
             // Some HAAPI calls carry their token in a small JSON body rather than a header.
@@ -586,8 +624,13 @@ namespace Jondo.Unity.Server.Network
                         if (property.Value.ValueKind != System.Text.Json.JsonValueKind.String) continue;
                         if (!property.Name.Contains("token", StringComparison.OrdinalIgnoreCase) &&
                             !property.Name.Contains("key", StringComparison.OrdinalIgnoreCase)) continue;
-                        long accountId = ClientLaunchRegistry.ResolveToken(property.Value.GetString());
-                        if (accountId > 0) return accountId;
+                        string candidate = property.Value.GetString() ?? "";
+                        long accountId = ClientLaunchRegistry.ResolveToken(candidate);
+                        if (accountId > 0)
+                        {
+                            authenticatedToken = candidate;
+                            return accountId;
+                        }
                     }
                 }
                 catch { }

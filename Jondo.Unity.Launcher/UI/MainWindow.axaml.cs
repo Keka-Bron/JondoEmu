@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -490,6 +490,7 @@ namespace Jondo.Unity.Launcher.UI
             TextoEquipoVacio.Text = Textos.EquipoVacio(_idioma);
             TextoPrimeraCuenta.Text = Textos.PrimeraCuenta(_idioma);
             TextoAnadirOtra.Text = Textos.AnadirCuenta(_idioma);
+            TextoServiciosCuenta.Text = new AccountServicesTexts(_idioma).Title;
 
             // The game's language is the --langCode it starts with. That is why the path row shows
             // it, so one does not have to guess which language it will open in.
@@ -1205,13 +1206,13 @@ namespace Jondo.Unity.Launcher.UI
             }
 
             Ocupado(true);
-            (List<string> fallos, bool launched) outcome;
+            (List<string> fallos, bool launched, bool restricted) outcome;
             try
             {
                 outcome = await Task.Run(() =>
                 {
                     var malos = new List<string>();
-                    bool launched = false;
+                    bool launched = false, restricted = false;
                     bool ApproveMods(string host, ClientModManifest manifest, string fingerprint)
                         => Dispatcher.UIThread.InvokeAsync(() => ConfirmClientModsAsync(host, manifest, fingerprint))
                             .GetAwaiter().GetResult();
@@ -1226,10 +1227,14 @@ namespace Jondo.Unity.Launcher.UI
                         }
                         var resultado = LauncherService.LaunchClient(cuenta.Token, ApproveMods);
                         if (resultado.ModApprovalDeclined) break;
-                        if (resultado.Success) launched = true;
+                        if (resultado.Success)
+                        {
+                            launched = true;
+                            restricted |= resultado.ModSessionRestricted;
+                        }
                         else malos.Add(cuenta.Nickname + " : " + resultado.Message);
                     }
-                    return (malos, launched);
+                    return (malos, launched, restricted);
                 });
             }
             finally
@@ -1238,6 +1243,14 @@ namespace Jondo.Unity.Launcher.UI
             }
 
             if (outcome.fallos.Count > 0) Avisar(string.Join(Environment.NewLine, outcome.fallos));
+            else if (outcome.restricted)
+                Avisar(_idioma switch
+                {
+                    Language.En => "The server mods differ from your installed kit. Heroes and other session-backed features are disabled. Update to the matching kit from the server operator, then relaunch.",
+                    Language.Fr => "Les mods du serveur diffèrent de votre kit installé. Le mode Héros et les autres fonctions liées à la session sont désactivés. Installez le kit correspondant fourni par le serveur, puis relancez le jeu.",
+                    Language.Pt => "Os mods do servidor diferem do kit instalado. Heróis e outros recursos de sessão estão desativados. Atualize para o kit correspondente do servidor e reinicie o jogo.",
+                    _ => "Los mods del servidor no coinciden con el kit instalado. Héroes y otras funciones de sesión están desactivados. Instala el kit correspondiente del servidor y vuelve a iniciar el juego."
+                }, Tono.Atencion);
 
             // Starting the client silences the launcher's music.
             if (outcome.launched && _musica != null && _musica.Playing)

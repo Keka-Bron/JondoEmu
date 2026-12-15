@@ -58,6 +58,7 @@ tools/
 !Jondo.Unity.Protocol.Game.Wire/Import/compare-profiles.py
 !Jondo.Unity.Protocol.Game.Wire/Import/test_compare_profiles.py
 !Jondo.Unity.Protocol.Game.Wire/Import/review-candidates.py
+!Jondo.Unity.Protocol.Game.Wire/Import/test_retarget.py
 __pycache__/
 
 # ─── Logs and captures ──────────────────────────────────────────────────────

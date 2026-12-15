@@ -279,9 +279,22 @@ namespace Jondo.Unity.Server.Handlers
         // ─── A fight opens ──────────────────────────────────────────────────────
 
         /// <summary>
+        /// Publishes the opening and admits its automatic followers under the same fight turn
+        /// as their map-ready requests. A follower can acknowledge the arena before the next
+        /// party member enters; preparation must not enumerate a roster being rebuilt by that
+        /// entry, or finish with the preceding set of dungeon monsters.
+        /// </summary>
+        /// <remarks>The caller owns its session turn, but not the non-reentrant fight turn.
+        /// The whole opening holds that fight turn: nothing reached from PartyAfterEntryAsync or
+        /// JoinFightAsync may take it again (InTurnAsync), or the fight hangs.</remarks>
+        internal static Task OpenFightOnMapAsync(FightInstance fight, MobSpawnManager.MobGroup? group,
+                                                 int attackerCell)
+            => InTurnAsync(fight, () => AfterFightOpenedAsync(fight, group, attackerCell));
+
+        /// <summary>
         /// Everything a fight owes once its first people are in: their own team lists before the
         /// board, the swords for the map, the ilh for their parties and the members who follow
-        /// them in. Runs in the context of the one who opened it.
+        /// them in. Runs in the context of the one who opened it, with the fight turn held.
         /// </summary>
         /// <remarks>
         /// The two kae before the board are measured on the attacker's side in «hablar con poutch
@@ -455,7 +468,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (FightById(fightId) != fight || !me.IsInWorld || me.CharacterId != character || me.State.SpectatingFightId != 0) return;
                 if (named == 0) await WatchAsync(me, fight, fromTheMap: true);
-                else if (!await PlayerPolicies.BlocksActivityAsync(me.Stream, PlayerActivity.Fight))
+                else if (!await PlayerPolicies.BlocksActivityAsync(me, PlayerActivity.Fight, notify: me.Stream != null))
                     await JoinCheckedAsync(me, fight, named);
             });
         }
@@ -900,7 +913,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             await InParticipantTurnAsync(session, async fight =>
             {
-                if (!await FinishPendingFightAsync(fight)) await AbandonAsync(session.Stream, fight);
+                if (!await FinishPendingFightAsync(session, fight)) await AbandonAsync(session.Stream, fight);
             });
         }
 

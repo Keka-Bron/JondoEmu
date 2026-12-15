@@ -111,6 +111,8 @@ namespace JondoOpenWorld
             PatchSortOrder(HarmonyInstance);
             PatchNeighbourTicks(HarmonyInstance);
             PatchActorMessages(HarmonyInstance);
+            PatchMoveTimer(HarmonyInstance);
+            PatchGameErrors(HarmonyInstance);
             PatchNeighbourStates(HarmonyInstance);
             PatchBorders(HarmonyInstance);
             PatchCursor(HarmonyInstance);
@@ -168,7 +170,7 @@ namespace JondoOpenWorld
 
         private void UpdateBody()
         {
-            if (_lateEnd > 0) Spend("game.render", _lateEnd);
+            if (_lateEnd > 0) { SplitRender(_lateEnd); Spend("game.render", _lateEnd); }
             _frameEarlyMs = _lateEnd > 0 ? (float)((Clock() - _lateEnd) * 1000.0 / System.Diagnostics.Stopwatch.Frequency) : 0f;
             if (_watchedName != null) WatchObjTick("update");
             PerfFrame();
@@ -302,11 +304,12 @@ namespace JondoOpenWorld
             long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
             long t1 = Clock(); OrderTick(); ElementTick(); Spend("late.order", t1);
             if (_watchedName != null) WatchObjTick("late");
-            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); ScreenColourTick(); Spend("late.backdrops", t1); t1 = Clock(); ViewHoleTick(); Spend("late.holes", t1);
+            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); Spend("late.backdrops", t1); t1 = Clock(); OverlayTick(); Spend("late.overlays", t1); t1 = Clock(); VeilTick(); Spend("late.veils", t1); t1 = Clock(); ScreenColourTick(); Spend("late.screen", t1); t1 = Clock(); ViewHoleTick(); Spend("late.holes", t1);
             AnimWatchTick();
             WhiteWatchTick();
             SpritesTick();
             ElementsLeftTick();
+            try { ModGcTick(); } catch { }
             try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
             t1 = Clock(); CameraTick(); CurtainTick(); AtWatchTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
@@ -425,6 +428,12 @@ namespace JondoOpenWorld
                     break;
                 case "sampler":
                     SamplerCommand(a, sb);
+                    break;
+                case "modgchold":
+                    if (a.Length > 1) _modGcHold = a[1] == "1";
+                    if (a.Length > 2) _modGcHoldMb = long.Parse(a[2]);
+                    if (a.Length > 3) _modGcHoldAfter = int.Parse(a[3]);
+                    sb.AppendLine($"mod gc hold {_modGcHold} {_modGcHoldMb} MB, {_modGcHoldAfter} frames after the recentre: {ModGcHolds} held, {ModGcHoldsFailed} failed, {ModGcHoldsRanOut} ran out; collections {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}");
                     break;
                 case "gcsched":
                     GcCommand(a, sb);
@@ -573,6 +582,9 @@ namespace JondoOpenWorld
                 case "nupdate":
                     if (a.Length > 1) _skipNeighbourUpdate = a[1] == "1";
                     sb.AppendLine(NeighbourTicksNote());
+                    break;
+                case "modcost":
+                    ModCostCommand(a, sb);
                     break;
                 case "allocprobe":
                     AllocProbeCommand(a, sb);
@@ -893,13 +905,55 @@ namespace JondoOpenWorld
                     if (a.Length > 1) _holdForMain = a[1] == "1";
                     sb.AppendLine($"neighbours held while the client loads its own map: {_holdForMain}");
                     break;
+                case "movecost": MoveCostCommand(a, sb); break;
+                case "gameerrors": GameErrorsCommand(a, sb); break;
+                case "sigwhy":
+                    if (a.Length > 1 && a[1] == "clear") { Array.Clear(SigWhy, 0, SigWhy.Length); sb.AppendLine("cleared"); break; }
+                    sb.AppendLine($"layers whose signature changed, by the first part that did: head {SigWhy[0]}, near maps {SigWhy[1]}, faint pieces {SigWhy[2]}, stretches below {SigWhy[3]}, tall cuts {SigWhy[4]}; never ruled {SigWhy[5]}");
+                    break;
+                case "nearwhy":
+                    if (a.Length > 1 && a[1] == "clear") { Array.Clear(NearWhy, 0, NearWhy.Length); NearWhyMaps.Clear(); sb.AppendLine("cleared"); break; }
+                    if (a.Length > 1) _nearWhy = a[1] == "1";
+                    sb.AppendLine($"near-maps changes ({_nearWhy}): came {NearWhy[0]}, went {NearWhy[1]}, moved {NearWhy[2]}, ground flipped {NearWhy[3]}, of them the main map {NearWhy[4]}, nothing seen {NearWhy[5]}");
+                    foreach (var kv in NearWhyMaps.OrderByDescending(k => k.Value).Take(a.Length > 2 ? int.Parse(a[2]) : 12)) sb.AppendLine($"  {kv.Value} {kv.Key}");
+                    break;
+                case "handoffcut":
+                    if (a.Length > 1) _handoffWaitsCut = a[1] == "1";
+                    if (a.Length > 2) _handoffCutWaitMost = int.Parse(a[2]);
+                    sb.AppendLine($"handoff waits for the current map's cut {_handoffWaitsCut} (at most {_handoffCutWaitMost} frames): {HandoffCutWaits} frames waited, {HandoffOrderWaits} for the order, {HandoffsHeld} handoffs; last cull left {_centreLeft} current layers (frame {_centreLeftFrame})");
+                    break;
+                case "centrewaits":
+                    if (a.Length > 1) _centreWaits = a[1] == "1";
+                    sb.AppendLine($"the client's held new map is culled within the budget {_centreWaits} ({CentreCullsSpread} culls so far)");
+                    break;
+                case "cullhist":
+                    if (a.Length > 1 && a[1] == "clear") { CullHist.Clear(); sb.AppendLine("cleared"); break; }
+                    foreach (var line in CullHist.Skip(Math.Max(0, CullHist.Count - (a.Length > 1 ? int.Parse(a[1]) : 400)))) sb.AppendLine(line);
+                    break;
+                case "aliaslooks":
+                    if (a.Length > 1) _aliasLooks = a[1] == "1";
+                    sb.AppendLine($"aliases keep their looks at the client's own load {_aliasLooks}: emptying skipped {LooksKept} times, {AliasLooksKept} looks not built again");
+                    break;
+                case "methods":
+                {
+                    // Console "methods TYPE.METHOD" (METHOD "*" for all, with the properties): every overload's parameters and return type (TYPE without Il2Cpp).
+                    int dot = a[1].LastIndexOf('.');
+                    string tn = a[1].Substring(0, dot), mn = a[1].Substring(dot + 1);
+                    var type = AppDomain.CurrentDomain.GetAssemblies().Select(x => { try { return x.GetType("Il2Cpp" + tn) ?? x.GetType("Il2Cpp." + tn); } catch { return null; } }).FirstOrDefault(t => t != null);
+                    if (type == null) { sb.AppendLine("no type " + tn); break; }
+                    foreach (var m in type.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly).Where(x => x.Name == mn || mn == "*"))
+                        sb.AppendLine($"  {m.ReturnType.Name} {m.Name}({string.Join(", ", m.GetParameters().Select(p => p.ParameterType.FullName))})");
+                    foreach (var f in type.GetProperties().Where(x => mn == "*").Take(60)) sb.AppendLine($"  prop {f.PropertyType.Name} {f.Name}");
+                    break;
+                }
                 case "cullbudget":
                     if (a.Length > 1) _cullBudgetMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 2) _cutWaitsForPreload = a[2] == "1";
                     if (a.Length > 3) _heavyMs = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 4) _handoffLater = a[4] != "0";
+                    if (a.Length > 5) _cullWaitMost = int.Parse(a[5]);
                     sb.AppendLine($"handoff a frame after the recentre {_handoffLater}: {HandoffsLater} times, {LayersHeld} layers kept out of sight for a frame, {HandoffOrderWaits} frames more for the client's order; last {HandoffNote}");
-                    sb.AppendLine($"long frames: over {_heavyMs} ms before the mod's turn a cut waits (so far {CullsWaitedHeavy}) and the walk after a map change too ({WalksWaitedHeavy})");
+                    sb.AppendLine($"long frames: over {_heavyMs} ms before the mod's turn a cut waits, {_cullWaitMost} frames at most (so far {CullsWaitedHeavy}) and the walk after a map change too ({WalksWaitedHeavy})");
                     sb.AppendLine($"cull budget {_cullBudgetMs} ms (waits for a preload {_cutWaitsForPreload}); culls cut {CullsCut}, layers put off {LayersPutOff}, cuts put off for a preload {CutsAfterPreload}");
                     break;
                 case "keepaliases":
@@ -2107,12 +2161,15 @@ namespace JondoOpenWorld
                     sb.AppendLine($"shadow cut as the current map {_shadowCentreCut}, in the frame after the first load step {_prepareCutLater}");
                     break;
                 case "standpace":
-                    // standpace [slowest share of the walk's pace] [most units/s the arrival slide adds] [walks past 0/1] [coast s] [walks its poses 0/1]
+                    // standpace [slowest share of the walk's pace] [most units/s the arrival slide adds] [walks past 0/1] [coast s] [walks its poses 0/1] [walk-on share when late] [longest slide s]
                     if (a.Length > 1) _standSlowest = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 2) _slideRate = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 3) _standOvershoot = a[3] != "0";
                     if (a.Length > 4) _slideCoastMost = float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 5) _standWalks = a[5] != "0";
+                    if (a.Length > 6) _standTail = float.Parse(a[6], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 7) _slideMost = float.Parse(a[7], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"walks on at {_standTail:0.00} of the pace when the character is late ({StandTailFrames} frames so far), slides last {_slideMost:0.0} s at most");
                     sb.AppendLine($"stand-in at least {_standSlowest:0.00} of the walk's pace (now {WalkPace():0} units/s), slide adds at most {_slideRate:0} units/s; stand-in missing {_standMissing:0.00} s, walk restarts {_walkRestart:0.00} s after; walks past the arrival cell {_standOvershoot} (last {_standGoesOn}), slide coasted {SlideCoastFrames} frames (at most {_slideCoastMost:0.00} s); stand-in walks its poses {_standWalks}: {StandInsWalked} walked, {StandPosesShown} poses shown, {PosesKept} kept");
                     break;
                 case "fasthop":

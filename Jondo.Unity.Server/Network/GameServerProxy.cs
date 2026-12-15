@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -166,7 +166,7 @@ namespace Jondo.Unity.Server.Network
             }
             if (!SessionRegistry.Register(session))
             {
-                Console.WriteLine($"[Game Server] Rejected game connection: the {Jondo.Unity.Launcher.Contract.ClientesEnTotal}-client limit is reached.");
+                Console.WriteLine($"[Game Server] Rejected game connection: the {SessionRegistry.Capacity}-client limit is reached.");
                 return;
             }
             // A place in the registry is the server's capacity: it is not kept without a ticket.
@@ -202,7 +202,7 @@ namespace Jondo.Unity.Server.Network
         /// Tag shown next to the nickname in the UI. It is derived from the account id so that
         /// it stays stable across sessions. A house's plaque names its owner with the same pair.
         /// </summary>
-        internal static string BuildAccountTag(long accountId) => (accountId % 10000).ToString("D4");
+        internal static string BuildAccountTag(long accountId) => Managers.AccountPublicIdentity.TagOf(accountId);
 
         /// <summary>
         /// A frame, raw, to the traffic log.
@@ -219,9 +219,27 @@ namespace Jondo.Unity.Server.Network
         private static readonly bool SeRegistraElTrafico =
             Environment.GetEnvironmentVariable("JONDO_SIN_REGISTRO_DE_TRAFICO") != "1";
 
+        // Hundreds of headless sessions must not produce full hex/text dumps of every heartbeat,
+        // map actor and fight frame. Human traffic keeps its existing setting. An explicit diagnostic
+        // run can opt managed bots back in without changing their gameplay or activity journal.
+        private static readonly bool TraceManagedPlayerbots =
+            Environment.GetEnvironmentVariable("JONDO_TRACE_PLAYERBOTS") == "1";
+
         public static void LogTraffic(string direction, byte[] data, int length, System.IO.Stream? stream = null)
         {
             if (!SeRegistraElTrafico) return;
+            // Without the Playerbots package running no socket is a bot's: people's frames skip the check.
+            if (!TraceManagedPlayerbots && Bots.SimulatedPlayers.PlayerbotOptions != null
+                && stream is NetworkStream network)
+            {
+                try
+                {
+                    if (Bots.SimulatedPlayers.IsManagedBotSocket(network.Socket.RemoteEndPoint)
+                        || Bots.SimulatedPlayers.IsManagedBotSocket(network.Socket.LocalEndPoint)) return;
+                }
+                catch (ObjectDisposedException) { return; }
+                catch (SocketException) { return; }
+            }
 
             // The session token goes past here in the clear, in both directions, and this file is
             // kept for as long as the disk allows. Scrub masks the 32 hex characters it is made of

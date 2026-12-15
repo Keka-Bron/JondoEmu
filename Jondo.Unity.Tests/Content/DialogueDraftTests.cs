@@ -81,7 +81,8 @@ namespace Jondo.Unity.Tests.Content
 
             Assert.Equal(tree.MapId, frozen.MapId);
             Assert.NotEqual(NpcDialogueKey.AnyMap, frozen.MapId);
-            Assert.Same(tree.Openings, frozen.Openings);
+            // Openings are editable now, so the draft keeps its own list of the same openings.
+            Assert.Equal(tree.Openings, frozen.Openings);
             Assert.Same(tree.Pushes, frozen.Pushes);
 
             // Every property of every choice and line, saved or not.

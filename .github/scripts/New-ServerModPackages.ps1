@@ -14,6 +14,7 @@ try {
     $modules = [ordered]@{
         Headhunters = 'headhunters'
         Heroes = 'heroes'
+        Playerbots = 'playerbots'
     }
     foreach ($module in $modules.Keys) {
         $id = $modules[$module]
@@ -22,7 +23,7 @@ try {
         dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
 
-        if ($BundledModsDirectory -and $id -in 'headhunters', 'heroes') {
+        if ($BundledModsDirectory -and $id -in 'headhunters', 'heroes', 'playerbots') {
             Copy-Item -LiteralPath $package -Destination (Join-Path $BundledModsDirectory $id) -Recurse
         }
         if (-not $SkipArchives) {
@@ -41,6 +42,10 @@ try {
         dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
 
+        # Bundled as a loose DLL in the mods/ root. It stays off until the owner adds it to ServerMods (the Mods page).
+        if ($BundledModsDirectory) {
+            Copy-Item -LiteralPath (Join-Path $package "$module.dll") -Destination $BundledModsDirectory
+        }
         if (-not $SkipArchives) {
             Compress-Archive -LiteralPath (Join-Path $package "$module.dll") -DestinationPath (Join-Path $output.FullName "$id-server-mod.zip") -Force
         }

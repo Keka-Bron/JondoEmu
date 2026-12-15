@@ -141,6 +141,8 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                 actors.Add(MapActorMessages.Prism(prism, prismAlliance));
             foreach (var portal in DimensionPortals.OnMap(session.MapId))
                 if (MapActorMessages.Portal(portal) is { } actor) actors.Add(actor);
+            foreach (var statue in ContributorStatues.OnMap(session.MapId))
+                actors.Add(MapActorMessages.Statue(statue, ContributorStatues.Current));
             return actors.ToArray();
         }
 
@@ -157,7 +159,8 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
             obstacles.AddRange(VictoryRespawnGates.Obstacles(mapId));
             return obstacles;
         }
-        public IReadOnlyList<House> Houses(long mapId) => MapHouseMessages.OnMap(mapId);
+        public IReadOnlyList<House> Houses(long mapId)
+            => MapHouseMessages.OnMap(mapId, SessionContext.Current.AccountId);
         public (InteractiveElement[] Elements, StatedElement[] States) Interactives(GameSession session)
             => MapInteractiveMessages.Snapshot(session.MapId, session.AccountId);
         public IReadOnlyList<FightCommonInformation> Fights(long mapId)

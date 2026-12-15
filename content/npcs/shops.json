@@ -64,6 +64,18 @@
   },
   "shops": [
     {
+      "npc": 3816,
+      "currency": 31434,
+      "items": [
+        {"gid": 12737, "price": 3, "criterion": "PL>19"},
+        {"gid": 12738, "price": 6, "criterion": "PL>49"},
+        {"gid": 29444, "price": 12, "criterion": "PL>99"},
+        {"gid": 12740, "price": 24, "criterion": "PL>149"}
+      ],
+      "why": "Peltifera (buy action 11), koliseo [-13,-29]: the four pebbles for Counterfeit Kolichas (31434), the reward of her quest 2514. Dofus pour les noobs, «Les Âmes du Kolizéum»: «1 x Galet cramoisi contre 3 x Kolizéton contrefait», rutilant 6, rayonnant 12, brasillant 24, from level 20, 50, 100 and 150; «Il ne sera possible d'acheter que des galets avec les Kolizétons contrefaits»."
+    },
+  {"npc": 7092, "items": [{"gid": 28331, "price": 80}, {"gid": 28332, "price": 40}], "why": "Gobswallop (en.bin 996798), the bartender of the Sidekick Inn at [0,6] (map 229900288, client map name 997301): his template has the trade action (1) and his written lines (997105) say he sells sidekick beer and the non-alcoholic half pint; the client's quest text 998915 names both as bought at the bar. Prices are the template prices of the two items. The special beers he keeps behind the counter (997108, 998019: 'special conditions') are not sold: their conditions are unknown."},
+    {
       "npc": 606,
       "currency": 13052,
       "source": "https://dofuswiki.fandom.com/wiki/Astrub_Jail_Guard",

@@ -53,6 +53,8 @@ public sealed class FightReconnectionTests
         fight.SetOption(FightInstance.Azules, FightInstance.OptionSecret, true);
         fight.ChallengesFixed.Add((ChallengeWatcher.AsesinoASueldo, 70));
         fight.StartFight();
+        Assert.Same(enemy, fight.CurrentFighter);
+        (enemy.MaxAP, enemy.CurrentAP, player.CurrentAP) = (8, 3, 1); // Mid-turn the enemy; the player ended his with one left.
         var fallen = new Fighter { Id = -3, Invocador = player.Id, IsMonster = true, MonsterId = 495,
             CellId = 222, CurrentHP = 0, MaxHP = 50 };
         fight.Azul.Add(fallen);
@@ -94,7 +96,8 @@ public sealed class FightReconnectionTests
             Type[] prefix = [typeof(FightPingsEvent), typeof(FightStartingEvent), typeof(FightJoinEvent)];
             Type[] tail = [typeof(FightActorContextEvent), typeof(FightSpellCooldownEvent), typeof(FightActorContextEvent),
                 typeof(FightSpellCooldownEvent), typeof(FightActorContextEvent), typeof(EntitiesDispositionEvent),
-                typeof(FightSynchronizeEvent), typeof(FightTurnEvent), typeof(ChallengeListEvent), typeof(FightNewRoundEvent),
+                typeof(FightSynchronizeEvent), typeof(FightResumeEvent), typeof(FightTurnEvent), typeof(ChallengeListEvent),
+                typeof(FightNewRoundEvent),
                 typeof(FightOptionUpdateEvent), typeof(FightTurnListEvent), typeof(FightEffectsRefreshEvent),
                 typeof(FightMapInformation), typeof(FightSpellCooldownEvent)];
             Assert.Equal(prefix.Concat(Enumerable.Repeat(typeof(FightFighterShowEvent), 8)).Concat(tail),
@@ -121,6 +124,11 @@ public sealed class FightReconnectionTests
             Assert.Equal(player.Id, dead.FightCharacteristics.Summoner);
             foreach (var view in new[] { shown, sync })
             {
+                CharacterCharacteristicCase ActionPoints(long id) => Assert.Single(Assert.IsType<ActorInformationCaseFightActor>(
+                    view.Single(a => a.ActorId == id).ActorInformation!.ActorCase).Value.FightCharacteristics.Characteristics,
+                    stat => stat.CharacteristicId == 1).CharacteristicCase;
+                Assert.Equal(3, Assert.IsType<CharacterCharacteristicCaseValue>(ActionPoints(enemy.Id)).Value.Total);
+                Assert.Equal(player.MaxAP, Assert.IsType<CharacterCharacteristicCaseUsable>(ActionPoints(player.Id)).Value.Base);
                 var actor = Assert.Single(view, a => a.ActorId == doubleOfPlayer.Id);
                 var copy = Assert.IsType<ActorInformationCaseFightActor>(actor.ActorInformation!.ActorCase).Value;
                 Assert.Equal(doubleOfPlayer.Id, copy.FighterId);
@@ -185,6 +193,53 @@ public sealed class FightReconnectionTests
             await returning.Request(new FightPingsRequest());
             await returning.Request(new MapInformationRequest(Arena));
             Assert.Equal(board.Length, returning.Frames.Count);
+        }
+        finally { Active.TryRemove(FightId, out _); }
+    }
+
+    [Fact]
+    public async Task Reconnect_tells_the_marks_on_the_ground_that_its_side_can_see()
+    {
+        // A client back in its fight had none of the marks laid before: told later to take one
+        // off, it stopped on «Trying to remove an unknown mark» and acknowledged nothing more.
+        using var returning = new Client(PlayerId, reconnecting: true);
+        var fight = new FightInstance(FightId, Roleplay, Arena);
+        var player = Person(PlayerId, 200);
+        var enemy = new Fighter { Id = -1, IsMonster = true, MonsterId = 494, CellId = 300, CurrentHP = 50, MaxHP = 50 };
+        fight.AddPlayer(player);
+        fight.AddMonster(enemy);
+        fight.StartFight();
+
+        Glifo Lay(long owner, int cell, int effect, int spell, bool ownSideOnly = false)
+        {
+            var mark = fight.Poner(new Glifo(owner, [cell], spell + 1, 2, 0x00FF00, -1, "", Disparo.AlPisarYAlEmpezar));
+            mark.Centro = cell;
+            mark.Tipo = effect;
+            mark.HechizoQueLoPuso = spell;
+            mark.GradoQueLoPuso = 3;
+            mark.SoloParaSuBando = ownSideOnly;
+            return mark;
+        }
+        var enemyGlyph = Lay(enemy.Id, 301, 401, 10234);
+        var hiddenTrap = Lay(enemy.Id, 302, 400, 10236, ownSideOnly: true);
+        var ownTrap = Lay(player.Id, 303, 400, 65, ownSideOnly: true);
+        var spent = Lay(enemy.Id, 304, 400, 10236);
+        spent.Gastado = true;
+
+        Assert.True(Active.TryAdd(FightId, fight));
+        try
+        {
+            await returning.Request(new ContextReadyRequest(Arena));
+            var board = returning.Frames.Select(frame => frame.Content).ToList();
+            var resume = Assert.Single(board.OfType<FightResumeEvent>());
+            Assert.IsType<FightSynchronizeEvent>(board[board.IndexOf(resume) - 1]);
+            Assert.Equal(new[] { enemyGlyph.Id, ownTrap.Id }, resume.Marks.Select(mark => mark.MarkId));
+            Assert.Equal(new[] { FightMarkType.Glyph, FightMarkType.Trap }, resume.Marks.Select(mark => mark.MarkType));
+            var glyph = resume.Marks[0];
+            Assert.Equal((10234, 3, 301, enemy.Id), (glyph.SpellId, glyph.SpellLevel, glyph.MarkImpactCell, glyph.AuthorId));
+            Assert.Equal(fight.RoundNumber, resume.Round);
+            // The jwe that lays a mark in the middle of a cast throws in the client on its own.
+            Assert.DoesNotContain(board.OfType<GameActionFightEvent>(), message => message.Payload is FightActionCaseMarkCells);
         }
         finally { Active.TryRemove(FightId, out _); }
     }

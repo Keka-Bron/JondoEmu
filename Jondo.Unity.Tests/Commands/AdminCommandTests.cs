@@ -109,8 +109,17 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData(".save")]
         [InlineData(".reload")]
         [InlineData(".shutdown")]
+        [InlineData(".win")]
         public void An_administrator_rules_the_server(string command)
             => Assert.Equal(Roles.Administrador, CommandHandler.RequiredRole(command));
+
+        [Fact]
+        public void Forced_win_is_a_registered_administrator_command()
+        {
+            Assert.Contains(".win", CommandHandler.UsageKeys.Keys);
+            Assert.False(Roles.AlMenos(Roles.GameMaster, CommandHandler.RequiredRole(".win")));
+            Assert.True(Roles.AlMenos(Roles.Administrador, CommandHandler.RequiredRole(".win")));
+        }
 
         [Theory]
         [InlineData(Roles.Moderador, Roles.Jugador, true)]

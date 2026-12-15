@@ -63,13 +63,18 @@ namespace Jondo.Unity.Server.Managers
             return desafio;
         }
 
-        /// <summary>Takes it off the list. Returns null if somebody else got there first.</summary>
+        /// <summary>
+        /// Consumes the pending offer, once. Only the challenged character can accept it; either of the
+        /// two can refuse it, because the challenger's «Cancel» is a refusal of their own offer.
+        /// </summary>
         /// <remarks>
         /// Returning the challenge on removing it, and not a bool, is what keeps two simultaneous answers from
         /// setting up two fights: only one of the two takes the object.
         /// </remarks>
-        public static Duel? Take(int id)
-            => _pendientes.TryRemove(id, out var desafio) ? desafio : null;
+        public static Duel? Take(int id, long answererId, bool accept)
+            => _pendientes.TryGetValue(id, out var duel)
+                && (duel.TargetId == answererId || (!accept && duel.ChallengerId == answererId))
+                && _pendientes.TryRemove(new KeyValuePair<int, Duel>(id, duel)) ? duel : null;
 
         /// <summary>
         /// Whether either of the two is already in a pending challenge.

@@ -32,7 +32,7 @@ public sealed record TaxCollectorTopListEvent(
 // Housing and locks
 public sealed record HavenBagLotteryResultEvent(long? PrizeItemUid) : GameEvent;
 public sealed record HouseBuyRequest(long ProposedPrice) : GameRequest;
-public sealed record HouseGuildRightsEvent(int InstanceId, int HouseId) : GameEvent;
+public sealed record HouseGuildRightsEvent(int InstanceId, int HouseId, GuildInformation? Guild = null, int Rights = 0) : GameEvent;
 public sealed record HouseGuildRightsViewRequest(int HouseId, int InstanceId) : GameRequest;
 public sealed record HouseGuildShareRequest(bool Share, int HouseId, int InstanceId, int Rights) : GameRequest;
 public sealed record HouseInformationRequest(long HouseInstanceId, int HouseId) : GameRequest;
@@ -159,27 +159,38 @@ public sealed record SalesHistoryRequest() : GameRequest;
 
 // Paddock and breeding
 public sealed record PaddockAccessibleListEvent(IReadOnlyDictionary<int, bool> AccessiblePaddocks) : GameEvent;
-public sealed record PaddockBreedingContentEvent() : GameEvent;
+#if JONDO_MODERN_PROTOCOL
+public sealed record PaddockBreedingContentEvent(PaddockContentData? PaddockContent, PaddockStableRefreshData? StableContent) : GameEvent;
+#else
+public sealed record PaddockBreedingContentEvent(PaddockContentData? PaddockContent, IReadOnlyDictionary<string, PaddockRideData> StableRides) : GameEvent;
+#endif
 public sealed record PaddockBreedingInitRequest() : GameRequest;
 public sealed record PaddockBreedingOpenEvent(int PaddockId) : GameEvent;
-public sealed record PaddockContentUpdateEvent() : GameEvent;
+public sealed record PaddockContentUpdateEvent(PaddockContentData? PaddockContent) : GameEvent;
 public sealed record PaddockEnabledGaugeData(IReadOnlyList<PaddockGauge> ActiveGauges);
+public enum PaddockLine { Paddock, Stable }
 public enum PaddockGauge
 {
     Slapper, Patter, Blaster, DrinkingTrough, DragoButt, Feeder,
 }
 public sealed record PaddockGaugeDisableRequest(PaddockGauge Gauge) : GameRequest;
-public sealed record PaddockGaugeDisableResponse() : GameResponse;
+public sealed record PaddockGaugeDisableResponse(PaddockGaugeDisableResult Result) : GameResponse;
 public sealed record PaddockGaugeEnableRequest(PaddockGauge Gauge) : GameRequest;
 public sealed record PaddockGaugeEnableResponse(PaddockGaugeEnableCase Result) : GameResponse;
 [JsonDerivedType(typeof(PaddockGaugeEnableCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockGaugeEnableCaseSuccess), "Success")]
+[JsonDerivedType(typeof(PaddockGaugeEnableCaseRefusal), "Refusal")]
 public abstract record PaddockGaugeEnableCase;
 public sealed record PaddockGaugeEnableCaseNone() : PaddockGaugeEnableCase;
 public sealed record PaddockGaugeEnableCaseSuccess(PaddockEnabledGaugeData Value) : PaddockGaugeEnableCase;
-public sealed record PaddockGaugeFillData();
+public sealed record PaddockGaugeEnableCaseRefusal(PaddockGaugeEnableError Value) : PaddockGaugeEnableCase;
+public sealed record PaddockGaugeFillData(IReadOnlyList<PaddockGaugeValue> GaugeValues);
 public sealed record PaddockGaugeFillRequest(IReadOnlyDictionary<int, int> ItemQuantities) : GameRequest;
-public sealed record PaddockGaugeSimulationData();
+#if JONDO_MODERN_PROTOCOL
+public sealed record PaddockGaugeSimulationData(IReadOnlyList<PaddockGaugeValue> GaugeValues);
+#else
+public sealed record PaddockGaugeSimulationData(IReadOnlyList<PaddockGaugeValue> GaugeValues, IReadOnlyDictionary<int, int> UnitsUsedByItemUid);
+#endif
 public sealed record PaddockGaugeSimulationEvent(PaddockGaugeSimulationCase Result) : GameEvent;
 [JsonDerivedType(typeof(PaddockGaugeSimulationCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockGaugeSimulationCaseSuccess), "Success")]
@@ -190,49 +201,61 @@ public sealed record PaddockGaugeSimulationRequest(IReadOnlyDictionary<int, int>
 public sealed record PaddockGaugeValuesEvent(PaddockGaugeValuesCase Result) : GameEvent;
 [JsonDerivedType(typeof(PaddockGaugeValuesCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockGaugeValuesCaseSuccess), "Success")]
+[JsonDerivedType(typeof(PaddockGaugeValuesCaseRefusal), "Refusal")]
 public abstract record PaddockGaugeValuesCase;
 public sealed record PaddockGaugeValuesCaseNone() : PaddockGaugeValuesCase;
 public sealed record PaddockGaugeValuesCaseSuccess(PaddockGaugeFillData Value) : PaddockGaugeValuesCase;
-public sealed record PaddockMatingPreviewData();
+public sealed record PaddockGaugeValuesCaseRefusal(PaddockGaugeFillError Value) : PaddockGaugeValuesCase;
+public sealed record PaddockMatingPreviewData(PaddockBreederExperiencePreview? ExperiencePreview, IReadOnlyList<PaddockCapacityChance> CapacityChances,
+    int ChildCount, IReadOnlyList<PaddockColourChance> ColourChances, bool MakinaFits, int TargetTokens);
 public sealed record PaddockMatingPreviewEvent(PaddockMatingPreviewCase Result) : GameEvent;
 [JsonDerivedType(typeof(PaddockMatingPreviewCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockMatingPreviewCaseSuccess), "Success")]
+[JsonDerivedType(typeof(PaddockMatingPreviewCaseRefusal), "Refusal")]
 public abstract record PaddockMatingPreviewCase;
 public sealed record PaddockMatingPreviewCaseNone() : PaddockMatingPreviewCase;
 public sealed record PaddockMatingPreviewCaseSuccess(PaddockMatingPreviewData Value) : PaddockMatingPreviewCase;
-public sealed record PaddockMatingPreviewRequest() : GameRequest;
-public sealed record PaddockMatingRequest() : GameRequest;
-public sealed record PaddockMatingResultData();
+public sealed record PaddockMatingPreviewCaseRefusal(PaddockMatingPreviewError Value) : PaddockMatingPreviewCase;
+public sealed record PaddockMatingPreviewRequest(string FirstRideId, string SecondRideId, int? MakinaItemUid) : GameRequest;
+public sealed record PaddockMatingRequest(string FirstRideId, string SecondRideId, int? MakinaItemUid) : GameRequest;
+public sealed record PaddockMatingResultData(int Tokens, IReadOnlyDictionary<string, PaddockRideData> Children, long Experience,
+    bool TargetReached, IReadOnlyDictionary<string, PaddockRideData> Parents);
 public sealed record PaddockMatingResultEvent(PaddockMatingResultCase Result) : GameEvent;
 [JsonDerivedType(typeof(PaddockMatingResultCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockMatingResultCaseSuccess), "Success")]
+[JsonDerivedType(typeof(PaddockMatingResultCaseRefusal), "Refusal")]
 public abstract record PaddockMatingResultCase;
 public sealed record PaddockMatingResultCaseNone() : PaddockMatingResultCase;
 public sealed record PaddockMatingResultCaseSuccess(PaddockMatingResultData Value) : PaddockMatingResultCase;
-public sealed record PaddockRideCloneData();
-public sealed record PaddockRideCloneRequest() : GameRequest;
+public sealed record PaddockMatingResultCaseRefusal(PaddockMatingError Value) : PaddockMatingResultCase;
+public sealed record PaddockRideCloneData(PaddockRideData? Ride, string RideId);
+public sealed record PaddockRideCloneRequest(string OriginalRideId, string SecondRideId) : GameRequest;
 public sealed record PaddockRideCloneResponse(PaddockRideCloneCase Result) : GameResponse;
 [JsonDerivedType(typeof(PaddockRideCloneCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockRideCloneCaseSuccess), "Success")]
+[JsonDerivedType(typeof(PaddockRideCloneCaseRefusal), "Refusal")]
 public abstract record PaddockRideCloneCase;
 public sealed record PaddockRideCloneCaseNone() : PaddockRideCloneCase;
 public sealed record PaddockRideCloneCaseSuccess(PaddockRideCloneData Value) : PaddockRideCloneCase;
-public sealed record PaddockRideExtractData();
+public sealed record PaddockRideCloneCaseRefusal(PaddockRideCloneError Value) : PaddockRideCloneCase;
+public sealed record PaddockRideExtractData(IReadOnlyDictionary<int, int> QuantitiesByItemId, IReadOnlyList<string> RemovedRideIds);
 public sealed record PaddockRideExtractRequest(IReadOnlyList<string> RideIds) : GameRequest;
 public sealed record PaddockRideExtractResultEvent(PaddockRideExtractCase Result) : GameEvent;
 [JsonDerivedType(typeof(PaddockRideExtractCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockRideExtractCaseSuccess), "Success")]
+[JsonDerivedType(typeof(PaddockRideExtractCaseRefusal), "Refusal")]
 public abstract record PaddockRideExtractCase;
 public sealed record PaddockRideExtractCaseNone() : PaddockRideExtractCase;
 public sealed record PaddockRideExtractCaseSuccess(PaddockRideExtractData Value) : PaddockRideExtractCase;
-public sealed record PaddockRideInsertRequest(IReadOnlyList<int> ItemUids) : GameRequest;
-public sealed record PaddockRideInsertResponse() : GameResponse;
-public sealed record PaddockRideMoveRequest(IReadOnlyList<string> RideIds) : GameRequest;
-public sealed record PaddockRideMoveResponse() : GameResponse;
-public sealed record PaddockRideRenameRequest(string RideId, string NewName) : GameRequest;
-public sealed record PaddockRideRenameResponse() : GameResponse;
-public sealed record PaddockRideReturnRequest(IReadOnlyList<string> RideIds) : GameRequest;
-public sealed record PaddockRideReturnResponse() : GameResponse;
+public sealed record PaddockRideExtractCaseRefusal(PaddockRideExtractError Value) : PaddockRideExtractCase;
+public sealed record PaddockRideInsertRequest(IReadOnlyList<int> ItemUids, PaddockLine DestinationLine) : GameRequest;
+public sealed record PaddockRideInsertResponse(IReadOnlyDictionary<int,PaddockRideInsertData> InsertedRides, IReadOnlyDictionary<int,PaddockRideInsertError> Failures) : GameResponse;
+public sealed record PaddockRideMoveRequest(IReadOnlyList<string> RideIds, PaddockLine DestinationLine) : GameRequest;
+public sealed record PaddockRideMoveResponse(IReadOnlyDictionary<string,PaddockRideMoveResult> Results) : GameResponse;
+public sealed record PaddockRideRenameRequest(string RideId, string NewName, PaddockLine RideLine) : GameRequest;
+public sealed record PaddockRideRenameResponse(PaddockRideRenameResult Result) : GameResponse;
+public sealed record PaddockRideReturnRequest(IReadOnlyList<string> RideIds, PaddockLine SourceLine) : GameRequest;
+public sealed record PaddockRideReturnResponse(IReadOnlyDictionary<string,PaddockRideReturnResult> Results) : GameResponse;
 public sealed record PaddockSelectRequest(PaddockSelectionCase Selection) : GameRequest;
 [JsonDerivedType(typeof(PaddockSelectionCaseNone), "None")]
 [JsonDerivedType(typeof(PaddockSelectionCasePaddockNumber), "PaddockNumber")]

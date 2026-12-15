@@ -266,6 +266,9 @@ namespace Jondo.Protocol
         /// </summary>
         private static void LogTrafficEnriched(string direction, string typeUrl, byte[] payload)
         {
+            // Quiet sessions already discard this console line. Avoid decoding and formatting
+            // every bot frame only to discard it; byte counters and optional file capture remain separate.
+            if (Jondo.Unity.Server.ConsoleLogBuffer.Quiet) return;
             string opcode = typeUrl.Replace("type.ankama.com/", "").Trim();
             int number = System.Threading.Interlocked.Increment(ref _packetCount);
 
@@ -410,12 +413,9 @@ namespace Jondo.Protocol
                 case Op.Kkr: return ("In Game", "Map", "MapComplementaryInfoRequest (Request for actors and interactives)");
                 case Op.Lxd: return ("In Game", "Appearance", "AppearanceColorsAnswer (the colours picked, taken or not)");
                 case Op.Jpv: return ("In Game", "Character", "MapActorsShowMessage (Character spawns on the current map)");
-                case Op.Kns: return ("In Game", "Sync", "KnockAck / Heartbeat (Sync heartbeat / Pong)");
-                case Op.Kod: return ("In Game", "Sync", "HeartbeatRequest (Sync heartbeat / Ping)");
                 case "joi": return ("In Game", "Character", "PlayerMovementRequest (Cell-by-cell movement request)");
                 case "jpp": return ("In Game", "Character", "PlayerMovementConfirm (Confirms the destination cell was reached)");
                 case Op.Jos: return ("In Game", "Map", "MapChangeRequest (Request to cross the map boundary)");
-                case "kqn": return ("In Game", "Chat", "ChatSendRequest (Sending a chat message typed by the player)");
                 case Op.Kqp: return ("In Game", "Chat", "ChatBroadcastMessage (Broadcast of a chat message on the channel)");
 
                 default: return ("In Game", "Unknown", $"Utility message ({uri})");

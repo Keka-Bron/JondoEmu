@@ -8,43 +8,25 @@ using Jondo.Unity.Server.Network;
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
-    /// The name, colour and sex change potions (<see cref="CharacterRemodel"/>, <see cref="ColorPaletteManager"/>):
-    /// <code>
-    ///   use a «Pócima de cambio de nombre»  (effect 850) → lqn popup 41, the potion spent
-    ///   use a «Pócima de cambio de colores» (effect 851) → one more palette slot, the potion spent,
-    ///                                                      the colours tab's collection sent again
-    ///   use a «Pócima de cambio de sexo»    (effect 852) → lqn popup 44, the potion spent
-    ///   name or sex, with a change already waiting       → lqn popup 43, the potion stays
-    ///   colours, with all twenty slots open              → «No cumples los requisitos.», the potion stays
-    ///   next selection, a sex change waiting             → done before the character loads
-    ///   next entry, a name change waiting                → kvk { f1: the name }: the Rename window
-    ///   client  lvw { f1: the new name }                 → lwd { f2: the name } -- or popup 40
-    /// </code>
-    /// The kind comes from the template's effects alone. The «ilimitado» colour potions carry the
-    /// same 851 effect as the plain one and no data marks them as kept on use (their criteria tie
-    /// them to special servers), so they are spent like it. A colour change takes effect at once in
-    /// the appearance window, so the «next connection» popup 42 is not sent for it.
-    /// kvk is the creation screen's name suggestion; the character windows' frame (fqb::bhqt) opens
-    /// the Rename window with it. On lwd without f1 that frame (fqb::bhqu) renames the played
-    /// character and closes the window; with f1 it shows that code's reason, whose texts are not
-    /// known, so a name refused is told with the popup the client has for it, «¡Este nombre no
-    /// está disponible!», and the window stays open for another. INFERRED: no capture uses one.
+    /// Name, class and sex potions use the native selection-screen remodeling flow.
+    /// Color potions keep unlocking additional palettes.
     /// </summary>
     public static class RemodelHandler
     {
-        public const int NameEffect = 850, ColorsEffect = 851, SexEffect = 852;
+        public const int NameEffect = 850, ColorsEffect = 851, SexEffect = 852, ClassEffect = 854;
 
-        private const int NameNextTime = 41, SexNextTime = 44, ChangeAlreadyWaiting = 43, NameNotAvailable = 40;
+        private const int NameNextTime = 41, SexNextTime = 44, ClassNextTime = 63, ChangeAlreadyWaiting = 43, NameNotAvailable = 40;
 
         private static Task PopupAsync(GameSession session, int messageId)
             => session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationPopup, messageId, []));
 
-        /// <summary>A name, colour or sex change potion used: false when the item is no such thing.</summary>
+        /// <summary>A name, colour, sex or class change potion used: false when the item is no such thing.</summary>
         public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             bool colors = effects.Any(e => e.EffectId == ColorsEffect);
-            var change = effects.Any(e => e.EffectId == NameEffect) ? CharacterRemodel.Change.Name
+            var change = effects.Any(e => e.EffectId == ClassEffect) ? CharacterRemodel.Change.Class
+                       : effects.Any(e => e.EffectId == NameEffect) ? CharacterRemodel.Change.Name
                        : effects.Any(e => e.EffectId == SexEffect) ? CharacterRemodel.Change.Sex
                        : CharacterRemodel.Change.None;
             if (change == CharacterRemodel.Change.None && !colors) return false;
@@ -53,15 +35,39 @@ namespace Jondo.Unity.Server.Handlers
             long character = session.CharacterId;
             if (change == CharacterRemodel.Change.None) return await UnlockPaletteAsync(session, item);
 
-            if (!CharacterRemodel.Request(character, change))
+            if (CharacterRemodel.PendingOf(character) != CharacterRemodel.Change.None)
             {
                 await PopupAsync(session, ChangeAlreadyWaiting);
                 return true;
             }
-            await ItemUseHandler.SpendOneAsync(session, item.Uid);
-            await PopupAsync(session, change == CharacterRemodel.Change.Name ? NameNextTime : SexNextTime);
+            int maximumLevel = change == CharacterRemodel.Change.Class ? MaximumClassLevel(item.Template) : 0;
+            if (!session.IsAuthenticated || session.State.IsInFight || item.Quantity < 1
+                || !CharacterRemodel.RequestAndSpend(session.AccountId, character, item.Uid, item.Template, change, maximumLevel))
+            {
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError, InfoMessages.RequirementsNotMet, []));
+                return true;
+            }
+            int left = item.Quantity - 1;
+            Equipment.Remove(item.Uid, 1);
+            await ItemUseHandler.ReportSpendAsync(session, item.Template, item.Uid, left, 1, weigh: true);
+            await PopupAsync(session, change switch
+            {
+                CharacterRemodel.Change.Name => NameNextTime,
+                CharacterRemodel.Change.Class => ClassNextTime,
+                _ => SexNextTime,
+            });
             Console.WriteLine($"[Remodel] {session.State.CharacterName} will change {change} on the next connection.");
             return true;
+        }
+
+        // The native tiered class potions carry PL<41, PL<61, ... PL<200. Recheck the
+        // persisted level in the same transaction that spends the potion, not only session state.
+        internal static int MaximumClassLevel(int template)
+        {
+            string criterion = DatabaseManager.GetItemTemplateCriterion(template).Trim();
+            return criterion.StartsWith("PL<", StringComparison.Ordinal)
+                && int.TryParse(criterion.AsSpan(3), out int exclusive) && exclusive > 0
+                ? exclusive - 1 : 0;
         }
 
         /// <summary>
@@ -86,7 +92,7 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
-        /// <summary>Entering the world with a name change waiting: the Rename window, with the name as it is.</summary>
+        /// <summary>Legacy suggestion refresh for an already open rename input; pending services now require selection.</summary>
         public static async Task OnEnterWorldAsync(GameSession session, DbCharacter character)
         {
             if (CharacterRemodel.PendingOf(character.Id) != CharacterRemodel.Change.Name) return;

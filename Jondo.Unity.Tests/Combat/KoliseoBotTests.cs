@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -32,17 +33,16 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal((1, true, false), (mode.TeamSize, mode.Open, mode.Inner));
 
             // Its entry: mode 3, open, not a default mode, a 1v1, running for the season.
-            var ltd = ProtoMessage.Parse(KoliseoHandler.BuildModes(KoliseoHandler.Modes));
-            var entry = ltd.Fields.Where(f => f.FieldNumber == 1).Select(f => ProtoMessage.Parse(f.BytesValue)).Last();
-            Assert.Equal(3, entry.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(1, entry.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
-            var settings = ProtoMessage.Parse(entry.Fields.Single(f => f.FieldNumber == 2).BytesValue);
-            Assert.DoesNotContain(settings.Fields, f => f.FieldNumber == 1);
-            Assert.Equal(1, settings.Fields.Single(f => f.FieldNumber == 4).VarIntValue);
+            var entry = ArenaMessages.Modes().Modes.Last();
+            Assert.Equal(ArenaType.Event, entry.ArenaType);
+            Assert.True(entry.Enabled);
+            var settings = entry.Configuration!;
+            Assert.False(settings.IsDefault);
+            Assert.Equal(1, settings.TeamSize);
             var season = KoliseoLadder.Current();
-            string start = System.Text.Encoding.UTF8.GetString(settings.Fields.Single(f => f.FieldNumber == 2).BytesValue);
-            Assert.Equal(season.StartUtc, DateTime.Parse(start, null, System.Globalization.DateTimeStyles.AdjustToUniversal));
-            Assert.Single(settings.Fields, f => f.FieldNumber == 3);
+            Assert.Equal(season.StartUtc, DateTime.Parse(settings.Start, null, System.Globalization.DateTimeStyles.AdjustToUniversal));
+            Assert.Equal(season.StartUtc + KoliseoLadder.SeasonLength,
+                DateTime.Parse(settings.End, null, System.Globalization.DateTimeStyles.AdjustToUniversal));
         }
 
         [Fact]

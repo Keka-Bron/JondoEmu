@@ -1,15 +1,14 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.Linq;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -17,15 +16,11 @@ namespace Jondo.Unity.Server.Handlers
     /// The administration commands the player types in the chat.
     ///
     /// They come in where any chat line comes in -- the ktm, with its channel inside -- so they work
-    /// in general, guild, trade or wherever: the channel only decides which tab the answer appears
-    /// in, not whether the command is served. And they are not published: whoever recognises them
+    /// in general, guild, trade or wherever. And they are not published: whoever recognises them
     /// (<see cref="TryHandleAsync"/>) returns true and the echo never goes out, which is what keeps a
     /// ".kamas 10000" from ending up written in the guild chat.
     ///
-    /// The answer goes in a kti, which is the capture's chat line -- the same one the server uses to
-    /// send back what somebody says -- and not in the csm that was used before: csm does not appear
-    /// in any of the captures nor in the client's message table, so there is no way of knowing the
-    /// player is seeing it. With kti it is seen for sure.
+    /// Command feedback is a text information event sent to the session the command is acting on.
     ///
     /// What each command sends after touching the character comes from messages that already exist
     /// in the emulator and are measured against captures:
@@ -59,6 +54,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".shop"] = "usage.shop",
                 [".size"] = "usage.size",
                 [".item"] = "usage.item",
+                [".win"] = "usage.win",
                 [".itemset"] = "usage.itemset",
                 [".receta"] = "usage.recipe",
                 [".packets"] = "usage.packets",
@@ -131,6 +127,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".forjadios"] = Roles.Administrador,
                 [".forgegod"] = Roles.Administrador,
                 [".forgedieu"] = Roles.Administrador,
+                [".win"] = Roles.Administrador,
                 // The same for skipping a dream forward: it skips the game.
                 [".sueno"] = Roles.Administrador,
                 [".sueño"] = Roles.Administrador,
@@ -248,24 +245,24 @@ namespace Jondo.Unity.Server.Handlers
         /// answering how it is written. Publishing a half-written command would be showing everybody
         /// what the player wanted to do, which is exactly what cannot happen.
         /// </summary>
-        public static async Task<bool> TryHandleAsync(NetworkStream stream, string text,
-                                                      int channel = 0, long accountId = 0)
+        public static async Task<bool> TryHandleAsync(GameSession session, string text)
         {
             string? entered = CommandOf(text);
             if (entered == null) return false;
+            using var actor = SessionContext.Push(session); // Gameplay handlers still read the acting character from this context.
             string command = ResolveAlias(entered);
 
             // In jail, no command of any kind -- an administrator's neither: see Managers.Jail.
             // Swallowed, not echoed, so it does not go out on the general channel either.
-            if (Managers.Jail.IsJailed(Network.SessionContext.State.CharacterId)
+            if (Managers.Jail.IsJailed(session.CharacterId)
                 && (Uso.ContainsKey(command) || LooksLikeCommand(command)))
             {
-                await NotifyAsync(stream, T("jail.no_commands"), channel, accountId);
+                await ReplyAsync(session, "jail.no_commands");
                 return true;
             }
 
             if (ModCommands.TryGetValue(command, out var modCommand))
-                return await RunModCommandAsync(stream, text, entered, modCommand.Role, modCommand.Handler, channel, accountId);
+                return await RunModCommandAsync(session, text, entered, modCommand.Role, modCommand.Handler);
 
             if (!Uso.ContainsKey(command))
             {
@@ -273,8 +270,7 @@ namespace Jondo.Unity.Server.Handlers
                 // whoever writes "...well" -- but the line goes on its normal way.
                 if (LooksLikeCommand(command))
                 {
-                    await NotifyAsync(stream, T("command.unknown", command,
-                                              string.Join(", ", Names)), channel, accountId);
+                    await ReplyAsync(session, "command.unknown", command, string.Join(", ", Names));
                 }
                 return false;
             }
@@ -287,7 +283,7 @@ namespace Jondo.Unity.Server.Handlers
             // role away from somebody takes effect at once.
             //
             // The account comes from this socket's session, not from anything the client sends.
-            long quien = accountId > 0 ? accountId : Network.SessionContext.Current.AccountId;
+            long quien = session.AccountId;
             int rol = DatabaseManager.GetAccountRole(quien);
             int haceFalta = BuiltInRequiredRole(command);
 
@@ -297,7 +293,7 @@ namespace Jondo.Unity.Server.Handlers
                                   $"{entered}, which is for {Roles.Nombre(haceFalta)}. Rejected.");
                 ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
-                await NotifyAsync(stream, T("command.denied", entered), channel, accountId);
+                await ReplyAsync(session, "command.denied", entered);
                 return true;   // swallowed: neither run nor published in the chat
             }
 
@@ -324,23 +320,22 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         // "@Name" is a player and nothing else: one who is not connected is not a
                         // reason to run the command on the staff instead.
-                        await NotifyAsync(stream, T("admin.no_player", LastWordOf(rest)[1..]), channel, accountId);
+                        await ReplyAsync(session, "admin.no_player", LastWordOf(rest)[1..]);
                         return true;
                     }
                 }
 
-                if (other != null && !ReferenceEquals(other, Network.SessionContext.Current))
-                    await RunOnOtherAsync(stream, other, command, rest, channel);
+                if (other != null && !ReferenceEquals(other, session))
+                    await RunOnOtherAsync(session, other, command, rest);
                 else
-                    await DispatchAsync(command, stream, rest, channel, accountId);
+                    await DispatchAsync(command, session, rest);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Commands] {entered} failed: {ex}");
                 ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
-                await NotifyAsync(stream, T("command.failed", entered, ex.Message),
-                                  channel, accountId);
+                await ReplyAsync(session, "command.failed", entered, ex.Message);
             }
 
             return true;
@@ -350,10 +345,10 @@ namespace Jondo.Unity.Server.Handlers
         /// A package's command: the same role check and journal as a built-in one, then the package's handler; its answer goes
         /// to the author only. A failing handler is reported like a failing built-in command.
         /// </summary>
-        private static async Task<bool> RunModCommandAsync(NetworkStream stream, string text, string entered, int haceFalta,
-            Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> handler, int channel, long accountId)
+        private static async Task<bool> RunModCommandAsync(GameSession session, string text, string entered, int haceFalta,
+            Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> handler)
         {
-            long quien = accountId > 0 ? accountId : Network.SessionContext.Current.AccountId;
+            long quien = session.AccountId;
             int rol = DatabaseManager.GetAccountRole(quien);
             if (!Roles.AlMenos(rol, haceFalta))
             {
@@ -361,7 +356,7 @@ namespace Jondo.Unity.Server.Handlers
                                   $"{entered}, which is for {Roles.Nombre(haceFalta)}. Rejected.");
                 ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
-                await NotifyAsync(stream, T("command.denied", entered), channel, accountId);
+                await ReplyAsync(session, "command.denied", entered);
                 return true;
             }
             string rest = RestOf(text);
@@ -369,16 +364,16 @@ namespace Jondo.Unity.Server.Handlers
             ActivityJournal.Current.Write("command.requested", quien, GameState.CharacterId, new { command = entered, role = rol });
             try
             {
-                var state = Network.SessionContext.State;
+                var state = session.State;
                 string? reply = handler(new Jondo.Unity.ServerMods.ModCommandRequest(quien, state.CharacterId, rol, rest, state.Language ?? ""));
-                if (!string.IsNullOrEmpty(reply)) await NotifyAsync(stream, reply, channel, accountId);
+                if (!string.IsNullOrEmpty(reply)) await session.SendAsync(InfoMessages.Notice(reply));
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Commands] {entered} failed: {ex}");
                 ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
-                await NotifyAsync(stream, T("command.failed", entered, ex.Message), channel, accountId);
+                await ReplyAsync(session, "command.failed", entered, ex.Message);
             }
             return true;
         }
@@ -387,44 +382,66 @@ namespace Jondo.Unity.Server.Handlers
         /// Runs a command that exists, as the session it is given: the staff's own, or another
         /// character's when the staff named one (<see cref="RunOnOtherAsync"/>).
         /// </summary>
-        private static async Task DispatchAsync(string command, NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task DispatchAsync(string command, GameSession session, string rest)
         {
             switch (command)
             {
-                case ".kamas": await KamasAsync(stream, rest, channel, accountId); break;
-                case ".level": await LevelAsync(stream, rest, channel, accountId); break;
-                case ".teleport": await TeleportAsync(stream, rest, channel, accountId); break;
-                case ".relative": await RelativeAsync(stream, rest, channel, accountId); break;
-                case ".shop": await ShopAsync(stream, channel, accountId); break;
-                case ".size": await SizeAsync(stream, rest, channel, accountId); break;
-                case ".item": await ItemAsync(stream, rest, channel, accountId); break;
-                case ".itemset": await ItemSetAsync(stream, rest, channel, accountId); break;
-                case ".receta": await RecipeAsync(stream, rest, channel, accountId); break;
-                case ".packets": await PacketsAsync(stream, rest, channel, accountId); break;
-                case ".gremio": await GremioAsync(stream, rest, channel, accountId); break;
-                case ".oficio": await JobAsync(stream, rest, channel, accountId); break;
-                case ".oficios": await AllJobsAsync(stream, rest, channel, accountId); break;
+                case ".kamas": await KamasAsync(session, rest); break;
+                case ".level": await LevelAsync(session, rest); break;
+                case ".teleport": await TeleportAsync(session, rest); break;
+                case ".relative": await RelativeAsync(session, rest); break;
+                case ".shop": await ShopAsync(session); break;
+                case ".size": await SizeAsync(session, rest); break;
+                case ".item": await ItemAsync(session, rest); break;
+                case ".win": await WinAsync(session, rest); break;
+                case ".itemset": await ItemSetAsync(session, rest); break;
+                case ".receta": await RecipeAsync(session, rest); break;
+                case ".packets": await PacketsAsync(session, rest); break;
+                case ".gremio": await GremioAsync(session, rest); break;
+                case ".oficio": await JobAsync(session, rest); break;
+                case ".oficios": await AllJobsAsync(session, rest); break;
                 case ".forjadios":
                 case ".forgegod":
-                case ".forgedieu": await ForgeGodAsync(stream, rest, channel, accountId); break;
-                case ".skin": await SkinAsync(stream, rest, channel, accountId); break;
+                case ".forgedieu": await ForgeGodAsync(session, rest); break;
+                case ".skin": await SkinAsync(session, rest); break;
                 case ".sueno":
                 case ".sueño":
                 case ".dream":
-                case ".reve": await DreamAsync(stream, rest, channel, accountId); break;
-                case ".allycontrol": await AllyControlProbeAsync(stream, rest, channel, accountId); break;
-                default: await AdminAsync(command, stream, rest, channel, accountId); break;
+                case ".reve": await DreamAsync(session, rest); break;
+                case ".allycontrol": await AllyControlProbeAsync(session, rest); break;
+                default: await AdminAsync(command, session, rest); break;
             }
+        }
+
+        private static async Task WinAsync(GameSession session, string rest)
+        {
+            if (!string.IsNullOrWhiteSpace(rest))
+            {
+                await ReplyUsageAsync(session, ".win");
+                return;
+            }
+
+            var result = await FightHandler.ForceWinAsync(session, session.Stream!);
+            string key = result switch
+            {
+                FightHandler.ForceWinResult.Started => "win.started",
+                FightHandler.ForceWinResult.NoFight => "win.no_fight",
+                FightHandler.ForceWinResult.NotOngoing => "win.not_ongoing",
+                FightHandler.ForceWinResult.AlreadyEnding => "win.already_ending",
+                FightHandler.ForceWinResult.NoLivingAlly => "win.no_living_ally",
+                _ => throw new InvalidOperationException($"Unexpected force win result: {result}"),
+            };
+            await ReplyAsync(session, key);
         }
 
         // ─── .kamas ─────────────────────────────────────────────────────────────
 
-        private static async Task KamasAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task KamasAsync(GameSession session, string rest)
         {
             if (!long.TryParse(rest.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture,
                                out long amount))
             {
-                await NotifyAsync(stream, Usage(".kamas"), channel, accountId);
+                await ReplyUsageAsync(session, ".kamas");
                 return;
             }
 
@@ -435,12 +452,11 @@ namespace Jondo.Unity.Server.Handlers
             // The measured one: what the real server sends when charging for a zaap trip, the WHOLE
             // figure. (A "bvr" went before it, from an earlier protocol: the 3.6 client has no such
             // message.)
-            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(GameState.Kamas));
+            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
 
             long difference = GameState.Kamas - before;
-            await NotifyAsync(stream, T("kamas.result", GameState.Kamas,
-                                         difference >= 0 ? "+" : "", difference),
-                              channel, accountId);
+            await ReplyAsync(session, "kamas.result", GameState.Kamas,
+                                         difference >= 0 ? "+" : "", difference);
 
             Console.WriteLine($"[Commands] Kamas {before} -> {GameState.Kamas}.");
         }
@@ -463,22 +479,22 @@ namespace Jondo.Unity.Server.Handlers
         /// Above 200 -- the Omega levels -- characteristic points are not touched: the capital stays at
         /// level 200's, which is what the game gives.
         /// </summary>
-        private static async Task LevelAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task LevelAsync(GameSession session, string rest)
         {
             if (!int.TryParse(rest.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture,
                               out int wanted))
             {
-                await NotifyAsync(stream, Usage(".level"), channel, accountId);
+                await ReplyUsageAsync(session, ".level");
                 return;
             }
 
-            LevelChange result = await SetLevelAsync(stream, wanted);
-            string capped = result.Level != wanted ? T("level.requested", wanted) : "";
-            string omega = result.Level > MaxNormalLevel ? T("level.omega") : "";
+            LevelChange result = await SetLevelAsync(session, wanted);
+            string capped = result.Level != wanted ? Text(session, "level.requested", wanted) : "";
+            string omega = result.Level > MaxNormalLevel ? Text(session, "level.omega") : "";
 
-            await NotifyAsync(stream, T("level.result", result.Level, capped, result.PreviousLevel,
+            await ReplyAsync(session, "level.result", result.Level, capped, result.PreviousLevel,
                                          result.Experience, result.RemainingPoints,
-                                         result.Capital, result.SpellNote, omega), channel, accountId);
+                                         result.Capital, result.SpellNote, omega);
         }
 
         // ─── .oficio ────────────────────────────────────────────────────────────
@@ -488,12 +504,12 @@ namespace Jondo.Unity.Server.Handlers
         /// The experience goes to the floor of the level, and the client hears it the way a real
         /// level-up says it: isz, then irq.
         /// </summary>
-        private static async Task JobAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task JobAsync(GameSession session, string rest)
         {
             var parts = rest.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (parts.Length == 2 && AllWords.Contains(parts[0].ToLowerInvariant()))
             {
-                await AllJobsAsync(stream, parts[1], channel, accountId);
+                await AllJobsAsync(session, parts[1]);
                 return;
             }
             if (parts.Length != 2
@@ -501,12 +517,12 @@ namespace Jondo.Unity.Server.Handlers
                 || !int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int wanted)
                 || !JobManager.TryGet(job, out _))
             {
-                await NotifyAsync(stream, Usage(".oficio"), channel, accountId);
+                await ReplyUsageAsync(session, ".oficio");
                 return;
             }
 
             int level = Math.Clamp(wanted, 1, JobExperience.MaxLevel);
-            var state = Network.SessionContext.State;
+            var state = session.State;
             int before = state.JobLevel(job);
             long experience = JobExperience.Floor(level);
             state.Jobs[job] = new JobExperience.Progress { JobId = job, Experience = experience };
@@ -515,12 +531,11 @@ namespace Jondo.Unity.Server.Handlers
             // The client words the level-up window from its own previous level: lowering a job
             // made it announce (new - old) * 5 pods as an unsigned number (2^32 - 360 for 122 -> 50).
             // A lowered job only gets its new experience bar.
-            if (level > before) await WorkshopHandler.SendLevelUpAsync(Network.SessionContext.Current, job, level);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Irq, ConnectionProtocol.BuildJobExperience(
-                    job, JobExperience.Next(level), level, JobExperience.Floor(level), experience)));
+            if (level > before) await WorkshopHandler.SendLevelUpAsync(session, job, level);
+            await session.SendAsync(new Game.JobExperiencesUpdateEvent([
+                new(job, JobExperience.Next(level), level, experience, experience)]));
 
-            await NotifyAsync(stream, T("job.result", job, level, before), channel, accountId);
+            await ReplyAsync(session, "job.result", job, level, before);
         }
 
         /// <summary>"Every job", in the three languages the replies speak.</summary>
@@ -536,19 +551,19 @@ namespace Jondo.Unity.Server.Handlers
         /// entry into the world does it, and no level-up window: twenty of them in a row would be
         /// twenty windows to close.
         /// </summary>
-        private static async Task AllJobsAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task AllJobsAsync(GameSession session, string rest)
         {
             string word = rest.Trim();
             int wanted = AllJobsDefault;
             if (word.Length > 0 && !int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out wanted))
             {
-                await NotifyAsync(stream, Usage(".oficios"), channel, accountId);
+                await ReplyUsageAsync(session, ".oficios");
                 return;
             }
 
             int level = Math.Clamp(wanted, 1, JobExperience.MaxLevel);
             long experience = JobExperience.Floor(level);
-            var state = Network.SessionContext.State;
+            var state = session.State;
             var jobs = ArtisanHandler.Jobs().Where(j => j != WorkshopHandler.BaseJob).ToList();
             foreach (int job in jobs)
             {
@@ -556,11 +571,10 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.SaveJobExperience(state.CharacterId, job, experience);
             }
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Irq,
-                ConnectionProtocol.BuildJobsExperience(jobs.Select(job =>
-                    (job, JobExperience.Next(level), level, JobExperience.Floor(level), experience)))));
+            await session.SendAsync(new Game.JobExperiencesUpdateEvent(jobs.Select(job =>
+                new Game.JobExperience(job, JobExperience.Next(level), level, experience, experience)).ToArray()));
 
-            await NotifyAsync(stream, T("jobs.result", jobs.Count, level), channel, accountId);
+            await ReplyAsync(session, "jobs.result", jobs.Count, level);
             Console.WriteLine($"[Commands] {jobs.Count} jobs of {state.CharacterName} at level {level}.");
         }
 
@@ -572,7 +586,7 @@ namespace Jondo.Unity.Server.Handlers
         /// "sin forjamagia futura" takes runes again, a magus table takes any item and a recipe
         /// asks no job level. For this session only.
         /// </summary>
-        private static async Task ForgeGodAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task ForgeGodAsync(GameSession session, string rest)
         {
             string word = rest.Trim().ToLowerInvariant();
             bool? on = word switch
@@ -581,16 +595,16 @@ namespace Jondo.Unity.Server.Handlers
                 "off" or "0" or "no" or "non" => false,
                 _ => null,
             };
-            var state = Network.SessionContext.State;
+            var state = session.State;
             if (on == null)
             {
-                await NotifyAsync(stream, Usage(".forjadios") + " " + T(state.ForgeGod ? "forgegod.on" : "forgegod.off"),
-                                  channel, accountId);
+                await session.SendAsync(InfoMessages.Notice(Text(session, Uso[".forjadios"]) + " " +
+                    Text(session, state.ForgeGod ? "forgegod.on" : "forgegod.off")));
                 return;
             }
 
             state.ForgeGod = on.Value;
-            await NotifyAsync(stream, T(on.Value ? "forgegod.on" : "forgegod.off"), channel, accountId);
+            await ReplyAsync(session, on.Value ? "forgegod.on" : "forgegod.off");
             Console.WriteLine($"[Commands] Forgegod {(on.Value ? "on" : "off")} for {state.CharacterName}.");
         }
 
@@ -608,8 +622,9 @@ namespace Jondo.Unity.Server.Handlers
         /// Applies the complete level transition and refreshes the client, without writing a chat
         /// response. The chat command and the live administration endpoint share this path.
         /// </summary>
-        public static async Task<LevelChange> SetLevelAsync(NetworkStream stream, int wanted)
+        public static async Task<LevelChange> SetLevelAsync(GameSession session, int wanted)
         {
+            using var context = SessionContext.Push(session);
 
             // The ceiling is set by the client's experience table, which goes up to 1889. Without it
             // loaded there is no experience floor to set and it does not go past 200.
@@ -628,7 +643,7 @@ namespace Jondo.Unity.Server.Handlers
             // command did something.
             if (newLevel != oldLevel)
             {
-                await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.CharacterLevelUpEvent(newLevel));
+                await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
             }
 
             // Experience is only touched if there is a table to put it where it belongs: without it
@@ -654,11 +669,11 @@ namespace Jondo.Unity.Server.Handlers
             // And the real sheet: the kub carries the level, the life the level gives, the experience
             // with its floor and ceiling, and the points left. It is the same pair of messages
             // CharacteristicsHandler sends when spending points.
-            await InventoryMessages.WeighAsync(SessionContext.Current);
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+            await InventoryMessages.WeighAsync(session);
+            await CharacteristicsMessages.Live.SendAsync(session);
 
-            string spellNote = await RefreshSpellsAsync(stream, before);
-            await FightHandler.RefreshPlayerSpellBarAsync(stream);
+            string spellNote = await RefreshSpellsAsync(session, before);
+            await FightHandler.RefreshPlayerSpellBarAsync(session);
 
             Console.WriteLine($"[Commands] Level {oldLevel} -> {newLevel}, experience " +
                               $"{GameState.Experience}, points {GameState.CharacterRemainingPoints}.");
@@ -714,21 +729,21 @@ namespace Jondo.Unity.Server.Handlers
         /// changed", it says "you have no spells", and it would leave the panel blank because of a data
         /// problem that has nothing to do with the command.
         /// </summary>
-        private static async Task<string> RefreshSpellsAsync(NetworkStream stream,
+        private static async Task<string> RefreshSpellsAsync(GameSession session,
                                                              Dictionary<int, int> before)
         {
             if (!SpellTable.IsLoaded)
             {
-                return T("spells.table_missing");
+                return Text(session, "spells.table_missing");
             }
 
             var after = Spells(GameState.CharacterLevel);
             if (after.Count == 0)
             {
-                return T("spells.breed_missing", GameState.Breed);
+                return Text(session, "spells.breed_missing", GameState.Breed);
             }
 
-            await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
+            await SpellHandler.SendSpellsAndBarAsync(session);
 
             int opened = 0, closed = 0, moved = 0;
             foreach (var spell in after)
@@ -741,12 +756,12 @@ namespace Jondo.Unity.Server.Handlers
                 if (!after.ContainsKey(spell.Key)) closed++;
             }
 
-            return T("spells.result", after.Count, opened, closed, moved);
+            return Text(session, "spells.result", after.Count, opened, closed, moved);
         }
 
         // ─── .teleport ──────────────────────────────────────────────────────────
 
-        private static async Task TeleportAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task TeleportAsync(GameSession session, string rest)
         {
             // A single number is a map id, and goes straight there: it is the way to reach a specific
             // interior when there are four maps at the same coordinate, as in the Guild Temple.
@@ -758,48 +773,47 @@ namespace Jondo.Unity.Server.Handlers
             int x = 0, y = 0;
             if (!byId && !ParseCoordinates(rest, out x, out y))
             {
-                await NotifyAsync(stream, Usage(".teleport"), channel, accountId);
+                await ReplyUsageAsync(session, ".teleport");
                 return;
             }
 
             if (byId && info == null)
             {
-                await NotifyAsync(stream, T("teleport.no_such_map", mapId), channel, accountId);
+                await ReplyAsync(session, "teleport.no_such_map", mapId);
                 return;
             }
 
             if (GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("teleport.in_fight"), channel, accountId);
+                await ReplyAsync(session, "teleport.in_fight");
                 return;
             }
 
             if (byId)
             {
-                int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, mapId);
+                int landed = await TeleportHandler.ToMapAsync(session, mapId);
                 if (landed < 0)
                 {
-                    await NotifyAsync(stream, T("teleport.load_failed", mapId, info!.PosX, info.PosY), channel, accountId);
+                    await ReplyAsync(session, "teleport.load_failed", mapId, info!.PosX, info.PosY);
                     return;
                 }
 
-                await NotifyAsync(stream, T("teleport.result", info!.PosX, info.PosY, mapId,
-                                             SubAreaName(info.SubAreaId), landed, ""), channel, accountId);
+                await ReplyAsync(session, "teleport.result", info!.PosX, info.PosY, mapId,
+                                             SubAreaName(session, info.SubAreaId), landed, "");
                 return;
             }
 
             var match = MapLookup.AtCoordinates(x, y);
             if (match == null)
             {
-                await NotifyAsync(stream, T("teleport.no_map", x, y), channel, accountId);
+                await ReplyAsync(session, "teleport.no_map", x, y);
                 return;
             }
 
-            int cell = await TeleportHandler.ToMapAsync(SessionContext.Current, match.Map.MapId);
+            int cell = await TeleportHandler.ToMapAsync(session, match.Map.MapId);
             if (cell < 0)
             {
-                await NotifyAsync(stream, T("teleport.load_failed", match.Map.MapId, x, y),
-                                  channel, accountId);
+                await ReplyAsync(session, "teleport.load_failed", match.Map.MapId, x, y);
                 return;
             }
 
@@ -807,12 +821,11 @@ namespace Jondo.Unity.Server.Handlers
             // by houses, interiors and separate worlds, and the player has to be able to know which of
             // them he ended up in.
             string chosen = match.Candidates > 1
-                ? T("teleport.multiple", match.Candidates, match.SubAreaCells)
+                ? Text(session, "teleport.multiple", match.Candidates, match.SubAreaCells)
                 : "";
 
-            await NotifyAsync(stream, T("teleport.result", x, y, match.Map.MapId,
-                                         SubAreaName(match.Map.SubAreaId), cell, chosen),
-                              channel, accountId);
+            await ReplyAsync(session, "teleport.result", x, y, match.Map.MapId,
+                                         SubAreaName(session, match.Map.SubAreaId), cell, chosen);
         }
 
         // ─── .relative ──────────────────────────────────────────────────────────
@@ -821,17 +834,16 @@ namespace Jondo.Unity.Server.Handlers
         /// Cycles through the MapIds which share the current coordinates. This is useful for
         /// entering houses, workshops and other layers whose world point is the same as outdoors.
         /// </summary>
-        private static async Task RelativeAsync(NetworkStream stream, string rest,
-                                                int channel, long accountId)
+        private static async Task RelativeAsync(GameSession session, string rest)
         {
             if (!string.IsNullOrWhiteSpace(rest))
             {
-                await NotifyAsync(stream, Usage(".relative"), channel, accountId);
+                await ReplyUsageAsync(session, ".relative");
                 return;
             }
             if (GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("teleport.in_fight"), channel, accountId);
+                await ReplyAsync(session, "teleport.in_fight");
                 return;
             }
 
@@ -839,32 +851,29 @@ namespace Jondo.Unity.Server.Handlers
             var current = MapManager.GetMapInfo(previousMapId);
             if (current == null)
             {
-                await NotifyAsync(stream, T("relative.current_missing", previousMapId),
-                                  channel, accountId);
+                await ReplyAsync(session, "relative.current_missing", previousMapId);
                 return;
             }
 
             var relative = MapLookup.NextRelative(previousMapId);
             if (relative == null)
             {
-                await NotifyAsync(stream, T("relative.none", current.PosX, current.PosY),
-                                  channel, accountId);
+                await ReplyAsync(session, "relative.none", current.PosX, current.PosY);
                 return;
             }
 
-            int cell = await TeleportHandler.ToMapAsync(SessionContext.Current, relative.Map.MapId);
+            int cell = await TeleportHandler.ToMapAsync(session, relative.Map.MapId);
             if (cell < 0)
             {
-                await NotifyAsync(stream, T("relative.load_failed", relative.Map.MapId),
-                                  channel, accountId);
+                await ReplyAsync(session, "relative.load_failed", relative.Map.MapId);
                 return;
             }
 
-            string loop = relative.Wrapped ? T("relative.wrapped") : "";
-            await NotifyAsync(stream, T("relative.result", current.PosX, current.PosY,
+            string loop = relative.Wrapped ? Text(session, "relative.wrapped") : "";
+            await ReplyAsync(session, "relative.result", current.PosX, current.PosY,
                                          previousMapId, relative.Map.MapId, relative.Position,
-                                         relative.Candidates, SubAreaName(relative.Map.SubAreaId),
-                                         cell, loop), channel, accountId);
+                                         relative.Candidates, SubAreaName(session, relative.Map.SubAreaId),
+                                         cell, loop);
         }
 
         // ─── .shop ──────────────────────────────────────────────────────────────
@@ -875,35 +884,34 @@ namespace Jondo.Unity.Server.Handlers
         /// on the second, so a tie is not possible; and if another map is populated one day, the command
         /// still takes you where the vendors are without having to be touched.
         /// </summary>
-        private static async Task ShopAsync(NetworkStream stream, int channel, long accountId)
+        private static async Task ShopAsync(GameSession session)
         {
             if (GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("teleport.in_fight"), channel, accountId);
+                await ReplyAsync(session, "teleport.in_fight");
                 return;
             }
 
             var (mapId, npcs) = DatabaseManager.GetMapWithMostNpcSpawns();
             if (mapId <= 0)
             {
-                await NotifyAsync(stream, T("shop.no_npcs"), channel, accountId);
+                await ReplyAsync(session, "shop.no_npcs");
                 return;
             }
 
-            int cell = await TeleportHandler.ToMapAsync(SessionContext.Current, mapId);
+            int cell = await TeleportHandler.ToMapAsync(session, mapId);
             if (cell < 0)
             {
-                await NotifyAsync(stream, T("shop.map_missing", mapId), channel, accountId);
+                await ReplyAsync(session, "shop.map_missing", mapId);
                 return;
             }
 
             var info = MapManager.GetMapInfo(mapId);
             string where = info != null
-                ? $"[{info.PosX},{info.PosY}], {SubAreaName(info.SubAreaId)}"
-                : T("shop.unknown_place");
+                ? $"[{info.PosX},{info.PosY}], {SubAreaName(session, info.SubAreaId)}"
+                : Text(session, "shop.unknown_place");
 
-            await NotifyAsync(stream, T("shop.result", mapId, where, npcs, cell),
-                              channel, accountId);
+            await ReplyAsync(session, "shop.result", mapId, where, npcs, cell);
         }
 
         // ─── .size ──────────────────────────────────────────────────────────────
@@ -914,12 +922,12 @@ namespace Jondo.Unity.Server.Handlers
         /// EquipmentHandler already sends when changing clothes: the jsn redraws the one on the map
         /// and the lxc the one on the sheet.
         /// </summary>
-        private static async Task SizeAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task SizeAsync(GameSession session, string rest)
         {
             if (!int.TryParse(rest.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture,
                               out int wanted))
             {
-                await NotifyAsync(stream, Usage(".size"), channel, accountId);
+                await ReplyUsageAsync(session, ".size");
                 return;
             }
 
@@ -928,20 +936,17 @@ namespace Jondo.Unity.Server.Handlers
             var character = DatabaseManager.GetCharacterById(GameState.CharacterId);
             if (character == null)
             {
-                await NotifyAsync(stream, T("size.character_missing"),
-                                  channel, accountId);
+                await ReplyAsync(session, "size.character_missing");
                 return;
             }
 
-            await MapPresenceService.Live.RefreshAsync(SessionContext.Current, character, includeMap: false);
-            await NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
+            await MapPresenceService.Live.RefreshAsync(session, character, includeMap: false);
+            await session.SendAsync(WardrobeMessages.LookChanged(character));
 
             string capped = size != wanted
-                ? T("size.clamped", wanted, CharacterSize.Minimum, CharacterSize.Maximum)
+                ? Text(session, "size.clamped", wanted, CharacterSize.Minimum, CharacterSize.Maximum)
                 : "";
-            await NotifyAsync(stream, T("size.result", size, capped, CharacterSize.Normal),
-                              channel, accountId);
+            await ReplyAsync(session, "size.result", size, capped, CharacterSize.Normal);
 
             Console.WriteLine($"[Commands] Size of character {GameState.CharacterId}: {size} %.");
         }
@@ -952,10 +957,10 @@ namespace Jondo.Unity.Server.Handlers
         /// Puts one skin on the character's look, on top of what he wears, to try an equipment skin
         /// live; ".skin off" takes it away. Kept in memory only: nothing is saved, a restart clears it.
         /// </summary>
-        private static async Task SkinAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task SkinAsync(GameSession session, string rest)
         {
             string arg = rest.Trim();
-            long id = GameState.CharacterId;
+            long id = session.CharacterId;
             string said;
 
             if (arg.Equals("off", StringComparison.OrdinalIgnoreCase))
@@ -971,40 +976,23 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                await NotifyAsync(stream, Usage(".skin"), channel, accountId);
+                await ReplyUsageAsync(session, ".skin");
                 return;
             }
 
             var character = DatabaseManager.GetCharacterById(id);
             if (character == null) return;
 
-            await MapPresenceService.Live.RefreshAsync(SessionContext.Current, character, includeMap: false);
-            await NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
+            await MapPresenceService.Live.RefreshAsync(session, character, includeMap: false);
+            await session.SendAsync(WardrobeMessages.LookChanged(character));
 
-            await NotifyAsync(stream, said, channel, accountId);
+            await session.SendAsync(InfoMessages.Notice(said));
             Console.WriteLine($"[Commands] Character {id}: {said}");
         }
 
         // ─── .item / .itemset ──────────────────────────────────────────────────
 
-        /// <summary>
-        /// Creates an item from the client template, with its real factory effects, persists it,
-        /// updates both in-memory inventory views, pushes it to the client and says what it handed
-        /// over. Lives in <see cref="Equipment"/>.
-        /// </summary>
-        /// <remarks>
-        /// PR #22 brought here a whole copy of GiveAsync that only differed in returning the item. Two
-        /// copies of «give something to somebody» is how they end up disagreeing about whether the
-        /// client was told, so what was done was giving that ability to the one that already
-        /// existed.
-        /// </remarks>
-        public static Task<HavenBagStore.StoredItem?> GrantItemAsync(NetworkStream stream,
-                                                                     int gid, int quantity)
-            => Equipment.GrantAsync(stream, gid, quantity);
-
-        private static async Task ItemAsync(NetworkStream stream, string rest,
-                                            int channel, long accountId)
+        private static async Task ItemAsync(GameSession session, string rest)
         {
             string[] parts = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
@@ -1022,7 +1010,7 @@ namespace Jondo.Unity.Server.Handlers
                 (parts.Length == 2 && !int.TryParse(parts[1], NumberStyles.Integer,
                                                    CultureInfo.InvariantCulture, out _)))
             {
-                await NotifyAsync(stream, Usage(".item"), channel, accountId);
+                await ReplyUsageAsync(session, ".item");
                 return;
             }
 
@@ -1032,32 +1020,31 @@ namespace Jondo.Unity.Server.Handlers
 
             if (quantity <= 0)
             {
-                await NotifyAsync(stream, T("item.quantity"), channel, accountId);
+                await ReplyAsync(session, "item.quantity");
                 return;
             }
 
             if (random && TooManyRolled(gid, quantity))
             {
-                await NotifyAsync(stream, T("item.too_many_rolled", MaxRolledItems), channel, accountId);
+                await ReplyAsync(session, "item.too_many_rolled", MaxRolledItems);
                 return;
             }
 
             bool given = random
-                ? await WorkshopHandler.GiveAsync(stream, gid, quantity)
-                : await GrantItemAsync(stream, gid, quantity) != null;
+                ? await WorkshopHandler.GiveAsync(session.Stream!, gid, quantity)
+                : await Equipment.GiveAsync(session, gid, quantity);
             if (!given)
             {
-                await NotifyAsync(stream, T("item.template_missing", gid), channel, accountId);
+                await ReplyAsync(session, "item.template_missing", gid);
                 return;
             }
 
-            await RefreshPodsAsync(stream);
+            await InventoryMessages.WeighAsync(session);
             ActivityJournal.Current.Write("item.granted",
-                accountId > 0 ? accountId : SessionContext.Current.AccountId,
+                session.AccountId,
                 GameState.CharacterId,
                 new { source = "command", gid, quantity, random });
-            await NotifyAsync(stream, T("item.added", gid, quantity),
-                              channel, accountId);
+            await ReplyAsync(session, "item.added", gid, quantity);
         }
 
         /// <summary>
@@ -1088,19 +1075,18 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        private static async Task ItemSetAsync(NetworkStream stream, string rest,
-                                               int channel, long accountId)
+        private static async Task ItemSetAsync(GameSession session, string rest)
         {
             if (!int.TryParse(rest.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture,
                               out int setId))
             {
-                await NotifyAsync(stream, Usage(".itemset"), channel, accountId);
+                await ReplyUsageAsync(session, ".itemset");
                 return;
             }
 
             if (!ItemSets.TryGetItems(setId, out var templates))
             {
-                await NotifyAsync(stream, T("itemset.missing", setId), channel, accountId);
+                await ReplyAsync(session, "itemset.missing", setId);
                 return;
             }
 
@@ -1108,20 +1094,19 @@ namespace Jondo.Unity.Server.Handlers
             var missing = new List<int>();
             foreach (int gid in templates)
             {
-                if (await GrantItemAsync(stream, gid, 1) != null) added++;
+                if (await Equipment.GiveAsync(session, gid, 1)) added++;
                 else missing.Add(gid);
             }
 
-            await RefreshPodsAsync(stream);
+            await InventoryMessages.WeighAsync(session);
             string warning = missing.Count == 0
                 ? ""
-                : T("itemset.templates_missing", string.Join(", ", missing));
+                : Text(session, "itemset.templates_missing", string.Join(", ", missing));
             ActivityJournal.Current.Write("itemset.granted",
-                accountId > 0 ? accountId : SessionContext.Current.AccountId,
+                session.AccountId,
                 GameState.CharacterId,
                 new { source = "command", setId, added, requested = templates.Count, missing });
-            await NotifyAsync(stream, T("itemset.added", setId, added, templates.Count, warning),
-                              channel, accountId);
+            await ReplyAsync(session, "itemset.added", setId, added, templates.Count, warning);
         }
 
         // ─── .receta ───────────────────────────────────────────────────────────
@@ -1136,16 +1121,16 @@ namespace Jondo.Unity.Server.Handlers
         /// only, like .item: it makes items out of nothing, and it is left out of the table on
         /// purpose, for the default to close it.
         /// </summary>
-        private static async Task RecipeAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task RecipeAsync(GameSession session, string rest)
         {
             if (!TryParseRecipe(rest, out int gid, out int times))
             {
-                await NotifyAsync(stream, Usage(".receta"), channel, accountId);
+                await ReplyUsageAsync(session, ".receta");
                 return;
             }
             if (!RecipeManager.TryGetByResult(gid, out var recipe))
             {
-                await NotifyAsync(stream, T("recipe.missing", gid), channel, accountId);
+                await ReplyAsync(session, "recipe.missing", gid);
                 return;
             }
 
@@ -1154,13 +1139,13 @@ namespace Jondo.Unity.Server.Handlers
             var missing = new List<int>();
             foreach (var (item, quantity) in ingredients)
             {
-                if (await WorkshopHandler.GiveAsync(stream, item, quantity)) given.Add((item, quantity));
+                if (await WorkshopHandler.GiveAsync(session.Stream!, item, quantity)) given.Add((item, quantity));
                 else missing.Add(item);
             }
 
-            await RefreshPodsAsync(stream);
+            await InventoryMessages.WeighAsync(session);
             ActivityJournal.Current.Write("recipe.granted",
-                accountId > 0 ? accountId : SessionContext.Current.AccountId,
+                session.AccountId,
                 GameState.CharacterId,
                 new
                 {
@@ -1170,9 +1155,8 @@ namespace Jondo.Unity.Server.Handlers
                 });
 
             string list = given.Count == 0 ? "-" : string.Join(", ", given.Select(g => $"{g.Quantity} x {g.Item}"));
-            string warning = missing.Count == 0 ? "" : T("itemset.templates_missing", string.Join(", ", missing));
-            await NotifyAsync(stream, T("recipe.added", gid, times, recipe.JobId, recipe.ResultLevel, list, warning),
-                              channel, accountId);
+            string warning = missing.Count == 0 ? "" : Text(session, "itemset.templates_missing", string.Join(", ", missing));
+            await ReplyAsync(session, "recipe.added", gid, times, recipe.JobId, recipe.ResultLevel, list, warning);
             Console.WriteLine($"[Commands] Recipe {gid} x{times} for {GameState.CharacterName}: {list}" +
                               (missing.Count == 0 ? "." : $", missing {string.Join(", ", missing)}."));
         }
@@ -1201,7 +1185,7 @@ namespace Jondo.Unity.Server.Handlers
                 .ToList();
 
         /// <summary>Start a probe fight with client-controlled allied bots. Administrators only.</summary>
-        private static async Task AllyControlProbeAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task AllyControlProbeAsync(GameSession session, string rest)
         {
             var breeds = new List<int>();
             foreach (string word in rest.Split(new[] { ' ', ',' }, StringSplitOptions.RemoveEmptyEntries))
@@ -1209,19 +1193,19 @@ namespace Jondo.Unity.Server.Handlers
                 if (!int.TryParse(word, NumberStyles.Integer, CultureInfo.InvariantCulture, out int breed)
                     || !SpellTable.ClassBreeds.Contains(breed))
                 {
-                    await NotifyAsync(stream, Usage(".allycontrol"), channel, accountId);
+                    await ReplyUsageAsync(session, ".allycontrol");
                     return;
                 }
                 breeds.Add(breed);
             }
             if (breeds.Count == 0 || breeds.Count > 3)
             {
-                await NotifyAsync(stream, Usage(".allycontrol"), channel, accountId);
+                await ReplyUsageAsync(session, ".allycontrol");
                 return;
             }
             if (GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("allycontrol.in_fight"), channel, accountId);
+                await ReplyAsync(session, "allycontrol.in_fight");
                 return;
             }
             var me = SessionRegistry.FindByCharacter(GameState.CharacterId);
@@ -1241,8 +1225,8 @@ namespace Jondo.Unity.Server.Handlers
 
             bool started = await FightHandler.InitiatePvpAsync(new List<GameSession> { me }, new List<GameSession>(),
                                                                GameState.MapId, blueBots: allies, redBots: foes);
-            await NotifyAsync(stream, started ? T("allycontrol.started", allies.Count) : T("allycontrol.not_started"),
-                              channel, accountId);
+            if (started) await ReplyAsync(session, "allycontrol.started", allies.Count);
+            else await ReplyAsync(session, "allycontrol.not_started");
         }
 
         // ─── .sueno ────────────────────────────────────────────────────────────
@@ -1253,42 +1237,41 @@ namespace Jondo.Unity.Server.Handlers
         /// For testing what lies deep in a dream -- band V's fountain, the end and its waves --
         /// without twenty-five fights first. Administrators only: it skips the game.
         /// </summary>
-        private static async Task DreamAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task DreamAsync(GameSession session, string rest)
         {
             if (!TryParseDreamRow(rest, out int? row))
             {
-                await NotifyAsync(stream, Usage(".sueno"), channel, accountId);
+                await ReplyUsageAsync(session, ".sueno");
                 return;
             }
             if (GameState.IsInFight)
             {
-                await NotifyAsync(stream, T("dream.in_fight"), channel, accountId);
+                await ReplyAsync(session, "dream.in_fight");
                 return;
             }
             var dream = Dreams.De(GameState.CharacterId);
             if (dream == null)
             {
-                await NotifyAsync(stream, T("dream.none"), channel, accountId);
+                await ReplyAsync(session, "dream.none");
                 return;
             }
 
-            var (outcome, room, skipped) = await DreamHandler.SkipToAsync(SessionContext.Current, dream, row);
+            var (outcome, room, skipped) = await DreamHandler.SkipToAsync(session, dream, row);
             if (outcome == Dreams.SkipOutcome.Done && room != null)
             {
                 ActivityJournal.Current.Write("dream.skipped",
-                    accountId > 0 ? accountId : SessionContext.Current.AccountId,
+                    session.AccountId,
                     GameState.CharacterId,
                     new { source = "command", room = room.Id, row = room.Fila, skipped, dreamPoints = dream.DreamPoints });
             }
 
-            string reply = outcome switch
+            await (outcome switch
             {
-                Dreams.SkipOutcome.Done when room != null => T("dream.skipped", room.Id, room.Fila, skipped, dream.DreamPoints),
-                Dreams.SkipOutcome.Behind => T("dream.behind", dream.SalaActual?.Fila ?? 0),
-                Dreams.SkipOutcome.Past => T("dream.past", dream.Salas.Count == 0 ? 0 : dream.Salas.Max(r => r.Fila)),
-                _ => T("dream.none"),
-            };
-            await NotifyAsync(stream, reply, channel, accountId);
+                Dreams.SkipOutcome.Done when room != null => ReplyAsync(session, "dream.skipped", room.Id, room.Fila, skipped, dream.DreamPoints),
+                Dreams.SkipOutcome.Behind => ReplyAsync(session, "dream.behind", dream.SalaActual?.Fila ?? 0),
+                Dreams.SkipOutcome.Past => ReplyAsync(session, "dream.past", dream.Salas.Count == 0 ? 0 : dream.Salas.Max(r => r.Fila)),
+                _ => ReplyAsync(session, "dream.none"),
+            });
         }
 
         /// <summary>".sueno" alone for the end, or ".sueno 25": a row of rooms, 1 or deeper.</summary>
@@ -1316,58 +1299,52 @@ namespace Jondo.Unity.Server.Handlers
         /// capture like everything else, and until then nothing is answered, because a made-up answer
         /// leaves the client with a state the server does not have.
         /// </summary>
-        private static async Task PacketsAsync(NetworkStream stream, string rest,
-                                               int channel, long accountId)
+        private static async Task PacketsAsync(GameSession session, string rest)
         {
             int cuantas = 10;
             if (rest.Trim().Length > 0 &&
                 (!int.TryParse(rest.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture,
                                out cuantas) || cuantas <= 0 || cuantas > 40))
             {
-                await NotifyAsync(stream, Usage(".packets"), channel, accountId);
+                await ReplyUsageAsync(session, ".packets");
                 return;
             }
 
             var lista = Network.UnknownPackets.Top(cuantas);
             if (lista.Count == 0)
             {
-                await NotifyAsync(stream, T("packets.none"),
-                                  channel, accountId);
+                await ReplyAsync(session, "packets.none");
                 return;
             }
 
             var counts = Network.UnknownPackets.Counts();
-            await NotifyAsync(stream, T("packets.summary", Network.UnknownPackets.ShapeCount,
+            await ReplyAsync(session, "packets.summary", Network.UnknownPackets.ShapeCount,
                                          Network.UnknownPackets.OpcodeCount, counts.Unhandled,
-                                         counts.Silenced, counts.Undecodable), channel, accountId);
+                                         counts.Silenced, counts.Undecodable);
             foreach (var fila in lista)
             {
                 string marca = fila.Kind switch
                 {
-                    Network.UnknownPackets.Kind.Silenced => T("packets.silenced"),
-                    Network.UnknownPackets.Kind.Undecodable => T("packets.undecodable"),
-                    _ => T("packets.unhandled"),
+                    Network.UnknownPackets.Kind.Silenced => Text(session, "packets.silenced"),
+                    Network.UnknownPackets.Kind.Undecodable => Text(session, "packets.undecodable"),
+                    _ => Text(session, "packets.unhandled"),
                 };
-                await NotifyAsync(stream,
+                await session.SendAsync(InfoMessages.Notice(
                     $"{fila.Opcode} x{fila.Occurrences} ({marca}, f{fila.RootField}, " +
-                    $"{fila.PayloadBytes} B) {fila.Signature}",
-                    channel, accountId);
+                    $"{fila.PayloadBytes} B) {fila.Signature}"));
             }
-        }
-
-        private static async Task RefreshPodsAsync(NetworkStream stream)
-        {
-            await NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iun, ConnectionProtocol.BuildPods(
-                    ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
         }
 
         // ─── Loose pieces ───────────────────────────────────────────────────────
 
-        private static string T(string key, params object[] values)
-            => CommandTexts.Get(key, values);
+        private static string Text(GameSession recipient, string key, params object[] values)
+            => CommandTexts.Get(recipient.State.Language, key, values);
 
-        private static string Usage(string command) => T(Uso[command]);
+        private static Task ReplyAsync(GameSession recipient, string key, params object[] values)
+            => recipient.SendAsync(InfoMessages.Notice(Text(recipient, key, values)));
+
+        private static Task ReplyUsageAsync(GameSession recipient, string command)
+            => ReplyAsync(recipient, Uso[command]);
 
         /// <summary>
         /// Inviting somebody to the guild, or sending an application to one.
@@ -1376,7 +1353,7 @@ namespace Jondo.Unity.Server.Handlers
         /// directory applies with the jlw (GuildHandler.InviteFromClientAsync and
         /// ApplyFromClientAsync). The command calls the same methods.
         /// </summary>
-        private static async Task GremioAsync(NetworkStream stream, string rest, int channel, long accountId)
+        private static async Task GremioAsync(GameSession session, string rest)
         {
             string entrada = (rest ?? "").Trim();
             string[] crear = entrada.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
@@ -1385,20 +1362,18 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (crear.Length < 2)
                 {
-                    await NotifyAsync(stream, Usage(".gremio"), channel, accountId);
+                    await ReplyUsageAsync(session, ".gremio");
                     return;
                 }
 
                 string name = crear[1].Trim();
-                string? fallo = await Handlers.GuildHandler.CreateFromCommandAsync(SessionContext.Current, name);
-                await NotifyAsync(stream,
-                    fallo == null ? T("guild.create.done", name) : T(fallo, name),
-                    channel, accountId);
+                string? fallo = await Handlers.GuildHandler.CreateFromCommandAsync(session, name);
+                await ReplyAsync(session, fallo ?? "guild.create.done", name);
                 return;
             }
 
             string[] partes = entrada.Split(' ', 3, StringSplitOptions.RemoveEmptyEntries);
-            long who = Jondo.Unity.Server.Network.SessionContext.State.CharacterId;
+            long who = session.State.CharacterId;
 
             // Leaving through the chat is the same as leaving through the window: the jho, without the jho.
             if (partes.Length == 1 && partes[0].Equals("salir", StringComparison.OrdinalIgnoreCase))
@@ -1406,18 +1381,18 @@ namespace Jondo.Unity.Server.Handlers
                 var dejado = Managers.GuildStore.GuildOf(who);
                 if (dejado == null)
                 {
-                    await NotifyAsync(stream, T("guild.invite.noguild"), channel, accountId);
+                    await ReplyAsync(session, "guild.invite.noguild");
                     return;
                 }
 
-                await Handlers.GuildHandler.LeaveAsync(stream, who);
-                await NotifyAsync(stream, T("guild.left", dejado.Name), channel, accountId);
+                await Handlers.GuildHandler.LeaveAsync(session.Stream!, who);
+                await ReplyAsync(session, "guild.left", dejado.Name);
                 return;
             }
 
             if (partes.Length < 2)
             {
-                await NotifyAsync(stream, Usage(".gremio"), channel, accountId);
+                await ReplyUsageAsync(session, ".gremio");
                 return;
             }
 
@@ -1427,24 +1402,22 @@ namespace Jondo.Unity.Server.Handlers
             if (que == "rango" && partes.Length > 2 && int.TryParse(partes[2].Trim(), out int rango))
             {
                 string fallo = await Handlers.GuildHandler.SetMemberRankAsync(who, quien, rango);
-                await NotifyAsync(stream, fallo == null ? T("guild.rank.done", quien, rango.ToString()) : T(fallo, quien),
-                                  channel, accountId);
+                if (fallo == null) await ReplyAsync(session, "guild.rank.done", quien, rango.ToString());
+                else await ReplyAsync(session, fallo, quien);
                 return;
             }
 
             if (que == "expulsar")
             {
                 string fallo = await Handlers.GuildHandler.KickAsync(who, quien);
-                await NotifyAsync(stream, fallo == null ? T("guild.kick.done", quien) : T(fallo, quien),
-                                  channel, accountId);
+                await ReplyAsync(session, fallo ?? "guild.kick.done", quien);
                 return;
             }
 
             if (que == "invitar")
             {
                 string fallo = await Handlers.GuildHandler.InviteAsync(who, quien);
-                await NotifyAsync(stream, fallo == null ? T("guild.invite.sent", quien) : T(fallo, quien),
-                                  channel, accountId);
+                await ReplyAsync(session, fallo ?? "guild.invite.sent", quien);
                 return;
             }
 
@@ -1452,23 +1425,11 @@ namespace Jondo.Unity.Server.Handlers
             {
                 string mensaje = partes.Length > 2 ? partes[2] : "";
                 string fallo = await Handlers.GuildHandler.ApplyAsync(who, quien, mensaje);
-                await NotifyAsync(stream, fallo == null ? T("guild.apply.sent", quien) : T(fallo, quien),
-                                  channel, accountId);
+                await ReplyAsync(session, fallo ?? "guild.apply.sent", quien);
                 return;
             }
 
-            await NotifyAsync(stream, Usage(".gremio"), channel, accountId);
-        }
-
-        /// <summary>
-        /// A command's answer: an information line only its author sees. The channel and the
-        /// account are what the chat line it used to be needed; the information message needs
-        /// neither, and they stay so the sixty-odd callers do not all change.
-        /// </summary>
-        private static async Task NotifyAsync(NetworkStream stream, string text, int channel, long accountId)
-        {
-            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
-                Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText, [text ?? ""]));
+            await ReplyUsageAsync(session, ".gremio");
         }
 
         /// <summary>The first word in lower case, or null if the line does not start with a dot.</summary>
@@ -1549,10 +1510,10 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The subarea's name, and if it is not known, its number.</summary>
-        private static string SubAreaName(int subAreaId)
+        private static string SubAreaName(GameSession session, int subAreaId)
         {
             string name = DatabaseManager.GetSubAreaName(subAreaId);
-            return string.IsNullOrEmpty(name) ? T("map.subarea", subAreaId) : name;
+            return string.IsNullOrEmpty(name) ? Text(session, "map.subarea", subAreaId) : name;
         }
     }
 }

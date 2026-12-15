@@ -359,8 +359,8 @@ namespace Jondo.Unity.Server.Network
         /// 83 tenths left and the jyt keeps 41, the next jzc carries them in its f4; 401 to use,
         /// 158 used, 121 kept; 481, 137, 172. Across the captures f2 + f4 never goes beyond 600 --
         /// a turn of 370 carries 230 at most, one of 430 carries 170 -- and this server goes to
-        /// 900, a minute and a half, which is what its owner asked for. Passed by the clock,
-        /// nothing is left and nothing is kept.
+        /// 900, a minute and a half, which is what its owner asked for. No account role changes
+        /// it. Passed by the clock, nothing is left and nothing is kept.
         /// </remarks>
         public static int SavedAfter(int remainingDeciseconds, int baseDeciseconds)
             => Math.Max(0, Math.Min(remainingDeciseconds / 2, MaxTurnDeciseconds - baseDeciseconds));
@@ -2085,38 +2085,6 @@ namespace Jondo.Unity.Server.Network
         }
 
         private static Pb AdditionalEntry(long fighter, string id) => Pb.New().Msg(1, Pb.New().Var(1, fighter).Str(2, id ?? ""));
-
-        /// <summary>
-        /// The challenge offered (hqc): who challenges, whom, and the id.
-        /// </summary>
-        /// <remarks>
-        /// Byte by byte from the four challenge captures. The four measured hqc have the same
-        /// shape and their three fields always set:
-        ///
-        ///   0881f092cbdd08 1083a8e3aab808 18ee03    challenger, challenged, 494
-        /// </remarks>
-        public static byte[] BuildChallengeOffered(long challengerId, long targetId, int challengeId)
-            => Pb.New().Var(1, challengerId).Var(2, targetId).Var(3, challengeId).Build();
-
-        /// <summary>
-        /// How the challenge ended (hpv). f3 only travels when it was accepted.
-        /// </summary>
-        /// <remarks>
-        /// And that is the whole difference between the two endings, measured in the four captures:
-        ///
-        ///   accepted   0881f092cbdd08 10ee03 1801 2083a8e3aab808
-        ///   declined   0881f092cbdd08 10e903      2083a8e3aab808
-        ///
-        /// The challenged one's field is FOUR, not three, and that is not a misreading: in
-        /// the two declined ones the 20 goes right after the id, with nothing in between.
-        /// </remarks>
-        public static byte[] BuildChallengeAnswered(long challengerId, int challengeId,
-                                                    bool accepted, long targetId)
-        {
-            var hpv = Pb.New().Var(1, challengerId).Var(2, challengeId);
-            if (accepted) hpv.Var(3, 1);
-            return hpv.Var(4, targetId).Build();
-        }
 
         // ─── The spell bar ──────────────────────────────────────────────────────
 

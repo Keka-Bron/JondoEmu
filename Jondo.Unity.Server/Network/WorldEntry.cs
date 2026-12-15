@@ -21,7 +21,7 @@ namespace Jondo.Unity.Server.Network
             using var context = SessionContext.Push(session);
             if (session.Stream == null) throw new InvalidOperationException("World entry requires a connected game session.");
             var initial = new GameEntryInitialMessages(
-                Managers.HavenBagStore.RoomsOf(character.Id), Managers.Merkasako.Themes,
+                Managers.HavenBagStore.RoomsOf(character.Id), Managers.Merkasako.InMenuOrder(Managers.HavenBagAccess.ThemesFor(session.AccountId), session.State.Language),
                 session.State, new ProfessionMessages(Handlers.ArtisanHandler.Jobs(), Managers.SkillManager.ForJob),
                 Managers.Alignments.Rank(), Managers.ExperienceLimit.Of(character.Id),
                 () => AlterationMessages.FromCatalogue.Snapshot(Managers.Alterations.Of(character.Id), DateTime.UtcNow),

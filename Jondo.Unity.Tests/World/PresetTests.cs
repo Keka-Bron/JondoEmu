@@ -60,7 +60,8 @@ public sealed class PresetTests
             Assert.Equal(30, columns[Stat.Strength].FromEquipment);
             Assert.Equal(5 * 130, columns[Stat.Pods].FromBonus);
             Assert.Equal(ConnectionProtocol.PodsBeforeStrength(state), columns[Stat.Pods].FromBase);
-            Assert.True((await Place(0)).IsSuccess);
+            Assert.True((await actions.Ask<PresetEquipmentUpdateResponse>(pipe,
+                new PresetEquipmentUpdateRequest(uuid, new PresetEquipmentActionRemoveItem(new(0))))).IsSuccess);
             Assert.Empty(CharacterPresets.ForEdit(character, uuid)!.Items);
             Assert.True((await Place(checked((int)amulet))).IsSuccess);
 
@@ -115,6 +116,71 @@ public sealed class PresetTests
         {
             CharacterPresets.Forget(character);
             DatabaseManager.DeleteCharacter(character, Account);
+        }
+    }
+
+    [Fact]
+    public async Task Consulting_other_equipment_set_does_not_replace_saved_items_and_both_can_be_equipped()
+    {
+        const long otherAccount = 8_900_000_046;
+        long character = DatabaseManager.CreateCharacter(otherAccount, 1, "Conjunto-Cambio", 8, 0, 1,
+            [-1, -1, -1, -1, -1], 191105026, 200, 0, 0, []);
+        Assert.True(character > 0);
+        CharacterPresets.Forget(character);
+        try
+        {
+            var actions = new PresetActions();
+            await using var pipe = await ClientPipe.OpenAsync(otherAccount, character,
+                990_100_046, "Conjunto-Cambio", actions);
+            using var context = SessionContext.Push(pipe.Session);
+            pipe.Session.State.CharacterLevel = 200;
+
+            const int amuletTemplate = 70;
+            const string effects = "[[118,30,0,0]]";
+            long one = DatabaseManager.NextItemUid();
+            long two = DatabaseManager.NextItemUid();
+            foreach (long uid in new[] { one, two })
+            {
+                Assert.True(DatabaseManager.InsertCharacterItem(uid, character, amuletTemplate,
+                    1, Equipment.Bag, effects));
+                Equipment.Add(uid, amuletTemplate, 1, Equipment.Bag, effects);
+            }
+
+            var first = CharacterPresets.Create(character, new()
+            { Name = "First set", Items = new() { [0] = one } })!;
+            var second = CharacterPresets.Create(character, new()
+            { Name = "Second set", Items = new() { [0] = two } })!;
+            Assert.NotEqual(first.Uuid, second.Uuid);
+
+            await actions.Send(pipe, new PresetUseRequest(first.Uuid), 11);
+            Assert.Equal(0, Equipment.ByUid(one)!.Position);
+            Assert.Equal(Equipment.Bag, Equipment.ByUid(two)!.Position);
+
+            // Selecting a different set (iin) must NOT silently overwrite its
+            // saved data with whatever happens to be worn right now.
+            var card = await actions.Ask<CharacterPresetInfoResponse>(pipe,
+                new CharacterPresetInfoRequest(second.Uuid), 12);
+            Assert.True(card.IsSuccess);
+            Assert.Equal(checked((int)two), card.Info!.EquipmentByPosition[0].Uid);
+            Assert.Equal(two, CharacterPresets.Find(character, second.Uuid)!.Items[0]);
+
+            await actions.Send(pipe, new PresetUseRequest(second.Uuid), 13);
+            Assert.Equal(0, Equipment.ByUid(two)!.Position);
+            Assert.Equal(Equipment.Bag, Equipment.ByUid(one)!.Position);
+            var firstCard = await actions.Ask<CharacterPresetInfoResponse>(pipe,
+                new CharacterPresetInfoRequest(first.Uuid), 14);
+            Assert.Equal(checked((int)one), firstCard.Info!.EquipmentByPosition[0].Uid);
+
+            await actions.Send(pipe, new PresetUseRequest(first.Uuid), 15);
+            Assert.Equal(0, Equipment.ByUid(one)!.Position);
+            Assert.Equal(Equipment.Bag, Equipment.ByUid(two)!.Position);
+            Assert.Equal(first.Uuid, CharacterPresets.Find(character, first.Uuid)!.Uuid);
+            Assert.Equal(two, CharacterPresets.Find(character, second.Uuid)!.Items[0]);
+        }
+        finally
+        {
+            CharacterPresets.Forget(character);
+            DatabaseManager.DeleteCharacter(character, otherAccount);
         }
     }
 

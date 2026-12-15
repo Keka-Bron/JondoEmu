@@ -66,7 +66,7 @@ namespace Jondo.Unity.Server.Handlers
                     // what they are for is known.
                     if (criterion.Length == 0) continue;
                     if (!FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster)) continue;
-                    if (await CommandHandler.GrantItemAsync(stream, item, 1) != null)
+                    if (await Equipment.GiveAsync(SessionContext.Current, item, 1))
                         Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s capture of monster {monster} yields item {item}.");
                 }
             Console.WriteLine($"[Souls] {SessionContext.State.CharacterName} captures {souls.Count} soul(s) in {stones.Count} stone(s).");

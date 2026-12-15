@@ -191,28 +191,5 @@ namespace Jondo.Unity.Tests.World
             Assert.False(BreedingHandler.IsValidName("R2D2"));
             Assert.False(BreedingHandler.IsValidName(new string('a', 21)));
         }
-
-        /// <summary>The requests as eqa writes them: hse's item uids and line, hsn's line and ids, huh's ids and line, hub's fuel.</summary>
-        [Fact]
-        public void The_requests_are_read()
-        {
-            var hse = Pb.New().Packed(1, new long[] { 11, 12 }).Msg(2, Pb.New()).Var(3, BreedingProtocol.StableLine).Build();
-            var (items, into) = BreedingProtocol.ReadTransferFromBag(hse);
-            Assert.Equal(new long[] { 11, 12 }, items);
-            Assert.Equal(BreedingProtocol.StableLine, into);
-
-            var hsn = Pb.New().Var(1, BreedingProtocol.StableLine).Str(2, "7").Str(2, "8").Build();
-            var (line, ids) = BreedingProtocol.ReadSendToBag(hsn);
-            Assert.Equal(BreedingProtocol.StableLine, line);
-            Assert.Equal(new[] { "7", "8" }, ids);
-
-            var huh = Pb.New().Str(1, "9").Build();
-            Assert.Equal(BreedingProtocol.PaddockLine, BreedingProtocol.ReadMove(huh).Line);
-
-            var hub = Pb.New().Msg(1, Pb.New().Var(1, 44).Var(2, 3)).Build();
-            Assert.Equal(3, BreedingProtocol.ReadFuel(hub)[44]);
-            Assert.Equal(Stable.Feeder, BreedingProtocol.ReadGauge(Pb.New().Var(1, 5).Build()));
-            Assert.Equal(Stable.Slapper, BreedingProtocol.ReadGauge(Array.Empty<byte>()));
-        }
     }
 }

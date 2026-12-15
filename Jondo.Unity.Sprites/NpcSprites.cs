@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using AssetsTools.NET;
 using AssetsTools.NET.Extra;
 using AssetsTools.NET.Texture;
@@ -105,6 +107,7 @@ namespace Jondo.Unity.Sprites
         private static readonly Regex Facing = new Regex(@"^AnimStatique(?!.*_to_).*_(\d+)$", RegexOptions.Compiled);
 
         private readonly Dictionary<string, Bitmap?> _drawn = new Dictionary<string, Bitmap?>();
+        private readonly SemaphoreSlim _drawing = new(1, 1);
 
         /// <summary>
         /// The direction to draw, or <c>null</c> for the usual distribution.
@@ -201,6 +204,24 @@ namespace Jondo.Unity.Sprites
 
         /// <summary>The picture for a look string, or null when this build cannot draw it.</summary>
         public Bitmap? Of(string? lookString)
+        {
+            _drawing.Wait();
+            try { return DrawCached(lookString); }
+            finally { _drawing.Release(); }
+        }
+
+        /// <summary>Draws away from the UI thread, serializing access to the renderer and cache.</summary>
+        public async Task<Bitmap?> OfAsync(string? lookString, CancellationToken cancellationToken = default)
+        {
+            await _drawing.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                return await Task.Run(() => DrawCached(lookString), cancellationToken).ConfigureAwait(false);
+            }
+            finally { _drawing.Release(); }
+        }
+
+        private Bitmap? DrawCached(string? lookString)
         {
             string look = (lookString ?? "").Trim();
             if (look.Length == 0) return null;
@@ -1129,8 +1150,13 @@ namespace Jondo.Unity.Sprites
 
         public void Dispose()
         {
-            foreach (var picture in _drawn.Values) picture?.Dispose();
-            _drawn.Clear();
+            _drawing.Wait();
+            try
+            {
+                foreach (var picture in _drawn.Values) picture?.Dispose();
+                _drawn.Clear();
+            }
+            finally { _drawing.Release(); }
         }
     }
 }

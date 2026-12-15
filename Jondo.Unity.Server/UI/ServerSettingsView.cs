@@ -85,13 +85,22 @@ internal sealed class ServerSettingsView : UserControl
         var loot = Toggle("RandomLoot", "RandomLootHint", s.RandomLoot, v => { s.RandomLoot = v; LootState(v); });
         LootState(s.RandomLoot);
         var lootCard = Card("Loot", loot, chance, rarities, levels);
+        var lobbyMax = Number("LobbyBotsMax", "LobbyBotsMaxHint", s.MaxLobbyBots, 1, 64, 1, "", v => s.MaxLobbyBots = (int)v);
         var raids = Card("Raids",
             Number("RaidMin", "RaidMinHint", s.RaidMinPlayers, 0, 16, 1, "", v => s.RaidMinPlayers = (int)v),
-            Number("Matchmaking", "MatchmakingHint", s.MatchmakingGroupSize, 0, 4, 1, "", v => s.MatchmakingGroupSize = (int)v));
+            Number("Matchmaking", "MatchmakingHint", s.MatchmakingGroupSize, 0, 4, 1, "", v => s.MatchmakingGroupSize = (int)v),
+            Toggle("DisableDungeonPenalties", "DisableDungeonPenaltiesHint", s.DisableDungeonSearchPenalties,
+                v => s.DisableDungeonSearchPenalties = v),
+            Toggle("LobbyBotsOn", "LobbyBotsOnHint", s.EnableLobbyBots,
+                v => { s.EnableLobbyBots = v; lobbyMax.IsEnabled = v; }),
+            lobbyMax);
+        lobbyMax.IsEnabled = s.EnableLobbyBots;
         var world = Card("World",
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
             Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),
-            Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v));
+            Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
+        // «Open world» as this page was built or last saved: the Mods page has a row for it too.
+        bool openWorldBase = s.OpenWorld;
         foreach (var card in new[] { rates, lootCard, characters, conquests, raids, bots, welcomeCard, startingBonuses, world })
             _cards.Children.Add(card);
         var scroll = new ScrollViewer { Name = "SettingsScroll", Content = _cards, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
@@ -109,7 +118,11 @@ internal sealed class ServerSettingsView : UserControl
             next.CopyModsFrom(current);
             next.FailOnServerModError = current.FailOnServerModError;
             next.WindowLanguage = current.WindowLanguage;
+            // A value saved from the Mods page stays unless this page changed it; the switch then shows what was saved.
+            if (settings.OpenWorld == openWorldBase) next.OpenWorld = current.OpenWorld;
             Write(next);
+            openWorldBase = settings.OpenWorld = next.OpenWorld;
+            openWorld.IsChecked = next.OpenWorld;
         }, leave,
             () => _numbers.All(ValidNumber), embedded, "Settings");
         Grid.SetRow(_actions, 2);
@@ -194,11 +207,13 @@ internal sealed class ServerSettingsView : UserControl
         return Row(label, hint, input);
     }
 
-    private Control Toggle(string label, string hint, bool value, Action<bool> set)
+    private Control Toggle(string label, string hint, bool value, Action<bool> set) => Toggle(label, hint, value, set, out _);
+
+    private Control Toggle(string label, string hint, bool value, Action<bool> set, out ToggleSwitch toggle)
     {
-        var toggle = new ToggleSwitch { Name = label, IsChecked = value, OnContent = "", OffContent = "", VerticalAlignment = VerticalAlignment.Center };
-        toggle.IsCheckedChanged += (_, _) => { set(toggle.IsChecked == true); Changed(); };
-        return Row(label, hint, toggle);
+        var created = toggle = new ToggleSwitch { Name = label, IsChecked = value, OnContent = "", OffContent = "", VerticalAlignment = VerticalAlignment.Center };
+        created.IsCheckedChanged += (_, _) => { set(created.IsChecked == true); Changed(); };
+        return Row(label, hint, created);
     }
 
     private Control Rarities()

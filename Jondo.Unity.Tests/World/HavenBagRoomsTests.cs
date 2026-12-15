@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -60,9 +60,9 @@ namespace Jondo.Unity.Tests.World
             Assert.IsType<CharacterBasicInformationComplementCaseNone>(owner.ComplementCase);
         }
 
-        /// <summary>Every character has every theme and the four rooms; a room keeps the theme it is given.</summary>
+        /// <summary>The native theme catalogue remains available; new bags start with two rooms and keep their chosen theme.</summary>
         [Fact]
-        public void Every_theme_and_four_rooms()
+        public void Native_themes_and_two_base_rooms()
         {
             if (!WorldLoaded()) return;
             const long who = 990_000_711;
@@ -72,11 +72,11 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(Enumerable.Range(0, Merkasako.Rooms), rooms.Select(r => r.Room));
 
             int other = Merkasako.Themes.First(t => t != Merkasako.DefaultTheme);
-            HavenBagStore.SetRoomTheme(who, 2, other);
-            Assert.Equal(other, HavenBagStore.ThemeOfRoom(who, 2));
-            HavenBagStore.SetCurrentRoom(who, 2);
-            Assert.Equal(2, HavenBagStore.CurrentRoom(who));
-            HavenBagStore.SetRoomTheme(who, 2, Merkasako.DefaultTheme);
+            HavenBagStore.SetRoomTheme(who, 1, other);
+            Assert.Equal(other, HavenBagStore.ThemeOfRoom(who, 1));
+            HavenBagStore.SetCurrentRoom(who, 1);
+            Assert.Equal(1, HavenBagStore.CurrentRoom(who));
+            HavenBagStore.SetRoomTheme(who, 1, Merkasako.DefaultTheme);
             HavenBagStore.SetCurrentRoom(who, 0);
         }
 
@@ -87,7 +87,7 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public async Task Rooms_are_gone_to_and_themed()
         {
-            if (!WorldLoaded()) return;
+            Assert.True(WorldLoaded());
             const long who = 990_000_712;
             int other = Merkasako.Themes.First(t => t != Merkasako.DefaultTheme);
             HavenBagStore.SetRoomTheme(who, 1, other);
@@ -97,18 +97,27 @@ namespace Jondo.Unity.Tests.World
             pipe.Session.State.CharacterLevel = MerkasakoHandler.MinimumLevel;
             using (SessionContext.Push(pipe.Session))
             {
-                await MerkasakoHandler.EnterFromOutsideAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jbn));
-                // Behind the map's own frames: jsd, jru, lqu, the discovered map.
-                string got;
-                do { (got, _) = await pipe.NextAny(); } while (got != Op.Jbf);
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                await pipe.DispatchAsync(new HavenBagEnterRequest(0), entry);
+                async Task MapArrival()
+                {
+                    Assert.Equal(who, (await pipe.NextEvent<MapChangeOrientationEvent>()).ActorId);
+                    Assert.Equal(pipe.Session.MapId, (await pipe.NextEvent<MapCurrentEvent>()).MapId);
+                    await pipe.NextEvent<TimeEvent>();
+                    await pipe.NextEvent<ZaapKnownListEvent>();
+                }
+                await MapArrival();
+                Assert.Equal(HavenBagRoomAction.HavenBagRoomDispatch, (await pipe.NextEvent<HavenBagRoomUpdateEvent>()).Action);
                 Assert.True(Merkasako.IsHavenBag(pipe.Session.State.MapId));
 
-                await MerkasakoHandler.ChangeRoomAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jbl, Hex("0801")));
+                await pipe.DispatchAsync(new HavenBagChangeRoomRequest(1), entry);
+                await MapArrival();
                 Assert.Equal(Merkasako.MapOfTheme(other), pipe.Session.State.MapId);
                 Assert.Equal(1, HavenBagStore.CurrentRoom(who));
 
-                await MerkasakoHandler.ChangeThemeAsync(pipe.ToClient,
-                    ConnectionProtocol.Push(Op.Jbt, Pb.New().Var(1, Merkasako.DefaultTheme).Build()));
+                await pipe.DispatchAsync(new HavenBagThemeChangeRequest(Merkasako.DefaultTheme), entry);
+                await MapArrival();
+                Assert.Contains(new HavenBagRoomPreview(Merkasako.DefaultTheme, 1), (await pipe.NextEvent<HavenBagRoomUpdateEvent>()).Preview);
                 Assert.Equal(Merkasako.MapOfTheme(Merkasako.DefaultTheme), pipe.Session.State.MapId);
                 Assert.Equal(Merkasako.DefaultTheme, HavenBagStore.ThemeOfRoom(who, 1));
 
@@ -130,31 +139,47 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public async Task The_room_is_kept_whatever_the_order()
         {
-            if (!WorldLoaded()) return;
+            Merkasako.Initialize();
+            HavenBagStore.Initialize();
             const long who = 990_000_715;
             long bag = Merkasako.MapOfTheme(Merkasako.DefaultTheme);
             int theme = Merkasako.ThemeOfMap(bag);
 
-            static byte[] Piece(int cell, long type)
-                => ConnectionProtocol.Push(Op.Jbg, Pb.New().Msg(2, Pb.New().Var(1, cell).Var(2, type)).Build());
-
             await using var pipe = await ClientPipe.OpenAsync(who, who, bag, "Decorador");
+            var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+            Task Start() => pipe.DispatchAsync(new HavenBagFurnitureOpenRequest(), entry);
+            Task Piece(int cell, int type) => pipe.DispatchAsync(new HavenBagFurnitureRequest([new(cell, type, 1)]), entry);
             using (SessionContext.Push(pipe.Session))
             {
                 pipe.Session.State.MapId = bag;
 
-                MerkasakoHandler.UploadStarts();
-                await MerkasakoHandler.CloseEditorAsync(pipe.ToClient);       // jav
-                MerkasakoHandler.CollectFurniture(Piece(427, 52098212));
-                MerkasakoHandler.CollectFurniture(Piece(357, 5073046));
-                await MerkasakoHandler.CloseEditorAsync(pipe.ToClient);       // jaw
+                await pipe.DispatchAsync(new HavenBagEditRequest(), entry);
+                await pipe.NextEvent<HavenBagEditStartedEvent>();
+                Assert.True(pipe.Session.State.IsHavenBagEditing);
+                await Start();
+                await pipe.DispatchAsync(new HavenBagFurnitureCloseRequest(), entry);
+                await pipe.NextEvent<HavenBagFurnitureEvent>();
+                await pipe.NextEvent<HavenBagPermissionsUpdateEvent>();
+                await pipe.NextEvent<HavenBagEditFinishedEvent>();
+                Assert.False(pipe.Session.State.IsHavenBagEditing);
+                await Piece(427, 52098212);
+                await Piece(357, 5073046);
+                await pipe.DispatchAsync(new HavenBagEditCancelRequest(), entry);
+                Assert.Equal(2, (await pipe.NextEvent<HavenBagFurnitureEvent>()).Furniture.Count);
+                await pipe.NextEvent<HavenBagPermissionsUpdateEvent>();
+                await pipe.NextEvent<HavenBagEditFinishedEvent>();
                 Assert.Equal(new[] { (357, 5073046L), (427, 52098212L) },
                              HavenBagStore.FurnitureOf(who, theme).Select(f => (f.Cell, f.TypeId)));
 
                 // The next accepted room replaces this one.
-                MerkasakoHandler.UploadStarts();
-                MerkasakoHandler.CollectFurniture(Piece(427, 52098212));
+                await Start();
+                await Piece(427, 52098212);
                 Assert.Equal(new[] { 427 }, HavenBagStore.FurnitureOf(who, theme).Select(f => f.Cell));
+
+                pipe.Session.State.HavenBagOwnerId = who + 1;
+                await Start();
+                await Piece(357, 5073046);
+                Assert.Equal(427, Assert.Single(pipe.Session.State.PendingHavenBagFurniture).Cell);
 
                 HavenBagStore.SaveFurniture(who, theme, Array.Empty<HavenBagStore.Furniture>());
             }
@@ -176,7 +201,7 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(first.Session))
             {
                 first.Session.State.CharacterLevel = MerkasakoHandler.MinimumLevel;
-                await MerkasakoHandler.EnterFromOutsideAsync(first.ToClient, ConnectionProtocol.Push(Op.Jbn));
+                await MerkasakoHandler.EnterFromOutsideAsync(first.Session, 0);
                 Assert.True(Merkasako.IsHavenBag(first.Session.State.MapId));
             }
 
@@ -185,14 +210,13 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(later.Session))
             {
                 Assert.Equal(0, later.Session.State.HavenBagEntryMapId);
-                await MerkasakoHandler.EnterFromOutsideAsync(later.ToClient, ConnectionProtocol.Push(Op.Jbn));
+                await later.DispatchAsync(new HavenBagExitRequest(), new(later.Session, new GameEntryBackend()));
                 Assert.Equal(street, later.Session.State.MapId);
 
-                var seen = new System.Collections.Generic.List<string>();
-                string got;
-                do { (got, _) = await later.NextAny(); seen.Add(got); } while (got != Op.Jru);
-                Assert.Contains(Op.Kml, seen);
-                Assert.Contains(Op.Kmp, seen);
+                await later.NextEvent<MapChangeOrientationEvent>();
+                await later.NextEvent<ContextDestroyEvent>();
+                Assert.Equal(GameContext.RolePlay, (await later.NextEvent<ContextCreationEvent>()).Context);
+                Assert.Equal(street, (await later.NextEvent<MapCurrentEvent>()).MapId);
             }
         }
 
@@ -215,9 +239,9 @@ namespace Jondo.Unity.Tests.World
             await using var b = await ClientPipe.OpenAsync(second, second, 191105026, "Dos");
             a.Session.State.CharacterLevel = b.Session.State.CharacterLevel = MerkasakoHandler.MinimumLevel;
             using (SessionContext.Push(a.Session))
-                await MerkasakoHandler.EnterFromOutsideAsync(a.ToClient, ConnectionProtocol.Push(Op.Jbn));
+                await MerkasakoHandler.EnterFromOutsideAsync(a.Session, 0);
             using (SessionContext.Push(b.Session))
-                await MerkasakoHandler.EnterFromOutsideAsync(b.ToClient, ConnectionProtocol.Push(Op.Jbn));
+                await MerkasakoHandler.EnterFromOutsideAsync(b.Session, 0);
 
             long bag = a.Session.State.MapId;
             Assert.Equal(bag, b.Session.State.MapId);

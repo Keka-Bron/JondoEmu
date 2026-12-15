@@ -1,5 +1,7 @@
 using System;
-using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.Server.Managers;
 using Xunit;
 
@@ -13,15 +15,22 @@ namespace Jondo.Unity.Tests.Network
     /// them: «koliseo completo con invitacion-koli 2vs2…» and «koliseo 3 vs 3 recibir mensaje
     /// aceptar koliseo-esperar timeout-comprobar sancion».
     /// </remarks>
+    [Collection("MapManager")]
     public class KoliseoOfferTests
     {
+        private static string Payload(GamePayload message)
+        {
+            var wire = new GameCodec();
+            var bytes = wire.Encode(new(message, message is GameResponse ? 0 : null));
+            return Convert.ToHexString(wire.ReadEnvelope(bytes).Content.Value.Span).ToLowerInvariant();
+        }
+
         [Fact]
         public void El_cartel_lleva_el_plazo_en_segundos()
         {
             // «103b» in BOTH captures: f2 = 59. That they are seconds is said by the clock of the
             // 3 versus 3 one, where 60,014 ms pass between the pop-up and the expiry.
-            Assert.Equal("103b",
-                Convert.ToHexString(KoliseoHandler.BuildOffer(KoliseoOffers.Segundos)).ToLowerInvariant());
+            Assert.Equal("103b", Payload(ArenaMessages.Offer()));
             Assert.Equal(59, KoliseoOffers.Segundos);
         }
 
@@ -30,19 +39,10 @@ namespace Jondo.Unity.Tests.Network
         {
             // «1001» from the 2 versus 2 capture. The lth's field 2 is a bool, not an index:
             // the client's own schema says so, lth { bool gdak = 1; bool gdal = 2; }.
-            Assert.Equal("1001", Convert.ToHexString(KoliseoHandler.BuildAccepted(true)).ToLowerInvariant());
+            Assert.Equal("1001", Payload(new ArenaFightAnswerResponse(true)));
 
             // And a proto3 false does not travel, so saying no is zero bytes.
-            Assert.Empty(KoliseoHandler.BuildAccepted(false));
-        }
-
-        [Fact]
-        public void Salir_de_la_cola_lleva_la_modalidad()
-        {
-            // «18032001» in the 2 versus 2 capture and «18032002» in the 3 versus 3 one: same
-            // message, same shape, and the mode in f4.
-            Assert.Equal("18032001", Convert.ToHexString(KoliseoHandler.BuildLeftQueue(1)).ToLowerInvariant());
-            Assert.Equal("18032002", Convert.ToHexString(KoliseoHandler.BuildLeftQueue(2)).ToLowerInvariant());
+            Assert.Empty(Payload(new ArenaFightAnswerResponse(false)));
         }
 
         [Fact]
@@ -51,7 +51,7 @@ namespace Jondo.Unity.Tests.Network
             // «080110f703220a31373838323136393936»: f1 = 1, f2 = 503, and f4 the timestamp
             // in seconds AS A STRING — 1788216996.
             Assert.Equal("080110f703220a31373838323136393936",
-                Convert.ToHexString(KoliseoHandler.BuildSanction(1788216996L)).ToLowerInvariant());
+                Payload(ArenaMessages.Sanction(1788216996L)));
         }
 
         [Fact]
@@ -59,7 +59,7 @@ namespace Jondo.Unity.Tests.Network
         {
             // «0801108205220134»: f1 = 1, f2 = 642, f4 = «4».
             Assert.Equal("0801108205220134",
-                Convert.ToHexString(KoliseoHandler.BuildStillBanned(4)).ToLowerInvariant());
+                Payload(ArenaMessages.StillBanned(4)));
         }
 
         [Fact]
@@ -123,15 +123,15 @@ namespace Jondo.Unity.Tests.Network
         }
 
         [Fact]
-        public void Al_abrir_la_oferta_se_recuerda_la_modalidad()
+        public void Both_players_share_the_active_offer_until_it_closes()
         {
-            // The lsx of coming back from the koliseo needs it, and on coming back there is neither queue nor offer.
             KoliseoOffers.ForgetEverything();
-            KoliseoOffers.Open(2, 1, new long[] { 21 }, new long[] { 22 });
-
-            Assert.Equal(2, KoliseoOffers.LastMode(21));
-            Assert.Equal(2, KoliseoOffers.LastMode(22));
-            Assert.Equal(0, KoliseoOffers.LastMode(999));
+            var offer = KoliseoOffers.Open(2, 1, [21], [22]);
+            Assert.Same(offer, KoliseoOffers.Of(21));
+            Assert.Same(offer, KoliseoOffers.Of(22));
+            Assert.True(KoliseoOffers.Close(offer));
+            Assert.Null(KoliseoOffers.Of(21));
+            Assert.Null(KoliseoOffers.Of(22));
         }
     }
 }

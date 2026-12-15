@@ -420,6 +420,29 @@ namespace Jondo.Unity.Tests.Economy
 
         // ─── At the counter ─────────────────────────────────────────────────────
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task Kamas_move_sends_purse_then_storage_to_the_requester(bool registered)
+        {
+            const long account = 8_800_000_045, character = 8_800_100_045, map = 217059328;
+            Forget([account], [character]);
+            await using var player = await ClientPipe.OpenAsync(account, character, map);
+            await using var viewer = await ClientPipe.OpenAsync(account, character + 1, map);
+            try
+            {
+                player.Session.State.BankMapId = viewer.Session.State.BankMapId = map;
+                player.Session.State.Kamas = 500;
+                if (!registered) SessionRegistry.Unregister(player.Session);
+                await player.DispatchAsync(new Game.ExchangeMoveKamaRequest(70), new(player.Session, new GameEntryBackend()));
+                Assert.Equal(new Game.KamasUpdateEvent(430), await player.NextEvent<Game.KamasUpdateEvent>());
+                Assert.Equal(70, (await player.NextEvent<Game.StorageInventoryContentEvent>()).Kamas);
+                if (registered) Assert.Equal(70, (await viewer.NextEvent<Game.StorageInventoryContentEvent>()).Kamas);
+                else await viewer.Quiet();
+            }
+            finally { Forget([account], [character]); }
+        }
+
         [Fact]
         public async Task At_the_counter_a_player_pays_moves_things_and_closes()
         {
@@ -466,16 +489,16 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(1, InBag(character, back.Uid));
 
                     // Kamas in and out.
-                    Assert.True(await BankHandler.KamasAsync(null!, 300));
+                    Assert.True(await BankHandler.KamasAsync(player, 300));
                     Assert.Equal(700, player.State.Kamas);
                     Assert.Equal(300, Bank.KamasOf(account));
-                    Assert.True(await BankHandler.KamasAsync(null!, -100));
+                    Assert.True(await BankHandler.KamasAsync(player, -100));
                     Assert.Equal(800, player.State.Kamas);
                     Assert.Equal(200, Bank.KamasOf(account));
 
                     await BankHandler.CloseAsync(player);
                     Assert.False(BankHandler.IsOpen);
-                    Assert.False(await BankHandler.KamasAsync(null!, 1));
+                    Assert.False(await BankHandler.KamasAsync(player, 1));
 
                     // Put something in, and the next opening costs one kama.
                     await BankHandler.OpenAsync(player);
@@ -704,7 +727,7 @@ namespace Jondo.Unity.Tests.Economy
                     await Next(fromServer, Op.Iun);
 
                     // Kamas in: the purse, and the bank again with its total in f2.
-                    await BankHandler.KamasAsync(toClient, 278);
+                    await BankHandler.KamasAsync(player, 278);
                     Assert.Equal(ConnectionProtocol.BuildKamas(66_138_000), await Next(fromServer, Op.Ivf));
                     var again = ProtoMessage.Parse(await Next(fromServer, Op.Iwb)).Fields;
                     Assert.Equal(1397, again.Count(f => f.FieldNumber == 1));

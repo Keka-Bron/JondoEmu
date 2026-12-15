@@ -49,6 +49,8 @@ Cases backed by captures, documented measurements or explicit JondoEmu construct
 paths, with the client-use finding and handling implications for each. Read alongside
 [`game-protocol.md`](game-protocol.md) when a stable projection would omit populated data.
 
+**[Legacy protobuf audit](legacy-protobuf-audit.md)** — Remaining Game request migrations and travel-item capture checks.
+
 **`appearances.md`** — What the character looks like.
 Dofus does not ship the item-to-look table in its client data: the server sends it. So the looks
 were measured one garment at a time in the appearance window — **2,371** of the **2,420** in the
@@ -172,6 +174,10 @@ how to use host services, register gameplay hooks and add a new extension point 
 The [server mod contract](server-mod-contract.md) describes package discovery, settings
 and client DLL distribution. The [migration guide](server-mod-migration.md) covers how
 to install and test the optional Headhunters and Heroes packages.
+
+**[Playerbots](playerbots.md)** — Optional persistent bot population, native dungeon recruitment,
+quests, economy and guild activity. Explains installation, resource budgets, access rules and
+the distinction between the 10,000-character setting ceiling and measured live capacity.
 
 **`cities-war.md`** — Bonta against Brakmar, and the head hunters.
 Who may attack whom and where, how honour, grades and dishonour are settled, the hunt orders and

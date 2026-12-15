@@ -45,7 +45,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // The chat's administrator commands, typed without their dot. What they say back still
             // goes to the chat, where they have always answered.
-            bool handled = await CommandHandler.TryHandleAsync(stream, "." + line, 0, SessionContext.Current.AccountId);
+            bool handled = await CommandHandler.TryHandleAsync(SessionContext.Current, "." + line);
             await AnswerAsync(stream, id, line, handled ? $"Done: .{line} (see the chat)" : $"Unknown command: {line}. Type help.",
                               handled ? 0 : 1);
         }

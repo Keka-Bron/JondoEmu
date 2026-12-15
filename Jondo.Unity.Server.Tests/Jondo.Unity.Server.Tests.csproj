@@ -8,6 +8,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="Fixtures\**\*.cs" />
+    <None Include="..\ModSources\Playerbots.Server\manifest.json" Link="PlayerbotsFixture\manifest.json" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="..\ModSources\Playerbots.Server\Playerbots.Server.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="PlayerbotsModFixture" />
     <ProjectReference Include="Fixtures\ServerMod\Fixture.ServerMod.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="ServerModFixture" />
     <ProjectReference Include="Fixtures\SingleFileMod\Fixture.SingleFileMod.csproj"
@@ -29,5 +32,6 @@
     </ItemGroup>
     <Copy SourceFiles="@(ServerModFixtureFile)" DestinationFolder="$(TargetDir)ServerModFixture" SkipUnchangedFiles="true" />
     <Copy SourceFiles="@(SingleFileModFixture)" DestinationFolder="$(TargetDir)ServerModFixture" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(PlayerbotsModFixture)" DestinationFolder="$(TargetDir)PlayerbotsFixture" SkipUnchangedFiles="true" />
   </Target>
 </Project>

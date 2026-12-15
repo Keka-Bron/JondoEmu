@@ -54,11 +54,14 @@ namespace Jondo.Unity.Server.Managers
             Managers.IdolRules.Forget();
             Managers.IdolRules.Load();
             Managers.MonsterSummonCaps.Reload();
+            Managers.MonsterHalfLife.Reload();
             Managers.MonsterStandoffs.Reload();
+            Managers.MonsterStillness.Reload();
             Managers.MonsterSpellGates.Reload();
             Managers.MonsterLentSpells.Reload();
             Managers.ItemLentSpells.Reload();
             Managers.MonsterPartyGrades.Reload();
+            Managers.Cosmetics.ReloadLostAppearances();
             Managers.Readables.Forget();
             Managers.HourItems.Forget();
             Managers.InteractiveMessages.Forget();

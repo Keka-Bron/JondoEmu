@@ -287,8 +287,7 @@ namespace Jondo.Unity.Server.Handlers
             await ACadaUnoAsync(fight, async sesion =>
             {
                 if (sesion.State.CharacterId != who.Id) return;
-                await sesion.SendAsync(new Game.ChoiceSelectionEvent(proposed.Options.Select((o, position) =>
-                    new Game.Choice(o.Id, position)).ToArray(), true, proposed.Id));
+                await sesion.SendAsync(ChoiceMessages.Offer(proposed));
             });
             Program.LogDebug($"[Fight] Choice {choiceId} put to {who.Id}: options " +
                              string.Join(", ", shown.Select(o => o.Id)) + ".");
@@ -306,7 +305,7 @@ namespace Jondo.Unity.Server.Handlers
         /// The option chosen (kso { f1: its place }) of a choice a fight put to him: its spell cast
         /// on him. False when no choice of a fight waits for him, so the kso is somebody else's.
         /// </summary>
-        internal static async Task<bool> AnswerChoiceAsync(GameSession session, int place)
+        internal static async Task<bool> AnswerChoiceAsync(GameSession session, Game.ChoiceAnswerRequest answer)
         {
             using var context = SessionContext.Push(session);
             long me = session.CharacterId;
@@ -319,6 +318,7 @@ namespace Jondo.Unity.Server.Handlers
                 _choices.TryRemove(me, out _);
                 return false;
             }
+            if (ChoiceMessages.Position(pending.Shown, answer) is not int place) return true;
             await InTurnAsync(fight, () => ReferenceEquals(GetCurrentFight(), fight) &&
                 _choices.TryGetValue(me, out var still) && ReferenceEquals(still, pending)
                 ? ChooseAsync(session.Stream, fight, me, place) : Task.CompletedTask);

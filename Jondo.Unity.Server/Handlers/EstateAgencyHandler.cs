@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -17,14 +16,13 @@ namespace Jondo.Unity.Server.Handlers
     /// <remarks>
     /// Read off the client, not captured. The list is izy { f1: houses, f2: page, f3: pages }, the
     /// first page 1 (UIEstateAgency.FirstPageIndex); a house is izw { f1: owner, f2: chests,
-    /// f3 { f1: x, f2: y }, f4: owned, f5: price, f6: house, f7: owner's tag, f8: rooms, f9: locked,
+    /// f3 { f1: x, f2: y }, f4: owned, f5: price, f6: instance, f7: owner's tag, f8: rooms, f9: locked,
     /// f11: model, f13: skills, f14: subarea }, as the client's cd reads it (cd.mpq) and its
     /// estate window shows it. The search is jaj { f1: highest price, f2: fewest rooms, f3: skill,
     /// f4: area, f5: fewest chests, f6: order }, a page jam { f1: page }, and the window's X a kla.
     /// The order is the client's EstateSortEnum: price, area or name, up or down. INFERRED: ten to a
     /// page, and zero or less meaning «any» in the search. A building of many copies is listed once
-    /// per copy its owner sells and once for its first free copy, as its street shows it: izw names
-    /// no copy, so its rows differ by owner and price.
+    /// per copy its owner sells and once for its first free copy, as its street shows it.
     /// </remarks>
     public static class EstateAgencyHandler
     {
@@ -45,12 +43,6 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>A house on sale, as the agency lists it: one copy of a building.</summary>
         public sealed record Listing(int HouseId, int Instance, int Model, string Name, long Price, int Rooms, int Chests,
                                      int SubArea, int Area, int X, int Y, long OwnerAccount, bool Locked);
-
-        private static Task SendAsync(NetworkStream? stream, string op, byte[] body)
-            => stream == null ? Task.CompletedTask : Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(op, body));
-
-        /// <summary>Whether the agency's window is open in this session.</summary>
-        public static bool IsOpen => SessionContext.State.EstateFilter != null;
 
         /// <summary>Every house on sale now: the first free copy of each building, and the copies their owners sell.</summary>
         public static List<Listing> OnSale()
@@ -111,31 +103,25 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>An agent's «Consultar las casas»: every house on sale, its first page.</summary>
-        public static Task OpenAsync(NetworkStream? stream)
+        internal static Task OpenAsync(GameSession session)
         {
-            SessionContext.State.EstateFilter = Filter.Any;
-            return SendPageAsync(stream, FirstPage);
+            session.State.EstateFilter = Filter.Any;
+            return SendPageAsync(session, Filter.Any, FirstPage);
         }
 
         /// <summary>jaj: a search, its first page.</summary>
-        public static async Task<bool> SearchAsync(NetworkStream? stream, byte[] payload)
+        internal static Task SearchAsync(GameSession session, Game.HousesToSellFiltersRequest request)
         {
-            byte[]? jaj = ConnectionProtocol.ReadPayload(payload, Op.Jaj);
-            if (jaj == null || !IsOpen) return false;
-            SessionContext.State.EstateFilter = new Filter(Var(jaj, 1), (int)Var(jaj, 2), (int)Var(jaj, 3),
-                                                           (int)Var(jaj, 4), (int)Var(jaj, 5), (Order)(int)Var(jaj, 6));
-            await SendPageAsync(stream, FirstPage);
-            return true;
+            if (session.State.EstateFilter == null) return Task.CompletedTask;
+            var filter = new Filter(request.PriceMax, request.AtLeastRoomNumber, request.SkillRequested, request.AreaId,
+                request.AtLeastChestNumber, request.OrderBy == Game.RealEstateOrder.PriceDsc ? Order.PriceDown : Order.PriceUp);
+            session.State.EstateFilter = filter;
+            return SendPageAsync(session, filter, FirstPage);
         }
 
         /// <summary>jam: another page of the last search.</summary>
-        public static async Task<bool> PageAsync(NetworkStream? stream, byte[] payload)
-        {
-            byte[]? jam = ConnectionProtocol.ReadPayload(payload, Op.Jam);
-            if (jam == null || !IsOpen) return false;
-            await SendPageAsync(stream, (int)Var(jam, 1));
-            return true;
-        }
+        internal static Task PageAsync(GameSession session, int page) => session.State.EstateFilter is { } filter
+            ? SendPageAsync(session, filter, page) : Task.CompletedTask;
 
         /// <summary>The window's X (kla): the empty answer of a conversation's. False when it is not open.</summary>
         public static async Task<bool> CloseAsync(GameSession session)
@@ -146,24 +132,21 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
-        private static Task SendPageAsync(NetworkStream? stream, int page)
+        private static Task SendPageAsync(GameSession session, Filter filter, int page)
         {
-            var found = Search(OnSale(), SessionContext.State.EstateFilter ?? Filter.Any);
+            var found = Search(OnSale(), filter);
             var (shown, pages) = PageOf(found, page);
             var owners = new Dictionary<long, (string Name, string Tag)>();
             foreach (var house in shown.Where(h => h.OwnerAccount > 0))
                 owners[house.OwnerAccount] = HouseHandler.AccountTagOf(house.OwnerAccount);
-            Console.WriteLine($"[Estate] {SessionContext.State.CharacterName}: {found.Count} house(s) on sale, page {Math.Clamp(page, FirstPage, pages)} of {pages}.");
-            return SendAsync(stream, Op.Izy, HouseProtocol.BuildEstateList(shown, Math.Clamp(page, FirstPage, pages), pages, owners));
-        }
-
-        private static long Var(byte[] body, int number)
-        {
-            foreach (var field in ProtoMessage.Parse(body).Fields)
+            page = Math.Clamp(page, FirstPage, pages);
+            Console.WriteLine($"[Estate] {session.State.CharacterName}: {found.Count} house(s) on sale, page {page} of {pages}.");
+            return session.SendAsync(new Game.HousesToSellEvent(shown.Select(house =>
             {
-                if (field.FieldNumber == number && field.WireType == 0) return field.VarIntValue;
-            }
-            return 0;
+                owners.TryGetValue(house.OwnerAccount, out var owner);
+                return new Game.HouseForSale(owner.Name ?? "", house.Chests, new(house.X, house.Y), house.OwnerAccount > 0,
+                    house.Price, house.Instance, owner.Tag ?? "", house.Rooms, house.Locked, house.Model, house.SubArea);
+            }).ToArray(), page, pages));
         }
     }
 }

@@ -224,7 +224,7 @@ namespace Jondo.Unity.Studio.Data
         public string ItemName(int itemId)
             => ItemNames().TryGetValue(itemId, out string? name) ? name : "";
 
-        private Dictionary<int, string> ItemNames()
+        internal IReadOnlyDictionary<int, string> ItemNames()
         {
             if (_itemNames != null) return _itemNames;
 
@@ -243,7 +243,7 @@ namespace Jondo.Unity.Studio.Data
                 string said = "";
                 if (!reader.IsDBNull(1) && _text != null) said = _text.Of(reader.GetInt64(1));
                 if (said.Length == 0 && !reader.IsDBNull(2)) said = reader.GetString(2);
-                if (said.Length > 0) _itemNames[reader.GetInt32(0)] = said;
+                _itemNames[reader.GetInt32(0)] = said;
             }
 
             return _itemNames;

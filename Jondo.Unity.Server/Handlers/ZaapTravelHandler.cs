@@ -47,6 +47,9 @@ namespace Jondo.Unity.Server.Handlers
         /// |dx| and |dy| capped at 1000, matched 1 of the 32. See ZaapMeasuredCostTests.
         /// </summary>
         private const int MinimumCost = 10;
+
+        /// <summary>Info message 0/24, «Acabas de memorizar un nuevo zaap.»</summary>
+        internal const int ZaapMemorized = 24;
         private const int CostPerStep = 10;
         private const int IncarnamSurcharge = 1000;
         private const int IncarnamArea = 45;
@@ -96,7 +99,11 @@ namespace Jondo.Unity.Server.Handlers
             // it is where an anomaly surfaces.
             bool vestige = Interactives.IsVestige(here, zaap);
             if (!vestige && ZaapDiscoveries.Discover(session.CharacterId, here))
+            {
                 await EntryEnvironmentMessages.Live.SendKnownAsync(session);
+                // The player is told, as the real server does, that the zaap is now known.
+                await session.SendAsync(EntryEnvironmentMessages.ZaapMemorized());
+            }
             var destinations = vestige ? AnomalyDestinations(here) : Destinations(here);
 
             // f2 is the character's saved zaap, the same wherever the window is opened (eight captures).
@@ -131,7 +138,7 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText, [hold]));
                 return;
             }
-            if (await ConquestHandler.HoldsInAsync(session.Stream, ConquestHandler.NoTeleportInAWar)) return;
+            if (await ConquestHandler.HoldsInAsync(session, ConquestHandler.NoTeleportInAWar)) return;
 
             long target;
             long cost = offer.Cost;

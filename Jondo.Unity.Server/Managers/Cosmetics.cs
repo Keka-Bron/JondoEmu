@@ -576,6 +576,16 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// Reads the recovered appearances again, so a look added to the file shows without a restart
+        /// (the ghost form of «El silencio es áureo»). Looks already known keep their value.
+        /// </summary>
+        public static void ReloadLostAppearances()
+        {
+            Ensure();
+            lock (_lock) LoadLostAppearances();
+        }
+
+        /// <summary>
         /// What an appearance id draws as a whole look: the measured or recovered one, else a type 5
         /// appearance's bones bare; null when it is not known, which is drawn as nothing rather than
         /// as whatever creature its number happens to be among the bones.

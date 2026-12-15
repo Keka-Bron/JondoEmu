@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
@@ -41,14 +41,18 @@ namespace Jondo.Unity.Tests.Economy
                 await using var pipe = await ClientPipe.OpenAsync(account, account, 1, "ModCommand");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Assert.True(await CommandHandler.TryHandleAsync(pipe.ToClient, ".modecho hello world", 0, account));
-                    await pipe.Next(Op.Lqn);
+                    Assert.True(await CommandHandler.TryHandleAsync(pipe.Session, ".modecho hello world"));
+                    Assert.Equal("echo hello world", Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters));
                     var request = Assert.Single(seen);
                     Assert.Equal((account, "hello world", Roles.Jugador), (request.AccountId, request.Arguments, request.Role));
 
-                    Assert.True(await CommandHandler.TryHandleAsync(pipe.ToClient, ".modstaff", 0, account));   // denied, swallowed
-                    await pipe.Next(Op.Lqn);
+                    Assert.True(await CommandHandler.TryHandleAsync(pipe.Session, ".modstaff"));   // denied, swallowed
+                    Assert.Equal(InfoMessages.FreeText, (await pipe.NextEvent<TextInformationEvent>()).MessageId);
                     Assert.Single(seen);
+
+                    Assert.True(await CommandHandler.TryHandleAsync(pipe.Session, ".win"));
+                    var denial = await pipe.NextEvent<TextInformationEvent>();
+                    Assert.Equal(CommandTexts.Get("es", "command.denied", ".win"), Assert.Single(denial.Parameters));
                 }
             }
             finally { removeOpen(); removeStaff(); }

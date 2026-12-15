@@ -124,6 +124,31 @@ namespace Jondo.Unity.Tests.World
         /// drops the buyer's khr for, and the buy window did not open.
         /// </summary>
         [Fact]
+        public void Owner_sees_owned_house_without_next_abandoned_copy_or_buy_action()
+        {
+            const long owner = 91, otherOwner = 92;
+            var copies = new List<HouseStore.House>
+            {
+                new() { Instance = 1, AccountId = owner },
+                new() { Instance = 2 }, // the next copy still for sale to visitors
+                new() { Instance = 3, AccountId = otherOwner },
+            };
+            var forOwner = MapHouseMessages.ViewableCopies(copies, owner);
+            Assert.Equal(new[] { 1, 3 }, forOwner.Select(h => h.Instance));
+            Assert.All(forOwner, h => Assert.True(h.Owned));
+            Assert.Equal(owner, forOwner[0].AccountId);
+
+            // A visitor can still buy the next free copy, as before.
+            Assert.Equal(new[] { 1, 2, 3 },
+                MapHouseMessages.ViewableCopies(copies, 93).Select(h => h.Instance));
+            // Multi-copy homes still expose a valid Buy option for the
+            // genuinely free *next* instance, despite its hidden owner tooltip.
+            Assert.Equal(new[] { Houses.EnterSkill, Houses.CodeSkill, Houses.SellSkill, Houses.BuySkill },
+                HouseHandler.DoorSkillsFor(copies, owner));
+            Assert.Contains(Houses.BuySkill, HouseHandler.DoorSkillsFor(copies, 93));
+        }
+
+        [Fact]
         public void A_house_nobody_owns_is_on_sale_at_its_models_price()
         {
             var door = new Houses.Door(212601864, Door, 300, 0, 0, 407, "", 5_000_000, 3, 1);
@@ -996,16 +1021,6 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(HouseHandler.ChestAccess.Open, HouseHandler.ChestAccessFor(Owned(), Stranger, 0, ""));
         }
 
-        /// <summary>A house the guild loses (jjt): { f3: instance, f4: house }, as the sale capture's frame 15.</summary>
-        [Fact]
-        public void A_house_leaves_the_guild_with_jjt()
-            => Assert.Equal(Convert.FromHexString("1816209cf31f"), HouseProtocol.BuildGuildHouseGone(522652, 22));
-
-        /// <summary>jak { f1: instance, f3: rights, f4: house }, the owner's house 522652, instance 22.</summary>
-        [Fact]
-        public void The_guild_rights_travel_in_jak()
-            => Assert.Equal(Convert.FromHexString("081618092" + "09cf31f"),
-                            HouseProtocol.BuildGuildRights(522652, 22, null, 9));
     }
 }
 

@@ -14306,7 +14306,9 @@
   {"file":"npcs/dialogues.json","npc":4351,"map":188744197,"line":31521,"reply":38083},
   {"file":"npcs/dialogues.json","npc":4472,"map":0,"opening":31525},
   {"file":"npcs/dialogues.json","npc":4472,"map":0,"line":31523,"reply":38087},
-  {"file":"npcs/spawns.json","npc":4472,"map":190580740,"cell":287,"_list":"spawns"},
+  {"file":"npcs/spawns.json","npc":4472,"map":190580740,"cell":421,"_list":"spawns"},
+  {"file":"npcs/spawns.json","npc":4472,"map":190580740,"cell":437,"_list":"spawns"},
+  {"file":"npcs/spawns.json","npc":4472,"map":190580740,"cell":478,"_list":"spawns"},
   {"file":"quests/objectives.json","map":190580740,"objective":14169,"quest":1971,"kind":"enter","_list":"bindings"},
   {"file":"quests/objectives.json","objective":14172,"quest":1971,"_list":"bindings"},
   {"file":"quests/objectives.json","objective":14174,"quest":1971,"_list":"bindings"}

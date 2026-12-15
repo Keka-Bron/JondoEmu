@@ -79,13 +79,21 @@ if ($BundleServerMods) {
     New-Item -ItemType Directory -Force $mods | Out-Null
     & (Join-Path $PSScriptRoot 'New-ServerModPackages.ps1') -OutDir $OutDir `
         -BundledModsDirectory $mods -SkipArchives:($Platform -eq 'linux-x64')
-    foreach ($id in 'heroes', 'headhunters') {
+    foreach ($id in 'heroes', 'headhunters', 'playerbots') {
         foreach ($file in Get-ChildItem -LiteralPath (Join-Path $mods $id) -File) {
             $assets["mods/$id/$($file.Name)"] = "server-mod-$Platform-$id-$($file.Name)"
         }
     }
-    # The experimental open-world client mod: served only while «Open world» is on in the server's Settings.
-    foreach ($path in @('JondoOpenWorld/JondoOpenWorld.dll')) {
+    # Single-file server mods, loose in mods/: off until the owner turns them on in the Mods page.
+    foreach ($single in @{ 'dynamic-economy' = 'DynamicEconomy.dll' }.GetEnumerator()) {
+        if (-not (Test-Path -LiteralPath (Join-Path $mods $single.Value) -PathType Leaf)) {
+            throw "Missing bundled server mod: mods/$($single.Value)."
+        }
+        $assets["mods/$($single.Value)"] = "server-mod-$Platform-$($single.Key)-$($single.Value)"
+    }
+    # Client mods, loose in mods/. The experimental open-world one is served only while «Open world» is on
+    # (Settings, or its row in the Mods page); NPC portraits only once the owner turns it on in the Mods page.
+    foreach ($path in @('JondoOpenWorld/JondoOpenWorld.dll', 'ModSources/NpcPortraits/NpcPortraits.dll')) {
         $source = Join-Path $root $path
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
             throw "Missing built client DLL: $path. Run Build-ClientMods.ps1 before packaging."

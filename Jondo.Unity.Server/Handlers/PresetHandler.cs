@@ -172,20 +172,20 @@ namespace Jondo.Unity.Server.Handlers
             await owner.SendAsync(new CharacterPresetSetResponse(true, PresetMessages.Live.Card(owner, character, saved)), uid);
         }
 
-        /// <summary>iin: the build becomes what the character wears now, with his points and bar.</summary>
+        /// <summary>
+        /// iin: request the saved equipment-set information. The client
+        /// requests it when selecting/revisiting a set in the presets window.
+        /// Replacing the saved data with CurrentState here silently destroyed
+        /// every other set as soon as the player inspected it; only explicit
+        /// draft edits + SaveAsync may modify a saved set.
+        /// </summary>
         private static async Task UpdateAsync(GameSession owner, string uuid, int uid)
         {
             var character = Character(owner);
             var saved = CharacterPresets.Find(owner.CharacterId, uuid);
             if (character == null || saved == null) return;
-
-            var now = CurrentState(owner);
-            now.Uuid = saved.Uuid;
-            now.Name = saved.Name;
-            now.Icon = saved.Icon;
-            now.Position = saved.Position;
-            if (!CharacterPresets.Replace(owner.CharacterId, now)) return;
-            await owner.SendAsync(new CharacterPresetInfoResponse(true, PresetMessages.Live.Card(owner, character, now)), uid);
+            await owner.SendAsync(new CharacterPresetInfoResponse(true,
+                PresetMessages.Live.Card(owner, character, saved)), uid);
         }
 
         /// <summary>
@@ -226,8 +226,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             var draft = CharacterPresets.ForEdit(owner.CharacterId, request.CharacterPresetUuid);
             var character = Character(owner);
-            if (draft == null || request.ActionCase is not PresetEquipmentActionSetItem where || character == null) return;
-            var (position, uid) = where.Value;
+            if (draft == null || character == null) return;
+            int position, uid;
+            switch (request.ActionCase)
+            {
+                case PresetEquipmentActionSetItem set: (position, uid) = set.Value; break;
+                case PresetEquipmentActionRemoveItem remove: (position, uid) = (remove.Value.Position, 0); break;
+                default: return;
+            }
 
             bool placed = Equipment.IsWorn(position);
             if (placed && uid == 0)

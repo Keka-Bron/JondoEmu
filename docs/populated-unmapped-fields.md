@@ -150,6 +150,31 @@ The event itself still stops roleplay regeneration. The payload values are omitt
 under the outbound policy, with no raw fallback. The live audit above applies to
 the August build; the same construction policy applies to both profiles.
 
+### Koliseo registration and friendly duel results
+
+Typed delivery omits these four fields on all three profiles. The capture tags below
+belong to `3.6.10.10`.
+
+| Event | Capture evidence | Typed construction |
+|---|---|---|
+| `ArenaRegistrationStatusEvent` / `lsx` | [Queue status](../Jondo.Unity.Tests/Combat/PvpTests.cs#L206-L215) carries the arena type in tag **4**: **1** while searching and **2** on departure in separate captures. | [Queue notifications](../Jondo.Unity.Server/Network/ArenaMessages.cs#L34-L36) supply only `Registered` and `Step`. |
+| `PlayerFightFriendlyAnsweredEvent` / `hpv` | The [captured results](../Jondo.Unity.Tests/Combat/PvpTests.cs#L48-L57) carry the challenger ID in tag **1** and the challenged player ID in tag **4**. Tag **3** is true on acceptance and absent on refusal. | [Both participants receive only `FightId`](../Jondo.Unity.Server/Handlers/ChallengeDuelHandler.cs#L35-L46) for either outcome. |
+
+**Client use (`jondo-11-08-2026`):** Decompilation and P-code show that all four `lsx`
+handlers (`0x515a530`, `0x515d970`, `0x515feb0`, `0x51609f0`) read `Registered`
+(tag **1**) and read `Step` (tag **3**) only when `Registered` is false. Otherwise
+they use step zero. They forward only the registration flag and resulting step.
+
+The `hqc` offer handler (`0x4ed2c70`) stores the pending fight ID. All three `hpv`
+handlers (`0x4ed65b0`, `0x4edb1f0`, `0x4edcf70`) read only `FightId` (tag **2**)
+and dispatch a parameterless notification when it matches the stored ID. Neither
+event's handlers forward the original message.
+
+No direct callers of the four getters were found. `code.identify_decoys` reported
+**indeterminate** for all four fields because native caller coverage is incomplete.
+The non-use finding applies only to these inspected flows; native use on `3.8.1.2`
+and `3.8.2.5` remains unverified.
+
 ### Gift description: `jtg.jtf.jte`, tag 6
 
 Stable owner: **GameActionItemContent**. Wire type: `string`. From
@@ -262,6 +287,27 @@ remap tasks.
 no compatibility path is introduced for them. Other rows retain historical producer
 and native findings for their feature scopes. Builder labels such as `Arena` and
 `Level` do not independently prove protocol semantics.
+
+### Delayed action finish: `DelayedActionFinishedEvent.DelayedActionType`
+
+**Population (historical server code):** When a travel item triggered a delayed use,
+`TravelItemHandler.SendDelayedUseAsync` sent `ObjectUse` on both the start and the finish
+in the August and November profiles (`247d6bf3`). In August this wrote the non-default
+value **1** to `hpq.fnds` (tag **2**). This is evidence from Jondo's writer, not an
+official-server capture. December previously skipped the notification pair.
+
+| Game profile | Finish event | Mapped `CharacterId` | Unmapped enum fields on the finish |
+|---|---|---|---|
+| 3.6.10.10 / .11 | `hpq` | `fndr`, tag 1 | `fnds`, tag 2 (formerly `DelayedActionType`) |
+| 3.8.1.2 | `hpx` | `fpss`, tag 2 | `fpsr`, tag 1 (formerly `DelayedActionType`) |
+| 3.8.2.5 | `hqh` | `fraq`, tag 4 | `fran` and `frao`, tags 1 and 2; neither was bound as `DelayedActionType` |
+
+**Finding and decision:** The reviewed exports bind only `CharacterId` on the finish.
+For August, `code.identify_decoys` classified `fnds` (property **193342**) as
+**indeterminate**: no client-use witness was found, and native caller coverage was incomplete.
+The field remains available to raw decoders. On all three profiles,
+[travel item use](../Jondo.Unity.Server/Handlers/TravelItemHandler.cs) sends the action kind
+on `DelayedActionEvent` (start) and only the character ID on `DelayedActionFinishedEvent`.
 
 ### Party leader position: `PartyLeaderPositionEvent` / `ikv`, tag 1
 
@@ -420,9 +466,10 @@ only the reviewed semantic fields. In particular:
   populated it from `Merkasako.Rooms`. Direct map snapshots omit it. Tag **4**,
   property **198343**, has the same indeterminate classification and was not populated
   by that writer; no type-only child or gameplay value is invented for it.
-- The reviewed haven-bag values are **theme at tag 1** and **room ID at tag 2**.
-  Direct snapshots supply the actual theme and current owner's room, correcting the
-  legacy writer's reversed arguments. Owner ID/name/level retain their own presence,
+- The haven-bag values are **room ID at tag 1** and **theme at tag 2**, as the legacy
+  writer had them: with the theme at tag 1, the 3.6.10.11 client's haven bag menu
+  ticked the room numbered by the theme and no theme. Direct snapshots supply the
+  actual theme and current owner's room. Owner ID/name/level retain their own presence,
   including an absent character-basic complement.
 
 These are explicit outbound omission/construction decisions for the migrated map

@@ -6,6 +6,7 @@ using Avalonia.Interactivity;
 using Avalonia.LogicalTree;
 using Jondo.Unity.Launcher.UI;
 using Jondo.Unity.Server.Mods;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.Server.UI;
 using Jondo.Unity.Server.UI.Pages;
 using Xunit;
@@ -176,6 +177,140 @@ public sealed class ModsPageTests
             Assert.Equal(30, latest.ModSettings["sample"].GetProperty("Minutes").GetInt32());
         }
         finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void The_open_world_row_is_the_settings_switch_and_never_a_client_mod()
+    {
+        // An older file may still list the open-world DLL among the client mods.
+        var running = ServerSettings.Read($$"""{"ClientMods":["{{ServerSettings.OpenWorldClientDll}}"]}""");
+        var latest = running.Copy();
+        var page = new ModsPage(Language.Es, () => latest, () => running, () => [],
+            () => ["NpcPortraits.dll", ServerSettings.OpenWorldClientDll]) { Write = settings => latest = settings };
+        var window = new Window { Content = page };
+        try
+        {
+            page.EnsureBuilt();
+            window.Show();
+            Assert.False(Find<ToggleSwitch>(page, "Active.Client.JondoOpenWorld.dll").IsChecked);
+            Assert.True(Find<ToggleSwitch>(page, "Active.Client.JondoOpenWorld.dll").IsEnabled);
+            Assert.False(Find<ToggleSwitch>(page, "Active.Client.NpcPortraits.dll").IsChecked);
+            Assert.Single(page.GetLogicalDescendants().OfType<ToggleSwitch>(), toggle => toggle.Name == "Active.Client.JondoOpenWorld.dll");
+            AssertTitles(page, "Mundo abierto (experimental)", "Retratos de PNJ");
+            page.ApplyLanguage(Language.Fr);
+            AssertTitles(page, "Monde ouvert (expérimental)", "Portraits des PNJ");
+            page.ApplyLanguage(Language.En);
+            AssertTitles(page, "Open world (experimental)", "NPC portraits");
+
+            Find<ToggleSwitch>(page, "Active.Client.JondoOpenWorld.dll").IsChecked = true;
+            Assert.True(page.Editor!.Edited.OpenWorld);
+            Assert.True(page.Editor.Dirty);
+            Assert.False(Find<Button>(page, "Up.Client.JondoOpenWorld.dll").IsEnabled);
+            Assert.False(Find<Button>(page, "Down.Client.JondoOpenWorld.dll").IsEnabled);
+            Click(page, "SaveMods");
+            Assert.True(latest.OpenWorld);
+            Assert.Empty(latest.ClientMods);
+            Assert.Equal([ServerSettings.OpenWorldClientDll], latest.ServedClientMods());
+            Assert.False(page.Editor.Dirty);
+            Assert.True(page.Editor.Pending);
+
+            // The Settings page's switch shows what the row saved, and the row what the switch saves.
+            var settings = new SettingsPage(Language.En, () => latest, () => running) { Write = saved => latest = saved };
+            var settingsWindow = new Window { Content = settings };
+            try
+            {
+                settings.EnsureBuilt();
+                settingsWindow.Show();
+                Assert.True(Find<ToggleSwitch>(settings, "OpenWorld").IsChecked);
+                Find<ToggleSwitch>(settings, "OpenWorld").IsChecked = false;
+                Click(settings, "SaveSettings");
+                Assert.False(latest.OpenWorld);
+                page.EnsureBuilt();
+                Assert.False(Find<ToggleSwitch>(page, "Active.Client.JondoOpenWorld.dll").IsChecked);
+                Assert.Empty(latest.ClientMods);
+            }
+            finally { settingsWindow.Close(); }
+        }
+        finally { window.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Open_world_saved_on_one_page_stays_when_the_other_saves_its_own_changes()
+    {
+        var running = new ServerSettings();
+        var latest = running.Copy();
+        var mods = new ModsPage(Language.En, () => latest, () => running, () => [],
+            () => [ServerSettings.OpenWorldClientDll, "NpcPortraits.dll"]) { Write = saved => latest = saved };
+        var settings = new SettingsPage(Language.En, () => latest, () => running) { Write = saved => latest = saved };
+        var windows = new[] { new Window { Content = mods }, new Window { Content = settings } };
+        try
+        {
+            mods.EnsureBuilt();
+            settings.EnsureBuilt();
+            foreach (var window in windows) window.Show();
+
+            // Turned on in Settings while the Mods page holds another change.
+            Find<ToggleSwitch>(mods, "Active.Client.NpcPortraits.dll").IsChecked = true;
+            Find<NumericUpDown>(settings, "Xp").Value = 25;
+            Find<ToggleSwitch>(settings, "OpenWorld").IsChecked = true;
+            Click(settings, "SaveSettings");
+            mods.EnsureBuilt();
+            Click(mods, "SaveMods");
+            Assert.True(latest.OpenWorld);
+            Assert.Equal(["NpcPortraits.dll"], latest.ClientMods);
+            Assert.Equal(25, latest.ExperienceBonusPercent);
+            Assert.True(Find<ToggleSwitch>(mods, "Active.Client.JondoOpenWorld.dll").IsChecked);
+            Assert.False(mods.Editor!.Dirty);
+
+            // Turned off in the Mods page while Settings holds another change.
+            Find<NumericUpDown>(settings, "Xp").Value = 30;
+            Find<ToggleSwitch>(mods, "Active.Client.JondoOpenWorld.dll").IsChecked = false;
+            Click(mods, "SaveMods");
+            settings.EnsureBuilt();
+            Click(settings, "SaveSettings");
+            Assert.False(latest.OpenWorld);
+            Assert.Equal(30, latest.ExperienceBonusPercent);
+            Assert.Equal(["NpcPortraits.dll"], latest.ClientMods);
+            Assert.False(Find<ToggleSwitch>(settings, "OpenWorld").IsChecked);
+            Assert.False(settings.View!.Editor.Dirty);
+        }
+        finally
+        {
+            foreach (var window in windows) window.Close();
+        }
+    }
+
+    [AvaloniaFact]
+    public void The_bundled_dynamic_economy_is_listed_but_off_on_a_fresh_install()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            const string file = "DynamicEconomy.dll";
+            File.Copy(Path.Combine(AppContext.BaseDirectory, "ServerModFixture", file), Path.Combine(folder.FullName, file));
+            var fresh = ServerSettings.Read("{}");
+            Assert.DoesNotContain("dynamic-economy", fresh.ServerMods, StringComparer.OrdinalIgnoreCase);
+            Assert.DoesNotContain("dynamic-economy", new ServerSettings().ServerMods, StringComparer.OrdinalIgnoreCase);
+
+            var page = new ModsPage(Language.Es, () => fresh, () => fresh,
+                () => ServerModLoader.ListInstalled(folder.FullName), () => ClientModCatalog.ListAvailable(folder.FullName));
+            page.EnsureBuilt();
+            var toggle = Find<ToggleSwitch>(page, "Active.Server.dynamic-economy");
+            Assert.False(toggle.IsChecked);
+            Assert.True(toggle.IsEnabled);
+            Assert.Contains(page.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text == "Economía dinámica");
+            Assert.DoesNotContain(page.GetLogicalDescendants(), control => control is ToggleSwitch { Name: "Active.Client." + file });
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    private static void AssertTitles(Control page, params string[] titles)
+    {
+        var texts = page.GetLogicalDescendants().OfType<TextBlock>().Select(text => text.Text).ToArray();
+        foreach (string title in titles) Assert.Contains(title, texts);
     }
 
     private static T Find<T>(Control root, string name) where T : Control =>

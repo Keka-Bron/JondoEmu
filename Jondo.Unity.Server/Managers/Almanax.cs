@@ -490,7 +490,11 @@ namespace Jondo.Unity.Server.Managers
         public static int TodaysOffering() => Today()?.QuestId ?? 0;
 
         /// <summary>The date as the tally keeps it, 20260926.</summary>
-        public static long DayKey(DateTime date) => date.Year * 10000L + date.Month * 100 + date.Day;
+        public static long DayKey(DateTime date)
+        {
+            date = Jondo.Unity.World.Quests.QuestCriterion.OnParisClock(date);
+            return date.Year * 10000L + date.Month * 100 + date.Day;
+        }
 
         /// <summary>
         /// Whether this character has already made an offering today. The quests are repeatable,
