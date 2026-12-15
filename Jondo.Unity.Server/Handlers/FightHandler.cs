@@ -2779,6 +2779,7 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(FightTimeline(fight));
             await session.SendAsync(FightBuffSnapshot(fight));
             await session.SendAsync(FightMapSnapshot(fight));
+            await SendTheMarksAsync(session, fight, me);
 
             // His own cooldowns, which the fight-start burst would have given him.
             await session.SendAsync(SpellCooldowns(me, fight.Buscar(me)));
@@ -2793,6 +2794,65 @@ namespace Jondo.Unity.Server.Handlers
                              $"fight #{fight.FightId} again: round {fight.RoundNumber}, " +
                              $"turn of {fight.CurrentFighter?.Id}" +
                              (fight.TurnAwaitingConfirmation ? ", waiting for their jwz." : "."));
+        }
+
+        /// <summary>
+        /// The marks on the ground -- glyphs, traps, walls, portals -- told again to a client that
+        /// comes back into its fight, as his side may see them.
+        /// </summary>
+        /// <remarks>
+        /// The board above has the fighters, their buffs and the turn, and had none of the marks
+        /// laid before he came back. When one of them then went -- its owner killed, its rounds
+        /// over -- his client was told to take off a mark it never had and stopped the fight's
+        /// sequence there: «FightUnmarkCellsStep - Trying to remove an unknown mark (5).
+        /// Aborting.» in its Player.log, a second after «The 1 glyph(s) of -9 go with him» in a
+        /// fight of the Astrub quarry, -9's glyph laid before the client came back.
+        /// From then on it acknowledged nothing -- no jti, no jwz, every turn opened after the
+        /// 20 s wait -- and on its screen his spells and his end of turn did nothing; restarting
+        /// the game put him back in, until the next mark of before went. Inside a sequence of
+        /// their own, as every mark is laid during a fight.
+        /// </remarks>
+        private static async Task SendTheMarksAsync(GameSession session, FightInstance fight, long me)
+        {
+            int side = fight.EquipoDe(me);
+            if (side < 0) side = fight.Todos.FirstOrDefault(f => f != null && f.ControlledBy(me))?.TeamId ?? -1;
+            var marks = MarksSeenBy(fight, side).ToList();
+            if (marks.Count == 0) return;
+            await session.SendAsync(new Game.SequenceStartEvent(Game.SequenceType.Triggered));
+            foreach (var mark in marks) await session.SendAsync(mark);
+            await session.SendAsync(new Game.SequenceEndEvent(fight.SiguienteAccion(), me));
+        }
+
+        /// <summary>
+        /// Every mark on the board as it was laid, for a client of <paramref name="side"/>: a trap
+        /// its owner's foes have not seen go off stays theirs alone, as when it was laid.
+        /// </summary>
+        internal static IEnumerable<Game.GameActionFightEvent> MarksSeenBy(FightInstance fight, int side)
+        {
+            foreach (var mark in fight.Glifos.ToList())
+            {
+                if (mark.Gastado || mark.QuitadaAvisada || mark.Casillas.Count == 0) continue;
+                var owner = fight.Buscar(mark.Dueno);
+                if (mark.SoloParaSuBando && owner?.TeamId != side) continue;
+                int cell = mark.Centro >= 0 ? mark.Centro : mark.Casillas.First();
+                if (Managers.BombWalls.IsWall(mark))
+                {
+                    foreach (int wall in mark.Casillas) yield return CombatMarks.Wall(mark, wall);
+                    continue;
+                }
+                if (mark.Tipo == Managers.EffectEngine.ColocaUnaTrampa)
+                {
+                    yield return CombatMarks.Trap(mark, cell, mark.HechizoQueLoPuso, mark.GradoQueLoPuso);
+                    continue;
+                }
+                bool aura = Managers.ForgelanceCombat.IsAura(fight, mark)
+                    || mark.Tipo == GlifoDeAura && mark.HechizoQueLoPuso == Managers.ForgelanceCombat.Holmgang
+                       && Managers.ForgelanceCombat.Is(owner);
+                yield return aura ? CombatMarks.Aura(mark, mark.GradoQueLoPuso)
+                    : CombatMarks.Glyph(mark, cell, mark.HechizoQueLoPuso, mark.GradoQueLoPuso);
+            }
+            foreach (var portal in fight.Portales.All)
+                yield return CombatMarks.Portal(portal);
         }
 
         private static IEnumerable<(Fighter Target, Buff Buff)> LiveBuffs(FightInstance fight)
@@ -8926,13 +8986,14 @@ namespace Jondo.Unity.Server.Handlers
                     bool holmgang = glyph.Tipo == GlifoDeAura && c.HechizoOrigen == Managers.ForgelanceCombat.Holmgang
                         && Managers.ForgelanceCombat.Is(dueno);
                     int apuntada = glyph.Centro >= 0 ? glyph.Centro : glyph.Casillas.FirstOrDefault();
+                    // As it is told now, for a client that comes back into the fight (MarksSeenBy).
+                    glyph.GradoQueLoPuso = c.NivelOrigen;
                     if (glyph.Tipo == Managers.EffectEngine.ColocaUnaTrampa)
                     {
                         // A trap: its own jwe 400, and only for its owner's side -- «los adversarios
                         // podrán ver… casillas donde se active una trampa», the Sram's sheet says:
                         // before that they do not see it.
                         glyph.SoloParaSuBando = true;
-                        glyph.GradoQueLoPuso = c.NivelOrigen;
                         await ASuBandoAsync(fight, dueno.TeamId, CombatMarks.Trap(glyph, apuntada, c.HechizoOrigen, c.NivelOrigen));
                     }
                     else
