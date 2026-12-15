@@ -255,9 +255,9 @@ namespace JondoFix
             if (map == 0 || points.Count < 2) return;
             if (!Line(points.Select(p => (p.U, p.Pos.x)), out float x0, out float xu)) return;
             if (!Line(points.Select(p => (p.V, p.Pos.y)), out float y0, out float yv)) return;
-            ReportDecor(map, points.Count);
-            var queues = points.Select(p => p.Queue - p.Cell).OrderBy(q => q).ToList();
-            int queueBase = queues[queues.Count / 2];
+            // The client orders a map's pictures by their cells, an actor among them: a cell's place in that order is
+            // read between the statues standing before and after it.
+            var order = points.Select(p => (p.Cell, p.Queue)).Distinct().OrderBy(p => p.Cell).ToList();
             float z = points[0].Pos.z;
             // Placed again every time: the statues' actors are put on their cells a moment after they appear, so the
             // first fit, from a few of them, may be off; the more stand where they should, the truer it gets.
@@ -283,9 +283,10 @@ namespace JondoFix
                 float lift = piece.Lift ?? (rect.height / 2f - rect.width / 4f);
                 if (piece.Lift.HasValue) lift += rect.height / 2f;
                 piece.Holder.transform.position = new Vector3(x0 + xu * (col + (row & 1) / 2f), y0 + yv * row + lift * piece.Scale, z);
-                int queue = queueBase + piece.Cell + piece.Layer;
+                int queue = QueueAt(order, piece.Cell) + piece.Layer;
                 try { if (piece.Renderer.material.renderQueue != queue) piece.Renderer.material.renderQueue = queue; } catch (Exception) { }
             }
+            ReportDecor(map, points.Count);
         }
 
         /// <summary>How much of a map's decoration is up, once all of it is or now and then while it is not.</summary>
@@ -306,6 +307,25 @@ namespace JondoFix
         }
 
         private static long _decorReported;
+
+        /// <summary>
+        /// A cell's render queue: between those of the statues on the cells around it, in proportion; before the first
+        /// or after the last, one a cell from it.
+        /// </summary>
+        private static int QueueAt(List<(int Cell, int Queue)> order, int cell)
+        {
+            if (cell <= order[0].Cell) return order[0].Queue - (order[0].Cell - cell);
+            var last = order[order.Count - 1];
+            if (cell >= last.Cell) return last.Queue + (cell - last.Cell);
+            for (int i = 1; i < order.Count; i++)
+            {
+                if (order[i].Cell < cell) continue;
+                var (c0, q0) = order[i - 1];
+                var (c1, q1) = order[i];
+                return c1 == c0 ? q0 : q0 + (int)Math.Round((q1 - q0) * (cell - c0) / (double)(c1 - c0));
+            }
+            return last.Queue;
+        }
 
         /// <summary>The straight line through the points by least squares (y = a + b·x); false when x does not vary.</summary>
         private static bool Line(IEnumerable<(float X, float Y)> points, out float a, out float b)
