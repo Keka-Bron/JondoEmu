@@ -1,6 +1,39 @@
 {
  "_": ["The content rows each played quest stands on (written by quest_rows.py lock).", "A test checks each is still there: an edit that drops another quest's row fails the suite.", "Remove a row here only when the quest was replayed without it."],
  "quests": {
+  "2504": [
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"opening":11454},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11454,"reply":12727},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11439,"reply":75702},
+    {"file":"world/dungeon_exits.json","_list":"exits","dungeon":138,"bossRoom":221778432,"room":221778434,"cell":413,"npc":6673}
+  ],
+  "897": [
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"opening":11449},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11449,"reply":12722},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11439,"reply":12725},
+    {"file":"world/dungeon_exits.json","_list":"exits","dungeon":34,"bossRoom":163582464,"room":163583488,"cell":300,"npc":1387}
+  ],
+  "2003": [
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"opening":30455},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":30455,"reply":36721},
+    {"file":"npcs/dialogues.json","npc":1577,"map":0,"line":11439,"reply":36728},
+    {"file":"world/dungeon_exits.json","_list":"exits","dungeon":88,"bossRoom":146670592,"room":146538496,"cell":342,"npc":2767}
+  ],
+  "153": [
+    {"file":"npcs/dialogues.json","npc":4370,"map":0,"line":30448,"reply":36731},
+    {"file":"npcs/dialogues.json","npc":4370,"map":0,"line":30463,"reply":36729},
+    {"file":"world/dungeon_exits.json","_list":"exits","dungeon":47,"bossRoom":87033346,"room":87034370,"cell":400,"npc":6459},
+    {"file":"world/dungeon_exits.json","_list":"exits","dungeon":48,"bossRoom":96209922,"room":96210946,"cell":300,"npc":777},
+    {"file":"npcs/dialogues.json","npc":6459,"map":87034370,"line":49104,"reply":65567},
+    {"file":"npcs/dialogues.json","npc":777,"map":96210946,"line":11936,"reply":13401}
+  ],
+  "2006": [
+    {"file":"npcs/dialogues.json","npc":4370,"map":0,"line":30437,"reply":36707},
+    {"file":"npcs/dialogues.json","npc":4370,"map":0,"line":30444,"reply":36706},
+    {"file":"npcs/dialogues.json","npc":4370,"map":0,"line":30445,"reply":36704},
+    {"file":"npcs/dialogues.json","npc":4370,"map":0,"line":30437,"reply":36709},
+    {"file":"world/dungeon_exits.json","_list":"exits","dungeon":1,"bossRoom":121374211,"room":121375235,"cell":232,"npc":173}
+  ],
   "2084": [
     {"file": "npcs/dialogues.json", "npc": 4954, "map": 173278211, "line": 35490, "reply": 46917},
     {"file": "npcs/dialogues.json", "npc": 4954, "map": 173278211, "line": 35490, "reply": 46918},
