@@ -33,6 +33,21 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal((type, skill, job, item, 200), (r.Type, r.SkillId, r.JobId, r.ItemId, r.LevelMin));
         }
 
+        /// <summary>
+        /// The strands of quest 2039 are counted one by one: eight stand to be reaped for the seven it asks, and a
+        /// profession's level has no say in what needs no profession.
+        /// </summary>
+        [Theory]
+        [InlineData(88085264, 516760, 1)]
+        [InlineData(88086289, 516764, 1)]
+        [InlineData(210633731, 520836, 0)]
+        public void A_row_can_say_how_many_its_plant_gives(long map, int element, int yield)
+        {
+            Load();
+            Assert.True(Resources.TryGet(map, element, out var r));
+            Assert.Equal(yield, r.Yield);
+        }
+
         /// <summary>An element on the off-board cell 559 is not one.</summary>
         [Fact]
         public void An_off_board_element_is_not_gatherable()
