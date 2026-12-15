@@ -1345,6 +1345,25 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        internal static MapInfo? NearestArchmonster(GameSession session)
+        {
+            var origin = MapManager.GetMapInfo(session.MapId)
+                ?? throw new InvalidOperationException($"Unknown map {session.MapId} for archmonster detection.");
+            lock (_candado)
+            {
+                return _mapMobs.Where(pair => MapManager.GetMapInfo(pair.Key)?.SubAreaId == origin.SubAreaId
+                    && pair.Value.Any(group =>
+                        !Handlers.FightHandler.IsGroupFighting(group.MobId)
+                        && SeenBy(session, group, pair.Key)
+                        && group.Members.Any(member => Archimonsters.Is(member.Monster.Id))))
+                    .Select(pair => MapManager.GetMapInfo(pair.Key))
+                    .OfType<MapInfo>()
+                    .OrderBy(map => Math.Abs((long)map.PosX - origin.PosX) + Math.Abs((long)map.PosY - origin.PosY))
+                    .ThenBy(map => map.MapId)
+                    .FirstOrDefault();
+            }
+        }
+
         /// <summary>
         /// The yearly events' monsters in this map's groups, or back out of them when their event
         /// closed (<see cref="EventGuests"/>). Never in a dungeon room. Under the lock.

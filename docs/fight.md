@@ -276,6 +276,16 @@ Truk divin (26264), regardless of the number of archmonsters. No capture means n
 Truks, and capturers receive none. Both captures and Truks appear in the shared
 results without duplicating inventory grants.
 
+The archmonster seeker fairy (32183) consumes one use even if nothing is found.
+It first broadcasts the native delayed-object-use start to its map instance,
+with a three-second deadline, then the matching finish before resolving the use.
+The timer does not block incoming packets. Movement (even away and back), map
+changes, combat entry or disconnection cancel the search without consuming a fairy;
+repeated requests during the delay cannot start another use.
+It searches the current subarea's standing, visible groups, excludes groups
+already in combat, and points the plain compass at the closest map by Manhattan
+distance. Native localized notices 1718/1719 report absence/presence.
+
 ## Consumable equipment
 
 The consumable slot (31) holds one item, whether a soul stone or a capture net.
