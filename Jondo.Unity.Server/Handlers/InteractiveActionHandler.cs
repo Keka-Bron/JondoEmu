@@ -357,6 +357,9 @@ namespace Jondo.Unity.Server.Handlers
                 case InteractiveActionKind.RaidStatue:
                     await GuildRaidExecrabe.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
+                case InteractiveActionKind.RaidMureineHole:
+                    await GuildRaidManager.StartMureineFromHoleAsync(session, interactive.Element.Id);
+                    break;
                 case InteractiveActionKind.RaidManuscript:
                     await GuildRaidSanctuary.TearAsync(session, interactive.Element.Id);
                     break;

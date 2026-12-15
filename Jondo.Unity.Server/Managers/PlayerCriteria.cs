@@ -71,7 +71,9 @@ namespace Jondo.Unity.Server.Managers
                                       && DatabaseManager.TryGetAccountRole(session.AccountId, out int role)
                                           ? role >= Jondo.Unity.Launcher.Roles.Administrador
                                           : null,
-                                  KoliseoLeague: () => KoliseoLadder.HighestLeague(state.CharacterId, state.CharacterLevel));
+                                  KoliseoLeague: () => KoliseoLadder.HighestLeague(state.CharacterId, state.CharacterLevel),
+                                  HavenBagTheme: id => SessionContext.Current.AccountId > 0
+                                      ? HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, id) : null);
             return condition => Resolve(condition, facts);
         }
 
@@ -126,7 +128,8 @@ namespace Jondo.Unity.Server.Managers
                                               Func<bool?>? EmptyEquipment = null,
                                               Func<int, int, bool?>? LiveMonsterInSubarea = null,
                                               Func<bool?>? IsAdministrator = null,
-                                              Func<int>? KoliseoLeague = null);
+                                              Func<int>? KoliseoLeague = null,
+                                              Func<int, bool?>? HavenBagTheme = null);
 
         internal static Answer Resolve(Condition condition, Facts facts)
         {
@@ -134,6 +137,10 @@ namespace Jondo.Unity.Server.Managers
             long value = condition.Value;
             switch (condition.Code)
             {
+                case "FC": return facts.State == null ? Answer.Unknown : Compare(FleasterHideAndSeek.RetryStatus(facts.State.CharacterId), op, value);
+                case "FP": return facts.State == null ? Answer.Unknown : Truth(PuzzleMarks.Has(facts.State.CharacterId, "fleaster-letter-6", DateTimeOffset.Now), op);
+                case "FM": return facts.State == null ? Answer.Unknown : Compare(FleasterCacao.Pose(facts.State), op, value);
+                case "FD": return facts.State == null ? Answer.Unknown : Truth(FleasterCacao.Disguised, op);
                 case "PL": return facts.State == null ? Answer.Unknown : Compare(facts.State.CharacterLevel, op, value);
                 case "Pm": return Compare(facts.MapId, op, value);
                 case "PB": return Compare(DatabaseManager.SubAreaOfMap(facts.MapId), op, value);
@@ -151,6 +158,11 @@ namespace Jondo.Unity.Server.Managers
 
                 // A spell known, the way an item's criterion reads it: Tungusa hands «Le voleur d'âmes»
                 // only to whoever has Captura de Almas («PT=413»). Answered for whoever is in session.
+                case "OH":
+                    if (value is <= 0 or > int.MaxValue || facts.HavenBagTheme is null) return Answer.Unknown;
+                    bool? themeOwned = facts.HavenBagTheme((int)value);
+                    return themeOwned.HasValue ? Truth(themeOwned.Value, op) : Answer.Unknown;
+
                 case "PT": return facts.State == null || !ReferenceEquals(facts.State, SessionContext.State)
                     ? Answer.Unknown
                     : Truth(ItemCriteria.KnowsSpell((int)value), op);

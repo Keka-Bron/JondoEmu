@@ -21,6 +21,90 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+  {
+    "quest": 953,
+    "objective": 5765,
+    "kind": "enter",
+    "maps": [
+      101452289,
+      101452291,
+      101452293,
+      101452295
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the spring room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101452289
+  },
+  {
+    "quest": 953,
+    "objective": 5766,
+    "kind": "enter",
+    "maps": [
+      101453313,
+      101453315,
+      101453317,
+      101453319
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the summer room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101453313
+  },
+  {
+    "quest": 953,
+    "objective": 5767,
+    "kind": "enter",
+    "maps": [
+      101450241,
+      101450243,
+      101450245,
+      101450247
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the autumn room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101450241
+  },
+  {
+    "quest": 953,
+    "objective": 5768,
+    "kind": "enter",
+    "maps": [
+      101451265,
+      101451267,
+      101451269,
+      101451271
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the winter room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101451265
+  },
+    {"objective": 14854, "quest": 2060, "kind": "enter", "map": 196608258, "worn": [{"item": 15990, "count": 1}], "afterObjectives": [14853]},
+    {"objective": 14856, "quest": 2060, "kind": "use", "item": 20842, "afterObjectives": [14855]},
+    {"objective": 14849, "quest": 2060, "kind": "click", "afterObjectives": [14848], "elements": [{"map": 196608000, "element": 517101}], "gives": [{"item": 20827, "count": 1}]},
+    {"objective": 14820, "quest": 2059, "kind": "walk", "map": 196609282, "cells": [185], "afterObjectives": [14819], "criterion": "POE15990,1"},
+    {"objective": 14822, "quest": 2059, "kind": "walk", "map": 196609282, "cells": [200], "afterObjectives": [14831], "criterion": "FP=1"},
+    {"objective": 14828, "quest": 2059, "kind": "beat", "map": 197264388, "monsters": [5725], "orDefeat": true, "afterObjectives": [14925]},
+    {"objective": 14903, "quest": 2058, "kind": "use", "map": 196345858, "requires": [{"item": 6458, "count": 5}, {"item": 7149, "count": 12}, {"item": 7147, "count": 7}, {"item": 7148, "count": 7}, {"item": 20812, "count": 3}], "spends": true},
+    {"objective": 14919, "quest": 2070, "kind": "gather", "item": 289, "criterion": "PB=3&PO=20828", "why": "The ordinary wheat harvest credits the objective once its quest bonus ear has been awarded."},
     {"quest": 630, "objective": 3995, "kind": "enter", "map": 112204547, "afterObjectives": [3994], "why": "The Count Harebourg wanted notice credits the post-boss exit room after the dungeon victory, before reporting to Baron d'Ouillard."},
   {"objective": 15941, "quest": 2120, "kind": "click", "skillName": 85, "elements": [{"map": 202899464, "element": 538790}], "afterObjectives": [15940], "why": "«Atraviesa el arco de Vili» (821087): «Viajar en el tiempo» (SkillNamesDataRoot 85) on the Arch of Vili's zaap (content/interactives/ways.json), which takes the character to the Sanctuary of Last Hope. Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps »»."},
   {"objective": 2669, "quest": 445, "kind": "order", "anyOrder": true, "why": "The three Corruptah Stone colors are independent recipes."},
@@ -20792,6 +20876,2638 @@
         18814
       ]
     },
+    {
+      "quest": 1063,
+      "objective": 6207,
+      "kind": "order",
+      "npc": 1757,
+      "map": 88083733,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6211,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88083733,
+      "afterObjectives": [
+        6207
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6208,
+      "kind": "order",
+      "npc": 1759,
+      "map": 88084749,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6212,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88084749,
+      "afterObjectives": [
+        6208
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6209,
+      "kind": "order",
+      "npc": 1758,
+      "map": 88081677,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6213,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88081677,
+      "afterObjectives": [
+        6209
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6210,
+      "kind": "order",
+      "npc": 1760,
+      "map": 88081168,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6214,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88081168,
+      "afterObjectives": [
+        6210
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6215,
+      "kind": "reply",
+      "npc": 1756,
+      "map": 88080663,
+      "replies": [
+        14101
+      ],
+      "afterObjectives": [
+        6207,
+        6211,
+        6208,
+        6212,
+        6209,
+        6213,
+        6210,
+        6214
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1064,
+      "objective": 6216,
+      "kind": "order",
+      "npc": 1765,
+      "map": 172229633,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6217,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172229633,
+      "afterObjectives": [
+        6216
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6218,
+      "kind": "order",
+      "npc": 1767,
+      "map": 172360199,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6219,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172360199,
+      "afterObjectives": [
+        6218
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6220,
+      "kind": "order",
+      "npc": 1764,
+      "map": 172234753,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6221,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172234753,
+      "afterObjectives": [
+        6220
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6222,
+      "kind": "order",
+      "npc": 1766,
+      "map": 172235784,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6223,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172235784,
+      "afterObjectives": [
+        6222
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6224,
+      "kind": "reply",
+      "npc": 1763,
+      "map": 172232193,
+      "replies": [
+        14240
+      ],
+      "afterObjectives": [
+        6216,
+        6217,
+        6218,
+        6219,
+        6220,
+        6221,
+        6222,
+        6223
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1266,
+      "objective": 7027,
+      "kind": "order",
+      "npc": 1988,
+      "map": 190578693,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7028,
+      "kind": "beat",
+      "monsters": [
+        3374,
+        3376
+      ],
+      "map": 190578693,
+      "afterObjectives": [
+        7027
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7029,
+      "kind": "order",
+      "npc": 1986,
+      "map": 190580741,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7030,
+      "kind": "beat",
+      "monsters": [
+        3375
+      ],
+      "map": 190580741,
+      "afterObjectives": [
+        7029
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7031,
+      "kind": "order",
+      "npc": 1989,
+      "map": 68551172,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7032,
+      "kind": "beat",
+      "monsters": [
+        3374,
+        3376
+      ],
+      "map": 68551172,
+      "afterObjectives": [
+        7031
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7033,
+      "kind": "order",
+      "npc": 1987,
+      "map": 88081689,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7034,
+      "kind": "beat",
+      "monsters": [
+        3375
+      ],
+      "map": 88081689,
+      "afterObjectives": [
+        7033
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7035,
+      "kind": "reply",
+      "npc": 1990,
+      "map": 68552193,
+      "replies": [
+        16541
+      ],
+      "afterObjectives": [
+        7027,
+        7028,
+        7029,
+        7030,
+        7031,
+        7032,
+        7033,
+        7034
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1419,
+      "objective": 7831,
+      "kind": "order",
+      "npc": 2135,
+      "map": 142085640,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7832,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142085640,
+      "afterObjectives": [
+        7831
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7833,
+      "kind": "order",
+      "npc": 2136,
+      "map": 142088205,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7834,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142088205,
+      "afterObjectives": [
+        7833
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7835,
+      "kind": "order",
+      "npc": 2137,
+      "map": 142088714,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7836,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142088714,
+      "afterObjectives": [
+        7835
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7837,
+      "kind": "order",
+      "npc": 2138,
+      "map": 142090247,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7838,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142090247,
+      "afterObjectives": [
+        7837
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7839,
+      "kind": "reply",
+      "npc": 2139,
+      "map": 142086659,
+      "replies": [
+        18117
+      ],
+      "afterObjectives": [
+        7831,
+        7832,
+        7833,
+        7834,
+        7835,
+        7836,
+        7837,
+        7838
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1421,
+      "objective": 7893,
+      "kind": "order",
+      "monster": 3491,
+      "map": 212601349,
+      "anyOrder": true,
+      "alone": true,
+      "why": "The three native type6 targets may be fought in any order, on their own maps."
+    },
+    {
+      "quest": 1421,
+      "objective": 7894,
+      "kind": "order",
+      "monster": 3490,
+      "map": 212599296,
+      "anyOrder": true,
+      "alone": true,
+      "why": "The three native type6 targets may be fought in any order, on their own maps."
+    },
+    {
+      "quest": 1421,
+      "objective": 7895,
+      "kind": "order",
+      "monster": 3489,
+      "map": 212598789,
+      "anyOrder": true,
+      "alone": true,
+      "why": "The three native type6 targets may be fought in any order, on their own maps."
+    },
+    {
+      "quest": 1421,
+      "objective": 7896,
+      "kind": "reply",
+      "npc": 2157,
+      "map": 217318404,
+      "replies": [
+        18983
+      ],
+      "afterObjectives": [
+        7893,
+        7894,
+        7895
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1062,
+      "objective": 6199,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188744194,
+          "element": 515521
+        },
+        {
+          "map": 188744194,
+          "element": 515572
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6200,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188744710,
+          "element": 515563
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6201,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 191105024,
+          "element": 516209
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6202,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 191106052,
+          "element": 515565
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6203,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188746758,
+          "element": 515566
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6204,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188746756,
+          "element": 515571
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6205,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188746753,
+          "element": 515568
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6206,
+      "kind": "reply",
+      "npc": 1755,
+      "map": 188745735,
+      "replies": [
+        13756
+      ],
+      "afterObjectives": [
+        6199,
+        6200,
+        6201,
+        6202,
+        6203,
+        6204,
+        6205
+      ],
+      "requires": [
+        {
+          "item": 13426,
+          "count": 7
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1195,
+      "objective": 6725,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081176,
+          "element": 476552
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13515,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6726,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081177,
+          "element": 476639
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13515,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6727,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88080666,
+          "element": 476640
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13517,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6728,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88213272,
+          "element": 476553
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13517,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6729,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081686,
+          "element": 476554
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13516,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6730,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88083731,
+          "element": 476641
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13516,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6731,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88084755,
+          "element": 476642
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13516,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6732,
+      "kind": "reply",
+      "npc": 1897,
+      "map": 88081687,
+      "replies": [
+        14781
+      ],
+      "afterObjectives": [
+        6725,
+        6726,
+        6727,
+        6728,
+        6729,
+        6730,
+        6731
+      ],
+      "requires": [
+        {
+          "item": 13515,
+          "count": 2
+        },
+        {
+          "item": 13517,
+          "count": 2
+        },
+        {
+          "item": 13516,
+          "count": 3
+        }
+      ],
+      "spends": true,
+      "why": "Reply binding owns the hand-in and its consumption; do not add choice.completes, which would tick it before this binding spends the samples."
+    },
+    {
+      "quest": 1195,
+      "objective": 6733,
+      "kind": "reply",
+      "npc": 1897,
+      "map": 88081687,
+      "replies": [
+        14784,
+        14785
+      ],
+      "afterObjectives": [
+        6732
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6734,
+      "kind": "reply",
+      "npc": 1897,
+      "map": 88081687,
+      "replies": [
+        14782,
+        14788,
+        14804,
+        14806
+      ],
+      "afterObjectives": [
+        6733
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6735,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185863169,
+          "element": 516109
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6736,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 4456450,
+          "element": 476563
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6737,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185862657,
+          "element": 511504
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6738,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185862148,
+          "element": 516108
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6739,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185861122,
+          "element": 511465
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6740,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185860096,
+          "element": 511478
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6741,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 190972422,
+          "element": 515419
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6742,
+      "kind": "reply",
+      "npc": 1900,
+      "map": 70778880,
+      "replies": [
+        14822
+      ],
+      "afterObjectives": [
+        6735,
+        6736,
+        6737,
+        6738,
+        6739,
+        6740,
+        6741
+      ],
+      "requires": [
+        {
+          "item": 13520,
+          "count": 7
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7036,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88085770,
+          "element": 480527
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7037,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88083723,
+          "element": 480528
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7038,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081674,
+          "element": 480529
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7039,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081670,
+          "element": 480530
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7040,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88082691,
+          "element": 480531
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7041,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88084741,
+          "element": 480532
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7042,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88084738,
+          "element": 480533
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7043,
+      "kind": "reply",
+      "npc": 1991,
+      "map": 88083719,
+      "replies": [
+        16580
+      ],
+      "afterObjectives": [
+        7036,
+        7037,
+        7038,
+        7039,
+        7040,
+        7041,
+        7042
+      ]
+    },
+    {
+      "quest": 1422,
+      "objective": 7897,
+      "kind": "order",
+      "map": 212864005,
+      "anyOrder": true,
+      "why": "Objective type6 closes through the real fight watcher, never the challenge dialogue."
+    },
+    {
+      "quest": 1422,
+      "objective": 7898,
+      "kind": "order",
+      "map": 212860931,
+      "anyOrder": true,
+      "why": "Objective type6 closes through the real fight watcher, never the challenge dialogue."
+    },
+    {
+      "quest": 1422,
+      "objective": 7899,
+      "kind": "order",
+      "map": 212861697,
+      "anyOrder": true,
+      "why": "Objective type6 closes through the real fight watcher, never the challenge dialogue."
+    },
+    {
+      "quest": 1422,
+      "objective": 7900,
+      "kind": "reply",
+      "npc": 2158,
+      "map": 216530944,
+      "replies": [
+        18999
+      ],
+      "afterObjectives": [
+        7897,
+        7898,
+        7899
+      ],
+      "overridesMap": true
+    },
+  {
+   "objective": 14627,
+   "quest": 2048,
+   "kind": "emote",
+   "map": 207621128,
+   "emotes": [181, 182],
+   "wears": [7114, 7115],
+   "why": "«Colócate delante de la estatua sujetando los dofus Marfil y Ébano» (768796): Dofus pour les noobs «Dans la gueule du dragon» says to wield the Ivory and Ebony Dofus in front of the statue with the attitudes. The Ebony Dofus (7114) gives attitude 182 and the Ivory (7115) 181 (effect 10), so both emotes played on the map with both worn close it."
+  },
+  {
+   "objective": 14628,
+   "quest": 2048,
+   "kind": "click",
+   "elements": [{"map": 207623176, "element": 519727}],
+   "afterObjectives": [14627],
+   "why": "«Concéntrate en las seis luces emitidas por la estatua» (768795): Dofus pour les noobs «Dans la gueule du dragon», the dragon statue of the receptacle (element 519727) carries the character to the Destiny of the World. INFERRED: the walkthrough names no element, the room has only this one."
+  },
+  {
+   "objective": 14629,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14628],
+   "why": "«Habla con las nordes en el santuario del destino del mundo» (781286): Dofus pour les noobs «Dans la gueule du dragon» (2048): «En savoir plus sur cet endroit» to each of the three sisters; done by the last of the three first-talk chains (marks -2048001..3)."
+  },
+  {
+   "objective": 14630,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Aerafal para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14631,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Ignemikhal para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14632,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Aguabrial para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14633,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Terrakurial para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14634,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Grugalorasalar para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14635,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Dardondakal para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14636,
+   "quest": 2048,
+   "kind": "click",
+   "elements": [{"map": 207623176, "element": 519727}],
+   "afterObjectives": [14630, 14631, 14632, 14633, 14634, 14635],
+   "why": "«Vuelve al santuario del destino del mundo con los seis alientos de los dragones» (782095): Dofus pour les noobs «Dans la gueule du dragon» (2048): under the waterfall statue once more, then the dragon of the receptacle."
+  },
+  {
+   "objective": 14637,
+   "quest": 2048,
+   "kind": "beat",
+   "map": 195299336,
+   "monsters": [5447, 5448, 5449, 5450, 5451, 5452],
+   "afterObjectives": [14636],
+   "why": "«Enciende el fuego primordial dominando los alientos de los dragones» (768805): the tactical fight against the six primordial fires, started by Lachandi's reply 39918. The six fires are the Llamas esmeralda, púrpura, turquesa, ocre, marfil and ébano (5447-5452, conduct «Quemadura celestial» 11661: white direction glyphs, coloured glyphs, the Llamitas 5520-5525), not the 6120 Fuego primordial."
+  },
+  {
+   "objective": 14638,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14637],
+   "why": "«Pregunta a las nordes qué esperan de ti» (768810): talk about the fire now lit to the three sisters; the last chain pulls the character into the fire and Rathrosk saves him."
+  },
+  {
+   "objective": 14640,
+   "quest": 2048,
+   "kind": "beat",
+   "map": 195298312,
+   "monsters": [5378],
+   "afterObjectives": [14639],
+   "why": "«Prueba a Rathrosk que eres lo bastante fuerte...» (768808): Dofus pour les noobs «Dans la gueule du dragon» (2048): the fight against Rathrosk (reply 39938)."
+  },
+  {
+   "objective": 14641,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14640],
+   "why": "«Vuelve a hablar con Rathrosk» (768809): done by his last reply (39947)."
+  },
+  {
+   "objective": 14642,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14641],
+   "why": "«Advierte a Meriana de las consecuencias de la búsqueda de los dofus» (768811): asks the goblin Gorco where she is (39957, 39956)."
+  },
+  {
+   "objective": 14643,
+   "quest": 2048,
+   "kind": "enter",
+   "map": 135428,
+   "afterObjectives": [14642],
+   "why": "«Busca a Meriana en los pantanos» (768812): enter the swamp map where she picks plants."
+  },
+  {
+   "objective": 14644,
+   "quest": 2048,
+   "kind": "beat",
+   "map": 135428,
+   "monsters": [5392],
+   "afterObjectives": [14643],
+   "why": "«Vence a las kerdes con ayuda de Meriana» (772135): the three kerdes fight beside Meriana, started by reply 39962. The monsters are Kerd 5392 (its conduct 36838 «Enviada del Destino» holds the invulnerable state 56) and Meriana 5393 (her «Fuego de Dragón de Oro» 10794 disables it; level 200, 6000 life; Dofus pour les noobs «Dans la gueule du dragon»), not the 5412/5409 avatars."
+  },
+  {
+   "objective": 10389,
+   "quest": 1689,
+   "kind": "beat",
+   "map": 161353986,
+   "monsters": [4291, 4292, 4293, 4294],
+   "afterObjectives": [10388],
+   "why": "«Rescata a la agente Gélica» (885040): done by winning the fleas fight started with 27072. Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10392,
+   "quest": 1689,
+   "kind": "reply",
+   "replies": [27077],
+   "afterObjectives": [10391],
+   "why": "«Limpia las sandalias» (885042): the player cleans them himself at the outpost after Leon's refusal: reply 27077. Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 7393,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7305],
+   "why": "Ticks once the wanted-poster quest 1289 (Se busca: Golosorak) is done, its last objective 7305 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7394,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7307],
+   "why": "Ticks once the wanted-poster quest 1290 (Se busca: Mecanimut) is done, its last objective 7307 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7395,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7309],
+   "why": "Ticks once the wanted-poster quest 1291 (Se busca: Psikopomzopato) is done, its last objective 7309 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7396,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7311],
+   "why": "Ticks once the wanted-poster quest 1292 (Se busca: Caballero de Hielo) is done, its last objective 7311 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7397,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7313],
+   "why": "Ticks once the wanted-poster quest 1293 (Se busca: Tentenhuevo) is done, its last objective 7313 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7398,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [3996],
+   "why": "Ticks once the wanted-poster quest 630 (Se busca: conde Kontatres) is done, its last objective 3996 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 10391,
+   "quest": 1689,
+   "kind": "beat",
+   "map": 161220618,
+   "monsters": [4294],
+   "afterObjectives": [10390],
+   "why": "«Busca las sandalias de la agente Gélica» (885041): the sandals lie on [1,-3] guarded by a geriatric flea (guide: «bien gardées par une gériatique, insistez»); done by beating a zone group there holding monster 4294. INFERRED: the guard's monster id (the group holding 4364 there kills the character outright, so it is not used). Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10396,
+   "quest": 1690,
+   "kind": "beat",
+   "map": 160958466,
+   "monsters": [4296, 4297, 4298],
+   "afterObjectives": [10395],
+   "why": "«Ayuda al agente Tay a salir de una situación peliaguda» (885014): done by winning the fight started with 27083/27084. Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10399,
+   "quest": 1690,
+   "kind": "reply",
+   "replies": [27097],
+   "afterObjectives": [10398],
+   "why": "«Busca al ladrón en los alrededores» (885015): the thief question 27097 put to Tay (the walkthrough sends the player to the next map for Channen's line, which the client data does not hold). Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10404,
+   "quest": 1691,
+   "kind": "beat",
+   "map": 161485066,
+   "monsters": [4351, 4368, 4350],
+   "afterObjectives": [10403],
+   "why": "«Protege a Kull para que lo puedan juzgar» (885010): done by winning the fight against the Great Game spirits with Kull alive. Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10408,
+   "quest": 1691,
+   "kind": "walk",
+   "map": 161484034,
+   "cells": [142, 156, 183, 169, 197],
+   "afterObjectives": [10407],
+   "why": "«Escóndete mientras esperas que pase el agente Pascual Ante» (885011): the walkthrough hides the player behind the flowerpot of [-11,-18] (the planter left of the pond). The cells are the ones at and beside the planter (142 and 156 inside it, 169, 183, 197 at its left), found by walking there in the client; INFERRED. Dofus pour les noobs (Le conquerant)."
+  },
+  {
+   "objective": 10457,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161220614,
+   "why": "«Visita el sitio» (10457): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10621,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161222914,
+   "why": "«Visita el sitio» (10621): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10620]
+  },
+  {
+   "objective": 10623,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161355012,
+   "why": "«Visita el sitio» (10623): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10622]
+  },
+  {
+   "objective": 10625,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161356038,
+   "why": "«Visita el sitio» (10625): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10624]
+  },
+  {
+   "objective": 10627,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161484040,
+   "why": "«Visita el sitio» (10627): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10626]
+  },
+  {
+   "objective": 10629,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 160565248,
+   "why": "«Visita el sitio» (10629): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10628]
+  },
+  {
+   "objective": 10631,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161350660,
+   "afterObjectives": [10630],
+   "why": "«Lleva al aficionado del jálabol cerca del puesto avanzado» (611020): back on [-2,-6] with the fan. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10633,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 160958465,
+   "afterObjectives": [10632],
+   "why": "«Visita el sitio adicional» (611002): [4,1]. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10415,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27399],
+   "gives": [{"item": 17556, "count": 1}],
+   "why": "«Habla con el primer especialista de los miaumiaus» (608402): Oshimo hands over the bell ball (17556) with 27399. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10569,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27410, 27417],
+   "afterObjectives": [10415],
+   "why": "«Habla con el segundo especialista» (608433): Zeurg's thanks (27410 / 27417). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10570,
+   "quest": 1693,
+   "kind": "beat",
+   "map": 69995522,
+   "monsters": [4324],
+   "afterObjectives": [10569],
+   "why": "«Atrapa un ratón zascandil» (608394): beating the mouse of the boat of Madrestam [13,0]; it leaves the squeaky mouse (17555). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10571,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27424, 27428],
+   "afterObjectives": [10570],
+   "why": "«Habla con el tercer especialista» (608365): Filgar Feel's last answer. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10572,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27375],
+   "afterObjectives": [10571],
+   "why": "«Ve a ver al comandante Qu con los objetos» (608471): the report 27375 (offered only with the mouse and the ball). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10573,
+   "quest": 1693,
+   "kind": "enter",
+   "map": 130025985,
+   "afterObjectives": [10572],
+   "why": "«Obtén el acceso a la dimensión Zurcalia y preséntate ante el portal» (1132310): the Fissure Tracking Room [-22,-24], where the portal console stands. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10577,
+   "quest": 1693,
+   "kind": "use",
+   "item": 17556,
+   "map": 161356038,
+   "afterObjectives": [10576],
+   "requires": [{"item": 17556, "count": 1}],
+   "spends": true,
+   "why": "«Utiliza la pelota con cascabeles» (608442): the bell ball used at the ravine [-7,-11] (its own criterion Qo=10577&Pm=161356038); it falls into the ravine. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10579,
+   "quest": 1693,
+   "kind": "beat",
+   "map": 161222914,
+   "monsters": [4325, 4327],
+   "afterObjectives": [10578],
+   "why": "«Libera al ratón zascandil cerca de una roca» (608492): the fight the guide starts by clicking the rock [3,-9]. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10416,
+   "quest": 1694,
+   "kind": "reply",
+   "replies": [27487],
+   "why": "«Convence a Miaunimal» (608505): the end of his convinced talk. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 10584,
+   "quest": 1694,
+   "kind": "reply",
+   "replies": [27498],
+   "why": "«Convence a Michalamalek» (608432): the end of his convinced talk. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 10585,
+   "quest": 1694,
+   "kind": "beat",
+   "map": 160956417,
+   "monsters": [4333],
+   "why": "«Explica a Michódico que Michuknorris es demasiado fuerte para él» (608461): the fight he starts. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 10587,
+   "quest": 1694,
+   "kind": "reply",
+   "replies": [27515],
+   "afterObjectives": [10586],
+   "why": "«Encuentra a Chésir en el sur de la Landa Peluda» (608443): the caress that makes him vanish. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 14708,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "why": "«Habla sobre los fénix con un águila celeste» (772905): Master Yakasi's chain, ended by 39982."
+  },
+  {
+   "objective": 14709,
+   "quest": 2051,
+   "kind": "read",
+   "elements": [{"map": 153356296, "element": 516631}],
+   "afterObjectives": [14708],
+   "why": "Tome I of «Recuerdos de entre los mundos» on the table before Yakasi (document 568)."
+  },
+  {
+   "objective": 14710,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14709],
+   "why": "«Habla sobre los fénix con un búho archivista» (772907): George Segrob's chain, ended by 40553."
+  },
+  {
+   "objective": 14711,
+   "quest": 2051,
+   "kind": "read",
+   "elements": [{"map": 95685121, "element": 516632}],
+   "afterObjectives": [14710],
+   "why": "Tome II on the middle table of the Amakna castle's library (document 569)."
+  },
+  {
+   "objective": 14712,
+   "quest": 2051,
+   "kind": "click",
+   "elements": [{"map": 17048578, "element": 516633}],
+   "afterObjectives": [14711],
+   "gives": [{"item": 20338, "count": 1}],
+   "why": "«Encuentra un documento que cuenta la leyenda de una anutrof y una fénix» (772909): the scrolls of the Enutrof temple's dopeul room give «La bruja y el pájaro de fuego» (20338)."
+  },
+  {
+   "objective": 14713,
+   "quest": 2051,
+   "kind": "read",
+   "item": 20338,
+   "afterObjectives": [14712],
+   "why": "«Lee el documento encontrado en el templo anutrof» (772910): the parchment opened from the bag (document 578)."
+  },
+  {
+   "objective": 14714,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14713],
+   "why": "«Habla con una bruja que conoces bien» (772917): Meriana's chain, ended by 39969."
+  },
+  {
+   "objective": 14715,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 132123138,
+   "afterObjectives": [14714],
+   "why": "«Encuentra a Saca Yagá» (772918): the Cania plains [-9,-45], where Meriana sends the character (Dofus pour les noobs: «Rendez-vous en [-9,-45] pour parler à Barda Yaga»)."
+  },
+  {
+   "objective": 14716,
+   "quest": 2051,
+   "kind": "beat",
+   "map": 132123138,
+   "monsters": [5413],
+   "afterObjectives": [14715],
+   "why": "The hysterical strich fought from Barda Yaga's 39986 / 81502."
+  },
+  {
+   "objective": 14718,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14717],
+   "why": "«Espía a los cazadores de estrellas» (772924): the overheard star hunter (4702), ended by 39997."
+  },
+  {
+   "objective": 14719,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 184685313,
+   "afterObjectives": [14718],
+   "why": "«Entra en Externam» (772925): the Endless Day guardian leads the character to Ilyzaelle's Lookout, where the Death Mask opens the portal to Externam."
+  },
+  {
+   "objective": 14720,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14719],
+   "why": "«Vence o convence al cazador de estrellas» (772926): Avarus' pretending chain, ended by 40004."
+  },
+  {
+   "objective": 14722,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14721],
+   "why": "«Hazte pasar por un fantasma ante los cazadores de estrellas» (772927): the ghost talk with a star hunter, ended by 40016/40021/40026."
+  },
+  {
+   "objective": 14723,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 190843392,
+   "afterObjectives": [14722],
+   "why": "«Atrae al pájaro de fuego a los alrededores de la estatua de fénix de Astrub» (774119): Dofus pour les noobs: pass the phoenix statue map [2,-14] first."
+  },
+  {
+   "objective": 14724,
+   "quest": 2051,
+   "kind": "beat",
+   "map": 190843393,
+   "monsters": [5477, 5478, 5480, 5481],
+   "afterObjectives": [14723],
+   "why": "«Vence a los cazadores de estrellas con la ayuda de Melás y del pájaro de fuego» (772929): the allied fight at [2,-13]."
+  },
+  {
+   "objective": 14727,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14726],
+   "why": "«Convence al dios Anutrof para que disuelva la hermandad de los cazadores de estrellas» (772931): the audience chain, ended by 40064."
+  },
+  {
+   "objective": 14729,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 195298312,
+   "afterObjectives": [14728],
+   "why": "«Guía a Aure hasta Rathrosk» (772932): Rathrosk's cave at [-5,-9]."
+  },
+  {
+   "objective": 14730,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14729],
+   "why": "«Asiste al reencuentro entre Aure y Rathrosk» (772933): the three talks in the cave, ended by 40392."
+  },
+  {
+   "objective": 14732,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14731],
+   "why": "«Observa la reacción de Rathrosk» (772935): the last talks, ended by 40393; the quest closes with the Silver Dofus reward."
+  },
+  {
+   "objective": 14933,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14932],
+   "why": "«Find the kidnappers» (790033): the drunk of the tavern is asked about them (43477/43479) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14934,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14933],
+   "why": "«Get information from the kidnappers' friends» (790034): ten beers and the camp noted (43480/43485) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14936,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14935],
+   "why": "«Talk to Nafs's kidnappers» (790036): the order to free him (43492/43495/43498/43501) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14937,
+   "quest": 2073,
+   "kind": "beat",
+   "map": 88080653,
+   "monsters": [5749, 5750, 5751, 5752],
+   "afterObjectives": [14936],
+   "why": "«Defeat Nafs's kidnappers» (790037): the fight at the camp [1,10] (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14938,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14937],
+   "why": "«Free Nafs» (790038): untie him (43506) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14935,
+   "quest": 2073,
+   "kind": "enter",
+   "map": 88080653,
+   "afterObjectives": [14934],
+   "why": "Objective 14935 (type 4, dialogs 34523/34527, no map of its own) is the walk to the kidnappers' camp [1,10] noted by the drunk woman; it closes on stepping onto the camp map (Dofus pour les noobs, Question d'evolution, 2073)."
+  },
+  {
+   "objective": 2950,
+   "quest": 112,
+   "kind": "click",
+   "afterObjectives": [416],
+   "elements": [{"map": 155715584, "element": 510466}, {"map": 155715584, "element": 510467}],
+   "gives": [{"item": 17058, "count": 1}],
+   "why": "«Find the loot hidden in the third room of the Moowolf Lair» (887652): the small chest of the dungeon's third room (155715584), gives the Capri Sionera loot (17058). Dofus pour les noobs: «cliquez sur le petit coffre». INFERRED element: one of the two gfx 49748 elements."
+  },
+  {
+   "objective": 2951,
+   "quest": 112,
+   "kind": "click",
+   "afterObjectives": [416],
+   "elements": [{"map": 189794311, "element": 530220}],
+   "requires": [{"item": 1461, "count": 5}],
+   "spends": true,
+   "why": "«Contaminate the well with five units of Scalding Poison» (887653): the bucket by the well [7,-24] (189794311) takes five Scourge Poison (1461). INFERRED element."
+  },
+  {
+   "objective": 10520,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160956416,
+   "afterObjectives": [10519],
+   "why": "«Use Catvanna's bait» (885021) at [0,0]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10525,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160958464,
+   "afterObjectives": [10524],
+   "why": "Bait at [4,0] (885023): Grumpicatte appears. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10528,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160956417,
+   "afterObjectives": [10527],
+   "why": "Bait at [0,1] (885024): Hallukittination appears. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10535,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160957953,
+   "afterObjectives": [10534],
+   "why": "Bait at [3,1] (885028). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10542,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160957442,
+   "afterObjectives": [10541],
+   "why": "Bait at [2,2] (885031). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10544,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160957954,
+   "afterObjectives": [10543],
+   "why": "Bait at [3,2] (885032): Patapaw (Patapay) appears. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10522,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160957952, "element": 503202}],
+   "afterObjectives": [10521],
+   "why": "«Look for Charblie» (885022) at [3,0]: the bounty poster (guide: «cliquez sur l'affiche»). INFERRED element (graphic 44450). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10531,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27407],
+   "afterObjectives": [10530],
+   "why": "«Look for Charblie» (885025) at [1,1]: Purritate. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10533,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27415],
+   "afterObjectives": [10532],
+   "why": "«Look for Charblie» (885027) at [2,1]: Sara Kiti. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10537,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160958465, "element": 503191}],
+   "afterObjectives": [10536],
+   "why": "«Look for Charblie» (885029) at [4,1]: the banana-fruit tracks. INFERRED element (graphic 50714). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10539,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160956930, "element": 503192}],
+   "afterObjectives": [10538],
+   "gives": [{"item": 17688, "count": 1}],
+   "why": "«Look for Charblie» (885030) at [1,2]: the envelope for Catvanna (17688). INFERRED element (graphic 50714). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10546,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27437],
+   "afterObjectives": [10545],
+   "why": "«Look for Nubrian's Soul» (885035): telling Nubrian about Patapay. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10549,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160958466, "element": 503194}],
+   "afterObjectives": [10548],
+   "gives": [{"item": 17689, "count": 1}],
+   "why": "«Look for Charblie» (885036) at [4,2]: Charblie's box (17689). INFERRED element (the map's only interactive). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10552,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27468, 27469],
+   "afterObjectives": [10551],
+   "why": "«Look for Charblie» (885037) at [1,3]: Agent Innes. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10554,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27470],
+   "afterObjectives": [10553],
+   "why": "«Look for Charblie» (885038) at [2,3]: the tiny Catsquatch. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10556,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27475],
+   "afterObjectives": [10555],
+   "why": "«Look for Charblie» (885039) at [3,3]: agreeing with the soldier. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10519,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10521,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10523,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10524,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10526,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10527,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10529,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10530,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10532,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10534,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10536,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10538,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10540,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10541,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10543,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10545,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10547,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10548,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10550,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10551,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10553,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10555,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10590,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27529],
+   "why": "«Take 3 Divine Sparks to Kwantum» (608395): the hand-over of the three Divine Sparks. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10592,
+   "quest": 1695,
+   "kind": "enter",
+   "map": 161483014,
+   "worn": [{"item": 17684, "count": 1}],
+   "afterObjectives": [10591],
+   "why": "«Equip yourself with the Improbability Magnifier and explore the temple» (608499): the temple's deep room [-12,-20] with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10593,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27532],
+   "afterObjectives": [10592],
+   "why": "«Move towards Chester» (608458): the hand held out to stroke him. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10596,
+   "quest": 1695,
+   "kind": "beat",
+   "map": 161483014,
+   "monsters": [4335, 4368],
+   "afterObjectives": [10593],
+   "why": "«Beat the Great Game Cards» (608495): the three waves of the Great Game (Jack, Soldier, Jack). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10594,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27533],
+   "afterObjectives": [10596],
+   "why": "«Move towards Chester again» (608473): Chester refuses to go back. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10595,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27396],
+   "afterObjectives": [10594],
+   "why": "«Talk to Gizmond Quelyn or to his Krosmoglob» (608482): the Krosmoglob call. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10427,
+   "quest": 1698,
+   "kind": "beat",
+   "map": 160959745,
+   "monsters": [4320],
+   "afterObjectives": [10426],
+   "why": "«Get Ush Galesh's flame» (884996): the flame the Fire Keeper drops. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10429,
+   "quest": 1698,
+   "kind": "reply",
+   "replies": [27208],
+   "afterObjectives": [10428],
+   "why": "«Capture a contaminated guinea pig and bring it to your sponsor» (1152168): the guinea pig handed to Cadok. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10432,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 160956929, "element": 503156}, {"map": 160956929, "element": 503157}],
+   "afterObjectives": [10431],
+   "why": "«Scratch dice» (885001) at [1,1]. INFERRED element (the two quest objects of the map). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10433,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 160957442, "element": 503165}, {"map": 160957442, "element": 503157}],
+   "afterObjectives": [10432],
+   "why": "«Scratch dice» (885002) at [2,2]. INFERRED element. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10434,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 160957955, "element": 503168}],
+   "afterObjectives": [10433],
+   "why": "«Scratch dice» (885003) at [3,3]. INFERRED element (the map's only interactive). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10435,
+   "quest": 1698,
+   "kind": "reply",
+   "replies": [27216],
+   "afterObjectives": [10434],
+   "why": "«Scratch D'Lice» (885004): the scratch on D'Lice's back. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10439,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 163315716, "element": 503158}, {"map": 163315716, "element": 503159}, {"map": 163315716, "element": 503160}, {"map": 163315716, "element": 503161}, {"map": 163315716, "element": 503162}, {"map": 163315716, "element": 503163}],
+   "afterObjectives": [10438],
+   "why": "«Go through the temple looking for clues» (884995): any of the latrines' objects (guide: several can be clicked, one brings Lilsmelliting out). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10444,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 163315716, "element": 503162}, {"map": 163315716, "element": 503163}],
+   "afterObjectives": [10443],
+   "why": "«Look for Mug Umogu in the temple» (885005): «Cliquez sur l'objet a droite». INFERRED element. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10452,
+   "quest": 1698,
+   "kind": "order",
+   "afterObjectives": [10451],
+   "why": "Quest 1698 closing visit to Cadok (objective 10452): a go-see objective ticks on any greeting, so it waits for 10451 and his closing line 22649 is offered."
+  },
+  {
+   "objective": 10453,
+   "quest": 1703,
+   "kind": "beat",
+   "map": 161352704,
+   "monsters": [4338],
+   "afterObjectives": [10598],
+   "worn": [{"item": 17627, "count": 1}],
+   "requires": [{"item": 17627, "count": 1}],
+   "spends": true,
+   "why": "\"Test the Sponghield in a fight against a Sour Ecaflee\" (608415): the Sour Ecaflee of [-4,-8] beaten with the Experimental Foam Shield worn; the shield breaks (guide: both shields break after their fights). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10597,
+   "quest": 1703,
+   "kind": "beat",
+   "map": 161219592,
+   "monsters": [4338],
+   "afterObjectives": [10453],
+   "worn": [{"item": 17628, "count": 1}],
+   "requires": [{"item": 17628, "count": 1}],
+   "spends": true,
+   "why": "\"Test the Woolly Shield in a fight against a Sour Ecaflee\" (608475): the Sour Ecaflee of [0,-4] beaten with the Experimental Wool Shield worn; it breaks. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10601,
+   "quest": 1703,
+   "kind": "beat",
+   "map": 161221632,
+   "monsters": [4338],
+   "afterObjectives": [10600],
+   "worn": [{"item": 17629, "count": 1}],
+   "why": "\"Test the Trud Shield in a fight against a Sour Ecaflee\" (608385): the Sour Ecaflee of [2,-8] beaten with the Experimental Trud Shield worn; it holds. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10599,
+   "quest": 1703,
+   "kind": "order",
+   "afterObjectives": [10597],
+   "why": "Report to Professor Groschinder once both shield fights are done (type 9, closed by the reply). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10600,
+   "quest": 1703,
+   "kind": "order",
+   "afterObjectives": [10599],
+   "why": "\"Go see Fiziks\" again for the Trud Shield: waits for the report so an early greeting does not tick it. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10454,
+   "quest": 1704,
+   "kind": "beat",
+   "map": 161219594,
+   "monsters": [4339],
+   "why": "\"Test the FMRL Prototype in a fight against a Boulder Biter\" (614265): the Boulder Biter of [0,-3] beaten. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10603,
+   "quest": 1704,
+   "kind": "order",
+   "afterObjectives": [10454],
+   "why": "Report to Professor Groschinder after the first prototype fight (type 9, closed by the reply). Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10604,
+   "quest": 1704,
+   "kind": "beat",
+   "map": 161350662,
+   "monsters": [4339],
+   "afterObjectives": [10603],
+   "why": "\"Test the Hizgon Prototype in a fight against a Boulder Biter\" (614263): the Boulder Biter of [-2,-5] beaten. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10605,
+   "quest": 1704,
+   "kind": "order",
+   "afterObjectives": [10604],
+   "why": "Report to Professor Groschinder after the second prototype fight. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10606,
+   "quest": 1704,
+   "kind": "beat",
+   "map": 161355010,
+   "monsters": [4339],
+   "afterObjectives": [10605],
+   "why": "\"Test the Obaydinuf Prototype in a fight against a Boulder Biter\" (614264): the Boulder Biter of [-6,-9] beaten. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10607,
+   "quest": 1704,
+   "kind": "order",
+   "afterObjectives": [10606],
+   "why": "Report the rebellion to Professor Groschinder. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10610,
+   "quest": 1705,
+   "kind": "order",
+   "afterObjectives": [10609],
+   "why": "Report to Professor Groschinder after finding the agent and his shield (type 9, closed by the reply). Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10455,
+   "quest": 1705,
+   "kind": "enter",
+   "map": 161742848,
+   "why": "\"Enter the Colousses's Meowsoleum\" (608410): the keeper's map of the Meowsoleum (dungeon 93) at the end of the street door of [3,-9]. Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10609,
+   "quest": 1705,
+   "kind": "enter",
+   "map": 161744896,
+   "afterObjectives": [10608],
+   "why": "\"Find the agent and his shield\" (611013): the guide says to inspect the skeleton in the room after the boss; the exit room (161744896) of the client's map data holds no interactive element but the exit, so reaching it after the boss is what closes the step. INFERRED. Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation)."
+  },
     {"objective": 16457, "quest": 2185, "kind": "click", "elements": [{"map": 205521411, "element": 519513}], "requires": [{"item": 7045, "count": 1}], "spends": true},
     {"objective": 16458, "quest": 2185, "kind": "click", "elements": [{"map": 204999170, "element": 519618}], "requires": [{"item": 7045, "count": 1}], "spends": true, "afterObjectives": [16457]},
     {"objective": 16459, "quest": 2185, "kind": "click", "elements": [{"map": 207621132, "element": 519654}], "requires": [{"item": 7045, "count": 1}], "spends": true, "afterObjectives": [16458]},
@@ -20854,7 +23570,7 @@
     {"quest": 2190, "objective": 17196, "kind": "beat", "map": 207622146, "monster": 6508},
     {"quest": 2190, "objective": 17199, "kind": "enter", "map": 209193220, "afterObjectives": [17198]},
     {"quest": 2190, "objective": 17201, "kind": "beat", "map": 209193220, "monster": 6597, "afterObjectives": [17200]},
-    {"quest": 2191, "objective": 17182, "kind": "enter", "entrySubAreas": [956, 957]},
+    {"quest":2191,"objective":17182,"kind":"enter","entrySubAreas":[956,957],"map":211288064},
     {"quest": 2191, "objective": 17183, "kind": "enter", "map": 211289092, "afterObjectives": [17182]},
     {"quest": 2191, "objective": 17184, "kind": "click", "elements": [{"map": 211289092, "element": 520877}], "afterObjectives": [17183]},
     {"quest": 2191, "objective": 17186, "kind": "click", "elements": [{"map": 211289092, "element": 520883}], "afterObjectives": [17185]},
@@ -20868,10 +23584,10 @@
     {"quest": 2202, "objective": 17063, "kind": "beat", "map": 183769094, "monster": 6565, "afterObjectives": [17062]},
     {"quest": 2202, "objective": 17065, "kind": "enter", "map": 211290112, "afterObjectives": [17064]},
     {"quest": 2202, "objective": 17067, "kind": "click", "afterObjectives": [17066], "elements": [{"map": 211290112, "element": 520856}], "stayOnMap": true, "worn": [{"item": 23237, "count": 1}, {"item": 23408, "count": 1}]},
-    {"quest": 2202, "objective": 17068, "kind": "reply", "npc": 5961, "map": 211290112, "afterObjectives": [17067]},
-    {"quest": 2172, "objective": 16874, "kind": "talk", "npc": 5561, "map": 207619072, "afterObjectives": [16873]},
+    {"quest":2202,"objective":17068,"kind":"reply","npc":5961,"map":211290112,"afterObjectives":[17067],"replies":[58313]},
+    {"quest":2172,"objective":16874,"kind":"order","afterObjectives":[16873]},
     {"quest": 2172, "objective": 16875, "kind": "enter", "map": 206438914, "afterObjectives": [16874]},
-    {"quest": 2172, "objective": 16877, "kind": "reply", "npc": 5859, "map": 206438914, "afterObjectives": [16876]},
+    {"quest":2172,"objective":16877,"kind":"reply","npc":5859,"map":206438914,"afterObjectives":[16876],"replies":[55731]},
     {"quest": 2172, "objective": 16876, "kind": "click", "afterObjectives": [16875], "elements": [{"map": 206438914, "element": 520353}], "stayOnMap": true, "afterElement": -217216876},
     {"quest": 2204, "objective": 17019, "kind": "order", "anyOrder": true, "afterObjectives": [17002, 17006, 17010, 17015, 17018]},
     {"quest": 2204, "objective": 17018, "kind": "order", "anyOrder": true, "afterObjectives": [17017]},
@@ -20900,13 +23616,13 @@
     {"quest": 2204, "objective": 17000, "kind": "click", "anyOrder": true, "afterObjectives": [17080], "elements": [{"map": 210501633, "element": 520882}], "stayOnMap": true, "gives": [{"item": 23797, "count": 1}]},
     {"quest": 2204, "objective": 17080, "kind": "order", "anyOrder": true, "afterObjectives": [16999]},
     {"quest": 2172, "objective": 16882, "kind": "click", "afterObjectives": [16880, 16881], "elements": [{"map": 207093762, "element": 520377}], "stayOnMap": true, "requires": [{"item": 23673, "count": 1}], "spends": true},
-    {"quest": 2172, "objective": 16930, "kind": "reply", "npc": 5902, "map": 206833157, "afterObjectives": [16879]},
+    {"quest":2172,"objective":16930,"kind":"reply","npc":5902,"map":206833157,"afterObjectives":[16879],"replies":[55748]},
     {"quest": 2172, "objective": 16885, "kind": "enter", "map": 207619072, "afterObjectives": [16884], "requires": [{"item": 23707, "count": 1}]},
     {"quest": 2172, "objective": 16888, "kind": "beat", "monsters": [6453, 6454, 6455], "map": 207095300, "afterObjectives": [16887]},
     {"quest": 2172, "objective": 16889, "kind": "objectives", "afterObjectives": [16888], "criterion": "Pm=209454080&Ue=-217216889"},
-    {"quest": 2172, "objective": 16890, "kind": "reply", "npc": 5859, "map": 209454080, "afterObjectives": [16889]},
+    {"quest":2172,"objective":16890,"kind":"reply","npc":5859,"map":209454080,"afterObjectives":[16889],"replies":[55812]},
     {"quest": 2172, "objective": 16897, "kind": "click", "elements": [{"map": 207094787, "element": 520359}, {"map": 207225345, "element": 520360}], "afterObjectives": [16893], "onlyGives": true, "stayOnMap": true, "gives": [{"item": 23617, "count": 1}]},
-    {"quest": 2172, "objective": 16893, "kind": "reply", "npc": 5662, "map": 206046727, "afterObjectives": [16892]},
+    {"quest":2172,"objective":16893,"kind":"reply","npc":5662,"map":206046727,"afterObjectives":[16892],"replies":[55827]},
     {"quest": 2157, "objective": 16631, "kind": "order", "anyOrder": true, "afterObjectives": [16630]},
     {"quest": 2157, "objective": 16632, "kind": "order", "anyOrder": true, "afterObjectives": [16630]},
     {"quest": 2157, "objective": 16633, "kind": "beat", "anyOrder": true, "afterObjectives": [16630], "map": 189268737, "monster": 6331},
@@ -20928,19 +23644,18 @@
     {"quest": 2157, "objective": 16650, "kind": "beat", "anyOrder": true, "afterObjectives": [16630, 16643], "elements": [{"map": 205520897, "element": 519421}], "map": 205520897, "monster": 6588, "alone": false, "together": true, "spawns": {"monster": 6588, "with": [6586], "attacks": true, "alone": false}, "fieldNote": "Épreuve du relais — Après l’offrande de la lisière, réactivez le même repère et gagnez le combat avec un allié en [24,-34]."},
     {"quest": 2157, "objective": 16699, "kind": "beat", "anyOrder": true, "afterObjectives": [16630], "elements": [{"map": 204998401, "element": 519211}], "map": 204998401, "monster": 6587, "alone": false, "together": true, "spawns": {"monster": 6587, "with": [6588], "attacks": true, "alone": false}, "fieldNote": "Épreuve des deux guetteurs · Activez le repère à examiner en [20,-24] et gagnez le combat avec un allié."},
     {"quest": 2157, "objective": 16634, "kind": "objectives", "anyOrder": true, "afterObjectives": [16630], "criterion": "Pm=206307328&PO=23317", "requires": [{"item": 23383, "count": 1}], "spends": true},
-    {"quest": 2205, "objective": 17136, "kind": "talk", "map": 211295232, "npc": 6081},
     {"quest": 2205, "objective": 17140, "kind": "beat", "monsters": [6586, 6587, 6588], "map": 206176773, "afterObjectives": [17139]},
-    {"quest": 2205, "objective": 17141, "kind": "reply", "map": 211295232, "npc": 6081, "afterObjectives": [17140]},
-    {"quest": 2205, "objective": 17146, "kind": "reply", "map": 211295232, "npc": 6081, "afterObjectives": [17145]},
-    {"quest": 2205, "objective": 17151, "kind": "talk", "map": 211294214, "npc": 6098, "afterObjectives": [17150]},
+    {"quest":2205,"objective":17141,"kind":"order","afterObjectives":[17140]},
+    {"quest":2205,"objective":17146,"kind":"order","afterObjectives":[17145]},
+    {"quest":2205,"objective":17151,"kind":"order","afterObjectives":[17150]},
     {"quest": 2205, "objective": 17153, "kind": "click", "elements": [{"map": 211294214, "element": 520763}], "afterObjectives": [17152], "stayOnMap": true, "gives": [{"item": 24060, "count": 1}]},
-    {"quest": 2205, "objective": 17154, "kind": "reply", "map": 211295232, "npc": 6081, "afterObjectives": [17153]},
-    {"quest": 2205, "objective": 17158, "kind": "talk", "map": 210766086, "npc": 6100, "afterObjectives": [17157]},
-    {"quest": 2205, "objective": 17159, "kind": "reply", "map": 210766086, "npc": 6100, "afterObjectives": [17158]},
-    {"quest": 2205, "objective": 17160, "kind": "reply", "map": 210766086, "npc": 6100, "afterObjectives": [17159]},
-    {"quest": 2205, "objective": 17161, "kind": "reply", "map": 211295232, "npc": 6081, "afterObjectives": [17160]},
+    {"quest":2205,"objective":17154,"kind":"order","afterObjectives":[17153]},
+    {"quest":2205,"objective":17158,"kind":"order","afterObjectives":[17157]},
+    {"quest":2205,"objective":17159,"kind":"order","afterObjectives":[17158]},
+    {"quest":2205,"objective":17160,"kind":"order","afterObjectives":[17159]},
+    {"quest":2205,"objective":17161,"kind":"order","afterObjectives":[17160]},
     {"quest": 2205, "objective": 17163, "kind": "beat", "map": 211295232, "monster": 6540, "afterObjectives": [17162]},
-    {"quest": 2205, "objective": 17164, "kind": "reply", "map": 211295232, "npc": 5994, "afterObjectives": [17163]},
+    {"quest":2205,"objective":17164,"kind":"reply","map":211295232,"npc":5994,"afterObjectives":[17163],"replies":[58008]},
     {"quest": 2203, "objective": 17071, "kind": "order", "anyOrder": true},
     {"quest": 2203, "objective": 17072, "kind": "order", "anyOrder": true},
     {"quest": 2203, "objective": 17073, "kind": "order", "anyOrder": true},
@@ -20950,35 +23665,35 @@
     {"quest": 2203, "objective": 17077, "kind": "order", "anyOrder": true},
     {"quest": 2203, "objective": 17079, "kind": "order", "anyOrder": true},
     {"quest": 2162, "objective": 16849, "kind": "enter", "map": 209455112, "afterObjectives": [16848]},
-    {"quest": 2162, "objective": 16848, "kind": "reply", "map": 207618058, "npc": 5557, "afterObjectives": [16923]},
-    {"quest": 2162, "objective": 16923, "kind": "reply", "map": 206307841, "npc": 5814, "afterObjectives": [16845, 16846, 16847]},
-    {"quest": 2162, "objective": 16843, "kind": "reply", "map": 206307841, "npc": 5814},
+    {"quest":2162,"objective":16848,"kind":"order","afterObjectives":[16923]},
+    {"quest":2162,"objective":16923,"kind":"reply","map":206307841,"npc":5814,"afterObjectives":[16845,16846,16847],"replies":[56080]},
+    {"quest":2162,"objective":16843,"kind":"reply","map":206307841,"npc":5814,"replies":[56075]},
     {"quest": 2162, "objective": 16850, "kind": "click", "afterObjectives": [16849], "elements": [{"map": 209455112, "element": 520375}], "stayOnMap": true, "criterion": "Qa=2162&Qo>16849&Qo<16850&(PO=23608|PO=23609)"},
     {"quest": 2162, "objective": 16851, "kind": "talk", "afterObjectives": [16850], "map": 209455112, "npc": 5856, "criterion": "Qa=2162&Qo>16850&Qo<16851&(PO=23608|PO=23609)"},
     {"quest": 2162, "objective": 16852, "kind": "beat", "afterObjectives": [16851], "map": 209455112, "monster": 6445},
-    {"quest": 2162, "objective": 16853, "kind": "reply", "afterObjectives": [16852], "map": 209455112, "npc": 5776},
+    {"quest":2162,"objective":16853,"kind":"reply","afterObjectives":[16852],"map":209455112,"npc":5776,"replies":[56101]},
     {"quest": 2162, "objective": 16854, "kind": "enter", "map": 209458182, "afterObjectives": [16853], "requires": [{"item": 23675, "count": 1}]},
     {"quest": 2162, "objective": 16855, "kind": "click", "afterObjectives": [16854], "allElements": true, "stayOnMap": true, "requires": [{"item": 23675, "count": 1}], "spends": true, "elements": [{"map": 209458182, "element": 520345, "read": true}]},
-    {"quest": 2162, "objective": 16856, "kind": "reply", "map": 209453058, "npc": 5841, "afterObjectives": [16855]},
+    {"quest":2162,"objective":16856,"kind":"reply","map":209453058,"npc":5841,"afterObjectives":[16855],"replies":[56106,56122]},
     {"quest": 2162, "objective": 16857, "kind": "reply", "map": 207095299, "npc": 5919, "afterObjectives": [16856]},
-    {"quest": 2162, "objective": 16858, "kind": "reply", "map": 207094274, "npc": 5869, "afterObjectives": [16857]},
+    {"quest":2162,"objective":16858,"kind":"reply","map":207094274,"npc":5869,"afterObjectives":[16857],"replies":[56133]},
     {"quest": 2162, "objective": 16859, "kind": "click", "afterObjectives": [16858], "mapCleared": true, "elements": [{"map": 206833667, "element": 520366}], "requires": [{"item": 23606, "count": 1}]},
     {"quest": 2162, "objective": 16860, "kind": "beat", "afterObjectives": [16859], "map": 209456136, "monster": 6448},
-    {"quest": 2162, "objective": 16861, "kind": "enter", "afterObjectives": [16860], "map": 209457160, "requires": [{"item": 23606, "count": 1}]},
-    {"quest": 2162, "objective": 16862, "kind": "reply", "afterObjectives": [16861], "map": 209457160, "npc": 5855},
+    {"quest":2162,"objective":16861,"kind":"enter","afterObjectives":[16860],"map":209456136,"requires":[{"item":23606,"count":1}]},
+    {"quest":2162,"objective":16862,"kind":"reply","afterObjectives":[16861],"map":209457160,"npc":5855,"replies":[56141,56140]},
     {"quest": 2162, "objective": 16863, "kind": "beat", "afterObjectives": [16862], "map": 209457160, "monster": 6450},
     {"quest": 2162, "objective": 16864, "kind": "reply", "afterObjectives": [16863], "map": 209457160, "npc": 5702},
     {"quest": 2162, "objective": 16865, "kind": "reply", "afterObjectives": [16864], "map": 207093760, "npc": 5702},
     {"quest": 2202, "objective": 17069, "kind": "beat", "map": 211290112, "monster": 6314, "afterObjectives": [17068]},
     {"quest": 2407, "objective": 18152, "kind": "reply", "map": 207624192, "npc": 6110, "replies": [60869], "afterObjectives": [18151]},
-    {"quest": 2407, "objective": 18148, "kind": "reply", "map": 207624192, "npc": 5560, "replies": [60882], "afterObjectives": [18147]},
+    {"quest":2407,"objective":18148,"kind":"order","afterObjectives":[18147]},
     {"quest": 2407, "objective": 18147, "kind": "reply", "map": 207624192, "npc": 5560, "replies": [60872], "afterObjectives": [18146]},
     {"quest": 2407, "objective": 18150, "kind": "reply", "map": 210764547, "npc": 6110, "replies": [60836], "afterObjectives": [18149]},
     {"quest": 2407, "objective": 18142, "kind": "reply", "map": 211288068, "npc": 6110, "replies": [60781], "afterObjectives": [18141]},
     {"quest": 2407, "objective": 18141, "kind": "reply", "map": 211288068, "npc": 6004, "replies": [60780], "afterObjectives": [18140]},
-    {"quest": 2407, "objective": 18140, "kind": "reply", "map": 207624192, "npc": 6110, "replies": [60776], "afterObjectives": [18139]},
+    {"quest":2407,"objective":18140,"kind":"order","afterObjectives":[18139]},
     {"quest": 2407, "objective": 18139, "kind": "click", "elements": [{"map": 209458182, "element": 521328}], "criterion": "Qa=2407&Qo>18138&Qo<18139&Qf=2162&PO!25134", "gives": [{"item": 25134, "count": 1}], "onlyGives": true},
-    {"quest": 2407, "objective": 18137, "kind": "reply", "map": 207624192, "npc": 6110, "replies": [60762], "afterObjectives": [18136]},
+    {"quest":2407,"objective":18137,"kind":"order","afterObjectives":[18136]},
     {"quest": 2407, "objective": 18136, "kind": "use", "item": 25133, "map": 210897154, "afterObjectives": [18134], "requires": [{"item": 25133, "count": 1}], "spends": true, "gives": [{"item": 25153, "count": 1}]},
     {"quest": 2407, "objective": 18134, "kind": "reply", "map": 210503174, "npc": 6049, "replies": [60751], "afterObjectives": [18133]},
     {"quest": 2408, "objective": 18050, "kind": "reply", "map": 215221248, "npc": 6243, "replies": [61272], "afterObjectives": [18049]},
@@ -20995,7 +23710,6 @@
     {"quest": 2407, "objective": 18124, "kind": "click", "elements": [{"map": 205522438, "element": 518632}], "criterion": "Qa=2407&Qo<18124&Ue=-2407181"},
     {"quest": 2408, "objective": 18047, "kind": "reply", "npc": 5949, "map": 211293186, "replies": [61164], "afterObjectives": [18046]},
     {"quest": 2408, "objective": 18046, "kind": "read", "elements": [{"map": 211293186, "element": 520858}]},
-    {"quest": 2160, "objective": 18093, "kind": "reply", "npc": 6000, "map": 204998144, "replies": [60903]},
     {"quest": 2406, "objective": 18057, "kind": "reply", "map": 207623176, "npc": 6167, "replies": [61118], "afterObjectives": [18054, 18055, 18056]},
     {"quest": 2406, "objective": 18056, "kind": "quests", "quests": [2160], "anyOrder": true},
     {"quest": 2406, "objective": 18055, "kind": "quests", "quests": [2407], "anyOrder": true},
@@ -21039,11 +23753,11 @@
     {"quest": 2408, "objective": 18069, "kind": "reply", "map": 207620110, "npc": 5623, "replies": [61447], "anyOrder": true, "afterObjectives": [18068]},
     {"quest": 2408, "objective": 18068, "kind": "beat", "map": 204997889, "npc": 6266, "monsters": [6662, 6663, 6664, 6665], "allMonsters": true, "anyOrder": true, "afterObjectives": [18067]},
     {"quest": 2408, "objective": 18067, "kind": "enter", "map": 204997889, "showsNpc": 6266, "anyOrder": true, "afterObjectives": [18052]},
-    {"quest": 2160, "objective": 18108, "kind": "reply", "map": 207094786, "npc": 5998, "replies": [61003], "afterObjectives": [18184]},
-    {"quest": 2160, "objective": 18107, "kind": "reply", "map": 207094786, "anyOrder": true, "npc": 5998, "replies": [61003], "afterObjectives": [18184]},
-    {"quest": 2160, "objective": 18106, "kind": "reply", "map": 207094786, "anyOrder": true, "npc": 5998, "replies": [61003], "afterObjectives": [18184]},
-    {"quest": 2160, "objective": 18105, "kind": "reply", "map": 207094786, "anyOrder": true, "npc": 5998, "replies": [61003], "afterObjectives": [18184]},
-    {"quest": 2160, "objective": 18184, "kind": "reply", "map": 207094786, "anyOrder": true, "npc": 5998, "replies": [60999], "afterObjectives": [18183]},
+    {"quest":2160,"objective":18108,"kind":"order","afterObjectives":[18184]},
+    {"quest":2160,"objective":18107,"kind":"order","afterObjectives":[18184],"anyOrder":true},
+    {"quest":2160,"objective":18106,"kind":"order","afterObjectives":[18184],"anyOrder":true},
+    {"quest":2160,"objective":18105,"kind":"order","afterObjectives":[18184],"anyOrder":true},
+    {"quest":2160,"objective":18184,"kind":"order","afterObjectives":[18183],"anyOrder":true},
     {"quest": 2160, "objective": 18183, "kind": "reply", "map": 207094786, "npc": 5998, "replies": [60993], "afterObjectives": [18104]},
     {"quest": 2160, "objective": 18104, "kind": "reply", "map": 207094786, "npc": 6078, "replies": [60981], "afterObjectives": [18103]},
     {"quest": 2160, "objective": 18103, "kind": "reply", "map": 207619072, "npc": 5561, "replies": [60975], "afterObjectives": [18102]},

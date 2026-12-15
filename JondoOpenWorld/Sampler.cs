@@ -29,6 +29,10 @@ namespace JondoOpenWorld
         private static ulong _stackLow, _stackHigh;
         private static long _sampLastCallback;
         private static volatile int _sampInMod;
+        // "sampler step": samples only while the client's own load or metadata step runs (Loads.cs sets the flag).
+        private static volatile bool _samplerStepOnly;
+        private static volatile bool _samplerWindow;
+        internal static volatile int _inMainStep;
 
         [DllImport("kernel32")] private static extern IntPtr GetCurrentThread();
         [DllImport("kernel32")] private static extern IntPtr GetCurrentProcess();
@@ -84,9 +88,21 @@ namespace JondoOpenWorld
             while (_samplerOn)
             {
                 Thread.Sleep(1);
-                if (_sampInMod != 0 || _samples >= MostSamples) continue;
-                long since = Stopwatch.GetTimestamp() - Volatile.Read(ref _sampLastCallback);
-                if (since < threshold) continue;
+                if (_samples >= MostSamples) continue;
+                if (_samplerStepOnly) { if (_inMainStep == 0) continue; }
+                else if (_samplerWindow)
+                {
+                    // "sampler window": every 1 ms outside the mod, in the frames from a recentre to ten after it.
+                    if (_sampInMod != 0) continue;
+                    int since = _frame - _recentredFrame;
+                    if (_recentredFrame < 0 || since < 0 || since > 10) continue;
+                }
+                else
+                {
+                    if (_sampInMod != 0) continue;
+                    long since = Stopwatch.GetTimestamp() - Volatile.Read(ref _sampLastCallback);
+                    if (since < threshold) continue;
+                }
                 if (SuspendThread(_mainThread) == uint.MaxValue) continue;
                 int n = 0;
                 try
@@ -224,17 +240,45 @@ namespace JondoOpenWorld
             foreach (var (k, v) in stacks.OrderByDescending(kv => kv.Value).Take(top)) sb.AppendLine($"  {v,5} {k}");
         }
 
+        /// <summary>Console "sampler grep NAME [n]": the samples whose stack passes through a function named like NAME,
+        /// by their named frames from that function outwards (who called it), the commonest first.</summary>
+        private static void SamplerGrep(string what, int top, StringBuilder sb, bool below = false)
+        {
+            int total = _samples, hits = 0;
+            var chains = new Dictionary<string, int>();
+            for (int s = 0; s < total; s++)
+            {
+                int n = SampleLengths[s], at = s * SampleDepth;
+                var names = new string[n];
+                for (int k = 0; k < n; k++) names[k] = Symbol(SampleStacks[at + k]);
+                int from = Array.FindIndex(names, x => x.Contains(what));
+                if (from < 0) continue;
+                hits++;
+                // "below": the named frames between the sampled point and that function (what it was doing).
+                string key = below ? string.Join(" < ", names.Take(from + 1).Where(x => !x.Contains('+')).Reverse().Take(12).Reverse())
+                                   : string.Join(" < ", names.Skip(from).Where(x => !x.Contains('+')).Take(16));
+                chains[key] = chains.GetValueOrDefault(key) + 1;
+            }
+            sb.AppendLine($"{hits} of {total} samples pass through {what}");
+            foreach (var (k, v) in chains.OrderByDescending(kv => kv.Value).Take(top)) sb.AppendLine($"  {v,5} {k}");
+        }
+
         internal static void SamplerCommand(string[] a, StringBuilder sb)
         {
             string what = a.Length > 1 ? a[1] : "report";
             switch (what)
             {
+                case "step": _samplerStepOnly = true; _samplerWindow = false; SamplerStart(sb); break;
+                case "window": _samplerWindow = true; _samplerStepOnly = false; SamplerStart(sb); break;
                 case "1":
+                    _samplerStepOnly = false; _samplerWindow = false;
                     if (a.Length > 2) _samplerThresholdMs = int.Parse(a[2]);
                     SamplerStart(sb);
                     break;
                 case "0": SamplerStop(sb); break;
                 case "clear": _samples = 0; sb.AppendLine("samples cleared"); break;
+                case "grep": if (a.Length > 2) SamplerGrep(a[2], a.Length > 3 ? int.Parse(a[3]) : 12, sb); break;
+                case "below": if (a.Length > 2) SamplerGrep(a[2], a.Length > 3 ? int.Parse(a[3]) : 12, sb, true); break;
                 default: SamplerReport(a.Length > 2 ? int.Parse(a[2]) : 25, sb); break;
             }
         }

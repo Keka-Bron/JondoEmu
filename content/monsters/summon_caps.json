@@ -23,6 +23,30 @@
     {
       "monster": 5270, "cap": 1,
       "why": "The Bear-Man of Woodcutters in Distress (2000): «Instinct meurtrier : Invoque un Ours Meurtrier» (Dofus pour les noobs, «Bucherons en detresse»), a single bear. Uncapped it summoned one every other turn, the swarm killed Artand before his 4-turn strip could be cast again, and the Bear-Man stayed invulnerable."
+    },
+    {
+      "monster": 5447, "cap": 1,
+      "why": "The large Llama (esmeralda) of 2048 «Quemadura celestial» raises one small Llama: «Les grosses boules invoquent des petites» and a small one that dies is «ré invoquée par la grosse boule» (Dofus pour les noobs, «Dans la gueule du dragon»). Its turn-start summon row (11661) has no guard of its own, so uncapped each large Llama raised a new small one every round. The Llamita costs 1."
+    },
+    {
+      "monster": 5448, "cap": 1,
+      "why": "The large Llama (purpura) of 2048 «Quemadura celestial» raises one small Llama: «Les grosses boules invoquent des petites» and a small one that dies is «ré invoquée par la grosse boule» (Dofus pour les noobs, «Dans la gueule du dragon»). Its turn-start summon row (11661) has no guard of its own, so uncapped each large Llama raised a new small one every round. The Llamita costs 1."
+    },
+    {
+      "monster": 5449, "cap": 1,
+      "why": "The large Llama (turquesa) of 2048 «Quemadura celestial» raises one small Llama: «Les grosses boules invoquent des petites» and a small one that dies is «ré invoquée par la grosse boule» (Dofus pour les noobs, «Dans la gueule du dragon»). Its turn-start summon row (11661) has no guard of its own, so uncapped each large Llama raised a new small one every round. The Llamita costs 1."
+    },
+    {
+      "monster": 5450, "cap": 1,
+      "why": "The large Llama (ocre) of 2048 «Quemadura celestial» raises one small Llama: «Les grosses boules invoquent des petites» and a small one that dies is «ré invoquée par la grosse boule» (Dofus pour les noobs, «Dans la gueule du dragon»). Its turn-start summon row (11661) has no guard of its own, so uncapped each large Llama raised a new small one every round. The Llamita costs 1."
+    },
+    {
+      "monster": 5451, "cap": 1,
+      "why": "The large Llama (marfil) of 2048 «Quemadura celestial» raises one small Llama: «Les grosses boules invoquent des petites» and a small one that dies is «ré invoquée par la grosse boule» (Dofus pour les noobs, «Dans la gueule du dragon»). Its turn-start summon row (11661) has no guard of its own, so uncapped each large Llama raised a new small one every round. The Llamita costs 1."
+    },
+    {
+      "monster": 5452, "cap": 1,
+      "why": "The large Llama (ebano) of 2048 «Quemadura celestial» raises one small Llama: «Les grosses boules invoquent des petites» and a small one that dies is «ré invoquée par la grosse boule» (Dofus pour les noobs, «Dans la gueule du dragon»). Its turn-start summon row (11661) has no guard of its own, so uncapped each large Llama raised a new small one every round. The Llamita costs 1."
     }
   ]
 }

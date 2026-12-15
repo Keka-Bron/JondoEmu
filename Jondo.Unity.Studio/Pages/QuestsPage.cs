@@ -55,6 +55,7 @@ namespace Jondo.Unity.Studio.Pages
         private Dictionary<int, string> _npcNames = new Dictionary<int, string>();
         private Dictionary<int, string> _npcLooks = new Dictionary<int, string>();
         private bool _loaded;
+        private int _textRevision;
 
         public QuestsPage(WorldData world) => _world = world;
 
@@ -67,7 +68,7 @@ namespace Jondo.Unity.Studio.Pages
 
         public Control Build()
         {
-            if (!_loaded) Load();
+            if (!_loaded || _textRevision != _world.TextRevision) Load();
 
             if (_quests == null || !_quests.Ready)
             {
@@ -338,7 +339,7 @@ namespace Jondo.Unity.Studio.Pages
                     Foreground = Skin.TextBrush,
                     FontWeight = FontWeight.SemiBold,
                     TextWrapping = TextWrapping.Wrap,
-                    Text = line.Step.Name.Length > 0 ? line.Step.Name : "#" + line.Step.Id,
+                    Text = line.Step.Name.Length > 0 ? $"{line.Step.Name}  ·  #{line.Step.Id}" : "#" + line.Step.Id,
                 });
 
                 // The badge that says this step is handed over by somebody saying something. It is
@@ -402,7 +403,7 @@ namespace Jondo.Unity.Studio.Pages
                 Foreground = Skin.TextSoftBrush,
                 FontSize = 12.5,
                 TextWrapping = TextWrapping.Wrap,
-                Text = Describe(line.Objective!),
+                Text = $"#{line.Objective!.Id}  ·  {Describe(line.Objective)}",
             });
 
             return row;
@@ -516,6 +517,9 @@ namespace Jondo.Unity.Studio.Pages
 
         private void Load()
         {
+            _npcs?.Dispose();
+            _maps?.Dispose();
+            _details?.Dispose();
             _quests = new QuestCatalogue(_world.Text, _world.Complaints.Add);
             _npcs = new NpcCatalogue(_world.Text, _world.Complaints.Add);
             _maps = new MapCatalogue(_world.Text, _world.Complaints.Add);
@@ -532,6 +536,7 @@ namespace Jondo.Unity.Studio.Pages
                 }
             }
 
+            _textRevision = _world.TextRevision;
             _loaded = true;
         }
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
@@ -709,7 +709,7 @@ namespace Jondo.Unity.Server.Managers
         public static Task<HavenBagStore.StoredItem?> GrantAsync(NetworkStream stream, int gid, int quantity)
             => GrantAsync(SessionContext.Current, gid, quantity);
 
-        private static async Task<HavenBagStore.StoredItem?> GrantAsync(GameSession session, int gid, int quantity)
+        internal static async Task<HavenBagStore.StoredItem?> GrantAsync(GameSession session, int gid, int quantity)
         {
             using var context = SessionContext.Push(session);
             if (!DatabaseManager.TryGetItemTemplateEffects(gid, out string effects)) return null;

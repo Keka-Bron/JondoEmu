@@ -26,7 +26,11 @@ internal static class CombatMarks
             param1: portal.DiceNum, param2: portal.DiceSide, active: portal.Active);
 
     internal static GameActionFightEvent Glyph(Glifo glyph, int cell, int spell, int grade)
-        => Place(FightProtocol.PlacedGlyph, glyph.Dueno, glyph.Id, FightMarkType.Glyph, spell, grade,
+        // The engine uses Glifo for both glyphs and Huppermage runes (effect 2022), but the
+        // client has a distinct Rune mark type. Treating runes as ordinary glyphs lets them
+        // fire correctly server-side while hiding their damage from the client's rune preview.
+        => Place(FightProtocol.PlacedGlyph, glyph.Dueno, glyph.Id,
+            glyph.Tipo == 2022 ? FightMarkType.Rune : FightMarkType.Glyph, spell, grade,
             cell, Footprint(glyph), param1: glyph.Hechizo, param2: 1, param3: glyph.Color);
 
     internal static GameActionFightEvent Trap(Glifo trap, int cell, int spell, int grade)

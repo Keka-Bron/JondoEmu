@@ -70,7 +70,7 @@ chained sub-spells against what each spell's sheet says.
 
 | 🖥️ [Launcher](#%EF%B8%8F-launcher) | 🧩 [Server](#-server) | 🛠️ [Jondo Studio](#%EF%B8%8F-jondo-studio) |
 |:---|:---|:---|
-| The player's window, in Avalonia. A team of up to eight accounts, each with its character drawn from the client's own bones. | The emulator itself. Five listeners in one process, one session per socket, and guards that refuse to boot on bad data. | The world editor. Eleven pages over the client's data, writing a reviewable diff instead of a 240 MB binary. |
+| The player's window, in Avalonia. A team of up to eight accounts, each with its character drawn from the client's own bones. | The emulator itself. Five listeners in one process, one session per socket, and guards that refuse to boot on bad data. | The world editor. Pages over the client's data, writing a reviewable diff instead of a 240 MB binary. |
 
 &nbsp;
 
@@ -147,7 +147,7 @@ Password: test
 
 It is an **administrator**, so every command and the [admin window (F10)](#-admin-window-f10) can be tried with it, and it comes with characters already made. For a player account of your own, use **CREATE ACCOUNT** in the launcher.
 
-> ⚠️ The test account's password is published right here. Before opening a server to other machines (`JONDO_PUBLIC_BIND=1`), change it or delete the account: anybody who knows it is an administrator.
+> ⚠️ The test account's password is published right here. Before opening a server to other machines (`JONDO_PUBLIC_BIND=1`), change it or lower its role (a deleted one comes back at the next start): anybody who knows it is an administrator.
 
 ### The Dofus client
 
@@ -177,7 +177,7 @@ One machine runs the server; everybody else only installs and starts the launche
 
 **On the server's machine**
 
-1. Change the test account's password or delete the account: anybody who knows it is an administrator.
+1. Change the test account's password or lower its role: anybody who knows it is an administrator.
 2. Open the server to the network: run `setx JONDO_PUBLIC_BIND 1` in a terminal, then start the launcher again. The server's log says *Network binding: the whole network*.
 3. Let the TCP ports **5555, 5556, 6337, 8888 and 15881** in: allow `Jondo Server.exe` when Windows asks. Over the internet, either forward those five ports on the router, or put every machine on one virtual network (Hamachi, ZeroTier, Tailscale…), which needs no forwarding.
 
@@ -200,7 +200,7 @@ bases/                        writable databases and backups
 docs/                         technical documentation
 launcher_assets/              launcher artwork and music
 JondoFix/                     source for the MelonLoader redirect mod
-ModSources/                   source for the optional mods (Heroes, Headhunters, DynamicEconomy)
+ModSources/                   source for the optional mods (Heroes, Headhunters, DynamicEconomy, Playerbots)
 Jondo.Unity.*/                source code
 ```
 
@@ -527,6 +527,7 @@ Full list in **`docs/alliances.md`**.
 
 - ✅ Life regeneration and energy
 - ✅ Commands — `.teleport`, `.kamas`, `.shop`, `.size`, `.level`, `.item`, `.itemset`, `.receta`, `.sueno`, `.gremio`
+- ✅ Admin `.win` ends the current fight as a win
 - ✅ Monsters drawn at their size and colours
 - ✅ Live administration over HTTP for administrators — see [`docs/live-character-admin.md`](docs/live-character-admin.md)
 
@@ -608,6 +609,7 @@ Full list in **`docs/alliances.md`**.
 - ✅ Monster groups stroll a few cells around their map while players are there; dungeon rooms' groups wait in place
 - 🟡 371 monsters have no spells in the client's own data: summoned objects, and six that roam (eggs, spirits)
 - ✅ Dialogue trees authored in `content/npcs/dialogues.json`
+  - Edited in Studio: openings, replies, cycles and conditions
 <img width="1138" height="694" alt="image" src="https://github.com/user-attachments/assets/fc1182c3-a261-4bcd-9532-84a2ceda8dc8" />
 <img width="1082" height="692" alt="image" src="https://github.com/user-attachments/assets/39cdf857-b506-4968-b2f9-c0c5f80b64c3" />
 
@@ -660,15 +662,18 @@ played through.
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
-| Fleaster Island | `███░░░░░░░` **31%** | 5/16 |
+| Fleaster Island | `██████████` **100%** | 16/16 |
 | Evil Forest | `██████████` **100%** | 4/4 |
-| Almanax | `░░░░░░░░░░` **1%** | 4/390 |
+| Almanax | `██████████` **100%** | 390/390 |
 | Ecaflipus | `█░░░░░░░░░` **12%** | 3/24 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **48.6%** | **960/1976** |
+| **All quests** | **68.7%** | **1357/1976** |
+
+<!-- almanax-native-evidence-20261213 -->
+Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
 <!-- quest-status:end -->
 
 **Ohwymi native validation (10 December 2026): 36/36 (100%).** The remaining 15 quests from this upstream baseline have complete native routes and measured final rewards. Existing quest corrections do not add duplicate coverage. [Validation report, reconstruction choices and test limitations](docs/ohwymi-quest-validation.md).
@@ -972,10 +977,14 @@ a dialogue leads to which line, where an NPC stands, which passage leads where. 
 - ✅ **NPCs**, **Dialogues** and **Monsters**
 - ✅ **Spells** — every spell with its effects and its reach drawn on the map
 - ✅ **Quests** — every quest with its steps and objectives (read-only)
-- ✅ **Passages** — join two maps both ways
+- ✅ **Dungeons** — catalogue and authored dungeon exits
+- ✅ **Passages** — link existing interactive elements both ways, or one way to a selected destination cell
+- ✅ **Map events** — edit supported map gates
 - ✅ **Map cells** — paint the walkable, line-of-sight and combat layers
 - ✅ Spanish, English and French
-- 🚧 NPC actions, editing spells, shops, loot tables, dungeons and quests
+- 🚧 NPC actions, editing spells, shops, loot tables and quests
+
+Details: [Dungeon Studio](docs/dungeon-studio.md), [map events](docs/map-events.md).
 
 Architecture notes and history in **`docs/world-editor.md`**.
 
@@ -1051,6 +1060,7 @@ Client integration and optional packages:
 * **`JondoFix`** — core MelonLoader client integration.
 * **`Headhunters`** and **`Headhunters.Server`** — optional head hunters client and server code.
 * **`Heroes`** and **`Heroes.Server`** — optional hero mode client and server code.
+* **`Playerbots.Server`** — optional persistent population, quests, economy and dungeon recruitment; [configuration and limits](docs/playerbots.md).
 
 Documentation index in `docs/README.md`.
 

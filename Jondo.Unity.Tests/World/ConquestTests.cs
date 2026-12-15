@@ -140,12 +140,13 @@ namespace Jondo.Unity.Tests.World
             Assert.Null(foreign.Cristal);
         }
 
-        private sealed class HookCodec(byte id) : Game.IGameCodec
+        private sealed class HookCodec(byte id, Action<Game.GameFrame>? onEncode = null) : Game.IGameCodec
         {
             public List<Game.GameFrame> Frames { get; } = [];
             public byte[] Encode(Game.GameFrame frame)
             {
                 Frames.Add(frame);
+                onEncode?.Invoke(frame);
                 return [0xAB, id, checked((byte)Frames.Count)];
             }
             public Game.GameFrame Decode(ReadOnlySpan<byte> frame) => throw new InvalidOperationException("A send cannot decode.");
@@ -465,6 +466,36 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(1, prism.CrystalsUsed);
         }
 
+        [Fact]
+        public async Task The_winner_has_placement_priority_before_the_old_prism_disappears_from_the_map()
+        {
+            if (MapManager.GetMapInfo(PrismMap) == null) MapManager.Initialize();
+            if (MapManager.GetMapInfo(PrismMap)?.SubAreaId != Zone) return;
+
+            var defence = AllianceStore.Create(CharacterA, "Defensa", "DEF", 1, 1, 1, 1, 1);
+            var assault = AllianceStore.Create(CharacterB, "Asalto", "ASA", 1, 1, 1, 1, 1);
+            AllianceStore.SetTakesPartInAva(CharacterB, true);
+            PrismStore.Place(defence.Id, Zone, PrismMap, 300, 1, state: PrismStore.Vulnerable);
+            const long start = 1_784_886_000_000;
+            long end = start + Conquests.TickMs;
+            var war = Conquests.Start(Zone, defence.Id, start, end + Conquests.TickMs, PrismMap);
+            war.Admitted[CharacterB] = (assault.Id, KothRolesDefault);
+            war.SideOf(assault.Id).Domination = Conquests.DominationToWin - 1;
+
+            bool removed = false;
+            long? priorityAtRemoval = null;
+            var codec = new HookCodec(7, frame =>
+            {
+                if (frame.Content is not Game.ContextRemoveElementEvent) return;
+                removed = PrismStore.InSubArea(Zone) == null;
+                priorityAtRemoval = Conquests.PriorityIn(Zone, end)?.AllianceId;
+            });
+            await using var b = await Economy.ClientPipe.OpenAsync(AccountB, CharacterB, PrismMap, codec: codec);
+            await ConquestHandler.TickAsync(end);
+            Assert.True(removed);
+            Assert.Equal(assault.Id, priorityAtRemoval);
+        }
+
         /// <summary>The winner's priority lasts its thirty minutes; a conquered prism's invulnerability shrinks with the prisms held.</summary>
         [Fact]
         public void The_priority_and_the_invulnerability()
@@ -644,7 +675,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(PrismStore.Pacified, state);
             Assert.Equal(now + 21 * Conquests.TickMs
                          + Conquests.InvulnerabilityMs(ServerSettings.Current.ConquestInvulnerabilityHours, 1), until);
-            Assert.Null(Conquests.PriorityIn(Zone, now + 21 * Conquests.TickMs));
+            Assert.Equal(assault.Id, Conquests.PriorityIn(Zone, now + 21 * Conquests.TickMs)?.AllianceId);
         }
 
         /// <summary>

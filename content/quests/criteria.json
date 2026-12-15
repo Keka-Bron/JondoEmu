@@ -70,6 +70,12 @@
     {"quest": 378, "criterion": "Ps=2&PL>29&Qf=377", "why": "'The Demented Dentist' (Alignment 4, Dofus pour les noobs) is gated by the order it follows, 'Un coup de fouet'; the catalogue's Pa=3 is the rank at that step and fails once later steps raised it (same as 377)."}
   ],
   "objectives": [
+    {"objective": 14811, "criterion": "PL<110"},
+    {"objective": 14812, "criterion": "PL>109&PL<180"},
+    {"objective": 14813, "criterion": "PL>179"},
+    {"objective": 14900, "criterion": "PL<110"},
+    {"objective": 14901, "criterion": "PL>109&PL<180"},
+    {"objective": 14902, "criterion": "PL>179"},
     {
       "objective": 13880,
       "criterion": "PG=1"
@@ -171,6 +177,79 @@
     },
     {
       "objective": 8623,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 5661,
+      "criterion": "Qf=934",
+      "why": "926/928/930/932 and 2457-2461 (Vulkania clan tasks): the hand-over goes to Franklin Gon for whoever joined Kohrog (934) and to Elmo Ostaza for whoever joined Lantamai (935), as for 927 and 931."
+    },
+    {
+      "objective": 5662,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 5659,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 5660,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 8616,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 8617,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 8619,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 8620,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 18596,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 18603,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 18597,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 18605,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 18598,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 18606,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 18599,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 18607,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 18600,
+      "criterion": "Qf=934"
+    },
+    {
+      "objective": 18608,
       "criterion": "Qf=935"
     }
   ]

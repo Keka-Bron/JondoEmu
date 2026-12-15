@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.World.Content;
@@ -74,6 +75,13 @@ namespace Jondo.Unity.Studio.Data
             }
 
             ReadElements(report);
+        }
+
+        internal InteractiveCatalogue(IEnumerable<MapElement> elements)
+        {
+            foreach (var group in elements.GroupBy(element => element.MapId))
+                _byMap.Add(group.Key, group.OrderBy(element => element.Cell).ToList());
+            ElementCount = _byMap.Values.Sum(list => list.Count);
         }
 
         public bool Ready => _byMap.Count > 0;

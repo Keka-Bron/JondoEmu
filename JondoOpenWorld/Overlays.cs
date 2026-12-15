@@ -95,7 +95,7 @@ namespace JondoOpenWorld
             try
             {
                 var p = l.P;
-                var layer = l.Mf.GetComponent<MeshRenderer>();
+                var layer = StencilRend(l.Mf);
                 if (layer == null || verts == null || uvs == null || !p.First.TryGetValue(piece, out int start) || !l.Groups.TryGetValue(piece, out var b)) return false;
                 var own = rects[i];
                 // The sides of the map that another drawn map lies against, where the piece runs.
@@ -115,7 +115,11 @@ namespace JondoOpenWorld
                 float x0 = lo.x, y0 = lo.y, x1 = hi.x, y1 = hi.y;
                 var bo = BakedOffset(l.Mesh);
                 long shape = unchecked(((((long)Quarter(x0 - bo.x) * 31 + Quarter(y0 - bo.y)) * 31 + (left ? 1 : 0) + (right ? 2 : 0) + (low ? 4 : 0) + (high ? 8 : 0)) * 31 + (long)band) * 31 + piece);
-                var copy = OverlayCopies.Find(o => o.MeshPtr == l.Mesh.Pointer && o.Piece == piece);
+                // A loop, not a lambda: one over l and piece put the parameters on the heap at every call, and the
+                // call is made for every faint piece at every cull (most of them kept as they were).
+                OverlayCopy copy = null;
+                IntPtr meshPtr = l.Mesh.Pointer;
+                foreach (var o in OverlayCopies) if (o.MeshPtr == meshPtr && o.Piece == piece) { copy = o; break; }
                 if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; OverlaysKept++; return true; }
 
                 // The cut lines: each shared edge, and the inner side of its band.
@@ -146,8 +150,8 @@ namespace JondoOpenWorld
                 var below = new List<OvVertex>(8); var above = new List<OvVertex>(8);
                 for (int k = start; k + 2 < p.Tris.Length && p.Comp[p.Tris[k]] == piece; k += 3)
                 {
-                    work.Clear();
-                    var tri = new List<OvVertex>(3);
+                    ReturnPolys(work);
+                    var tri = RentPoly();
                     for (int n = 0; n < 3; n++)
                     {
                         int v = p.Tris[k + n];
@@ -160,9 +164,10 @@ namespace JondoOpenWorld
                         foreach (var poly in work)
                         {
                             SplitPoly(poly, axis, at, below, above);
-                            if (below.Count >= 3) next.Add(new List<OvVertex>(below));
-                            if (above.Count >= 3) next.Add(new List<OvVertex>(above));
+                            if (below.Count >= 3) { var q = RentPoly(); q.AddRange(below); next.Add(q); }
+                            if (above.Count >= 3) { var q = RentPoly(); q.AddRange(above); next.Add(q); }
                         }
+                        ReturnPolys(work);
                         (work, next) = (next, work);
                     }
                     foreach (var poly in work)
@@ -173,6 +178,7 @@ namespace JondoOpenWorld
                         for (int m = 1; m + 1 < poly.Count; m++) { I.Add(first); I.Add(first + m); I.Add(first + m + 1); }
                     }
                 }
+                ReturnPolys(work);
                 if (I.Count == 0) return false;
                 if (!PutOverlayCopy(l, start, piece, shape, layer, t, copy, P, U, C, I)) return false;
                 OverlaysFeathered++;
@@ -279,6 +285,19 @@ namespace JondoOpenWorld
 
         public static string GroundFadeNote = "-";
         private static readonly Dictionary<string, string> GroundFadeNotes = new Dictionary<string, string>();
+        // Filled once the console has asked for them (OverlayStats).
+        private static bool _fadeNotes;
+        private static readonly List<float>[] FadeReach = { new List<float>(), new List<float>(), new List<float>(), new List<float>() };
+        private static readonly List<int> FadeTaken = new List<int>();
+        // The polygons a triangle is cut into: one list for each piece of each cut of each triangle was the most of
+        // the mod's garbage while walking (every fading layer is cut again when a map arrives). Lent and given back.
+        private static readonly Stack<List<OvVertex>> PolyPool = new Stack<List<OvVertex>>();
+        private static List<OvVertex> RentPoly() => PolyPool.Count > 0 ? PolyPool.Pop() : new List<OvVertex>(8);
+        private static void ReturnPolys(List<List<OvVertex>> polys)
+        {
+            foreach (var q in polys) { q.Clear(); if (PolyPool.Count < 4096) PolyPool.Push(q); }
+            polys.Clear();
+        }
 
         /// <summary>The value below which the given share of the values lie.</summary>
         private static float Share(List<float> v, float share)
@@ -296,13 +315,13 @@ namespace JondoOpenWorld
         /// solid but bright) run past every side where another map is drawn, so the glow does not end in a line.
         /// </summary>
         private static int FadeGroundLayer(LayerPieces l, int i, List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects,
-                                           HashSet<int> hide, Func<(float x0, float y0, float x1, float y1), bool> shared,
+                                           HashSet<int> hide, BoxIndex sharedGround,
                                            Vector3[] verts, Vector2[] uvs, Color[] cols, HashSet<int> only = null, bool bothWays = false)
         {
             try
             {
                 var p = l.P;
-                var layer = l.Mf.GetComponent<MeshRenderer>();
+                var layer = StencilRend(l.Mf);
                 if (layer == null || verts == null || uvs == null || (only != null && only.Count == 0)) return 0;
                 var own = rects[i];
                 bool Under(float x, float y)
@@ -314,16 +333,20 @@ namespace JondoOpenWorld
                 float midX = (own.xMin + own.xMax) / 2, midY = (own.yMin + own.yMax) / 2;
                 bool left = Under(own.xMin - 10f, midY), right = Under(own.xMax + 10f, midY);
                 bool low = Under(midX, own.yMin - 10f), high = Under(midX, own.yMax + 10f);
-                string who = $"{maps[i].r.dfkf} {l.Mf.gameObject.name}{(bothWays ? " lights" : "")}";
-                if (GroundFadeNotes.Count > 64) GroundFadeNotes.Clear();
-                GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: nothing past them";
-                if (!left && !right && !low && !high) { GroundFadeNotes[who] = "no map drawn before it beside it"; return 0; }
+                // The notes are for the console: made at every cull for every layer they were the most of the
+                // mod's garbage while walking (and the layer's name a new string in the game's heap each time).
+                string who = _fadeNotes ? $"{maps[i].r.dfkf} {l.Mf.gameObject.name}{(bothWays ? " lights" : "")}" : null;
+                if (who != null && GroundFadeNotes.Count > 64) GroundFadeNotes.Clear();
+                if (who != null) GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: nothing past them";
+                if (!left && !right && !low && !high) { if (who != null) GroundFadeNotes[who] = "no map drawn before it beside it"; return 0; }
                 int hidden = 0, sharedN = 0, wholeN = 0;
 
                 // The tiles that run past a fading side, and how far each does.
                 const float past = 4f;
-                var reach = new[] { new List<float>(), new List<float>(), new List<float>(), new List<float>() };
-                var taken = new List<int>();
+                var reach = FadeReach;
+                foreach (var e in reach) e.Clear();
+                var taken = FadeTaken;
+                taken.Clear();
                 long sum = 17;
                 foreach (var (c, b) in l.Groups)
                 {
@@ -338,10 +361,10 @@ namespace JondoOpenWorld
                     // A piece over most of its map (its tint, a whole-map light) is no glow at an edge: run past the side
                     // it laid a rectangle of its colour over the map beside, with straight edges (Madrestam, 68551172).
                     if (WholeMapPiece > 0f && (b.x1 - b.x0 > WholeMapPiece * (own.xMax - own.xMin) || b.y1 - b.y0 > WholeMapPiece * (own.yMax - own.yMin))) { wholeN++; continue; }
-                    if (shared(b)) { sharedN++; continue; }
+                    if (sharedGround.AnyOther(i, b, rects)) { sharedN++; continue; }
                     taken.Add(c); sum = unchecked(sum * 31 + c);
                 }
-                GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: {taken.Count} tiles past them, {sharedN} shared, {wholeN} over most of the map, {hidden} hidden in the layer";
+                if (who != null) GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: {taken.Count} tiles past them, {sharedN} shared, {wholeN} over most of the map, {hidden} hidden in the layer";
                 if (taken.Count == 0) return 0;
                 // A side whose tiles barely pass it (a sliver) has nothing to fade.
                 // A light thins out in its own picture: it fades over the whole band, or as far as it reaches.
@@ -388,7 +411,7 @@ namespace JondoOpenWorld
                     {
                         foreach (var copy in FadeKept) copy.Stamp = _cullStamp;
                         FadeKeptN++;
-                        GroundFadeNotes[who] += $", {FadeKept.Count} copies as they were";
+                        if (who != null) GroundFadeNotes[who] += $", {FadeKept.Count} copies as they were";
                         return taken.Count;
                     }
                 }
@@ -426,8 +449,8 @@ namespace JondoOpenWorld
                     if (!bySub.TryGetValue(sub, out var acc)) bySub[sub] = acc = (start, new List<Vector3>(), new List<Vector2>(), new List<Color>(), new List<int>());
                     for (int k = start; k + 2 < p.Tris.Length && p.Comp[p.Tris[k]] == piece; k += 3)
                     {
-                        work.Clear();
-                        var tri = new List<OvVertex>(3);
+                        ReturnPolys(work);
+                        var tri = RentPoly();
                         for (int n = 0; n < 3; n++)
                         {
                             int v = p.Tris[k + n];
@@ -440,9 +463,10 @@ namespace JondoOpenWorld
                             foreach (var poly in work)
                             {
                                 SplitPoly(poly, axis, at, below, above);
-                                if (below.Count >= 3) next.Add(new List<OvVertex>(below));
-                                if (above.Count >= 3) next.Add(new List<OvVertex>(above));
+                                if (below.Count >= 3) { var q = RentPoly(); q.AddRange(below); next.Add(q); }
+                                if (above.Count >= 3) { var q = RentPoly(); q.AddRange(above); next.Add(q); }
                             }
+                            ReturnPolys(work);
                             (work, next) = (next, work);
                         }
                         foreach (var poly in work)
@@ -457,16 +481,19 @@ namespace JondoOpenWorld
                         }
                     }
                 }
+                ReturnPolys(work);
                 int made = 0;
                 foreach (var (sub, acc) in bySub)
                 {
                     if (acc.I.Count == 0) continue;
                     int id = (bothWays ? -2000 : -1000) - sub;
-                    var copy = OverlayCopies.Find(o => o.MeshPtr == l.Mesh.Pointer && o.Piece == id);
+                    // A loop, not a lambda: one over l would put the parameters on the heap at every call.
+                    OverlayCopy copy = null;
+                    foreach (var o in OverlayCopies) if (o.MeshPtr == l.Mesh.Pointer && o.Piece == id) { copy = o; break; }
                     if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; made++; OverlaysKept++; continue; }
                     if (PutOverlayCopy(l, acc.start, id, shape, layer, t, copy, acc.P, acc.U, acc.C, acc.I)) { made++; GroundFades++; }
                 }
-                GroundFadeNotes[who] += $", band left {wl:0} right {wr:0} low {wlo:0} high {whi:0}, {made} copies";
+                if (who != null) GroundFadeNotes[who] += $", band left {wl:0} right {wr:0} low {wlo:0} high {whi:0}, {made} copies";
                 GroundFadeNote = $"map {maps[i].r.dfkf}: {taken.Count} tiles, band left {wl:0} right {wr:0} low {wlo:0} high {whi:0}, {made} copies";
                 return made > 0 ? taken.Count : 0;
             }
@@ -553,7 +580,7 @@ namespace JondoOpenWorld
             OverlayCopies.Clear();
         }
 
-        internal static string OverlayStats() =>
-            $"ground fade {_groundFade} band {_groundFadeBand} solid {_groundFadeSolid} opaque {_groundFadeOpaque}: {GroundFades} made, last {GroundFadeNote}; {string.Join(" | ", GroundFadeNotes.Select(kv => kv.Key + ": " + kv.Value))}; overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}, kept {OverlaysKept}; {_overlayNote}";
+        internal static string OverlayStats() => (_fadeNotes = true) ?
+            $"ground fade {_groundFade} band {_groundFadeBand} solid {_groundFadeSolid} opaque {_groundFadeOpaque}: {GroundFades} made, last {GroundFadeNote}; {string.Join(" | ", GroundFadeNotes.Select(kv => kv.Key + ": " + kv.Value))}; overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}, kept {OverlaysKept}; {_overlayNote}" : "";
     }
 }

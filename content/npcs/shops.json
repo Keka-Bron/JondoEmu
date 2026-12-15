@@ -63,6 +63,7 @@
     "purchaseConditions": "An optional item criterion gates both catalogue visibility and purchase, scoped to that vendor."
   },
   "shops": [
+  {"npc": 7092, "items": [{"gid": 28331, "price": 80}, {"gid": 28332, "price": 40}], "why": "Gobswallop (en.bin 996798), the bartender of the Sidekick Inn at [0,6] (map 229900288, client map name 997301): his template has the trade action (1) and his written lines (997105) say he sells sidekick beer and the non-alcoholic half pint; the client's quest text 998915 names both as bought at the bar. Prices are the template prices of the two items. The special beers he keeps behind the counter (997108, 998019: 'special conditions') are not sold: their conditions are unknown."},
     {
       "npc": 606,
       "currency": 13052,

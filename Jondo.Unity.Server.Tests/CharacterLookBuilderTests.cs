@@ -97,6 +97,21 @@ public sealed class CharacterLookBuilderTests
     }
 
     [Fact]
+    public void Equipped_real_pet_appears_even_without_a_cosmetic_pet_and_hidden_style_stays_hidden()
+    {
+        const int equippedPet = 1728; // real pet measured in equipment_skins.json
+        Assert.True(Cosmetics.PetOf(equippedPet)?.Bones > 0);
+        var actual = CharacterLookBuilder.EffectivePetGarments([(8, equippedPet)], []);
+        var pet = Assert.Single(actual);
+        Assert.Equal((Cosmetics.SlotPet, equippedPet, false), (pet.Slot, pet.Gid, pet.Hidden));
+
+        var hiddenStyle = new Wardrobe.Worn(Cosmetics.SlotPet, 123, 8071, true);
+        var preserved = CharacterLookBuilder.EffectivePetGarments([(8, equippedPet)], [hiddenStyle]);
+        Assert.Equal(hiddenStyle, Assert.Single(preserved));
+        Assert.Empty(CharacterLookBuilder.EffectivePetGarments([(2, equippedPet)], []));
+    }
+
+    [Fact]
     public void Bot_composition_allows_an_appearance_mount_without_a_real_mount()
     {
         var mounted = CharacterLookBuilder.Compose(1, [110, 2172], [0x01112233], [55],

@@ -66,9 +66,9 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public const int MaxPeoplePerTeam = Parties.MaxMembers;
 
-        /// <summary>The most people a side of this fight takes: its own cap, never above the usual.</summary>
+        /// <summary>The most people a side of this fight takes, including larger encounters with marked placement.</summary>
         internal static int CapOf(FightInstance fight)
-            => fight.PeopleCap > 0 ? Math.Min(fight.PeopleCap, MaxPeoplePerTeam) : MaxPeoplePerTeam;
+            => fight.PeopleCap > 0 ? fight.PeopleCap : MaxPeoplePerTeam;
 
         /// <summary>
         /// How far a spell reaches before its own modifiers: the level's maximum, the characteristic
@@ -279,9 +279,22 @@ namespace Jondo.Unity.Server.Handlers
         // ─── A fight opens ──────────────────────────────────────────────────────
 
         /// <summary>
+        /// Publishes the opening and admits its automatic followers under the same fight turn
+        /// as their map-ready requests. A follower can acknowledge the arena before the next
+        /// party member enters; preparation must not enumerate a roster being rebuilt by that
+        /// entry, or finish with the preceding set of dungeon monsters.
+        /// </summary>
+        /// <remarks>The caller owns its session turn, but not the non-reentrant fight turn.
+        /// The whole opening holds that fight turn: nothing reached from PartyAfterEntryAsync or
+        /// JoinFightAsync may take it again (InTurnAsync), or the fight hangs.</remarks>
+        internal static Task OpenFightOnMapAsync(FightInstance fight, MobSpawnManager.MobGroup? group,
+                                                 int attackerCell)
+            => InTurnAsync(fight, () => AfterFightOpenedAsync(fight, group, attackerCell));
+
+        /// <summary>
         /// Everything a fight owes once its first people are in: their own team lists before the
         /// board, the swords for the map, the ilh for their parties and the members who follow
-        /// them in. Runs in the context of the one who opened it.
+        /// them in. Runs in the context of the one who opened it, with the fight turn held.
         /// </summary>
         /// <remarks>
         /// The two kae before the board are measured on the attacker's side in «hablar con poutch
@@ -637,7 +650,7 @@ namespace Jondo.Unity.Server.Handlers
             var none = (new List<Fighter>(), new List<Fighter>());
             if (group == null || !group.Modular || !fight.Reglas.EnfrenteHayMonstruos) return none;
 
-            var members = MobSpawnManager.MembersFor(group, fight.PeopleIn(FightInstance.Azules));
+            var members = MobSpawnManager.MembersFor(group, fight.CombatSlotsIn(FightInstance.Azules));
             lock (fight)
             {
                 return fight.ReplaceMonsters(members.Count,
@@ -675,7 +688,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             Program.LogDebug($"[Dungeon] Fight #{fight.FightId} now has {added.Count} monsters " +
-                             $"for {fight.PeopleIn(FightInstance.Azules)} people.");
+                             $"for {fight.CombatSlotsIn(FightInstance.Azules)} occupied places.");
             return (removed, added);
         }
 
@@ -752,7 +765,7 @@ namespace Jondo.Unity.Server.Handlers
             int team = fight.EquipoDe(person.Id);
             if (team < 0) return followers;
 
-            int room = CapOf(fight) - fight.PeopleIn(team);
+            int room = CapOf(fight) - fight.CombatSlotsIn(team);
             foreach (long member in Parties.MembersOf(party))
             {
                 if (followers.Count >= room) break;

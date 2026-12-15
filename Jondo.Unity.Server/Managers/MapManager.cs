@@ -41,6 +41,13 @@ namespace Jondo.Unity.Server
         public static Dictionary<long, HashSet<int>> LosBlockingCells = new Dictionary<long, HashSet<int>>();
 
         /// <summary>
+        /// Cells a character can stand on outside fights (mov=1, nonWalkableDuringRP=0) that the
+        /// roleplay set leaves out because it trims the borders. Where somebody crossing from the
+        /// next map lands when the mirrored cell is a wall.
+        /// </summary>
+        public static Dictionary<long, HashSet<int>> EdgeCells = new Dictionary<long, HashSet<int>>();
+
+        /// <summary>
         /// The cell changes a person has made, on top of the three generated files.
         /// </summary>
         /// <remarks>
@@ -67,6 +74,9 @@ namespace Jondo.Unity.Server
                 foreach (var par in WalkableCells) pisables[par.Key] = new HashSet<int>(par.Value);
 
                 CellContent.Apply(nuestras.Values, pisables, FightWalkableCells, LosBlockingCells);
+                // A border cell walled up by hand is no landing either; the other two sets are already done.
+                CellContent.Apply(nuestras.Values.Where(p => EdgeCells.ContainsKey(p.MapId)), EdgeCells,
+                                  new Dictionary<long, HashSet<int>>(), new Dictionary<long, HashSet<int>>());
 
                 foreach (var par in pisables) WalkableCells[par.Key] = par.Value.ToList();
 
@@ -85,7 +95,7 @@ namespace Jondo.Unity.Server
         /// <summary>The tables as they were read, once.</summary>
         private static (Dictionary<long, MapInfo> Maps, Dictionary<long, MapScrollAction> Scrolls,
                         Dictionary<long, List<int>> Walkable, Dictionary<long, HashSet<int>> Fight,
-                        Dictionary<long, HashSet<int>> Sight)? _read;
+                        Dictionary<long, HashSet<int>> Sight, Dictionary<long, HashSet<int>> Edge)? _read;
 
         /// <summary>
         /// Reads the maps, once, into tables of their own; called again, it only puts back the
@@ -109,10 +119,11 @@ namespace Jondo.Unity.Server
                     WalkableCells = read.Walkable;
                     FightWalkableCells = read.Fight;
                     LosBlockingCells = read.Sight;
+                    EdgeCells = read.Edge;
                     return;
                 }
                 Load();
-                if (Maps.Count > 0) _read = (Maps, ScrollActions, WalkableCells, FightWalkableCells, LosBlockingCells);
+                if (Maps.Count > 0) _read = (Maps, ScrollActions, WalkableCells, FightWalkableCells, LosBlockingCells, EdgeCells);
             }
         }
 
@@ -125,6 +136,7 @@ namespace Jondo.Unity.Server
                 WalkableCells = new Dictionary<long, List<int>>();
                 FightWalkableCells = new Dictionary<long, HashSet<int>>();
                 LosBlockingCells = new Dictionary<long, HashSet<int>>();
+                EdgeCells = new Dictionary<long, HashSet<int>>();
 
                 // Fight data. map_walkable_cells.json is no use here: it trims the map borders on
                 // purpose so that mobs can be placed in roleplay, and on top of that it says
@@ -192,6 +204,27 @@ namespace Jondo.Unity.Server
                     catch (Exception wex)
                     {
                         Console.WriteLine($"[MapManager] Error loading map_walkable_cells.json: {wex.Message}");
+                    }
+                }
+
+                string edgeJsonPath = Paths.EdgeCellsJson;
+                if (File.Exists(edgeJsonPath))
+                {
+                    try
+                    {
+                        using var eDoc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(edgeJsonPath));
+                        foreach (var prop in eDoc.RootElement.EnumerateObject())
+                        {
+                            if (!long.TryParse(prop.Name, out long mId)) continue;
+                            var set = new HashSet<int>();
+                            foreach (var e in prop.Value.EnumerateArray()) set.Add(e.GetInt32());
+                            if (set.Count > 0) EdgeCells[mId] = set;
+                        }
+                        Console.WriteLine($"[MapManager] Loaded standable border cells for {EdgeCells.Count} maps.");
+                    }
+                    catch (Exception eex)
+                    {
+                        Console.WriteLine($"[MapManager] Error loading map_edge_cells.json: {eex.Message}");
                     }
                 }
 
@@ -510,6 +543,18 @@ namespace Jondo.Unity.Server
             if (FightWalkableCells.TryGetValue(mapId, out var set)) return set;
             if (WalkableCells.TryGetValue(mapId, out var list)) return new HashSet<int>(list);
             return null;
+        }
+
+        /// <summary>
+        /// Every cell a character can stand on outside fights, borders included; null when the
+        /// map's border cells were never extracted.
+        /// </summary>
+        public static HashSet<int> GetStandable(long mapId)
+        {
+            if (!EdgeCells.TryGetValue(mapId, out var edge)) return null;
+            var set = new HashSet<int>(edge);
+            if (WalkableCells.TryGetValue(mapId, out var list)) set.UnionWith(list);
+            return set;
         }
 
         /// <summary>Cells that break the line of sight; empty if the map has none.</summary>

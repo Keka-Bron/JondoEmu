@@ -31,6 +31,21 @@ namespace Jondo.Unity.Server.Managers
             public long Reply { get; init; }
             public long ArenaMapId { get; init; }
             public IReadOnlyList<(int Monster, int Grade)> Monsters { get; init; } = Array.Empty<(int, int)>();
+
+            /// <summary>An optional pool drawn from when the fight actually starts.
+            /// The Almanax archers, runners and Porkass bring two random enemies.</summary>
+            public IReadOnlyList<(int Monster, int Grade)> MonsterPool { get; init; } = Array.Empty<(int, int)>();
+            public int MonsterCount { get; init; }
+
+            /// <summary>Fixed fights keep their members; pool fights draw each member independently.</summary>
+            public IReadOnlyList<(int Monster, int Grade)> DrawMonsters(Random? random = null)
+            {
+                if (MonsterPool.Count == 0 || MonsterCount <= 0) return Monsters;
+                var drawn = new List<(int Monster, int Grade)>();
+                var dice = random ?? Random.Shared;
+                for (int i = 0; i < MonsterCount; i++) drawn.Add(MonsterPool[dice.Next(MonsterPool.Count)]);
+                return drawn;
+            }
             public IReadOnlyList<(int Monster, int Grade)> Allies { get; init; } = Array.Empty<(int, int)>();
 
             /// <summary>
@@ -338,6 +353,8 @@ namespace Jondo.Unity.Server.Managers
                 Reply = Long(row, "reply"),
                 ArenaMapId = Long(row, "arena"),
                 Monsters = Members(row, "monsters"),
+                MonsterPool = Members(row, "monsterPool"),
+                MonsterCount = Math.Clamp((int)Long(row, "monsterCount"), 0, 8),
                 Allies = StartAllies(row),
                 PlayerCell = Math.Max(0, (int)Long(row, "playerCell")),
                 AllyCells = StartAllyCells(row),

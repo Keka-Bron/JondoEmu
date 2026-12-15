@@ -51,6 +51,7 @@ namespace Jondo.Unity.Studio.Pages
 
         private bool _loaded;
         private bool _dirty;
+        private int _textRevision;
 
         public MapCellsPage(WorldData world) => _world = world;
 
@@ -68,7 +69,7 @@ namespace Jondo.Unity.Studio.Pages
 
         public Control Build()
         {
-            if (!_loaded) Load();
+            if (!_loaded || _textRevision != _world.TextRevision) Load();
 
             var grid = new CellGrid();
             var mapField = new MapField(_maps!, 340);
@@ -428,11 +429,16 @@ namespace Jondo.Unity.Studio.Pages
 
         private void Load()
         {
+            _maps?.Dispose();
+            _monsters?.Dispose();
+            _npcs?.Dispose();
             _maps = new MapCatalogue(_world.Text, _world.Complaints.Add, _world.NpcsPerMap());
             _monsters = new MonsterCatalogue(_world.Text, _world.Complaints.Add);
             _npcs = new NpcCatalogue(_world.Text, _world.Complaints.Add);
             _gfx = _monsters.Ready ? _monsters.GfxByMonster() : new Dictionary<int, int>();
 
+            _npcNames.Clear();
+            _npcLooks.Clear();
             if (_npcs.Ready)
             {
                 foreach (var npc in _npcs.All())
@@ -442,8 +448,10 @@ namespace Jondo.Unity.Studio.Pages
                 }
             }
 
-            foreach (var pair in _world.CellPatches.Rows) _patches[pair.Key] = pair.Value.Value;
+            if (!_loaded)
+                foreach (var pair in _world.CellPatches.Rows) _patches[pair.Key] = pair.Value.Value;
 
+            _textRevision = _world.TextRevision;
             _loaded = true;
         }
 

@@ -15,7 +15,8 @@ public sealed partial class HeroesMod : IServerMod
         var settings = host.Settings.Deserialize<HeroesSettings>() ?? new();
         var companions = host.GetService<ICompanionWorld>();
         var groups = Groups = new HeroGroups(companions, host.GetService<IPartyWorld>(),
-            host.GetService<IMovementWorld>(), host.GetService<IQuestWorld>(), settings, host.Log);
+            host.GetService<IMovementWorld>(), host.GetService<IQuestWorld>(), settings, host.Log,
+            System.IO.Path.Combine(host.DataDirectory, "ai-play.json"));
         host.RegisterHook<ICompanionSessionPolicy>(groups);
         host.RegisterHook<IPartyMembershipPolicy>(groups);
         host.RegisterHook<ITradeRoutingPolicy>(groups);
@@ -40,6 +41,7 @@ public sealed partial class HeroesMod : IServerMod
             return groups.SetLootTo(id, Number(request.Body, "id"))
                 ? Reply(200, new { lootTo = groups.LootTo(id) }) : Error("none");
         });
+        RegisterAiPlayRoute(host, world, groups, host.GetService<ICompanionFightAutomation>());
         RegisterCharacterRoutes(host, world, companions, groups);
         RegisterLifecycle("connect", (master, id, _) =>
         {

@@ -1,4 +1,5 @@
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network;
@@ -24,6 +25,7 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
     {
         internal long CharacterId;
         internal readonly Queue<GameEvent> Events = new();
+        internal readonly Queue<int> NpcSteps = new();
     }
 
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, PendingProgress>
@@ -38,6 +40,7 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
             if (pending.CharacterId != session.CharacterId)
             {
                 pending.Events.Clear();
+                pending.NpcSteps.Clear();
                 pending.CharacterId = session.CharacterId;
             }
 
@@ -52,24 +55,65 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
         return session.SendAsync(message);
     }
 
+    /// <summary>
+    /// A completed fight step may start an NPC dialogue automatically (Ganymede after the
+    /// Puch). During the arena settlement the player does not yet stand on the roleplay map:
+    /// sending its dialogue/staging now loses it. Keep the step until the real map is loaded.
+    /// </summary>
+    internal static Task PushAfterStepAsync(GameSession session, int finishedStep)
+    {
+        if (!session.HasTransport || SessionRegistry.StandsOnTheMap(session))
+            return NpcHandler.PushAfterStepAsync(session, finishedStep);
+        var pending = DeferredProgress.GetValue(session, _ => new PendingProgress());
+        lock (pending)
+        {
+            if (pending.CharacterId != session.CharacterId)
+            {
+                pending.Events.Clear();
+                pending.NpcSteps.Clear();
+                pending.CharacterId = session.CharacterId;
+            }
+            if (!pending.NpcSteps.Contains(finishedStep)) pending.NpcSteps.Enqueue(finishedStep);
+        }
+        return Task.CompletedTask;
+    }
+
     internal static async Task FlushProgressAsync(GameSession session)
     {
         if (!SessionRegistry.StandsOnTheMap(session) ||
             !DeferredProgress.TryGetValue(session, out var pending)) return;
         while (true)
         {
-            GameEvent message;
+            GameEvent? message;
             lock (pending)
             {
                 if (pending.CharacterId != session.CharacterId)
                 {
                     pending.Events.Clear();
+                    pending.NpcSteps.Clear();
                     return;
                 }
-                if (pending.Events.Count == 0) return;
-                message = pending.Events.Dequeue();
+                message = pending.Events.Count == 0 ? null : pending.Events.Dequeue();
             }
+            if (message == null) break;
             await session.SendAsync(message);
+        }
+        // The tracker sees its new step before its world NPC speaks. Never dispatch
+        // fight-context dialogue as a roleplay conversation: the loading UI drops it.
+        while (true)
+        {
+            int step;
+            lock (pending)
+            {
+                if (pending.CharacterId != session.CharacterId)
+                {
+                    pending.NpcSteps.Clear();
+                    return;
+                }
+                if (pending.NpcSteps.Count == 0) return;
+                step = pending.NpcSteps.Dequeue();
+            }
+            await NpcHandler.PushAfterStepAsync(session, step);
         }
     }
 

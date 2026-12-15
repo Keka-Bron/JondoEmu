@@ -46,37 +46,68 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task HandOutAsync(GameSession session, int giftId, long character)
         {
-            using var actor = SessionContext.Push(session);
             long account = session.AccountId;
-            var gift = giftId > 0 && character > 0 && DatabaseManager.CharacterBelongsToAccount(character, account)
-                ? Gifts.Take(account, giftId) : null;
-            await session.SendAsync(new GameActionItemConsumedEvent(giftId));
-            if (gift == null) return;
-            bool playing = session.IsInWorld && session.CharacterId == character;
-            if (playing)
+            if (giftId <= 0 || character <= 0 || !DatabaseManager.CharacterBelongsToAccount(character, account))
             {
-                await WorkshopHandler.GiveAsync(session.Stream!, gift.Gid, gift.Quantity);
-                await InventoryMessages.WeighAsync(session);
+                // The client waits for an answer: the list again, with the gift still pending.
+                await session.SendAsync(GiftService.Live.Snapshot(account));
+                return;
             }
-            else
+            var target = session.CharacterId == character ? session
+                : SessionRegistry.All().FirstOrDefault(s => s.CharacterId == character && s.AccountId == account);
+            bool held = false;
+            if (target is not null && !ReferenceEquals(target, session))
             {
-                Store(character, gift.Gid, gift.Quantity);
+                // A native request already owns the requesting session's turn. Never wait for a
+                // second character while holding it: simultaneous cross-character claims could
+                // otherwise deadlock. A busy destination keeps its gift pending for the next try.
+                held = await target.UnoCadaVez.WaitAsync(0);
+                if (!held)
+                {
+                    await session.SendAsync(GiftService.Live.Snapshot(account));
+                    return;
+                }
             }
-            Console.WriteLine($"[Gifts] Gift {gift.Id} ({gift.Quantity} x {gift.Gid}) handed to character {character}.");
-        }
-
-        /// <summary>A gift for a character who is not playing: straight into his bag, rolled as the drops are.</summary>
-        private static void Store(long character, int gid, int quantity)
-        {
-            var template = Forgemagic.TemplateOf(gid);
-            if (template == null) return;
-            var dice = new Random();
-            int rows = Forgemagic.Stacks(template) ? 1 : quantity;
-            int each = Forgemagic.Stacks(template) ? quantity : 1;
-            for (int i = 0; i < rows; i++)
+            try
             {
-                string effects = Forgemagic.Serialize(Forgemagic.Roll(template, dice));
-                DatabaseManager.InsertCharacterItem(DatabaseManager.NextItemUid(), character, gid, each, Equipment.Bag, effects);
+                var delivered = Gifts.Claim(account, giftId, character);
+                if (delivered is null)
+                {
+                    // Failure is not a successful consumption. Keep the pending gift visible.
+                    await session.SendAsync(GiftService.Live.Snapshot(account));
+                    return;
+                }
+                if (!delivered.Replayed && target is not null && target.CharacterId == character)
+                {
+                    using var owner = SessionContext.Push(target);
+                    try
+                    {
+                        foreach (var item in delivered.Items)
+                            Equipment.Add(item.Uid, item.Gid, item.Quantity, Equipment.Bag, item.Effects);
+                        GameState.SetInventory(DatabaseManager.LoadInventory(character));
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[Gifts] Claim {giftId} committed; cache refresh failed ({ex.GetType().Name}).");
+                        target.Stream?.Dispose();
+                        return;
+                    }
+                }
+                // The receipt and all items exist durably before any socket acknowledgement.
+                await session.SendAsync(new GameActionItemConsumedEvent(giftId));
+                if (!delivered.Replayed && target is not null && target.IsInWorld && target.CharacterId == character)
+                {
+                    using var owner = SessionContext.Push(target);
+                    foreach (var item in delivered.Items)
+                        await target.SendAsync(new ObjectAddedEvent(ObjectOrigin.OriginUndefined,
+                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(item.Uid)!)));
+                    await InventoryMessages.WeighAsync(target);
+                }
+                Console.WriteLine($"[Gifts] Gift {giftId} committed to character {delivered.CharacterId}.");
+            }
+            finally
+            {
+                if (held) target!.UnoCadaVez.Release();
             }
         }
 

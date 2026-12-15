@@ -311,6 +311,11 @@ namespace Jondo.Unity.Server.Handlers
             // Elwapo's «Gracias por las patatas» as the sacks change hands).
             await Managers.Quests.OnTalkingToAsync(session, npc.NpcId);
 
+            // Silver Dofus: the Astrub council conversation with Rathrosk
+            // completes the last BI=1 objective when its four prerequisites hold.
+            if (npc.NpcId == 4443 && mapId == 192414726)
+                await Managers.Achievements.OnRathroskCouncilTalkAsync(session);
+
             var template = Npcs.TemplateOf(npc.NpcId);
             var escrito = NpcDialogues.For(npc.NpcId, mapId);
             var primera = escrito == null ? null : OpeningFor(escrito);
@@ -602,7 +607,11 @@ namespace Jondo.Unity.Server.Handlers
 
                 // The Gigalodón comes out for whoever takes the chest (the guides); the raid ends
                 // with its fight. Only where there is no Gigalodón to fight does taking it end the raid.
-                if (await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa)) return;
+                if (cual == Raids.Gigalodon)
+                {
+                    await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa);
+                    return;
+                }
 
                 long guild = raid?.GuildId ?? 0;
                 long puntos = await Managers.RaidChests.TakeAsync(who);
@@ -1735,6 +1744,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply))
+                await FleasterHideAndSeek.OnReplyAsync(session, SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
+
             // Does the answer buy something? Before the quest, takesAll consumption and marks, because
             // a purchase that fails must not leave marks, take items or start the quest.
             bool sinPagar = false;
@@ -2005,11 +2017,22 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Food explicitly offered in the Almanax rescue dialogues. It changes no quest,
+            // costs nothing, and is only applied after the current reply has been validated.
+            if (elegidaAhora is { RestoresLife: true } && !SessionContext.State.IsInFight && !sinPagar)
+            {
+                Managers.RestingLife.Clear(session.CharacterId);
+                await CharacteristicsMessages.Live.SendAsync(session);
+            }
+
             // An emote taught by the reply («teachesEmote»): Shaca's juggling, backstage at Dramak's
             // Theatre, learnt as the character follows her instructions. Learning one he already has
             // does nothing.
             if (elegidaAhora is { TeachesEmote: > 0 })
                 await Managers.Emotes.LearnAsync(session, elegidaAhora.TeachesEmote);
+            if (elegidaAhora != null)
+                foreach (int more in elegidaAhora.TeachesEmotes)
+                    await Managers.Emotes.LearnAsync(session, more);
 
             // A reply that gets the character killed («dies»): Karon's answer to whoever insists on
             // haggling. The conversation ends and the death is a lost fight's.

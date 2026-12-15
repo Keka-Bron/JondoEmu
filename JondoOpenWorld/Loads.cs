@@ -84,6 +84,13 @@ namespace JondoOpenWorld
             catch (Exception ex) { Patched.Add("dead:Interactive.pzb:" + ex.Message); }
             try
             {
+                h.Patch(typeof(Il2CppCore.Rendering.Entity.Animations.EntityAnimator).GetMethod("rru"),
+                        prefix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(KeepAliasLook))));
+                Patched.Add("looks:EntityAnimator.rru");
+            }
+            catch (Exception ex) { Patched.Add("looks:EntityAnimator.rru:" + ex.Message); }
+            try
+            {
                 var keep = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(KeepNeighbourEntity)));
                 h.Patch(typeof(Il2CppCore.Rendering.Entity.Entity).GetMethod("qtc"), prefix: keep);
                 Patched.Add("keep:Entity.qtc");
@@ -145,14 +152,16 @@ namespace JondoOpenWorld
                 ParkBeforeLoad(_mainTarget);
                 CurtainArm(_mainTarget);
                 PrepareHop(_mainTarget);
+                HoldModGc();
                 Spend("prepare", tp);
             }
             if (own && _trace) { TraceLayers(true); WatchTick(); TraceMain("load step in, state " + Marshal.ReadInt32(sm, 0)); }
             long t0 = Clock();
             _inOwnStep = own;
+            if (own) _inMainStep++;
             bool more;
             try { more = RunStep(_loadHook, sm, method, renderer); }
-            finally { _inOwnStep = false; }
+            finally { _inOwnStep = false; if (own) _inMainStep--; }
             Spend(own ? "mainload" : "extraload", t0);
             if (own) KeepModCamera();
             if (own && _trace) PrintDestroyTally("in the client's load step");
@@ -221,7 +230,9 @@ namespace JondoOpenWorld
             NoteStep(metaRenderer, "metadata");
             _metaRendererNow = metaRenderer;
             bool more;
-            try { more = RunStep(_metadataHook, sm, method, metaRenderer); } finally { _metaRendererNow = IntPtr.Zero; }
+            bool ownMeta = metaRenderer != IntPtr.Zero && !ExtraPtrs.Contains(metaRenderer);
+            if (ownMeta) _inMainStep++;
+            try { more = RunStep(_metadataHook, sm, method, metaRenderer); } finally { _metaRendererNow = IntPtr.Zero; if (ownMeta) _inMainStep--; }
             Spend("metadata", t0);
             if (metaRenderer != IntPtr.Zero && !ExtraPtrs.Contains(metaRenderer)) KeepModCamera();
             HideUnplaced();
@@ -263,11 +274,36 @@ namespace JondoOpenWorld
         public static bool SkipInExtraStep(System.Reflection.MethodBase __originalMethod)
         {
             PatchCalls["SkipInExtraStep"] = PatchCalls.TryGetValue("SkipInExtraStep", out var pc__) ? pc__ + 1 : 1;
-            if (_stepExtra == IntPtr.Zero) return true;
+            if (_stepExtra == IntPtr.Zero)
+            {
+                // The client's own load empties the looks of every character (ejt.yty) and builds each again
+                // (enw.baee -> EntityAnimator.rru), the neighbours' aliases too: some 180 looks at each step into
+                // the next map. With _aliasLooks the looks are kept, and only the client's own are built again;
+                // only on a walk into a drawn neighbour (the aliases kept, KeepAliases.cs), not after a teleport.
+                if (!_aliasLooks || _inMainStep == 0 || _keptFor == 0 || __originalMethod.Name != "yty") return true;
+                LooksKept++;
+                return false;
+            }
             string n = __originalMethod.DeclaringType.Name + "." + __originalMethod.Name;
             QuietCalls.TryGetValue(n, out int c);
             QuietCalls[n] = c + 1;
             return false;
+        }
+
+        internal static bool _aliasLooks = true;
+        public static int LooksKept, AliasLooksKept;
+
+        /// <summary>An alias's look is not built again in the client's own load (see SkipInExtraStep).</summary>
+        public static bool KeepAliasLook(Il2CppCore.Rendering.Entity.Animations.EntityAnimator __instance)
+        {
+            if (!_aliasLooks || _inMainStep == 0 || _keptFor == 0) return true;
+            try
+            {
+                var e = __instance.dgvl;
+                if (e != null && e.dgdl <= -AliasBase) { AliasLooksKept++; return false; }
+            }
+            catch { }
+            return true;
         }
 
         /// <summary>The services' resets: the current map's run, a neighbour's do not.</summary>

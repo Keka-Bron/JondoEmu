@@ -177,10 +177,7 @@ namespace Jondo.Unity.World.Content
         /// Writes the authored file back out.
         /// </summary>
         /// <remarks>
-        /// Rows go out sorted by opcode and then by shape, and the file is written whole rather
-        /// than appended to. Both of those are for git: a file whose row order depends on the order
-        /// a dictionary happened to enumerate produces a diff of the entire file every time
-        /// somebody changes one line, and a diff nobody can read is a diff nobody reviews.
+        /// Existing rows keep their order and formatting; new rows are appended.
         ///
         /// It writes to a temporary file first and then moves it over the real one. The editor and
         /// a running server can both have this file open, and half a JSON file on disk because the
@@ -234,7 +231,8 @@ namespace Jondo.Unity.World.Content
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
             string temporary = path + ".writing";
-            File.WriteAllBytes(temporary, buffer.ToArray());
+            File.WriteAllBytes(temporary, ContentJsonFormatting.Prepare(path, buffer.ToArray(),
+                "packets", new[] { "opcode", "shape" }, preserveComment: comment == null));
             File.Move(temporary, path, overwrite: true);
         }
 

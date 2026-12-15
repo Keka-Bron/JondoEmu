@@ -186,15 +186,15 @@ namespace Jondo.Unity.Server.Managers
             => SessionContext.State.Quests?.Runs.Values.Where(r => r.Finished).Select(r => r.QuestId)
                ?? Enumerable.Empty<int>();
 
-        private static volatile Progression? _progression;
+        private static volatile Progression? _progressionByCatalogue;
 
         /// <summary>Read off the quest catalogue once it is there; empty before.</summary>
         internal static Progression Index()
         {
-            if (_progression != null) return _progression;
+            if (_progressionByCatalogue != null) return _progressionByCatalogue;
             var book = Quests.Book;
             if (book == null || !book.Ready) return Progression.Empty;
-            return _progression = Progression.From(book.All());
+            return _progressionByCatalogue = Progression.From(book.All());
         }
 
         /// <summary>
@@ -246,7 +246,7 @@ namespace Jondo.Unity.Server.Managers
                 var apprenticeships = new Dictionary<int, (int Asks, int Side, List<int> After)>();
                 foreach (var quest in quests)
                 {
-                    var terms = QuestCriterion.Terms(quest.Criterion);
+                    var terms = QuestCriterion.Terms(string.IsNullOrEmpty(quest.CatalogueCriterion) ? quest.Criterion : quest.CatalogueCriterion);
                     int? side = Single(terms, "Ps"), level = Single(terms, "Pa"), rank = Single(terms, "Pr");
                     if (side is int s && level is int l) progression.Levels[quest.Id] = (s, l + 1);
                     if (rank is not int r) continue;

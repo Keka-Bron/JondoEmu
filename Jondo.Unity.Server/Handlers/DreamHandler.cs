@@ -981,7 +981,7 @@ namespace Jondo.Unity.Server.Handlers
             var (mapa, casilla) = Dreams.DeDondeViene(sueno.CharacterId);
             if (mapa == 0) { mapa = sueno.MapaDeVuelta; casilla = sueno.CasillaDeVuelta; }
 
-            if (mapa != 0 && mapa != PlanoAstral)
+            if (mapa != 0 && mapa != PlanoAstral && !Dreams.IsDreamMap(mapa))
             {
                 await TeleportHandler.ToMapAsync(session, mapa, casilla);
             }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Jondo.Unity.Launcher;
 
 namespace Jondo.Unity.Server.Managers
@@ -57,6 +58,16 @@ namespace Jondo.Unity.Server.Managers
             (30049, 1),   // Desembrujo: effects one turn shorter
             (30092, 1),   // Papirotazo: 1 damage, as often as there are AP
         };
+
+        /// <summary>
+        /// Staff/debug powers are never tactical choices for an automated companion. The explicit
+        /// grants remain recognizable without a catalogue, while its two reserved spell types also
+        /// cover debug variants, placeholders and triggered halves not normally put on the bar.
+        /// This classification does not change manual spell grants or casting permissions.
+        /// </summary>
+        public static bool IsAdministrative(int spell)
+            => Granted.Any(grant => grant.Spell == spell)
+               || DreamSpells.TypeOf(spell) is 2877 or 3725; // [!] Cheat, [!] Sorts admins
 
         /// <summary>The role from which it is declared.</summary>
         public const int HaceFalta = Roles.Administrador;

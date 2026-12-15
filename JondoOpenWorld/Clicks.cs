@@ -20,7 +20,9 @@ namespace JondoOpenWorld
         private static bool _aim;               // the click was on a neighbour's actor: _goal is where it stands
         private static long _hopTo, _hopFrom;
         private static int _hopFrame, _arrivedFrame = -1;
-        private static int _arriveWait = 2;     // frames after the arrival before the walk goes on (was 20: ~140 ms standing)
+        // Frames after the arrival before the walk goes on (was 20: ~140 ms standing; 2 left the character standing
+        // two of the crossing's long frames after its stand-in had walked onto the arrival cell).
+        private static int _arriveWait = 0;
         private static Vector2 _hopAt;
         private static float _hopStillSince;
         public static int HopsGivenUp;
@@ -249,6 +251,7 @@ namespace JondoOpenWorld
             }
             int cell = BorderCell(main, dir, new Vector2(g.x, g.y));
             if (cell < 0) { MelonLogger.Warning($"[OpenWorld] no border cell toward {next}"); _goal = null; return; }
+            HoldModGc();
             border.baap(next, cell);
             _hopTo = next; _hopFrom = main.dfkf; _hopFrame = _frame; _arrivedFrame = -1;
             _hopStillSince = Time.unscaledTime;

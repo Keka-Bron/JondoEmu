@@ -98,7 +98,7 @@ namespace Jondo.Unity.Server.Network
                     }
                     if (!SessionRegistry.Register(sesion))
                     {
-                        Console.WriteLine($"[Game Node] Rejected connection: the {Jondo.Unity.Launcher.Contract.ClientesEnTotal}-client limit is reached.");
+                        Console.WriteLine($"[Game Node] Rejected connection: the {SessionRegistry.Capacity}-client limit is reached.");
                         return;
                     }
                     ConnectionGuard.CloseUnless(client.Client, ConnectionGuard.Authentication, () => sesion.IsAuthenticated, "no ticket");
@@ -1246,7 +1246,7 @@ namespace Jondo.Unity.Server.Network
             switch (frame.Content)
             {
                 case Game.IdentificationRequest or Game.CharacterListRequest or Game.CharacterSelectionRequest
-                    or Game.CharacterFirstSelectionRequest or Game.CharacterForceSelectionReadyRequest
+                    or Game.CharacterFirstSelectionRequest or Game.CharacterSelectionWithRemodelRequest or Game.CharacterForceSelectionReadyRequest
                     or Game.SequenceNumberRequest or Game.ContextCreationRequest or Game.ContextReadyRequest
                     or Game.MapInformationRequest or Game.FightPingsRequest or Game.PingRequest
                     or Game.ChatChannelSubscriptionRequest or Game.ReloginRequest:
@@ -1258,10 +1258,18 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, rename)) await RemodelHandler.RenameAsync(session, rename, frame.Uid.Value);
                     break;
                 case Game.ObjectUseRequest useItem:
-                    if (GameEntryDispatch.IsAllowed(session, useItem)) await ItemUseHandler.UseAsync(session, useItem);
+                    if (GameEntryDispatch.IsAllowed(session, useItem))
+                    {
+                        await ItemUseHandler.UseAsync(session, useItem);
+                        await entryService.ReturnForPendingRemodelAsync();
+                    }
                     break;
                 case Game.ObjectUseMultipleRequest multiple:
-                    if (GameEntryDispatch.IsAllowed(session, multiple)) await ItemUseHandler.UseSeveralAsync(session, multiple);
+                    if (GameEntryDispatch.IsAllowed(session, multiple))
+                    {
+                        await ItemUseHandler.UseSeveralAsync(session, multiple);
+                        await entryService.ReturnForPendingRemodelAsync();
+                    }
                     break;
                 case Game.ObjectUseOnCharacterRequest targeted:
                     if (GameEntryDispatch.IsAllowed(session, targeted)) await ItemOnCharacterHandler.UseAsync(session, targeted);

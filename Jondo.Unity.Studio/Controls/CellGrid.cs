@@ -126,6 +126,7 @@ namespace Jondo.Unity.Studio.Controls
         private bool _bright = true;
         private DispatcherTimer? _blink;
         private IReadOnlyDictionary<int, CellMark>? _marks;
+        private IReadOnlyDictionary<int, List<CellMark>>? _multipleMarks;
         private IReadOnlyDictionary<int, IBrush>? _wash;
         private CellMark? _ghost;
 
@@ -206,6 +207,14 @@ namespace Jondo.Unity.Studio.Controls
         public void Mark(IReadOnlyDictionary<int, CellMark>? marks)
         {
             _marks = marks;
+            _multipleMarks = null;
+            InvalidateVisual();
+        }
+
+        public void MarkMultiple(IReadOnlyDictionary<int, List<CellMark>>? marks)
+        {
+            _marks = null;
+            _multipleMarks = marks;
             InvalidateVisual();
         }
 
@@ -272,10 +281,30 @@ namespace Jondo.Unity.Studio.Controls
                 {
                     Paint(context, centre, shape, mark);
                 }
+                else if (_multipleMarks != null && _multipleMarks.TryGetValue(cell, out var marks) && marks.Count > 0)
+                {
+                    if (marks.Count == 1) Paint(context, centre, shape, marks[0]);
+                    else
+                    {
+                        context.DrawGeometry(marks[0].Colour, null, shape);
+                        for (int i = 0; i < marks.Count; i++)
+                        {
+                            double offset = (i - (marks.Count - 1) / 2.0) * CellWidth * 0.6;
+                            PaintContent(context, new Point(centre.X + offset, centre.Y), marks[i], i);
+                        }
+                        var count = new FormattedText("×" + marks.Count, CultureInfo.CurrentCulture,
+                            FlowDirection.LeftToRight, Typeface.Default, Math.Clamp(10 * _zoom, 9, 13), Skin.TextBrush);
+                        var badge = new Point(centre.X + CellWidth * 0.25, centre.Y - CellHeight * 0.5);
+                        context.FillRectangle(new SolidColorBrush(Color.FromArgb(0xD0, 0x12, 0x14, 0x18)),
+                            new Rect(badge.X - 2, badge.Y - 1, count.Width + 4, count.Height + 2), 3);
+                        context.DrawText(count, badge);
+                    }
+                }
 
                 // The ghost goes on last so it sits over whatever is already on that cell, which is
                 // exactly the question being asked: what would this look like here.
-                if (_ghost != null && cell == _hovered && (_marks == null || !_marks.ContainsKey(cell)))
+                if (_ghost != null && cell == _hovered && (_marks == null || !_marks.ContainsKey(cell)) &&
+                    (_multipleMarks == null || !_multipleMarks.ContainsKey(cell)))
                 {
                     using (context.PushOpacity(0.62))
                     {
@@ -306,6 +335,11 @@ namespace Jondo.Unity.Studio.Controls
                 context.DrawGeometry(mark.Colour, null, shape);
             }
 
+            PaintContent(context, centre, mark, 0);
+        }
+
+        private void PaintContent(DrawingContext context, Point centre, CellMark mark, int labelRow)
+        {
             if (mark.Icon != null)
             {
                 // Its own proportions, not a square. A monster picto is 64 by 64 and a drawn NPC is
@@ -336,7 +370,7 @@ namespace Jondo.Unity.Studio.Controls
             // Above is where the drawing is: a character stands on its cell and reaches up out of
             // it, so a name plate over the cell covers the face of the thing it is naming. Below,
             // the two never meet.
-            var at = new Point(centre.X - text.Width / 2, centre.Y + CellHeight / 2 + 2);
+            var at = new Point(centre.X - text.Width / 2, centre.Y + CellHeight / 2 + 2 + labelRow * (text.Height + 2));
             context.FillRectangle(new SolidColorBrush(Color.FromArgb(0xC0, 0x12, 0x14, 0x18)),
                                   new Rect(at.X - 3, at.Y - 1, text.Width + 6, text.Height + 2), 3);
             context.DrawText(text, at);

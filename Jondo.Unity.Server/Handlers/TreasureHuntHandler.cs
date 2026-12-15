@@ -74,7 +74,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// Before Dhain speaks: his treasure quests finished on an earlier hunting day are taken out of
+        /// Before Dhain speaks: his daily treasure quests finished on an earlier hunting day are taken out of
         /// the log, so that he offers them again -- «Une seule chasse classique par jour», from 7:00.
         /// </summary>
         public static void BeforeTalkingTo(int npcId)
@@ -86,6 +86,9 @@ namespace Jondo.Unity.Server.Handlers
             string today = TreasureQuests.DayOf(DateTimeOffset.UtcNow);
             foreach (var kind in TreasureQuests.Kinds)
             {
+                // Almanax hunts repeat yearly. Keep their completion date for OpensAgain:
+                // forgetting it at 7:00 would allow another hunt on the same saint's day.
+                if (Quests.Book?.Of(kind.Quest)?.RepeatType == 3) continue;
                 if (log.Finished(kind.Quest) && TreasureQuests.HuntedOn(who, kind.Quest) != today)
                     Quests.Forget(kind.Quest);
             }
@@ -122,7 +125,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 int level = state.CharacterLevel;
                 hunt = TreasureHunts.Begin(TreasureHunts.World, state.CharacterId, TreasureHunts.Classic, 0,
-                                           DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _dice,
+                                           now.ToUnixTimeMilliseconds(), _dice,
                                            stages: _dice.Next(TreasureQuests.FewestStages, TreasureQuests.MostStages + 1),
                                            stepsPerStage: TreasureQuests.StepsPerStage, quest: kind.Quest,
                                            startsOn: map => TreasureQuests.StartsFor(
@@ -301,7 +304,7 @@ namespace Jondo.Unity.Server.Handlers
             switch (result)
             {
                 case TreasureHunts.DigLost:
-                    TreasureHunts.End(state.CharacterId, type);
+                    await EndFailedHuntAsync(session, hunt);
                     Console.WriteLine($"[Hunts] {state.CharacterName} has lost the hunt.");
                     await SendFinishedAsync(session, type);
                     return;
@@ -422,13 +425,29 @@ namespace Jondo.Unity.Server.Handlers
             hunt.Retries--;
             if (hunt.Retries <= 0)
             {
-                TreasureHunts.End(who, TreasureHunts.Classic);
+                await EndFailedHuntAsync(SessionContext.Current, hunt);
                 Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has lost to the Treasure: the hunt is lost.");
                 await SendFinishedAsync(SessionContext.Current, TreasureHunts.Classic);
                 return;
             }
             TreasureHunts.Save(hunt);
             await SessionContext.Current.SendAsync(TreasureHuntProtocol.Hunt(hunt));
+        }
+
+        private static async Task EndFailedHuntAsync(GameSession session, TreasureHunts.Hunt hunt)
+        {
+            TreasureHunts.End(session.CharacterId, hunt.Type);
+            // Dhain also offers a lost Almanax hunt again on its saint's day. The four
+            // dedicated DPLN guides explicitly distinguish a failed attempt from a completion.
+            if (hunt.Type != TreasureHunts.Classic ||
+                hunt.Quest is not (TreasureQuests.Daily or 2540 or 2541 or 2542 or 2543) ||
+                session.State.Quests?.Active(hunt.Quest) != true) return;
+
+            var started = DateTimeOffset.FromUnixTimeMilliseconds(hunt.StartedMs);
+            TreasureQuests.ReleaseDay(session.CharacterId, hunt.Quest, TreasureQuests.DayOf(started));
+            using var context = SessionContext.Push(session);
+            Quests.Forget(hunt.Quest);
+            await Quests.SendJournalAsync(session, box: true);
         }
 
         /// <summary>

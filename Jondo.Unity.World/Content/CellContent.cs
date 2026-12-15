@@ -175,7 +175,8 @@ namespace Jondo.Unity.World.Content
             string? folder = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
-            File.WriteAllBytes(path, buffer.ToArray());
+            File.WriteAllBytes(path, ContentJsonFormatting.Prepare(path, buffer.ToArray(),
+                "cells", new[] { "map", "cell" }, preserveComment: comment == null));
         }
 
         /// <summary>

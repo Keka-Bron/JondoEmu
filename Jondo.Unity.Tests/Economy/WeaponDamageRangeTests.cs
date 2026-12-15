@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Economy
@@ -50,6 +52,34 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Null(DatabaseManager.WithWeaponDamageRanges("[[97,0,11,15],[125,350,0,0]]", ranges));
             Assert.Null(DatabaseManager.WithWeaponDamageRanges("[[125,350,0,0]]", ranges));
             Assert.Null(DatabaseManager.WithWeaponDamageRanges("not json", ranges));
+        }
+
+        [Theory]
+        [InlineData(2440, 96, 8, true)]
+        [InlineData(2440, 96, 7, false)]
+        [InlineData(2440, 96, 9, false)]
+        [InlineData(2440, 125, 8, false)]
+        [InlineData(0, 96, 8, false)]
+        public void Weapon_roll_matching_the_critical_bonus_keeps_its_preview_range(
+            int itemId, int action, int maximum, bool usesDice)
+        {
+            var messages = new ItemEffectMessages(
+                (_, _, min, max) => (EffectFields.AsRange, max, min, 0),
+                id => id == 2440 ? 4 : 0);
+
+            var effect = Assert.Single(messages.Effects([new(action, 0, 4, maximum)], itemId: itemId));
+
+            Assert.Equal(action, effect.Action);
+            if (usesDice)
+            {
+                var dice = Assert.IsType<ObjectEffectCaseValueDice>(effect.EffectCase).Value;
+                Assert.Equal((0, 4L, maximum), (dice.Const, dice.Num, dice.Side));
+            }
+            else
+            {
+                var range = Assert.IsType<ObjectEffectCaseValueMinMax>(effect.EffectCase).Value;
+                Assert.Equal((4, maximum), (range.Min, range.Max));
+            }
         }
     }
 }

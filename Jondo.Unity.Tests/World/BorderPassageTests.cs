@@ -111,6 +111,18 @@ namespace Jondo.Unity.Tests.World
             Assert.False(MeasuredArrivals.TryGet(212600325, out _, out _));
         }
 
+        [Theory]
+        [InlineData(206307328L, "up", 209190912L)]
+        [InlineData(209190912L, "down", 206307328L)]
+        [InlineData(206307840L, "up", 209191424L)]
+        [InlineData(209191424L, "down", 206307840L)]
+        public void Pandala_village_has_both_ways_to_and_from_Aerdala(long source, string way, long expected)
+        {
+            Assert.True(BorderPassages.TryFind(source, way, 247, _ => true, out long destination, out int cell));
+            Assert.Equal(expected, destination);
+            Assert.Equal(-1, cell); // standard border landing, not a made-up cell
+        }
+
         [Fact]
         public void A_map_with_no_such_border_has_none()
         {

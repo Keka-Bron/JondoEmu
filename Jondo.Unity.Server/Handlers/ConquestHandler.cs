@@ -245,6 +245,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
+                Conquests.GivePriority(war.SubAreaId, winnerId, nowMs + Conquests.PriorityMinutes * 60_000L);
                 PrismStore.Remove(prism);
                 await PrismHandler.GoneAsync(prism);
                 var loser = AllianceStore.ById(prism.AllianceId);
@@ -252,7 +253,6 @@ namespace Jondo.Unity.Server.Handlers
                     await AllianceHandler.TellMembersAsync(loser, ConnectionProtocol.Push(Op.Lqn,
                         ConnectionProtocol.BuildSystemMessage(PrismHandler.OneOfYoursDestroyed)));
 
-                Conquests.GivePriority(war.SubAreaId, winnerId, nowMs + Conquests.PriorityMinutes * 60_000L);
                 await AllianceHandler.TellMembersAsync(winner, ConnectionProtocol.Push(Op.Lqn,
                     ConnectionProtocol.BuildSystemMessage(OnlyYoursMayPlace, war.SubAreaId.ToString(),
                                                           Conquests.PriorityMinutes.ToString())));
@@ -777,13 +777,12 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// The state a new prism is born in: pacified when its alliance won the zone's conquest --
-        /// for the setting's hours over the prisms it holds -- and the priority spent; normal otherwise.
+        /// for the setting's hours over the prisms it holds. Placement spends the priority once it succeeds.
         /// </summary>
         internal static (int State, long NextChangeUtcMs) BirthOf(long allianceId, int subAreaId, long nowMs)
         {
             var priority = Conquests.PriorityIn(subAreaId, nowMs);
             if (priority == null || priority.AllianceId != allianceId) return (PrismStore.Normal, 0);
-            Conquests.TakePriority(subAreaId);
             long pacified = Conquests.InvulnerabilityMs(ServerSettings.Current.ConquestInvulnerabilityHours,
                                                         PrismStore.OfAlliance(allianceId).Count + 1);
             return pacified <= 0 ? (PrismStore.Normal, 0) : (PrismStore.Pacified, nowMs + pacified);

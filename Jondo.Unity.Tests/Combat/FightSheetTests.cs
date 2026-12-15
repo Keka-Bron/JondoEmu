@@ -68,6 +68,18 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public void Preview_gets_separate_critical_damage_and_resistance()
+        {
+            var fighter = new Fighter { CriticalDamage = 25 };
+            fighter.Otras[87] = 7;
+
+            var sheet = FightHandler.FichaParaLaGuardia(fighter);
+
+            Assert.Equal((86, 0L, 25L), Assert.Single(sheet, entry => entry.Characteristic == 86));
+            Assert.Equal((87, 0L, 7L), Assert.Single(sheet, entry => entry.Characteristic == 87));
+        }
+
+        [Fact]
         public void The_damage_multipliers_all_ship_at_a_hundred()
         {
             // The client estimates a hit by multiplying through these eleven. Anything that is not

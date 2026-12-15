@@ -983,7 +983,10 @@ namespace Jondo.Unity.Server.Managers
         private static readonly ConcurrentDictionary<long, (long Mapa, int Casilla)> _deDonde = new();
 
         public static void RecordarDeDondeViene(long characterId, long mapa, int casilla)
-            => _deDonde[characterId] = (mapa, casilla);
+        {
+            // Returning to the well from an active run must keep the original exit point.
+            if (!IsDreamMap(mapa)) _deDonde[characterId] = (mapa, casilla);
+        }
 
         public static (long Mapa, int Casilla) DeDondeViene(long characterId)
             => _deDonde.TryGetValue(characterId, out var d) ? d : (0, 0);

@@ -324,13 +324,17 @@ namespace Jondo.Unity.World.Fights
                 if (f.IsAlive) return true;
                 hasPlayers = true;
             }
-            return !hasPlayers && side.Exists(f => f.IsAlive && f.TurnsOnTheOtherSide <= 0);
+            // Summons do not keep a side up either (SideStands): a wanted criminal dead with his
+            // invulnerable summon still standing left the fight marked ended here and standing there,
+            // and nobody was ever told (the Moblibli notice, quest 1926).
+            return !hasPlayers && side.Exists(f => f.IsAlive && !f.EsInvocado && f.TurnsOnTheOtherSide <= 0);
         }
 
         /// <summary>Whether whoever asks won. Also false for whoever was not there.</summary>
         public bool HaGanado(long fighterId)
         {
             int suyo = EquipoDe(fighterId);
+            if (WonByRoundLimit) return suyo == WinnerTeamId;
             return suyo >= 0 && SigueVivo(suyo);
         }
 
@@ -374,6 +378,7 @@ namespace Jondo.Unity.World.Fights
         public int TurnSlot => PlayingAdditional != null ? -1 - CurrentTurnIndex : CurrentTurnIndex;
 
         public int WinnerTeamId { get; private set; } = -1;
+        private bool WonByRoundLimit { get; set; }
 
         public long RoleplayMapId { get; set; }
 
@@ -970,6 +975,9 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The people of a side, summons and monsters left out.</summary>
         public int PeopleIn(int team) => Bando(team).Count(f => !f.IsMonster && !f.EsInvocado);
 
+        /// <summary>Combat places taken by players and their equipped companions.</summary>
+        public int CombatSlotsIn(int team) => Bando(team).Count(f => !f.EsInvocado && (!f.IsMonster || f.IsCompanion));
+
         /// <summary>
         /// Whether one more person fits in <paramref name="team"/>. The cap is the caller's: it is
         /// not a property of the fight but of the game (eight, see FightJoin).
@@ -982,7 +990,7 @@ namespace Jondo.Unity.World.Fights
             if (DefendingAllianceId == 0 && Bando(team).Exists(f => f.IsMonster && !f.EsInvocado && !f.IsCompanion))
                 return JoinRefusal.MonsterTeam;
             if (OptionOn(team, OptionClosed)) return JoinRefusal.Closed;
-            if (PeopleIn(team) >= maxPeoplePerTeam) return JoinRefusal.TeamFull;
+            if (CombatSlotsIn(team) >= maxPeoplePerTeam) return JoinRefusal.TeamFull;
             if (FreePlacementCell(team) < 0) return JoinRefusal.TeamFull;
             return JoinRefusal.None;
         }
@@ -1175,6 +1183,12 @@ namespace Jondo.Unity.World.Fights
                 && SigueVivo(Azules);
 
         /// <summary>
+        /// Monster templates whose falling to half their life ends the fight in the players' favour
+        /// (content/monsters/half_life_ends.json): Rathrosk's trial in «En las fauces del dragón».
+        /// </summary>
+        public HashSet<int> EndsAtHalfLife { get; } = new HashSet<int>();
+
+        /// <summary>
         /// Losing costs nothing -- no energy, no life missing, no way back to the save point -- and
         /// leaves the players on the map they fought from: an NPC fight's «defeatFree».
         /// </summary>
@@ -1294,10 +1308,20 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool EnemiesAllHoldTheWinState()
         {
+            if (FoeAtHalfLife()) return true;
             if (WinState == 0) return false;
             var standing = Rojo.Where(f => f.IsAlive && !f.EsInvocado).ToList();
             return standing.Count > 0 && standing.All(f => f.Buffs.TieneEstado(WinState));
         }
+
+        /// <summary>
+        /// Whether a monster of <see cref="EndsAtHalfLife"/> stands at half its life or less, which
+        /// wins the fight for the players without a kill.
+        /// </summary>
+        public bool FoeAtHalfLife() =>
+            EndsAtHalfLife.Count > 0
+            && Rojo.Exists(f => f.IsMonster && f.IsAlive && EndsAtHalfLife.Contains(f.MonsterId)
+                                && f.MaxHP > 0 && f.CurrentHP * 2 <= f.MaxHP);
 
         /// <summary>The wave last brought in: zero for the monsters the fight started with.</summary>
         public int WaveNumber { get; set; }
@@ -1930,12 +1954,13 @@ namespace Jondo.Unity.World.Fights
                     LastBuffBeforeThisRound = _ultimoEmbrujo;
                     StartsNewRound = true;
 
-                    // A fight that ends at a set round (FightRules.EndsAtRound): its players' side falls.
+                    // Surviving the timed escape is a victory. Preserve both sides' health, which
+                    // the raid needs to determine the actual damage dealt to the Gigalodon.
                     if (Reglas.EndsAtRound > 0 && RoundNumber >= Reglas.EndsAtRound)
                     {
-                        foreach (var quien in Azul) if (quien != null && !quien.IsMonster) quien.CurrentHP = 0;
-                        CheckFightEnd();
-                        if (State == FightState.Ended) return null;
+                        WonByRoundLimit = true;
+                        SetWinner(Azules);
+                        return null;
                     }
 
                     // No shield drops here. Its points go with its 1040 row (Buffs.AlIrse), and the row
@@ -2025,6 +2050,7 @@ namespace Jondo.Unity.World.Fights
 
         public void CheckFightEnd()
         {
+            if (WonByRoundLimit) return;
             // Summons do NOT count for knowing whether a side is still standing: killing the rival's
             // beacon does not win a fight. When whoever placed them dies they all drop on the
             // spot, so in practice this is a belt on top of the braces.
@@ -2035,20 +2061,16 @@ namespace Jondo.Unity.World.Fights
             bool team0Alive = SideStands(Azul);
             bool team1Alive = SideStands(Rojo);
 
-            if (!team1Alive)
-            {
-                CancelPlacementTimer();
-                CancelTurnTimer();
-                State = FightState.Ended;
-                WinnerTeamId = 0; // Players won!
-            }
-            else if (!team0Alive)
-            {
-                CancelPlacementTimer();
-                CancelTurnTimer();
-                State = FightState.Ended;
-                WinnerTeamId = 1; // Monsters won!
-            }
+            if (!team1Alive) SetWinner(Azules);
+            else if (!team0Alive) SetWinner(Rojos);
+        }
+
+        private void SetWinner(int team)
+        {
+            CancelPlacementTimer();
+            CancelTurnTimer();
+            State = FightState.Ended;
+            WinnerTeamId = team;
         }
 
         private static bool SideStands(IEnumerable<Fighter> side)

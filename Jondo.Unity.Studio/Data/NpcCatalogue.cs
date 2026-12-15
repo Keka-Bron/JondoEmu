@@ -45,6 +45,16 @@ namespace Jondo.Unity.Studio.Data
         }
     }
 
+    /// <summary>A reply declared by one specific NPC template.</summary>
+    public sealed class NpcReplyText
+    {
+        public int NpcId { get; init; }
+        public string NpcName { get; init; } = "";
+        public long ReplyId { get; init; }
+        public string ReplyText { get; init; } = "";
+        public override string ToString() => $"{NpcId}  {NpcName}  ·  {ReplyId}  {ReplyText}";
+    }
+
     /// <summary>Everything an NPC's template declares that a dialogue can be built from.</summary>
     public sealed class NpcDialogueSource
     {
@@ -244,11 +254,15 @@ namespace Jondo.Unity.Studio.Data
             foreach (var pair in _messageKeys)
             {
                 string said = Text(pair.Value);
-                if (said.Length == 0) continue;
                 _everyLine.Add(new DialogueText { Id = pair.Key, Text = said });
             }
 
-            _everyLine.Sort((a, b) => string.Compare(a.Text, b.Text, StringComparison.CurrentCultureIgnoreCase));
+            _everyLine.Sort((a, b) =>
+            {
+                if (a.Text.Length == 0 && b.Text.Length != 0) return 1;
+                if (b.Text.Length == 0 && a.Text.Length != 0) return -1;
+                return string.Compare(a.Text, b.Text, StringComparison.CurrentCultureIgnoreCase);
+            });
             return _everyLine;
         }
 
@@ -274,7 +288,7 @@ namespace Jondo.Unity.Studio.Data
             _everyReply = new List<DialogueText>();
             if (_world == null) return _everyReply;
 
-            var seen = new HashSet<long>();
+            var positions = new Dictionary<long, int>();
             using var command = _world.CreateCommand();
             command.CommandText = "SELECT Data FROM NpcTemplates WHERE Data IS NOT NULL;";
 
@@ -287,12 +301,40 @@ namespace Jondo.Unity.Studio.Data
 
                 foreach (var reply in replies)
                 {
-                    if (seen.Add(reply.Id)) _everyReply.Add(reply);
+                    if (!positions.TryGetValue(reply.Id, out int position))
+                    {
+                        positions.Add(reply.Id, _everyReply.Count);
+                        _everyReply.Add(reply);
+                    }
+                    else if (_everyReply[position].Text.Length == 0 && reply.Text.Length > 0)
+                    {
+                        _everyReply[position] = reply;
+                    }
                 }
             }
 
             _everyReply.Sort((a, b) => string.Compare(a.Text, b.Text, StringComparison.CurrentCultureIgnoreCase));
             return _everyReply;
+        }
+
+        /// <summary>All NPC/reply relations, retaining shared replies for every declaring NPC.</summary>
+        public List<NpcReplyText> NpcReplies()
+        {
+            var result = new List<NpcReplyText>();
+            foreach (var npc in WithDialogue())
+            {
+                var source = Source(npc.Id);
+                if (source == null) continue;
+                foreach (var reply in source.Replies)
+                    result.Add(new NpcReplyText
+                    {
+                        NpcId = npc.Id,
+                        NpcName = npc.Name,
+                        ReplyId = reply.Id,
+                        ReplyText = reply.Text,
+                    });
+            }
+            return result;
         }
 
         /// <summary>The appearance out of a template's JSON.</summary>
@@ -337,6 +379,19 @@ namespace Jondo.Unity.Studio.Data
         /// </remarks>
         public string LineText(long messageId)
             => _messageKeys.TryGetValue(messageId, out string? key) ? Text(key) : "";
+
+        private Dictionary<long, string>? _replyTexts;
+
+        /// <summary>Resolve a reply even when it belongs to another NPC's template.</summary>
+        public string ReplyText(long replyId)
+        {
+            if (_replyTexts == null)
+            {
+                _replyTexts = new Dictionary<long, string>();
+                foreach (var reply in EveryReply()) _replyTexts.TryAdd(reply.Id, reply.Text);
+            }
+            return _replyTexts.TryGetValue(replyId, out var text) ? text : "";
+        }
 
         /// <summary>One translation, by its key. Empty when there is not one.</summary>
         public string Text(string key)

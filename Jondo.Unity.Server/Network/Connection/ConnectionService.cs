@@ -21,7 +21,7 @@ internal abstract record ConnectionAction
 internal sealed class ConnectionService(IConnectionBackend backend)
 {
     /// <summary>The characters an account may have per category of server (ServerSettings.CharacterSlots).</summary>
-    internal static int MaxCharactersPerServer => Math.Clamp(Jondo.Unity.Server.ServerSettings.Current.CharacterSlots, 1, 20);
+    internal static int MaxCharactersPerServer => Managers.CharacterSlotEntitlements.BaseSlots;
     private long _accountId;
 
     public ConnectionAction Handle(ConnectionMessage message)

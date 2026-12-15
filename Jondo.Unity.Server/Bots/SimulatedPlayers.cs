@@ -33,7 +33,7 @@ namespace Jondo.Unity.Server.Bots
     /// all of it: one comes in or goes every few seconds, and each stays a while and then leaves,
     /// as players do. Their accounts and characters stay from one start to the next.
     /// </remarks>
-    public static class SimulatedPlayers
+    public static partial class SimulatedPlayers
     {
         /// <summary>The most the setting allows: room for them and for the people in the 500 sessions.</summary>
         public const int Most = 200;
@@ -50,6 +50,8 @@ namespace Jondo.Unity.Server.Bots
         private static readonly ConcurrentDictionary<long, int> _accounts = new();
         private static readonly ConcurrentDictionary<int, byte> _ports = new();
         private static CancellationTokenSource? _stop;
+        private static Task? _legacyLoop;
+        private static readonly ConcurrentDictionary<SimulatedPlayer, Task> _legacyActors = new();
 
         /// <summary>The bots called to a post (Call), by number, outside the population's coming and going.</summary>
         private static readonly ConcurrentDictionary<int, SimulatedPlayer> _called = new();
@@ -71,8 +73,21 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         internal static string NameOf(int number)
         {
-            int n = Math.Max(0, number - 1) % (26 * 26);
-            return $"{NamePrefix}{(char)('A' + n / 26)}{(char)('a' + n % 26)}";
+            if (number > 10_000 && number <= 10_064)
+            {
+                // On-demand dungeon companions need recognizable player-like names, distinct
+                // from the population's legacy Jondobot-XX accounts and stable across reuse.
+                string[] first = { "Aelor", "Kaelis", "Lioren", "Mavren", "Nerys", "Orion", "Rylian", "Sylora",
+                                   "Thalen", "Vaelis", "Ylaris", "Zerion", "Elion", "Faelis", "Lunor", "Velys" };
+                string[] last = { "Aube", "Rune", "Sola", "Venn" };
+                int index = number - 10_001;
+                return first[index % first.Length] + "-" + last[index / first.Length];
+            }
+            int n = Math.Max(0, number - 1);
+            string suffix = "";
+            do { suffix = (char)('a' + n % 26) + suffix; n /= 26; } while (n > 0);
+            suffix = suffix.PadLeft(2, 'a');
+            return NamePrefix + char.ToUpperInvariant(suffix[0]) + suffix.Substring(1);
         }
 
         /// <summary>The name a bot's character was made under before (JondoBot-001), still its own.</summary>
@@ -83,11 +98,11 @@ namespace Jondo.Unity.Server.Bots
         /// recognises the connection from its first line, and logs nothing of it
         /// (<see cref="IsBotSocket"/>). The port is let go with <see cref="Hangup"/>.
         /// </summary>
-        internal static async Task<TcpClient> DialAsync(CancellationToken stop)
+        internal static async Task<TcpClient> DialAsync(CancellationToken stop, bool managed = false)
         {
             var tcp = new TcpClient(new IPEndPoint(IPAddress.Loopback, 0)) { NoDelay = true };
             int port = ((IPEndPoint)tcp.Client.LocalEndPoint!).Port;
-            _ports[port] = 0;
+            _ports[port] = managed ? (byte)1 : (byte)0;
             try
             {
                 await tcp.ConnectAsync(IPAddress.Loopback, Program.gamePort, stop);
@@ -147,26 +162,57 @@ namespace Jondo.Unity.Server.Bots
         internal static bool IsBotSocket(EndPoint? remote)
             => remote is IPEndPoint ip && IPAddress.IsLoopback(ip.Address) && _ports.ContainsKey(ip.Port);
 
+        /// <summary>Only sockets created by this process for the optional population get its reserved capacity.</summary>
+        internal static bool IsManagedBotSocket(EndPoint? remote)
+            => remote is IPEndPoint ip && IPAddress.IsLoopback(ip.Address)
+                && _ports.TryGetValue(ip.Port, out byte managed) && managed == 1;
+
         /// <summary>Starts them, if the settings say so. Called once the services are listening.</summary>
         public static void Start(ServerSettings settings)
         {
-            if (!settings.SimulatedPlayers || _stop != null) return;
-            int most = Math.Clamp(settings.SimulatedPlayersMax, 1, Most);
-            _stop = new CancellationTokenSource();
-            var token = _stop.Token;
-            Console.WriteLine($"[Bots] Simulated players on: up to {most} at once.");
-            _ = Task.Run(() => LiveAsync(most, token));
+            lock (ManagedGate)
+            {
+                if (!settings.SimulatedPlayers || _stop != null || PlayerbotOptions != null) return;
+                int most = Math.Clamp(settings.SimulatedPlayersMax, 1, Most);
+                _stop = new CancellationTokenSource();
+                var token = _stop.Token;
+                Console.WriteLine($"[Bots] Simulated players on: up to {most} at once.");
+                _legacyLoop = Task.Run(() => LiveAsync(most, token));
+            }
         }
 
         /// <summary>Takes them all out of the world, on the way down.</summary>
         public static void Stop()
         {
+            StopAllLobbyBots();
+            Exception? failure = null;
+            try { Volatile.Read(ref _managed)?.Dispose(); }
+            catch (Exception ex) { failure = ex; }
             Dismiss();
-            var stop = Interlocked.Exchange(ref _stop, null);
-            if (stop == null) return;
-            stop.Cancel();
-            foreach (var bot in _online.Values) bot.Disconnect();
-            _online.Clear();
+            lock (ManagedGate) StopLegacyPopulation();
+            if (failure != null) throw failure;
+        }
+
+        // Called under ManagedGate. Cancellation closes authentication/game sockets; ownership is
+        // retained after a timeout so a second population cannot start against the same accounts.
+        private static void StopLegacyPopulation()
+        {
+            var stop = _stop;
+            stop?.Cancel();
+            foreach (var bot in _legacyActors.Keys) bot.Disconnect();
+            try { _legacyLoop?.WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult(); }
+            catch (OperationCanceledException) { }
+            catch (TimeoutException) { throw; }
+            catch (Exception ex) { Journal("Legacy population drain: " + ex); }
+            foreach (var bot in _legacyActors.Keys) bot.Disconnect();
+            try { Task.WhenAll(_legacyActors.Values).WaitAsync(TimeSpan.FromSeconds(10)).GetAwaiter().GetResult(); }
+            catch (TimeoutException) { throw; }
+            catch (Exception ex) { Journal("Legacy session drain: " + ex); }
+            _legacyActors.Clear();
+            _legacyLoop = null;
+            foreach (var pair in _online.Where(p => !p.Value.IsPlayerbotManaged).ToArray()) _online.TryRemove(pair);
+            _stop = null;
+            stop?.Dispose();
         }
 
         /// <summary>
@@ -265,11 +311,18 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>Bot number <paramref name="number"/> comes in: its account, then its own connection.</summary>
         private static void Connect(int number, CancellationToken token)
         {
+            if (token.IsCancellationRequested || PlayerbotOptions != null) return;
             long account = AccountOf(number);
             if (account <= 0) return;
             var bot = new SimulatedPlayer(number, account);
-            if (!_online.TryAdd(number, bot)) return;
-            _ = Task.Run(() => bot.RunAsync(token));
+            if (token.IsCancellationRequested || PlayerbotOptions != null || !_online.TryAdd(number, bot)) return;
+            var run = Task.Run(() => bot.RunAsync(token));
+            _legacyActors[bot] = run;
+            _ = run.ContinueWith(completed =>
+            {
+                _legacyActors.TryRemove(bot, out _);
+                if (completed.IsFaulted) Journal("Legacy bot session failed: " + completed.Exception);
+            }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
         }
 
         /// <summary>
