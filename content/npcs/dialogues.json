@@ -58,6 +58,40 @@
     "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico)."
   ],
   "dialogues": [
+    {
+      "npc": 1580,
+      "map": 0,
+      "opening": 11519,
+      "why": "Dungeon progression from native quest catalogue and NPC messages/replies; Dofus pour les noobs Premiere edition de donjons, Donjons avances, Donjons trois point cinq, Siege and Tornade. Reply pairing inferred, exact IDs from client.",
+      "lines": [
+        {
+          "message": 11519,
+          "choices": [
+            {
+              "reply": 19463,
+              "quest": 2508,
+              "completes": 19240,
+              "afterObjectives": [
+                19237,
+                19238,
+                19239
+              ],
+              "params": [
+                [
+                  30,
+                  19240
+                ]
+              ],
+              "next": 16363
+            }
+          ]
+        },
+        {
+          "message": 16363,
+          "choices": []
+        }
+      ]
+    },
     {"npc": 4804, "map": 196608258, "opening": 34265, "lines": [{"message": 34265, "choices": [{"reply": 43147, "quest": 2060, "criterion": "Qa=2060&Qo>14854&Qo<14855&PO=20841", "next": 34264}]}, {"message": 34264, "choices": [{"reply": 43146, "next": 34264}, {"reply": 43145, "quest": 2060, "completes": 14855, "takes": 20841, "gives": 20842, "criterion": "Qa=2060&Qo>14854&Qo<14855&PO=20841"}]}]},
     {"npc": 4842, "map": 196608000, "opening": 34289, "lines": [{"message": 34289, "choices": [{"reply": 43180, "next": 34290}]}, {"message": 34290, "choices": [{"reply": 43179, "next": 34291}]}, {"message": 34291, "choices": [{"reply": 43178, "next": 34292}]}, {"message": 34292, "choices": [{"reply": 43176, "next": 34293}]}, {"message": 34293, "choices": [{"reply": 43175, "next": 34294}]}, {"message": 34294, "choices": [{"reply": 43174, "quest": 2060, "completes": 14859, "takesAll": [20833, 21097], "teleport": 196609030, "cell": 351, "criterion": "Qa=2060&Qo>14856&Qo<14859&PO=21097"}]}]},
     {"npc": 4832, "map": 196609030, "opening": 34272, "lines": [{"message": 34272, "choices": [{"reply": 43159, "next": 34273}]}, {"message": 34273, "choices": [{"reply": 43158, "next": 34274}]}, {"message": 34274, "choices": [{"reply": 43157, "next": 34275}]}, {"message": 34275, "choices": [{"reply": 43156, "quest": 2060, "completes": 14860, "criterion": "Qa=2060&Qo>14859&Qo<14860"}]}]},
@@ -162018,6 +162052,22 @@
                 ]
               ],
               "next": 55967
+            },
+            {
+              "reply": 19459,
+              "quest": 2508,
+              "completes": 19239,
+              "afterObjectives": [
+                19237,
+                19238
+              ],
+              "params": [
+                [
+                  30,
+                  19239
+                ]
+              ],
+              "next": 16362
             }
           ]
         },
@@ -162112,6 +162162,28 @@
         {
           "message": 55967,
           "choices": []
+        },
+        {
+          "message": 55970,
+          "choices": [
+            {
+              "reply": 75507,
+              "startsQuest": 2508,
+              "params": [
+                [
+                  34,
+                  2508
+                ]
+              ]
+            },
+            {
+              "reply": 75508
+            }
+          ]
+        },
+        {
+          "message": 16362,
+          "choices": []
         }
       ],
       "openings": [
@@ -162130,6 +162202,10 @@
         {
           "canStart": 2507,
           "message": 55966
+        },
+        {
+          "canStart": 2508,
+          "message": 55970
         }
       ]
     }
