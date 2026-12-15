@@ -15,3 +15,11 @@ An isolated, muted game client completed the prerequisite quest 2005 before acce
 Equipment preparation used ordinary items on the private QA character. Travel between separated locations used QA relocation and left objective state unchanged. Entrance, fights, post-boss arrival, guardian exit and the final hand-in were exercised through the game client. The reward figures are the changes observed at the hand-in and exclude fight loot. The final reward matches the published quest route. [Quest guide](https://www.dofuspourlesnoobs.com/revenons-a-nos-bouftons.html)
 
 The native run covered the authored Metag Robill dialogue and the dedicated Royal Gobball exit room. The World Quests count increases from 79 to 80. The Malle aux trésors (1482) and Le tour du monde (2005) were also replayed and were already accounted for.
+
+### Le maître des clefs (153)
+
+The client accepted the quest from Metag Robill, met the Key Master, defeated Chafer Ronin and Batofu, and reached both dedicated exit maps (87034370 and 96210946). The two visits credited objectives 5481 and 5482. Chaferfu and Kourk Ingalsse offered their exit routes. The client crossed the no-combat room in the Tofu House using its door.
+
+Each return to the Key Master awarded 305,121 XP and 5,712 kamas. The final conversation with Pat Akess completed the eighth objective and closed the quest. Total quest rewards were **610,242 XP and 11,424 kamas**, excluding fight rewards. [Quest guide](https://www.dofuspourlesnoobs.com/le-maitre-des-clefs.html)
+
+The QA run used the keyring to enter both dungeons. The saved Chaferfu dialogue retains the lesson and the route for characters already in the old boss-room location.
