@@ -2323,7 +2323,8 @@
             { "reply": 37758, "next": 31257, "quest": 1991, "afterObjective": 14069, "beforeObjective": 14010 },
             { "reply": 37602, "next": 31140, "quest": 1970, "afterObjective": 14042, "beforeObjective": 14043 },
             { "reply": 37738, "next": 31243 },
-            { "reply": 37735 }
+            { "reply": 37735 },
+            { "reply": 40256, "next": 33115, "quest": 2050, "afterObjective": 14680, "beforeObjective": 14681 }
           ]
         },
         {
@@ -2519,9 +2520,45 @@
           "choices": [
             { "reply": 40693 }
           ]
+        },
+        {
+          "message": 33115,
+          "choices": [
+            { "reply": 40255, "next": 33116 }
+          ]
+        },
+        {
+          "message": 33116,
+          "choices": [
+            { "reply": 40254, "next": 33117 }
+          ]
+        },
+        {
+          "message": 33117,
+          "choices": [
+            { "reply": 40260, "next": 33118 }
+          ]
+        },
+        {
+          "message": 33118,
+          "choices": [
+            { "reply": 40259, "next": 33119 }
+          ]
+        },
+        {
+          "message": 33119,
+          "choices": [
+            { "reply": 40258, "next": 33120 }
+          ]
+        },
+        {
+          "message": 33120,
+          "choices": [
+            { "reply": 40257, "quest": 2050, "completes": 14681, "params": [[30, 14681]] }
+          ]
         }
       ],
-      "why": "«Ça sent le gaz»: «Hablarle del dragón Rathrosk.» (13945), the legend of a grey squirrel (31053), the grey dragon of the city's archives (31054), and the recruit who has just come in (31055, then the recruit speaks). «Ça tombe à l'eau»: «Hablar de la estafa de la que cree ser víctima» (13964): books that fall to pieces (30926), and «Volverte hacia el forastero», Nosbro Mah, who comes in as she says it. «La gran biblioteca» (Dofus pour les noobs): «¿Cómo puedo ayudarte en la investigación sobre el dragón?» and Oz Dralett (31246, 1988's line); the burnt book shown (13999, 31247), Neria asked (31248); the Mage of Zo (31240, 31241, 1989's line); the restoration in Primir's hands (14005), the parchment stolen by the rats (31250-31252, 1990's line; later «Puedo ir a cazar esas sucias ratas», 31254); the parchment shown (14008), Old Strubian, and Primir (31255, 31256). The new library and her past (31243-31245). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Iop et hop»: K'Norr'Ys's legacy (37602), the fab'huritu of Uk'Not'Allag's tales (31140), her notes for Rok Elreuss (31141: 14043, item 19697)."
+      "why": "«Ça sent le gaz»: «Hablarle del dragón Rathrosk.» (13945), the legend of a grey squirrel (31053), the grey dragon of the city's archives (31054), and the recruit who has just come in (31055, then the recruit speaks). «Ça tombe à l'eau»: «Hablar de la estafa de la que cree ser víctima» (13964): books that fall to pieces (30926), and «Volverte hacia el forastero», Nosbro Mah, who comes in as she says it. «La gran biblioteca» (Dofus pour les noobs): «¿Cómo puedo ayudarte en la investigación sobre el dragón?» and Oz Dralett (31246, 1988's line); the burnt book shown (13999, 31247), Neria asked (31248); the Mage of Zo (31240, 31241, 1989's line); the restoration in Primir's hands (14005), the parchment stolen by the rats (31250-31252, 1990's line; later «Puedo ir a cazar esas sucias ratas», 31254); the parchment shown (14008), Old Strubian, and Primir (31255, 31256). The new library and her past (31243-31245). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Légende d'automne»: Primir's book, Rathrosk the protector of Astrub for two centuries (31257); the sewers' parchment translated, the dragon's friendship with the knight of autumn, handed over (31258, 14010, 19691). «Iop et hop»: K'Norr'Ys's legacy (37602), the fab'huritu of Uk'Not'Allag's tales (31140), her notes for Rok Elreuss (31141: 14043, item 19697). «La fin... ou le commencement» (2050): the bwork scroll against the elementals, which she will read on the spot (40256: 14681). Dofus pour les noobs («La fin... ou le commencement»)."
     },
   {
       "npc": 4311,
@@ -10095,6 +10132,7 @@
       "map": 241443329,
       "opening": 57150,
       "openings": [
+        { "criterion": "Qa=2050&Qo>14689", "message": 57135 },
         { "before": 1631, "message": 57150 },
         { "quest": 1631, "pending": 9738, "message": 57150 },
         { "quest": 1631, "pending": 9739, "message": 60427 },
@@ -10132,9 +10170,39 @@
           "choices": [
             { "reply": 77754 }
           ]
+        },
+        {
+          "message": 57135,
+          "choices": [
+            { "reply": 77745, "next": 57137 }
+          ]
+        },
+        {
+          "message": 57137,
+          "choices": [
+            { "reply": 77744, "next": 57138 }
+          ]
+        },
+        {
+          "message": 57138,
+          "choices": [
+            { "reply": 77743, "next": 57139 }
+          ]
+        },
+        {
+          "message": 57139,
+          "choices": [
+            { "reply": 77742, "next": 57140 }
+          ]
+        },
+        {
+          "message": 57140,
+          "choices": [
+            { "reply": 77741, "quest": 2050, "completes": 14690, "params": [[30, 14690]] }
+          ]
         }
       ],
-      "why": "Ganymed in the Dofusarium. The tutorial capture ends on his 57150 «Aquel que quiere ver cumplido su destino...» with «Inspeccionar las seis estatuas de dofus» (34 naming 1631, then 3010), the reply that starts 1631. The rest is his own lines in the order Dofus pour les noobs gives the quest: once the statues are read, 60427 on the Dofus and the hint to the book (60428, «Consultar el libro del templo», «Ir a la próxima sala»); once the book is read, 57151 «Ha llegado el momento de que comiences tu gran viaje» with «Dirigirte a la salida del Templo Celeste»; afterwards, his farewell 57154 with the name. «Dirigirte a la salida del Templo Celeste» is what completes 9740 and ends the quest, so the hello does not skip the line."
+      "why": "Ganymed in the Dofusarium. The tutorial capture ends on his 57150 «Aquel que quiere ver cumplido su destino...» with «Inspeccionar las seis estatuas de dofus» (34 naming 1631, then 3010), the reply that starts 1631. The rest is his own lines in the order Dofus pour les noobs gives the quest: once the statues are read, 60427 on the Dofus and the hint to the book (60428, «Consultar el libro del templo», «Ir a la próxima sala»); once the book is read, 57151 «Ha llegado el momento de que comiences tu gran viaje» with «Dirigirte a la salida del Templo Celeste»; afterwards, his farewell 57154 with the name. «Dirigirte a la salida del Templo Celeste» is what completes 9740 and ends the quest, so the hello does not skip the line. «La fin... ou le commencement» (2050): the last word of the quest of the Dofus (77745 to 77741: 14690). INFERRED: the order of the four lines, from what they say and the numbers of their replies. The cinematic the guide mentions is not played. Dofus pour les noobs («La fin... ou le commencement»)."
     },
   {
       "npc": 2910,
@@ -14860,6 +14928,7 @@
       "map": 0,
       "opening": 31350,
       "openings": [
+        { "criterion": "Qa=2050&Qo>14678&Qo<14679", "message": 33109 },
         { "quest": 2000, "objective": 14087, "pending": 14088, "message": 31345 }
       ],
       "lines": [
@@ -14896,7 +14965,9 @@
         {
           "message": 31350,
           "choices": [
-            { "reply": 37867, "next": 31351, "quest": 2000, "afterObjective": 14092, "beforeObjective": 14093 }
+            { "reply": 37867, "next": 31351, "quest": 2000, "afterObjective": 14092, "beforeObjective": 14093 },
+            { "reply": 40241, "next": 33101, "quest": 2050, "afterObjective": 14676, "beforeObjective": 14677, "criterion": "Qf=2000" },
+            { "reply": 40246, "quest": 2050, "afterObjective": 14677, "beforeObjective": 14678 }
           ]
         },
         {
@@ -14911,9 +14982,40 @@
           "choices": [
             { "reply": 37865 }
           ]
+        },
+        {
+          "message": 33101,
+          "names": true,
+          "choices": [
+            { "reply": 40240, "next": 33102 }
+          ]
+        },
+        {
+          "message": 33102,
+          "choices": [
+            { "reply": 40239, "next": 33103 }
+          ]
+        },
+        {
+          "message": 33103,
+          "choices": [
+            { "reply": 40238, "next": 33104 }
+          ]
+        },
+        {
+          "message": 33104,
+          "choices": [
+            { "reply": 40237, "quest": 2050, "completes": 14677, "params": [[30, 14677]] }
+          ]
+        },
+        {
+          "message": 33109,
+          "choices": [
+            { "reply": 40247 }
+          ]
         }
       ],
-      "why": "Artand the Ecaflip, by «Bûcherons en détresse»: in the grocery once the honey is bought, he guesses the character is after a honey-loving animal (31345), introduces himself (31346), Master Zeurg's Osamodas grimoire stolen by the bear's master (31347), an alliance (31348, 31349: 14088); at the bear-man's camp his gambler's line (31350), and after the fight, whether he is well (31351), the grimoire handed over (14093, 31352)."
+      "why": "Artand the Ecaflip, by «Bûcherons en détresse»: in the grocery once the honey is bought, he guesses the character is after a honey-loving animal (31345), introduces himself (31346), Master Zeurg's Osamodas grimoire stolen by the bear's master (31347), an alliance (31348, 31349: 14088); at the bear-man's camp his gambler's line (31350), and after the fight, whether he is well (31351), the grimoire handed over (14093, 31352). «La fin... ou le commencement» (2050): his help against the puppets (40241: 14677), the fight at his side (40246) and his farewell (33109). The lines for whoever does not know him (33105-33108) are left out: the guide says the quest stops here until «Bûcherons en détresse» is finished. Dofus pour les noobs («La fin... ou le commencement»)."
     },
   {
       "npc": 4448,
@@ -50202,13 +50304,16 @@
       "npc": 2974,
       "map": 190841858,
       "opening": 21611,
-      "openings": [ {"quest": 1654, "objective": 9966, "pending": 10158, "message": 21607} ],
+      "openings": [ { "criterion": "(Qa=2050&Qo>14672)|Qf=2050", "message": 21607 }, {"quest": 1654, "objective": 9966, "pending": 10158, "message": 21607} ],
       "lines": [
         {
           "message": 21607,
           "choices": [
-            {"reply": 25962, "next": 21608},
-            {"reply": 25961, "next": 21608}
+            {"reply": 25962, "next": 21608, "criterion": "Qa=1654&Qo>9966&Qo<10158"},
+            {"reply": 25961, "next": 21608, "criterion": "Qa=1654&Qo>9966&Qo<10158"},
+            { "reply": 40224, "next": 33091, "quest": 2050, "afterObjective": 14672, "beforeObjective": 14673 },
+            { "reply": 40226, "next": 33095, "quest": 2050, "afterObjective": 14673, "beforeObjective": 14733, "criterion": "PO=20428", "completes": 14733, "params": [[30, 14733]] },
+            { "reply": 40278, "next": 33130, "criterion": "(Qa=2050&Qo>14733)|Qf=2050" }
           ]
         },
         {
@@ -50232,9 +50337,65 @@
         {
           "message": 21611,
           "choices": []
+        },
+        {
+          "message": 33091,
+          "choices": [
+            { "reply": 40223, "next": 33092 }
+          ]
+        },
+        {
+          "message": 33092,
+          "choices": [
+            { "reply": 40222, "next": 33093 }
+          ]
+        },
+        {
+          "message": 33093,
+          "choices": [
+            { "reply": 40221, "next": 33094 }
+          ]
+        },
+        {
+          "message": 33094,
+          "choices": [
+            { "reply": 40220, "quest": 2050, "completes": 14673, "params": [[30, 14673]] }
+          ]
+        },
+        {
+          "message": 33095,
+          "choices": [
+            { "reply": 40225 }
+          ]
+        },
+        {
+          "message": 33130,
+          "names": true,
+          "choices": [
+            { "reply": 40277, "next": 33131 }
+          ]
+        },
+        {
+          "message": 33131,
+          "choices": [
+            { "reply": 40274, "next": 33132 },
+            { "reply": 40276, "next": 33133 }
+          ]
+        },
+        {
+          "message": 33132,
+          "choices": [
+            { "reply": 40273 }
+          ]
+        },
+        {
+          "message": 33133,
+          "choices": [
+            { "reply": 40275 }
+          ]
         }
       ],
-      "why": "Snuffles, out of his tomb in the Field of Rest: «¡BÚ!» (21607). «Extinción de los fuegos» (1654), once the tomb is clicked (9966): «Saltar para animarlo» or «Saltar» (25962, 25961): no kin of his (21608), «Estoy buscando un fuego fatuo» (25960): one settled by Gotonto the goblin's tomb (21609), «¿Cómo hago que aparezca el fuego fatuo?» (25959): a little kick to the tomb (21610), «Abrirse paso hasta la posición indicada por Snuffles» (25958) is 10158. Otherwise «¡Juajajajaja!» (21611)."
+      "why": "Snuffles, out of his tomb in the Field of Rest: «¡BÚ!» (21607). «Extinción de los fuegos» (1654), once the tomb is clicked (9966): «Saltar para animarlo» or «Saltar» (25962, 25961): no kin of his (21608), «Estoy buscando un fuego fatuo» (25960): one settled by Gotonto the goblin's tomb (21609), «¿Cómo hago que aparezca el fuego fatuo?» (25959): a little kick to the tomb (21610), «Abrirse paso hasta la posición indicada por Snuffles» (25958) is 10158. Otherwise «¡Juajajajaja!» (21611). «La fin... ou le commencement» (2050): the plan against the centaurs (40224: 14673), the captain's relic (40226: 14733) and, afterwards, his joke (40278). Dofus pour les noobs («La fin... ou le commencement»)."
     },
   {
       "npc": 3012,
@@ -170276,6 +170437,841 @@
         }
       ],
       "why": "«S'armer contre le destin» (2049): his offer to whoever holds the six Dofus (40189: 14667), refused or put off. The guide's picture shows his opening with who he is and the curse beside it; INFERRED: the order of those two conversations, from what they say and the numbers of the replies. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4723,
+      "map": 0,
+      "opening": 33083,
+      "lines": [
+        {
+          "message": 33083,
+          "choices": [
+            { "reply": 40211, "next": 33084, "quest": 2050, "beforeObjective": 14733 },
+            { "reply": 40218, "next": 33086, "quest": 2050, "afterObjective": 14733, "beforeObjective": 14674 }
+          ]
+        },
+        {
+          "message": 33084,
+          "choices": [
+            { "reply": 40214, "next": 33085 }
+          ]
+        },
+        {
+          "message": 33085,
+          "choices": [
+            { "reply": 40212 },
+            { "reply": 40213 }
+          ]
+        },
+        {
+          "message": 33086,
+          "choices": [
+            { "reply": 40217, "next": 33087 }
+          ]
+        },
+        {
+          "message": 33087,
+          "choices": [
+            { "reply": 40216, "next": 33088 }
+          ]
+        },
+        {
+          "message": 33088,
+          "choices": [
+            { "reply": 40215, "quest": 2050, "completes": 14674, "params": [[30, 14674]] }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): they will not let anybody by «quoi que vous fassiez» (40211), until the rumour of the Crimson Dawn by Menalt's tomb draws them away (40218: 14674). INFERRED: trying by force (40212) comes to nothing either. Their curse on the brakmarians (33082) and the brakmarian ghost (4730) belong to a scene at that tomb no source shows. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4720,
+      "map": 0,
+      "opening": 33081,
+      "lines": [
+        {
+          "message": 33081,
+          "choices": [
+            { "reply": 40210, "criterion": "Qa=2050&Qo>14674&Qo<14675" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a wheel of the Nordes; the reply starts its tactical fight once its keepers are gone. What cutting the thread before that does (40209, in spite of the ghosts) no source tells, so it is not offered. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4721,
+      "map": 0,
+      "opening": 33096,
+      "lines": [
+        {
+          "message": 33096,
+          "choices": [
+            { "reply": 40228, "criterion": "Qa=2050&Qo>14678&Qo<14679" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a wheel of the Nordes; the reply starts its tactical fight once its keepers are gone. What cutting the thread before that does (40227, in spite of the puppets) no source tells, so it is not offered. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4722,
+      "map": 0,
+      "opening": 33114,
+      "lines": [
+        {
+          "message": 33114,
+          "choices": [
+            { "reply": 40253, "criterion": "Qa=2050&Qo>14683&Qo<14684" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a wheel of the Nordes; the reply starts its tactical fight once its keepers are gone. What cutting the thread before that does (40252, in spite of the tears) no source tells, so it is not offered. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4731,
+      "map": 0,
+      "opening": 33090,
+      "lines": [
+        {
+          "message": 33090,
+          "choices": [
+            { "reply": 40219 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the captain of the Crimson Dawn; the reply starts his fight. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4724,
+      "map": 0,
+      "opening": 33097,
+      "lines": [
+        {
+          "message": 33097,
+          "choices": [
+            { "reply": 40229, "criterion": "Qa=2050&Qo>14676&Qo<14678" },
+            { "reply": 40230, "criterion": "Qa=2050&Qo>14677&Qo<14678" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a toy of fate: attacked alone, or with Artand once he has come. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4725,
+      "map": 0,
+      "opening": 33098,
+      "lines": [
+        {
+          "message": 33098,
+          "choices": [
+            { "reply": 40231, "criterion": "Qa=2050&Qo>14676&Qo<14678" },
+            { "reply": 40232, "criterion": "Qa=2050&Qo>14677&Qo<14678" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a toy of fate: attacked alone, or with Artand once he has come. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4726,
+      "map": 0,
+      "opening": 33099,
+      "lines": [
+        {
+          "message": 33099,
+          "choices": [
+            { "reply": 40233, "criterion": "Qa=2050&Qo>14676&Qo<14678" },
+            { "reply": 40234, "criterion": "Qa=2050&Qo>14677&Qo<14678" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a toy of fate: attacked alone, or with Artand once he has come. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4727,
+      "map": 0,
+      "opening": 33100,
+      "lines": [
+        {
+          "message": 33100,
+          "choices": [
+            { "reply": 40235, "criterion": "Qa=2050&Qo>14676&Qo<14678" },
+            { "reply": 40236, "criterion": "Qa=2050&Qo>14677&Qo<14678" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a toy of fate: attacked alone, or with Artand once he has come. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4710,
+      "map": 0,
+      "opening": 33122,
+      "openings": [
+        { "criterion": "Qa=2050&Qo>14682&Qo<14683", "message": 33121 }
+      ],
+      "lines": [
+        {
+          "message": 33122,
+          "choices": [
+            { "reply": 40263, "next": 33123, "quest": 2050, "afterObjective": 14681, "beforeObjective": 14682 }
+          ]
+        },
+        {
+          "message": 33123,
+          "choices": [
+            { "reply": 40262, "next": 33124 }
+          ]
+        },
+        {
+          "message": 33124,
+          "choices": [
+            { "reply": 40261, "next": 33125 }
+          ]
+        },
+        {
+          "message": 33125,
+          "choices": [
+            { "reply": 40268 },
+            { "reply": 40270, "next": 33126 }
+          ]
+        },
+        {
+          "message": 33126,
+          "choices": [
+            { "reply": 40266 },
+            { "reply": 40269, "next": 33127 }
+          ]
+        },
+        {
+          "message": 33127,
+          "choices": [
+            { "reply": 40267, "next": 33128 },
+            { "reply": 40265 }
+          ]
+        },
+        {
+          "message": 33128,
+          "choices": [
+            { "reply": 40271 }
+          ]
+        },
+        {
+          "message": 33121,
+          "choices": []
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): Aisling on the spot: the incantation heard to its end before attacking (40270, 40269, 40267, 40271), or the tears attacked too soon. INFERRED: her opening line and which of the «Atacar» replies goes with which line. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4732,
+      "map": 0,
+      "opening": 33129,
+      "lines": [
+        {
+          "message": 33129,
+          "choices": [
+            { "reply": 40272, "criterion": "Qa=2050&Qo>14681&Qo<14682" }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a tear of the ogre; attacked on one's own, without the incantation. INFERRED: only once Aisling has come. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 2802,
+      "map": 189792259,
+      "opening": 33134,
+      "lines": [
+        {
+          "message": 33134,
+          "choices": [
+            { "reply": 40284, "next": 33135 }
+          ]
+        },
+        {
+          "message": 33135,
+          "choices": [
+            { "reply": 40283, "next": 33136 }
+          ]
+        },
+        {
+          "message": 33136,
+          "choices": [
+            { "reply": 40282, "next": 33137 }
+          ]
+        },
+        {
+          "message": 33137,
+          "choices": [
+            { "reply": 40281, "next": 33138 }
+          ]
+        },
+        {
+          "message": 33138,
+          "choices": [
+            { "reply": 40280, "next": 33139 }
+          ]
+        },
+        {
+          "message": 33139,
+          "choices": [
+            { "reply": 40279, "quest": 2050, "completes": 14683, "params": [[30, 14683]] }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): who was once Olivie Frange, and the offer of the Watchers (14683). Her second set of the same lines (33140-33143) is for whoever does not know her; INFERRED: not used. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 2892,
+      "map": 153357316,
+      "opening": 33144,
+      "lines": [
+        {
+          "message": 33144,
+          "choices": [
+            { "reply": 40294, "next": 33145, "holds": 8543, "takes": 8543 },
+            { "reply": 40301, "next": 33150, "holds": 6765, "takes": 6765 }
+          ]
+        },
+        {
+          "message": 33145,
+          "choices": [
+            { "reply": 40293, "next": 33146 }
+          ]
+        },
+        {
+          "message": 33146,
+          "choices": [
+            { "reply": 40292, "next": 33147 }
+          ]
+        },
+        {
+          "message": 33147,
+          "choices": [
+            { "reply": 40291, "next": 33148 }
+          ]
+        },
+        {
+          "message": 33148,
+          "choices": [
+            { "reply": 40290, "next": 33149 }
+          ]
+        },
+        {
+          "message": 33149,
+          "choices": [
+            { "reply": 40295, "quest": 2050, "completes": 14685, "params": [[30, 14685]] }
+          ]
+        },
+        {
+          "message": 33150,
+          "choices": [
+            { "reply": 40299, "next": 33151 }
+          ]
+        },
+        {
+          "message": 33151,
+          "choices": [
+            { "reply": 40298, "next": 33152 }
+          ]
+        },
+        {
+          "message": 33152,
+          "choices": [
+            { "reply": 40297, "next": 33153 }
+          ]
+        },
+        {
+          "message": 33153,
+          "choices": [
+            { "reply": 40296, "next": 33154 }
+          ]
+        },
+        {
+          "message": 33154,
+          "choices": [
+            { "reply": 40300, "quest": 2050, "completes": 14685, "params": [[30, 14685]] }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): a lemonade (40294) or a glass of milk (40301) shared, bought from Grobid beside him. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4641,
+      "map": 0,
+      "opening": 33155,
+      "lines": [
+        {
+          "message": 33155,
+          "choices": [
+            { "reply": 40307, "next": 33156, "criterion": "Ue!-2050011&Ue!-2050012&Ue!-2050013&Ue!-2050014&Ue!-2050015&Ue!-2050016" },
+            { "reply": 40313, "criterion": "(Ue=-2050011|Ue=-2050012|Ue=-2050013|Ue=-2050014|Ue=-2050015|Ue=-2050016)" }
+          ]
+        },
+        {
+          "message": 33156,
+          "choices": [
+            { "reply": 40306, "next": 33157 },
+            { "reply": 40311 }
+          ]
+        },
+        {
+          "message": 33157,
+          "choices": [
+            { "reply": 40302, "next": 33162 },
+            { "reply": 40303, "next": 33164 },
+            { "reply": 40304, "next": 33166 },
+            { "reply": 40305, "next": 33168 },
+            { "reply": 40308, "next": 33170 },
+            { "reply": 40309, "next": 33159 },
+            { "reply": 40310 }
+          ]
+        },
+        {
+          "message": 33162,
+          "choices": [
+            { "reply": 40318, "next": 33163 },
+            { "reply": 40319, "next": 33157 }
+          ]
+        },
+        {
+          "message": 33163,
+          "choices": [
+            { "reply": 40317, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050011 }
+          ]
+        },
+        {
+          "message": 33164,
+          "choices": [
+            { "reply": 40321, "next": 33165 },
+            { "reply": 40322, "next": 33157 }
+          ]
+        },
+        {
+          "message": 33165,
+          "choices": [
+            { "reply": 40320, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050012 }
+          ]
+        },
+        {
+          "message": 33166,
+          "choices": [
+            { "reply": 40324, "next": 33167 },
+            { "reply": 40325, "next": 33157 }
+          ]
+        },
+        {
+          "message": 33167,
+          "choices": [
+            { "reply": 40323, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050013 }
+          ]
+        },
+        {
+          "message": 33168,
+          "choices": [
+            { "reply": 40327, "next": 33169 },
+            { "reply": 40328, "next": 33157 }
+          ]
+        },
+        {
+          "message": 33169,
+          "choices": [
+            { "reply": 40326, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050014 }
+          ]
+        },
+        {
+          "message": 33170,
+          "choices": [
+            { "reply": 40330, "next": 33171 },
+            { "reply": 40331, "next": 33157 }
+          ]
+        },
+        {
+          "message": 33171,
+          "choices": [
+            { "reply": 40329, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050015 }
+          ]
+        },
+        {
+          "message": 33159,
+          "choices": [
+            { "reply": 40316, "next": 33160 }
+          ]
+        },
+        {
+          "message": 33160,
+          "choices": [
+            { "reply": 40314, "next": 33161 },
+            { "reply": 40315, "next": 33157 }
+          ]
+        },
+        {
+          "message": 33161,
+          "choices": [
+            { "reply": 40312, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050016 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way chosen, for good: «votre choix sera définitif». The last reply closes 14687, keeps the choice (marks -2050011 to -2050016) and starts the fight; whoever lost it fights again at once. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4642,
+      "map": 0,
+      "opening": 33172,
+      "lines": [
+        {
+          "message": 33172,
+          "choices": [
+            { "reply": 40360, "next": 33173, "criterion": "Ue!-2050011&Ue!-2050012&Ue!-2050013&Ue!-2050014&Ue!-2050015&Ue!-2050016" },
+            { "reply": 40361, "criterion": "(Ue=-2050011|Ue=-2050012|Ue=-2050013|Ue=-2050014|Ue=-2050015|Ue=-2050016)" }
+          ]
+        },
+        {
+          "message": 33173,
+          "choices": [
+            { "reply": 40358, "next": 33174 },
+            { "reply": 40359 }
+          ]
+        },
+        {
+          "message": 33174,
+          "choices": [
+            { "reply": 40335, "next": 33175 },
+            { "reply": 40339, "next": 33177 },
+            { "reply": 40343, "next": 33179 },
+            { "reply": 40347, "next": 33181 },
+            { "reply": 40351, "next": 33183 },
+            { "reply": 40356, "next": 33185 },
+            { "reply": 40357 }
+          ]
+        },
+        {
+          "message": 33175,
+          "choices": [
+            { "reply": 40333, "next": 33176 },
+            { "reply": 40334, "next": 33174 }
+          ]
+        },
+        {
+          "message": 33176,
+          "choices": [
+            { "reply": 40332, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050011 }
+          ]
+        },
+        {
+          "message": 33177,
+          "choices": [
+            { "reply": 40337, "next": 33178 },
+            { "reply": 40338, "next": 33174 }
+          ]
+        },
+        {
+          "message": 33178,
+          "choices": [
+            { "reply": 40336, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050012 }
+          ]
+        },
+        {
+          "message": 33179,
+          "choices": [
+            { "reply": 40341, "next": 33180 },
+            { "reply": 40342, "next": 33174 }
+          ]
+        },
+        {
+          "message": 33180,
+          "choices": [
+            { "reply": 40340, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050013 }
+          ]
+        },
+        {
+          "message": 33181,
+          "choices": [
+            { "reply": 40345, "next": 33182 },
+            { "reply": 40346, "next": 33174 }
+          ]
+        },
+        {
+          "message": 33182,
+          "choices": [
+            { "reply": 40344, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050014 }
+          ]
+        },
+        {
+          "message": 33183,
+          "choices": [
+            { "reply": 40349, "next": 33184 },
+            { "reply": 40350, "next": 33174 }
+          ]
+        },
+        {
+          "message": 33184,
+          "choices": [
+            { "reply": 40348, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050015 }
+          ]
+        },
+        {
+          "message": 33185,
+          "choices": [
+            { "reply": 40355, "next": 33186 }
+          ]
+        },
+        {
+          "message": 33186,
+          "choices": [
+            { "reply": 40353, "next": 33187 },
+            { "reply": 40354, "next": 33174 }
+          ]
+        },
+        {
+          "message": 33187,
+          "choices": [
+            { "reply": 40352, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050016 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way chosen, for good: «votre choix sera définitif». The last reply closes 14687, keeps the choice (marks -2050011 to -2050016) and starts the fight; whoever lost it fights again at once. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4643,
+      "map": 0,
+      "opening": 33188,
+      "lines": [
+        {
+          "message": 33188,
+          "choices": [
+            { "reply": 40390, "next": 33189, "criterion": "Ue!-2050011&Ue!-2050012&Ue!-2050013&Ue!-2050014&Ue!-2050015&Ue!-2050016" },
+            { "reply": 40391, "criterion": "(Ue=-2050011|Ue=-2050012|Ue=-2050013|Ue=-2050014|Ue=-2050015|Ue=-2050016)" }
+          ]
+        },
+        {
+          "message": 33189,
+          "choices": [
+            { "reply": 40388, "next": 33190 },
+            { "reply": 40389 }
+          ]
+        },
+        {
+          "message": 33190,
+          "choices": [
+            { "reply": 40365, "next": 33191 },
+            { "reply": 40369, "next": 33193 },
+            { "reply": 40373, "next": 33195 },
+            { "reply": 40377, "next": 33197 },
+            { "reply": 40381, "next": 33199 },
+            { "reply": 40386, "next": 33201 },
+            { "reply": 40387 }
+          ]
+        },
+        {
+          "message": 33191,
+          "choices": [
+            { "reply": 40363, "next": 33192 },
+            { "reply": 40364, "next": 33190 }
+          ]
+        },
+        {
+          "message": 33192,
+          "choices": [
+            { "reply": 40362, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050011 }
+          ]
+        },
+        {
+          "message": 33193,
+          "choices": [
+            { "reply": 40367, "next": 33194 },
+            { "reply": 40368, "next": 33190 }
+          ]
+        },
+        {
+          "message": 33194,
+          "choices": [
+            { "reply": 40366, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050012 }
+          ]
+        },
+        {
+          "message": 33195,
+          "choices": [
+            { "reply": 40371, "next": 33196 },
+            { "reply": 40372, "next": 33190 }
+          ]
+        },
+        {
+          "message": 33196,
+          "choices": [
+            { "reply": 40370, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050013 }
+          ]
+        },
+        {
+          "message": 33197,
+          "choices": [
+            { "reply": 40375, "next": 33198 },
+            { "reply": 40376, "next": 33190 }
+          ]
+        },
+        {
+          "message": 33198,
+          "choices": [
+            { "reply": 40374, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050014 }
+          ]
+        },
+        {
+          "message": 33199,
+          "choices": [
+            { "reply": 40379, "next": 33200 },
+            { "reply": 40380, "next": 33190 }
+          ]
+        },
+        {
+          "message": 33200,
+          "choices": [
+            { "reply": 40378, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050015 }
+          ]
+        },
+        {
+          "message": 33201,
+          "choices": [
+            { "reply": 40385, "next": 33202 }
+          ]
+        },
+        {
+          "message": 33202,
+          "choices": [
+            { "reply": 40383, "next": 33203 },
+            { "reply": 40384, "next": 33190 }
+          ]
+        },
+        {
+          "message": 33203,
+          "choices": [
+            { "reply": 40382, "quest": 2050, "completes": 14687, "params": [[30, 14687]], "marks": -2050016 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way chosen, for good: «votre choix sera définitif». The last reply closes 14687, keeps the choice (marks -2050011 to -2050016) and starts the fight; whoever lost it fights again at once. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 4639,
+      "map": 195301384,
+      "opening": 33204,
+      "lines": [
+        {
+          "message": 33204,
+          "names": true,
+          "choices": [
+            { "reply": 40393, "next": 33205 }
+          ]
+        },
+        {
+          "message": 33205,
+          "choices": [
+            { "reply": 40392, "quest": 2050, "completes": 14689, "params": [[30, 14689]], "teachesEmote": 204, "title": 259 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way of Rathrosk: the title 259 and the aura 204 with the farewell. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 2205,
+      "map": 195301384,
+      "opening": 33206,
+      "lines": [
+        {
+          "message": 33206,
+          "names": true,
+          "choices": [
+            { "reply": 40395, "next": 33207 }
+          ]
+        },
+        {
+          "message": 33207,
+          "choices": [
+            { "reply": 40394, "quest": 2050, "completes": 14689, "params": [[30, 14689]], "teachesEmote": 203, "title": 260 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way of Mériana: the title 260 and the aura 203 with the farewell. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 3428,
+      "map": 195301384,
+      "opening": 33208,
+      "lines": [
+        {
+          "message": 33208,
+          "names": true,
+          "choices": [
+            { "reply": 40397, "next": 33209 }
+          ]
+        },
+        {
+          "message": 33209,
+          "choices": [
+            { "reply": 40396, "quest": 2050, "completes": 14689, "params": [[30, 14689]], "teachesEmote": 207, "title": 261 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way of Rimanda: the title 261 and the aura 207 with the farewell. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 2052,
+      "map": 195301384,
+      "opening": 33210,
+      "lines": [
+        {
+          "message": 33210,
+          "names": true,
+          "choices": [
+            { "reply": 40399, "next": 33211 }
+          ]
+        },
+        {
+          "message": 33211,
+          "choices": [
+            { "reply": 40398, "quest": 2050, "completes": 14689, "params": [[30, 14689]], "teachesEmote": 205, "title": 262 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way of Djaul: the title 262 and the aura 205 with the farewell. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 2802,
+      "map": 195301384,
+      "opening": 33212,
+      "lines": [
+        {
+          "message": 33212,
+          "names": true,
+          "choices": [
+            { "reply": 40401, "next": 33213 }
+          ]
+        },
+        {
+          "message": 33213,
+          "choices": [
+            { "reply": 40400, "quest": 2050, "completes": 14689, "params": [[30, 14689]], "teachesEmote": 206, "title": 263 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way of Septange: the title 263 and the aura 206 with the farewell. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 2019,
+      "map": 195301384,
+      "opening": 33214,
+      "lines": [
+        {
+          "message": 33214,
+          "names": true,
+          "choices": [
+            { "reply": 40403, "next": 33215 }
+          ]
+        },
+        {
+          "message": 33215,
+          "choices": [
+            { "reply": 40402, "quest": 2050, "completes": 14689, "params": [[30, 14689]], "teachesEmote": 202, "title": 264 }
+          ]
+        }
+      ],
+      "why": "«La fin... ou le commencement» (2050): the way of the Nordes: the title 264 and the aura 202 with the farewell. Dofus pour les noobs («La fin... ou le commencement»)."
     }
   ]
 }

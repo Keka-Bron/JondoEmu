@@ -1559,10 +1559,10 @@
     {
       "map": 192416772,
       "npc": 4358,
-      "cell": 402,
-      "orientation": 5,
-      "criterion": "Qa=2000&Qo>14086&Qo<14088",
-      "why": "Artand in the grocery of Astrub once Unterix has spoken of honey (14086), until he joins the character (14088). INFERRED cell."
+      "cell": 316,
+      "orientation": 3,
+      "criterion": "(Qa=2000&Qo>14086&Qo<14088)|(Qa=2050&Qo>14676&Qo<14677&Qf=2000)",
+      "why": "Artand in the grocery of Astrub, for 2000 (until he joins the character, 14088) and for 2050 once the puppets are found; cell read on the guide's picture. «Il faut avoir terminé la quête Bûcherons en détresse» (2000). Dofus pour les noobs («La fin... ou le commencement»)."
     },
     {
       "map": 189530125,
@@ -2470,10 +2470,10 @@
     {
       "map": 147850756,
       "npc": 2860,
-      "cell": 330,
+      "cell": 374,
       "orientation": 3,
       "criterion": "Qa=1621&Qo>9584&Qo<9586",
-      "why": "The Plotter at the Dark Forest's well, come for the stone once the character is back. INFERRED cell."
+      "why": "The Plotter at the Dark Forest's well, come for the stone once the character is back; cell read on the guide's picture. Dofus pour les noobs («L'art de la langue de bois»)."
     },
     {
       "map": 149428224,
@@ -5125,13 +5125,13 @@
         "remove": true
       },
       {
-        "map": 190841858,
-        "npc": 2974,
-        "cell": 354,
-        "orientation": 3,
-        "criterion": "(Qa=1654&Qo>9966)|Qf=1654",
-        "why": "Snuffles, the ghost of the tomb left of the path in the Field of Rest, out of it once the tomb is clicked (9966). INFERRED cell, beside his tomb (element 515588, cell 352)."
-      },
+      "map": 190841858,
+      "npc": 2974,
+      "cell": 354,
+      "orientation": 3,
+      "criterion": "(Qa=1654&Qo>9966)|(Qa=2050&Ue=-2050001)|Qf=2050",
+      "why": "Snuffles, the ghost of the tomb left of the path in the Field of Rest, called out of it by pressing the tomb (element 515588), for 1654 (9966) and again for 2050: «cliquez sur la tombe de gauche pour faire apparaître le fantôme de Snuffles». INFERRED cell, beside his tomb; and that he stays out after 2050, when he tells the joke of 33130. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
       {
         "map": 190840834,
         "npc": 3012,
@@ -7499,10 +7499,10 @@
     {
       "map": 205520896,
       "npc": 6686,
-      "cell": 300,
-      "orientation": 3,
-      "criterion": "(Qa=2445&Qo>18488)|Qf=2445|Qa=2446",
-      "why": "The serene spirit of the fountain, curious about a meditating adventurer. «Bien plantados» (2445), Dofus pour les noobs «Rester planté là». INFERRED cell."
+      "cell": 453,
+      "orientation": 1,
+      "criterion": "(Qa=2445&Qo>18488)|Qf=2445|Qa=2446|Qf=2446",
+      "why": "The serene spirit of the fountain, curious about a meditating adventurer, and there for good once «Bien plantados» (2445) is over; cell read on the guide's picture, by the mark over its head. Dofus pour les noobs («Rester planté là»)."
     },
     {
       "map": 205520896,
@@ -10652,10 +10652,10 @@
     {
       "map": 205520899,
       "npc": 5812,
-      "cell": 417,
+      "cell": 458,
       "orientation": 1,
       "criterion": "Qa=2182",
-      "why": "Shinotake at [24,-32]; cell INFERRED from the picture (DPLN lists none)."
+      "why": "Shinotake at [24,-32], by the spiritual bamboo it guards; cell read on the guide's picture. Dofus pour les noobs («Gokwa : Voie du bâton»)."
     },
     {
       "map": 205520898,
@@ -17540,6 +17540,34 @@
     { "map": 104072193, "npc": 4719, "cell": 255, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14662&Ue!-2049023", "why": "«S'armer contre le destin» (2049): a goblin foreman at [-4,7], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
     { "map": 104071171, "npc": 4718, "cell": 468, "orientation": 5, "criterion": "Qa=2049&Qo>14661&Qo<14663&Ue!-2049024", "why": "«S'armer contre le destin» (2049): a veteran bwork at [-6,9], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
     { "map": 104072197, "npc": 4718, "cell": 202, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14663&Ue!-2049025", "why": "«S'armer contre le destin» (2049): a veteran bwork at [-4,11], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
-    { "map": 104202753, "npc": 4718, "cell": 301, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14663&Ue!-2049026", "why": "«S'armer contre le destin» (2049): a veteran bwork at [-7,7], until beaten; INFERRED cell: the guide shows the picture of [-4,11] twice. Dofus pour les noobs («S'armer contre le destin»)." }
+    { "map": 104202753, "npc": 4718, "cell": 301, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14663&Ue!-2049026", "why": "«S'armer contre le destin» (2049): a veteran bwork at [-7,7], until beaten; INFERRED cell: the guide shows the picture of [-4,11] twice. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 190842881, "npc": 4723, "cell": 341, "orientation": 3, "criterion": "Qa=2050&Qo<14674", "why": "«La fin... ou le commencement» (2050): a knight of the Order of the Valiant Heart, one of the ghosts who guard the wheel until Snuffles' rumour draws them away; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 190842881, "npc": 4723, "cell": 370, "orientation": 3, "criterion": "Qa=2050&Qo<14674", "why": "«La fin... ou le commencement» (2050): a knight of the Order of the Valiant Heart, one of the ghosts who guard the wheel until Snuffles' rumour draws them away; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 190842881, "npc": 4723, "cell": 357, "orientation": 3, "criterion": "Qa=2050&Qo<14674", "why": "«La fin... ou le commencement» (2050): a knight of the Order of the Valiant Heart, one of the ghosts who guard the wheel until Snuffles' rumour draws them away; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 190842881, "npc": 4720, "cell": 328, "orientation": 3, "criterion": "Qa=2050", "why": "«La fin... ou le commencement» (2050): «Ce qui a été», the wheel of the past; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»). INFERRED: it stays once its thread is cut." },
+    { "map": 190841861, "npc": 4731, "cell": 340, "orientation": 1, "criterion": "Qa=2050&Qo>14673&Qo<14733", "why": "«La fin... ou le commencement» (2050): the captain of the Crimson Dawn whose relic Snuffles asks for. INFERRED cell: hidden behind his own portrait in the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189661704, "npc": 4721, "cell": 187, "orientation": 1, "criterion": "Qa=2050", "why": "«La fin... ou le commencement» (2050): «Ce qui est», the wheel of the present; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»). INFERRED: it stays once its thread is cut." },
+    { "map": 189661704, "npc": 4727, "cell": 131, "orientation": 1, "criterion": "Qa=2050&Qo<14678", "why": "«La fin... ou le commencement» (2050): a toy of fate (blue, water), until beaten with Artand; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189661704, "npc": 4724, "cell": 215, "orientation": 1, "criterion": "Qa=2050&Qo<14678", "why": "«La fin... ou le commencement» (2050): a toy of fate (white, air), until beaten with Artand; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189661704, "npc": 4726, "cell": 189, "orientation": 1, "criterion": "Qa=2050&Qo<14678", "why": "«La fin... ou le commencement» (2050): a toy of fate (yellow, earth), until beaten with Artand; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189661704, "npc": 4725, "cell": 244, "orientation": 3, "criterion": "Qa=2050&Qo<14678", "why": "«La fin... ou le commencement» (2050): a toy of fate (red, fire), until beaten with Artand; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189661704, "npc": 4358, "cell": 318, "orientation": 5, "criterion": "Qa=2050&Qo>14677&Qo<14679", "why": "«La fin... ou le commencement» (2050): Artand by the puppets, until the thread is cut; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189792259, "npc": 4722, "cell": 259, "orientation": 3, "criterion": "Qa=2050", "why": "«La fin... ou le commencement» (2050): «Ce qui sera», the wheel of the future; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»). INFERRED: it stays once its thread is cut." },
+    { "map": 189792259, "npc": 4732, "cell": 382, "orientation": 1, "criterion": "Qa=2050&Qo<14682", "why": "«La fin... ou le commencement» (2050): a tear of the ogre, until Aisling's incantation and the fight; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189792259, "npc": 4732, "cell": 411, "orientation": 1, "criterion": "Qa=2050&Qo<14682", "why": "«La fin... ou le commencement» (2050): a tear of the ogre, until Aisling's incantation and the fight; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189792259, "npc": 4732, "cell": 400, "orientation": 1, "criterion": "Qa=2050&Qo<14682", "why": "«La fin... ou le commencement» (2050): a tear of the ogre, until Aisling's incantation and the fight; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189792259, "npc": 4732, "cell": 456, "orientation": 1, "criterion": "Qa=2050&Qo<14682", "why": "«La fin... ou le commencement» (2050): a tear of the ogre, until Aisling's incantation and the fight; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189792259, "npc": 4710, "cell": 297, "orientation": 1, "criterion": "Qa=2050&Qo>14681&Qo<14683", "why": "«La fin... ou le commencement» (2050): Aisling come to read the incantation. INFERRED cell: her portrait hides her in the guide's picture 44, where the player talking to her stands on 312, so next to it on the portrait's side. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 189792259, "npc": 2802, "cell": 286, "orientation": 3, "criterion": "Qa=2050&Qo>14682&Qo<14683", "why": "«La fin... ou le commencement» (2050): Septange, come out of time once the tears are gone; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 153357316, "npc": 2892, "cell": 327, "orientation": 3, "criterion": "Qa=2050&Qo>14684&Qo<14685", "why": "«La fin... ou le commencement» (2050): the old friend who waits in Incarnam's tavern; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 4641, "cell": 316, "orientation": 3, "criterion": "Qa=2050&Qo>14685&Qo<14688", "why": "«La fin... ou le commencement» (2050): Clothurde before the last fight; cell read on the guide's picture. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 4642, "cell": 344, "orientation": 3, "criterion": "Qa=2050&Qo>14685&Qo<14688", "why": "«La fin... ou le commencement» (2050): Lachandi before the last fight. INFERRED cell, beside her sister: the guide's picture shows Clothurde alone. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 4643, "cell": 372, "orientation": 3, "criterion": "Qa=2050&Qo>14685&Qo<14688", "why": "«La fin... ou le commencement» (2050): Atroskulda before the last fight. INFERRED cell, beside her sisters: the guide's picture shows Clothurde alone. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 4639, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050011", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Rathrosk once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 2205, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050012", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Mériana once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 3428, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050013", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Rimanda once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 2052, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050014", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Djaul once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 2802, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050015", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Septange once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
+    { "map": 195301384, "npc": 2019, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050016", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of the Nordes once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." }
   ]
 }
