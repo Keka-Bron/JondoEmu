@@ -388,6 +388,27 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task Henual_dial_requires_a_previous_crossing_and_declining_stays_at_the_entrance()
+        => At(1333, 7419, 99090955L, async pipe =>
+        {
+            const long entrance = 99090955L;
+            var state = pipe.Session.State;
+            Assert.DoesNotContain(Npcs.OnMap(entrance), npc => npc.NpcId == 7842);
+            state.ElementsUsed.Add(474860);
+            Assert.DoesNotContain(Npcs.OnMap(entrance), npc => npc.NpcId == 7842);
+            state.ElementsUsed.Add(474857);
+            await Open(pipe, 7842, entrance);
+            await Reply(pipe, 81524);
+            Assert.Equal(entrance, state.MapId);
+            await Open(pipe, 7842, entrance);
+            await Reply(pipe, 81523);
+            Assert.Equal(99094027L, state.MapId);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(7419));
+            await Open(pipe, 646, state.MapId);
+            foreach (int reply in new[] { 17581, 17584, 17583 }) await Reply(pipe, reply);
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();
