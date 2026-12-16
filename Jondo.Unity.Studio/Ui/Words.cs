@@ -533,6 +533,10 @@ namespace Jondo.Unity.Studio.Ui
 
             // ─── The map picker ───────────────────────────────────────────────────
             ["maps.title"] = ("Elegir mapa", "Choose a map", "Choisir une carte"),
+            ["maps.copyId"] = ("Copiar ID del mapa", "Copy map ID", "Copier l'ID de la carte"),
+            ["maps.removeId"] = ("Quitar este mapa", "Remove this map", "Retirer cette carte"),
+            ["maps.clipboardUnavailable"] = ("Portapapeles no disponible", "Clipboard unavailable", "Presse-papiers indisponible"),
+            ["maps.copyFailed"] = ("No se pudo copiar el ID: {0}", "Could not copy the ID: {0}", "Impossible de copier l'ID : {0}"),
             ["maps.byCoordinates"] = ("por coordenadas", "by coordinates", "par coordonnées"),
             ["maps.here"] = ("{0} mapas en [{1}, {2}]", "{0} maps at [{1}, {2}]", "{0} cartes en [{1}, {2}]"),
             ["maps.outdoor"] = ("exterior", "outdoors", "extérieur"),

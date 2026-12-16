@@ -47,6 +47,64 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public async Task Next_hint_reports_each_hunt_without_changing_it()
+        {
+            const long owner = 8_920_101_412;
+            const long first = 8_920_100_001, second = 8_920_100_002, missing = 8_920_100_003;
+            await using var pipe = await ClientPipe.OpenAsync(owner, owner, TreasureHunts.MeasuredStart);
+            pipe.Session.State.Language = "fr";
+            MapManager.Maps.Add(first, new MapInfo { MapId = first, PosX = -12, PosY = 34 });
+            MapManager.Maps.Add(second, new MapInfo { MapId = second, PosX = 5, PosY = -6 });
+            try
+            {
+                async System.Threading.Tasks.Task<string> Reply()
+                    => Assert.Single((await pipe.NextEvent<Game.TextInformationEvent>()).Parameters);
+
+                await CommandHandler.NextHintAsync(pipe.Session, "");
+                Assert.Equal("Tu n'as aucune chasse au trésor en cours.", await Reply());
+
+                var classic = new TreasureHunts.Hunt { CharacterId = owner, Type = TreasureHunts.Classic,
+                    Steps = [new() { Target = first }, new() { Target = second }] };
+                var legendary = new TreasureHunts.Hunt { CharacterId = owner, Type = TreasureHunts.Legendary,
+                    Steps = [new() { Target = missing }] };
+                TreasureHunts.Save(classic);
+                TreasureHunts.Save(legendary);
+                await CommandHandler.NextHintAsync(pipe.Session, "");
+                Assert.Equal($"Chasse classique, indice 1 : [-12,34] (carte {first}).", await Reply());
+                Assert.Equal($"Chasse légendaire, indice 1 : coordonnées introuvables pour la carte {missing}.", await Reply());
+                Assert.Empty(classic.Flags);
+
+                classic.Flags.Add(new TreasureHunts.Flag { MapId = first });
+                await CommandHandler.NextHintAsync(pipe.Session, "");
+                Assert.Equal($"Chasse classique, indice 2 : [5,-6] (carte {second}).", await Reply());
+                await Reply();
+
+                classic.Flags.Add(new TreasureHunts.Flag { MapId = second });
+                await CommandHandler.NextHintAsync(pipe.Session, "");
+                Assert.Contains("tous les indices ont un drapeau", await Reply());
+                await Reply();
+
+                classic.Flags[0].State = TreasureHunts.FlagWrong;
+                await CommandHandler.NextHintAsync(pipe.Session, "");
+                Assert.Equal($"Chasse classique, indice 1 : [-12,34] (carte {first}).", await Reply());
+                await Reply();
+                Assert.Equal(TreasureHunts.FlagWrong, classic.Flags[0].State);
+                Assert.Equal(2, classic.Flags.Count);
+
+                await CommandHandler.NextHintAsync(pipe.Session, "unexpected");
+                Assert.StartsWith("Utilisation : .nexthint", await Reply());
+            }
+            finally
+            {
+                TreasureHunts.End(owner, TreasureHunts.Classic);
+                TreasureHunts.End(owner, TreasureHunts.Legendary);
+                TreasureHunts.Forget(owner);
+                MapManager.Maps.Remove(first);
+                MapManager.Maps.Remove(second);
+            }
+        }
+
+        [Fact]
         public async Task Flag_changes_acknowledge_before_sending_the_updated_hunt()
         {
             const long owner = 8_920_101_411;

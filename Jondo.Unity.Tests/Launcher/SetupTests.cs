@@ -610,12 +610,12 @@ namespace Jondo.Unity.Tests.Launcher
         [Theory]
         [InlineData("", true)]
         [InlineData("127.0.0.1", true)]
-        [InlineData("localhost", true)]
+        [InlineData("127.0.0.1", false)]
+        [InlineData("localhost", false)]
         [InlineData("203.0.113.7", false)]
-        [InlineData("play.example.org", false)]
-        public void The_server_is_started_by_the_setup_only_when_it_is_this_machine_s(string host, bool started)
+        public void The_setup_starts_the_server_only_when_the_selected_mode_manages_it(string host, bool started)
         {
-            var steps = new Installer(new InstallOptions { Root = Path.GetTempPath(), ServerHost = host }, Jondo.Unity.Launcher.UI.Language.Es).Steps
+            var steps = new Installer(new InstallOptions { Root = Path.GetTempPath(), ServerHost = host, ServerIsLocal = started }, Jondo.Unity.Launcher.UI.Language.Es).Steps
                 .Select(s => s.Key).ToList();
 
             Assert.Equal(started, steps.Contains("server"));
@@ -623,5 +623,35 @@ namespace Jondo.Unity.Tests.Launcher
             Assert.Equal("finish", steps[^1]);
             if (started) Assert.Equal("server", steps[^2]);
         }
+
+        [Fact]
+        public void Server_mode_is_persisted_independently_of_the_address_and_preserves_legacy_settings()
+        {
+            string path = Path.Combine(Path.GetTempPath(), "jondo-server-mode-" + Guid.NewGuid().ToString("N") + ".cfg");
+            try
+            {
+                var preferences = Jondo.Unity.Launcher.UI.LauncherPreferences.ReadServerConnection(path);
+                Assert.Equal((true, "127.0.0.1"), preferences);
+                File.WriteAllText(path, "servidor=example.org\nidioma=fr\n");
+                Assert.Equal((false, "example.org"), Jondo.Unity.Launcher.UI.LauncherPreferences.ReadServerConnection(path));
+                File.WriteAllText(path, "servidor=127.0.0.1\nidioma=fr\n");
+                Assert.Equal((true, "127.0.0.1"), Jondo.Unity.Launcher.UI.LauncherPreferences.ReadServerConnection(path));
+
+                Jondo.Unity.Launcher.UI.LauncherPreferences.SaveServerConnection(false, "127.0.0.1", path);
+                Assert.Equal((false, "127.0.0.1"), Jondo.Unity.Launcher.UI.LauncherPreferences.ReadServerConnection(path));
+                Assert.Contains("idioma=fr", File.ReadAllText(path));
+                Jondo.Unity.Launcher.UI.LauncherPreferences.SaveServerConnection(true, "", path);
+                Assert.Equal((true, "127.0.0.1"), Jondo.Unity.Launcher.UI.LauncherPreferences.ReadServerConnection(path));
+            }
+            finally { if (File.Exists(path)) File.Delete(path); }
+        }
+
+        [Theory]
+        [InlineData(true, "127.0.0.1", false)]
+        [InlineData(false, "127.0.0.1", false)]
+        [InlineData(false, "localhost", false)]
+        [InlineData(false, "203.0.113.7", true)]
+        public void Only_external_non_loopback_servers_need_a_relay(bool local, string host, bool expected)
+            => Assert.Equal(expected, Jondo.Unity.Launcher.Program.NeedsRelay(local, host));
     }
 }

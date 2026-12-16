@@ -566,6 +566,13 @@ namespace Jondo.Unity.Server.Handlers
 
         // ─── The clock ───────────────────────────────────────────────────────────────────
 
+        internal static async Task RefreshWatchedPaddockAsync(GameSession session, int paddock)
+        {
+            if (_watching.TryGetValue(session.CharacterId, out var watch)
+                && watch.SessionId == session.Id && watch.Paddock == paddock)
+                await session.SendAsync(new PaddockContentUpdateEvent(BreedingMessages.Content(session.CharacterId, paddock)));
+        }
+
         private static void EnsureClock()
         {
             if (_clock != null) return;

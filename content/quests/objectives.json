@@ -4979,6 +4979,7 @@
    "objective": 8123,
    "quest": 1464,
    "kind": "click",
+   "type": 227,
    "skill": 247,
    "elements": [
     {
@@ -5164,6 +5165,7 @@
    ],
    "onlyGives": true,
    "givesEach": true,
+   "depleteOnGather": true,
    "gives": [
     {
      "item": 14960,

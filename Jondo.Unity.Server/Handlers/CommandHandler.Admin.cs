@@ -49,7 +49,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static readonly HashSet<string> OptionWords = new(StringComparer.OrdinalIgnoreCase)
         {
-            "max", "random", "aleatorio", "all", "todos", "tous", "on", "off", "start", "finish", "forget",
+            "max", "random", "aleatorio", "all", "todos", "tous", "on", "off", "start", "finish", "forget", "objective",
         };
 
         // ─── Who the command is for ─────────────────────────────────────────────
@@ -166,6 +166,7 @@ namespace Jondo.Unity.Server.Handlers
                 case ".whois": await WithPlayerAsync(session, command, rest, (s, name) => WhoisAsync(session, s)); break;
                 case ".where": await WhereAsync(session, rest); break;
                 case ".mapinfo": await MapInfoAsync(session); break;
+                case ".dialdebug": await DialogueDebugAsync(session, rest); break;
                 case ".version": await ReplyAsync(session, "version.result", Contract.Version, SessionRegistry.InWorld().Count); break;
                 case ".goto": await WithPlayerAsync(session, command, rest, (s, name) => GotoAsync(session, s)); break;
                 case ".summon": await WithPlayerAsync(session, command, rest, (s, name) => SummonAsync(session, s)); break;
@@ -185,12 +186,15 @@ namespace Jondo.Unity.Server.Handlers
                 case ".shutdown": await ShutdownAsync(session, rest); break;
                 case ".quest": await QuestAsync(session, rest); break;
                 case ".quests": await QuestsAsync(session); break;
+                case ".questinfo": await QuestInfoAsync(session, rest); break;
                 case ".energy": await EnergyAsync(session, rest); break;
                 case ".heal": await HealAsync(session); break;
                 case ".stats": await StatsAsync(session, rest); break;
                 case ".spawn": await SpawnAsync(session, rest); break;
                 case ".remove": await RemoveAsync(session, rest); break;
                 case ".gate": await GateAsync(session, rest); break;
+                case ".paddockstats": await PaddockStatsAsync(session, rest); break;
+                case ".nexthint": await NextHintAsync(session, rest); break;
                 case ".gift": await GiftAsync(session, rest); break;
             }
         }
@@ -262,8 +266,18 @@ namespace Jondo.Unity.Server.Handlers
             string flags = (Jail.IsJailed(s.CharacterId) ? Text(session, "whois.jailed") : "")
                          + (Sanctions.IsMuted(s.CharacterId) ? Text(session, "whois.muted") : "")
                          + (s.IsInFight ? Text(session, "whois.fighting") : "");
+            int role = DatabaseManager.GetAccountRole(who.AccountId);
+            string roleKey = role switch
+            {
+                Roles.Jugador => "role.player",
+                Roles.Moderador => "role.moderator",
+                Roles.GameMasterPadawan => "role.padawan",
+                Roles.GameMaster => "role.gamemaster",
+                Roles.Administrador => "role.administrator",
+                _ => "role.unknown",
+            };
             await ReplyAsync(session, "whois.result", s.CharacterName, s.CharacterId, s.CharacterLevel, who.AccountId,
-                                        Roles.Nombre(DatabaseManager.GetAccountRole(who.AccountId)), s.MapId, x, y,
+                                        Text(session, roleKey, role), s.MapId, x, y,
                                         s.CellId, s.Kamas, s.Language, flags, where);
         }
 
@@ -299,6 +313,94 @@ namespace Jondo.Unity.Server.Handlers
                     string.Join(", ", group.Members.Select(m => $"{m.MonsterId}:{m.Grade}")));
         }
 
+        internal static async Task NextHintAsync(GameSession session, string rest)
+        {
+            if (!string.IsNullOrWhiteSpace(rest))
+            {
+                await ReplyUsageAsync(session, ".nexthint");
+                return;
+            }
+
+            var hunts = TreasureHunts.All(session.CharacterId).OrderBy(hunt => hunt.Type).ToArray();
+            if (hunts.Length == 0)
+            {
+                await ReplyAsync(session, "nexthint.none");
+                return;
+            }
+
+            foreach (var hunt in hunts)
+            {
+                string kind = hunt.Type switch
+                {
+                    TreasureHunts.Classic => Text(session, "nexthint.classic"),
+                    TreasureHunts.Portal => Text(session, "nexthint.portal"),
+                    TreasureHunts.Legendary => Text(session, "nexthint.legendary"),
+                    _ => hunt.Type.ToString(CultureInfo.InvariantCulture),
+                };
+                int index = hunt.Flags.FindIndex(flag => flag.State == TreasureHunts.FlagWrong);
+                if (index < 0) index = hunt.Flags.Count;
+                if (index >= hunt.Steps.Count)
+                {
+                    await ReplyAsync(session, "nexthint.complete", kind);
+                    continue;
+                }
+
+                long mapId = hunt.Steps[index].Target;
+                var map = MapManager.GetMapInfo(mapId);
+                if (map == null)
+                    await ReplyAsync(session, "nexthint.map_missing", kind, index + 1, mapId);
+                else
+                    await ReplyAsync(session, "nexthint.result", kind, index + 1, map.PosX, map.PosY, mapId);
+            }
+        }
+
+        internal static async Task DialogueDebugAsync(GameSession session, string rest)
+        {
+            var args = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (args.Length != 2
+                || !int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out int npcId) || npcId <= 0
+                || !long.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out long message) || message <= 0)
+            {
+                await ReplyUsageAsync(session, ".dialdebug");
+                return;
+            }
+
+            long map = session.State.MapId;
+            var spawns = Npcs.Of(map).Where(n => n.NpcId == npcId).ToArray();
+            if (spawns.Length == 0)
+            {
+                await ReplyAsync(session, "dialdebug.no_npc", npcId, map);
+                return;
+            }
+            var tree = NpcDialogues.For(npcId, map);
+            if (tree == null)
+            {
+                await ReplyAsync(session, "dialdebug.no_tree", npcId, map);
+                return;
+            }
+            var line = tree.Line(message);
+            if (line == null)
+            {
+                await ReplyAsync(session, "dialdebug.no_line", npcId, message);
+                return;
+            }
+
+            await ReplyAsync(session, "dialdebug.header", npcId, map, message);
+            if (!Npcs.OnMap(map).Any(n => n.NpcId == npcId))
+                await ReplyAsync(session, "dialdebug.hidden", string.Join(" / ", spawns.Select(n => n.Criterion).Distinct()));
+            if (line.Choices.Count == 0)
+                await ReplyAsync(session, "dialdebug.empty");
+            foreach (var group in line.Choices.GroupBy(c => c.Reply))
+            {
+                var variants = group.Select(c => (Choice: c, Blocker: NpcHandler.DialogueDebugBlocker(c, npcId))).ToArray();
+                bool eligible = variants.Any(v => v.Blocker == null);
+                bool random = session.State.Quests != null && variants.Any(v => v.Choice.RandomGroup != 0);
+                await ReplyAsync(session, eligible ? (random ? "dialdebug.random" : "dialdebug.available") : "dialdebug.blocked", group.Key);
+                foreach (var variant in variants.Where(v => v.Blocker != null))
+                    await ReplyAsync(session, "dialdebug.reason", variant.Blocker!);
+            }
+        }
+
         /// <summary>".gate open": opens the plate gate of the map under the staff's feet, if it has one.</summary>
         private static async Task GateAsync(GameSession session, string rest)
         {
@@ -323,6 +425,33 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             await ReplyAsync(session, "gate.opened");
+        }
+
+        internal static async Task PaddockStatsAsync(GameSession session, string rest)
+        {
+            var args = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (args.Length != 2
+                || !int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out int paddock)
+                || !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int value)
+                || value < 0 || value > 20000)
+            {
+                await ReplyUsageAsync(session, ".paddockstats");
+                return;
+            }
+            if (Breeding.PaddockOf(paddock) == null)
+            {
+                await ReplyAsync(session, "paddockstats.unknown", paddock);
+                return;
+            }
+
+            int count = Stable.SetRideGauges(session.CharacterId, paddock, value);
+            if (count == 0)
+            {
+                await ReplyAsync(session, "paddockstats.empty", paddock);
+                return;
+            }
+            await BreedingHandler.RefreshWatchedPaddockAsync(session, paddock);
+            await ReplyAsync(session, "paddockstats.result", count, paddock, value);
         }
 
         // ─── Moving ─────────────────────────────────────────────────────────────
@@ -732,21 +861,32 @@ namespace Jondo.Unity.Server.Handlers
             await InventoryMessages.WeighAsync(session);
         }
 
-        /// <summary>The quest ops: "start 619", "finish 619", "forget 619".</summary>
-        internal static bool TryParseQuest(string rest, out string op, out int quest)
+        /// <summary>Quest operations, including positioning at a pending objective.</summary>
+        internal static bool TryParseQuest(string rest, out string op, out int quest, out bool force, out int objective)
         {
             op = "";
             quest = 0;
+            force = false;
+            objective = 0;
             var parts = (rest ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2) return false;
+            if (parts.Length < 2 || parts.Length > 3) return false;
             op = parts[0].ToLowerInvariant();
+            if (op == "objective")
+                return parts.Length == 3
+                    && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out quest) && quest > 0
+                    && int.TryParse(parts[2], NumberStyles.None, CultureInfo.InvariantCulture, out objective) && objective > 0;
+            if (parts.Length == 3)
+            {
+                if (!parts[2].Equals("--force", StringComparison.OrdinalIgnoreCase) || op == "forget") return false;
+                force = true;
+            }
             return (op is "start" or "finish" or "forget")
                    && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out quest) && quest > 0;
         }
 
         private static async Task QuestAsync(GameSession session, string rest)
         {
-            if (!TryParseQuest(rest, out string op, out int quest))
+            if (!TryParseQuest(rest, out string op, out int quest, out bool force, out int objective))
             {
                 await ReplyUsageAsync(session, ".quest");
                 return;
@@ -756,15 +896,25 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyAsync(session, "quest.unknown", quest);
                 return;
             }
+            if (op == "objective" && !Quests.Book.Of(quest)!.Steps.Any(s => s.Objectives.Any(o => o.Id == objective)))
+            {
+                await ReplyAsync(session, "quest.objective_unknown", quest, objective);
+                return;
+            }
+            bool succeeded = true;
             switch (op)
             {
-                case "start": await Quests.StartAsync(session, quest); break;
-                case "finish": await QuestAdmin.FinishAsync(session.Stream!, quest); break;
+                case "start": succeeded = await Quests.StartAsync(session, quest, force); break;
+                case "finish": succeeded = await QuestAdmin.FinishAsync(session.Stream!, quest, force); break;
                 case "forget": await QuestAdmin.ForgetAsync(session.Stream!, quest); break;
+                case "objective": succeeded = await QuestAdmin.SetObjectiveAsync(session, quest, objective); break;
             }
-            await ReplyAsync(session, "quest.result", quest, op);
+            if (succeeded && op == "objective")
+                await ReplyAsync(session, "quest.objective_result", quest, objective);
+            else
+                await ReplyAsync(session, succeeded ? "quest.result" : "quest.failed", quest, op);
             ActivityJournal.Current.Write("admin.quest", session.AccountId, GameState.CharacterId,
-                new { quest, op });
+                new { quest, op, force, objective, succeeded });
         }
 
         private static async Task QuestsAsync(GameSession session)
@@ -778,6 +928,52 @@ namespace Jondo.Unity.Server.Handlers
             var doing = log.Runs.Values.Where(r => !r.Finished).Select(r => r.QuestId).OrderBy(q => q).ToList();
             int finished = log.Runs.Values.Count(r => r.Finished);
             await ReplyAsync(session, "quests.result", doing.Count, string.Join(", ", doing), finished);
+        }
+
+        internal static async Task QuestInfoAsync(GameSession session, string rest)
+        {
+            if (!int.TryParse(rest.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int questId) || questId <= 0)
+            {
+                await ReplyUsageAsync(session, ".questinfo");
+                return;
+            }
+            var book = Quests.Book;
+            if (book == null || !book.Ready || session.State.Quests is not { } log)
+            {
+                await ReplyAsync(session, "questinfo.unavailable");
+                return;
+            }
+            var quest = book.Of(questId);
+            if (quest == null)
+            {
+                await ReplyAsync(session, "quest.unknown", questId);
+                return;
+            }
+            var run = log.Run(questId);
+            if (run == null || run.Finished)
+            {
+                await ReplyAsync(session, run == null ? "questinfo.not_started" : "questinfo.finished", questId);
+                return;
+            }
+            var step = quest.Steps.FirstOrDefault(s => s.Id == run.StepId);
+            if (step == null)
+            {
+                await ReplyAsync(session, "questinfo.step_missing", questId, run.StepId);
+                return;
+            }
+
+            var applicable = step.Objectives.Where(o => Quests.AppliesTo(log, o.Id)).Select(o => o.Id).ToArray();
+            var shown = Quests.Shown(step, run, applicable, log.ObjectiveDone).ToHashSet();
+            await ReplyAsync(session, "questinfo.header", questId, run.StepId);
+            if (step.Objectives.Count == 0) await ReplyAsync(session, "questinfo.empty");
+            foreach (var objective in step.Objectives)
+            {
+                string state = !applicable.Contains(objective.Id) ? "questinfo.not_applicable"
+                    : run.Done.Contains(objective.Id) ? "questinfo.done"
+                    : shown.Contains(objective.Id) ? "questinfo.pending"
+                    : "questinfo.not_shown";
+                await ReplyAsync(session, "questinfo.objective", objective.Id, objective.TypeId, Text(session, state));
+            }
         }
 
         /// <summary>
@@ -862,7 +1058,7 @@ namespace Jondo.Unity.Server.Handlers
                     fighter.Otras[characteristic] = fighter.Otra(characteristic) + value - before;
                 }
                 await CharacteristicsMessages.Live.SendAsync(session);
-                await ReplyAsync(session, "stats.result", s.CharacterName, ap ? "retpa" : "retpm", value);
+                await ReplyAsync(session, "stats.result", s.CharacterName, Text(session, "stat." + stat), value);
                 return;
             }
 
@@ -877,7 +1073,7 @@ namespace Jondo.Unity.Server.Handlers
                 case "agility": s.StatAgility = value; break;
             }
             await RefreshSheetAsync(session);
-            await ReplyAsync(session, "stats.result", s.CharacterName, stat, value);
+            await ReplyAsync(session, "stats.result", s.CharacterName, Text(session, "stat." + stat), value);
         }
 
         /// <summary>
@@ -955,13 +1151,13 @@ namespace Jondo.Unity.Server.Handlers
             bool gone = kind == "npc" ? MapAdmin.RemoveNpc(mapId, id) : MapAdmin.RemoveGroup(mapId, id);
             if (!gone)
             {
-                await ReplyAsync(session, "remove.none", kind, id);
+                await ReplyAsync(session, "remove.none", Text(session, "remove.kind." + kind), id);
                 return;
             }
             ActivityJournal.Current.Write("admin.removed", session.AccountId, GameState.CharacterId,
                 new { map = mapId, kind, id });
             await MapAdmin.RefreshAsync(mapId);
-            await ReplyAsync(session, "remove.done", kind, id);
+            await ReplyAsync(session, "remove.done", Text(session, "remove.kind." + kind), id);
         }
 
         /// <summary>

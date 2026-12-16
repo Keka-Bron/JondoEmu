@@ -288,7 +288,7 @@ namespace Jondo.Unity.World.Quests
         /// repeat limit is not enforced here beyond that, because the count of how many times a
         /// character has done a quest is not kept — a deliberate gap, noted rather than faked.
         /// </remarks>
-        public bool CanStart(int questId, out CriterionVerdict verdict)
+        public bool CanStart(int questId, out CriterionVerdict verdict, bool ignoreCriteria = false)
         {
             verdict = new CriterionVerdict(false, Array.Empty<string>());
 
@@ -301,16 +301,18 @@ namespace Jondo.Unity.World.Quests
                 if (!quest.OpensAgain(run.FinishedAt, Clock())) return false;
             }
 
-            verdict = QuestCriterion.Judge(quest.Criterion, this);
+            verdict = ignoreCriteria
+                ? new CriterionVerdict(true, Array.Empty<string>())
+                : QuestCriterion.Judge(quest.Criterion, this);
             return verdict.Met;
         }
 
         /// <summary>
         /// Puts a quest in hand at its first step. Returns null when it could not be started.
         /// </summary>
-        public QuestRun? Start(int questId)
+        public QuestRun? Start(int questId, bool ignoreCriteria = false)
         {
-            if (!CanStart(questId, out _)) return null;
+            if (!CanStart(questId, out _, ignoreCriteria)) return null;
 
             var quest = _book.Of(questId)!;
             var run = new QuestRun(questId, quest.Steps[0].Id) { Seed = SeedSource() };

@@ -359,11 +359,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (_busy.ContainsKey(clave)) return ResourceState.Busy;
             if (!_spent.TryGetValue(clave, out var cuando)) return ResourceState.Full;
-            if (DateTime.UtcNow >= cuando)
-            {
-                _spent.Remove(clave);
-                return ResourceState.Full;
-            }
+            if (DateTime.UtcNow >= cuando) return ResourceState.Full;
             return ResourceState.Depleted;
         }
 
@@ -378,11 +374,14 @@ namespace Jondo.Unity.Server.Managers
         /// it was forgotten meanwhile (the resources reloaded) or someone already found it back.
         /// </summary>
         internal static bool Regrown(long mapId, int elementId, DateTime at)
+            => Regrown(mapId, elementId, at, DateTime.UtcNow);
+
+        internal static bool Regrown(long mapId, int elementId, DateTime at, DateTime now)
         {
             lock (HarvestGate)
             {
                 var key = (mapId, elementId);
-                if (!_spent.TryGetValue(key, out var when) || when != at || DateTime.UtcNow < when) return false;
+                if (!_spent.TryGetValue(key, out var when) || when != at || now < when) return false;
                 _spent.Remove(key);
                 return true;
             }
@@ -417,6 +416,11 @@ namespace Jondo.Unity.Server.Managers
             };
             int faster = Almanax.BonusPercent(Almanax.BonusType.ResourceRespawn, where);
             if (faster > 0) regrowth = TimeSpan.FromTicks(regrowth.Ticks * 100 / (100 + faster));
+            return Spend(harvest, regrowth);
+        }
+
+        internal static bool Spend(Harvest harvest, TimeSpan regrowth)
+        {
             lock (HarvestGate)
             {
                 if (_busy.GetValueOrDefault(harvest.Key) != harvest) return false;

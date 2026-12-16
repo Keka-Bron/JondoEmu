@@ -57,6 +57,8 @@ namespace Jondo.Unity.Studio.Ui
                 Margin = new Thickness(2, 6, 0, 0),
                 TextWrapping = TextWrapping.Wrap,
             };
+            var copyError = MapCopy.Error();
+            if (!compact) MapCopy.Bind(_showing, () => Current.ToString(), copyError);
 
             _nothing = new TextBlock
             {
@@ -87,7 +89,7 @@ namespace Jondo.Unity.Studio.Ui
             var panel = new StackPanel { Spacing = 0 };
             if (!compact) panel.Children.Add(Skin.Label(Words.T("maps.title")));
             panel.Children.Add(_search);
-            if (!compact) panel.Children.Add(_showing);
+            if (!compact) { panel.Children.Add(_showing); panel.Children.Add(copyError); }
             panel.Children.Add(_nothing);
             panel.Children.Add(_found);
             Child = panel;

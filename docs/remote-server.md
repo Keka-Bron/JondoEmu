@@ -39,9 +39,16 @@ launcher's **Settings**, and type the server's address. The launcher keeps it in
 
 ```text
 servidor=server.example.net
+servidorModo=externo
 ```
 
-An IPv4 address can be used instead of a DNS name. On its next start, the launcher listens only on
+An IPv4 address can be used instead of a DNS name. The mode controls automatic server startup
+independently of the address: choose **On another machine** and `127.0.0.1` for a server managed
+separately on this computer, such as Docker. Loopback connections go directly to that server and
+do not use a relay. Existing settings without `servidorModo` retain their previous behavior based
+on the address; a new installation defaults to **On this computer**.
+
+For a non-loopback address, on its next start the launcher listens only on
 the player's loopback interface and forwards each connection to the same port on that host:
 
 - Windows: 5555, 5556, 6337, 8888 and 15881.

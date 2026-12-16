@@ -682,6 +682,9 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public bool GivesEach { get; init; }
 
+        /// <summary>Gather this element as a shared resource that regrows.</summary>
+        public bool DepleteOnGather { get; init; }
+
         /// <summary>
         /// The odds, in percent, that a <see cref="GivesEach"/> element brings its monster out when
         /// it hands its item over; zero is every time. A dodoune egg wakes a watchful dostrogo one
@@ -1215,6 +1218,7 @@ namespace Jondo.Unity.World.Quests
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
                 StayOnMap = row.TryGetProperty("stayOnMap", out var stay) && stay.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,
+                DepleteOnGather = row.TryGetProperty("depleteOnGather", out var deplete) && deplete.ValueKind == JsonValueKind.True,
                 AllMaps = row.TryGetProperty("all", out var allMaps) && allMaps.ValueKind == JsonValueKind.True,
                 AllElements = row.TryGetProperty("allElements", out var allElements) && allElements.ValueKind == JsonValueKind.True,
                 OverridesMap = row.TryGetProperty("overridesMap", out var overrides)
