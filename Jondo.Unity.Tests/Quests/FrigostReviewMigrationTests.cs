@@ -133,10 +133,10 @@ public sealed class FrigostReviewMigrationTests
             await QuestWatcher.FightEndedAsync(p.Session,Fight(monster,map),won:true);
         });
 
-    private static async Task Open(ClientPipe pipe,int npc,long map)
+    private static async Task Open(ClientPipe pipe,int npc,long map,int? cell = null)
     {
         pipe.Session.State.MapId=map;
-        var spawn=Assert.Single(Npcs.OnMap(map), a=>a.NpcId==npc);
+        var spawn=Assert.Single(Npcs.OnMap(map), a=>a.NpcId==npc && (cell is null || a.Cell==cell));
         await NpcHandler.InteractAsync(pipe.Session,new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk,map,(int)spawn.ContextualId));
     }
     private static async Task Reply(ClientPipe pipe,int reply)
@@ -259,6 +259,30 @@ public sealed class FrigostReviewMigrationTests
         }
         finally { Clean(character); }
     }
+
+    [Fact]
+    public Task Brikke_retry_exchanges_the_broken_hammer_after_both_pours()
+        => At(2011, 14284, 194775300L, async pipe =>
+        {
+            const int bucket = 516411, water = 19987, broken = 19934, repaired = 19939;
+            Assert.True(await Equipment.GiveAsync(pipe.Session, broken, 1));
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 194775300L, bucket, 0);
+            await Open(pipe, 4501, 194775300L, cell: 287);
+            foreach (int reply in new[] { 38639, 38635, 38650, 38646 })
+                await Reply(pipe, reply);
+
+            Assert.Equal(0, Equipment.HowMany(water));
+            Assert.Equal(0, Equipment.HowMany(repaired));
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 194775300L, bucket, 0);
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 194775300L, bucket, 0);
+            await Open(pipe, 4501, 194775300L, cell: 287);
+            foreach (int reply in new[] { 38724, 38720, 38717, 38716, 38713, 38708, 38705, 38704, 38703, 38702, 38701 })
+                await Reply(pipe, reply);
+
+            Assert.Equal(0, Equipment.HowMany(water));
+            Assert.Equal(0, Equipment.HowMany(broken));
+            Assert.Equal(1, Equipment.HowMany(repaired));
+        });
 
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
