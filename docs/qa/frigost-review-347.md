@@ -140,6 +140,10 @@ In 1321, spoke to the Baron, Ness, the pilot, the tannery witness and the pilot 
 
 Mina credited 7241 after the four returns. The client runs of 1323 and 1324 above credited 7243 through 7246. Mina's 17860 then closed 1325. Step 1925 paid 6,299,999 XP and 105,552 kamas. The journal showed both 1324 and 1325 finished.
 
+### [L'ombre et la glace](https://www.dofuspourlesnoobs.com/lombre-et-la-glace.html) (583), prerequisite run
+
+Prepared 581 and 582, then started at Mac on 16505, 16504 and 16502. Supplied four of each monster drop (13951, 13953, 13955, 13957 and 13959) and three each of 11248 and 11229. Took the fur via 480512 and made pure ice with the second recipe at 480511. Completed all six exchanges with 1280, 1278 (twice), 1360, 1253 and 1298. Mac took the ingredients on 16507 and 16506 and gave 13970. Selected Mel in the client because the dialogue helper targeted a different instance of 1273. Reply 16527 credited 7149. Waldos accepted 17340 and 17339 and 583 moved to finished. This checks the maximum tier. The thresholds remain inferred.
+
 ## Verification boundary
 
 The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 1326, 1327 and 1333.
