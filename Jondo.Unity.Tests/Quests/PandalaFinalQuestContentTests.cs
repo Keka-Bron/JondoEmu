@@ -68,6 +68,25 @@ public sealed class PandalaFinalQuestContentTests
         Assert.True(binding.Met(HandoffDone, SubquestFinished));
     }
     [Fact]
+    public void The_suspect_reopens_on_the_combat_reply_while_the_fight_is_pending()
+    {
+        using var dialogues = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/dialogues.json")));
+        var suspect = dialogues.RootElement.GetProperty("dialogues").EnumerateArray()
+            .Single(row => row.GetProperty("npc").GetInt32() == 5959
+                && row.GetProperty("map").GetInt64() == 211026178);
+        Assert.Equal(43940, suspect.GetProperty("opening").GetInt32());
+
+        var retry = suspect.GetProperty("openings").EnumerateArray().Single();
+        Assert.Equal("Qa=2200&Qo>16989&Qo<16990", retry.GetProperty("criterion").GetString());
+        var fightLine = suspect.GetProperty("lines").EnumerateArray()
+            .Single(line => line.GetProperty("message").GetInt32() == retry.GetProperty("message").GetInt32());
+        var reply = fightLine.GetProperty("choices").EnumerateArray().Single();
+        Assert.Equal(57399, reply.GetProperty("reply").GetInt32());
+        Assert.Equal(16989, reply.GetProperty("afterObjective").GetInt32());
+        Assert.Equal(16990, reply.GetProperty("beforeObjective").GetInt32());
+    }
+
+    [Fact]
     public void The_goddess_in_the_prayer_room_appears_after_the_two_breaths()
     {
         using var spawns = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/spawns.json")));

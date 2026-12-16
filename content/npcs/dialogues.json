@@ -118188,6 +118188,9 @@
       "npc": 5959,
       "map": 211026178,
       "opening": 43940,
+      "openings": [
+        { "criterion": "Qa=2200&Qo>16989&Qo<16990", "message": 43945 }
+      ],
       "lines": [
         {
           "message": 43940,
@@ -118226,7 +118229,7 @@
           ]
         }
       ],
-      "why": "The suspect individual (2200 16989-16990): he will not give his name, admits following the character, spreading the rumours, sending Sumowa and sabotaging the machine; the belt piece (57398) ends in the fight (57399) with the turtle. Dofus pour les noobs («Main dans la main»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+      "why": "The suspect individual (2200 16989-16990): he will not give his name, admits following the character, spreading the rumours, sending Sumowa and sabotaging the machine; the belt piece (57398) ends in the fight (57399) with the turtle. While the fight objective is pending, reopen at the existing fight reply so a closed dialogue or lost fight can be retried. Dofus pour les noobs («Main dans la main»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
     },
     {
       "npc": 5469,
