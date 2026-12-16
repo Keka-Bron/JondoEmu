@@ -7,7 +7,7 @@ The Pandala tracker lists all 55 quests (55/55). The upstream baseline was 31 va
 - Client 3.6 quest catalogue: step 2813 lists the encounter objectives and the final report to Surivitna. It lists item 23307 (Diplôme spirituel) as a reward.
 - [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/presence-d-esprits.html) describes the 21 official encounters.
 - [PR #322 review](https://github.com/Keka-Bron/JondoEmu/pull/322#issuecomment-7741433104) identifies the removed bindings for objectives 16635, 16637, 16638, 16699, 16640, 16641, 16642, 16643, 16644, 16646, 16647, 16648, 16649 and 16650.
-- These objectives remain in the catalogue. They still require the official interactions before the quest can be played through to the reward.
+- These objectives remain in the catalogue. They still require the official interactions before the quest can be played through to the reward. The generic replacements remain removed, as requested in the review. The final report to Surivitna stays gated by the encounter objectives.
 - On the private server, the real client opened the quest through Surivitna and completed the initial objective 16630 at the library. It received item 23317 from Dikoyokai. Reconnecting with the same test character confirmed one notebook in the inventory.
 - Reference reward in the guide: 4,311,804 XP, 44,760 kamas and the Diplome spirituel (23307 in the client catalogue). The earlier PR description reported 4,311,803 XP on its superseded route. The corrected route has no new payout verification.
 
@@ -16,7 +16,7 @@ The Pandala tracker lists all 55 quests (55/55). The upstream baseline was 31 va
 - [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html) identifies the offering encounters as the source for items 23892 and 23893. The reviewed rows do not supply a playable acquisition path for these items. Objectives 17075 and 17076 and the dependent exchanges remain unverified.
 - On the private server, the test character entered the Paper Kingdom, used the prepared Kirim and received transformation item 23556. Kigob started the quest through his existing conversation. The journal showed eight open objectives.
 - The client catalogue identifies all eight collection objectives in step 2861. The source notes on the existing ordering rows cover all eight objectives, including 17075 and 17076. The collection ordering does not provide either item.
-- Existing reply 58360 of NPC 6013 takes item 23892. Reply 58378 of NPC 6121 takes item 23893. Both exchanges are part of objective 17079. The missing offerings therefore also block completion of the samurai collection.
+- The guide puts acquisition of Mots obscurs (23892) and Mots eclaires (23893) after the Ink and Paper Kingdom altar encounters, with a 33% chance and a one-hour interval per zone. The original acquisition claim has no new client evidence. These are the words exchanged for the winter and New Year samurai haikus, not the offerings spent at the altars. On a prepared test character, both exchanges were hidden without their material. With two units supplied by test tools, reply 58360 of Tareo Dokodo consumed one Mots obscurs and granted one winter haiku (23885). Reply 58378 of the Samurai's Memory consumed one Mots eclaires and granted one New Year haiku (23886). Neither exchange was offered twice. The graphical client logged both removals and both grants. The exchange check did not validate objectives 17075, 17076 or 17079.
 - Reference reward in the guide: 5,250,000 XP, 87,960 kamas, one Diplome de Poete and one Recueil de feuilles fanees. No payout was recorded after the review.
 
 ## Main dans la main (2200): WRITTEN
@@ -36,7 +36,7 @@ The Pandala tracker lists all 55 quests (55/55). The upstream baseline was 31 va
 ## Passage evidence
 
 - The WorldGraph 2.73 data confirms the connections for elements 520117 and 520366. Their arrival cells are inferred from the reverse element.
-- The Paradoxical Garden connection on element 520857 remains open for review. The guide documents the quest item's teleport to the garden. Neither that account nor the available WorldGraph row confirms the separate passage.
+- Element 520857 is an existing return from the Paradoxical Garden (211291136) to the Secret Garden (211290112). A graphical client connected to the isolated server arrived on cell 282. The captures show the Paradoxical Garden before and the Secret Garden with the contributor statues after, at the same map coordinates. The guide describes the entry to the Secret Garden by quest item and the separate encounter in the Paradoxical Garden. The return destination and cell are still unconfirmed on an official server, and none of the repository's WorldGraph 2.73 passage files includes the element.
 
 ## Targeted client checks after the review
 
