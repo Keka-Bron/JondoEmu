@@ -14380,6 +14380,7 @@
    "quest": 1601,
    "kind": "click",
    "elements": [{"map": 145753601, "element": 486726}],
+   "says": 515,
    "afterObjectives": [9211],
    "why": "«Busca la daga del tiempo» (885417): the pedestal of the room [4,-4] (element 486726, graphic 48271, its only interactive) (Dofus pour les noobs, «Les sables du temps»)."
   },

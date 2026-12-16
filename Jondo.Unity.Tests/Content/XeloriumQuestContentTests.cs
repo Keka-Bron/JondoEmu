@@ -50,13 +50,16 @@ public sealed class XeloriumQuestContentTests
         Assert.Equal(item, choice.GetProperty("gives").GetInt32());
     }
 
-    [Fact]
-    public void Sands_of_time_Elvis_fight_is_solo()
+    /// <summary>Alone against Elvis, and once more (23174) for whoever lost: 9224 is done by then.</summary>
+    [Theory]
+    [InlineData(23170)]
+    [InlineData(23174)]
+    public void Sands_of_time_Elvis_fight_is_solo(int reply)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("fights/npc_fights.json")));
         var fight = Assert.Single(doc.RootElement.GetProperty("fights").EnumerateArray().Where(x =>
             x.TryGetProperty("npc", out var n) && n.GetInt32() == 2687 &&
-            x.GetProperty("map").GetInt32() == 143397377 && x.GetProperty("reply").GetInt32() == 23175));
+            x.GetProperty("map").GetInt32() == 143397377 && x.GetProperty("reply").GetInt32() == reply));
         Assert.True(fight.GetProperty("solo").GetBoolean());
         Assert.Equal(3877, Assert.Single(fight.GetProperty("monsters").EnumerateArray()).GetProperty("monster").GetInt32());
     }

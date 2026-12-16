@@ -119298,6 +119298,7 @@
       "map": 145229319,
       "opening": 19114,
       "openings": [
+        { "message": 19420, "quest": 1601, "criterion": "Qa=1601&Qo>9215&Qo<9226" },
         { "message": 19115, "quest": 1596, "criterion": "Qa=1596&Qo>9195&Qo<9196" },
         { "message": 19115, "quest": 1595, "criterion": "Qa=1595&Qo>9159&Qo<9160" },
         { "message": 19125, "quest": 1595, "criterion": "Qa=1595&Qo>9171&Qo<9172" }
@@ -119361,7 +119362,7 @@
         {
           "message": 19419,
           "choices": [
-            { "reply": 23164, "next": 19420, "quest": 1601, "afterObjective": 9214, "beforeObjective": 9215, "completes": 9215, "params": [[30, 9215]] }
+            { "reply": 23164, "quest": 1601, "afterObjective": 9214, "beforeObjective": 9215, "completes": 9215, "params": [[30, 9215]] }
           ]
         },
         {
@@ -124592,16 +124593,14 @@
       "npc": 2693,
       "map": 145229323,
       "opening": 19411,
-      "openings": [
-        { "message": 19431, "quest": 1601, "criterion": "Qa=1601&Qo>9226&Qo<9227" },
-        { "message": 19432, "quest": 1601, "criterion": "Qa=1601&Qo>9227&Qo<9228" }
-      ],
       "lines": [
         {
           "message": 19411,
           "choices": [
             { "reply": 23158, "next": 19412, "criterion": "PL>179&Qf=1596&Qa!1601&Qf!1601" },
-            { "reply": 23163, "next": 19418, "quest": 1601, "afterObjective": 9213, "beforeObjective": 9214, "completes": 9214, "params": [[30, 9214]] }
+            { "reply": 23163, "next": 19418, "quest": 1601, "afterObjective": 9213, "beforeObjective": 9214, "completes": 9214, "params": [[30, 9214]] },
+            { "reply": 23177, "next": 19431, "quest": 1601, "afterObjective": 9226, "beforeObjective": 9227 },
+            { "reply": 23178, "next": 19433, "quest": 1601, "afterObjective": 9227, "beforeObjective": 9228, "completes": 9228, "params": [[30, 9228]] }
           ]
         },
         {
@@ -124617,15 +124616,12 @@
         {
           "message": 19431,
           "choices": [
-            { "reply": 23177, "next": 19431 },
             { "reply": 23176, "next": 19432, "quest": 1601, "afterObjective": 9226, "beforeObjective": 9227, "completes": 9227, "params": [[30, 9227]] }
           ]
         },
         {
           "message": 19432,
-          "choices": [
-            { "reply": 23178, "next": 19433, "quest": 1601, "afterObjective": 9227, "beforeObjective": 9228, "completes": 9228, "params": [[30, 9228]] }
-          ]
+          "choices": []
         },
         {
           "message": 19433,
@@ -124719,7 +124715,8 @@
         {
           "message": 19426,
           "choices": [
-            { "reply": 23173, "next": 19427, "quest": 1601, "afterObjective": 9223, "beforeObjective": 9224 }
+            { "reply": 23173, "next": 19427, "quest": 1601, "afterObjective": 9223, "beforeObjective": 9224 },
+            { "reply": 23174, "quest": 1601, "afterObjective": 9224, "beforeObjective": 9225 }
           ]
         },
         {
@@ -124731,23 +124728,36 @@
         {
           "message": 19428,
           "choices": [
-            { "reply": 23174, "next": 19429 }
+            { "reply": 23171, "next": 19429 }
           ]
         },
         {
           "message": 19429,
           "choices": [
-            { "reply": 23175, "quest": 1601, "afterObjective": 9223, "beforeObjective": 9224, "completes": 9224, "params": [[30, 9224]] }
+            { "reply": 23170, "quest": 1601, "afterObjective": 9223, "beforeObjective": 9224, "completes": 9224, "params": [[30, 9224]] }
           ]
         },
         {
           "message": 19430,
           "choices": [
-            { "reply": 23171, "quest": 1601, "afterObjective": 9225, "beforeObjective": 9226, "completes": 9226, "params": [[30, 9226]], "teleport": 145229323 }
+            { "reply": 23175, "quest": 1601, "afterObjective": 9225, "beforeObjective": 9226, "completes": 9226, "params": [[30, 9226]], "teleport": 145229323 }
           ]
         }
       ],
-      "why": "Elvis Hir in the Eye of Vortex report room [7,-7] (Dofus pour les noobs, «Les sables du temps»): «¿Pero qué haces tú aquí?» (23173) -> 19427 -> «No lo entiendo, ¿por qué has hecho todo esto?» (23172) -> 19428 -> «Oponerte al plan de Elvis Hir» (23174) -> 19429 -> «Luchar contra el desencadenamiento de las arenas del tiempo» (23175) starts the fight (9224/9225); after it 19430 «¡Te denunciaré!» (23171) closes 9226 and sends the player back to the outpost («Vous êtes téléporté à l'avant-poste»). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Elvis Hir in the Eye of Vortex report room [7,-7] (Dofus pour les noobs, «Les sables du temps»): «¿Pero qué haces tú aquí?» (23173) -> 19427 -> «No lo entiendo, ¿por qué has hecho todo esto?» (23172) -> 19428 -> «Oponerte al plan de Elvis Hir» (23174) -> 19429 -> «Luchar contra el desencadenamiento de las arenas del tiempo» (23175) starts the fight (9224/9225); after it 19430 «¡Te denunciaré!» (23171) closes 9226 and sends the player back to the outpost («Vous êtes téléporté à l'avant-poste»). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+      "why": "Elvis Hir in the report room of the Eye of Vortex: 23173 -> 19427 -> 23172 -> 19428 -> 23171 «Menacer de le dénoncer» -> 19429 («Ne sois pas stupide. Si je te dis tout ça...») -> 23170 starts the fight; 23174, the same sentence, offers it again to whoever lost it (INFERRED: the client holds it twice and 9224 is done by then); once beaten 19430 -> 23175 «Lutter contre le déchaînement des sables du temps» back to the outpost, as the guide's picture shows. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "npc": 2696,
+      "map": 144965632,
+      "opening": 19421,
+      "lines": [
+        {
+          "message": 19421,
+          "names": true,
+          "choices": []
+        }
+      ],
+      "why": "A traveller on the character's heels (1601), just before the trackers fall upon them; his only line, and it has no reply. Dofus pour les noobs («Les sables du temps»)."
     },
     {
       "npc": 2697,
@@ -124801,7 +124811,7 @@
           "choices": [
             { "reply": 23386, "next": 19564 },
             { "reply": 23382 },
-            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 },
+            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9226, "teleport": 143397377 },
             { "reply": 23381, "next": 19567, "quest": 1582, "afterObjective": 9363, "beforeObjective": 9364 }
           ]
         },
@@ -124809,7 +124819,7 @@
           "message": 19564,
           "choices": [
             { "reply": 23383 },
-            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 }
+            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9226, "teleport": 143397377 }
           ]
         },
         {
@@ -125058,7 +125068,7 @@
             { "reply": 23354 },
             { "reply": 29562 },
             { "reply": 23351 },
-            { "reply": 23520, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 },
+            { "reply": 23520, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9226, "teleport": 143397377 },
             { "reply": 23393, "quest": 1582, "afterObjective": 9364, "beforeObjective": 9366, "teleport": 143395329 }
           ]
         },

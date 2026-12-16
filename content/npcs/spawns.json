@@ -189,6 +189,12 @@
     {"map": 197002246, "npc": 4915, "cell": 299, "orientation": 3, "criterion": "Qa=2076&Qo<14967", "why": "Place the croquant on a walkable cell of its quest objective map. Cell inferred."},
     {"map": 196346372, "npc": 4886, "cell": 307, "orientation": 3, "criterion": "Qa=2071&Qo<14926", "why": "Place the Waddict leader on a walkable cell of the objective map while the encounter is pending. Cell inferred."},
     { "map": 103547392, "npc": 2140, "cell": 371, "remove": true },
+    { "map": 145229319, "npc": 2666, "cell": 398, "remove": true },
+    { "map": 145229323, "npc": 2694, "cell": 342, "remove": true },
+    { "map": 145229323, "npc": 2646, "cell": 356, "remove": true },
+    { "map": 145229323, "npc": 2652, "cell": 371, "remove": true },
+    { "map": 145229323, "npc": 2693, "cell": 384, "remove": true },
+    { "map": 145753601, "npc": 2695, "cell": 357, "remove": true },
     { "map": 103547392, "npc": 2140, "cell": 246, "orientation": 1 },
     { "map": 241441793, "npc": 7581, "cell": 246, "orientation": 3, "criterion": "Qa=1630&Qo>10016" },
     {
@@ -11381,9 +11387,9 @@
     {
       "map": 145229319,
       "npc": 2687,
-      "cell": 356,
+      "cell": 463,
       "orientation": 1,
-      "why": "Elvis Hir (2687, the guide's Elvis Irr) at the outpost's first map [1,6], where 1595 starts (Dofus pour les noobs, «Aujourd'hui à jamais»). Cell INFERRED."
+      "why": "Elvis Hir (the guide's Elvis Irr) at the outpost's first map [1,6], where 1595 starts; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
     },
     {
       "map": 145229323,
@@ -12214,42 +12220,122 @@
     {
       "map": 144442368,
       "npc": 2694,
-      "cell": 384,
-      "orientation": 1,
-      "criterion": "Qa=1601&Qo>9208&Qo<9215",
-      "why": "Farah Villosa (2694) holds the guards in the building (Dofus pour les noobs, «Les sables du temps»). INFERRED cell: open floor."
+      "cell": 293,
+      "orientation": 3,
+      "criterion": "Qa=1601&Qo>9208&Qo<9213",
+      "why": "Farah in the Uncertain Futures [4,-4], until the guards speak of her end (9213); cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
     },
     {
       "map": 144442368,
       "npc": 2695,
-      "cell": 385,
+      "cell": 310,
       "orientation": 1,
       "criterion": "Qa=1601&Qo>9208&Qo<9211",
-      "why": "The guard (2695) in the building (Dofus pour les noobs, «Les sables du temps»: «Surveillant Buboxor»). INFERRED cell: open floor."
+      "why": "One of the two guards at the building's door; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 144442368,
+      "npc": 2695,
+      "cell": 269,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9208&Qo<9211",
+      "why": "One of the two guards at the building's door; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145753601,
+      "npc": 2695,
+      "cell": 326,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9212&Qo<9213",
+      "why": "One of the five guards who surround the character once the pedestal is found empty; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145753601,
+      "npc": 2695,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9212&Qo<9213",
+      "why": "One of the five guards who surround the character once the pedestal is found empty; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145753601,
+      "npc": 2695,
+      "cell": 397,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9212&Qo<9213",
+      "why": "One of the five guards who surround the character once the pedestal is found empty; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145753601,
+      "npc": 2695,
+      "cell": 461,
+      "orientation": 3,
+      "criterion": "Qa=1601&Qo>9212&Qo<9213",
+      "why": "One of the five guards who surround the character once the pedestal is found empty; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145753601,
+      "npc": 2695,
+      "cell": 543,
+      "orientation": 7,
+      "criterion": "Qa=1601&Qo>9212&Qo<9213",
+      "why": "One of the five guards who surround the character once the pedestal is found empty; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
     },
     {
       "map": 144965632,
       "npc": 2697,
-      "cell": 329,
+      "cell": 244,
+      "orientation": 3,
+      "criterion": "Qa=1601&Qo>9217&Qo<9218",
+      "why": "The chief of the trackers, from the hiding place until her band leaves (9218); cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»). The four others of her band are left out: the client has no NPC for them."
+    },
+    {
+      "map": 144965632,
+      "npc": 2696,
+      "cell": 267,
       "orientation": 1,
-      "criterion": "Qa=1601&Qo>9217&Qo<9219",
-      "why": "Chef Méjaire (2697) appears with the Égarés once the player hides on the stone block (Dofus pour les noobs, «Les sables du temps»). INFERRED cell: open floor."
+      "criterion": "Qa=1601&Qo>9217&Qo<9218",
+      "why": "One of the three travellers on the character's heels, caught by the trackers; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 144965632,
+      "npc": 2696,
+      "cell": 280,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9217&Qo<9218",
+      "why": "One of the three travellers on the character's heels, caught by the trackers; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 144965632,
+      "npc": 2696,
+      "cell": 322,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9217&Qo<9218",
+      "why": "One of the three travellers on the character's heels, caught by the trackers; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
     },
     {
       "map": 143397377,
       "npc": 2697,
-      "cell": 301,
-      "orientation": 1,
-      "criterion": "Qa=1601&Qo>9222&Qo<9224",
-      "why": "Chef Méjaire (2697) giving his report in the Eye of Vortex room (Dofus pour les noobs, «Les sables du temps»). INFERRED cell."
+      "cell": 413,
+      "orientation": 3,
+      "criterion": "Qa=1601&Qo>9222&Qo<9223",
+      "why": "The chief of the trackers giving her report in the Eye of Vortex. Dofus pour les noobs («Les sables du temps»). INFERRED cell: open floor before the pillar (the guide's picture hides her behind the dialogue)."
     },
     {
       "map": 143397377,
       "npc": 2687,
-      "cell": 316,
+      "cell": 396,
       "orientation": 1,
-      "criterion": "Qa=1601&Qo>9223&Qo<9227",
-      "why": "Elvis Hir (2687) in the report room, where the fight against him takes place (Dofus pour les noobs, «Les sables du temps»). INFERRED cell."
+      "criterion": "Qa=1601&Qo>9222&Qo<9226",
+      "why": "Elvis Hir in the report room; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 143397377,
+      "npc": 2732,
+      "cell": 425,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9222&Qo<9225",
+      "why": "The archduk Elvis means to sacrifice, until the fight; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
     },
     {
       "map": 145228291,
@@ -12307,11 +12393,49 @@
       "why": "Dofus pour les noobs, «Les démons de midi»: Seith Psychologue at the Present Day [1,2], south of the hourglass tower (picture of the talk). Cell read off the picture."
     },
     {
-      "map": 145229323,
+      "map": 145229319,
       "npc": 2666,
-      "cell": 357,
+      "cell": 394,
+      "orientation": 1,
+      "why": "Collector Ahextra (shop in shops.json: 15810 for 2 orichor), on the map 1572 sends to (9090); cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145229323,
+      "npc": 2646,
+      "cell": 256,
+      "orientation": 1,
+      "why": "The corporal of the outpost; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145229323,
+      "npc": 2652,
+      "cell": 286,
       "orientation": 3,
-      "why": "Collector Ahextra (2666, shop in shops.json: item 15810 «Pelo de horademonio» for 2 oricor). Dofus pour les noobs, «Horologium de XLII»: «Le Poils d'Hordemon s'achete contre 2 x Orichor aupres du PNJ Collecteur Sup qui se trouve en [1,6] dans la dimension Xelorium» = the outpost 145229323. INFERRED cell: the page gives no picture of his spot; chosen free cell beside the other outpost NPCs."
+      "why": "The Doc of the outpost; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145229323,
+      "npc": 2693,
+      "cell": 388,
+      "orientation": 3,
+      "criterion": "(PL>179&Qf=1596)|Qa=1601|Qf=1601",
+      "why": "Chamaran at the outpost [1,6]; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145229323,
+      "npc": 2694,
+      "cell": 373,
+      "orientation": 1,
+      "criterion": "Qa=1601&(Qo<9208|Qo>9227)",
+      "why": "Farah by Chamaran's side until she leaves with the character, and again once the past has changed (9227): the guide's pictures show her only then; cell read on the guide's picture. Dofus pour les noobs («Les sables du temps»)."
+    },
+    {
+      "map": 145229323,
+      "npc": 2704,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1597&Qo>9238&Qo<9241",
+      "why": "The prisoner of 1597, once the Cabal is beaten (9238): he is in none of the guide's later pictures of the outpost. INFERRED cell."
     },
     {
       "map": 144441346,
