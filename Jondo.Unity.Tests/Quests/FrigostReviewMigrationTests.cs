@@ -637,6 +637,72 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task Crating_Ystrion_replaces_the_only_actor_on_his_cell()
+        => AtCheckpoint(2013, 14330, 194776324L, async pipe =>
+        {
+            const long map = 194776324L;
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 19946, 1));
+            Assert.DoesNotContain(Npcs.OnMap(map), a => a.NpcId == 4549);
+            var original = Assert.Single(Npcs.OnMap(map), a => a.NpcId == 4529);
+            await Open(pipe, 4529, map);
+            await Reply(pipe, 38823);
+            Assert.DoesNotContain(Npcs.OnMap(map), a => a.NpcId == 4529);
+            var crate = Assert.Single(Npcs.OnMap(map), a => a.NpcId == 4549);
+            Assert.Equal(original.Cell, crate.Cell);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(14330));
+
+            // The old actor was still clickable until the player re-entered the map.
+            var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+            bool removed = false;
+            for (int i = 0; i < 16; i++)
+            {
+                var packet = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer)
+                    .WaitAsync(TimeSpan.FromSeconds(2));
+                var message = codec.Decode(packet).Content;
+                if (Equals(message, new Jondo.Unity.Protocol.Game.ContextRemoveElementEvent(original.ContextualId)))
+                    removed = true;
+                if (message is Jondo.Unity.Protocol.Game.GameRolePlayShowActorsEvent shown &&
+                    shown.Actors.Any(a => a.ActorId == crate.ContextualId))
+                {
+                    Assert.True(removed);
+                    return;
+                }
+            }
+            Assert.Fail("The client never received the replacement crate.");
+        });
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task Umo_checks_the_whole_banquet_before_taking_each_pending_lot_once(bool previousBread)
+        => At(2013, 14320, 195040256L, async pipe =>
+        {
+            var run = QuestEngine.Log!.Run(2013)!;
+            run.Done.Remove(14315);
+            if (previousBread) run.Done.Add(14321);
+            int[] items = [11510, 11503, 11568, 11370];
+            foreach (int item in items)
+                if (item != 11503 || !previousBread)
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, item, item == 11370 ? 19 : 20));
+
+            await Open(pipe, 4502, 195040256L);
+            Assert.DoesNotContain(38813L, pipe.Session.State.LastNpcReplies);
+            Assert.Equal(previousBread ? 0 : 20, Equipment.HowMany(11503));
+            Assert.Equal(20, Equipment.HowMany(11568));
+            Assert.Equal(19, Equipment.HowMany(11370));
+            Assert.False(run.Done.Contains(14322));
+
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 11370, 1));
+            await Open(pipe, 4502, 195040256L);
+            Assert.Equal(20, Equipment.HowMany(11510));
+            await Reply(pipe, 38813);
+            foreach (int objective in Enumerable.Range(14320, 4)) Assert.Contains(objective, run.Done);
+            foreach (int item in items) Assert.Equal(0, Equipment.HowMany(item));
+            await Open(pipe, 4502, 195040256L);
+            Assert.DoesNotContain(38813L, pipe.Session.State.LastNpcReplies);
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();

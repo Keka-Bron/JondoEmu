@@ -167445,7 +167445,7 @@
     {"criterion": "Qa=2011&Qf=2013&Qo>14287&Qo<14289", "message": 31993}
   ],
   "lines": [
-    {"message": 31798, "choices": [{"reply": 38739, "quest": 2013, "criterion": "Qa=2013&Qo>14319&Qo>14323&Qo>14331&Qo<14315&PO>19942,19", "next": 31993}, {"reply": 38735, "next": 31984, "criterion": "Qa=2011&Qo<14287&Qo>14286"}, {"reply": 38736}]},
+    {"message": 31798, "choices": [{"reply": 38739, "quest": 2013, "criterion": "Qa=2013&Qo>14319&Qo>14320&Qo>14321&Qo>14322&Qo>14323&Qo>14331&Qo<14315&PO>19942,19", "next": 31993}, {"reply": 38735, "next": 31984, "criterion": "Qa=2011&Qo<14287&Qo>14286"}, {"reply": 38736}]},
     {"message": 31984, "choices": [{"reply": 38734, "next": 31985, "criterion": "Qa=2011&Qo<14287&Qo>14286", "holds": 19939}]},
     {"message": 31985, "choices": [{"reply": 38733, "next": 31986, "criterion": "Qa=2011&Qo<14287&Qo>14286"}]},
     {"message": 31986, "choices": [{"reply": 38732, "next": 31987, "criterion": "Qa=2011&Qo<14287&Qo>14286"}]},
@@ -167487,7 +167487,7 @@
   "map": 195040256,
   "opening": 32067,
   "lines": [
-    {"message": 32067, "choices": [{"reply": 38813, "quest": 2013, "criterion": "Qa=2013&Qo<14320", "next": 32068}]},
+    {"message": 32067, "choices": [{"reply": 38813, "quest": 2013, "criterion": "Qa=2013&(Qo<14320|Qo<14321|Qo<14322|Qo<14323)&(Qo>14320|PO>11510,19)&(Qo>14321|PO>11503,19)&(Qo>14322|PO>11568,19)&(Qo>14323|PO>11370,19)", "next": 32068}]},
     {"message": 32068, "choices": []}
   ], "why": "La bible des rancunes (2013), objective 14320. Client 3.6 NPC 4502 «Séninchale Umo», message 32067 (text 761532), other matching messages 32068, matching replies 38813. INFERRED: message and reply lists are separate in the client."
 },

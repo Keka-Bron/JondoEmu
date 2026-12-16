@@ -1830,9 +1830,16 @@ namespace Jondo.Unity.Server.Handlers
                 await TakeAllAsync(stream, elegidaAhora);
 
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
-            if (elegidaAhora != null && elegidaAhora.Marks != 0 && SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks))
+            if (elegidaAhora != null && elegidaAhora.Marks != 0 && !session.State.ElementsUsed.Contains(elegidaAhora.Marks))
             {
-                DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+                // A mark can swap quest actors without advancing the journal (Ystrion and
+                // his crate). A scene with an explicit hide list handles removals below.
+                await using (var actors = elegidaAhora.HidesNpcs.Count == 0
+                    ? CriterionActors.TrackQuestNpcs(session) : null)
+                {
+                    session.State.ElementsUsed.Add(elegidaAhora.Marks);
+                    DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+                }
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 

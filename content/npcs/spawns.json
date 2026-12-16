@@ -17416,9 +17416,9 @@
     {"npc": 2059, "map": 112592134, "cell": 344, "orientation": 1, "criterion": "Qa=1333&Qo>7423&Qo<7425", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 2060, "map": 112461068, "cell": 300, "orientation": 1, "criterion": "Qa=1333&Qo>7425&Qo<7427", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 2061, "map": 112461062, "cell": 343, "orientation": 1, "criterion": "Qa=1333&Qo>7427&Qo<7429", "why": "Native quest actor on this map. Exact placement cell inferred."},
-    {"npc": 4529, "map": 194776324, "cell": 300, "orientation": 1, "criterion": "Qa=2013&Qo<14330", "why": "Native quest actor on this map. Exact placement cell inferred."},
+    {"npc": 4529, "map": 194776324, "cell": 371, "orientation": 1, "criterion": "Qa=2013&Qo<14330&Ue!-201314330", "why": "La bible des rancunes (2013), client objective 14330, reply 38823. Reuse 4529 at cell 371 in datos/npc_spawns_derived.json to avoid a second Ystrion. Hide him when crated."},
     {"npc": 4530, "map": 194774022, "cell": 328, "orientation": 1, "criterion": "Qa=2013&Qo>14325&Qo<14326", "why": "Native quest actor on this map. Exact placement cell inferred."},
-    {"npc": 4549, "map": 194776324, "cell": 301, "orientation": 1, "criterion": "Qa=2013&Qo>14329&Qo<14330&Ue=-201314330", "why": "Native quest actor on this map. Exact placement cell inferred."},
+    {"npc": 4549, "map": 194776324, "cell": 371, "orientation": 1, "criterion": "Qa=2013&Qo>14329&Qo<14330&Ue=-201314330", "why": "La bible des rancunes (2013), client objective 14330 and reply 38824. INFERRED crate on Ystrion's cell after 38823 until pickup. https://www.dofuspourlesnoobs.com/la-bible-des-rancunes.html"},
     {"map": 99090955, "npc": 7842, "cell": 287, "orientation": 1, "criterion": "Qa=1333&Qo>7418&Qo<7420&((Ue=474860&Ue=474857)|Qo>7419|Qo>9312|Qf=1585)", "why": "La machine a demonter le temps (1333, 7419-7420): the guide puts Henual's dial at the entrance for return visits. INFERRED: walkable cell 287 near entrance door 474855, facing into the room. Prior use of both tile-room exits or a previous meeting with Henual establishes access. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"}
   ]
 }
