@@ -119,6 +119,7 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData(".reload")]
         [InlineData(".shutdown")]
         [InlineData(".win")]
+        [InlineData(".nexthint")]
         public void An_administrator_rules_the_server(string command)
             => Assert.Equal(Roles.Administrador, CommandHandler.RequiredRole(command));
 
@@ -228,10 +229,10 @@ namespace Jondo.Unity.Tests.Commands
             await using var pipe = await ClientPipe.OpenAsync(890614661, 890614661, 1, "CommandList");
             pipe.Session.State.Language = "fr";
             Assert.False(await CommandHandler.TryHandleAsync(pipe.Session, ".unknowncommand"));
-            Assert.Contains(".unknowncommand", Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters));
-            foreach (var group in CommandHandler.CommandGroups("fr").Where(g => g.Category != "Mods"))
-                Assert.Equal(CommandHandler.FormatCommandGroup(group, withDots: true),
-                    Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters));
+            string message = Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters);
+            Assert.Equal(CommandHandler.FormatUnknownCommandHelp("fr", ".unknowncommand"), message);
+            Assert.Contains("\n\nPersonnage\n  ", message);
+            Assert.Contains("\n\nÉlevage\n  ", message);
         }
 
         [Fact]
@@ -312,10 +313,20 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData("finish 1462 --FORCE", "finish", 1462, true)]
         public void A_quest_op_and_its_id(string typed, string op, int quest, bool force)
         {
-            Assert.True(CommandHandler.TryParseQuest(typed, out string gotOp, out int gotQuest, out bool gotForce));
+            Assert.True(CommandHandler.TryParseQuest(typed, out string gotOp, out int gotQuest, out bool gotForce, out int objective));
             Assert.Equal(op, gotOp);
             Assert.Equal(quest, gotQuest);
             Assert.Equal(force, gotForce);
+            Assert.Equal(0, objective);
+        }
+
+        [Fact]
+        public void A_quest_can_be_positioned_at_an_objective_with_an_optional_target()
+        {
+            var (arguments, target) = CommandHandler.SplitTarget("objective 1471 8200 Cible-Un", Online);
+            Assert.Equal("Cible-Un", target);
+            Assert.True(CommandHandler.TryParseQuest(arguments, out string op, out int quest, out bool force, out int objective));
+            Assert.Equal(("objective", 1471, false, 8200), (op, quest, force, objective));
         }
 
         [Theory]
@@ -328,8 +339,14 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData("forget 12 --force")]
         [InlineData("start 12 --force --force")]
         [InlineData("start --force 12")]
+        [InlineData("objective 1471")]
+        [InlineData("objective 1471 0")]
+        [InlineData("objective 1471 -1")]
+        [InlineData("objective 0 8200")]
+        [InlineData("objective 1471 --force")]
+        [InlineData("objective 1471 8200 --force")]
         public void A_quest_op_wrongly_written_is_refused(string typed)
-            => Assert.False(CommandHandler.TryParseQuest(typed, out _, out _, out _));
+            => Assert.False(CommandHandler.TryParseQuest(typed, out _, out _, out _, out _));
 
         [Theory]
         [InlineData("vit", "vitality")]

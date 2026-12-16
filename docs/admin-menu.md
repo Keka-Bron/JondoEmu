@@ -111,8 +111,10 @@ character in a fight is refused. The staff is told `Done on Name: ...`.
 | `unban <Name>` / `bans` | **administrator** | Lifts it by the name it was banned under; the list |
 | `kamas`, `level`, `size`, `oficio`, `oficios` | game master | As ever, plus a target |
 | `quest start\|finish\|forget <id> [--force] [Name]` | game master | Starts, closes whole or wipes out a quest. `--force` on start or finish skips start criteria, but not active/finished state or repeat restrictions. |
+| `quest objective <quest id> <objective id> [Name]` | game master | Resumes at the specified objective, left pending. All preceding objectives in catalogue order are validated; all later ones are pending, including across steps. Can reopen a finished quest or initialize one without checking start criteria. Changes journal progress only: no rewards, item grants/removals or scripted effects are replayed or undone. Refused during combat. |
 | `quests` | game master | The quests under way and how many are finished |
 | `questinfo <id>` | game master | Own quest's current step and its objective IDs, types and states, including objectives not displayed in the journal or not applicable to the character |
+| `nexthint` | administrator | Coordinates and map ID of the next unflagged clue in each of one's active treasure hunts; a flag judged wrong takes priority. Does not change the hunt. |
 | `paddockstats <paddock id> <value>` | game master | Sets love, maturity and stamina to the same value (0–20000 inclusive) for all of one's own mounts in that personal paddock (IDs 1–6). Saved atomically and refreshed if that paddock tab is shown; stable, other paddocks, other characters and other mount effects are unchanged. |
 | `energy [value] [Name]` | game master | Energy, the maximum by default |
 | `heal [Name]` | game master | All the life back |

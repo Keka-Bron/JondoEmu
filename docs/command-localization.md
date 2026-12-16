@@ -43,13 +43,13 @@ a player, and keeping them stable makes searches and support instructions predic
 ## Adding or changing a command
 
 Add every new player-facing format under the same key in the `Es`, `En` and `Fr` dictionaries, then
-call `CommandTexts.Get` through the `T` helper in `CommandHandler`. Keep dynamic values in numbered
+call `CommandTexts.Get` through the `Text` helper in `CommandHandler`. Keep dynamic values in numbered
 placeholders so each language can reorder the sentence.
 
 Assign each new command usage key to one category in `CommandHandler.CommandCategories`. Commands
 sharing a usage key are shown once; when they have language-specific spellings, add the selection
 in `CommandGroups`. The command's accepted names and permissions remain in the dispatch tables.
 
-The startup regression guard loads the catalogue and rejects a build whose languages have different
-keys or placeholder sets. This turns a missing translation into an explicit startup failure instead
-of silently mixing languages for one command.
+The catalogue checks that every language has the same nonempty keys and placeholder sets. Tests also
+check that every registered built-in command has a usage text in each language. Package commands
+provide their own replies and translations.

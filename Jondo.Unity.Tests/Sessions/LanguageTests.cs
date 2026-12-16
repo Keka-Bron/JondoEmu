@@ -47,5 +47,16 @@ namespace Jondo.Unity.Tests.Sessions
             // one line in Spanish in the middle of a French conversation. Nobody reports that.
             CommandTexts.AssertCatalogs();
         }
+
+        [Theory]
+        [InlineData("es", "Apariencia de prueba retirada.", "Ejecutado: .skin (ver el chat)", "sabiduría")]
+        [InlineData("en", "Trial skin removed.", "Done: .skin (see the chat)", "wisdom")]
+        [InlineData("fr", "Apparence d'essai retirée.", "Exécuté : .skin (voir le chat)", "sagesse")]
+        public void Skin_console_and_stat_replies_use_the_requested_language(string language, string skin, string console, string stat)
+        {
+            Assert.Equal(skin, CommandTexts.Get(language, "skin.removed"));
+            Assert.Equal(console, CommandTexts.Get(language, "console.done", "skin"));
+            Assert.Equal(stat, CommandTexts.Get(language, "stat.wisdom"));
+        }
     }
 }

@@ -2524,7 +2524,7 @@ namespace Jondo.Unity.Server.Managers
         /// unclickable until the character left the refuge and came back. The same for an element
         /// a later objective of the same map reveals.
         /// </remarks>
-        private static async Task RedrawQuestElementsAsync(GameSession session, int questId)
+        internal static async Task RedrawQuestElementsAsync(GameSession session, int questId)
         {
             var stream = session.Stream;
             long mapId = SessionContext.State.MapId;

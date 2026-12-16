@@ -32,7 +32,7 @@ namespace Jondo.Unity.Server.Handlers
             int role = DatabaseManager.GetAccountRole(SessionContext.Current.AccountId);
             if (!Roles.AlMenos(role, Roles.Moderador))
             {
-                await AnswerAsync(stream, id, line, "Not allowed.", 1);
+                await AnswerAsync(stream, id, line, CommandTexts.Get(SessionContext.State.Language, "console.denied"), 1);
                 return;
             }
 
@@ -45,7 +45,8 @@ namespace Jondo.Unity.Server.Handlers
             // The chat's administrator commands, typed without their dot. What they say back still
             // goes to the chat, where they have always answered.
             bool handled = await CommandHandler.TryHandleAsync(SessionContext.Current, "." + line);
-            await AnswerAsync(stream, id, line, handled ? $"Done: .{line} (see the chat)" : $"Unknown command: {line}. Type help.",
+            await AnswerAsync(stream, id, line, CommandTexts.Get(SessionContext.State.Language,
+                                  handled ? "console.done" : "console.unknown", line),
                               handled ? 0 : 1);
         }
 

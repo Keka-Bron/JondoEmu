@@ -105,6 +105,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".gift"] = "usage.gift",
                 [".skin"] = "usage.skin",
                 [".paddockstats"] = "usage.paddockstats",
+                [".nexthint"] = "usage.nexthint",
             };
 
         /// <summary>
@@ -174,6 +175,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".gate"] = Roles.GameMaster,
                 [".skin"] = Roles.GameMaster,
                 [".paddockstats"] = Roles.GameMaster,
+                [".nexthint"] = Roles.Administrador,
                 // The server itself: an administrator's. Written out although it is the default.
                 // A gift creates any item on an account, like .item: an administrator's.
                 [".gift"] = Roles.Administrador,
@@ -198,7 +200,7 @@ namespace Jondo.Unity.Server.Handlers
             ("commands.items", new[] { "usage.item", "usage.itemset", "usage.recipe", "usage.job", "usage.jobs", "usage.forgegod", "usage.gift" }),
             ("commands.breeding", new[] { "usage.paddockstats" }),
             ("commands.world", new[] { "usage.teleport", "usage.relative", "usage.shop", "usage.mapinfo", "usage.dialdebug", "usage.spawn", "usage.remove", "usage.gate" }),
-            ("commands.quests", new[] { "usage.quest", "usage.quests", "usage.questinfo" }),
+            ("commands.quests", new[] { "usage.quest", "usage.quests", "usage.questinfo", "usage.nexthint" }),
             ("commands.combat", new[] { "usage.win", "usage.dream", "usage.allycontrol" }),
             ("commands.social", new[] { "usage.guild", "usage.who", "usage.whoami", "usage.whois", "usage.where", "usage.goto", "usage.summon" }),
             ("commands.moderation", new[] { "usage.jail", "usage.unjail", "usage.jailed", "usage.kick", "usage.mute", "usage.unmute", "usage.warn", "usage.ban", "usage.unban", "usage.bans" }),
@@ -245,6 +247,11 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string FormatCommandGroup((string Category, IReadOnlyList<string> Commands) group, bool withDots)
             => $"{group.Category} : {string.Join(", ", group.Commands.Select(name => withDots ? name : name.TrimStart('.')))}";
+
+        internal static string FormatUnknownCommandHelp(string language, string command)
+            => CommandTexts.Get(language, "command.unknown", command) + "\n\n"
+               + string.Join("\n\n", CommandGroups(language).Select(group =>
+                   $"{group.Category}\n  {string.Join(", ", group.Commands)}"));
 
         /// <summary>
         /// A package's own command, until the returned action removes it. The name is a dot followed by letters and must not
@@ -329,11 +336,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Not ours. A notice is given -- only if it looks like a command, so as not to answer
                 // whoever writes "...well" -- but the line goes on its normal way.
                 if (LooksLikeCommand(command))
-                {
-                    await ReplyAsync(session, "command.unknown", command);
-                    foreach (var group in CommandGroups(session.State.Language))
-                        await session.SendAsync(InfoMessages.Notice(FormatCommandGroup(group, withDots: true)));
-                }
+                    await session.SendAsync(InfoMessages.Notice(
+                        FormatUnknownCommandHelp(session.State.Language, command)));
                 return false;
             }
 
@@ -1028,13 +1032,13 @@ namespace Jondo.Unity.Server.Handlers
             if (arg.Equals("off", StringComparison.OrdinalIgnoreCase))
             {
                 CharacterLookBuilder.TrialSkins.TryRemove(id, out _);
-                said = "Trial skin removed.";
+                said = Text(session, "skin.removed");
             }
             else if (int.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out int skin) && skin > 0)
             {
                 CharacterLookBuilder.TrialSkins[id] = skin;
                 int type = EquipmentSkins.TypeOfSkin(skin);
-                said = $"Trying skin {skin}" + (type != 0 ? $" (already used by an item of type {type})." : ".");
+                said = type != 0 ? Text(session, "skin.trying_used", skin, type) : Text(session, "skin.trying", skin);
             }
             else
             {
