@@ -325,6 +325,10 @@ namespace Jondo.Unity.Server.Managers
             // Authored replies and the Almanax offering handle their own hand-ins.
             if (tree?.HasReplyFor(objective.Id) == true || NpcDialogues.AnyHasReplyFor(npcId, objective.Id)) return false;
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Reply) return false;
+            var authoredOrder = Bindings.Of(objective.Id);
+            if (authoredOrder?.Kind == QuestBindingKind.Order &&
+                ((authoredOrder.NpcId != 0 && authoredOrder.NpcId != npcId) ||
+                 (authoredOrder.MapId != 0 && authoredOrder.MapId != mapId))) return false;
             // «Go and see #1» that the guide makes a fight: the win closes it, not the hello
             // (1584's timorous Vintydes, 9309, is stopped by fighting him alone).
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Beat) return false;
@@ -640,6 +644,7 @@ namespace Jondo.Unity.Server.Managers
                     continue;
                 }
                 if (binding.Kind != QuestBindingKind.Click) continue;
+                if (binding.QuestId == SnowmanContestQuest && !PlayerCriteria.Met("Qt<642,300", mapId)) continue;
                 // Only the named action counts: «Ir a Astrub.» of a temple's statue is a way, not a prayer.
                 var elementAction = binding.ElementActions.GetValueOrDefault((mapId, elementId));
                 if (elementAction.Read) continue;
@@ -699,7 +704,7 @@ namespace Jondo.Unity.Server.Managers
                     }
                     else
                     {
-                        if (SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
+                        if (!binding.RepeatGives && SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
                         if (!await GiveEachAsync(session, binding, mapId, elementId))
                         {
                             if (!binding.OnlyGives && InHand(binding) && CarriesEveryOne(binding))
@@ -710,7 +715,8 @@ namespace Jondo.Unity.Server.Managers
                             }
                             continue;
                         }
-                        SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
+                        if (binding.RepeatGives) await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
+                        else SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
                     }
                     // What guards the element: the dostrogo a dodoune egg wakes up, now and then.
                     if (binding.SpawnAt(mapId, elementId) is { } wakes
@@ -989,6 +995,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task<bool> GiveEachAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
         {
+            if (binding.RepeatGives && binding.Criterion.Length > 0 && !ItemCriteria.Holds(binding.Criterion)) return false;
             var stream = session.Stream;
             var log = Log;
             if (log == null || _book == null) return false;
@@ -1318,7 +1325,9 @@ namespace Jondo.Unity.Server.Managers
             // mark yet, because the first step starts right now.
             if (binding.Starts != 0)
             {
-                if (log.Run(binding.Starts) != null) return false;
+                // A book may be present before its owner hands over the quest.
+                if (log.Run(binding.Starts) != null ||
+                    (binding.Criterion.Length > 0 && !PlayerCriteria.Met(binding.Criterion, session.MapId))) return false;
                 if (!await CarriesWhatItAsksAsync()) return false;
 
                 Console.WriteLine($"[Quests] Quest {binding.Starts} starts on clicking an element.");
@@ -1579,7 +1588,8 @@ namespace Jondo.Unity.Server.Managers
             if (binding.Starts != 0)
             {
                 var yaVa = log.Run(binding.Starts);
-                return yaVa == null;
+                return yaVa == null && (binding.Criterion.Length == 0 ||
+                    PlayerCriteria.Met(binding.Criterion, SessionContext.State.MapId));
             }
 
             var run = log.Run(binding.QuestId);
@@ -1653,6 +1663,8 @@ namespace Jondo.Unity.Server.Managers
                         // A map that only counts with something carried or worn (the Gödelian scans,
                         // done with the cube detector) is left to its «enter» row, which asks for it.
                         var guarded = Bindings.Of(objective.Id);
+                        // A discovery objective explicitly bound to a fight credits only its victory.
+                        if (guarded?.Kind == QuestBindingKind.Beat) continue;
                         if (guarded != null && guarded.Kind == QuestBindingKind.Enter
                             && (guarded.Requires.Count > 0 || guarded.Worn.Count > 0)) continue;
                         if (here && !run.Done.Contains(objective.Id) && Revealed(step, objective, run))
@@ -2152,9 +2164,16 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     var binding = Bindings.Of(objective.Id);
-                    if (binding == null || binding.Kind != QuestBindingKind.Objectives) continue;
-                    if (run.Done.Contains(objective.Id)) continue;
-                    if (binding.Met(log.ObjectiveDone, ItemCriteria.Holds)) await CloseAsync(session, binding);
+                    if (binding == null || run.Done.Contains(objective.Id)) continue;
+                    bool ready = binding.Kind switch
+                    {
+                        QuestBindingKind.Objectives => binding.Met(log.ObjectiveDone, ItemCriteria.Holds),
+                        QuestBindingKind.Beat when binding.VictoryQuest != 0 =>
+                            log.Finished(binding.VictoryQuest) && binding.AfterObjectives.All(log.ObjectiveDone)
+                            && (binding.Criterion.Length == 0 || ItemCriteria.Holds(binding.Criterion)),
+                        _ => false,
+                    };
+                    if (ready) await CloseAsync(session, binding);
                 }
             }
         }
@@ -2408,6 +2427,8 @@ namespace Jondo.Unity.Server.Managers
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
+            if (questId == SnowmanContestQuest)
+                run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
 
             // A quest taken again gathers afresh: the fresh carrots of a daily are there for the
             // picking the next day too, and were remembered as taken for the whole session.
@@ -3285,6 +3306,21 @@ namespace Jondo.Unity.Server.Managers
             if (run == null || run.Finished || !run.Done.Remove(objectiveId)) return false;
             Save(questId, run);
             return true;
+        }
+
+        private const int SnowmanContestQuest = 642;
+
+        internal static async Task RestartSnowmanContestAsync(GameSession session)
+        {
+            using var context = SessionContext.Push(session);
+            var run = Log?.Run(SnowmanContestQuest);
+            if (run == null || run.Finished || run.StepId != 1182) return;
+            run.Done.Clear();
+            run.DoneAt.Clear();
+            run.Counted.Clear();
+            run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+            Save(SnowmanContestQuest, run);
+            await SendStepAsync(session, SnowmanContestQuest, progressUpdate: true);
         }
 
         private static void Save(int questId, QuestRun run)

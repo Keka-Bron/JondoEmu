@@ -149,6 +149,9 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The monster to beat, for <see cref="QuestBindingKind.Beat"/>.</summary>
         public int MonsterId { get; init; }
 
+        /// <summary>A finished quest that proves the same dungeon victory.</summary>
+        public int VictoryQuest { get; init; }
+
         /// <summary>
         /// For a fight, any of these monsters beaten does it («monsters»): a group of pious of any
         /// colour, «Muéstrale al mercenario que los píos no son peligrosos».
@@ -700,6 +703,9 @@ namespace Jondo.Unity.World.Quests
         /// <summary>Gather this element as a shared resource that regrows.</summary>
         public bool DepleteOnGather { get; init; }
 
+        /// <summary>Allows one prop to be collected again while the player is below the inventory cap.</summary>
+        public bool RepeatGives { get; init; }
+
         /// <summary>
         /// The odds, in percent, that a <see cref="GivesEach"/> element brings its monster out when
         /// it hands its item over; zero is every time. A dodoune egg wakes a watchful dostrogo one
@@ -1166,6 +1172,7 @@ namespace Jondo.Unity.World.Quests
                     ? fightMaps.EnumerateArray().Where(v => v.TryGetInt64(out _)).Select(v => v.GetInt64()).ToArray()
                     : Array.Empty<long>(),
                 MonsterId = Int(row, "monster"),
+                VictoryQuest = Int(row, "victoryQuest"),
                 AnyOfMonsters = row.TryGetProperty("monsters", out var anyOf) && anyOf.ValueKind == JsonValueKind.Array
                     ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(
                         System.Linq.Enumerable.Where(anyOf.EnumerateArray(), m => m.ValueKind == JsonValueKind.Number),
@@ -1245,6 +1252,7 @@ namespace Jondo.Unity.World.Quests
                 StayOnMap = row.TryGetProperty("stayOnMap", out var stay) && stay.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,
                 DepleteOnGather = row.TryGetProperty("depleteOnGather", out var deplete) && deplete.ValueKind == JsonValueKind.True,
+                RepeatGives = row.TryGetProperty("repeatGives", out var repeat) && repeat.ValueKind == JsonValueKind.True,
                 AllMaps = row.TryGetProperty("all", out var allMaps) && allMaps.ValueKind == JsonValueKind.True,
                 AllElements = row.TryGetProperty("allElements", out var allElements) && allElements.ValueKind == JsonValueKind.True,
                 OverridesMap = row.TryGetProperty("overridesMap", out var overrides)

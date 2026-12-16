@@ -419,6 +419,9 @@ namespace Jondo.Unity.World.Content
         /// <summary>Other items the reply hands over with <see cref="Gives"/>, one of each.</summary>
         public IReadOnlyList<int> AlsoGives { get; init; } = Array.Empty<int>();
 
+        /// <summary>Additional item stacks with their own quantities.</summary>
+        public IReadOnlyList<(int Item, int Count)> GiftStacks { get; init; } = Array.Empty<(int, int)>();
+
         /// <summary>Kamas the reply pays: the mulou's for the goblin of «Titi Gobelait le magobelin».</summary>
         public long GivesKamas { get; init; }
 
@@ -626,7 +629,38 @@ namespace Jondo.Unity.World.Content
         /// An item the NPC hands over with this reply, or zero; when the reply also does an
         /// objective, only once it is done: Kotorra's jam for the five nettles.
         /// </summary>
-        public int Gives { get; init; }
+        private int _gives;
+        public int Gives { get => _gives; init => _gives = value; }
+
+        public sealed record Ingredient(int Item, int Upgrade, int Count);
+        public sealed record Trade(Ingredient[] Ingredients, int[] Rewards);
+        internal Trade? AuthoredTrade { get; init; }
+        public Trade? QualityTrade => AuthoredTrade;
+        private IReadOnlyList<(int Item, int Count)> _tradeCosts = Array.Empty<(int, int)>();
+        public IReadOnlyList<(int Item, int Count)> TradeCosts => _tradeCosts;
+
+        // Resolve on a copy so two characters never share a payment or a grade.
+        public DialogueChoice? ResolveTrade(Func<int, int> stock)
+        {
+            if (QualityTrade is not { } recipe) return this;
+            var costs = new List<(int, int)>();
+            int improved = 0;
+            foreach (var ingredient in recipe.Ingredients)
+            {
+                if (ingredient.Upgrade > 0 && stock(ingredient.Upgrade) >= ingredient.Count)
+                {
+                    costs.Add((ingredient.Upgrade, ingredient.Count));
+                    improved++;
+                }
+                else if (stock(ingredient.Item) >= ingredient.Count)
+                    costs.Add((ingredient.Item, ingredient.Count));
+                else return null;
+            }
+            var copy = (DialogueChoice)MemberwiseClone();
+            copy._tradeCosts = costs;
+            copy._gives = recipe.Rewards[improved];
+            return copy;
+        }
 
         /// <summary>How many of <see cref="Gives"/>.</summary>
         public int GivesCount { get; init; } = 1;
@@ -1556,13 +1590,27 @@ namespace Jondo.Unity.World.Content
                 if (!known.Contains(field.Name) || field.Name == "byBreed") continue;
                 var value = field.Value;
                 if (nullable.Contains(field.Name) && value.ValueKind == JsonValueKind.Null) continue;
+                if (field.Name == "qualityTrade")
+                {
+                    ReadQualityTrade(entry);
+                    continue;
+                }
                 if (arrays.Contains(field.Name))
                 {
                     if (value.ValueKind != JsonValueKind.Array) throw new JsonException($"Invalid {field.Name}.");
                     if (field.Name is "lines" or "choices" or "openings" or "pushes") continue;
                     foreach (var item in value.EnumerateArray())
                     {
-                        if (field.Name == "params" && item.ValueKind == JsonValueKind.Array)
+                        if (field.Name == "giftStacks")
+                        {
+                            if (item.ValueKind != JsonValueKind.Object
+                                || !item.TryGetProperty("item", out var giftItem) || giftItem.ValueKind != JsonValueKind.Number
+                                || !giftItem.TryGetInt32(out int giftId) || giftId <= 0
+                                || !item.TryGetProperty("count", out var giftCount) || giftCount.ValueKind != JsonValueKind.Number
+                                || !giftCount.TryGetInt32(out int quantity) || quantity <= 0)
+                                throw new JsonException("Invalid giftStacks entry.");
+                        }
+                        else if (field.Name == "params" && item.ValueKind == JsonValueKind.Array)
                         {
                             if (item.GetArrayLength() == 0) throw new JsonException("Empty params entry.");
                             foreach (var part in item.EnumerateArray())
@@ -1703,6 +1751,8 @@ namespace Jondo.Unity.World.Content
                                       && partial.ValueKind == JsonValueKind.True,
                             Forfeits = (int)Number(choice, "forfeits"),
                             AlsoGives = Numbers(choice, "alsoGives").Select(o => (int)o).ToArray(),
+                            GiftStacks = ReadGiftStacks(choice),
+                            AuthoredTrade = ReadQualityTrade(choice),
                             GivesKamas = Number(choice, "givesKamas"),
                             Says = (int)Number(choice, "says"),
                             Document = (int)Number(choice, "document"),
@@ -2042,6 +2092,23 @@ namespace Jondo.Unity.World.Content
                                 foreach (int o in choice.AlsoGives) writer.WriteNumberValue(o);
                                 writer.WriteEndArray();
                             }
+                            if (choice.QualityTrade != null)
+                            {
+                                writer.WritePropertyName("qualityTrade");
+                                JsonSerializer.Serialize(writer, choice.QualityTrade, JsonSerializerOptions.Web);
+                            }
+                            if (choice.GiftStacks.Count > 0)
+                            {
+                                writer.WriteStartArray("giftStacks");
+                                foreach (var (item, count) in choice.GiftStacks)
+                                {
+                                    writer.WriteStartObject();
+                                    writer.WriteNumber("item", item);
+                                    writer.WriteNumber("count", count);
+                                    writer.WriteEndObject();
+                                }
+                                writer.WriteEndArray();
+                            }
                             if (choice.GivesKamas != 0) writer.WriteNumber("givesKamas", choice.GivesKamas);
                             if (choice.Says != 0) writer.WriteNumber("says", choice.Says);
                             if (choice.Document != 0) writer.WriteNumber("document", choice.Document);
@@ -2262,7 +2329,7 @@ namespace Jondo.Unity.World.Content
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
-            "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
+            "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
@@ -2305,7 +2372,7 @@ namespace Jondo.Unity.World.Content
         {
             "params", "afterObjectives", "waited", "stillWaiting", "marksBelow", "marksReached", "hand",
             "givesOneOf", "giftWeights", "takesAlterations", "alsoShows", "alsoLeaves", "completesAll", "takesAll",
-            "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf", "alsoStartsQuests", "teachesEmotes", "hidesNpcs",
+            "alsoGives", "giftStacks", "compass", "stagings", "cells", "startsQuestOneOf", "alsoStartsQuests", "teachesEmotes", "hidesNpcs",
         };
         private static readonly HashSet<string> ChoiceStrings = new(StringComparer.Ordinal) { "criterion", "door" };
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
@@ -2345,6 +2412,33 @@ namespace Jondo.Unity.World.Content
         private static IReadOnlyDictionary<string, JsonElement> ReadChoiceExtensions(JsonElement choice)
         {
             return ReadExtensions(choice, KnownChoiceFields);
+        }
+
+        private static DialogueChoice.Trade? ReadQualityTrade(JsonElement choice)
+        {
+            if (!choice.TryGetProperty("qualityTrade", out var value)) return null;
+            var trade = value.Deserialize<DialogueChoice.Trade>(JsonSerializerOptions.Web);
+            if (trade?.Ingredients is not { Length: > 0 } || trade.Rewards == null ||
+                trade.Ingredients.Any(i => i == null || i.Item <= 0 || i.Upgrade < 0 || i.Count <= 0) ||
+                trade.Rewards.Any(i => i <= 0) ||
+                trade.Rewards.Length != 1 + trade.Ingredients.Count(i => i.Upgrade > 0) ||
+                choice.TryGetProperty("takes", out _) || choice.TryGetProperty("takesAll", out _) ||
+                choice.TryGetProperty("gives", out _))
+                throw new JsonException("Invalid quality trade.");
+            var ids = trade.Ingredients.SelectMany(i => new[] { i.Item, i.Upgrade }).Where(id => id > 0).ToArray();
+            if (ids.Distinct().Count() != ids.Length) throw new JsonException("Repeated trade ingredient.");
+            return trade;
+        }
+
+        private static IReadOnlyList<(int Item, int Count)> ReadGiftStacks(JsonElement choice)
+        {
+            if (!choice.TryGetProperty("giftStacks", out var stacks) || stacks.ValueKind != JsonValueKind.Array)
+                return Array.Empty<(int, int)>();
+            return stacks.EnumerateArray()
+                .Where(stack => stack.ValueKind == JsonValueKind.Object)
+                .Select(stack => (Item: (int)Number(stack, "item"), Count: (int)Number(stack, "count")))
+                .Where(stack => stack.Item > 0 && stack.Count > 0)
+                .ToArray();
         }
 
         private static long Number(JsonElement element, string name)

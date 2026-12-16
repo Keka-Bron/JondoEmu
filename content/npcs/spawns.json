@@ -188,6 +188,29 @@
     {"map": 196871172, "npc": 4916, "cell": 300, "orientation": 3, "criterion": "Qa=2076&Qo<14966", "why": "Place the croquant on a walkable cell of its quest objective map. Cell inferred."},
     {"map": 197002246, "npc": 4915, "cell": 299, "orientation": 3, "criterion": "Qa=2076&Qo<14967", "why": "Place the croquant on a walkable cell of its quest objective map. Cell inferred."},
     {"map": 196346372, "npc": 4886, "cell": 307, "orientation": 3, "criterion": "Qa=2071&Qo<14926", "why": "Place the Waddict leader on a walkable cell of the objective map while the encounter is pending. Cell inferred."},
+    { "map": 54161209, "npc": 1998, "cell": 200, "remove": true, "why": "Guessed cell of quest 1288: the NPC has one written by hand on this map." },
+    { "map": 54163257, "npc": 2637, "cell": 287, "remove": true, "why": "Guessed cell of quest 1568: the NPC has one written by hand on this map." },
+    { "map": 54167893, "npc": 1319, "cell": 272, "remove": true, "why": "Guessed cell of quest 593: the NPC has one written by hand on this map." },
+    { "map": 54168877, "npc": 1398, "cell": 287, "remove": true, "why": "Guessed cell of quest 595: the NPC has one written by hand on this map." },
+    { "map": 54169419, "npc": 2640, "cell": 370, "remove": true, "why": "Guessed cell of quest 1568: the NPC has one written by hand on this map." },
+    { "map": 54171982, "npc": 2638, "cell": 259, "remove": true, "why": "Guessed cell of quest 1568: the NPC has one written by hand on this map." },
+    { "map": 54172489, "npc": 2027, "cell": 259, "remove": true, "why": "Guessed cell of quest 1318: the NPC has one written by hand on this map." },
+    { "map": 60032516, "npc": 1390, "cell": 245, "remove": true, "why": "Guessed cell of quest 596: the NPC has one written by hand on this map." },
+    { "map": 60032516, "npc": 1388, "cell": 260, "remove": true, "why": "Guessed cell of quest 596: the NPC has one written by hand on this map." },
+    { "map": 108004876, "npc": 2068, "cell": 357, "remove": true, "why": "Guessed cell of quest 1323: the NPC has one written by hand on this map." },
+    { "map": 108007948, "npc": 2041, "cell": 315, "remove": true, "why": "Guessed cell of quest 1322: the NPC has one written by hand on this map." },
+    { "map": 108007948, "npc": 2044, "cell": 329, "remove": true, "why": "Guessed cell of quest 1322: the NPC has one written by hand on this map." },
+    { "map": 108792832, "npc": 2024, "cell": 299, "remove": true, "why": "Guessed cell of quest 1326: the NPC has one written by hand on this map." },
+    { "map": 108922368, "npc": 4520, "cell": 342, "remove": true, "why": "Guessed cell of quest 2019: the NPC has one written by hand on this map." },
+    { "map": 108925440, "npc": 2049, "cell": 397, "remove": true, "why": "Guessed cell of quest 1321: the NPC has one written by hand on this map." },
+    { "map": 110892036, "npc": 2031, "cell": 329, "remove": true, "why": "Guessed cell of quest 1319: the NPC has one written by hand on this map." },
+    { "map": 111150342, "npc": 2013, "cell": 243, "remove": true, "why": "Guessed cell of quest 1326: the NPC has one written by hand on this map." },
+    { "map": 111150345, "npc": 2069, "cell": 329, "remove": true, "why": "Guessed cell of quest 1323: the NPC has one written by hand on this map." },
+    { "map": 111675392, "npc": 2035, "cell": 328, "remove": true, "why": "Guessed cell of quest 1321: the NPC has one written by hand on this map." },
+    { "map": 112592142, "npc": 2034, "cell": 286, "remove": true, "why": "Guessed cell of quest 1324: the NPC has one written by hand on this map." },
+    { "map": 194775046, "npc": 4522, "cell": 300, "remove": true, "why": "Guessed cell of quest 2019: the NPC has one written by hand on this map." },
+    { "map": 194778112, "npc": 4526, "cell": 272, "remove": true, "why": "Guessed cell of quest 2012: the NPC has one written by hand on this map." },
+    { "map": 194905088, "npc": 4496, "cell": 356, "remove": true, "why": "Guessed cell of quest 2011: the NPC has one written by hand on this map." },
     { "map": 205261569, "npc": 6116, "cell": 299, "remove": true, "why": "Guessed cell of quest 2407: the NPC has one written by hand on this map." },
     { "map": 206045702, "npc": 5721, "cell": 258, "remove": true, "why": "Guessed cell of quest 2186: the NPC has one written by hand on this map." },
     { "map": 206963205, "npc": 6068, "cell": 258, "remove": true, "why": "Guessed cell of quest 2199: the NPC has one written by hand on this map." },
@@ -2994,8 +3017,8 @@
       "npc": 2052,
       "cell": 342,
       "orientation": 1,
-      "criterion": "Qa=2049",
-      "why": "Djaul on top of Count Harebourg's tower only while «2049» is under way (its objective 14667 is to talk to him there). The base layer placed him for everyone."
+      "criterion": "Qa=2049|(Qa=1327&Qo>7466)",
+      "why": "Client 3.6 map 112204547, Djaul. Le givre des revelations (1327) requires him after 7466 for 7488, 7467 and 7490. INFERRED: reuse cell 342 so the same actor also serves 2049, whose objective 14667 requires talking to him here."
     },
     {
       "map": 112204547,
@@ -11152,7 +11175,7 @@
       "npc": 4523,
       "cell": 350,
       "orientation": 1,
-      "criterion": "Qa=2517&Qo>19367&Qo<19370",
+      "criterion": "(Qa=2517&Qo>19367&Qo<19370)|(Qa=2012&Qo<14308&Qo>14305)",
       "why": "Chef Tapotiño (Graillevent in French) (4523) at [-65,-72] in the Martegel kingdom, who kept the blue apple (2517 19368/19369, Dofus pour les noobs, «La proie des vérités»). Cell chosen on the walkable cells."
     },
     {
@@ -11162,7 +11185,7 @@
       "orientation": 1,
       "why": "Arctalante (7699) in the room after the Coto del Venerable's boss (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): she comes between the player and the sleeping Venerable and, once the dungeon is won, offers the way out (79923). INFERRED cell, on the walkable cells."
     },
-  {"map": 57279745, "npc": 1377, "cell": 261, "orientation": 1, "criterion": "Qa=1318&Qo>7213&Qo<7222", "why": "Surlah Taite (Marta Angaha, 1377) in the Obsidiantre Hypogeum's first room, to the left of the entrance («tournez directement sur la gauche»), for 1318 (7214-7221). INFERRED cell."},
+  {"map": 57279745, "npc": 1377, "cell": 261, "orientation": 1, "criterion": "(Qa=596&(SH>19|SH<8))|(Qa=1318&Qo>7213&Qo<7222)", "why": "Surlah Taite (Marta Angaha, 1377) in the Obsidiantre Hypogeum's first room, to the left of the entrance («tournez directement sur la gauche»), for 1318 (7214-7221). INFERRED cell."},
   {"map": 57279745, "npc": 2029, "cell": 303, "orientation": 1, "criterion": "Qa=1318&Qo>7219&Qo<7221", "why": "The S.L.O.P. (2029) appears after the failed invocation (7219-7220). INFERRED cell."},
   {"map": 54790159, "npc": 2021, "cell": 318, "orientation": 1, "criterion": "Qa=1318&Qo>7216&Qo<7218", "why": "Estefan Dor, the smuggler of the Frigostian Paradise tavern [-77,-38], for 1318 (7217). INFERRED cell."},
   {"map": 60032000, "npc": 2022, "cell": 343, "orientation": 1, "criterion": "Qa=1318&Qo>7231&Qo<7250", "why": "Ed Othnas (Edmond Santo) outside the buried village for 1318 (7232-7249); the cell is the derived one. INFERRED cell."},
@@ -12244,7 +12267,7 @@
       "npc": 646,
       "cell": 298,
       "orientation": 3,
-      "criterion": "Qa=1585",
+      "criterion": "(Qa=1585)|(Qa=1333&Qo>7418)",
       "why": "Henual, the Time Watcher, in his clock room of the Amakna time building [2,1] (Dofus pour les noobs, «De fil en aiguille»). INFERRED cell and criterion; the two tile rooms before it are not wired (see the quest result)."
     },
     {
@@ -14266,7 +14289,7 @@
       "npc": 1998,
       "cell": 244,
       "orientation": 1,
-      "criterion": "Qa=1287&Qo>7439&Qo<7444",
+      "criterion": "(Qa=1287&Qo>7439&Qo<7444)|(Qf=1287&Qa!1288&Qf!1288)",
       "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): Dolores Kimo (Kimal) east of the Lost Pine Forest [-55,-57]. INFERRED cell."
     },
     {
@@ -19872,6 +19895,1001 @@
       "npc": 6119,
       "orientation": 3,
       "why": "Tant de mots et si peu de temps (2203), objective 17077. Client 3.6 NPC 6119 «Yokaiku itinérant» on map 211027202 [22,-32] subarea 960. INFERRED: cell 315 is walkable in map_walkable_cells.json. Exact position and facing need a capture."
+    },
+    {
+      "cell": 386,
+      "criterion": "Qa=2011&Qo>14280&Qo<14282",
+      "map": 183768070,
+      "npc": 4514,
+      "orientation": 3,
+      "why": "De Brikke et de Brokke (2011): DPLN screenshot 84_1 shows the relic hunter on the right of the Sram temple inner room. INFERRED: 386 is a walkable, unoccupied cell on that side. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html."
+    },
+    {
+      "cell": 329,
+      "criterion": "Qa=606&Qo>4325&Qo<4326",
+      "map": 62128648,
+      "npc": 1394,
+      "orientation": 1,
+      "why": "Willy offers the passage out of the Serlecc chamber after the creature is fed."
+    },
+    {
+      "cell": 316,
+      "map": 56365058,
+      "npc": 1357,
+      "orientation": 1,
+      "why": "Place the native dungeon guard in the post-boss exit."
+    },
+    {
+      "cell": 316,
+      "map": 57157377,
+      "npc": 1358,
+      "orientation": 1,
+      "why": "Place the native dungeon guard in the post-boss exit."
+    },
+    {
+      "cell": 297,
+      "criterion": "Qa=2016&Qo=14374",
+      "map": 194776068,
+      "npc": 4543,
+      "orientation": 1,
+      "why": "Le gang des postiches (2016). Client 3.6 NPC 4543 «Nimbos suspect» on map 194776068 [-65,-69] subarea 902. Visibility follows 14374. The suspect is present during their interview or fight. INFERRED cell 297 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=2016&Qo=14376",
+      "map": 194774016,
+      "npc": 4544,
+      "orientation": 1,
+      "why": "Le gang des postiches (2016). Client 3.6 NPC 4544 «Nimbos suspecte» on map 194774016 [-67,-71] subarea 902. Visibility follows 14376. The suspect is present during their interview or fight. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=2016&Qo=14378",
+      "map": 194774274,
+      "npc": 4545,
+      "orientation": 1,
+      "why": "Le gang des postiches (2016). Client 3.6 NPC 4545 «Nimbos suspect» on map 194774274 [-67,-72] subarea 902. Visibility follows 14378. The suspect is present during their interview or fight. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2016&Qo=14379",
+      "map": 194773252,
+      "npc": 4547,
+      "orientation": 1,
+      "why": "Le gang des postiches (2016). Client 3.6 NPC 4547 «Nimbos suspecte» on map 194773252 [-68,-72] subarea 902. Visibility follows 14379. The suspect is present during their interview or fight. INFERRED cell 286 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=2016&Qo=14381",
+      "map": 194777090,
+      "npc": 4546,
+      "orientation": 1,
+      "why": "Le gang des postiches (2016). Client 3.6 NPC 4546 «Nimbos suspect» on map 194777090 [-64,-70] subarea 902. Visibility follows 14381. The suspect is present during their interview or fight. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 330,
+      "map": 57939713,
+      "npc": 1363,
+      "orientation": 1,
+      "why": "Place the native dungeon guard in the post-boss exit."
+    },
+    {
+      "cell": 297,
+      "criterion": "(Qf=2010&Qf=625&PL>179)|Qa=2017",
+      "map": 194776070,
+      "npc": 4498,
+      "orientation": 1,
+      "why": "Là-haut sur la montagne (625), Frappez, ami, et entrez (2010), Nincassable (2017). Client 3.6 NPC 4498 «Dundivad» on map 194776070 [-65,-68] subarea 902. Native Dundivad quest actor. INFERRED cell 297 and facing."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2017&PO=19955&Qo>14346&Qo<14350",
+      "map": 194775048,
+      "npc": 4498,
+      "orientation": 1,
+      "why": "Nincassable (2017). Client 3.6 NPC 4498 «Dundivad» on map 194775048 [-64,-67] subarea 608. Visibility follows 14346, 14350. Native Dundivad quest actor. INFERRED cell 286 and facing."
+    },
+    {
+      "cell": 330,
+      "criterion": "Qa=2017&PO=19955&Qo>14347&Qo<14349",
+      "map": 194775048,
+      "npc": 4534,
+      "orientation": 1,
+      "why": "Nincassable (2017). Client 3.6 NPC 4534 «Mineur du Jour sans fin» on map 194775048 [-64,-67] subarea 608. Visibility follows 14347, 14349. Native Dundivad quest actor. INFERRED cell 330 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=2017&PO=19955&Qo>14351&Qo<14353",
+      "map": 54168390,
+      "npc": 4497,
+      "orientation": 1,
+      "why": "Nincassable (2017). Client 3.6 NPC 4497 «Monsieur Glace» on map 54168390 [-69,-70] subarea 608. Visibility follows 14351, 14353. Native Dundivad quest actor. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 330,
+      "criterion": "Qa=2017&PO=19955&Qo>14353&Qo=14354",
+      "map": 54168390,
+      "npc": 4498,
+      "orientation": 1,
+      "why": "Nincassable (2017). Client 3.6 NPC 4498 «Dundivad» on map 54168390 [-69,-70] subarea 608. Visibility follows 14353, 14354. Native Dundivad quest actor. INFERRED cell 330 and facing."
+    },
+    {
+      "cell": 274,
+      "criterion": "Qa=1288&Qo>7444&Qo<7445",
+      "map": 54164282,
+      "npc": 1291,
+      "orientation": 1,
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 1291 «Francky» on map 54164282 [-61,-58] subarea 615. Visibility follows 7444, 7445. INFERRED cell 274 and facing."
+    },
+    {
+      "cell": 171,
+      "criterion": "Qa=1288&Qo>7445&Qo<7447",
+      "map": 54162757,
+      "npc": 1291,
+      "orientation": 1,
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 1291 «Francky» on map 54162757 [-58,-69] subarea 604. Visibility follows 7445, 7447. INFERRED cell 171 and facing."
+    },
+    {
+      "cell": 272,
+      "criterion": "Qa=1288&Qo>7447&Qo<7451",
+      "map": 56885760,
+      "npc": 2062,
+      "orientation": 1,
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 2062 «Ingénieur frigostien» on map 56885760 [-59,-71] subarea 604. Visibility follows 7447, 7451. INFERRED cell 272 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=1288&Qo>7448&Qo<7449",
+      "map": 56885760,
+      "npc": 2070,
+      "orientation": 1,
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 2070 «Créature de gaz» on map 56885760 [-59,-71] subarea 604. Visibility follows 7448, 7449. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 301,
+      "criterion": "Qa=1288&Qo>7448&Qo<7449",
+      "map": 56885760,
+      "npc": 2070,
+      "orientation": 1,
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 2070 «Créature de gaz» on map 56885760 [-59,-71] subarea 604. Visibility follows 7448, 7449. INFERRED cell 301 and facing."
+    },
+    {
+      "cell": 257,
+      "criterion": "Qa=1288&Qo>7449&Qo<7452",
+      "map": 56885760,
+      "npc": 1286,
+      "orientation": 1,
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 1286 «Agent de la compagnie Asfog et Fils» on map 56885760 [-59,-71] subarea 604. Visibility follows 7449, 7452. INFERRED cell 257 and facing."
+    },
+    {
+      "cell": 312,
+      "criterion": "Qa=1288&Qo>7452&Qo<7454",
+      "map": 54533137,
+      "npc": 2062,
+      "orientation": 1,
+      "why": "Lâcher les gaz (1288). Client 3.6 NPC 2062 «Ingénieur frigostien» on map 54533137 [-76,-42] subarea 601. Visibility follows 7452, 7454. INFERRED cell 312 and facing."
+    },
+    {
+      "cell": 301,
+      "criterion": "PO=15678",
+      "map": 140510469,
+      "npc": 2642,
+      "orientation": 1,
+      "why": "Ponctions létales: isolated Virustine at [-83,-61]. Cell inferred."
+    },
+    {
+      "cell": 301,
+      "criterion": "PO=15679",
+      "map": 140510467,
+      "npc": 2643,
+      "orientation": 1,
+      "why": "Ponctions létales: isolated Bacterrib. Map and cell inferred from the three Salbatroces routes."
+    },
+    {
+      "cell": 301,
+      "criterion": "PO=15680",
+      "map": 140510465,
+      "npc": 2644,
+      "orientation": 1,
+      "why": "Ponctions létales: isolated Tabacille. Map and cell inferred from the three Salbatroces routes."
+    },
+    {
+      "cell": 261,
+      "criterion": "Qa=583&Qo>7148",
+      "map": 54165815,
+      "npc": 1273,
+      "orientation": 1,
+      "why": "L'ombre et la glace (583). Client 3.6 NPC 1273 «Mel» on map 54165815 [-64,-55] subarea 615. Visibility follows 7148. INFERRED cell 261 and facing."
+    },
+    {
+      "cell": 252,
+      "criterion": "Qf=2010&PL>179&Qf=626&Sc=702",
+      "map": 194774020,
+      "npc": 4504,
+      "orientation": 1,
+      "why": "Le pic qui glace (626), Frappez, ami, et entrez (2010). Client 3.6 NPC 4504 «Lambik» on map 194774020 [-70,-69] subarea 605 Sea Fever. INFERRED cell 252 and facing."
+    },
+    {
+      "cell": 230,
+      "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014101",
+      "map": 54171473,
+      "npc": 4550,
+      "orientation": 1,
+      "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré» on map 54171473 [-75,-81] subarea 606. Visibility follows 14334, 14339. INFERRED cell 230 and facing."
+    },
+    {
+      "cell": 285,
+      "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014102",
+      "map": 54173007,
+      "npc": 4550,
+      "orientation": 1,
+      "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré» on map 54173007 [-78,-79] subarea 606. Visibility follows 14334, 14339. INFERRED cell 285 and facing."
+    },
+    {
+      "cell": 433,
+      "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014103",
+      "map": 54172494,
+      "npc": 4550,
+      "orientation": 1,
+      "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré» on map 54172494 [-77,-78] subarea 606. Visibility follows 14334, 14339. INFERRED cell 433 and facing."
+    },
+    {
+      "cell": 94,
+      "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014104",
+      "map": 54174540,
+      "npc": 4550,
+      "orientation": 1,
+      "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré» on map 54174540 [-81,-76] subarea 606. Visibility follows 14334, 14339. INFERRED cell 94 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=640&Qo>3915&Qo<3919",
+      "map": 88605704,
+      "npc": 956,
+      "orientation": 1,
+      "why": "Un volcan s'éteint (640). Client 3.6 NPC 956 «Kimiya» on map 88605704 [-49,9] subarea 453. Visibility follows 3915, 3919. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 330,
+      "criterion": "Qs=1196&Qo<3970",
+      "map": 54789135,
+      "npc": 1362,
+      "orientation": 1,
+      "why": "Star ski et Dutch (646). Client 3.6 NPC 1362 «Lisa Kaya» on map 54789135 [-81,-41] subarea 600 Lisa Kaya's Tavern. Visibility follows 3970. INFERRED cell 330 and facing."
+    },
+    {
+      "cell": 329,
+      "criterion": "Qf=646",
+      "map": 54534171,
+      "npc": 1396,
+      "orientation": 1,
+      "why": "Star ski et Dutch (646). Client 3.6 NPC 1396 «Vendeuse de skis» on map 54534171 [-82,-46] subarea 601. INFERRED cell 329 and facing."
+    },
+    {
+      "cell": 358,
+      "criterion": "Qs=1219&Qo<4033&Qo<4031&Qf=589",
+      "map": 54531097,
+      "npc": 1290,
+      "orientation": 1,
+      "why": "Scierie Bambelle (617). Client 3.6 NPC 1290 «Valy Domidat» on map 54531097 [-75,-38] subarea 601. Visibility follows 4033, 4031. INFERRED cell 358 and facing."
+    },
+    {
+      "cell": 358,
+      "criterion": "Qa=632&Qo<4091",
+      "map": 54531097,
+      "npc": 1290,
+      "orientation": 1,
+      "why": "Convoi humanitaire (632). Client 3.6 NPC 1290 «Valy Domidat» on map 54531097 [-75,-38] subarea 601. Visibility follows 4091. INFERRED cell 358 and facing."
+    },
+    {
+      "cell": 344,
+      "criterion": "Qa=632&Qo<4101",
+      "map": 54174510,
+      "npc": 1261,
+      "orientation": 1,
+      "why": "Convoi humanitaire (632). Client 3.6 NPC 1261 «Diana Jaune» on map 54174510 [-81,-46] subarea 601. Visibility follows 4101. INFERRED cell 344 and facing."
+    },
+    {
+      "cell": 400,
+      "criterion": "(Qa=632&Qo<4102)|(Qa=683&Qo<4467)|(Qa=597&Qo>4421&Qo<4424)|(PL>149&Qf=597&Qf=625&Sc=702&Qa!598&Qf!598)|(Qa=598&Qo>4454&Qo<4456)",
+      "map": 54174025,
+      "npc": 1373,
+      "orientation": 1,
+      "why": "Convoi humanitaire (632), Mer il et foux ! (683). Client 3.6 NPC 1373 «Albert Lioz» on map 54174025 [-80,-73] subarea 603. Also needed for 597 after 4421 (reply 8666, message 8615 for 4424), the offer of 598 (8691 and 8692, message 8651) and 4456 (8697, message 8657). Givretest found him absent after 8663. Visibility follows these replies and 4102, 4467. INFERRED cell 400 and facing."
+    },
+    {
+      "cell": 311,
+      "criterion": "Qf=2010&Qf=646&PL>179&Sc=702",
+      "map": 194775044,
+      "npc": 4513,
+      "orientation": 1,
+      "why": "Star ski et Dutch (646), Frappez, ami, et entrez (2010). Client 3.6 NPC 4513 «Planche-Neige» on map 194775044 [-66,-69] subarea 902. INFERRED cell 311 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=2018&Qo<14355",
+      "map": 194777092,
+      "npc": 4536,
+      "orientation": 1,
+      "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4536 «Nimbos nigaud» on map 194777092 [-64,-69] subarea 902. Visibility follows 14355. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 274,
+      "criterion": "Qa=2018&Qo<14358&Qo>14356",
+      "map": 54165303,
+      "npc": 4538,
+      "orientation": 1,
+      "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4538 «Nimbos ronchon» on map 54165303 [-63,-55] subarea 615. Visibility follows 14358, 14356. INFERRED cell 274 and facing."
+    },
+    {
+      "cell": 303,
+      "criterion": "Qa=2018&Qo<14358&Qo>14356",
+      "map": 54165303,
+      "npc": 4537,
+      "orientation": 1,
+      "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4537 «Nimbos enrubé» on map 54165303 [-63,-55] subarea 615. Visibility follows 14358, 14356. INFERRED cell 303 and facing."
+    },
+    {
+      "cell": 274,
+      "criterion": "Qa=2018&Qo<14361&Qo>14359",
+      "map": 54168356,
+      "npc": 4539,
+      "orientation": 1,
+      "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4539 «Nimbos guilleret» on map 54168356 [-69,-36] subarea 602. Visibility follows 14361, 14359. INFERRED cell 274 and facing."
+    },
+    {
+      "cell": 303,
+      "criterion": "Qa=2018&Qo<14361&Qo>14359",
+      "map": 54168356,
+      "npc": 4540,
+      "orientation": 1,
+      "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4540 «Nimbos réservé» on map 54168356 [-69,-36] subarea 602. Visibility follows 14361, 14359. INFERRED cell 303 and facing."
+    },
+    {
+      "cell": 330,
+      "criterion": "Qa=2018&Qo<14361&Qo>14359",
+      "map": 54168356,
+      "npc": 4541,
+      "orientation": 1,
+      "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4541 «Nimbos somnolent» on map 54168356 [-69,-36] subarea 602. Visibility follows 14361, 14359. INFERRED cell 330 and facing."
+    },
+    {
+      "cell": 274,
+      "criterion": "Qa=2018&Qo<14364&Qo>14362",
+      "map": 54176048,
+      "npc": 4542,
+      "orientation": 1,
+      "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4542 «Nimbos ninstruit» on map 54176048 [-84,-48] subarea 602. Visibility follows 14364, 14362. INFERRED cell 274 and facing."
+    },
+    {
+      "cell": 271,
+      "criterion": "(SH>16&SH<21)&PL>109",
+      "map": 54170912,
+      "npc": 1351,
+      "orientation": 1,
+      "why": "Client 3.6 NPC 1351 «Ginette Capoué» on map 54170912 [-74,-32] subarea 601. INFERRED cell 271 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "((SH>16&SH<21)&PL>109)|(Qs=1191&Qo<3948)",
+      "map": 54170912,
+      "npc": 1350,
+      "orientation": 1,
+      "why": "Groméo et Ginette (634). Client 3.6 NPC 1350 «Groméo Montay» on map 54170912 [-74,-32] subarea 601. Visibility follows 3948. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 345,
+      "criterion": "Qa=634&Qo<3934&Qo>3933",
+      "map": 54175017,
+      "npc": 1301,
+      "orientation": 1,
+      "why": "Groméo et Ginette (634). Client 3.6 NPC 1301 «Marin» on map 54175017 [-82,-41] subarea 600. Visibility follows 3934, 3933. INFERRED cell 345 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=634&Qo<3946&Qo>3945",
+      "map": 54535193,
+      "npc": 1352,
+      "orientation": 1,
+      "why": "Groméo et Ginette (634). Client 3.6 NPC 1352 «Vieux Capoué» on map 54535193 [-77,-44] subarea 601 The Silver Tavern. Visibility follows 3946, 3945. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 330,
+      "criterion": "Qa=634&Qo<3955&Qo>3954",
+      "map": 68420613,
+      "npc": 1354,
+      "orientation": 1,
+      "why": "Groméo et Ginette (634). Client 3.6 NPC 1354 «Heike Holo» on map 68420613 [9,-2] subarea 1. Visibility follows 3955, 3954. INFERRED cell 330 and facing."
+    },
+    {
+      "cell": 301,
+      "criterion": "Qa=634&Qo<3959&Qo>3958",
+      "map": 54166335,
+      "npc": 1351,
+      "orientation": 1,
+      "why": "Groméo et Ginette (634). Client 3.6 NPC 1351 «Ginette Capoué» on map 54166335 [-65,-63] subarea 604. Visibility follows 3959, 3958. INFERRED cell 301 and facing."
+    },
+    {
+      "cell": 329,
+      "criterion": "Qa=677&Qo<4300&Qo>4299",
+      "map": 54165815,
+      "npc": 1273,
+      "orientation": 1,
+      "why": "Un remède à tous les maux (677). Client 3.6 NPC 1273 «Mel» on map 54165815 [-64,-55] subarea 615. Visibility follows 4300, 4299. INFERRED cell 329 and facing."
+    },
+    {
+      "cell": 330,
+      "criterion": "Qf=2010&PL>179&Sc=702&Qa!2011&Qf!2011",
+      "map": 194905088,
+      "npc": 4496,
+      "orientation": 1,
+      "why": "Frappez, ami, et entrez (2010). Client 3.6 NPC 4496 «Plénie Potentiel» on map 194905088 [-69,-71] subarea 605 Coldiron Gate. INFERRED cell 330 and facing."
+    },
+    {
+      "cell": 287,
+      "criterion": "Qa=2011&(Qo<14271|Qo>14385&Qo<14285)",
+      "map": 194775300,
+      "npc": 4501,
+      "orientation": 1,
+      "why": "De Brikke et de Brokke (2011). Client 3.6 NPC 4501 «Brikke» on map 194775300 [-66,-72] subarea 902. Visibility follows 14271, 14385, 14285. INFERRED cell 287 and facing."
+    },
+    {
+      "cell": 315,
+      "criterion": "Qa=2019&Qo<14302",
+      "map": 194775046,
+      "npc": 4506,
+      "orientation": 1,
+      "why": "Les ennemis de mes ennemis sont mes ennemis (2019). Client 3.6 NPC 4506 «Général Boll» on map 194775046 [-66,-69] subarea 902. Visibility follows 14302. INFERRED cell 315 and facing."
+    },
+    {
+      "cell": 349,
+      "criterion": "Qa=2019&Qo<14301&Qo>14291",
+      "map": 194775046,
+      "npc": 4522,
+      "orientation": 1,
+      "why": "Les ennemis de mes ennemis sont mes ennemis (2019). Client 3.6 NPC 4522 «Edolor» on map 194775046 [-66,-69] subarea 902. Visibility follows 14301, 14291. INFERRED cell 349 and facing."
+    },
+    {
+      "cell": 289,
+      "criterion": "Qa=2019&Qo<14297&Qo>14295",
+      "map": 108922368,
+      "npc": 4520,
+      "orientation": 1,
+      "why": "Les ennemis de mes ennemis sont mes ennemis (2019). Client 3.6 NPC 4520 «Ratse» on map 108922368 [-68,-78] subarea 616. Visibility follows 14297, 14295. INFERRED cell 289 and facing."
+    },
+    {
+      "cell": 344,
+      "criterion": "Qa=2011&Qo>14270&Qo<14273",
+      "map": 194778114,
+      "npc": 4508,
+      "orientation": 1,
+      "why": "De Brikke et de Brokke (2011). Client 3.6 NPC 4508 «Générale Antyre» on map 194778114 [-63,-70] subarea 902. Visibility follows 14270, 14273. INFERRED cell 344 and facing."
+    },
+    {
+      "cell": 318,
+      "criterion": "Qa=2012",
+      "map": 194778112,
+      "npc": 4526,
+      "orientation": 1,
+      "why": "Les Ninsoumis (2012). Client 3.6 NPC 4526 «Junlak Mechanlon» on map 194778112 [-63,-70] subarea 902. INFERRED cell 318 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=1568&Qo<9059&Qo>9058",
+      "map": 54163257,
+      "npc": 2637,
+      "orientation": 1,
+      "why": "Qui dit baume (1568). Client 3.6 NPC 2637 «Esprit Mansot» on map 54163257 [-59,-57] subarea 615. Visibility follows 9059, 9058. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=1568&Qo<9061&Qo>9060",
+      "map": 54171982,
+      "npc": 2638,
+      "orientation": 1,
+      "why": "Qui dit baume (1568). Client 3.6 NPC 2638 «Esprit Givrefoux» on map 54171982 [-76,-78] subarea 606. Visibility follows 9061, 9060. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=1568&Qo<9063&Qo>9062",
+      "map": 60033541,
+      "npc": 2639,
+      "orientation": 1,
+      "why": "Qui dit baume (1568). Client 3.6 NPC 2639 «Esprit Sylvain» on map 60033541 [-79,-68] subarea 605. Visibility follows 9063, 9062. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=1568&Qo<9065&Qo>9064",
+      "map": 54169419,
+      "npc": 2640,
+      "orientation": 1,
+      "why": "Qui dit baume (1568). Client 3.6 NPC 2640 «Esprit Glourson» on map 54169419 [-71,-75] subarea 611. Visibility follows 9065, 9064. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 299,
+      "criterion": "Qa=593&Qo<3989",
+      "map": 54167893,
+      "npc": 1319,
+      "orientation": 1,
+      "why": "Chauffage à moindre frais (593). Client 3.6 NPC 1319 «Pleni l'Ancien» on map 54167893 [-68,-85] subarea 610. Visibility follows 3989. INFERRED cell 299 and facing."
+    },
+    {
+      "cell": 290,
+      "criterion": "Qa=593&Qo<3987&Qo>3986",
+      "map": 54531089,
+      "npc": 1355,
+      "orientation": 1,
+      "why": "Chauffage à moindre frais (593). Client 3.6 NPC 1355 «Judas Sticau» on map 54531089 [-81,-44] subarea 601. Visibility follows 3987, 3986. INFERRED cell 290 and facing."
+    },
+    {
+      "cell": 310,
+      "criterion": "Qa=594&Qo>4000&Qo<4003",
+      "map": 57152769,
+      "npc": 1361,
+      "orientation": 1,
+      "why": "À la recherche de Dan Lavy (594). Client 3.6 NPC 1361 «Dan Lavy» on map 57152769 [-72,-83] subarea 620 The Obsidemon's Hypogeum - Fourth Room. Visibility follows 4000, 4003. INFERRED cell 310 and facing."
+    },
+    {
+      "cell": 323,
+      "criterion": "Qa=595&Qo>4321",
+      "map": 64226304,
+      "npc": 1398,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1398 «Richard Cutier» on map 64226304 [-75,-83] subarea 606. Visibility follows 4321. INFERRED cell 323 and facing."
+    },
+    {
+      "cell": 344,
+      "criterion": "Qa=595&Qs=1295",
+      "map": 54174510,
+      "npc": 1261,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1261 «Diana Jaune» on map 54174510 [-81,-46] subarea 601. INFERRED cell 344 and facing."
+    },
+    {
+      "cell": 334,
+      "criterion": "Qa=595&(Qs=1295|Qs=1296)",
+      "map": 54534161,
+      "npc": 1263,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1263 «Quentin Flush» on map 54534161 [-76,-42] subarea 601. INFERRED cell 334 and facing."
+    },
+    {
+      "cell": 306,
+      "criterion": "Qa=595&Qs=1295",
+      "map": 54534161,
+      "npc": 1252,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1252 «Bonnie Barrow» on map 54534161 [-76,-42] subarea 601. INFERRED cell 306 and facing."
+    },
+    {
+      "cell": 324,
+      "criterion": "Qa=595&(Qs=1297|Qs=1299)",
+      "map": 54168877,
+      "npc": 1398,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1398 «Richard Cutier» on map 54168877 [-70,-45] subarea 602. INFERRED cell 324 and facing."
+    },
+    {
+      "cell": 317,
+      "criterion": "Qa=595&Qs=1297",
+      "map": 58204166,
+      "npc": 1297,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1297 «Bambelle» on map 58204166 [-64,-51] subarea 604. INFERRED cell 317 and facing."
+    },
+    {
+      "cell": 151,
+      "criterion": "Qa=595&Qs=1297",
+      "map": 54173998,
+      "npc": 1280,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1280 «Agnès Péha» on map 54173998 [-80,-46] subarea 601. INFERRED cell 151 and facing."
+    },
+    {
+      "cell": 303,
+      "criterion": "Qa=595&Qs=1298",
+      "map": 54175019,
+      "npc": 1350,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1350 «Groméo Montay» on map 54175019 [-82,-43] subarea 601. INFERRED cell 303 and facing."
+    },
+    {
+      "cell": 329,
+      "criterion": "Qa=595&Qs=1298",
+      "map": 54170912,
+      "npc": 1350,
+      "orientation": 1,
+      "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1350 «Groméo Montay» on map 54170912 [-74,-32] subarea 601. INFERRED cell 329 and facing."
+    },
+    {
+      "cell": 287,
+      "criterion": "Qa=1321",
+      "map": 111675392,
+      "npc": 2036,
+      "orientation": 1,
+      "why": "La fifille à son papa (1321). Client 3.6 NPC 2036 «Chachatte Empaillée» on map 111675392 [-80,-44] subarea 601. INFERRED cell 287 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=1321",
+      "map": 108925440,
+      "npc": 2049,
+      "orientation": 1,
+      "why": "La fifille à son papa (1321). Client 3.6 NPC 2049 «Pilote de la compagnie Asfog et Fils» on map 108925440 [-73,-84] subarea 788. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 312,
+      "criterion": "Qa=1321",
+      "map": 109056515,
+      "npc": 2034,
+      "orientation": 1,
+      "why": "La fifille à son papa (1321). Client 3.6 NPC 2034 «Emma Sculai» on map 109056515 [-62,-90] subarea 787. INFERRED cell 312 and facing."
+    },
+    {
+      "cell": 358,
+      "criterion": "Qa=1321",
+      "map": 54531097,
+      "npc": 1290,
+      "orientation": 1,
+      "why": "La fifille à son papa (1321). Client 3.6 NPC 1290 «Valy Domidat» on map 54531097 [-75,-38] subarea 601. INFERRED cell 358 and facing."
+    },
+    {
+      "cell": 316,
+      "criterion": "Qa=1321",
+      "map": 111675392,
+      "npc": 2035,
+      "orientation": 1,
+      "why": "La fifille à son papa (1321). Client 3.6 NPC 2035 «Serviteur du Marquis» on map 111675392 [-80,-44] subarea 601. INFERRED cell 316 and facing."
+    },
+    {
+      "cell": 356,
+      "criterion": "Qa=1319",
+      "map": 110892036,
+      "npc": 2031,
+      "orientation": 1,
+      "why": "Rappel à la vie (1319). Client 3.6 NPC 2031 «Professeur Imagarihs» on map 110892036 [-58,-72] subarea 785. INFERRED cell 356 and facing."
+    },
+    {
+      "cell": 323,
+      "criterion": "Qa=1320&Qo<7288",
+      "map": 108797714,
+      "npc": 2033,
+      "orientation": 1,
+      "why": "Moteur à explosion (1320). Client 3.6 NPC 2033 «Idrissa Boteur» on map 108797714 [-51,-78] subarea 786. Visibility follows 7288. INFERRED cell 323 and facing."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=1320&Qo<7296&Qo>7289",
+      "map": 109316098,
+      "npc": 2033,
+      "orientation": 1,
+      "why": "Moteur à explosion (1320). Client 3.6 NPC 2033 «Idrissa Boteur» on map 109316098 [-53,-84] subarea 786. Visibility follows 7296, 7289. INFERRED cell 314 and facing."
+    },
+    {
+      "cell": 317,
+      "criterion": "Qa=1320&Qo<7297&Qo>7296",
+      "map": 108794654,
+      "npc": 2033,
+      "orientation": 1,
+      "why": "Moteur à explosion (1320). Client 3.6 NPC 2033 «Idrissa Boteur» on map 108794654 [-51,-86] subarea 786. Visibility follows 7297, 7296. INFERRED cell 317 and facing."
+    },
+    {
+      "cell": 321,
+      "criterion": "Qa=1322",
+      "map": 108007948,
+      "npc": 2041,
+      "orientation": 1,
+      "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2041 «Merrin Lencastré» on map 108007948 [-69,-85] subarea 788. INFERRED cell 321 and facing."
+    },
+    {
+      "cell": 305,
+      "criterion": "Qa=1322&Qo>7410",
+      "map": 108007948,
+      "npc": 2044,
+      "orientation": 1,
+      "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2044 «Fantôme de Merrin» on map 108007948 [-69,-85] subarea 788. Visibility follows 7410. INFERRED cell 305 and facing."
+    },
+    {
+      "cell": 321,
+      "criterion": "Qa=1322&Qo<7412&Qo>7411",
+      "map": 163082,
+      "npc": 2043,
+      "orientation": 1,
+      "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2043 «Kasper Erra» on map 163082 [-62,-10] subarea 471. Visibility follows 7412, 7411. INFERRED cell 321 and facing."
+    },
+    {
+      "cell": 331,
+      "criterion": "Qa=1322&Qo>7412",
+      "map": 108007948,
+      "npc": 2043,
+      "orientation": 1,
+      "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2043 «Kasper Erra» on map 108007948 [-69,-85] subarea 788. Visibility follows 7412. INFERRED cell 331 and facing."
+    },
+    {
+      "cell": 370,
+      "map": 108922368,
+      "npc": 2003,
+      "remove": true,
+      "why": "Mina Spirite (2019, 14295): client objective 14295 requires NPC 2003. INFERRED: remove the previous position to avoid duplicating the actor moved away from the entrance on this map. The official cell is unconfirmed."
+    },
+    {
+      "cell": 311,
+      "map": 108922368,
+      "npc": 2003,
+      "orientation": 1,
+      "why": "Clear the interaction hitbox at the castle entrance."
+    },
+    {
+      "cell": 319,
+      "criterion": "Qa=596",
+      "map": 60032516,
+      "npc": 1390,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1390 «Adélaïde» on map 60032516 [-81,-69] subarea 605. INFERRED cell 319 and facing."
+    },
+    {
+      "cell": 335,
+      "criterion": "Qa=596",
+      "map": 60032516,
+      "npc": 1388,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1388 «Bûcheron pétrifié» on map 60032516 [-81,-69] subarea 605. INFERRED cell 335 and facing."
+    },
+    {
+      "cell": 333,
+      "criterion": "Qa=596&Qs=1258&SH>7&SH<20",
+      "map": 59771912,
+      "npc": 1379,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1379 «Lulu Cotte» on map 59771912 [-78,-75] subarea 603 Last Chance Saloon. INFERRED cell 333 and facing."
+    },
+    {
+      "cell": 301,
+      "criterion": "Qa=596&(SH>19|SH<8)",
+      "map": 57279745,
+      "npc": 1379,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1379 «Lulu Cotte» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 301 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=596&(SH>19|SH<8)",
+      "map": 57279745,
+      "npc": 1380,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1380 «Lebar» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 289,
+      "criterion": "Qa=596&(SH>19|SH<8)",
+      "map": 57279745,
+      "npc": 1378,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1378 «Lesson» on map 57279745 [-72,-83] subarea 620 The Obsidemon's Hypogeum - P.A.N.T.S Antichamber. INFERRED cell 289 and facing."
+    },
+    {
+      "cell": 301,
+      "criterion": "Qa=678",
+      "map": 99096077,
+      "npc": 57,
+      "orientation": 1,
+      "why": "Chaud du S.L.I.P. (678). Client 3.6 NPC 57 «Bowisse» on map 99096077 [5,1] subarea 10. INFERRED cell 301 and facing."
+    },
+    {
+      "cell": 363,
+      "criterion": "Qa=596&Qo>4201&Qo<4202",
+      "map": 60036099,
+      "npc": 1389,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1389 «Bûcheron congelé» on map 60036099 [-74,-70] subarea 605. Visibility follows 4201, 4202. INFERRED cell 363 and facing."
+    },
+    {
+      "cell": 348,
+      "criterion": "Qa=596&Qo>4202&Qo<4203",
+      "map": 60036099,
+      "npc": 1389,
+      "orientation": 1,
+      "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1389 «Bûcheron congelé» on map 60036099 [-74,-70] subarea 605. Visibility follows 4202, 4203. INFERRED cell 348 and facing."
+    },
+    {
+      "cell": 312,
+      "criterion": "Qa=597&Qo<4433",
+      "map": 61868034,
+      "npc": 1402,
+      "orientation": 1,
+      "why": "Un ami qui ne vous veut pas que du bien (597). Client 3.6 NPC 1402 «Francis» on map 61868034 [-61,-70] subarea 624 Kolosso's Caverns - Fourth Room. Visibility follows 4433. INFERRED cell 312 and facing."
+    },
+    {
+      "cell": 326,
+      "criterion": "Qa=598&Qo>4436&Qo<4451",
+      "map": 62129672,
+      "npc": 1405,
+      "orientation": 1,
+      "why": "Maya la belle (598). Client 3.6 NPC 1405 «Maya» on map 62129672 [-63,-75] subarea 753. Visibility follows 4436, 4451. INFERRED cell 326 and facing."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=598&Qo>4457&Qo<4460",
+      "map": 62132994,
+      "npc": 1405,
+      "orientation": 1,
+      "why": "Maya la belle (598). Client 3.6 NPC 1405 «Maya» on map 62132994 [-63,-75] subarea 753. Visibility follows 4457, 4460. INFERRED cell 314 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=1318&Qo<7253&Qo>7250",
+      "map": 60036103,
+      "npc": 2027,
+      "orientation": 1,
+      "why": "Mission Solution (1318). Client 3.6 NPC 2027 «Djaulien Perdu» on map 60036103 [-74,-66] subarea 605. Visibility follows 7253, 7250. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 310,
+      "criterion": "Qa=1318&Qo<7264&Qo>7254",
+      "map": 54172489,
+      "npc": 2027,
+      "orientation": 1,
+      "why": "Mission Solution (1318). Client 3.6 NPC 2027 «Djaulien Perdu» on map 54172489 [-77,-73] subarea 603. Visibility follows 7264, 7254. INFERRED cell 310 and facing."
+    },
+    {
+      "cell": 271,
+      "criterion": "Qa=1323&Qo>7482&Qo<7483",
+      "map": 108004876,
+      "npc": 2067,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2067 «Stalak errant» on map 108004876 [-71,-83] subarea 788. Visibility follows 7482, 7483. INFERRED cell 271 and facing."
+    },
+    {
+      "cell": 271,
+      "criterion": "Qa=1323&Qo>7483&Qo<7484",
+      "map": 108004876,
+      "npc": 2068,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2068 «Esprit de Jean Neige» on map 108004876 [-71,-83] subarea 788. Visibility follows 7483, 7484. INFERRED cell 271 and facing."
+    },
+    {
+      "cell": 271,
+      "criterion": "Qa=1323&Qo>7485&Qo<7486",
+      "map": 111150345,
+      "npc": 2069,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2069 «Jean Neige» on map 111150345 [-57,-81] subarea 795. Visibility follows 7485, 7486. INFERRED cell 271 and facing."
+    },
+    {
+      "cell": 257,
+      "criterion": "Qa=1323&Qo>7479&Qo<7481",
+      "map": 110365698,
+      "npc": 2071,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2071 «Maîtresse K» on map 110365698 [-63,-93] subarea 792 Klime's Private Suite - Fourth Room. Visibility follows 7479, 7481. INFERRED cell 257 and facing."
+    },
+    {
+      "cell": 273,
+      "criterion": "Qa=1323&Qo>7479&Qo<7481",
+      "map": 110365698,
+      "npc": 2063,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2063 «Baron Flex» on map 110365698 [-63,-93] subarea 792 Klime's Private Suite - Fourth Room. Visibility follows 7479, 7481. INFERRED cell 273 and facing."
+    },
+    {
+      "cell": 287,
+      "criterion": "Qa=1323&Qo>7479&Qo<7481",
+      "map": 110365698,
+      "npc": 2064,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2064 «Comtesse Tikule» on map 110365698 [-63,-93] subarea 792 Klime's Private Suite - Fourth Room. Visibility follows 7479, 7481. INFERRED cell 287 and facing."
+    },
+    {
+      "cell": 301,
+      "criterion": "Qa=1323&Qo>7479&Qo<7481",
+      "map": 110365698,
+      "npc": 2065,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2065 «Marquis Kitoudur» on map 110365698 [-63,-93] subarea 792 Klime's Private Suite - Fourth Room. Visibility follows 7479, 7481. INFERRED cell 301 and facing."
+    },
+    {
+      "cell": 315,
+      "criterion": "Qa=1323&Qo>7479&Qo<7481",
+      "map": 110365698,
+      "npc": 2066,
+      "orientation": 1,
+      "why": "Au-delà du mur (1323). Client 3.6 NPC 2066 «Seigneur Hablan» on map 110365698 [-63,-93] subarea 792 Klime's Private Suite - Fourth Room. Visibility follows 7479, 7481. INFERRED cell 315 and facing."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=1324&Qo>7502&Qo<7503",
+      "map": 54169416,
+      "npc": 2033,
+      "orientation": 1,
+      "why": "Crise d'ex-Emma (1324). Client 3.6 NPC 2033 «Idrissa Boteur» on map 54169416 [-71,-72] subarea 608. Visibility follows 7502, 7503. INFERRED cell 314 and facing."
+    },
+    {
+      "cell": 282,
+      "criterion": "Qa=1324&Qo>7509&Qo<7512",
+      "map": 112592142,
+      "npc": 2034,
+      "orientation": 1,
+      "why": "Crise d'ex-Emma (1324). Client 3.6 NPC 2034 «Emma Sculai» on map 112592142 [-60,-88] subarea 789. Visibility follows 7509, 7512. INFERRED cell 282 and facing."
+    },
+    {
+      "cell": 313,
+      "criterion": "Qa=1326&Qo>7276&Qo<7280",
+      "map": 111150342,
+      "npc": 2013,
+      "orientation": 1,
+      "why": "Chaud et froid (1326). Client 3.6 NPC 2013 «Liymenske» on map 111150342 [-60,-80] subarea 795. Visibility follows 7276, 7280. INFERRED cell 313 and facing."
+    },
+    {
+      "cell": 288,
+      "criterion": "Qa=1326&Qo>7282&Qo<7285",
+      "map": 108792832,
+      "npc": 2024,
+      "orientation": 1,
+      "why": "Chaud et froid (1326). Client 3.6 NPC 2024 «Glourson Frileux» on map 108792832 [-62,-73] subarea 785. Visibility follows 7282, 7285. INFERRED cell 288 and facing."
+    },
+    {
+      "cell": 277,
+      "criterion": "((Qa=583&Qo>7148)|(Qf=583&Sc=703&Qa!1286&Qf!1286)|Qa=1286)|(Qf=583&Qa=1327&Qo>7459&Qo<7461)",
+      "map": 54165815,
+      "npc": 1300,
+      "orientation": 1,
+      "why": "L'ombre et la glace (583), Le givre des révélations (1327). Client 3.6 NPC 1300 «Waldos FieldChester Potcobble» on map 54165815 [-64,-55] subarea 615. Visibility follows 7148, 7459, 7461. INFERRED cell 277 and facing."
+    },
+    {
+      "cell": 344,
+      "criterion": "Qa=1333&Qo>7423&Qo<7425",
+      "map": 112592134,
+      "npc": 2059,
+      "orientation": 1,
+      "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2059 «Habitant de Frigost» on map 112592134 [-60,-84] subarea 789. Visibility follows 7423, 7425. INFERRED cell 344 and facing."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=1333&Qo>7425&Qo<7427",
+      "map": 112461068,
+      "npc": 2060,
+      "orientation": 1,
+      "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2060 «Ouvrière du Comte» on map 112461068 [-58,-87] subarea 789. Visibility follows 7425, 7427. INFERRED cell 300 and facing."
+    },
+    {
+      "cell": 343,
+      "criterion": "Qa=1333&Qo>7427&Qo<7429",
+      "map": 112461062,
+      "npc": 2061,
+      "orientation": 1,
+      "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2061 «S. Bill Sberg» on map 112461062 [-58,-84] subarea 789. Visibility follows 7427, 7429. INFERRED cell 343 and facing."
+    },
+    {
+      "cell": 371,
+      "criterion": "Qa=2013&Qo<14330&Ue!-201314330",
+      "map": 194776324,
+      "npc": 4529,
+      "orientation": 1,
+      "why": "La bible des rancunes (2013), client objective 14330, reply 38823. Reuse 4529 at cell 371 in datos/npc_spawns_derived.json to avoid a second Ystrion. Hide him when crated."
+    },
+    {
+      "cell": 328,
+      "criterion": "Qa=2013&Qo>14325&Qo<14326",
+      "map": 194774022,
+      "npc": 4530,
+      "orientation": 1,
+      "why": "La bible des rancunes (2013). Client 3.6 NPC 4530 «Shea» on map 194774022 [-66,-70] subarea 902. Visibility follows 14325, 14326. INFERRED cell 328 and facing."
+    },
+    {
+      "cell": 371,
+      "criterion": "Qa=2013&Qo>14329&Qo<14330&Ue=-201314330",
+      "map": 194776324,
+      "npc": 4549,
+      "orientation": 1,
+      "why": "La bible des rancunes (2013), client objective 14330 and reply 38824. INFERRED crate on Ystrion's cell after 38823 until pickup. https://www.dofuspourlesnoobs.com/la-bible-des-rancunes.html"
+    },
+    {
+      "cell": 287,
+      "criterion": "Qa=1333&Qo>7418&Qo<7420&((Ue=474860&Ue=474857)|Qo>7419|Qo>9312|Qf=1585)",
+      "map": 99090955,
+      "npc": 7842,
+      "orientation": 1,
+      "why": "La machine a demonter le temps (1333, 7419-7420): the guide puts Henual's dial at the entrance for return visits. INFERRED: walkable cell 287 near entrance door 474855, facing into the room. Prior use of both tile-room exits or a previous meeting with Henual establishes access. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"
     }
   ]
 }

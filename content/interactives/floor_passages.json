@@ -663,6 +663,28 @@
       "toMap": 150214662,
       "toCell": 283,
       "why": "Right border cell of Lyeno's clearing (150214660), leading to the goblins' clearing (150214662) of «Lyeno, Abraknyde Despite Himself» (79): the world data has no border between them, and borders.json (read once at start) is not live until a restart. INFERRED: the right side."
+    },
+    {
+      "cell": 546,
+      "map": 194905088,
+      "toCell": 275,
+      "toMap": 60038146,
+      "why": "The two marked southwestern exit cells at Coldiron Gate lead back onto the Petrified Forest approach."
+    },
+    {
+      "cell": 108,
+      "map": 60038146,
+      "toCell": 547,
+      "toMap": 194905088,
+      "why": "The northeastern cave mouth on the Petrified Forest approach leads to Coldiron Gate. The roleplay walk stops on cell 108."
+    },
+    {
+      "cell": 221,
+      "criterion": "Qa=610|Qf=610",
+      "map": 60032001,
+      "toCell": 226,
+      "toMap": 64229376,
+      "why": "The native floor entrance beside the existing exit landing, replayed with the quest active."
     }
   ]
 }

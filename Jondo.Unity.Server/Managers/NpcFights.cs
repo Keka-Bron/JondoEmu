@@ -36,6 +36,7 @@ namespace Jondo.Unity.Server.Managers
             /// The Almanax archers, runners and Porkass bring two random enemies.</summary>
             public IReadOnlyList<(int Monster, int Grade)> MonsterPool { get; init; } = Array.Empty<(int, int)>();
             public int MonsterCount { get; init; }
+            public int WagerKamas { get; init; }
 
             /// <summary>Fixed fights keep their members; pool fights draw each member independently.</summary>
             public IReadOnlyList<(int Monster, int Grade)> DrawMonsters(Random? random = null)
@@ -71,6 +72,7 @@ namespace Jondo.Unity.Server.Managers
 
             public int ProtectedAlly { get; init; }
             public int SurviveUntilRound { get; init; }
+            public bool InvulnerableEnemies { get; init; }
 
             /// <summary>Where a win leaves the character, if not where it fought («winMap», «winCell»).</summary>
             public long WinMapId { get; init; }
@@ -375,6 +377,7 @@ namespace Jondo.Unity.Server.Managers
                 Monsters = Members(row, "monsters"),
                 MonsterPool = Members(row, "monsterPool"),
                 MonsterCount = Math.Clamp((int)Long(row, "monsterCount"), 0, 8),
+                WagerKamas = checked((int)Long(row, "wagerKamas")),
                 Allies = StartAllies(row),
                 PlayerCell = Math.Max(0, (int)Long(row, "playerCell")),
                 AllyCells = StartAllyCells(row),
@@ -382,6 +385,8 @@ namespace Jondo.Unity.Server.Managers
                 AlliesMustLive = row.TryGetProperty("alliesMustLive", out var must) && must.ValueKind == JsonValueKind.True,
                 ProtectedAlly = Math.Max(0, (int)Long(row, "protectedAlly")),
                 SurviveUntilRound = Math.Max(0, (int)Long(row, "surviveUntilRound")),
+                InvulnerableEnemies = row.TryGetProperty("invulnerableEnemies", out var invulnerableEnemies)
+                    && invulnerableEnemies.ValueKind == JsonValueKind.True,
                 WinMapId = Long(row, "winMap"),
                 WinCellId = (int)Long(row, "winCell"),
                 LoseMapId = Long(row, "loseMap"),

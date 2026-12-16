@@ -116,7 +116,7 @@ namespace Jondo.Unity.Server.Managers
                     if (!after.TryGetValue(npc.ContextualId, out var current)
                         || current.NpcId != npc.NpcId || current.Cell != npc.Cell)
                     {
-                        if (IsTalking(session, npc, map) && after.Values.All(other => other.NpcId != npc.NpcId))
+                        if (IsTalking(session, npc, map) && after.Values.All(other => other.NpcId != npc.NpcId && other.Cell != npc.Cell))
                         {
                             state.Held = npc.ContextualId;
                             state.HeldMap = map;

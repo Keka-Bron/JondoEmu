@@ -861,6 +861,8 @@
     {"map": 95685121, "element": 516632, "document": 569, "why": "«Lee el segundo tomo de Recuerdos de entre los mundos» (772908): the book on the stack of the middle table, Amakna castle's left library; document 569 «Tomo II». Dofus pour les noobs «Le silence est d'Aure»."},
     {"document": 237, "element": 511851, "map": 183769092},
     {"criterion": "(Qa=2162&Qo>16854&Ue=-2162055)|Qf=2162", "document": 640, "element": 520345, "map": 209458182},
-    {"criterion": "Qa=2408&Qo<18047", "document": 643, "element": 520858, "map": 211293186}
+    {"criterion": "Qa=2408&Qo<18047", "document": 643, "element": 520858, "map": 211293186},
+    {"document": 560, "element": 516373, "map": 192414724, "why": "De Brikke et de Brokke (2011): DPLN pictures 60_20 and 61_20 locate and show Le Crepuscule de jade. Client DocumentsDataRoot identifies document 560. INFERRED: the bookcase order follows the left and right positions and the extracted element cells. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"},
+    {"document": 563, "element": 516374, "map": 192414724, "why": "De Brikke et de Brokke (2011): DPLN pictures 60_20 and 68_11 locate and show Les Sept Clans. Client DocumentsDataRoot identifies document 563. INFERRED: the bookcase order follows the left and right positions and the extracted element cells. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"}
   ]
 }

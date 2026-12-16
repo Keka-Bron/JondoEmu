@@ -82,6 +82,25 @@ namespace Jondo.Unity.Server.Handlers
                 await TimeTravelAsync(session, item, TimeClocks.StepOf(clock.EffectId));
                 return true;
             }
+
+            // The native skis have scripted effect 999. Their use criteria name the allowed
+            // Frigost subareas and exclude each ski's own destination map.
+            long skiDestination = item.Template switch
+            {
+                11994 => 54167842, // Frigostian transport
+                11995 => 54176049, // Royalmouth
+                11996 => 54165815, // Royal Mastogob
+                11997 => 54171950, // Northern entrance to the village
+                _ => 0,
+            };
+            if (skiDestination != 0)
+            {
+                var skier = session.State;
+                if (!skier.IsInFight && skier.FightId == 0
+                    && await ItemUseHandler.CriterionHoldsAsync(session, item))
+                    await GoAsync(session, item.Uid, skiDestination, -1);
+                return true;
+            }
             var travel = TravelOf(effects, item.Template);
             if (travel == null) return false;
 

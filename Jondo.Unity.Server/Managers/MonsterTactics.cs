@@ -656,6 +656,21 @@ namespace Jondo.Unity.Server.Managers
                     && (summon == null || option.Score > summon.Score)) summon = option;
             }
 
+            // In the wreck the cannonball's blast is its only attack. A target on its cross
+            // is worth firing at even when the ordinary damage planner finds no profitable move.
+            if (best == null && monster.MonsterId == 2921
+                && board.Fighters.Any(f => f.IsAlive && f.MonsterId == 2918 && f.TeamId == monster.TeamId))
+            {
+                var blast = spells.FirstOrDefault(spell => spell.Id == 2438);
+                var origin = MapGeometry.CellToPoint(monster.CellId);
+                if (blast != null && blast.Cost <= monster.CurrentAP
+                    && board.Fighters.Any(f => f.IsAlive && f.TeamId != monster.TeamId
+                        && IsOnWreckBlastCross(origin, f.CellId))
+                    && CanCast(board, blast, monster, monster.CellId, monster.CellId, monster))
+                    return new Action(new[] { monster.CellId }, blast, monster, monster.CellId, TimerWorth,
+                        TimerWorth, monster.CurrentAP, monster.CurrentMP);
+            }
+
             // Its creature before the blow that would leave no AP for it: one that comes out plays
             // the rest of the fight, and weighed per AP against a single blow it never came out.
             // Toxina (5187) spent seven rounds on her Vengeance aiguisée and never cast her
@@ -675,6 +690,12 @@ namespace Jondo.Unity.Server.Managers
                 if (boost != null && boost.Score >= BoostShare * best.Score) return boost;
             }
             return best;
+        }
+
+        private static bool IsOnWreckBlastCross((int X, int Y) origin, int target)
+        {
+            var point = MapGeometry.CellToPoint(target);
+            return point.X == origin.X || point.Y == origin.Y;
         }
 
         /// <summary>
@@ -1306,6 +1327,12 @@ namespace Jondo.Unity.Server.Managers
         private static double Value(Spell spell, Fighter monster, Fighter target, int aim, int from,
                                     List<Fighter> enemies, List<Fighter> allies, Board board)
         {
+            // Tengu removes its own invulnerability once Fulguration and Floutage coexist.
+            // Treat Toison givrée as the encounter transition before ordinary attacks spend its AP.
+            if (monster.MonsterId == 2967 && spell.Id == 2684)
+                return monster.Buffs.TieneEstado(56) && monster.Buffs.TieneEstado(86)
+                    && monster.Buffs.TieneEstado(87) ? 10_000 : 0;
+
             double value = 0;
             bool onEnemy = target.TeamId != monster.TeamId;
 
@@ -1465,10 +1492,15 @@ namespace Jondo.Unity.Server.Managers
                                 && EffectEngine.CumpleLaMascara(monster, enemy, row.TargetMask ?? ""));
 
         private static double Worth(Spell spell, Fighter monster, Fighter enemy)
-            // Nothing gets through an invulnerability: a blow at the Bear-Man of «Woodcutters in
-            // Distress» (state 56) was weighed at its full damage, with a kill on top, and Artand
-            // spent every turn on it instead of casting the spell that takes the state off.
-            => SpellStates.IsInvulnerable(enemy) || !spell.DamagesByMask(monster, enemy) ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
+        {
+            // An opponent's summon must strike the Kolosso to trigger its vulnerability.
+            if (monster.EsInvocado && monster.TeamId != enemy.TeamId && enemy.MonsterId == 2986
+                && enemy.Buffs.TieneEstado(56) && spell.Damage > 0 && spell.DamagesByMask(monster, enemy))
+                return 150;
+
+            return SpellStates.IsInvulnerable(enemy) || !spell.DamagesByMask(monster, enemy)
+                ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
+        }
 
         private static double WorthOfBlow(double blow, Fighter enemy)
         {
@@ -1828,8 +1860,11 @@ namespace Jondo.Unity.Server.Managers
                             && !board.Occupied(castAim) && !board.Trapped(castAim) && EffectEngine.CasterMeets(caster, row))
                         {
                             double share = Math.Clamp(Math.Max(row.DiceNum, row.DiceSide), 1, 100) / 100.0;
+                            // Cycle gives Grolloum the zombie needed by White Jelly. Closing into
+                            // melee for a regular hit must not outrank starting that mechanic.
+                            double mechanic = monster.MonsterId == 2942 && spell.Id == 2403 ? 160 : 0;
                             value += p * ((150 + 1.5 * fallen.Level) * (0.3 + 0.7 * share)
-                                          + 15 * (Nearest(castFrom) - Nearest(castAim)));
+                                          + 15 * (Nearest(castFrom) - Nearest(castAim)) + mechanic);
                             summoned = true;
                         }
                         continue;
@@ -1976,7 +2011,9 @@ namespace Jondo.Unity.Server.Managers
                                         blows[enemy] = had + taken * echo.Share;
                                     }
                                 }
-                                else value -= blow * (who.EsInvocado ? 1.0 : 2.0);
+                                // In the wreck, cannonball fire can also damage the rebel spirit and nearby cannonballs.
+                                else if (caster.MonsterId != 2921 || spellId != 2438 || who.MonsterId is not (2918 or 2921))
+                                    value -= blow * (who.EsInvocado ? 1.0 : 2.0);
                             }
                         }
                         continue;

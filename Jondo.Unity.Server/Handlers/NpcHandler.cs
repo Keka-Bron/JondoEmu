@@ -1129,6 +1129,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static string? ChoiceBlocker(DialogueChoice choice, int npcId)
         {
             if (!HasTradeCurrency(choice)) return "trade (currency unavailable)";
+            if (choice.QualityTrade != null && choice.ResolveTrade(Managers.Equipment.HowMany) == null) return "trade (nothing to trade)";
             var diario = SessionContext.State.Quests;
             if (diario == null) return choice.Always ? null : "quest log unavailable";
             string? blocker = DialogueLine.BlockedBy(choice,
@@ -1351,11 +1352,11 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>What a reply takes all at once (DialogueChoice.TakesAll), each with the chat's «Has perdido».</summary>
         private static async Task TakeAllAsync(NetworkStream stream, DialogueChoice choice)
         {
-            string count = choice.TakesCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            foreach (int item in choice.TakesAll)
+            foreach (var (item, quantity) in choice.TakesAll.Select(item => (item, choice.TakesCount)).Concat(choice.TradeCosts))
             {
                 // A disguise or a follower among them leaves its slot, and the map draws him without it.
-                if (!await Managers.QuestFollowers.TakeAsync(stream, item, choice.TakesCount)) continue;
+                if (!await Managers.QuestFollowers.TakeAsync(stream, item, quantity)) continue;
+                string count = quantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
                         Managers.InfoMessages.ItemLost, count,
@@ -1371,6 +1372,7 @@ namespace Jondo.Unity.Server.Handlers
             var items = new List<(int Item, int Count)>();
             if (choice.Gives != 0) items.Add((choice.Gives, choice.GivesCount));
             items.AddRange(choice.AlsoGives.Select(i => (i, 1)));
+            items.AddRange(choice.GiftStacks);
             // And one of a draw: the Kama Baraka's prize. A zero in it is nothing this time: a Tamiter
             // larva leaves its slime or its jaundice on the hands only now and then, and a curse
             // already carried is not caught twice.
@@ -1407,7 +1409,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var effects = QuestReplyEffects.None;
             if (choice.BuysItem != 0 || choice.BuysPrice != 0) effects |= QuestReplyEffects.Purchase;
-            if (choice.Takes != 0 || choice.TakesAll.Count != 0) effects |= QuestReplyEffects.RemovesItems;
+            if (choice.Takes != 0 || choice.TakesAll.Count != 0 || choice.QualityTrade != null) effects |= QuestReplyEffects.RemovesItems;
             if (choice.Marks != 0) effects |= QuestReplyEffects.Marks;
             if (choice.Door.Length != 0) effects |= QuestReplyEffects.DungeonDoor;
             if (choice.ReturnsHome) effects |= QuestReplyEffects.ReturnsHome;
@@ -1576,6 +1578,12 @@ namespace Jondo.Unity.Server.Handlers
                                                  SessionContext.State.OpenDialogueMapId)
                                             ?.Line(SessionContext.State.OpenDialogueMessage);
                 var fightChoice = fightLine?.Choice(reply, SeLeOfrece);
+                if (npcFight.WagerKamas != 0 && (fightChoice == null || !session.State.LastNpcReplies.Contains(reply)
+                    || session.State.FightId != 0 || session.State.Kamas < npcFight.WagerKamas))
+                {
+                    await CloseAsync(stream);
+                    return;
+                }
                 if (fightChoice != null && !SeLeOfrece(fightChoice))
                 {
                     Console.WriteLine($"[NPC] Fight reply {reply} is not offered on line {fightLine!.Message} to this character; ignored.");
@@ -1763,7 +1771,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (exitChoice.TakesAll.Count > 0) await TakeAllAsync(stream, exitChoice);
                     bool earned = exitChoice.Completes == 0
                         || await Managers.Quests.CompleteByReplyAsync(session, exitChoice.Quest, exitChoice.Completes);
-                    if (earned && (exitChoice.Gives != 0 || exitChoice.AlsoGives.Count > 0
+                    if (earned && (exitChoice.Gives != 0 || exitChoice.AlsoGives.Count > 0 || exitChoice.GiftStacks.Count > 0
                                    || exitChoice.GivesOneOf.Count > 0 || exitChoice.GivesKamas > 0))
                         await GiveFromReplyAsync(stream, exitChoice);
                 }
@@ -1792,6 +1800,16 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[NPC] Reply {reply} is not offered on line {frase!.Message} to this character; ignored.");
                 await CloseAsync(stream);
                 return;
+            }
+
+            if (elegidaAhora?.QualityTrade != null)
+            {
+                elegidaAhora = elegidaAhora.ResolveTrade(Managers.Equipment.HowMany);
+                if (elegidaAhora == null)
+                {
+                    await CloseAsync(stream);
+                    return;
+                }
             }
 
             // Crocuzko's native sacrificial dance charges energy only after this
@@ -1886,7 +1904,7 @@ namespace Jondo.Unity.Server.Handlers
             // A door's reply hands them over only once the door has opened, below: Lorkos keeps
             // the two relics with the key, and a door that stays shut -- no key, the week's
             // keyring entry spent -- must not keep them.
-            if (elegidaAhora != null && elegidaAhora.TakesAll.Count > 0 && elegidaAhora.Door.Length == 0)
+            if (elegidaAhora != null && (elegidaAhora.TakesAll.Count > 0 || elegidaAhora.TradeCosts.Count > 0) && elegidaAhora.Door.Length == 0)
                 await TakeAllAsync(stream, elegidaAhora);
 
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
@@ -2018,7 +2036,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(elegidaAhora);
                 }
             }
-            else if (elegidaAhora != null && (elegidaAhora.Gives != 0 || elegidaAhora.AlsoGives.Count > 0
+            else if (elegidaAhora != null && (elegidaAhora.Gives != 0 || elegidaAhora.AlsoGives.Count > 0 || elegidaAhora.GiftStacks.Count > 0
                                               || elegidaAhora.GivesOneOf.Count > 0 || elegidaAhora.GivesKamas > 0))
             {
                 await GiveFromReplyAsync(stream, elegidaAhora);
@@ -2038,6 +2056,15 @@ namespace Jondo.Unity.Server.Handlers
             // The alteration the reply puts on: Max Ymillán's «Supercaptura» for a medium soul stone.
             if (elegidaAhora != null && elegidaAhora.GivesAlteration != 0 && !sinPagar)
                 await AlterationHandler.GainAsync(stream, elegidaAhora.GivesAlteration);
+            if (elegidaAhora != null && !sinPagar
+                && elegidaAhora.ExtensionFields.TryGetValue("givesTitle", out var titleReward)
+                && titleReward.ValueKind == System.Text.Json.JsonValueKind.Number
+                && titleReward.TryGetInt32(out int titleId)
+                && Managers.Titles.All.Contains(titleId))
+            {
+                Managers.Titles.Grant(session.State.CharacterId, new[] { titleId });
+            }
+
             // And the ones it takes: the captured Kabombz handed to Goblasto.
             if (elegidaAhora != null && !sinPagar)
                 foreach (int alteration in elegidaAhora.TakesAlterations)
@@ -2046,6 +2073,9 @@ namespace Jondo.Unity.Server.Handlers
             // The trail the reply starts over: Ave Centura's new sheets of paper (25043).
             if (elegidaAhora != null && elegidaAhora.Rearms != 0 && !sinPagar)
                 await Managers.Quests.RearmTrailAsync(session, elegidaAhora.Rearms);
+
+            if (elegidaAhora is { Quest: 642 } && questNpcId == 1331 && reply == 81574 && !sinPagar)
+                await Managers.Quests.RestartSnowmanContestAsync(session);
 
             // The spell the reply teaches for good: the Sadida priestess's Nécronyx.
             if (elegidaAhora != null && elegidaAhora.TeachesSpell != 0 && !sinPagar)

@@ -66,7 +66,8 @@ namespace Jondo.Unity.Server.Handlers
                                                                long loseMapId = 0, int loseCellId = 0,
                                                                Managers.NpcFights.StartCells? startCells = null,
                                                                int loseMarks = 0, int protectedAlly = 0,
-                                                               int surviveUntilRound = 0)
+                                                               int surviveUntilRound = 0,
+                                                               bool invulnerableEnemies = false, int wagerKamas = 0)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -245,6 +246,8 @@ namespace Jondo.Unity.Server.Handlers
                     : CasillaDeColocacionSobrante(fight, fight.RedPlacementCells.FirstOrDefault());
 
                 var monster = BuildMonsterFighter(member, monFighterId, monCellId);
+                if (invulnerableEnemies && fight.SurviveUntilRound > 0)
+                    monster.Buffs.PonerEstado(InvulnerableState);
                 inFront.Add(monster);
                 fight.AddMonster(monster);
             }
@@ -282,6 +285,13 @@ namespace Jondo.Unity.Server.Handlers
             TaxCollectorHandler.OnFightCreated(fight);
             PrismHandler.OnFightCreated(fight);
 
+            // All refusals precede the debit. Save on the roleplay map, before entering the arena.
+            if (wagerKamas != 0)
+            {
+                if (!fight.TryStake(wagerKamas, GameState.Kamas)) return;
+                GameState.Kamas -= wagerKamas;
+                DatabaseManager.SaveCurrentCharacter();
+            }
             _activeFights[fightId] = fight;
             Program.LogDebug($"[FightHandler] Fight #{fightId} created on map {mapId}:");
             Program.LogDebug($"  Team 0 (Players): {fight.Azul.Count} fighters (Leader ID: {fight.ChallengerLeaderId})");
@@ -332,6 +342,8 @@ namespace Jondo.Unity.Server.Handlers
             // buying, collecting kamas, raising characteristics -- writes it anyway, and since the end of
             // the fight is not done yet, the character stays trapped in the arena. That is why
             // <see cref="LeaveFight"/> sends him back, and the exit to the menu calls it.
+            if (wagerKamas > 0)
+                await SessionContext.Current.SendAsync(new Game.KamasUpdateEvent(GameState.Kamas));
             await SendFightEntryAsync(SessionContext.Current, fight);
 
             // When the placement countdown runs out it starts all the same. The client keeps it by
@@ -2462,7 +2474,7 @@ namespace Jondo.Unity.Server.Handlers
             return (min, max, needFree, needTaken);
         }
 
-        private static LimitesDelHechizo LimitesDelQueLanza(Fighter caster, int spell)
+        internal static LimitesDelHechizo LimitesDelQueLanza(Fighter caster, int spell)
         {
             if (spell == 0) return WeaponLimits(caster);
             if (caster.IncarnatedMonster != 0)
@@ -2479,6 +2491,10 @@ namespace Jondo.Unity.Server.Handlers
                     if (suyo == spell) return LimitesDeGrado(spell, grado);
                 }
             }
+            // A personal monster loan has the grade selected for this fighter at fight start.
+            foreach (var (granted, grade) in caster.GrantedSpells)
+                if (granted == spell && Managers.MonsterLentSpells.UsesPersonalGrade(spell))
+                    return LimitesDeGrado(spell, grade);
             // The grade announced in the fight bar is authoritative for equipment-lent spells.
             // Some spells have higher grades reserved for their own triggered sub-casts.
             // Never use another character's equipment while resolving a summoned/AI caster.
@@ -6758,6 +6774,15 @@ namespace Jondo.Unity.Server.Handlers
                 // the first grade too, and every push brought out two pepitas.
                 var armables = grupo.Where(c => hasta < 0 || c.CasterConditionsHeld).ToList();
                 if (armables.Count == 0) continue;
+                // Harebourg's alternating clock phases replace each other's damage reaction.
+                // The next phase is scheduled separately as a delayed buff.
+                if (grupo.Key.Sobre.MonsterId == 3416 && grupo.Key.Sobre.Id == grupo.Key.Quien
+                    && grupo.Key.HechizoOrigen is 3647 or 3648)
+                {
+                    int previousPhase = grupo.Key.HechizoOrigen == 3647 ? 3648 : 3647;
+                    grupo.Key.Sobre.Buffs.ActiveSpells.RemoveAll(hook => hook.Hechizo == previousPhase
+                                                                        && hook.Lanzador == grupo.Key.Quien);
+                }
                 if (deConducta && hasta < 0 && grupo.Key.Sobre.Id == grupo.Key.Quien && !offATrigger)
                     Managers.EffectEngine.NoteBehaviourHook(grupo.Key.Sobre, grupo.Key.HechizoOrigen, grupo.Key.NivelOrigen);
                 else if (offATrigger && grupo.Key.Sobre.Id == grupo.Key.Quien)
@@ -12183,6 +12208,8 @@ namespace Jondo.Unity.Server.Handlers
             var board = BoardOf(fight);
             if (fight.SurviveUntilRound > 0 && fight.IsProtectedAlly(monster))
             {
+                if (monster.MonsterId == 3433)
+                    await CastAtAsync(stream, fight, monster, 3675, 1, monster.CellId);
                 var escape = Managers.MonsterTactics.Reposition(board, monster, spells, retreat: true);
                 if (escape.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, escape)) return;
                 await EndMonsterTurnAsync(stream, fight);
@@ -13785,6 +13812,9 @@ namespace Jondo.Unity.Server.Handlers
                     ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
             }
 
+            // Pay the exact double stake outside challenge and server multipliers.
+            kamas += fight.SettleStake(GameState.CharacterId, won);
+
             // The capture was already given with its own effects; count it without granting it again.
             if (capturedSoulStone is { } soulStone)
                 loot[soulStone] = loot.GetValueOrDefault(soulStone) + 1;
@@ -13998,7 +14028,8 @@ namespace Jondo.Unity.Server.Handlers
                     ? GameState.CurrentFightMobId
                     : fight.DefenderLeaderId;
                 var gateGroup = MobSpawnManager.GetMobGroupById(muerto);
-                MobSpawnManager.RemoveMobGroup(fight.RoleplayMapId, muerto);
+                bool retreating = MobSpawnManager.RemoveDefeatedGroup(fight.RoleplayMapId, muerto,
+                    fight.Rojo.Where(m => m.IsMonster && m.BeatenAsGroupMember && !m.IsAlive).Select(m => m.MonsterId));
                 bool gateOwnsRespawn = await Managers.VictoryRespawnGates.TryOpenAsync(fight, won, gateGroup);
                 Program.LogDebug($"[Fight] Group #{muerto} disappears from map {fight.RoleplayMapId}.");
 
@@ -14011,7 +14042,7 @@ namespace Jondo.Unity.Server.Handlers
                 // at once kept it full forever. It stays empty a while once its last group falls.
                 bool toClear = Managers.Quests.Bindings.OnMap(fight.RoleplayMapId).Any(b => b.MapCleared);
                 if (toClear) MobSpawnManager.LeaveClearedFor(fight.RoleplayMapId, TimeSpan.FromMinutes(10));
-                else if (!gateOwnsRespawn && !DreamHandler.SalaLimpiada(session.CharacterId, muerto, fight.RoleplayMapId)
+                else if (!retreating && !gateOwnsRespawn && !DreamHandler.SalaLimpiada(session.CharacterId, muerto, fight.RoleplayMapId)
                     && !Managers.GuildRaidManager.IsRaidMap(fight.RoleplayMapId))
                 {
                     // A dungeon room comes back as itself -- its eight, its boss -- and not as a

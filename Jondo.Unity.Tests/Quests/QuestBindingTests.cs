@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Jondo.Unity.Launcher;
+using System.Text.Json;
 using Jondo.Unity.World.Quests;
 using Jondo.Unity.World.Content;
 using Xunit;
@@ -455,6 +456,14 @@ namespace Jondo.Unity.Tests.Quests
 
             var bindings = QuestBindingContent.Load(path);
             var dialogues = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile));
+            using var dungeons = JsonDocument.Parse(File.ReadAllText(Paths.DungeonsJson));
+            var admissionDungeons = dungeons.RootElement.EnumerateObject()
+                .Select(dungeon => dungeon.Value)
+                .Where(dungeon => dungeon.ValueKind == JsonValueKind.Object
+                    && dungeon.TryGetProperty("admissionQuest", out _)
+                    && dungeon.TryGetProperty("rooms", out _)
+                    && dungeon.TryGetProperty("bosses", out _))
+                .ToLookup(dungeon => dungeon.GetProperty("admissionQuest").GetInt32());
             var wrong = new List<string>();
 
             foreach (var quest in book.All())
@@ -515,6 +524,14 @@ namespace Jondo.Unity.Tests.Quests
                             ?? Enumerable.Empty<long>();
                         bringsOut |= PreservesNativeNpcObjective(objective, binding, replies);
                         bringsOut |= PreservesNativeDiscovery(objective, binding);
+                        // A repeat accepted at the dungeon door is credited by the actual boss
+                        // room win. Its catalogue's discovery label does not describe that event.
+                        bringsOut |= objective.TypeId == QuestCatalogue.DiscoverMap
+                            && binding.Kind == QuestBindingKind.Beat && binding.FightMaps.Count > 0
+                            && binding.FightMaps.All(map =>
+                                admissionDungeons[quest.Id].Any(dungeon =>
+                                    dungeon.GetProperty("rooms").EnumerateArray().Any(room => room.GetInt64() == map)
+                                    && dungeon.GetProperty("bosses").EnumerateArray().Any(boss => boss.GetInt32() == binding.MonsterId)));
                         if (objective.TypeId != QuestCatalogue.FreeText && objective.TypeId != QuestCatalogue.Escort
                             && !namelessMap && !bringsOut
                             && binding.Kind != QuestBindingKind.Order)

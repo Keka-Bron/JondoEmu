@@ -1,0 +1,1078 @@
+{
+  "description": "Historical Frigost migration and checkpoint tests. The original handler tests used isolated socket sessions and saved checkpoints. For the later graphical client runs of all 15 quests, including QA preparation, fixes reloaded during play and limitations, see docs/qa/frigost-review-347.md.",
+  "historicalCommit": "f3fdd83e1bfb68ba4006bc72d53c3fa1bcb282cf",
+  "tests": "Jondo.Unity.Tests/Quests/FrigostReviewMigrationTests.cs",
+  "clientCheckpoints": [
+    {
+      "quest": 2011,
+      "map": 192414724,
+      "checkpoint": "Seeded the test character after Aisling, objective 14277, on an isolated server.",
+      "performed": "Clicked both library bookcases in the 3.6 client. The game sent uses for elements 516373 and 516374, and objectives 14278 and 14384 were saved as completed."
+    },
+    {
+      "quest": 2011,
+      "map": 194775300,
+      "checkpoint": "Seeded earlier objectives through 14283 and gave the test character the broken hammer.",
+      "performed": "Used the bucket three times through the connected 3.6 client, including both retry pickups. Selected Brikke replies through the test harness and used the client to dismiss her water prompt. Objective 14284 completed, with one repaired hammer and no broken hammer or quenching water left."
+    }
+  ],
+  "restoredExitRows": [
+    {
+      "q": "648",
+      "file": "world/dungeon_exits.json",
+      "_list": "exits",
+      "dungeon": 62,
+      "bossRoom": 57938689,
+      "room": 57939713
+    },
+    {
+      "q": "697",
+      "file": "world/dungeon_exits.json",
+      "_list": "exits",
+      "dungeon": 56,
+      "bossRoom": 56365056,
+      "room": 56365058
+    },
+    {
+      "q": "698",
+      "file": "world/dungeon_exits.json",
+      "_list": "exits",
+      "dungeon": 57,
+      "bossRoom": 57155841,
+      "room": 57157377
+    }
+  ],
+  "migrations": [
+    {
+      "historicalQuest": 597,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 597,
+        "objective": 4432,
+        "kind": "enter"
+      },
+      "replacementRows": [],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 61868034,
+        "parameters": [
+          55401
+        ],
+        "step": 1286
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4457,
+        "kind": "reply"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4457,
+          "kind": "order",
+          "map": 62129672
+        },
+        {
+          "file": "npcs/dialogues.json",
+          "npc": 1394,
+          "map": 62129672,
+          "line": 8459,
+          "reply": 8698
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 0,
+        "parameters": [
+          1405
+        ],
+        "step": 1288
+      },
+      "proofTest": "Willy_reply_is_not_replaced_by_a_hello_to_the_other_actor"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4437,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4437,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62128646,
+        "parameters": [
+          55424
+        ],
+        "step": 1287
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4439,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4439,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62129668,
+        "parameters": [
+          55427
+        ],
+        "step": 1287
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4441,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4441,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62130692,
+        "parameters": [
+          55433
+        ],
+        "step": 1287
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4443,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4443,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62130690,
+        "parameters": [
+          55444
+        ],
+        "step": 1287
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4445,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4445,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62129666,
+        "parameters": [
+          55452
+        ],
+        "step": 1287
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4447,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4447,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62128640,
+        "parameters": [
+          55456
+        ],
+        "step": 1287
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4449,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4449,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62131712,
+        "parameters": [
+          55463
+        ],
+        "step": 1287
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4452,
+        "kind": "enter"
+      },
+      "replacementRows": [],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62129922,
+        "parameters": [
+          55477
+        ],
+        "step": 1288
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4458,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4458,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 62132994,
+        "parameters": [
+          55494
+        ],
+        "step": 1288
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 598,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 598,
+        "objective": 4459,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 598,
+          "objective": 4459,
+          "kind": "order",
+          "map": 62132994
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 0,
+        "parameters": [
+          1405
+        ],
+        "step": 1289
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 634,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 634,
+        "objective": 3959,
+        "kind": "beat",
+        "map": 54166335
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 634,
+          "objective": 3959,
+          "kind": "order",
+          "map": 54166335
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 54166335,
+        "parameters": [
+          2928,
+          1
+        ],
+        "step": 1192
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 678,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 678,
+        "objective": 4179,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 678,
+          "objective": 4179,
+          "kind": "order",
+          "map": 57279745
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 0,
+        "parameters": [
+          1379
+        ],
+        "step": 1260
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 678,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 678,
+        "objective": 4185,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 678,
+          "objective": 4185,
+          "kind": "order",
+          "map": 57279745
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 0,
+        "parameters": [
+          1380
+        ],
+        "step": 1260
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 678,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 678,
+        "objective": 4187,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 678,
+          "objective": 4187,
+          "kind": "order",
+          "map": 57279745
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 0,
+        "parameters": [
+          1380
+        ],
+        "step": 1260
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 678,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 678,
+        "objective": 4188,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 678,
+          "objective": 4188,
+          "kind": "order",
+          "map": 57279745
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 0,
+        "parameters": [
+          1378
+        ],
+        "step": 1260
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 1322,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1322,
+        "objective": 7415,
+        "kind": "beat"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1322,
+          "objective": 7415,
+          "kind": "order",
+          "map": 108007948
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 108007948,
+        "parameters": [
+          3432,
+          1
+        ],
+        "step": 1949
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 1323,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1323,
+        "objective": 7483,
+        "kind": "beat"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1323,
+          "objective": 7483,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 108004876,
+        "parameters": [
+          3437,
+          1
+        ],
+        "step": 1950
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 1323,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1323,
+        "objective": 7485,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1323,
+          "objective": 7485,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 111150345,
+        "parameters": [
+          452977
+        ],
+        "step": 1950
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 1324,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1324,
+        "objective": 7511,
+        "kind": "beat"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1324,
+          "objective": 7511,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 112592142,
+        "parameters": [
+          3440,
+          1
+        ],
+        "step": 1951
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 1325,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1325,
+        "objective": 7233,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1325,
+          "objective": 7233,
+          "kind": "order",
+          "map": 108791296
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 108791296,
+        "parameters": [
+          2000
+        ],
+        "step": 1925
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 1325,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1325,
+        "objective": 7234,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1325,
+          "objective": 7234,
+          "kind": "order",
+          "map": 108791296
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 108791296,
+        "parameters": [
+          2001
+        ],
+        "step": 1925
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 1325,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1325,
+        "objective": 7235,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1325,
+          "objective": 7235,
+          "kind": "order",
+          "map": 108922368
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 108922368,
+        "parameters": [
+          1999
+        ],
+        "step": 1925
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 1325,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1325,
+        "objective": 7236,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1325,
+          "objective": 7236,
+          "kind": "order",
+          "map": 108922368
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 108922368,
+        "parameters": [
+          2003
+        ],
+        "step": 1925
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 1325,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1325,
+        "objective": 7241,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1325,
+          "objective": 7241,
+          "kind": "order",
+          "map": 108922368
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 108922368,
+        "parameters": [
+          2003
+        ],
+        "step": 1925
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 1325,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1325,
+        "objective": 7245,
+        "kind": "talk"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1325,
+          "objective": 7245,
+          "kind": "order",
+          "map": 108922368
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 1,
+        "map": 108922368,
+        "parameters": [
+          1999
+        ],
+        "step": 1925
+      },
+      "proofTest": "Native_hello_credits_the_correct_actor"
+    },
+    {
+      "historicalQuest": 1326,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1326,
+        "objective": 7275,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1326,
+          "objective": 7275,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 111284486,
+        "parameters": [
+          453797
+        ],
+        "step": 1927
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 1327,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1327,
+        "objective": 7497,
+        "kind": "beat"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1327,
+          "objective": 7497,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 112203523,
+        "parameters": [
+          3416,
+          1
+        ],
+        "step": 1928
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 1327,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1327,
+        "objective": 7464,
+        "kind": "reply"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1327,
+          "objective": 7464,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 2,
+        "map": 112204547,
+        "parameters": [
+          2047,
+          14018,
+          1
+        ],
+        "step": 1928
+      },
+      "proofTest": "The_native_exchange_takes_exactly_one_item_and_grants_one_reward"
+    },
+    {
+      "historicalQuest": 1327,
+      "historicalRow": {
+        "file": "npcs/dialogues.json",
+        "npc": 2028,
+        "map": 109577731,
+        "line": 14797,
+        "reply": 17325
+      },
+      "replacementRows": [
+        {
+          "file": "npcs/dialogues.json",
+          "npc": 2028,
+          "map": 109577731,
+          "line": 14792,
+          "reply": 17325
+        }
+      ],
+      "nativeCatalogue": null,
+      "proofTest": "The_canonical_start_line_starts_quest_1327"
+    },
+    {
+      "historicalQuest": 1333,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1333,
+        "objective": 7498,
+        "kind": "enter"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1333,
+          "objective": 7498,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 4,
+        "map": 112460037,
+        "parameters": [
+          452973
+        ],
+        "step": 1937
+      },
+      "proofTest": "Native_arrival_credits_only_its_destination"
+    },
+    {
+      "historicalQuest": 1333,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1333,
+        "objective": 7425,
+        "kind": "beat"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1333,
+          "objective": 7425,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 112592134,
+        "parameters": [
+          3434,
+          1
+        ],
+        "step": 1937
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 1333,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1333,
+        "objective": 7427,
+        "kind": "beat"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1333,
+          "objective": 7427,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 112461068,
+        "parameters": [
+          3435,
+          1
+        ],
+        "step": 1937
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 1333,
+      "historicalRow": {
+        "file": "quests/objectives.json",
+        "_list": "bindings",
+        "quest": 1333,
+        "objective": 7429,
+        "kind": "beat"
+      },
+      "replacementRows": [
+        {
+          "file": "quests/objectives.json",
+          "_list": "bindings",
+          "quest": 1333,
+          "objective": 7429,
+          "kind": "order"
+        }
+      ],
+      "nativeCatalogue": {
+        "type": 6,
+        "map": 112461062,
+        "parameters": [
+          3436,
+          1
+        ],
+        "step": 1937
+      },
+      "proofTest": "Native_fight_requires_the_original_encounter"
+    },
+    {
+      "historicalQuest": 1592,
+      "historicalRow": {
+        "file": "npcs/dialogues.json",
+        "npc": 1590,
+        "map": 0,
+        "line": 11932,
+        "reply": 22951
+      },
+      "replacementRows": [
+        {
+          "file": "npcs/dialogues.json",
+          "npc": 1590,
+          "map": 91753989,
+          "line": 11932,
+          "reply": 22951
+        }
+      ],
+      "nativeCatalogue": null,
+      "proofTest": "The_map_specific_reply_preserves_the_original_dialogue_route"
+    },
+    {
+      "historicalQuest": 1592,
+      "historicalRow": {
+        "file": "npcs/dialogues.json",
+        "npc": 1590,
+        "map": 0,
+        "line": 11932,
+        "reply": 22951
+      },
+      "replacementRows": [
+        {
+          "file": "npcs/dialogues.json",
+          "npc": 1590,
+          "map": 91753989,
+          "line": 11932,
+          "reply": 22951
+        }
+      ],
+      "nativeCatalogue": null,
+      "proofTest": "The_map_specific_reply_preserves_the_original_dialogue_route"
+    }
+  ]
+}
