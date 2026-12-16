@@ -24302,6 +24302,3602 @@
    "criterion": "HA=92",
    "afterObjectives": [10689],
    "why": "«Récolter une botte de chanvre» at [-13,-21]: the plant ringed on the guide's picture 18, only with the parasites («Pour la récolte il faut absolument avoir les parasites qui vous suivent»); which of the three bundles grows where is INFERRED from their order. Dofus pour les noobs («Se piquer au jeu»)."
+  },
+  {
+    "afterObjectives": [
+      16994
+    ],
+    "criterion": "Qf=2201",
+    "kind": "objectives",
+    "objective": 16995,
+    "quest": 2200,
+    "why": "The two breaths objective resumes Main dans la main after Deux souffles, une inspiration (2201) is finished. Dofus pour les noobs puts the end of the subquest between the Grandapan's handoff (16994) and speaking directly to the goddess (16996). The criterion also applies on arrival for characters who already finished 2201. https://www.dofuspourlesnoobs.com/main-dans-la-main.html"
+  },
+  {
+    "elements": [
+      {
+        "element": 519513,
+        "map": 205521411
+      }
+    ],
+    "kind": "click",
+    "objective": 16457,
+    "quest": 2185,
+    "requires": [
+      {
+        "count": 1,
+        "item": 7045
+      }
+    ],
+    "spends": true,
+    "why": "Nikwa : Voie des cinq griffes (2185). Client 3.6 step 2841, objective 16457 (FREE TEXT): Trouver un lieu imprégné de l'élément Bois pour méditer. Client map 205521411 contains element 519513 on cell 274."
+  },
+  {
+    "afterObjectives": [
+      16457
+    ],
+    "elements": [
+      {
+        "element": 519618,
+        "map": 204999170
+      }
+    ],
+    "kind": "click",
+    "objective": 16458,
+    "quest": 2185,
+    "requires": [
+      {
+        "count": 1,
+        "item": 7045
+      }
+    ],
+    "spends": true,
+    "why": "Nikwa : Voie des cinq griffes (2185). Client 3.6 step 2841, objective 16458 (FREE TEXT): Trouver un lieu imprégné de l'élément Eau pour méditer. Client map 204999170 contains element 519618 on cell 291."
+  },
+  {
+    "afterObjectives": [
+      16458
+    ],
+    "elements": [
+      {
+        "element": 519654,
+        "map": 207621132
+      }
+    ],
+    "kind": "click",
+    "objective": 16459,
+    "quest": 2185,
+    "requires": [
+      {
+        "count": 1,
+        "item": 7045
+      }
+    ],
+    "spends": true,
+    "why": "Nikwa : Voie des cinq griffes (2185). Client 3.6 step 2841, objective 16459 (FREE TEXT): Trouver un lieu imprégné de l'élément Roche pour méditer. Client map 207621132 contains element 519654 on cell 122."
+  },
+  {
+    "afterObjectives": [
+      16459
+    ],
+    "elements": [
+      {
+        "element": 519643,
+        "map": 207620102
+      }
+    ],
+    "kind": "click",
+    "objective": 16460,
+    "quest": 2185,
+    "requires": [
+      {
+        "count": 1,
+        "item": 7045
+      }
+    ],
+    "spends": true,
+    "why": "Nikwa : Voie des cinq griffes (2185). Client 3.6 step 2841, objective 16460 (FREE TEXT): Trouver un lieu imprégné de l'élément Feu pour méditer. Client map 207620102 contains element 519643 on cell 315."
+  },
+  {
+    "afterObjectives": [
+      16460
+    ],
+    "elements": [
+      {
+        "element": 519621,
+        "map": 209192199
+      }
+    ],
+    "kind": "click",
+    "objective": 16461,
+    "quest": 2185,
+    "requires": [
+      {
+        "count": 1,
+        "item": 7045
+      }
+    ],
+    "spends": true,
+    "why": "Nikwa : Voie des cinq griffes (2185). Client 3.6 step 2841, objective 16461 (FREE TEXT): Trouver un lieu imprégné de l'élément Vent pour méditer. Client map 209192199 contains element 519621 on cell 387."
+  },
+  {
+    "afterObjectives": [
+      16462,
+      16463,
+      16464,
+      16465,
+      16466
+    ],
+    "kind": "beat",
+    "map": 207622146,
+    "monster": 6286,
+    "objective": 16467,
+    "quest": 2185,
+    "why": "Nikwa : Voie des cinq griffes (2185). Client 3.6 step 2841, objective 16467 (FREE TEXT): Vaincre les cinq disciples élémentaires on map 207622146."
+  },
+  {
+    "afterObjectives": [
+      16613
+    ],
+    "elements": [
+      {
+        "element": 518597,
+        "map": 205520901
+      }
+    ],
+    "kind": "click",
+    "objective": 16614,
+    "quest": 2186,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23283
+      }
+    ],
+    "spends": false,
+    "why": "Ikwa : Voie du guerrier ivre (2186). Client 3.6 step 2842, objective 16614 (FREE TEXT): Se recueillir au sanctuaire du Maître Tiengwai dans Plantala. Client map 205520901 contains element 518597 on cell 282."
+  },
+  {
+    "afterObjectives": [
+      16614
+    ],
+    "elements": [
+      {
+        "element": 518598,
+        "map": 205259266
+      }
+    ],
+    "kind": "click",
+    "objective": 16615,
+    "quest": 2186,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23283
+      }
+    ],
+    "spends": false,
+    "why": "Ikwa : Voie du guerrier ivre (2186). Client 3.6 step 2842, objective 16615 (FREE TEXT): Se recueillir au sanctuaire du Maître Laogwo dans Terrdala. Client map 205259266 contains element 518598 on cell 154."
+  },
+  {
+    "afterObjectives": [
+      16617
+    ],
+    "elements": [
+      {
+        "element": 518490,
+        "map": 204998145
+      }
+    ],
+    "kind": "click",
+    "objective": 16618,
+    "quest": 2186,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23283
+      }
+    ],
+    "spends": false,
+    "why": "Ikwa : Voie du guerrier ivre (2186). Client 3.6 step 2842, objective 16618 (FREE TEXT): Se recueillir au sanctuaire du Maître Fuanghu dans Akwadala. Client map 204998145 contains element 518490 on cell 183."
+  },
+  {
+    "afterObjectives": [
+      16619
+    ],
+    "elements": [
+      {
+        "element": 518490,
+        "map": 204998145
+      }
+    ],
+    "kind": "click",
+    "objective": 16620,
+    "quest": 2186,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23284
+      }
+    ],
+    "spends": true,
+    "why": "Ikwa : Voie du guerrier ivre (2186). Client 3.6 step 2842, objective 16620 (FREE TEXT): Rapporter une coupelle de liqueur de Ghorso au sanctuaire on map 204998145. Client map 204998145 contains element 518490 on cell 183."
+  },
+  {
+    "afterObjectives": [
+      16620
+    ],
+    "elements": [
+      {
+        "element": 518486,
+        "map": 206045702
+      }
+    ],
+    "kind": "click",
+    "objective": 16621,
+    "quest": 2186,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23283
+      }
+    ],
+    "spends": false,
+    "why": "Ikwa : Voie du guerrier ivre (2186). Client 3.6 step 2842, objective 16621 (FREE TEXT): Se recueillir au sanctuaire du Maître Bindong dans Feudala. Client map 206045702 contains element 518486 on cell 215."
+  },
+  {
+    "afterObjectives": [
+      16623
+    ],
+    "elements": [
+      {
+        "element": 518489,
+        "map": 209192708
+      }
+    ],
+    "kind": "click",
+    "objective": 16624,
+    "quest": 2186,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23283
+      }
+    ],
+    "spends": false,
+    "why": "Ikwa : Voie du guerrier ivre (2186). Client 3.6 step 2842, objective 16624 (FREE TEXT): Se recueillir au sanctuaire du Maître Lizhong dans Aerdala. Client map 209192708 contains element 518489 on cell 93."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210764546,
+    "monster": 6474,
+    "objective": 17121,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17121 (FREE TEXT): Effacer les mots-esprits d'encre autour du Temple du Wukang on map 210764546."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210763776,
+    "monster": 6476,
+    "objective": 17122,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17122 (FREE TEXT): Effacer les mots-esprits d'encre autour de l'autel des esprits du royaume de papier on map 210763776."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210897156,
+    "monster": 6475,
+    "objective": 17123,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17123 (FREE TEXT): Effacer les mots-esprits d'encre autour de la chope géante on map 210897156."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210765058,
+    "monster": 6473,
+    "objective": 17124,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17124 (FREE TEXT): Effacer les mots-esprits d'encre autour du puits de Feu Blanc on map 210765058."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210501634,
+    "monster": 6468,
+    "objective": 17125,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17125 (FREE TEXT): Effacer les mots-esprits de papier autour du Temple du Wukin on map 210501634."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210502144,
+    "monster": 6470,
+    "objective": 17126,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17126 (FREE TEXT): Effacer les mots-esprits de papier autour de l'autel des esprits du royaume d'encre on map 210502144."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210503172,
+    "monster": 6469,
+    "objective": 17127,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17127 (FREE TEXT): Effacer les mots-esprits de papier autour du plateau des joueurs de go on map 210503172."
+  },
+  {
+    "countPerMonster": true,
+    "kind": "beat",
+    "map": 210633218,
+    "monster": 6467,
+    "objective": 17128,
+    "quest": 2169,
+    "times": 8,
+    "why": "L'effet dragon (2169). Client 3.6 step 2825, objective 17128 (FREE TEXT): Effacer les mots-esprits de papier autour du puits de Feu Noir on map 210633218."
+  },
+  {
+    "afterObjectives": [
+      16936
+    ],
+    "kind": "enter",
+    "map": 206832645,
+    "objective": 16937,
+    "quest": 2165,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23706
+      }
+    ],
+    "why": "Où est mon samouraï ? (2165). Client 3.6 step 2821, objective 16937 (FREE TEXT): Accompagner le spiritueur jusqu'à son camp on map 206832645."
+  },
+  {
+    "afterObjectives": [
+      16938
+    ],
+    "kind": "beat",
+    "map": 206832645,
+    "monster": 6464,
+    "objective": 16939,
+    "quest": 2165,
+    "why": "Où est mon samouraï ? (2165). Client 3.6 step 2821, objective 16939 (FREE TEXT): Vaincre les feux de la malédiction on map 206832645."
+  },
+  {
+    "afterObjectives": [
+      16932
+    ],
+    "kind": "enter",
+    "map": 206963202,
+    "objective": 16933,
+    "quest": 2165,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23706
+      }
+    ],
+    "why": "Où est mon samouraï ? (2165). Client 3.6 step 2821, objective 16933 (FREE TEXT): Découvrir le tombeau de Minamoto Tsuneyoshi on map 206963202."
+  },
+  {
+    "afterObjectives": [
+      16933
+    ],
+    "kind": "beat",
+    "map": 206963202,
+    "monster": 6463,
+    "objective": 16934,
+    "quest": 2165,
+    "why": "Où est mon samouraï ? (2165). Client 3.6 step 2821, objective 16934 (FREE TEXT): Vaincre le spectre du Samouraï on map 206963202."
+  },
+  {
+    "afterObjectives": [
+      16829
+    ],
+    "elements": [
+      {
+        "element": 520134,
+        "map": 209457154
+      }
+    ],
+    "kind": "click",
+    "objective": 16830,
+    "quest": 2187,
+    "why": "Shodanwa : Perfection martiale (2187). Client 3.6 step 2843, objective 16830 (FREE TEXT): Se recueillir devant l'autel des maîtres on map 209457154. Client map 209457154 contains element 520134 on cell 270."
+  },
+  {
+    "afterObjectives": [
+      16830
+    ],
+    "kind": "beat",
+    "map": 209457154,
+    "monster": 6437,
+    "objective": 16831,
+    "orDefeat": true,
+    "quest": 2187,
+    "why": "Shodanwa : Perfection martiale (2187). Client 3.6 step 2843, objective 16831 (FREE TEXT): Relever le défi de Nasumara on map 209457154."
+  },
+  {
+    "afterObjectives": [
+      16835
+    ],
+    "kind": "reply",
+    "objective": 16836,
+    "quest": 2187,
+    "replies": [
+      55466
+    ],
+    "requires": [
+      {
+        "count": 30,
+        "item": 7033
+      },
+      {
+        "count": 29,
+        "item": 7405
+      },
+      {
+        "count": 8,
+        "item": 7384
+      },
+      {
+        "count": 7,
+        "item": 7406
+      },
+      {
+        "count": 4,
+        "item": 7393
+      },
+      {
+        "count": 3,
+        "item": 17620
+      },
+      {
+        "count": 2,
+        "item": 8490
+      },
+      {
+        "count": 10,
+        "item": 31517
+      }
+    ],
+    "spends": true,
+    "why": "Shodanwa : Perfection martiale (2187). Client 3.6 step 2843, objective 16836 (FREE TEXT): Apporter les composants nécessaires au forgeron on map 209453056."
+  },
+  {
+    "afterObjectives": [
+      16836
+    ],
+    "kind": "beat",
+    "map": 207095303,
+    "monster": 6441,
+    "objective": 16837,
+    "quest": 2187,
+    "why": "Shodanwa : Perfection martiale (2187). Client 3.6 step 2843, objective 16837 (FREE TEXT): Protéger les alentours pendant que Nasumara forge la lame on map 207095303."
+  },
+  {
+    "afterObjectives": [
+      16839
+    ],
+    "kind": "enter",
+    "map": 209457154,
+    "objective": 16840,
+    "quest": 2187,
+    "why": "Shodanwa : Perfection martiale (2187). Client 3.6 step 2843, objective 16840 (FREE TEXT): Retourner au Dojo des immortels pour régler vos comptes on map 209457154."
+  },
+  {
+    "afterObjectives": [
+      17170
+    ],
+    "kind": "beat",
+    "map": 206833156,
+    "monster": 6592,
+    "npc": 6128,
+    "objective": 17171,
+    "quest": 2188,
+    "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 step 2844, objective 17171 (FREE TEXT): Vaincre les Guerrières Spiritueuses équipé du Bandeau de Spiritueur on map 206833156."
+  },
+  {
+    "afterObjectives": [
+      17174,
+      17175,
+      17176
+    ],
+    "clickOutcomes": [
+      {
+        "toCell": 343,
+        "toMap": 211288070
+      }
+    ],
+    "elements": [
+      {
+        "element": 520880,
+        "map": 207619072
+      }
+    ],
+    "kind": "click",
+    "objective": 17177,
+    "quest": 2188,
+    "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 step 2844, objective 17177 (FREE TEXT): Respirer la fumée méditative préparée par le shaman on map 207619072. Client map 207619072 contains element 520880 on cell 316."
+  },
+  {
+    "afterObjectives": [
+      17177
+    ],
+    "kind": "reply",
+    "map": 211288070,
+    "npc": 6123,
+    "objective": 17178,
+    "overridesMap": true,
+    "quest": 2188,
+    "replies": [
+      58417
+    ],
+    "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 step 2844, objective 17178 (FREE TEXT): Examiner l'étrange prisme on map 207619072. Client NPC 6123 lists 58417 (text 884961)."
+  },
+  {
+    "afterObjectives": [
+      17178
+    ],
+    "allMonsters": true,
+    "kind": "beat",
+    "map": 211288070,
+    "monsters": [
+      6593,
+      6594
+    ],
+    "npc": 6127,
+    "objective": 17179,
+    "overridesMap": true,
+    "quest": 2188,
+    "why": "Nidanwa : Harmonie intérieure (2188). Client 3.6 step 2844, objective 17179 (FREE TEXT): Faire face à vos manifestations du Wukin et du Wukang intérieures on map 207619072."
+  },
+  {
+    "kind": "enter",
+    "map": 207618054,
+    "objective": 17088,
+    "quest": 2199,
+    "why": "Pour que son cœur batte comme des ailes (2199). Client 3.6 step 2856, objective 17088 (FREE TEXT): Se rendre dans un atelier fréquenté par un maître du pliage de papier."
+  },
+  {
+    "afterObjectives": [
+      17092
+    ],
+    "allMonsters": true,
+    "kind": "beat",
+    "map": 206963205,
+    "monsters": [
+      6581,
+      6582
+    ],
+    "objective": 17093,
+    "quest": 2199,
+    "why": "Pour que son cœur batte comme des ailes (2199). Client 3.6 step 2856, objective 17093 (FREE TEXT): Vaincre les spectres des noyés sur le rivage de Grobe on map 206963205."
+  },
+  {
+    "afterObjectives": [
+      17097
+    ],
+    "kind": "enter",
+    "map": 210633733,
+    "objective": 17098,
+    "overridesMap": true,
+    "quest": 2199,
+    "why": "Pour que son cœur batte comme des ailes (2199). Client 3.6 step 2856, objective 17098 (DISCOVER MAP): Lac des cygrues."
+  },
+  {
+    "afterObjectives": [
+      17098
+    ],
+    "item": 23940,
+    "kind": "use",
+    "map": 210633733,
+    "objective": 17099,
+    "quest": 2199,
+    "why": "Pour que son cœur batte comme des ailes (2199). Client 3.6 step 2856, objective 17099 (FREE TEXT): Libérer les cygrues de papier au bord du lac on map 210633733."
+  },
+  {
+    "afterObjectives": [
+      17099
+    ],
+    "kind": "beat",
+    "map": 210634245,
+    "monster": 6583,
+    "objective": 17100,
+    "quest": 2199,
+    "why": "Pour que son cœur batte comme des ailes (2199). Client 3.6 step 2856, objective 17100 (FREE TEXT): Détruire l'esprit de la malédiction on map 210634245."
+  },
+  {
+    "afterObjectives": [
+      17086
+    ],
+    "kind": "enter",
+    "map": 205521409,
+    "objective": 16948,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16948 (FREE TEXT): Découvrir le Temple en ruine accompagné de Zangzang on map 205521409."
+  },
+  {
+    "afterObjectives": [
+      16948
+    ],
+    "elements": [
+      {
+        "element": 520867,
+        "map": 207620106
+      }
+    ],
+    "gives": [
+      {
+        "count": 1,
+        "item": 23729
+      }
+    ],
+    "kind": "click",
+    "objective": 16949,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16949 (FREE TEXT): Fouiller le temple à la recherche d'indices sur la Pandalousie on map 207620106. Client map 207620106 contains element 520867 on cell 364."
+  },
+  {
+    "afterObjectives": [
+      16953
+    ],
+    "kind": "beat",
+    "map": 207621130,
+    "monster": 6307,
+    "objective": 16954,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16954 (FREE TEXT): Aider Zangzang à calmer Shun Gokong on map 207621130."
+  },
+  {
+    "afterObjectives": [
+      16951
+    ],
+    "kind": "enter",
+    "map": 207620106,
+    "objective": 16952,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16952 (FREE TEXT): Retourner prévenir Zangzang on map 207620106."
+  },
+  {
+    "afterElement": -2158111,
+    "afterObjectives": [
+      16952
+    ],
+    "clickOutcomes": [
+      {
+        "toCell": 328,
+        "toMap": 207621130
+      }
+    ],
+    "elements": [
+      {
+        "element": 518616,
+        "map": 207620106
+      }
+    ],
+    "kind": "click",
+    "objective": 16953,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16953 (FREE TEXT): Retrouver la trace de votre compagnon on map 207620106. Client map 207620106 contains element 518616 on cell 322."
+  },
+  {
+    "afterObjectives": [
+      16959
+    ],
+    "kind": "beat",
+    "map": 204997632,
+    "monsters": [
+      6505,
+      6278,
+      6279,
+      6280
+    ],
+    "objective": 16960,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16960 (FREE TEXT): Protéger le Porcos des Kwapa on map 204997632."
+  },
+  {
+    "afterObjectives": [
+      16961
+    ],
+    "clickOutcomes": [
+      {
+        "toCell": 326,
+        "toMap": 211289090
+      }
+    ],
+    "elements": [
+      {
+        "element": 520725,
+        "map": 205259265
+      }
+    ],
+    "kind": "click",
+    "objective": 16962,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16962 (FREE TEXT): Se rendre à la grotte aux Calliglyphes avec vos compagnons on map 205259265. Client map 205259265 contains element 520725 on cell 218."
+  },
+  {
+    "afterObjectives": [
+      16962
+    ],
+    "kind": "beat",
+    "map": 211289090,
+    "monster": 6498,
+    "objective": 16963,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16963 (FREE TEXT): Vaincre le gardien de la grotte."
+  },
+  {
+    "afterObjectives": [
+      16956
+    ],
+    "kind": "enter",
+    "map": 209193219,
+    "objective": 16957,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16957 (FREE TEXT): Se rendre à la statue du Grand Pouddah avec vos compagnons on map 209193219."
+  },
+  {
+    "afterElement": -2158116,
+    "afterObjectives": [
+      16958
+    ],
+    "kind": "enter",
+    "map": 204997632,
+    "objective": 16959,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16959 (FREE TEXT): Chercher Zhuba Jin en Akwadala."
+  },
+  {
+    "afterObjectives": [
+      16966
+    ],
+    "kind": "enter",
+    "map": 210765573,
+    "objective": 16967,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16967 (FREE TEXT): Chercher les Portes de Padambhalla avec vos compagnons."
+  },
+  {
+    "afterElement": -2158123,
+    "afterObjectives": [
+      16964
+    ],
+    "allElements": true,
+    "elements": [
+      {
+        "element": 520663,
+        "map": 211289090
+      },
+      {
+        "element": 520664,
+        "map": 211289090
+      },
+      {
+        "element": 520665,
+        "map": 211289090
+      },
+      {
+        "element": 520666,
+        "map": 211289090
+      },
+      {
+        "element": 520667,
+        "map": 211289090
+      }
+    ],
+    "gives": [
+      {
+        "count": 5,
+        "item": 23927
+      }
+    ],
+    "givesEach": true,
+    "kind": "click",
+    "objective": 16965,
+    "quest": 2158,
+    "requires": [
+      {
+        "count": 1,
+        "item": 13729
+      }
+    ],
+    "spends": true,
+    "stayOnMap": true,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16965 (FREE TEXT): Réaliser des calques au charbon des Calliglyphes. Client map 211289090 contains element 520663 on cell 411. Client map 211289090 contains element 520664 on cell 204. Client map 211289090 contains element 520665 on cell 301. Client map 211289090 contains element 520666 on cell 285. Client map 211289090 contains element 520667 on cell 203."
+  },
+  {
+    "afterObjectives": [
+      17102,
+      17103
+    ],
+    "elements": [
+      {
+        "element": 520709,
+        "map": 206045700
+      }
+    ],
+    "kind": "click",
+    "objective": 17104,
+    "quest": 2189,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23943
+      }
+    ],
+    "spends": true,
+    "why": "Sandanwa : Pluralité martiale (2189). Client 3.6 step 2845, objective 17104 (FREE TEXT): Placer l'offrande près du territoire du Chtigre Blanc on map 206045700. Client map 206045700 contains element 520709 on cell 92."
+  },
+  {
+    "afterObjectives": [
+      17104
+    ],
+    "kind": "beat",
+    "map": 206045700,
+    "monster": 6584,
+    "objective": 17105,
+    "quest": 2189,
+    "why": "Sandanwa : Pluralité martiale (2189). Client 3.6 step 2845, objective 17105 (FREE TEXT): Vaincre Byakou le chtigre blanc on map 206045700."
+  },
+  {
+    "afterElement": -2158140,
+    "afterObjectives": [
+      16968
+    ],
+    "kind": "beat",
+    "map": 210765573,
+    "monster": 6504,
+    "objective": 16969,
+    "quest": 2158,
+    "why": "L'épopée du moine pèlerin (2158). Client 3.6 step 2814, objective 16969 (FREE TEXT): Protéger le moine pendant qu'il récite le sutra on map 210765573."
+  },
+  {
+    "afterObjectives": [
+      17131
+    ],
+    "kind": "beat",
+    "map": 209455110,
+    "monster": 6538,
+    "objective": 17132,
+    "quest": 2189,
+    "why": "Sandanwa : Pluralité martiale (2189). Client 3.6 step 2845, objective 17132 (FREE TEXT): Vaincre Tai-Lee on map 209455110."
+  },
+  {
+    "afterObjectives": [
+      17052
+    ],
+    "kind": "beat",
+    "map": 211295236,
+    "monster": 6559,
+    "objective": 17053,
+    "overridesMap": true,
+    "quest": 2201,
+    "why": "Deux souffles, une inspiration (2201). Client 3.6 step 2859, objective 17053 (FREE TEXT): Rompre le silence pour obtenir l'héritage de Kian Zhi on map 211288068."
+  },
+  {
+    "afterObjectives": [
+      17039,
+      17046
+    ],
+    "kind": "enter",
+    "map": 210764548,
+    "objective": 17047,
+    "quest": 2201,
+    "why": "Deux souffles, une inspiration (2201). Client 3.6 step 2859, objective 17047 (FREE TEXT): Se rendre au pied du Mont Noir et Blanc."
+  },
+  {
+    "afterObjectives": [
+      17047
+    ],
+    "kind": "beat",
+    "map": 210764548,
+    "monster": 6558,
+    "objective": 17048,
+    "quest": 2201,
+    "why": "Deux souffles, une inspiration (2201). Client 3.6 step 2859, objective 17048 (FREE TEXT): Vaincre les chtigres de papier on map 210764548."
+  },
+  {
+    "afterObjectives": [
+      17048
+    ],
+    "clickOutcomes": [
+      {
+        "toCell": 343,
+        "toMap": 211292164
+      }
+    ],
+    "elements": [
+      {
+        "element": 520781,
+        "map": 211288068
+      }
+    ],
+    "kind": "click",
+    "objective": 17049,
+    "quest": 2201,
+    "requires": [
+      {
+        "count": 10,
+        "item": 23311
+      },
+      {
+        "count": 10,
+        "item": 7225
+      },
+      {
+        "count": 10,
+        "item": 7222
+      },
+      {
+        "count": 10,
+        "item": 7223
+      },
+      {
+        "count": 10,
+        "item": 7224
+      }
+    ],
+    "spends": true,
+    "why": "Deux souffles, une inspiration (2201). Client 3.6 step 2859, objective 17049 (FREE TEXT): Faire des offrandes aux éléments sur le Mont Noir et Blanc on map 211288068. Client map 211288068 contains element 520781 on cell 328."
+  },
+  {
+    "afterObjectives": [
+      17051
+    ],
+    "kind": "enter",
+    "map": 211295236,
+    "objective": 17052,
+    "overridesMap": true,
+    "quest": 2201,
+    "why": "Deux souffles, une inspiration (2201). Client 3.6 step 2859, objective 17052 (FREE TEXT): Explorer le rêve du taciturne on map 211288068."
+  },
+  {
+    "kind": "beat",
+    "map": 207622146,
+    "monster": 6508,
+    "objective": 17196,
+    "quest": 2190,
+    "why": "Yondanwa : Maîtrise absolue (2190). Client 3.6 step 2846, objective 17196 (FREE TEXT): Vaincre le maître du Pandawushu on map 207622146."
+  },
+  {
+    "afterObjectives": [
+      17198
+    ],
+    "kind": "enter",
+    "map": 209193220,
+    "objective": 17199,
+    "quest": 2190,
+    "why": "Yondanwa : Maîtrise absolue (2190). Client 3.6 step 2846, objective 17199 (FREE TEXT): Chercher l'endroit où l'artiste kozaru puise son inspiration."
+  },
+  {
+    "afterObjectives": [
+      17200
+    ],
+    "kind": "beat",
+    "map": 209193220,
+    "monster": 6597,
+    "objective": 17201,
+    "quest": 2190,
+    "why": "Yondanwa : Maîtrise absolue (2190). Client 3.6 step 2846, objective 17201 (FREE TEXT): Vaincre l'artiste martiale en duel on map 209193220."
+  },
+  {
+    "entrySubAreas": [
+      956,
+      957
+    ],
+    "kind": "enter",
+    "map": 211288064,
+    "objective": 17182,
+    "quest": 2191,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17182 (FREE TEXT): Se rendre dans le royaume céleste d'encre ou de papier."
+  },
+  {
+    "afterObjectives": [
+      17182
+    ],
+    "kind": "enter",
+    "map": 211289092,
+    "objective": 17183,
+    "quest": 2191,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17183 (FREE TEXT): Trouver un lieu qui pourrait avoir un lien avec Pandhidharma."
+  },
+  {
+    "afterObjectives": [
+      17183
+    ],
+    "elements": [
+      {
+        "element": 520877,
+        "map": 211289092
+      }
+    ],
+    "kind": "click",
+    "objective": 17184,
+    "quest": 2191,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17184 (FREE TEXT): Utiliser le pinceau pour inscrire le nom du moine-guerrier on map 211289092. Client map 211289092 contains element 520877 on cell 178."
+  },
+  {
+    "afterObjectives": [
+      17185
+    ],
+    "elements": [
+      {
+        "element": 520883,
+        "map": 211289092
+      }
+    ],
+    "kind": "click",
+    "objective": 17186,
+    "quest": 2191,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17186 (FREE TEXT): Retourner au dojo pour y inscrire les caractères on map 211289092. Client map 211289092 contains element 520883 on cell 219."
+  },
+  {
+    "afterObjectives": [
+      17186
+    ],
+    "kind": "beat",
+    "map": 210502147,
+    "monster": 6599,
+    "objective": 17188,
+    "quest": 2191,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17188 (FREE TEXT): Retrouver le caractère signifiant « Quatre »."
+  },
+  {
+    "afterObjectives": [
+      17187,
+      17188,
+      17189
+    ],
+    "elements": [
+      {
+        "element": 520883,
+        "map": 211289092
+      }
+    ],
+    "kind": "click",
+    "objective": 17190,
+    "quest": 2191,
+    "requires": [
+      {
+        "count": 1,
+        "item": 24170
+      },
+      {
+        "count": 1,
+        "item": 24171
+      },
+      {
+        "count": 1,
+        "item": 24172
+      }
+    ],
+    "spends": true,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17190 (FREE TEXT): Rapporter les Kianzhi au dojo on map 211289092. Client map 211289092 contains element 520883 on cell 219."
+  },
+  {
+    "afterObjectives": [
+      17190
+    ],
+    "elements": [
+      {
+        "element": 520884,
+        "map": 211289092
+      }
+    ],
+    "kind": "click",
+    "objective": 17191,
+    "quest": 2191,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23287
+      }
+    ],
+    "showsNpc": 6059,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17191 (FREE TEXT): Placer la perle de sagesse sur l'autel on map 211289092. Client map 211289092 contains element 520884 on cell 236."
+  },
+  {
+    "afterObjectives": [
+      17191
+    ],
+    "kind": "beat",
+    "map": 211289092,
+    "monster": 6512,
+    "objective": 17192,
+    "quest": 2191,
+    "why": "Godanwa : Transcendance (2191). Client 3.6 step 2847, objective 17192 (FREE TEXT): Défier le maître des maîtres on map 211289092."
+  },
+  {
+    "afterObjectives": [
+      17056
+    ],
+    "kind": "beat",
+    "map": 207624194,
+    "monster": 6560,
+    "objective": 17057,
+    "quest": 2201,
+    "why": "Deux souffles, une inspiration (2201). Client 3.6 step 2859, objective 17057 (FREE TEXT): Vaincre l'exécuteur de la Paume avec l'aide de Wulan on map 207624194."
+  },
+  {
+    "kind": "enter",
+    "map": 88082201,
+    "objective": 17060,
+    "quest": 2202,
+    "why": "En ce jardin qui nous unit (2202). Client 3.6 step 2860, objective 17060 (FREE TEXT): Se rendre au temple de Pandawa en Amakna on map 88082201."
+  },
+  {
+    "afterObjectives": [
+      17061
+    ],
+    "allElements": true,
+    "elements": [
+      {
+        "element": 520855,
+        "map": 183769088
+      },
+      {
+        "element": 511851,
+        "map": 183769092,
+        "read": true
+      },
+      {
+        "element": 528958,
+        "map": 183769094,
+        "skillName": 104
+      }
+    ],
+    "kind": "click",
+    "objective": 17062,
+    "quest": 2202,
+    "stayOnMap": true,
+    "why": "En ce jardin qui nous unit (2202). Client 3.6 step 2860, objective 17062 (FREE TEXT): Se préparer pour le rituel de la Main de Pandawa on map 183769088. Client map 183769088 contains element 520855 on cell 285. Client map 183769092 contains element 511851 on cell 235. Client map 183769094 contains element 528958 on cell 311."
+  },
+  {
+    "afterObjectives": [
+      17062
+    ],
+    "kind": "beat",
+    "map": 183769094,
+    "monster": 6565,
+    "objective": 17063,
+    "quest": 2202,
+    "why": "En ce jardin qui nous unit (2202). Client 3.6 step 2860, objective 17063 (FREE TEXT): Affronter Keltra Ekazumi et terminer vos préparatifs on map 183769094."
+  },
+  {
+    "afterObjectives": [
+      17064
+    ],
+    "kind": "enter",
+    "map": 211290112,
+    "objective": 17065,
+    "quest": 2202,
+    "why": "En ce jardin qui nous unit (2202). Client 3.6 step 2860, objective 17065 (FREE TEXT): Retourner sur Pandala et découvrir le jardin secret."
+  },
+  {
+    "afterObjectives": [
+      17066
+    ],
+    "elements": [
+      {
+        "element": 520856,
+        "map": 211290112
+      }
+    ],
+    "kind": "click",
+    "objective": 17067,
+    "quest": 2202,
+    "stayOnMap": true,
+    "why": "En ce jardin qui nous unit (2202). Client 3.6 step 2860, objective 17067 (FREE TEXT): Se concentrer sur le rocher et les deux Dofus. Client map 211290112 contains element 520856 on cell 217.",
+    "worn": [
+      {
+        "count": 1,
+        "item": 23237
+      },
+      {
+        "count": 1,
+        "item": 23408
+      }
+    ]
+  },
+  {
+    "afterObjectives": [
+      17067
+    ],
+    "kind": "reply",
+    "map": 211290112,
+    "npc": 5961,
+    "objective": 17068,
+    "quest": 2202,
+    "replies": [
+      58313
+    ],
+    "why": "En ce jardin qui nous unit (2202). Client 3.6 step 2860, objective 17068 (TALK TO): 5961 «Keltra Ekazumi». Client NPC 5961 lists 58313 (text 879693)."
+  },
+  {
+    "afterObjectives": [
+      16873
+    ],
+    "kind": "order",
+    "objective": 16874,
+    "quest": 2172,
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16874 (TALK TO): 5561 «Surivitna» on map 207619072. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      16874
+    ],
+    "kind": "enter",
+    "map": 206438914,
+    "objective": 16875,
+    "quest": 2172,
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16875 (FREE TEXT): Se rendre sur les lieux de l'agression on map 206438914."
+  },
+  {
+    "afterObjectives": [
+      16876
+    ],
+    "kind": "reply",
+    "map": 206438914,
+    "npc": 5859,
+    "objective": 16877,
+    "quest": 2172,
+    "replies": [
+      55731
+    ],
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16877 (TALK TO): 5859 «Geisha du Fermenthé» on map 206438914. Client NPC 5859 lists 55731 (text 855119)."
+  },
+  {
+    "afterElement": -217216876,
+    "afterObjectives": [
+      16875
+    ],
+    "elements": [
+      {
+        "element": 520353,
+        "map": 206438914
+      }
+    ],
+    "kind": "click",
+    "objective": 16876,
+    "quest": 2172,
+    "stayOnMap": true,
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16876 (FREE TEXT): Inspecter les lieux en quête d'indice on map 206438914. Client map 206438914 contains element 520353 on cell 183."
+  },
+  {
+    "afterObjectives": [
+      17002,
+      17006,
+      17010,
+      17015,
+      17018
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17019,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17019 (TALK TO): 5964 «Pandawayang» on map 204997634. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17017
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17018,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17018 (BRING): 5964 «Pandawayang» / 1 x 23792 «Silhouette de chtigre» on map 204997634. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17016
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17017,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17017 (BEAT (one fight)): 1 x 6534 «Yokianzhi d'un chtigre» on map 211292162. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17084
+    ],
+    "anyOrder": true,
+    "elements": [
+      {
+        "element": 520670,
+        "map": 210897154
+      }
+    ],
+    "kind": "click",
+    "objective": 17016,
+    "quest": 2204,
+    "stayOnMap": true,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17016 (FREE TEXT): Obliger le Yokianzhi d'un chtigre à se manifester grâce au bloc de papier. Client map 210897154 contains element 520670 on cell 482."
+  },
+  {
+    "afterObjectives": [
+      16999
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17084,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17084 (FREE TEXT): Obtenir des indications pour savoir comment récupérer une silhouette de chtigre on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17014
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17015,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17015 (BRING): 5964 «Pandawayang» / 1 x 23789 «Silhouette de sousouris» on map 204997634. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17013
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17014,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17014 (BRING): 5965 «Kugutsu» / 1 x 23796 «Sousouris empoisonnée» on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17012
+    ],
+    "anyOrder": true,
+    "elements": [
+      {
+        "element": 520693,
+        "map": 211290114
+      }
+    ],
+    "gives": [
+      {
+        "count": 1,
+        "item": 23796
+      }
+    ],
+    "kind": "click",
+    "objective": 17013,
+    "quest": 2204,
+    "stayOnMap": true,
+    "waited": [
+      17012,
+      2
+    ],
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17013 (FREE TEXT): Attendre quelques minutes avant de récupérer la sousouris empoisonnée par le piège à sousouris on map 211290114. Client map 211290114 contains element 520693 on cell 215."
+  },
+  {
+    "afterObjectives": [
+      17011
+    ],
+    "anyOrder": true,
+    "elements": [
+      {
+        "element": 520693,
+        "map": 211290114
+      }
+    ],
+    "kind": "click",
+    "objective": 17012,
+    "quest": 2204,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23987
+      }
+    ],
+    "spends": true,
+    "stayOnMap": true,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17012 (FREE TEXT): Placer le piège à sousouris dans un endroit isolé et attendre. Client map 211290114 contains element 520693 on cell 215."
+  },
+  {
+    "afterObjectives": [
+      17083
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17011,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17011 (CRAFT). INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      16999
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17083,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17083 (FREE TEXT): Obtenir des indications pour savoir comment récupérer une silhouette de sousouris on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17085
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17010,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17010 (BRING): 5964 «Pandawayang» / 1 x 23791 «Silhouette de chacha» on map 204997634. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17009
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17085,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17085 (FREE TEXT): Regarder Kugutsu réaliser une silhouette de chacha grâce au modèle de la chachatte comédienne on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17008
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17009,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17009 (FREE TEXT): Escorter la chachatte comédienne jusqu'à Kugutsu on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17007
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17008,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17008 (BRING): 5967 «Chachatte comédienne» / 10 x 23825 «Pichon d'encre» on map 211295232. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17082
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17007,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17007 (FREE TEXT): Trouver un chacha qui accepterait de vous suivre dans la dimension du Wukin. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      16999
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17082,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17082 (FREE TEXT): Obtenir des indications pour savoir comment récupérer une silhouette de chacha on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17005
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17006,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17006 (BRING): 5964 «Pandawayang» / 1 x 23788 «Silhouette de cygrue» on map 204997634. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17004
+    ],
+    "allElements": true,
+    "anyOrder": true,
+    "elements": [
+      {
+        "element": 520671,
+        "map": 210633219
+      },
+      {
+        "element": 520672,
+        "map": 210501634
+      },
+      {
+        "element": 520673,
+        "map": 209191177
+      }
+    ],
+    "kind": "click",
+    "objective": 17005,
+    "quest": 2204,
+    "requires": [
+      {
+        "count": 3,
+        "item": 23793
+      }
+    ],
+    "spends": true,
+    "stayOnMap": true,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17005 (FREE TEXT): Attirer le Yokianzhi Cygrue en dispersant des gouttes d'encre indélébile le long du chemin jusqu'à l'extérieur du Royaume d'encre. Client map 210633219 contains element 520671 on cell 116. Client map 210501634 contains element 520672 on cell 414. Client map 209191177 contains element 520673 on cell 407."
+  },
+  {
+    "afterObjectives": [
+      17003
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17004,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17004 (SHOW): 5966 «Cygrue théâtrale» / 3 x 23793 «Goutte d'encre indélébile» on map 210633732. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17081
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17003,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17003 (FREE TEXT): Trouver un Yokianzhi Cygrue à transformer en silhouette pour le théâtre d'encre. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      16999
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17081,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17081 (FREE TEXT): Obtenir des indications pour savoir comment récupérer une silhouette de cygrue on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17001
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17002,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17002 (BRING): 5964 «Pandawayang» / 1 x 23790 «Silhouette de sage» on map 204997634. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17000
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17001,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17001 (BRING): 5965 «Kugutsu» / 1 x 23797 «Caractère du Sage» on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17080
+    ],
+    "anyOrder": true,
+    "elements": [
+      {
+        "element": 520882,
+        "map": 210501633
+      }
+    ],
+    "gives": [
+      {
+        "count": 1,
+        "item": 23797
+      }
+    ],
+    "kind": "click",
+    "objective": 17000,
+    "quest": 2204,
+    "stayOnMap": true,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17000 (FREE TEXT): Récupérer le caractère du Sage dans la Sigillaire des Kianzhi. Client map 210501633 contains element 520882 on cell 101."
+  },
+  {
+    "afterObjectives": [
+      16999
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17080,
+    "quest": 2204,
+    "why": "De l'encre spectaculaire (2204). Client 3.6 step 2858, objective 17080 (FREE TEXT): Obtenir des indications pour savoir comment récupérer une silhouette de sage on map 210501635. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      16880,
+      16881
+    ],
+    "elements": [
+      {
+        "element": 520377,
+        "map": 207093762
+      }
+    ],
+    "kind": "click",
+    "objective": 16882,
+    "quest": 2172,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23673
+      }
+    ],
+    "spends": true,
+    "stayOnMap": true,
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16882 (FREE TEXT): Mettre en place l'appât à Kaonashi on map 207093762. Client map 207093762 contains element 520377 on cell 189."
+  },
+  {
+    "afterObjectives": [
+      16879
+    ],
+    "kind": "reply",
+    "map": 206833157,
+    "npc": 5902,
+    "objective": 16930,
+    "quest": 2172,
+    "replies": [
+      55748
+    ],
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16930 (TALK TO): 5902 «Kamiki» on map 206833157. Client NPC 5902 lists 55748 (text 855185)."
+  },
+  {
+    "afterObjectives": [
+      16884
+    ],
+    "kind": "enter",
+    "map": 207619072,
+    "objective": 16885,
+    "quest": 2172,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23707
+      }
+    ],
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16885 (FREE TEXT): Amener la Spiritueuse chez Surivitna on map 207619072."
+  },
+  {
+    "afterObjectives": [
+      16887
+    ],
+    "kind": "beat",
+    "map": 207095300,
+    "monsters": [
+      6453,
+      6454,
+      6455
+    ],
+    "objective": 16888,
+    "quest": 2172,
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16888 (FREE TEXT): Se défendre contre les Yokai vengeurs on map 207095300."
+  },
+  {
+    "afterObjectives": [
+      16888
+    ],
+    "criterion": "Pm=209454080&Ue=-217216889",
+    "kind": "objectives",
+    "objective": 16889,
+    "quest": 2172,
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16889 (FREE TEXT): Suivre les traces de sang jusqu'à l'antre de la Rokubi."
+  },
+  {
+    "afterObjectives": [
+      16889
+    ],
+    "kind": "reply",
+    "map": 209454080,
+    "npc": 5859,
+    "objective": 16890,
+    "quest": 2172,
+    "replies": [
+      55812
+    ],
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16890 (TALK TO): 5859 «Geisha du Fermenthé» on map 209454080. Client NPC 5859 lists 55812 (text 855362)."
+  },
+  {
+    "afterObjectives": [
+      16893
+    ],
+    "elements": [
+      {
+        "element": 520359,
+        "map": 207094787
+      },
+      {
+        "element": 520360,
+        "map": 207225345
+      }
+    ],
+    "gives": [
+      {
+        "count": 1,
+        "item": 23617
+      }
+    ],
+    "kind": "click",
+    "objective": 16897,
+    "onlyGives": true,
+    "quest": 2172,
+    "stayOnMap": true,
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16897 (BRING): 5902 «Kamiki» / 1 x 23617 «O-fuda» on map 209454080. Client map 207094787 contains element 520359 on cell 184. Client map 207225345 contains element 520360 on cell 269."
+  },
+  {
+    "afterObjectives": [
+      16892
+    ],
+    "kind": "reply",
+    "map": 206046727,
+    "npc": 5662,
+    "objective": 16893,
+    "quest": 2172,
+    "replies": [
+      55827
+    ],
+    "why": "Sombre mystère (2172). Client 3.6 step 2828, objective 16893 (TALK TO): 5662 «Etsicroxe» on map 206046727. Client NPC 5662 lists 55827 (text 855393)."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16631,
+    "quest": 2157,
+    "why": "Presence d'esprits (2157), objective 16631, initiative spirit. Client catalogue step 2813 lists this objective. Dofus pour les noobs places the notebook setup before the encounters and states that the spirits can be encountered in any order. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16632,
+    "quest": 2157,
+    "why": "Presence d'esprits (2157), objective 16632, scalded spirit. Client catalogue step 2813 lists this objective. Dofus pour les noobs places the notebook setup before the encounters and states that the spirits can be encountered in any order. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "beat",
+    "map": 189268737,
+    "monster": 6331,
+    "objective": 16633,
+    "quest": 2157,
+    "why": "Présence d'esprits (2157). Client 3.6 step 2813, objective 16633 (FREE TEXT): Répertorier un esprit fermé."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16636,
+    "quest": 2157,
+    "why": "Presence d'esprits (2157), objective 16636, sleeping spirit. Client catalogue step 2813 lists this objective. Dofus pour les noobs places the notebook setup before the encounters and states that the spirits can be encountered in any order. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16637,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16637. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16638,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16638. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16699,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16699. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16639&Ue!-215716639",
+    "elements": [
+      {
+        "element": 519622,
+        "map": 205261057
+      }
+    ],
+    "kind": "click",
+    "objective": 16639,
+    "onlyGives": true,
+    "quest": 2157,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23334
+      }
+    ],
+    "showsNpc": 5742,
+    "spends": true,
+    "stayOnMap": true,
+    "useMarks": -215716639,
+    "why": "Présence d'esprits (2157). Client 3.6 step 2813, objective 16639 (FREE TEXT): Répertorier un esprit tordu. Client map 205261057 contains element 519622 on cell 472."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16640,
+    "quest": 2157,
+    "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client reply 55026 offers the lotus."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16641,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16641. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16642,
+    "quest": 2157,
+    "why": "Presence d'esprits (2157), objective 16642, DPLN presence-d-esprits.html, Esprit embourbe. All rice on [21,-25] harvested, then offer 200 rice to Dorotaboo. Client 3.6 map 204998914, NPC 5746, rice 7018 (skill 159, gfx 5864-5866). Client step 2813, reply 55057 is the offering."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16643,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16643. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16644,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16644. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16645,
+    "quest": 2157,
+    "why": "Presence d'esprits (2157), objective 16645, striking spirit. Client catalogue step 2813 lists this objective. Dofus pour les noobs places the notebook setup before the encounters and states that the spirits can be encountered in any order. https://www.dofuspourlesnoobs.com/presence-d-esprits.html"
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16646,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16646. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16647,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16647. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16648,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16648. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16649,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16649. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16650,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16650. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "criterion": "Pm=206307328&PO=23317",
+    "kind": "objectives",
+    "objective": 16634,
+    "quest": 2157,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23383
+      }
+    ],
+    "spends": true,
+    "why": "Présence d'esprits (2157). Client 3.6 step 2813, objective 16634 (FREE TEXT): Répertorier un esprit ouvert."
+  },
+  {
+    "afterObjectives": [
+      16630
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 16635,
+    "quest": 2157,
+    "why": "Quest 2157, client step 2813, objective 16635. DPLN presence-d-esprits.html, Dikoyokai at the library. All 21 encounters can be recorded in any order after 16630. Ordering only. Encounter OPEN."
+  },
+  {
+    "afterObjectives": [
+      17139
+    ],
+    "kind": "beat",
+    "map": 206176773,
+    "monsters": [
+      6586,
+      6587,
+      6588
+    ],
+    "objective": 17140,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17140 (FREE TEXT): Dérober des moskitos frits aux firefoux affamés."
+  },
+  {
+    "afterObjectives": [
+      17140
+    ],
+    "kind": "order",
+    "objective": 17141,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17141 (BRING): 6081 «Némaki» / 1 x 24062 «Moskitos frits» on map 211295232. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17145
+    ],
+    "kind": "order",
+    "objective": 17146,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17146 (BRING): 6081 «Némaki» / 1 x 24061 «Rikipik» on map 211295232. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17150
+    ],
+    "kind": "order",
+    "objective": 17151,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17151 (TALK TO): 6098 «Kopé Péko» on map 211294214. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17152
+    ],
+    "elements": [
+      {
+        "element": 520763,
+        "map": 211294214
+      }
+    ],
+    "gives": [
+      {
+        "count": 1,
+        "item": 24060
+      }
+    ],
+    "kind": "click",
+    "objective": 17153,
+    "quest": 2205,
+    "stayOnMap": true,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17153 (FREE TEXT): Récupérer le bol de wamen à l'intérieur du tombeau des lucioles on map 211294214. Client map 211294214 contains element 520763 on cell 316."
+  },
+  {
+    "afterObjectives": [
+      17153
+    ],
+    "kind": "order",
+    "objective": 17154,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17154 (BRING): 6081 «Némaki» / 1 x 24060 «Wamen» on map 211295232. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17157
+    ],
+    "kind": "order",
+    "objective": 17158,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17158 (TALK TO): 6100 «Yokianzhi clairvoyant». INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17158
+    ],
+    "kind": "order",
+    "objective": 17159,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17159 (BRING): 6100 «Yokianzhi clairvoyant» / 1 x 24064 «Papier comestible» on map 210766086. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17159
+    ],
+    "kind": "order",
+    "objective": 17160,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17160 (BRING): 6100 «Yokianzhi clairvoyant» / 1 x 24065 «Encre comestible» on map 210766086. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17160
+    ],
+    "kind": "order",
+    "objective": 17161,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17161 (BRING): 6081 «Némaki» / 1 x 24063 «Rouleau d'encre» on map 211295232. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      17162
+    ],
+    "kind": "beat",
+    "map": 211295232,
+    "monster": 6540,
+    "objective": 17163,
+    "quest": 2205,
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17163 (FREE TEXT): Combattre le Bakénéko indomptable aux côtés de Némaki on map 211295232."
+  },
+  {
+    "afterObjectives": [
+      17163
+    ],
+    "kind": "reply",
+    "map": 211295232,
+    "npc": 5994,
+    "objective": 17164,
+    "quest": 2205,
+    "replies": [
+      58008
+    ],
+    "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 step 2862, objective 17164 (TALK TO): 5994 «Niki Minawa» on map 211295232. Client NPC 5994 lists 58008 (text 878578)."
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17071,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17071: client catalogue step 2861 identifies the ink haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17072,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17072: client catalogue step 2861 identifies the paper haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17073,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17073: client catalogue step 2861 identifies the dragon haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17074,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17074: client catalogue step 2861 identifies the two kingdoms haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17075,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17075: client catalogue step 2861 identifies the Wukin haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17076,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17076: client catalogue step 2861 identifies the Wukang haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17077,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17077: client catalogue step 2861 identifies the Pandala haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 17079,
+    "quest": 2203,
+    "why": "Tant de mots et si peu de temps (2203), objective 17079: client catalogue step 2861 identifies the samurai haiku collection. Dofus pour les noobs documents that the collections can be gathered in any order. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+  },
+  {
+    "afterObjectives": [
+      16848
+    ],
+    "kind": "enter",
+    "map": 209455112,
+    "objective": 16849,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16849 (DISCOVER MAP): Sanctuaire des chachas roux."
+  },
+  {
+    "afterObjectives": [
+      16923
+    ],
+    "kind": "order",
+    "objective": 16848,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16848 (SHOW): 5557 «Sobomori» / 1 x 23587 «Kamanekoban béni» on map 207618058. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      16845,
+      16846,
+      16847
+    ],
+    "kind": "reply",
+    "map": 206307841,
+    "npc": 5814,
+    "objective": 16923,
+    "quest": 2162,
+    "replies": [
+      56080
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16923 (GO BACK TO): 5814 «Adepte de Nékinéko» on map 206307841. Client NPC 5814 lists 56080 (text 856145)."
+  },
+  {
+    "kind": "reply",
+    "map": 206307841,
+    "npc": 5814,
+    "objective": 16843,
+    "quest": 2162,
+    "replies": [
+      56075
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16843 (TALK TO): 5814 «Adepte de Nékinéko». Client NPC 5814 lists 56075 (text 1012278)."
+  },
+  {
+    "afterObjectives": [
+      16849
+    ],
+    "criterion": "Qa=2162&Qo>16849&Qo<16850&(PO=23608|PO=23609)",
+    "elements": [
+      {
+        "element": 520375,
+        "map": 209455112
+      }
+    ],
+    "kind": "click",
+    "objective": 16850,
+    "quest": 2162,
+    "stayOnMap": true,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16850 (FREE TEXT): Inciter les chabitants du sanctuaire à se manifester on map 209455112. Client map 209455112 contains element 520375 on cell 318."
+  },
+  {
+    "afterObjectives": [
+      16850
+    ],
+    "criterion": "Qa=2162&Qo>16850&Qo<16851&(PO=23608|PO=23609)",
+    "kind": "talk",
+    "map": 209455112,
+    "npc": 5856,
+    "objective": 16851,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16851 (FREE TEXT): Communiquer avec les chachas roux on map 209455112."
+  },
+  {
+    "afterObjectives": [
+      16851
+    ],
+    "kind": "beat",
+    "map": 209455112,
+    "monster": 6445,
+    "objective": 16852,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16852 (FREE TEXT): Vaincre le gardien du sanctuaire de Nixie on map 209455112."
+  },
+  {
+    "afterObjectives": [
+      16852
+    ],
+    "kind": "reply",
+    "map": 209455112,
+    "npc": 5776,
+    "objective": 16853,
+    "quest": 2162,
+    "replies": [
+      56101
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16853 (TALK TO): 5776 «Nixie» on map 209455112. Client NPC 5776 lists 56101 (text 856194)."
+  },
+  {
+    "afterObjectives": [
+      16853
+    ],
+    "kind": "enter",
+    "map": 209458182,
+    "objective": 16854,
+    "quest": 2162,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23675
+      }
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16854 (FREE TEXT): Accéder à la salle des archives de la bibliothèque on map 209458182."
+  },
+  {
+    "afterObjectives": [
+      16854
+    ],
+    "allElements": true,
+    "elements": [
+      {
+        "element": 520345,
+        "map": 209458182,
+        "read": true
+      }
+    ],
+    "kind": "click",
+    "objective": 16855,
+    "quest": 2162,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23675
+      }
+    ],
+    "spends": true,
+    "stayOnMap": true,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16855 (FREE TEXT): Dépoussiérer les archives et lire l'histoire des deux sorcières on map 209458182. Client map 209458182 contains element 520345 on cell 442."
+  },
+  {
+    "afterObjectives": [
+      16855
+    ],
+    "kind": "reply",
+    "map": 209453058,
+    "npc": 5841,
+    "objective": 16856,
+    "quest": 2162,
+    "replies": [
+      56106,
+      56122
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16856 (TALK TO): 5841 «Hakamori» on map 209453058. Client NPC 5841 lists 56106 (text 856233), 56122 (text 856254)."
+  },
+  {
+    "afterObjectives": [
+      16856
+    ],
+    "kind": "reply",
+    "map": 207095299,
+    "npc": 5919,
+    "objective": 16857,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16857 (FREE TEXT): Trouver le Bakénéko qui a permis la libération de Koumiho."
+  },
+  {
+    "afterObjectives": [
+      16857
+    ],
+    "kind": "reply",
+    "map": 207094274,
+    "npc": 5869,
+    "objective": 16858,
+    "quest": 2162,
+    "replies": [
+      56133
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16858 (TALK TO): 5869 «Tsukimao» on map 207094274. Client NPC 5869 lists 56133 (text 856300)."
+  },
+  {
+    "afterObjectives": [
+      16858
+    ],
+    "elements": [
+      {
+        "element": 520366,
+        "map": 206833667
+      }
+    ],
+    "kind": "click",
+    "mapCleared": true,
+    "objective": 16859,
+    "quest": 2162,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23606
+      }
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16859 (FREE TEXT): S'endormir dans le cercle de champignons après s'être débarrassé des spectres aux alentours on map 206833667. Client map 206833667 contains element 520366 on cell 400."
+  },
+  {
+    "afterObjectives": [
+      16859
+    ],
+    "kind": "beat",
+    "map": 209456136,
+    "monster": 6448,
+    "objective": 16860,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16860 (FREE TEXT): Affronter les Bushitake on map 209456136."
+  },
+  {
+    "afterObjectives": [
+      16860
+    ],
+    "kind": "enter",
+    "map": 209456136,
+    "objective": 16861,
+    "quest": 2162,
+    "requires": [
+      {
+        "count": 1,
+        "item": 23606
+      }
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16861 (FREE TEXT): Suivre le rayon de lune donné par Tsukimao dans le Plan Astral on map 209456136."
+  },
+  {
+    "afterObjectives": [
+      16861
+    ],
+    "kind": "reply",
+    "map": 209457160,
+    "npc": 5855,
+    "objective": 16862,
+    "quest": 2162,
+    "replies": [
+      56141,
+      56140
+    ],
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16862 (TALK TO): 5855 «Sekitan» on map 209457160. Client NPC 5855 lists 56141 (text 856352), 56140 (text 857183)."
+  },
+  {
+    "afterObjectives": [
+      16862
+    ],
+    "kind": "beat",
+    "map": 209457160,
+    "monster": 6450,
+    "objective": 16863,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16863 (FREE TEXT): Vaincre les Kachagaru et le Chaferokuro on map 209457160."
+  },
+  {
+    "afterObjectives": [
+      16863
+    ],
+    "kind": "reply",
+    "map": 209457160,
+    "npc": 5702,
+    "objective": 16864,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16864 (FREE TEXT): Passer le collier au cou de Mona on map 209457160."
+  },
+  {
+    "afterObjectives": [
+      16864
+    ],
+    "kind": "reply",
+    "map": 207093760,
+    "npc": 5702,
+    "objective": 16865,
+    "quest": 2162,
+    "why": "Si loin, si proches (2162). Client 3.6 step 2818, objective 16865 (FREE TEXT): Assister aux retrouvailles des deux sœurs on map 207093760."
+  },
+  {
+    "afterObjectives": [
+      17068
+    ],
+    "kind": "beat",
+    "map": 211290112,
+    "monster": 6314,
+    "objective": 17069,
+    "quest": 2202,
+    "why": "En ce jardin qui nous unit (2202). Client 3.6 step 2860, objective 17069 (FREE TEXT): Affronter le reflet du dragon."
+  },
+  {
+    "afterObjectives": [
+      18151
+    ],
+    "kind": "reply",
+    "map": 207624192,
+    "npc": 6110,
+    "objective": 18152,
+    "quest": 2407,
+    "replies": [
+      60869
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18152 (TALK TO): 6110 «Wulan» on map 207624192. Client NPC 6110 lists 60869 (text 898001)."
+  },
+  {
+    "afterObjectives": [
+      18147
+    ],
+    "kind": "order",
+    "objective": 18148,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18148 (BRING): 5560 «Daimya Hikomi» / 6 x 25138 «Vote pandalien» on map 207624192. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      18146
+    ],
+    "kind": "reply",
+    "map": 207624192,
+    "npc": 5560,
+    "objective": 18147,
+    "quest": 2407,
+    "replies": [
+      60872
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18147 (TALK TO): 5560 «Daimya Hikomi» on map 207624192. Client NPC 5560 lists 60872 (text 902819)."
+  },
+  {
+    "afterObjectives": [
+      18149
+    ],
+    "kind": "reply",
+    "map": 210764547,
+    "npc": 6110,
+    "objective": 18150,
+    "quest": 2407,
+    "replies": [
+      60836
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18150 (TALK TO): 6110 «Wulan». Client NPC 6110 lists 60836 (text 897918)."
+  },
+  {
+    "afterObjectives": [
+      18141
+    ],
+    "kind": "reply",
+    "map": 211288068,
+    "npc": 6110,
+    "objective": 18142,
+    "quest": 2407,
+    "replies": [
+      60781
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18142 (TALK TO): 6110 «Wulan» on map 211288068. Client NPC 6110 lists 60781 (text 897812)."
+  },
+  {
+    "afterObjectives": [
+      18140
+    ],
+    "kind": "reply",
+    "map": 211288068,
+    "npc": 6004,
+    "objective": 18141,
+    "quest": 2407,
+    "replies": [
+      60780
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18141 (TALK TO): 6004 «Urazim» on map 211288068. Client NPC 6004 lists 60780 (text 897808)."
+  },
+  {
+    "afterObjectives": [
+      18139
+    ],
+    "kind": "order",
+    "objective": 18140,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18140 (BRING): 6110 «Wulan» / 1 x 25137 «Parchemin oublié» on map 207624192. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "criterion": "Qa=2407&Qo>18138&Qo<18139&Qf=2162&PO!25134",
+    "elements": [
+      {
+        "element": 521328,
+        "map": 209458182
+      }
+    ],
+    "gives": [
+      {
+        "count": 1,
+        "item": 25134
+      }
+    ],
+    "kind": "click",
+    "objective": 18139,
+    "onlyGives": true,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18139 (FREE TEXT): Trouver les 3 morceaux du parchemin oublié puis s'adresser à Shufamukin pour le reconstituer on map 211293186. Client map 209458182 contains element 521328 on cell 256."
+  },
+  {
+    "afterObjectives": [
+      18136
+    ],
+    "kind": "order",
+    "objective": 18137,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18137 (BRING): 6110 «Wulan» / 1 x 25153 «Plan de la muraille corrigé» on map 207624192. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      18134
+    ],
+    "gives": [
+      {
+        "count": 1,
+        "item": 25153
+      }
+    ],
+    "item": 25133,
+    "kind": "use",
+    "map": 210897154,
+    "objective": 18136,
+    "quest": 2407,
+    "requires": [
+      {
+        "count": 1,
+        "item": 25133
+      }
+    ],
+    "spends": true,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18136 (FREE TEXT): Terminer le plan de la Muraille."
+  },
+  {
+    "afterObjectives": [
+      18133
+    ],
+    "kind": "reply",
+    "map": 210503174,
+    "npc": 6049,
+    "objective": 18134,
+    "quest": 2407,
+    "replies": [
+      60751
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18134 (TALK TO): 6049 «Kenshi Ka» on map 210503174. Client NPC 6049 lists 60751 (text 897744)."
+  },
+  {
+    "afterObjectives": [
+      18049
+    ],
+    "kind": "reply",
+    "map": 215221248,
+    "npc": 6243,
+    "objective": 18050,
+    "quest": 2408,
+    "replies": [
+      61272
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18050 (FREE TEXT): Rencontrer Tanukang Jei parmi les étoiles. Client NPC 6243 lists 61272 (text 899464)."
+  },
+  {
+    "afterObjectives": [
+      18048
+    ],
+    "kind": "reply",
+    "map": 211288068,
+    "npc": 6002,
+    "objective": 18049,
+    "quest": 2408,
+    "replies": [
+      61177
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18049 (FREE TEXT): Parler à l'un des trois Kozaru de la sagesse on map 211288068. Client NPC 6002 lists 61177 (text 899000)."
+  },
+  {
+    "afterObjectives": [
+      18047
+    ],
+    "entrySubAreas": [
+      956,
+      957
+    ],
+    "kind": "enter",
+    "map": 210764548,
+    "objective": 18048,
+    "quest": 2408,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18048 (FREE TEXT): Se rendre dans les Royaumes célestes d'encre et de papier."
+  },
+  {
+    "afterObjectives": [
+      18094
+    ],
+    "kind": "reply",
+    "map": 211288068,
+    "npc": 6003,
+    "objective": 18095,
+    "quest": 2160,
+    "replies": [
+      60925
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18095 (FREE TEXT): Chercher un esprit sage à qui demander conseil. Client NPC 6003 lists 60925 (text 898283)."
+  },
+  {
+    "afterObjectives": [
+      18131
+    ],
+    "kind": "enter",
+    "map": 210503174,
+    "objective": 18132,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18132 (FREE TEXT): Retrouver l'architecte dans le Royaume Céleste."
+  },
+  {
+    "afterObjectives": [
+      18135
+    ],
+    "kind": "reply",
+    "map": 207624192,
+    "npc": 6110,
+    "objective": 18129,
+    "quest": 2407,
+    "replies": [
+      60727
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18129 (TALK TO): 6110 «Wulan» on map 207624192. Client NPC 6110 lists 60727 (text 897673)."
+  },
+  {
+    "afterObjectives": [
+      18128
+    ],
+    "criterion": "PO=25144",
+    "kind": "enter",
+    "map": 207624192,
+    "objective": 18135,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18135 (FREE TEXT): Escorter Supahi auprès de Wulan dans la salle de la Pandassemblée."
+  },
+  {
+    "afterObjectives": [
+      18127
+    ],
+    "kind": "beat",
+    "map": 207094784,
+    "monster": 6635,
+    "npc": 6209,
+    "objective": 18128,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18128 (FREE TEXT): Libérer Supahi on map 207094784."
+  },
+  {
+    "afterObjectives": [
+      18153
+    ],
+    "kind": "enter",
+    "map": 207094784,
+    "objective": 18127,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18127 (DISCOVER MAP): Lieu de capture de Supahi."
+  },
+  {
+    "afterObjectives": [
+      18126
+    ],
+    "kind": "reply",
+    "map": 205261569,
+    "npc": 6116,
+    "objective": 18153,
+    "quest": 2407,
+    "replies": [
+      60716
+    ],
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18153 (TALK TO): 6116 «Général Kozaru» on map 205261569. Client NPC 6116 lists 60716 (text 897640)."
+  },
+  {
+    "afterObjectives": [
+      18125
+    ],
+    "kind": "beat",
+    "map": 205261569,
+    "monster": 6640,
+    "npc": 6116,
+    "objective": 18126,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18126 (FREE TEXT): Employer la force pour obtenir des réponses auprès des Kozarus on map 205261569."
+  },
+  {
+    "criterion": "Qa=2407&Qo<18124&Ue=-2407181",
+    "elements": [
+      {
+        "element": 518632,
+        "map": 205522438
+      }
+    ],
+    "kind": "click",
+    "objective": 18124,
+    "quest": 2407,
+    "why": "Le dernier rempart (2407). Client 3.6 step 3063, objective 18124 (FREE TEXT): Retrouver la trace de Supahi. Client map 205522438 contains element 518632 on cell 365."
+  },
+  {
+    "afterObjectives": [
+      18046
+    ],
+    "kind": "reply",
+    "map": 211293186,
+    "npc": 5949,
+    "objective": 18047,
+    "quest": 2408,
+    "replies": [
+      61164
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18047 (TALK TO): 5949 «Shodowa» on map 211293186. Client NPC 5949 lists 61164 (text 898971)."
+  },
+  {
+    "elements": [
+      {
+        "element": 520858,
+        "map": 211293186
+      }
+    ],
+    "kind": "read",
+    "objective": 18046,
+    "quest": 2408,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18046 (FREE TEXT): Lire le document sur l'invention de l'écriture pandalienne on map 211293186. Client map 211293186 contains element 520858 on cell 337."
+  },
+  {
+    "afterObjectives": [
+      18054,
+      18055,
+      18056
+    ],
+    "kind": "reply",
+    "map": 207623176,
+    "npc": 6167,
+    "objective": 18057,
+    "quest": 2406,
+    "replies": [
+      61118
+    ],
+    "why": "Quand l'éveil n'est qu'un songe (2406). Client 3.6 step 3062, objective 18057 (GO BACK TO): 6167 «Draconiros» on map 207623176. Client NPC 6167 lists 61118 (text 898883)."
+  },
+  {
+    "anyOrder": true,
+    "kind": "quests",
+    "objective": 18056,
+    "quest": 2406,
+    "quests": [
+      2160
+    ],
+    "why": "Quand l'éveil n'est qu'un songe (2406). Client 3.6 step 3062, objective 18056 (FREE TEXT): Donner aux Pandawas le moyen de se prémunir contre certains événements funestes."
+  },
+  {
+    "anyOrder": true,
+    "kind": "quests",
+    "objective": 18055,
+    "quest": 2406,
+    "quests": [
+      2407
+    ],
+    "why": "Quand l'éveil n'est qu'un songe (2406). Client 3.6 step 3062, objective 18055 (FREE TEXT): Faire comprendre aux Pandaliens que la division mène à la ruine."
+  },
+  {
+    "anyOrder": true,
+    "kind": "quests",
+    "objective": 18054,
+    "quest": 2406,
+    "quests": [
+      2408
+    ],
+    "why": "Quand l'éveil n'est qu'un songe (2406). Client 3.6 step 3062, objective 18054 (FREE TEXT): Sceller la promesse des esprits élémentaires de protéger Pandala."
+  },
+  {
+    "afterObjectives": [
+      18062,
+      18066,
+      18070,
+      18074,
+      18078
+    ],
+    "kind": "reply",
+    "map": 211290112,
+    "npc": 5986,
+    "objective": 18079,
+    "quest": 2408,
+    "replies": [
+      61387
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18079 (FREE TEXT): Utiliser la Main de Pandawa et parler à Imagirorukam. Client NPC 5986 lists 61387 (text 899981)."
+  },
+  {
+    "afterObjectives": [
+      18065
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 205260289,
+    "npc": 6266,
+    "objective": 18066,
+    "quest": 2408,
+    "replies": [
+      61404
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18066 (FREE TEXT): Tracer le pandagramme de la pierre polie on map 205260289. Client NPC 6266 lists 61404 (text 900008)."
+  },
+  {
+    "afterObjectives": [
+      18064
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 205260289,
+    "npc": 5614,
+    "objective": 18065,
+    "quest": 2408,
+    "replies": [
+      61444
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18065 (FREE TEXT): Parler à Tanu, l'esprit du Roc on map 205260289. Client NPC 5614 lists 61444 (text 900068)."
+  },
+  {
+    "afterObjectives": [
+      18063
+    ],
+    "anyOrder": true,
+    "elements": [
+      {
+        "element": 519617,
+        "map": 205260289
+      }
+    ],
+    "kind": "click",
+    "map": 205260289,
+    "objective": 18064,
+    "quest": 2408,
+    "showsNpc": 6266,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18064 (FREE TEXT): Se laisser guider par l'inspiration pour dessiner le pandagramme on map 205260289. Client map 205260289 contains element 519617 on cell 245."
+  },
+  {
+    "afterObjectives": [
+      18052
+    ],
+    "anyOrder": true,
+    "kind": "enter",
+    "map": 205260289,
+    "objective": 18063,
+    "quest": 2408,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18063 (DISCOVER MAP): Serment du Roc."
+  },
+  {
+    "afterObjectives": [
+      18073
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 206176773,
+    "npc": 6266,
+    "objective": 18074,
+    "quest": 2408,
+    "replies": [
+      61431
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18074 (FREE TEXT): Tracer le pandagramme du bâton d'encre on map 206176773. Client NPC 6266 lists 61431 (text 900047)."
+  },
+  {
+    "afterObjectives": [
+      18072
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 206045184,
+    "npc": 5645,
+    "objective": 18073,
+    "quest": 2408,
+    "replies": [
+      61460
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18073 (FREE TEXT): Parler à Akaitei, l'esprit du Feu on map 206045184. Client NPC 5645 lists 61460 (text 900097)."
+  },
+  {
+    "afterObjectives": [
+      18071
+    ],
+    "anyOrder": true,
+    "kind": "beat",
+    "map": 206176773,
+    "monster": 6666,
+    "npc": 6266,
+    "objective": 18072,
+    "quest": 2408,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18072 (FREE TEXT): Nourrir l'inspiration pour dessiner le pandagramme on map 206176773."
+  },
+  {
+    "afterObjectives": [
+      18052
+    ],
+    "anyOrder": true,
+    "kind": "enter",
+    "map": 206176773,
+    "objective": 18071,
+    "quest": 2408,
+    "showsNpc": 6266,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18071 (DISCOVER MAP): Serment du Feu."
+  },
+  {
+    "afterObjectives": [
+      18061
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 205522438,
+    "npc": 6266,
+    "objective": 18062,
+    "quest": 2408,
+    "replies": [
+      61392
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18062 (FREE TEXT): Tracer le pandagramme du papier on map 205522438. Client NPC 6266 lists 61392 (text 899990)."
+  },
+  {
+    "afterObjectives": [
+      18060
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 207623178,
+    "npc": 5622,
+    "objective": 18061,
+    "quest": 2408,
+    "replies": [
+      61440,
+      61443
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18061 (GO BACK TO): 5622 «Esprit du Bois» on map 207623178. Client NPC 5622 lists 61440 (text 900061), 61443 (text 900064)."
+  },
+  {
+    "afterObjectives": [
+      18058
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 207623178,
+    "npc": 5622,
+    "objective": 18059,
+    "quest": 2408,
+    "replies": [
+      61366
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18059 (FREE TEXT): Parler à Wapishikami, l'esprit du Bois on map 207623178. Client NPC 5622 lists 61366 (text 899673)."
+  },
+  {
+    "afterObjectives": [
+      18053
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 205522438,
+    "npc": 6266,
+    "objective": 18058,
+    "quest": 2408,
+    "replies": [
+      61340
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18058 (FREE TEXT): Trouver l'inspiration pour dessiner le pandagramme on map 205522438. Client NPC 6266 lists 61340 (text 899603)."
+  },
+  {
+    "afterObjectives": [
+      18059
+    ],
+    "anyOrder": true,
+    "kind": "beat",
+    "map": 205521410,
+    "monster": 6661,
+    "npc": 6271,
+    "objective": 18060,
+    "quest": 2408,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18060 (FREE TEXT): Mettre fin à la corruption du mildiou."
+  },
+  {
+    "afterObjectives": [
+      18052
+    ],
+    "anyOrder": true,
+    "criterion": "Qf=2161",
+    "kind": "enter",
+    "map": 205522438,
+    "objective": 18053,
+    "quest": 2408,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18053 (DISCOVER MAP): Serment du Bois."
+  },
+  {
+    "afterObjectives": [
+      18101
+    ],
+    "kind": "reply",
+    "map": 207619072,
+    "npc": 5561,
+    "objective": 18102,
+    "quest": 2160,
+    "replies": [
+      60980
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18102 (GO BACK TO): 5561 «Surivitna» on map 207619072. Client NPC 5561 lists 60980 (text 898464)."
+  },
+  {
+    "afterObjectives": [
+      18121
+    ],
+    "kind": "reply",
+    "map": 207619072,
+    "npc": 5561,
+    "objective": 18122,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61101
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18122 (FREE TEXT): Conclure vos découvertes avec le chaman on map 207619072. Client NPC 5561 lists 61101 (text 898796)."
+  },
+  {
+    "afterObjectives": [
+      18119
+    ],
+    "kind": "reply",
+    "map": 209453064,
+    "npc": 5998,
+    "objective": 18120,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61085
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18120 (FREE TEXT): S'assurer que le peintre est redevenu lui-même on map 209453064. Client NPC 5998 lists 61085 (text 898768)."
+  },
+  {
+    "afterObjectives": [
+      18117
+    ],
+    "kind": "reply",
+    "map": 209453064,
+    "npc": 2844,
+    "objective": 18118,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61075
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18118 (FREE TEXT): Suivre Barnabé. Client NPC 2844 lists 61075 (text 898738)."
+  },
+  {
+    "afterObjectives": [
+      18116
+    ],
+    "kind": "reply",
+    "map": 207618054,
+    "npc": 1367,
+    "objective": 18117,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61061
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18117 (TALK TO): 1367 «Maytésé Nyhil» on map 207618054. Client NPC 1367 lists 61061 (text 898710)."
+  },
+  {
+    "afterObjectives": [
+      18120
+    ],
+    "kind": "enter",
+    "map": 207619072,
+    "objective": 18121,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18121 (FREE TEXT): Escorter Maba Kadabra chez Surivitna on map 207619072."
+  },
+  {
+    "afterObjectives": [
+      18118
+    ],
+    "kind": "beat",
+    "map": 209453064,
+    "monster": 6627,
+    "npc": 6198,
+    "objective": 18119,
+    "quest": 2160,
+    "showsNpc": 5998,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18119 (FREE TEXT): Libérer Maba Kadabra de la possession du démon on map 209453064."
+  },
+  {
+    "afterObjectives": [
+      18115
+    ],
+    "kind": "enter",
+    "map": 207618054,
+    "objective": 18116,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18116 (FREE TEXT): Escorter le peintre jusqu'à son ami à Feudala on map 207618054."
+  },
+  {
+    "afterObjectives": [
+      18077
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 209192198,
+    "npc": 6266,
+    "objective": 18078,
+    "quest": 2408,
+    "replies": [
+      61436
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18078 (FREE TEXT): Tracer le pandagramme du sigil on map 209192198. Client NPC 6266 lists 61436 (text 900055)."
+  },
+  {
+    "afterObjectives": [
+      18076
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 209192199,
+    "npc": 5625,
+    "objective": 18077,
+    "quest": 2408,
+    "replies": [
+      61465
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18077 (FREE TEXT): Parler à Tensojobo, l'esprit du Vent on map 209192199. Client NPC 5625 lists 61465 (text 900107)."
+  },
+  {
+    "afterObjectives": [
+      18075
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 209192198,
+    "npc": 6266,
+    "objective": 18076,
+    "quest": 2408,
+    "replies": [
+      61434
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18076 (FREE TEXT): Suivre l'inspiration pour dessiner le pandagramme on map 209192198. Client NPC 6266 lists 61434 (text 900052)."
+  },
+  {
+    "afterObjectives": [
+      18052
+    ],
+    "anyOrder": true,
+    "kind": "enter",
+    "map": 209192198,
+    "objective": 18075,
+    "quest": 2408,
+    "showsNpc": 6266,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18075 (DISCOVER MAP): Serment du Vent."
+  },
+  {
+    "afterObjectives": [
+      18185
+    ],
+    "kind": "reply",
+    "map": 207225345,
+    "npc": 6197,
+    "objective": 18115,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61055
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18115 (FREE TEXT): Faire le point avec Migouze on map 207225345. Client NPC 6197 lists 61055 (text 898680)."
+  },
+  {
+    "afterObjectives": [
+      18114
+    ],
+    "kind": "reply",
+    "map": 215223296,
+    "npc": 5991,
+    "objective": 18185,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61049
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18185 (FREE TEXT): Interroger Nurarihyon on map 207225345. Client NPC 5991 lists 61049 (text 898659)."
+  },
+  {
+    "afterObjectives": [
+      18113
+    ],
+    "kind": "reply",
+    "map": 215223296,
+    "npc": 6078,
+    "objective": 18114,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61045
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18114 (FREE TEXT): Demander des éclaircissements à l'Obareppon on map 207225345. Client NPC 6078 lists 61045 (text 898638)."
+  },
+  {
+    "afterObjectives": [
+      18112
+    ],
+    "kind": "reply",
+    "map": 215223296,
+    "npc": 6198,
+    "objective": 18113,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61037
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18113 (FREE TEXT): S'enquérir de l'état des peintres on map 207225345. Client NPC 6198 lists 61037 (text 898626)."
+  },
+  {
+    "afterObjectives": [
+      18110
+    ],
+    "kind": "reply",
+    "map": 215223296,
+    "npc": 5998,
+    "objective": 18111,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      61018
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18111 (FREE TEXT): Assister à la parade des cent Yokai on map 207225345. Client NPC 5998 lists 61018 (text 899140)."
+  },
+  {
+    "afterObjectives": [
+      18111
+    ],
+    "allMonsters": true,
+    "kind": "beat",
+    "map": 215223296,
+    "monsters": [
+      6634,
+      6633,
+      6632,
+      6536,
+      6626
+    ],
+    "npc": 5998,
+    "objective": 18112,
+    "overridesMap": true,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18112 (FREE TEXT): Protéger les peintres durant leur travail on map 207225345."
+  },
+  {
+    "afterObjectives": [
+      18109
+    ],
+    "clickOutcomes": [
+      {
+        "toCell": 343,
+        "toMap": 215223296
+      }
+    ],
+    "criterion": "Qa=2160&Qo>18109&Qo<18110&Ue=-2160910",
+    "elements": [
+      {
+        "element": 520360,
+        "map": 207225345
+      }
+    ],
+    "kind": "click",
+    "objective": 18110,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18110 (DISCOVER MAP): Passage de la Parade. Client map 207225345 contains element 520360 on cell 269."
+  },
+  {
+    "afterObjectives": [
+      18108
+    ],
+    "kind": "reply",
+    "map": 211292162,
+    "npc": 5964,
+    "objective": 18109,
+    "quest": 2160,
+    "replies": [
+      57361
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18109 (FREE TEXT): Montrer à l'Obareppon une pièce de théâtre d'encre on map 204997634. Client NPC 5964 lists 57361 (text 875150)."
+  },
+  {
+    "afterObjectives": [
+      18069
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 204997889,
+    "npc": 6266,
+    "objective": 18070,
+    "quest": 2408,
+    "replies": [
+      61411
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18070 (FREE TEXT): Tracer le pandagramme de la source on map 204997889. Client NPC 6266 lists 61411 (text 900019)."
+  },
+  {
+    "afterObjectives": [
+      18068
+    ],
+    "anyOrder": true,
+    "kind": "reply",
+    "map": 207620110,
+    "npc": 5623,
+    "objective": 18069,
+    "quest": 2408,
+    "replies": [
+      61447
+    ],
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18069 (FREE TEXT): Parler à Akwanokima, l'esprit de l'Eau on map 207620110. Client NPC 5623 lists 61447 (text 900075)."
+  },
+  {
+    "afterObjectives": [
+      18067
+    ],
+    "allMonsters": true,
+    "anyOrder": true,
+    "kind": "beat",
+    "map": 204997889,
+    "monsters": [
+      6662,
+      6663,
+      6664,
+      6665
+    ],
+    "npc": 6266,
+    "objective": 18068,
+    "quest": 2408,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18068 (FREE TEXT): Puiser dans l'inspiration pour dessiner le pandagramme on map 204997889."
+  },
+  {
+    "afterObjectives": [
+      18052
+    ],
+    "anyOrder": true,
+    "kind": "enter",
+    "map": 204997889,
+    "objective": 18067,
+    "quest": 2408,
+    "showsNpc": 6266,
+    "why": "Par ce serment s'écrit le monde (2408). Client 3.6 step 3064, objective 18067 (DISCOVER MAP): Serment de l'Eau."
+  },
+  {
+    "afterObjectives": [
+      18184
+    ],
+    "kind": "order",
+    "objective": 18108,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18108 (BRING): 5998 «Maba Kadabra» / 1 x 25117 «Fiole de shaké millénaire» on map 207094786. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      18184
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 18107,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18107 (BRING): 5998 «Maba Kadabra» / 1 x 23972 «Pizwa» on map 207094786."
+  },
+  {
+    "afterObjectives": [
+      18184
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 18106,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18106 (BRING): 5998 «Maba Kadabra» / 1 x 25097 «Sirop de Yuzuzu» on map 207094786."
+  },
+  {
+    "afterObjectives": [
+      18184
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 18105,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18105 (BRING): 5998 «Maba Kadabra» / 1 x 7147 «Carré de Chocolat au Lait» on map 207094786."
+  },
+  {
+    "afterObjectives": [
+      18183
+    ],
+    "anyOrder": true,
+    "kind": "order",
+    "objective": 18184,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18184 (BRING): 5998 «Maba Kadabra» / 5 x 7291 «Nectar de l'Orient» on map 207094786. INFERRED: the prerequisite follows the objective order in this step."
+  },
+  {
+    "afterObjectives": [
+      18104
+    ],
+    "kind": "reply",
+    "map": 207094786,
+    "npc": 5998,
+    "objective": 18183,
+    "quest": 2160,
+    "replies": [
+      60993
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18183 (FREE TEXT): S'assurer que la symbiose s'est bien déroulée on map 207094786. Client NPC 5998 lists 60993 (text 898511)."
+  },
+  {
+    "afterObjectives": [
+      18103
+    ],
+    "kind": "reply",
+    "map": 207094786,
+    "npc": 6078,
+    "objective": 18104,
+    "quest": 2160,
+    "replies": [
+      60981
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18104 (TALK TO): 6078 «Obareppon» on map 207094786. Client NPC 6078 lists 60981 (text 898493)."
+  },
+  {
+    "afterObjectives": [
+      18102
+    ],
+    "kind": "reply",
+    "map": 207619072,
+    "npc": 5561,
+    "objective": 18103,
+    "quest": 2160,
+    "replies": [
+      60975
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18103 (FREE TEXT): Trouver l'Obarrepon dans le Mont des Tombeaux. Client NPC 5561 lists 60975 (text 902917)."
+  },
+  {
+    "afterObjectives": [
+      18098
+    ],
+    "allMonsters": true,
+    "kind": "beat",
+    "map": 211292166,
+    "monsters": [
+      6536,
+      6733
+    ],
+    "npc": 6199,
+    "objective": 18099,
+    "overridesMap": true,
+    "quest": 2160,
+    "showsNpc": 6208,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18099 (FREE TEXT): Protéger Urazaki durant son ascension spirituelle on map 211288068."
+  },
+  {
+    "afterObjectives": [
+      18100
+    ],
+    "kind": "reply",
+    "map": 211292166,
+    "npc": 6200,
+    "objective": 18101,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      60966
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18101 (FREE TEXT): Faire vos adieux à Keiko on map 211288068. Client NPC 6200 lists 60966 (text 898430)."
+  },
+  {
+    "afterObjectives": [
+      18099
+    ],
+    "kind": "reply",
+    "map": 211292166,
+    "npc": 6208,
+    "objective": 18100,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      60961
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18100 (TALK TO): 6208 «Urazaki» on map 211288068. Client NPC 6208 lists 60961 (text 898423)."
+  },
+  {
+    "afterObjectives": [
+      18097
+    ],
+    "kind": "reply",
+    "map": 211292166,
+    "npc": 6003,
+    "objective": 18098,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      60952
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18098 (FREE TEXT): Saluer le sage kozaru avec respect on map 211288068. Client NPC 6003 lists 60952 (text 898400)."
+  },
+  {
+    "afterObjectives": [
+      18096
+    ],
+    "kind": "reply",
+    "map": 211292166,
+    "npc": 6201,
+    "objective": 18097,
+    "overridesMap": true,
+    "quest": 2160,
+    "replies": [
+      60938
+    ],
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18097 (FREE TEXT): Parler aux membres de l'Ordre du Silence on map 211288068. Client NPC 6201 lists 60938 (text 898371)."
+  },
+  {
+    "afterObjectives": [
+      18095
+    ],
+    "kind": "enter",
+    "map": 211292166,
+    "objective": 18096,
+    "overridesMap": true,
+    "quest": 2160,
+    "why": "Une bien étrange prophétie (2160). Client 3.6 step 2816, objective 18096 (FREE TEXT): Entrer dans le rêve d'Urazaki on map 211288068."
   }
   ]
 }

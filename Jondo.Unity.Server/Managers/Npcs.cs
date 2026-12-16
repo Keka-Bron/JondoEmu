@@ -74,6 +74,8 @@ namespace Jondo.Unity.Server.Managers
             if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (spawn.Criterion == RoomBeaten) return !MobSpawnManager.HasGroups(spawn.MapId);
+            if (spawn.Criterion.Contains("Rd=", StringComparison.Ordinal))
+                return PlayerCriteria.Met(spawn.Criterion, spawn.MapId);
             if (KeepsItsDoor(spawn)) return true;
             var log = Managers.Quests.Log;
             if (log == null) return false;

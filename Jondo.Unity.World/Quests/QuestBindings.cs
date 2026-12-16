@@ -140,6 +140,9 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The map to arrive on, for <see cref="QuestBindingKind.Enter"/>.</summary>
         public long MapId { get; init; }
 
+        /// <summary>Subareas that can satisfy this arrival, in addition to the named map.</summary>
+        public IReadOnlyList<int> EntrySubAreas { get; init; } = Array.Empty<int>();
+
         /// <summary>Exact native dungeon combat maps for a multi-room beat objective.</summary>
         public IReadOnlyList<long> FightMaps { get; init; } = Array.Empty<long>();
 
@@ -315,6 +318,9 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public int Times { get; init; } = 1;
 
+        /// <summary>Count each defeated target in a victory when the binding names one monster.</summary>
+        public bool CountPerMonster { get; init; }
+
         /// <summary>
         /// Whether a beat binding's fight only counts won with no weapon in hand: «Vaincre seul et à
         /// mains nues» of «Cursed Generosity».
@@ -326,6 +332,11 @@ namespace Jondo.Unity.World.Quests
         /// its own summons aside: «all by yourself».
         /// </summary>
         public bool Alone { get; init; }
+
+        /// <summary>Whether the character must win with another player or a companion.</summary>
+        public bool Together { get; init; }
+
+        public bool AllowsFightParty(bool alone) => alone ? !Together : !Alone;
 
         /// <summary>
         /// A fight the quest wants LOST («lost»): the beat binding ticks when the character loses
@@ -651,6 +662,10 @@ namespace Jondo.Unity.World.Quests
         /// and only «Rezar» (104) is the prayer of «Protección divina».
         /// </summary>
         public int SkillName { get; init; }
+
+        /// <summary>Specific interactions required by individual elements of a mixed inspection.</summary>
+        public IReadOnlyDictionary<(long MapId, int ElementId), (int SkillName, bool Read)> ElementActions { get; init; }
+            = new Dictionary<(long, int), (int, bool)>();
 
         /// <summary>
         /// The element only hands its items over, the objective stays: the blue pickaxe outside the
@@ -1039,6 +1054,7 @@ namespace Jondo.Unity.World.Quests
             var elementItems = new Dictionary<(long, int), int>();
             var elementSays = new Dictionary<(long, int), int>();
             var elementSpawns = new Dictionary<(long, int), QuestSpawn>();
+            var elementActions = new Dictionary<(long, int), (int, bool)>();
             if (row.TryGetProperty("elements", out var list) && list.ValueKind == JsonValueKind.Array)
             {
                 foreach (var one in list.EnumerateArray())
@@ -1051,6 +1067,9 @@ namespace Jondo.Unity.World.Quests
                     if (own != 0) elementItems[(map, element)] = own;
                     int says = Int(one, "says");
                     if (says != 0) elementSays[(map, element)] = says;
+                    int actionName = Int(one, "skillName");
+                    bool read = one.TryGetProperty("read", out var reading) && reading.ValueKind == JsonValueKind.True;
+                    if (actionName != 0 || read) elementActions[(map, element)] = (actionName, read);
                     if (one.TryGetProperty("spawns", out var wakes) && wakes.ValueKind == JsonValueKind.Object
                         && QuestSpawn.Read(wakes) is { } woken)
                         elementSpawns[(map, element)] = woken;
@@ -1140,6 +1159,9 @@ namespace Jondo.Unity.World.Quests
                 Kind = Kind(row),
                 NpcId = Int(row, "npc"),
                 MapId = Long(row, "map"),
+                EntrySubAreas = row.TryGetProperty("entrySubAreas", out var areas) && areas.ValueKind == JsonValueKind.Array
+                    ? areas.EnumerateArray().Where(a => a.TryGetInt32(out int id) && id > 0).Select(a => a.GetInt32()).ToArray()
+                    : Array.Empty<int>(),
                 FightMaps = row.TryGetProperty("fightMaps", out var fightMaps) && fightMaps.ValueKind == JsonValueKind.Array
                     ? fightMaps.EnumerateArray().Where(v => v.TryGetInt64(out _)).Select(v => v.GetInt64()).ToArray()
                     : Array.Empty<long>(),
@@ -1156,6 +1178,7 @@ namespace Jondo.Unity.World.Quests
                 AfterElement = Int(row, "afterElement"),
                 Marks = Int(row, "marks"),
                 SkillName = Int(row, "skillName"),
+                ElementActions = elementActions,
                 ElementItems = elementItems,
                 ElementSays = elementSays,
                 ElementSpawns = elementSpawns,
@@ -1175,8 +1198,11 @@ namespace Jondo.Unity.World.Quests
                 SpawnsAlone = spawnAlone,
                 SpawnsChance = spawnChance,
                 Times = Math.Max(1, Int(row, "times")),
+                CountPerMonster = row.TryGetProperty("countPerMonster", out var countPerMonster)
+                    && countPerMonster.ValueKind == JsonValueKind.True,
                 Unarmed = row.TryGetProperty("unarmed", out var unarmed) && unarmed.ValueKind == JsonValueKind.True,
                 Alone = row.TryGetProperty("alone", out var aloneRow) && aloneRow.ValueKind == JsonValueKind.True,
+                Together = row.TryGetProperty("together", out var together) && together.ValueKind == JsonValueKind.True,
                 Lost = row.TryGetProperty("lost", out var lost) && lost.ValueKind == JsonValueKind.True,
                 OrDefeat = row.TryGetProperty("orDefeat", out var orDefeat) && orDefeat.ValueKind == JsonValueKind.True,
                 WinMarks = Int(row, "winMarks"),

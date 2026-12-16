@@ -522,7 +522,9 @@
    "ways": [
     {
      "name": 104,
-     "criterion": "Qa=2194&Qo>16294&Qo<16295"
+     "criterion": "(Qa=2194&Qo>16294&Qo<16295)|(Qa=2202&Qo>17061&Qo<17062)|(Qa=2202&Qo>17063&Qo<17064&HA!91)",
+     "alterationCriterion": "Qa=2202&Qo>17063&Qo<17064&HA!91",
+     "givesAlteration": 91
     },
     {
      "name": 47,

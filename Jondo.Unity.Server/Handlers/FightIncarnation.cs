@@ -123,6 +123,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (rules == null || rules.IsEmpty) return;
             fight.WinState = rules.WinState;
+            fight.UniformWin = rules.UniformWin;
             fight.SacrificeAlly = rules.SacrificeAlly;
             fight.SacrificeMessage = rules.SacrificeMessage;
             fight.SacrificeTakes = rules.SacrificeTakes;

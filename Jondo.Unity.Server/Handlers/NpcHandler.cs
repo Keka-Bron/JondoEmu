@@ -154,6 +154,13 @@ namespace Jondo.Unity.Server.Handlers
                     await OpenDialogAsync(session, npc, mapId);
                     return;
                 }
+                if (action == Npcs.Trade && npc.NpcId == 5595 && mapId == 207619076L
+                    && Quests.Log?.Active(2186) == true
+                    && !Quests.Log.ObjectiveDone(16624) && Equipment.HowMany(23283) == 0)
+                {
+                    await OpenDialogAsync(session, npc, mapId);
+                    return;
+                }
                 await OpenShopAsync(session, npc);
                 return;
             }
@@ -1369,7 +1376,7 @@ namespace Jondo.Unity.Server.Handlers
             // already carried is not caught twice.
             if (choice.GivesOneOf.Count > 0)
             {
-                int drawn = choice.GivesOneOf[Random.Shared.Next(choice.GivesOneOf.Count)];
+                int drawn = choice.DrawGift(Random.Shared.Next(choice.GiftRolls));
                 bool cursedAlready = Managers.Forgemagic.TemplateOf(drawn)?.Type == Managers.BonusSlots.CurseType
                                      && Managers.Equipment.HowMany(drawn) > 0;
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));
@@ -1893,6 +1900,7 @@ namespace Jondo.Unity.Server.Handlers
                     ? CriterionActors.TrackQuestNpcs(session) : null;
                 SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks);
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+                await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 

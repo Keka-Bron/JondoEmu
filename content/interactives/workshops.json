@@ -306,6 +306,15 @@
       "type": -1,
       "skills": [295],
       "why": "The miners' workshop's upper floor [-28,-55]: the workshop beside the book listing the workers, where the Bakelelite Scrap (16351, skill 295, recipe 749) of quest 65 is made (Dofus pour les noobs: «Cliquez sur l'atelier à côté du livre recensant les ouvriers de l'atelier et fabriquez de la Ferraille de Bakélélite»). INFERRED element: the book is 521481 (cell 262), this is the nearest other element."
+    },
+    {
+      "element": 520772,
+      "gfx": 303559,
+      "map": 211294210,
+      "skills": [
+        394
+      ],
+      "type": 298
     }
   ]
 }

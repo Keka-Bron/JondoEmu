@@ -55,14 +55,20 @@ namespace Jondo.Unity.Server.Handlers
         /// The travel an item makes, if it is a travel item and nothing else: its travel effect, or
         /// null.
         /// </summary>
-        internal static DatabaseManager.ItemEffectData TravelOf(IReadOnlyList<DatabaseManager.ItemEffectData> effects)
+        internal static DatabaseManager.ItemEffectData TravelOf(IReadOnlyList<DatabaseManager.ItemEffectData> effects,
+            int template = 0)
         {
             var travel = effects.FirstOrDefault(e => e.EffectId is RecallEffect or MapReferenceEffect
                 or OtherMapReferenceEffect or ChoiceEffect or GuildHallEffect
                 || (e.EffectId == HouseEffect && e.Value is OwnHouse or GuildHouse));
             if (travel == null) return null;
-            return effects.All(e => ReferenceEquals(e, travel) || Markers.Contains(e.EffectId)) ? travel : null;
+            bool directTravel = travel.EffectId is MapReferenceEffect or OtherMapReferenceEffect;
+            return effects.All(e => ReferenceEquals(e, travel) || Markers.Contains(e.EffectId)
+                || (directTravel && ReturnsSingleItem(e, template))) ? travel : null;
         }
+
+        private static bool ReturnsSingleItem(DatabaseManager.ItemEffectData effect, int template) =>
+            template > 0 && effect.EffectId == BonusItemHandler.GainItems && effect.Value == template && effect.DiceSide == 1;
 
         /// <summary>
         /// A travel item used: false when the item is no such thing, so the caller tries the rest.
@@ -76,7 +82,7 @@ namespace Jondo.Unity.Server.Handlers
                 await TimeTravelAsync(session, item, TimeClocks.StepOf(clock.EffectId));
                 return true;
             }
-            var travel = TravelOf(effects);
+            var travel = TravelOf(effects, item.Template);
             if (travel == null) return false;
 
             var me = session.State;
@@ -101,7 +107,8 @@ namespace Jondo.Unity.Server.Handlers
                     else if (DungeonManager.KeyedInto(item.Template, mapId) is { } dungeon)
                         await DungeonHandler.EnterByItemAsync(session, dungeon, item.Uid, cellId);
                     else
-                        await GoAsync(session, item.Uid, mapId, cellId);
+                        await GoAsync(session, item.Uid, mapId, cellId,
+                            consume: !effects.Any(e => ReturnsSingleItem(e, item.Template)));
                     break;
                 case HouseEffect:
                     await HomeAsync(session, item, guildHouse: travel.Value == GuildHouse);
@@ -144,12 +151,12 @@ namespace Jondo.Unity.Server.Handlers
         /// after. Nothing is spent when the map change does not happen (a prisoner, a closed raid floor,
         /// a map the client does not have).
         /// </summary>
-        private static async Task GoAsync(GameSession session, long itemUid, long mapId, int cellId)
+        private static async Task GoAsync(GameSession session, long itemUid, long mapId, int cellId, bool consume = true)
         {
             long from = session.MapId;
             int landed = await TeleportHandler.ToMapAsync(session, mapId, cellId);
             if (landed < 0) return;
-            await ItemUseHandler.SpendOneAsync(session, itemUid);
+            if (consume) await ItemUseHandler.SpendOneAsync(session, itemUid);
             Console.WriteLine($"[Travel] {session.State.CharacterName}: {from} -> {mapId}, cell {landed}.");
         }
 

@@ -35,6 +35,22 @@ namespace Jondo.Unity.Tests.Combat
             => new MonsterTactics.Spell { Id = id, Grade = 1, Cost = cost, MinRange = min, MaxRange = max, Damage = damage, PerTurn = perTurn };
 
         [Fact]
+        public void A_protected_ally_retreats_even_at_full_health()
+        {
+            var ally = Monster(mp: 2);
+            var enemy = Player(1, Offset(Centre, 2, 0));
+            var board = Board(ally, enemy);
+            var spells = new[] { Hit() };
+
+            var normal = MonsterTactics.Reposition(board, ally, spells);
+            var retreat = MonsterTactics.Reposition(board, ally, spells, retreat: true);
+
+            Assert.True(MapGeometry.Distance(normal[^1], enemy.CellId) < 2);
+            Assert.True(MapGeometry.Distance(retreat[^1], enemy.CellId) > 2);
+            Assert.InRange(retreat.Count, 2, 3);
+        }
+
+        [Fact]
         public void A_replacement_spell_aims_at_its_eligible_ally()
         {
             const int replacementSpell = 2415;

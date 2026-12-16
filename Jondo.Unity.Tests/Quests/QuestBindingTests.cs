@@ -13,6 +13,27 @@ namespace Jondo.Unity.Tests.Quests
     /// </summary>
     public class QuestBindingTests
     {
+        [Fact]
+        public void An_arrival_can_name_both_celestial_realms()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".json");
+            try
+            {
+                File.WriteAllText(path, """
+                    {"bindings":[{"quest":2191,"objective":17182,"kind":"enter","entrySubAreas":[956,957]}]}
+                    """);
+                var arrival = QuestBindingContent.Load(path).Of(17182);
+
+                Assert.NotNull(arrival);
+                Assert.Equal(QuestBindingKind.Enter, arrival.Kind);
+                Assert.Equal(new[] { 956, 957 }, arrival.EntrySubAreas);
+                Assert.Equal(0, arrival.MapId);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
         private static QuestObjective Objective(int type, params int[] parameters)
             => new QuestObjective { Id = 1, StepId = 1, TypeId = type, Parameters = parameters };
 

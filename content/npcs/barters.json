@@ -61,6 +61,212 @@
       "npc": 59,
       "recipes": [],
       "why": "Measured on the official server (20261124-194849, map 99352582): «Trocar» opened the exchange window. Its recipes are not measured: none yet."
+    },
+    {
+      "npc": 6035,
+      "recipes": [
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 23859
+            }
+          ],
+          "takes": [
+            {
+              "count": 1,
+              "item": 23855
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 23859
+            }
+          ],
+          "takes": [
+            {
+              "count": 1,
+              "item": 23856
+            }
+          ]
+        }
+      ],
+      "why": "Tant de mots et si peu de temps (2203), Dragon Haiku collection: the guide shows Sulianam offering item 23859 for either the Resolution or Destruction haiku in the Imagiro dungeon exit. Client item IDs checked. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+    },
+    {
+      "npc": 6028,
+      "recipes": [
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 23859
+            }
+          ],
+          "takes": [
+            {
+              "count": 1,
+              "item": 23857
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 23859
+            }
+          ],
+          "takes": [
+            {
+              "count": 1,
+              "item": 23858
+            }
+          ]
+        }
+      ],
+      "why": "Tant de mots et si peu de temps (2203), Dragon Haiku collection: the guide shows Imihasu offering item 23859 for either the Passion or Creation haiku in the Orukam dungeon exit. Client item IDs checked. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html"
+    },
+    {
+      "npc": 6019,
+      "recipes": [
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23958
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23959
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23960
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23961
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23966
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23967
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23968
+            }
+          ]
+        },
+        {
+          "gives": [
+            {
+              "count": 1,
+              "item": 24102
+            }
+          ],
+          "takes": [
+            {
+              "count": 2,
+              "item": 23969
+            }
+          ]
+        },
+        {
+          "criterion": "Qa=2408&Qo>18051&Qo<18052",
+          "gives": [
+            {
+              "count": 1,
+              "item": 25246
+            }
+          ],
+          "map": 211295238,
+          "takes": [
+            {
+              "count": 5,
+              "item": 23957
+            },
+            {
+              "count": 5,
+              "item": 23965
+            }
+          ]
+        }
+      ],
+      "why": "Tant de mots et si peu de temps (2203), haiku offerings: the guide documents Daoh exchanging two matching kingdom monster resources for an offering. https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html. Par ce serment s'ecrit le monde (2408), objective 18052: Daoh trades both kinds of petal for the Qilin mane used to make the brush. https://www.dofuspourlesnoobs.com/par-ce-serment-s-ecrit-le-monde.html. Client item IDs checked."
     }
   ]
 }
