@@ -16,6 +16,8 @@
     "comes the afterElement condition of the NPCs' replies."
   ],
   "readables": [
+    {"map": 192414724, "element": 516373, "document": 560, "why": "De Brikke et de Brokke (2011): DPLN pictures 60_20 and 61_20 locate and show Le Crepuscule de jade. Client DocumentsDataRoot identifies document 560. INFERRED: the bookcase order follows the left and right positions and the extracted element cells. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"},
+    {"map": 192414724, "element": 516374, "document": 563, "why": "De Brikke et de Brokke (2011): DPLN pictures 60_20 and 68_11 locate and show Les Sept Clans. Client DocumentsDataRoot identifies document 563. INFERRED: the bookcase order follows the left and right positions and the extracted element cells. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"},
     {
       "map": 153878787,
       "element": 489412,

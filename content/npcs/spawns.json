@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 4514, "map": 183768070, "cell": 386, "orientation": 3, "criterion": "Qa=2011&Qo>14280&Qo<14282", "why": "De Brikke et de Brokke (2011): DPLN screenshot 84_1 shows the relic hunter on the right of the Sram temple inner room. INFERRED: 386 is a walkable, unoccupied cell on that side. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html."},
     {
       "map": 128452097,
       "npc": 2346,
@@ -17200,7 +17201,7 @@
     {"npc": 1351, "map": 54166335, "cell": 301, "orientation": 1, "criterion": "Qa=634&Qo<3959&Qo>3958", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 1273, "map": 54165815, "cell": 329, "orientation": 1, "criterion": "Qa=677&Qo<4300&Qo>4299", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 4496, "map": 194905088, "cell": 330, "orientation": 1, "criterion": "Qf=2010&PL>179&Sc=702&Qa!2011&Qf!2011", "why": "Native quest actor on this map. Exact placement cell inferred."},
-    {"npc": 4501, "map": 194775300, "cell": 287, "orientation": 1, "criterion": "Qa=2011&Qo<14271", "why": "Native quest actor on this map. Exact placement cell inferred."},
+    {"npc": 4501, "map": 194775300, "cell": 287, "orientation": 1, "criterion": "Qa=2011&(Qo<14271|Qo>14385&Qo<14285)", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 4506, "map": 194775046, "cell": 315, "orientation": 1, "criterion": "Qa=2019&Qo<14302", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 4522, "map": 194775046, "cell": 349, "orientation": 1, "criterion": "Qa=2019&Qo<14301&Qo>14291", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 4520, "map": 108922368, "cell": 289, "orientation": 1, "criterion": "Qa=2019&Qo<14297&Qo>14295", "why": "Native quest actor on this map. Exact placement cell inferred."},
