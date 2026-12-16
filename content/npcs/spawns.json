@@ -191,6 +191,15 @@
     { "map": 161218564, "npc": 3109, "cell": 301, "remove": true },
     { "map": 161218564, "npc": 3093, "cell": 287, "remove": true },
     { "map": 161218564, "npc": 3137, "cell": 273, "remove": true },
+    { "map": 128975874, "npc": 2370, "cell": 273, "remove": true },
+    { "map": 129368578, "npc": 2371, "cell": 343, "remove": true },
+    { "map": 129762306, "npc": 2372, "cell": 272, "remove": true },
+    { "map": 129238530, "npc": 2373, "cell": 272, "remove": true },
+    { "map": 130547712, "npc": 2352, "cell": 356, "remove": true },
+    { "map": 131597312, "npc": 2342, "cell": 286, "remove": true },
+    { "map": 131597312, "npc": 2341, "cell": 300, "remove": true },
+    { "map": 131597312, "npc": 2350, "cell": 314, "remove": true },
+    { "map": 131597312, "npc": 2378, "cell": 315, "remove": true },
     { "map": 103547392, "npc": 2140, "cell": 371, "remove": true },
     { "map": 145229319, "npc": 2666, "cell": 398, "remove": true },
     { "map": 145229323, "npc": 2694, "cell": 342, "remove": true },
@@ -6636,10 +6645,10 @@
     {
       "map": 131597312,
       "npc": 2388,
-      "cell": 271,
+      "cell": 443,
       "orientation": 5,
       "criterion": "(Qa=1504&Qo>8480)|Qf=1504",
-      "why": "«Cofrología» (1504) and after: Riberico at the professor's camp [-1,-1] once taken there (8480); «Tesorfanato», «El maleficio del cofre» and «El mapa de la verdad» find him there. INFERRED cell, beside the professor."
+      "why": "«Cofrología» (1504) and after: Riberico at the professor's camp [-1,-1] once taken there (8480); «Tesorfanato», «El maleficio del cofre» and «El mapa de la verdad» find him there. Cell read on picture 11 of «La pelle de la Phorrée» and picture 32 of «Trésorphelinat» (Dofus pour les noobs)."
     },
     {
       "map": 129238528,
@@ -6660,10 +6669,10 @@
     {
       "map": 131597312,
       "npc": 2389,
-      "cell": 269,
+      "cell": 439,
       "orientation": 1,
       "criterion": "Qa=1505&Qo>8486&Qo<8491&PO!15310",
-      "why": "«Tesorfanato» (1505): Mimicandy at the professor's camp [-1,-1] once handed to Riberico (8486) until he follows you to the bin. INFERRED cell, two tiles left of Riberico."
+      "why": "«Tesorfanato» (1505): Mimicandy at the professor's camp [-1,-1] once handed to Riberico (8486) until he follows you to the bin. Cell read on picture 22 of «Trésorphelinat» (Dofus pour les noobs)."
     },
     {
       "map": 129368579,
@@ -10075,9 +10084,9 @@
     {
       "map": 131597312,
       "npc": 2362,
-      "cell": 287,
+      "cell": 286,
       "orientation": 1,
-      "why": "Rol Sterding's krosmoglob in the outpost camp [-1,-1] (1490: «dirigez vous en [-1,-1] à la rencontre du Krosmoglob de Rol», Dofus pour les noobs («La quatrième dimension»)). INFERRED cell, on the camp's interactive 485007 (cell 287)."
+      "why": "Rol Sterding's krosmoglob in the outpost camp [-1,-1] (1490: «dirigez vous en [-1,-1] à la rencontre du Krosmoglob de Rol», Dofus pour les noobs («La quatrième dimension»)). Cell read on picture 15 of that guide, where the globe floats over it."
     },
     {
       "map": 137365762,
@@ -11252,10 +11261,10 @@
     {
       "npc": 2359,
       "map": 131597312,
-      "cell": 313,
+      "cell": 327,
       "orientation": 1,
       "criterion": "Qa=1487&((Qo>8364&Qo<8368&PO!15294)|(Qo>8367&Qo<8369))",
-      "why": "Agent Mable at the outpost [-1,-1]: where she is picked up again if lost, and where she is thanked once the three fights are won (8368; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cell, walkable."
+      "why": "Agent Mable at the outpost [-1,-1]: where she is picked up again if lost, and where she is thanked once the three fights are won (8368; Dofus pour les noobs («Elle va finir par se faire coffrer»)). Cell read on picture 30 of that guide."
     },
     {
       "map": 235405569,
@@ -13784,6 +13793,69 @@
       "why": "Sergeant Bastos at the Zurcalia outpost [-1,-6], on the steps of the dais: cell read on picture 38 of «Se piquer au jeu» and picture 2 of «Puce de Luxe» (Dofus pour les noobs)."
     },
     {
+      "map": 130547712,
+      "npc": 2352,
+      "cell": 260,
+      "orientation": 1,
+      "why": "Dyane Phossé at the foot of the arch of the Phossile gallery [-2,-3]: cell read on picture 02 of «La pelle de la Phorrée» (Dofus pour les noobs)."
+    },
+    {
+      "map": 131597312,
+      "npc": 2342,
+      "cell": 403,
+      "orientation": 1,
+      "why": "Professor Maximilio at the outpost of Enutrosor [-1,-1], between the two wanted boards: cell read on picture 11 of «La pelle de la Phorrée», picture 02 of «On ne prête qu'à Richard» and pictures 02 and 29 of «Pompe à fric» (Dofus pour les noobs)."
+    },
+    {
+      "map": 131597312,
+      "npc": 2341,
+      "cell": 330,
+      "orientation": 1,
+      "why": "Sergeant Frinklan at the outpost of Enutrosor [-1,-1], at the foot of the two keys: cell read on pictures 02 and 29 of «Pompe à fric» (Dofus pour les noobs)."
+    },
+    {
+      "map": 131597312,
+      "npc": 2378,
+      "cell": 256,
+      "orientation": 1,
+      "why": "Quartermaster Stik at the outpost of Enutrosor [-1,-1]: his feet show under the window on picture 15 of «La quatrième dimension» and picture 22 of «Trésorphelinat» (Dofus pour les noobs), the only dark outfit of the camp that no other picture accounts for."
+    },
+    {
+      "map": 131597312,
+      "npc": 2350,
+      "cell": 325,
+      "orientation": 1,
+      "why": "Collector Megistus at the outpost of Enutrosor [-1,-1], at the edge of the road: cell read on picture 02 of «On ne prête qu'à Richard» and picture 29 of «Pompe à fric» (Dofus pour les noobs)."
+    },
+    {
+      "map": 128975874,
+      "npc": 2370,
+      "cell": 198,
+      "orientation": 1,
+      "why": "Fakreuz the Digger at [1,-4], beside the orange rocks: cell read on picture 03 of «Prime de lèche-majesté» (Dofus pour les noobs)."
+    },
+    {
+      "map": 129368578,
+      "npc": 2371,
+      "cell": 438,
+      "orientation": 1,
+      "why": "Papérus at [-6,-2], behind the open chest: cell read on picture 03 of «Prime de lèche-majesté» (Dofus pour les noobs)."
+    },
+    {
+      "map": 129762306,
+      "npc": 2372,
+      "cell": 149,
+      "orientation": 1,
+      "why": "Muldor at [-9,-4], at the end of the rails: cell read on picture 03 of «Prime de lèche-majesté» (Dofus pour les noobs)."
+    },
+    {
+      "map": 129238530,
+      "npc": 2373,
+      "cell": 328,
+      "orientation": 1,
+      "why": "Barpagon at [-2,-2], at the foot of the pillar with the key: cell read on picture 03 of «Prime de lèche-majesté» (Dofus pour les noobs)."
+    },
+    {
       "map": 161218564,
       "npc": 3137,
       "cell": 255,
@@ -15081,17 +15153,17 @@
       "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
     },
     {"map": 131859969, "npc": 2366, "cell": 384, "remove": true, "why": "Move inferred spawn away from overlapping ordinary monster groups in the mine."},
-    {"map": 131859969, "npc": 2366, "cell": 283, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Quest bandit placement on a separate walkable cell; accessible until the three bandits are defeated."},
+    {"map": 131859969, "npc": 2366, "cell": 327, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Djo Lyndien in the mine [-8,-4] until the three bandits are beaten: cell read on picture 16 of «Pour quelques kamas de plus» (Dofus pour les noobs)."},
     {"map": 131859969, "npc": 2367, "cell": 370, "remove": true, "why": "Move inferred spawn away from overlapping ordinary monster groups in the mine."},
-    {"map": 131859969, "npc": 2367, "cell": 312, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Quest bandit placement on a separate walkable cell; accessible until the three bandits are defeated."},
+    {"map": 131859969, "npc": 2367, "cell": 286, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Tox the Mansot in the mine [-8,-4], beside the Koffrefor, until the three bandits are beaten: cell read on pictures 16 and 18 of «Pour quelques kamas de plus» (Dofus pour les noobs)."},
     {"map": 131859969, "npc": 2368, "cell": 371, "remove": true, "why": "Move inferred spawn away from overlapping ordinary monster groups in the mine."},
-    {"map": 131859969, "npc": 2368, "cell": 341, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Quest bandit placement on a separate walkable cell; accessible until the three bandits are defeated."},
-    {"map": 129499136, "npc": 2363, "cell": 313, "orientation": 1, "criterion": "", "why": "Bank clerk of Enutrosor. Cell inferred from the client walkable cells."},
-    {"map": 131862017, "npc": 2364, "cell": 438, "orientation": 1, "criterion": "Qa=1492|(Qf=1492&Qa!1493&Qf!1493)", "why": "Richard on the retreat panorama. Cell inferred from the client walkable cells."},
-    {"map": 129499136, "npc": 2364, "cell": 327, "orientation": 1, "criterion": "Qf=1492", "why": "Richard in the royal bank. Cell inferred from the client walkable cells."},
-    {"map": 131597312, "npc": 2368, "cell": 327, "orientation": 1, "criterion": "Qa=1493&Qo<8394", "why": "Colonel Mortimort at the outpost for the first demonstration. Cell inferred from the client walkable cells."},
-    {"map": 131859969, "npc": 2413, "cell": 298, "orientation": 1, "criterion": "Qa=1493&Qo>8401&Qo<8402", "why": "Traumatized Koffrefor after the three bandits are defeated. Cell inferred from the client walkable cells."},
-    {"map": 129502208, "npc": 2369, "cell": 340, "orientation": 1, "criterion": "Qa=1496", "why": "King Nidas in the private audience chamber. Cell inferred from the client walkable cells."},
+    {"map": 131859969, "npc": 2368, "cell": 301, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Colonel Mortimort in the mine [-8,-4] until the three bandits are beaten: cell read on picture 16 of «Pour quelques kamas de plus» (Dofus pour les noobs)."},
+    {"map": 129499136, "npc": 2363, "cell": 325, "orientation": 1, "why": "The bank clerk of Enutrosor in the royal bank [-5,-5]: cell read on picture 09 of «On ne prête qu'à Richard» (Dofus pour les noobs)."},
+    {"map": 131862017, "npc": 2364, "cell": 395, "orientation": 1, "criterion": "Qa=1492", "why": "Richard the Treasurer on the Retreat of the Eternals [-9,-6], between the barrel and the sign: cell read on picture 19 of «On ne prête qu'à Richard» (Dofus pour les noobs)."},
+    {"map": 129499136, "npc": 2364, "cell": 339, "orientation": 1, "criterion": "Qf=1492", "why": "Richard the Treasurer in the royal bank [-5,-5]: cell read on picture 28 of «Pour quelques kamas de plus» (Dofus pour les noobs)."},
+    {"map": 131597312, "npc": 2368, "cell": 474, "orientation": 1, "criterion": "Qa=1493&Qo<8394", "why": "Colonel Mortimort at the outpost [-1,-1], looking at the bounties behind the third wanted board: cell read on picture 06 of «Pour quelques kamas de plus» (Dofus pour les noobs)."},
+    {"map": 131859969, "npc": 2413, "cell": 285, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8402", "why": "The traumatised Koffrefor in the mine [-8,-4]: it stands behind the three bandits from the first visit (pictures 16, 18 and 19) and alone after them (picture 24); cell read on picture 24 of «Pour quelques kamas de plus» (Dofus pour les noobs)."},
+    {"map": 129502208, "npc": 2369, "cell": 301, "orientation": 3, "criterion": "Qa=1496", "why": "King Nidas on the steps of his throne for the private audience, facing the carpet as on picture 02 of «Prime de lèche-majesté» (Dofus pour les noobs). The picture puts him on 273, but the steps are raised and the 3.6 client draws them over whoever stands on 273 or 287: 301 is the highest step where he shows."},
     {"map": 191105026, "npc": 4964, "cell": 327, "orientation": 1, "criterion": "Qa=2085&Qo>15075&Qo<15089", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"map": 192416778, "npc": 4965, "cell": 342, "orientation": 1, "criterion": "Qa=2085&Qo>15077", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"map": 190841347, "npc": 4966, "cell": 272, "orientation": 3, "criterion": "Qa=2085&Qo>15085&Qo<15087", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},

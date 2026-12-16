@@ -11977,10 +11977,12 @@ namespace Jondo.Unity.Server.Handlers
                 // it armed never goes off (the Tofu Noroshi's «Chispa», a kill of every enemy
                 // around it two turns on, is stopped by putting the fire out first).
                 bool armadoPorInvocado = muerto.EsInvocado;
-                // Reflets Placides (Levitrof 3655, spell 4521): the delayed execution
-                // must vanish when its source dies. Other delayed spells keep their
-                // existing lifetime; this is not a blanket removal of delayed damage.
-                bool levitrof = muerto.IsMonster && muerto.MonsterId == 3655;
+                // Reflets Placides (spell 4521): the delayed execution must vanish when its source
+                // dies, whichever monster casts it -- the Lévitrof, and the counterfeiter (3677) and
+                // Muldor (3680) of the Enutrosor quests, who have his spells. Other delayed spells
+                // keep their existing lifetime; this is not a blanket removal of delayed damage.
+                bool levitrof = muerto.IsMonster && TodosLosCombatientes(fight).Any(f => f != null && f.Buffs.Puestos.Any(
+                    b => b.Pendiente && b.Quien == muerto.Id && b.HechizoOrigen == 4521));
                 bool leSobrevive(Jondo.Unity.World.Fights.Buff fila)
                 {
                     if (levitrof && fila.Pendiente && fila.HechizoOrigen == 4521
@@ -12096,6 +12098,13 @@ namespace Jondo.Unity.Server.Handlers
             {
                 fight.WonByEffect = FightInstance.Rojos;
                 Program.LogDebug($"[Fight] Fight #{fight.FightId}: ally {muerto.Id} fell, and it had to live; the fight is lost.");
+            }
+
+            // The one the whole band follows has fallen: the fight is won, whoever still stands.
+            if (fight.WonByEffect < 0 && fight.WinsByTheFallOf(muerto))
+            {
+                fight.WonByEffect = FightInstance.Azules;
+                Program.LogDebug($"[Fight] Fight #{fight.FightId}: {muerto!.Id} fell, and that wins it.");
             }
 
             if (muerto == null) return;

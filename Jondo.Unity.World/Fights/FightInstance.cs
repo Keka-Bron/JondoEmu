@@ -1271,10 +1271,24 @@ namespace Jondo.Unity.World.Fights
             public IReadOnlyList<(int Item, IReadOnlyList<int> Spells)> Antidotes { get; init; }
                 = Array.Empty<(int, IReadOnlyList<int>)>();
 
+            /// <summary>
+            /// The monster whose fall wins the fight at once («winOnFall»), or zero: Djo Lyndien of
+            /// «Pour quelques kamas de plus», «tuer Joe Lyndien suffit pour terminer le combat».
+            /// </summary>
+            public int WinOnFall { get; init; }
+
             /// <summary>Whether there is nothing to apply.</summary>
             public bool IsEmpty => Grants.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0
-                                   && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0;
+                                   && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0
+                                   && WinOnFall == 0;
         }
+
+        /// <summary>The monster whose fall wins the fight, the others still standing (<see cref="QuestRules.WinOnFall"/>), or zero.</summary>
+        public int WinOnFall { get; set; }
+
+        /// <summary>Whether this monster's fall wins the fight: one of the group itself, not a summon of his kind.</summary>
+        public bool WinsByTheFallOf(Fighter? fallen)
+            => WinOnFall != 0 && fallen is { IsMonster: true, EsInvocado: false } && fallen.MonsterId == WinOnFall && fallen.TeamId == Rojos;
 
         /// <summary>The ally that dies in the player's place (<see cref="QuestRules.SacrificeAlly"/>), or zero.</summary>
         public int SacrificeAlly { get; set; }

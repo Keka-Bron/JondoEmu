@@ -700,8 +700,8 @@
    "room": 130549760,
    "cell": 344,
    "npc": 2352,
-   "replies": [21220],
-   "why": "Perfósil's gallery: after the boss the winners stand in the gallery's exit room (130549760, «Exit»), where Dian Perfosé (1500's 8437) offers the way up (17955, 21220). INFERRED cell."
+   "replies": [21438, 21536],
+   "why": "Perfósil's gallery: after the boss the winners stand in the gallery's exit room (130549760, «Exit»), where Dian Perfosé (1500's 8437) offers the way up: 17889 with 21438, or 17955 with 21536 at the end of «La pelle de la Phorrée». INFERRED cell."
   },
   {
    "dungeon": 82,

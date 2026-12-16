@@ -486,7 +486,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// A row's quest rules: «grants» [spell...], «passives» [{ monster, spell }], «states»
         /// [{ monster, state }], «winState», «sacrifice» { ally, message }, «winMessage» and
-        /// «allyProof» [monster...] and «antidotes» [{ item, spells }].
+        /// «allyProof» [monster...], «antidotes» [{ item, spells }] and «winOnFall» monster.
         /// </summary>
         internal static Jondo.Unity.World.Fights.FightInstance.QuestRules RulesOf(JsonElement row)
         {
@@ -519,6 +519,7 @@ namespace Jondo.Unity.Server.Managers
                 WinMessage = (int)Long(row, "winMessage"),
                 AllyProof = allyProof,
                 Antidotes = antidotes,
+                WinOnFall = (int)Long(row, "winOnFall"),
             };
             return rules.IsEmpty ? Jondo.Unity.World.Fights.FightInstance.QuestRules.None : rules;
         }

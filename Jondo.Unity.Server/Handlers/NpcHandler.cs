@@ -387,9 +387,10 @@ namespace Jondo.Unity.Server.Handlers
             // showed, and Demena's «Dejarla tranquila...» left the winners with no «Abandonar el bastión.»
             // to pick. A written tree does not change that: Funoroshi's offers his «leave» only to a
             // character on his quest, and every other winner was shut in. One exit reply, not every copy
-            // of it (Kardorim has four), and none when the tree already offers one.
+            // of it (Kardorim has four), and none when the tree already offers one, here or on a line
+            // that a reply shown leads to: Dian thanks for the shovel before she asks who goes up.
             long[] exits = DungeonHandler.ExitReplies(npc.NpcId, mapId);
-            if (exits.Length > 0 && !respuestas.Any(exits.Contains)) respuestas = respuestas.Prepend(exits[0]).ToArray();
+            if (exits.Length > 0 && !LeadsTo(escrito, pregunta, respuestas, exits)) respuestas = respuestas.Prepend(exits[0]).ToArray();
 
             long resume = DungeonHandler.ResumeReply(npc.NpcId, mapId, SessionContext.State.CharacterId);
             if (resume != 0 && !respuestas.Contains(resume)) respuestas = respuestas.Append(resume).ToArray();
@@ -761,6 +762,31 @@ namespace Jondo.Unity.Server.Handlers
         private static Task DecirleAsync(NetworkStream stream, string text)
             => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(text)));
+
+        /// <summary>
+        /// Whether a way out of the room is among the replies shown, or on a line of the written tree one
+        /// of them leads to. Only through replies the player is shown: a way out kept for somebody on a
+        /// quest does not count for the others.
+        /// </summary>
+        internal static bool LeadsTo(NpcDialogue? tree, long message, long[] shown, long[] exits)
+        {
+            if (shown.Any(exits.Contains)) return true;
+            if (tree == null) return false;
+
+            var seen = new HashSet<long> { message };
+            var ahead = new Queue<long>((tree.Line(message)?.Choices ?? Array.Empty<DialogueChoice>())
+                .Where(choice => choice.Next != 0 && shown.Contains(choice.Reply)).Select(choice => choice.Next));
+            while (ahead.Count > 0)
+            {
+                if (!seen.Add(ahead.Peek())) { ahead.Dequeue(); continue; }
+                foreach (var choice in tree.Line(ahead.Dequeue())?.Choices ?? Array.Empty<DialogueChoice>())
+                {
+                    if (exits.Contains(choice.Reply)) return true;
+                    if (choice.Next != 0) ahead.Enqueue(choice.Next);
+                }
+            }
+            return false;
+        }
 
         /// <summary>
         /// Sends a question with its answers, and makes sure there is at least one.
