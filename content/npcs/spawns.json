@@ -12113,8 +12113,8 @@
       "npc": 5962,
       "cell": 318,
       "orientation": 1,
-      "criterion": "(PL>179&Qf=2200)|Qa=2202|Qf=2202|Qa=2200|Qf=2200",
-      "why": "Pandawa, the goddess, on the raised dais of the prayer room [23,-32] behind Pandawelo (2200 end, 2201 end, 2202): the same criterion as the derived row. INFERRED cell: the dais centre; the guide only says she appears in front of the character."
+      "criterion": "(PL>179&Qf=2200)|Qa=2202|Qf=2202|(Qa=2200&Qo>16995)|Qf=2200",
+      "why": "Pandawa, the goddess, on the raised dais of the prayer room [23,-32] behind Pandawelo (2200, objective 16996): Dofus pour les noobs places the direct conversation with the goddess after the two breaths are recovered (16995 in the client catalogue). Keep her existing availability after 2200 and in 2202. INFERRED: the dais centre allows the Grandapan and priest to remain clickable. https://www.dofuspourlesnoobs.com/main-dans-la-main.html"
     },
     {
       "map": 144442628,
@@ -17187,7 +17187,7 @@
     {"npc": 6136, "map": 210502147, "cell": 303, "orientation": 1, "criterion": "Qa=2191&Qo>17186&Qo<17188"},
     {"npc": 6134, "map": 210766083, "cell": 300, "orientation": 1, "criterion": "Qa=2191&Qo>17186&Qo<17189"},
     {"npc": 6059, "map": 211289092, "cell": 303, "orientation": 1, "criterion": "Qa=2191&Qo>17191&Qo<17193"},
-    {"npc": 5961, "map": 211294208, "cell": 320, "orientation": 3, "criterion": "Qa=2200&Qo>16996&Qo<16997"},
+    {"npc": 5961, "map": 211294208, "cell": 320, "orientation": 3, "criterion": "Qa=2200&Qo>16996&Qo<16997", "why": "Main dans la main (2200), objective 16997: Dofus pour les noobs places Keltra after the direct conversation with the goddess. The existing cell and orientation still need a client comparison. https://www.dofuspourlesnoobs.com/main-dans-la-main.html"},
     {"npc": 5961, "map": 183769094, "cell": 296, "orientation": 3, "criterion": "Qa=2202&Qo>17062&Qo<17063"},
     {"npc": 644, "map": 183769090, "cell": 330, "orientation": 3, "criterion": "Qa=2202&Qo>17063&Qo<17064&HA=91"},
     {"npc": 6048, "map": 211290112, "cell": 382, "orientation": 3, "criterion": "Qa=2202&Qo>17065&Qo<17067"},

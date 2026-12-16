@@ -53,6 +53,32 @@ public sealed class PandalaFinalQuestContentTests
         }
     }
 
+    [Fact]
+    public void The_goddess_in_the_prayer_room_appears_after_the_two_breaths()
+    {
+        using var spawns = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/spawns.json")));
+        var goddess = spawns.RootElement.GetProperty("spawns").EnumerateArray()
+            .Single(row => row.GetProperty("npc").GetInt32() == 5962
+                && row.GetProperty("map").GetInt64() == 211294208
+                && row.TryGetProperty("criterion", out _));
+        var criterion = goddess.GetProperty("criterion").GetString()!;
+
+        Assert.False(QuestCriterion.Judge(criterion, new PrayerRoomFacts(2200)).Met);
+        Assert.True(QuestCriterion.Judge(criterion, new PrayerRoomFacts(2200, TwoBreaths: true)).Met);
+        Assert.True(QuestCriterion.Judge(criterion, new PrayerRoomFacts(2202)).Met);
+        Assert.True(QuestCriterion.Judge(criterion, new PrayerRoomFacts(0, Finished2200: true)).Met);
+    }
+
+    private sealed record PrayerRoomFacts(int ActiveQuest, bool TwoBreaths = false, bool Finished2200 = false)
+        : IQuestFacts
+    {
+        public int Level => 200;
+        public long MapId => 211294208;
+        public bool Active(int questId) => questId == ActiveQuest;
+        public bool Finished(int questId) => questId == 2200 && Finished2200;
+        public bool ObjectiveDone(int objectiveId) => objectiveId == 16995 && TwoBreaths;
+    }
+
     private sealed record SpiritFacts(HashSet<int> Done, long MapId = 207619072, bool ReportPending = true)
         : IQuestFacts
     {
