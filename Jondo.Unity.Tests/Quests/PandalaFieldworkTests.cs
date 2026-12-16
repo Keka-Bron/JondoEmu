@@ -133,6 +133,9 @@ public sealed class PandalaFieldworkTests
             Assert.Equal(1, state.Kamas);
             await NpcHandler.CloseAsync(pipe.Session);
             Assert.DoesNotContain(Npcs.OnMap(bridge), n => n.NpcId == spirit);
+            var waterfallMenu = Assert.Single(MapInteractiveMessages.Snapshot(bridge, Character).Elements,
+                e => e.ElementId == waterfall);
+            Assert.Contains(waterfallMenu.EnabledSkills, s => s.SkillId == 184 && s.NameId == 112);
             await Wish();
             Assert.Contains(-215716640, state.ElementsUsed);
             Assert.False(log.ObjectiveDone(16640));
@@ -142,6 +145,94 @@ public sealed class PandalaFieldworkTests
             Assert.Equal(0, Equipment.HowMany(lotus));
             Assert.DoesNotContain(Npcs.OnMap(bridge), n => n.NpcId == spirit);
             Assert.False(log.ObjectiveDone(Reports));
+        }
+        finally { Clean(); }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Altar_offerings_share_the_realm_timer_and_give_one_personal_encounter(bool harvest)
+    {
+        const int offering = 24102;
+        DatabaseManager.Initialize();
+        Clean();
+        try
+        {
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            MapManager.Initialize();
+            DungeonManager.Initialize();
+            Interactives.Initialize();
+            Resources.Initialize();
+            InteractiveMessages.Forget();
+            InteractiveRegistry.Initialize();
+            Npcs.Initialize();
+            NpcDialogues.Reload();
+            ItemLifetimes.Forget();
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, 210501632L);
+            using var scope = SessionContext.Push(pipe.Session);
+            pipe.Session.State.CharacterLevel = 200;
+            QuestEngine.LoadFrom(Character);
+            QuestEngine.Log!.Restore(2203, 2861, null, false);
+            foreach (bool ink in new[] { true, false })
+            {
+                long map = ink ? 210501632L : 210763776L;
+                int element = ink ? 520860 : 520865;
+                int timer = ink ? 24092 : 24093;
+                int first = harvest ? (ink ? 24109 : 24112) : (ink ? 24103 : 24106);
+                int npc = harvest ? (ink ? 6114 : 6118) : (ink ? 6055 : 6056);
+                int label = ink ? 129 : 128;
+                long[] maps = harvest
+                    ? (ink ? [210503170, 210503174, 210502152] : [210896129, 210896131, 210764036])
+                    : (ink ? [210633217, 210634243, 210502148] : [210765057, 210764034, 210766083]);
+                pipe.Session.State.MapId = map;
+                pipe.Session.State.CellId = ink ? 332 : 127;
+                var menu = Assert.Single(MapInteractiveMessages.Snapshot(map, Character).Elements, e => e.ElementId == element);
+                Assert.Equal(2, menu.EnabledSkills.Count);
+                Assert.All(menu.EnabledSkills, a => Assert.Equal(184, a.SkillId));
+                Task Use(int name) => InteractiveActionHandler.UseAsync(pipe.Session,
+                    new Game.InteractiveUseRequest(menu.EnabledSkills.Single(s => s.NameId == name).SkillInstanceUid, element, null));
+                if (ink)
+                {
+                    await Use(label);
+                    Assert.Equal(0, Equipment.HowMany(timer));
+                    Add(offering, 3);
+                }
+                await Use(harvest ? 130 : label);
+                Assert.Equal(ink ? 2 : 1, Equipment.HowMany(offering));
+                var clock = Assert.Single(Equipment.All, item => item.Template == timer);
+                long started = clock.Effects.Single(e => e.Effect == Equipment.ReceivedOn).Value;
+                Assert.True(started > 0);
+                Assert.False(ItemLifetimes.Ended(clock, started + 3599));
+                Assert.True(ItemLifetimes.Ended(clock, started + 3600));
+                int pos = Assert.Single(Enumerable.Range(0, 3), i => Equipment.HowMany(first+i) == 1);
+                for (int i = 0; i < 3; i++)
+                {
+                    pipe.Session.State.MapId = maps[i];
+                    Assert.Equal(i == pos, Npcs.OnMap(maps[i]).Any(n => n.NpcId == npc));
+                }
+                await OpenNpc(pipe, maps[pos], npc);
+                if (harvest) await Choose(pipe, ink ? 58340 : 58343);
+                int reply = harvest ? (ink ? 58339 : 58342) : (ink ? 58344 : 58345);
+                var choice = NpcDialogues.For(npc, maps[pos])!.Lines.SelectMany(l => l.Choices).Single(c => c.Reply == reply);
+                int prize = harvest ? 23891 : (ink ? 23892 : 23893);
+                Assert.Equal(100, choice.GiftRolls);
+                Assert.Equal(harvest ? 10 : 33, Enumerable.Range(0, 100).Count(roll => choice.DrawGift(roll) == prize));
+                int Count() => choice.GivesOneOf.Sum(Equipment.HowMany);
+                int before = Count();
+                await Choose(pipe, reply);
+                Assert.Equal(0, Equipment.HowMany(first + pos));
+                Assert.Equal(before + 1, Count());
+                Assert.DoesNotContain(Npcs.OnMap(maps[pos]), n => n.NpcId == npc);
+                await NpcHandler.ReplyAsync(pipe.Session, new Game.NpcDialogReplyRequest(reply));
+                Assert.Equal(before + 1, Count());
+                pipe.Session.State.MapId = map;
+                await Use(harvest ? label : 130);
+                Assert.Equal(ink ? 2 : 1, Equipment.HowMany(offering));
+                Assert.Equal(1, Equipment.HowMany(timer));
+                Assert.False(QuestEngine.Log!.ObjectiveDone(ink ? 17075 : 17076));
+            }
         }
         finally { Clean(); }
     }

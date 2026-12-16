@@ -49,12 +49,12 @@ internal static class MapInteractiveMessages
             if (state != null) states.Add(state);
         }
 
-        void Add(int elementId, int skillId, int typeId)
+        void Add(int elementId, int skillId, int typeId, int? skillName = null)
         {
             var element = Interactives.ByElementId(mapId, elementId);
             if (element.Id == 0) return;
             elements.Add(Declaration(elementId, typeId,
-                [new(skillId, Interactives.SkillInstanceOf(elementId), null)], true));
+                [new(skillId, Interactives.SkillInstanceOf(elementId), skillName)], true));
             states.Add(Placement(element, (int)ResourceState.Full));
         }
 
@@ -115,7 +115,8 @@ internal static class MapInteractiveMessages
             elements.RemoveAll(e => e.ElementId == elementId);
             states.RemoveAll(s => s.ElementId == elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
-            Add(elementId, said?.Skill ?? InteractiveMessages.Skill, said is { Type: not 0 } ? said.Type : QuestBinding.DefaultType);
+            Add(elementId, said?.Skill ?? InteractiveMessages.Skill, said is { Type: not 0 } ? said.Type : QuestBinding.DefaultType,
+                said is { SkillName: > 0 } && ItemCriteria.Holds(said.Criterion) ? said.SkillName : null);
         }
         // An element whose use starts a written fight (npc_fights.json «element»), while that fight
         // is still to be fought by this character: the Xelorium's old chest, «Old Chest XXIII» on hover.

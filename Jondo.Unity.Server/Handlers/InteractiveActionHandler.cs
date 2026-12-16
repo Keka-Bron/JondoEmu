@@ -29,6 +29,11 @@ namespace Jondo.Unity.Server.Handlers
                 if (action.Kind == InteractiveActionKind.PassageMarker) return;
                 elementId = interactive.Element.Id;
             }
+            if (resolved && action.Kind == InteractiveActionKind.Offering)
+            {
+                await OfferingHandler.UseAsync(session, interactive, action);
+                return;
+            }
             // The rock is a real multi-action recipe, not a generic quest-prop click.
             if (resolved && action.Kind == InteractiveActionKind.RepellentRecipe)
             {

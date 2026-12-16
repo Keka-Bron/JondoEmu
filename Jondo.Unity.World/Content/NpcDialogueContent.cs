@@ -511,6 +511,21 @@ namespace Jondo.Unity.World.Content
         /// prize, a zurcarák's ball, a Kerubim potion or a wabbit's paw.
         /// </summary>
         public IReadOnlyList<int> GivesOneOf { get; init; } = Array.Empty<int>();
+        public IReadOnlyList<int> GiftWeights { get; init; } = Array.Empty<int>();
+
+        public int GiftRolls => GiftWeights.Count == 0 ? GivesOneOf.Count : GiftWeights.Sum();
+
+        public int DrawGift(int roll)
+        {
+            if (roll < 0 || roll >= GiftRolls) throw new ArgumentOutOfRangeException(nameof(roll));
+            if (GiftWeights.Count == 0) return GivesOneOf[roll];
+            for (int i = 0; i < GiftWeights.Count; i++)
+            {
+                if (roll < GiftWeights[i]) return GivesOneOf[i];
+                roll -= GiftWeights[i];
+            }
+            throw new InvalidDataException("Invalid gift weights.");
+        }
 
         /// <summary>Additional dialogue fields available to server extensions and preserved by the editor.</summary>
         public IReadOnlyDictionary<string, JsonElement> ExtensionFields { get; init; }
@@ -1153,6 +1168,16 @@ namespace Jondo.Unity.World.Content
         public const string AuthoredFile = "npcs/dialogues.json";
 
         /// <summary>A list of numbers on a JSON entry, or an empty one.</summary>
+        private static int[] ReadGiftWeights(JsonElement choice)
+        {
+            if (!choice.TryGetProperty("giftWeights", out var weights)) return Array.Empty<int>();
+            var result = weights.EnumerateArray().Select(w => w.GetInt32()).ToArray();
+            if (result.Length == 0 || result.Length != Numbers(choice, "givesOneOf").Count ||
+                result.Any(w => w < 1) || result.Sum(w => (long)w) > int.MaxValue)
+                throw new InvalidDataException("Each possible gift requires a positive weight.");
+            return result;
+        }
+
         private static IReadOnlyList<long> Numbers(JsonElement element, string name)
         {
             if (!element.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array)
@@ -1592,6 +1617,7 @@ namespace Jondo.Unity.World.Content
                             Duel = choice.TryGetProperty("duel", out var duel) && duel.ValueKind == JsonValueKind.True,
                             Verdict = choice.TryGetProperty("verdict", out var verdict) && verdict.ValueKind == JsonValueKind.True,
                             GivesOneOf = Numbers(choice, "givesOneOf").Select(o => (int)o).ToArray(),
+                            GiftWeights = ReadGiftWeights(choice),
                             ExtensionFields = ReadChoiceExtensions(choice),
                             Trades = (int)Number(choice, "trade"),
                             TradeCount = (int)Math.Max(1, Number(choice, "tradeCount")),
@@ -1875,6 +1901,12 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteStartArray("givesOneOf");
                                 foreach (int o in choice.GivesOneOf) writer.WriteNumberValue(o);
                                 writer.WriteEndArray();
+                                if (choice.GiftWeights.Count != 0)
+                                {
+                                    writer.WriteStartArray("giftWeights");
+                                    foreach (int weight in choice.GiftWeights) writer.WriteNumberValue(weight);
+                                    writer.WriteEndArray();
+                                }
                             }
                             foreach (var field in choice.ExtensionFields.OrderBy(field => field.Key, StringComparer.Ordinal))
                                 if (!KnownChoiceFields.Contains(field.Key))
@@ -2165,7 +2197,7 @@ namespace Jondo.Unity.World.Content
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
-            "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
+            "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
@@ -2207,7 +2239,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> ChoiceArrays = new(StringComparer.Ordinal)
         {
             "params", "afterObjectives", "waited", "stillWaiting", "marksBelow", "marksReached", "hand",
-            "givesOneOf", "takesAlterations", "alsoShows", "alsoLeaves", "completesAll", "takesAll",
+            "givesOneOf", "giftWeights", "takesAlterations", "alsoShows", "alsoLeaves", "completesAll", "takesAll",
             "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf", "teachesEmotes", "hidesNpcs",
         };
         private static readonly HashSet<string> ChoiceStrings = new(StringComparer.Ordinal) { "criterion", "door" };

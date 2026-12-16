@@ -1327,7 +1327,7 @@ namespace Jondo.Unity.Server.Handlers
             // already carried is not caught twice.
             if (choice.GivesOneOf.Count > 0)
             {
-                int drawn = choice.GivesOneOf[Random.Shared.Next(choice.GivesOneOf.Count)];
+                int drawn = choice.DrawGift(Random.Shared.Next(choice.GiftRolls));
                 bool cursedAlready = Managers.Forgemagic.TemplateOf(drawn)?.Type == Managers.BonusSlots.CurseType
                                      && Managers.Equipment.HowMany(drawn) > 0;
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));

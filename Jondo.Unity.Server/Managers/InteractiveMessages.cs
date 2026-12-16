@@ -86,6 +86,12 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>The character marker persisted when the actor is revealed.</summary>
             public int RevealMark { get; init; }
 
+            // SkillNamesDataRoot label, separate from the action's Skills ID.
+            public int SkillName { get; init; }
+            internal int OfferingItem { get; init; }
+            internal int TimerItem { get; init; }
+            internal Dictionary<int, int[]> Offerings { get; init; } = new();
+
             /// <summary>
             /// An item criterion the hand-out waits on (<see cref="ItemCriteria"/>), empty for none:
             /// the scroll's own «PT!24015&amp;PT!24016», not to whoever already knows the spell.
@@ -148,6 +154,22 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        private static Dictionary<int, int[]> ReadOfferings(JsonElement row)
+        {
+            var options = new Dictionary<int, int[]>();
+            if (row.TryGetProperty("offerings", out var offers))
+                foreach (var option in offers.EnumerateArray())
+                    options.Add((int)Number(option, "skillName"), Cells(option, "markers").ToArray());
+            return options;
+        }
+
+        internal static IEnumerable<(long Map, int Element, Said Row)> Altars()
+        {
+            Ensure();
+            foreach (var entry in _byElement)
+                if (entry.Value.Offerings.Count > 0) yield return (entry.Key.Item1, entry.Key.Item2, entry.Value);
+        }
+
         private static Dictionary<(long, int), Said> Read()
         {
             var fresh = new Dictionary<(long, int), Said>();
@@ -193,6 +215,10 @@ namespace Jondo.Unity.Server.Managers
                         Type = (int)Number(row, "type"),
                         ShowsNpc = (int)Number(row, "showsNpc"),
                         RevealMark = (int)Number(row, "revealMark"),
+                        SkillName = (int)Number(row, "skillName"),
+                        OfferingItem = (int)Number(row, "offeringItem"),
+                        TimerItem = (int)Number(row, "timerItem"),
+                        Offerings = ReadOfferings(row),
                         Criterion = row.TryGetProperty("criterion", out var criterion)
                                     && criterion.ValueKind == JsonValueKind.String ? criterion.GetString() ?? "" : "",
                     };
