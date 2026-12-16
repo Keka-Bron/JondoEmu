@@ -296,6 +296,25 @@ public sealed class FrigostReviewMigrationTests
             Assert.Equal(1, Equipment.HowMany(repaired));
         });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Maya_resolves_on_either_outcome_but_only_a_win_awards_the_scarf(bool won)
+        => At(598, 5244, 62132994L, async pipe =>
+        {
+            var fight = Assert.IsType<NpcFights.Fight>(NpcFights.For(1405, 62132994L, 8699));
+            Assert.Equal(new[] { 12077 }, fight.WinItems);
+            Assert.Equal(new[] { 8241, 8241, 8241 }, fight.Monsters.Select(m => m.Monster));
+            await QuestEngine.OnMapEnteredAsync(pipe.Session, 62132994L, 753);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(5244));
+            int result = won ? fight.Marks : fight.LoseMarks;
+            Assert.NotEqual(0, result);
+            pipe.Session.State.ElementsUsed.Add(result);
+            await QuestEngine.OnMapEnteredAsync(pipe.Session, 62132994L, 753);
+            Assert.True(QuestEngine.Log.ObjectiveDone(4460));
+            Assert.True(QuestEngine.Log.Run(598)!.Finished);
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
