@@ -124,6 +124,22 @@ After the four subquests of 1325, spoke to Mina for 7241 and to Hazieff for 7243
 
 Hiroze gave the next lead on 17574. Searched the warehouse with 480679, spoke to Domie and the Baron, and used the suit and 480582 for Hazieff. Took the invitation on 17621 and used 17984 and 17983. Interviewed 2063 through 2066 and left on 17863. Noo's conversation led to the bastion. Used 17652 on 108004876. Defeated 3438 with 32435 and 32436 on 431, then 3437 with 32437 on 471 and a second-round 32435 on 402. Spoke to the spirit on 17653, reached the phoenix on 111150345 and used 17655 and 17654. Reentered the furnaces via 480582 and reported on 17656. Step 1950 paid 5,249,999 XP and 87,960 kamas. The journal showed 1323 finished and 7244 credited in 1325.
 
+### [Crise d'ex-Emma](https://www.dofuspourlesnoobs.com/crise-dex-emma.html) (1324)
+
+Talking to the Baron credited 7245. Replies 17832 and 17833 started 1324. Collected Mina's biscuits, gave them to Eric and spoke to him again. Reported to Mina, found Idrissa, reported to the Baron and questioned Ness, Darwin and Karla before returning on 17846. QA travel went directly to 112461066 and 112592142. Quest 1309 was still underway, so this run does not verify the normal tower access prerequisite. Picked up the notes with 480692.
+
+On 17847 the board showed Emma (3440) and one each of 3441 through 3444. In round one, used 32445 on 213, 32435 on 202 and 32437 on 269. The last hit killed 3444 but took no HP from Emma. In round two 32435 removed the new summon 3445 and the remaining Granduk. Emma still had state 56, which expired before round three. Spell 32435 then removed her 5,500 HP on 188. The bag held one 14253. Two Emma sprites were visible on the return map. Spoke to 2034 through 17854, then handed the evidence to the Baron on 17859. Step 1951 paid 5,249,999 XP and 87,960 kamas.
+
+### Les derniers rescapes (1325)
+
+Started this quest before 1322 as described above. No subquest of 1325 was credited by the QA prerequisite tool. In 1319, took Darwin's 17211 and 17210, used 480579 and read item 14173 before speaking to Imagarihs. Biofiente (3423) fell to two casts of 32435 on cell 205 in round three. Collected the leaves with 480580, got the petals from Bisale and supplied five 14174 drops via QA. Eric took the ingredients on 17245 and Imagarihs accepted the antidote on 17247. Darwin's 17248 credited 7237. QA saw two copies of 2031 on 110892036, at 329 and 356. The duplicate did not block the hand-in.
+
+In [Moteur a explosion](https://www.dofuspourlesnoobs.com/moteur-agrave-explosion.html) (1320), Karla offered 17263 and 17262. Escorted Idrissa after 17264. Entering 108796187 started the pictured Merulor and Mecanofoux fight. Used 32438 on 148 and 32437 on 118 in round one, then searched with 480584. Freed Idrissa via 17267 with 32445 on 402 and 32435 on 385 in round one. Used 480587 and 480586 and brought both crates back on 17270. On 17290 the final board showed two Mecanofoux and one Merulor. Spells 32438 on 174 and 32445 on 128 removed two. The last Mecanofoux fell to 32456 on 172 in round two. Karla took the report on 17292. The journal credited 7238.
+
+In 1321, spoke to the Baron, Ness, the pilot, the tannery witness and the pilot again. Questioned Walter, Germain and Valy, entered the cellar, searched via 17435 and chose 17439 after talking to the servant. Took the stuffed cat on 17443, handed it to the Baron on 17444 and saw 7239 credited. The journal now held all four of 7237 through 7240.
+
+Mina credited 7241 after the four returns. The client runs of 1323 and 1324 above credited 7243 through 7246. Mina's 17860 then closed 1325. Step 1925 paid 6,299,999 XP and 105,552 kamas. The journal showed both 1324 and 1325 finished.
+
 ## Verification boundary
 
-The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 1324, 1325, 1326, 1327 and 1333.
+The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 1326, 1327 and 1333.
