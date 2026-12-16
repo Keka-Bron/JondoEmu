@@ -64,7 +64,7 @@ public sealed class ArchmonsterFairyTests
             var completion = Assert.IsAssignableFrom<Task>(pipe.Session.ArchmonsterFairyUse);
             Assert.False(completion.IsCompleted);
             Assert.Equal(2, Equipment.ByUid(fairy.Uid)!.Quantity);
-            Assert.Equal(2, Assert.Single(DatabaseManager.LoadInventory(character)).Quantity);
+            Assert.Equal(2, PersistedFairyQuantity(character));
             var start = ProtoMessage.Parse(await pipe.Next("hpp"));
             Assert.Equal(CompassItemHandler.ArchmonsterFairy, Number(start, 1));
             Assert.InRange(Number(start, 2), before + 3000, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 3000);
@@ -75,7 +75,7 @@ public sealed class ArchmonsterFairyTests
             var finish = ProtoMessage.Parse(await pipe.Next("hpq"));
             Assert.Equal(character, Number(finish, 1));
             Assert.Equal(1, Equipment.ByUid(fairy.Uid)!.Quantity);
-            Assert.Equal(1, Assert.Single(DatabaseManager.LoadInventory(character)).Quantity);
+            Assert.Equal(1, PersistedFairyQuantity(character));
             await pipe.NextEvent<ObjectQuantityEvent>();
             await pipe.NextEvent<InventoryWeightEvent>();
             if (targetOffset >= 0)
@@ -154,7 +154,7 @@ public sealed class ArchmonsterFairyTests
             Assert.Equal(character, Number(ProtoMessage.Parse(await observer.Next("hpq")), 1));
             if (interruption is "movement" or "map-return") await pipe.Next("hpq");
             Assert.Equal(2, Equipment.ByUid(fairy.Uid)!.Quantity);
-            Assert.Equal(2, Assert.Single(DatabaseManager.LoadInventory(character)).Quantity);
+            Assert.Equal(2, PersistedFairyQuantity(character));
             Assert.False(pipe.FromServer.DataAvailable);
             Assert.False(observer.FromServer.DataAvailable);
         }
@@ -163,6 +163,11 @@ public sealed class ArchmonsterFairyTests
             DatabaseManager.DeleteCharacter(character, account);
         }
     }
+
+    // Database initialization can grant the character a keyring while these tests run.
+    private static int PersistedFairyQuantity(long character)
+        => Assert.Single(DatabaseManager.LoadInventory(character),
+            item => item.ItemId == CompassItemHandler.ArchmonsterFairy).Quantity;
 
     private static long Number(ProtoMessage message, int field)
         => Assert.Single(message.Fields, f => f.FieldNumber == field).VarIntValue;
