@@ -409,6 +409,24 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task The_diversion_requires_the_two_species_in_Idrissas_encounter()
+        => At(1320, 7297, 108794654L, async pipe =>
+        {
+            var fight = Assert.IsType<NpcFights.Fight>(NpcFights.For(2033, 108794654L, 17290));
+            Assert.Equal(new[] { 3407, 3407, 3408 }, fight.Monsters.Select(m => m.Monster));
+            var binding = QuestEngine.Bindings.Of(7297)!;
+            Assert.False(binding.NamesOneOf(id => id == 3407));
+            Assert.False(binding.NamesOneOf(id => id == 3408));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 14181, 1));
+            var result = new FightInstance(9_906_307_297L, 108794654L);
+            result.AddPlayer(new Fighter { Id = pipe.Session.State.CharacterId, TeamId = 0, MaxHP = 100, CurrentHP = 100 });
+            int id = -1;
+            foreach (var member in fight.Monsters)
+                result.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = member.Monster, MaxHP = 1, CurrentHP = 0 });
+            await QuestWatcher.FightEndedAsync(pipe.Session, result, won: true);
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();
