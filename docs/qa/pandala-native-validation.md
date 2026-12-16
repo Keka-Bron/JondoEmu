@@ -8,11 +8,15 @@ The Pandala tracker lists all 55 quests (55/55). The upstream baseline was 31 va
 - [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/presence-d-esprits.html) describes the 21 official encounters.
 - [PR #322 review](https://github.com/Keka-Bron/JondoEmu/pull/322#issuecomment-7741433104) identifies the removed bindings for objectives 16635, 16637, 16638, 16699, 16640, 16641, 16642, 16643, 16644, 16646, 16647, 16648, 16649 and 16650.
 - These objectives remain in the catalogue. They still require the official interactions before the quest can be played through to the reward.
+- On the private server, the real client opened the quest through Surivitna and completed the initial objective 16630 at the library. It received item 23317 from Dikoyokai. Reconnecting with the same test character confirmed one notebook in the inventory.
 - Reference reward in the guide: 4,311,804 XP, 44,760 kamas and the Diplome spirituel (23307 in the client catalogue). The earlier PR description reported 4,311,803 XP on its superseded route. The corrected route has no new payout verification.
 
 ## Tant de mots et si peu de temps (2203): OPEN
 
 - [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html) identifies the offering encounters as the source for items 23892 and 23893. The reviewed rows do not supply a playable acquisition path for these items. Objectives 17075 and 17076 and the dependent exchanges remain unverified.
+- On the private server, the test character entered the Paper Kingdom, used the prepared Kirim and received transformation item 23556. Kigob started the quest through his existing conversation. The journal showed eight open objectives.
+- The client catalogue identifies all eight collection objectives in step 2861. The source notes on the existing ordering rows cover all eight objectives, including 17075 and 17076. The collection ordering does not provide either item.
+- Existing reply 58360 of NPC 6013 takes item 23892. Reply 58378 of NPC 6121 takes item 23893. Both exchanges are part of objective 17079. The missing offerings therefore also block completion of the samurai collection.
 - Reference reward in the guide: 5,250,000 XP, 87,960 kamas, one Diplome de Poete and one Recueil de feuilles fanees. No payout was recorded after the review.
 
 ## Main dans la main (2200): WRITTEN
@@ -20,6 +24,8 @@ The Pandala tracker lists all 55 quests (55/55). The upstream baseline was 31 va
 - [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/main-dans-la-main.html) puts the priest's permission before the lemonade handoff and the conversation with the Grandapan after it. Client 3.6 attributes handoff reply 56987 to priest 5955 and wake-up reply 57369 to the Grandapan 5796.
 - The two Ether visits now keep their existing dialogue branches separate. The first ends with the tavern instruction (43601, objective 16974). The second reaches the lemonade explanation (43602 and 43603, objective 16978). The guide describes the tavern instruction in the first visit and the priests' difficulty waking him in the later visit. The order of the intermediate replies was inferred from the client lines; it still needs a client replay.
 - A server integration test starts at the saved prayer-room objective, closes the priest dialogue after permission and opens it again to hand over the lemonade. It checks that only one item is spent and that the Grandapan's wake-up reply stays hidden until the handoff.
+- A fresh character on the private server entered the real client. The prerequisite chain ending in quest 2180 was completed with the test tools, the two prerequisite items were supplied, and the character was moved to the Ether. The character accepted 2200 through the Imagiro and Orukam conversations. The first Grandapan conversation displayed the tavern instruction and completed only objective 16974.
+- The guard and Anatakwa conversations ran on their own maps. In a separate client session, the tester selected the challenge panel and clicked Ready in the client. The Yokai entered its first turn at 1 HP. The test tools provided the equipped healing weapon and moved the character into range. A weapon attack raised the Yokai from 1 to 111 HP. The fight and quest rewards remain unverified.
 - Catalogue step 2857 lists two units of item 24090 (Biere du ninjawa). The guide lists 5,250,000 XP, 87,960 kamas and two units of that item. No final payout has been replayed in the client after this review.
 
 ## Passage evidence
