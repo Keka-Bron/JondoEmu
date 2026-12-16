@@ -98,6 +98,12 @@ QA set Bonta on the test character, prepared alignment quests 55 through 84 for 
 
 The guardian's 8215 used the keyring and also started 688. All four rooms ended in round one, using Explosive Arrow on 242, 256, 329 and 242 respectively. In the last room it took out the three escorts on 185. The Cra moved to 244. Hamrack cast 2618 from 202 on Ben at 187. In round two the Cra moved to 202 and 32435 removed Ben's 10,000 HP. The journal credited 4531 and 4532 on arrival at 56365058. Returned on 8216 and gave the report on 16263. Step 1312 paid 4,430,999 XP and 50,960 kamas. The journal showed 697 finished and 4519 credited in 694.
 
+### [Pour qui sonne le glagla](https://www.dofuspourlesnoobs.com/pour-qui-sonne-le-glagla.html) (698)
+
+After 697, Michele offered 16272 and 16270. Prerequisite 622 and the Bonta level were prepared. Used QA travel to the outside of the cave, entered through 458095 and used the keyring on 8219. This also started 689. The five preliminary fights ended in the first round, using 32445 on 218, 93, 214, 176 and 178.
+
+In the [Obsidiantre fight](https://www.dofuspourlesnoobs.com/hypogeacutee-de-lobsidiantre.html), 32445 on cell 183 took out the three escorts. In round two the Cra moved to 199 and cast Fleche de dispersion on 172 to push himself against the boss at 212. The collision triggered 676 and 32435 finished the boss's remaining 10,967 HP. The journal showed 689 finished and both 4534 and 4535 credited on 57157377. Left on 8220, returned to the agent via QA travel and reported on 16263. Step 1313 paid 4,564,055 XP and 57,560 kamas. The journal showed 698 finished and 4520 credited in 694.
+
 ## Verification boundary
 
-The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 678, 698, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
+The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 678, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
