@@ -56,25 +56,47 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
-        public void Saving_changes_only_the_edited_value_and_appends_new_cells()
+        public void Saving_rewrites_the_rows_in_one_layout_keeps_the_header_and_merges_new_cells()
         {
-            const string original = "{ \"_comment\": [\"keep\"], \"other\":true, \"cells\": [\n" +
+            const string original = "{\n \"_comment\": [\"keep\"], \"other\":true, \"cells\": [\n" +
                 "  { \"cell\": 5, \"map\": 900, \"walk\" : true },\n" +
                 "  {\"map\":700,\"cell\":2,\"fight\":false}\n] }\n";
             File.WriteAllText(_path, original);
+
+            // Loading and saving again changes the layout, not the content: one line per row, spaces
+            // after the commas, rows sorted by map, the header kept under its own key.
             var patches = CellContent.Load(_path).Rows.Select(row => row.Value.Value).ToList();
             CellContent.Save(_path, patches);
-            Assert.Equal(original, File.ReadAllText(_path));
+            Assert.Equal(
+                "{\n  \"_comment\": [\n    \"keep\"\n  ],\n  \"cells\": [\n" +
+                "    { \"map\": 700, \"cell\": 2, \"fight\": false },\n" +
+                "    { \"map\": 900, \"cell\": 5, \"walk\": true }\n  ]\n}\n",
+                File.ReadAllText(_path));
+
+            // Editing a value changes only that value.
             patches[patches.FindIndex(patch => patch.MapId == 900)] =
                 new CellPatch { MapId = 900, Cell = 5, Walkable = false };
             CellContent.Save(_path, patches);
-            Assert.Equal(original.Replace("\"walk\" : true", "\"walk\" : false"), File.ReadAllText(_path));
+            Assert.Equal(
+                "{\n  \"_comment\": [\n    \"keep\"\n  ],\n  \"cells\": [\n" +
+                "    { \"map\": 700, \"cell\": 2, \"fight\": false },\n" +
+                "    { \"map\": 900, \"cell\": 5, \"walk\": false }\n  ]\n}\n",
+                File.ReadAllText(_path));
+
+            // A new cell on another map gets its own row, in map order. A new cell on a map that already
+            // has a row with the same layers joins that row.
             patches.Add(new CellPatch { MapId = 100, Cell = 1, Walkable = true });
+            patches.Add(new CellPatch { MapId = 900, Cell = 6, Walkable = false });
             CellContent.Save(_path, patches);
-            string saved = File.ReadAllText(_path);
-            Assert.Contains("{\"map\":700,\"cell\":2,\"fight\":false}", saved);
-            Assert.True(saved.IndexOf("\"map\": 100", StringComparison.Ordinal) >
-                saved.IndexOf("\"map\":700", StringComparison.Ordinal));
+            Assert.Equal(
+                "{\n  \"_comment\": [\n    \"keep\"\n  ],\n  \"cells\": [\n" +
+                "    { \"map\": 100, \"cell\": 1, \"walk\": true },\n" +
+                "    { \"map\": 700, \"cell\": 2, \"fight\": false },\n" +
+                "    { \"map\": 900, \"cells\": [5, 6], \"walk\": false }\n  ]\n}\n",
+                File.ReadAllText(_path));
+
+            // And what was written reads back as the same four cells.
+            Assert.Equal(4, CellContent.Load(_path).Count);
         }
 
         /// <summary>
@@ -198,6 +220,62 @@ namespace Jondo.Unity.Tests.Content
             Assert.Contains("\"walk\": true", written);
             Assert.Contains("\"sight\": false", written);
             Assert.DoesNotContain("\"fight\"", written);
+        }
+
+        [Fact]
+        public void Cells_that_say_the_same_thing_are_one_row_with_runs()
+        {
+            var patches = new List<CellPatch>();
+            foreach (int cell in new[] { 8, 9, 10, 11, 12, 20, 22, 23 })
+                patches.Add(new CellPatch { MapId = 700, Cell = cell, Walkable = true, Why = "bord" });
+
+            CellContent.Save(_path, patches);
+
+            string text = File.ReadAllText(_path);
+            Assert.Contains("    { \"map\": 700, \"cells\": [\"8-12\", 20, 22, 23], \"walk\": true, \"why\": \"bord\" }", text);
+            Assert.Equal(8, CellContent.Load(_path).Count);
+        }
+
+        [Fact]
+        public void A_run_does_not_cross_from_one_board_row_to_the_next()
+        {
+            // 12 and 13 end the first row of the board, 14 and 15 start the second.
+            CellContent.Save(_path, new[]
+            {
+                new CellPatch { MapId = 700, Cell = 12, Walkable = true },
+                new CellPatch { MapId = 700, Cell = 13, Walkable = true },
+                new CellPatch { MapId = 700, Cell = 14, Walkable = true },
+                new CellPatch { MapId = 700, Cell = 15, Walkable = true },
+            });
+
+            Assert.Contains("\"cells\": [12, 13, 14, 15]", File.ReadAllText(_path));
+        }
+
+        [Fact]
+        public void Another_why_or_layer_starts_another_row()
+        {
+            CellContent.Save(_path, new[]
+            {
+                new CellPatch { MapId = 700, Cell = 30, Walkable = true, Why = "a" },
+                new CellPatch { MapId = 700, Cell = 31, Walkable = true, Why = "b" },
+                new CellPatch { MapId = 700, Cell = 32, Walkable = false, Why = "a" },
+            });
+
+            string text = File.ReadAllText(_path);
+            Assert.Equal(3, text.Split("{ \"map\"").Length - 1);
+        }
+
+        [Fact]
+        public void A_row_can_name_cells_one_by_one_or_by_range()
+        {
+            File.WriteAllText(_path,
+                "{ \"cells\": [ { \"map\": 700, \"cells\": [5, \"10-12\", \"20\"], \"walk\": true, \"why\": \"x\" } ] }");
+
+            var store = CellContent.Load(_path);
+            Assert.Equal(5, store.Count);
+            Assert.True(store.TryGet(new CellKey(700, 11), out var row));
+            Assert.Equal("x", row.Value.Why);
+            Assert.True(store.TryGet(new CellKey(700, 20), out _));
         }
     }
 }
