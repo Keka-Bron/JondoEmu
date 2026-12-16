@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+    <RootNamespace>DofusQoL</RootNamespace>
+    <DofusQoLPackageDirectory Condition="'$(DofusQoLPackageDirectory)' == ''">$(MSBuildProjectDirectory)\..\..\mods\dofus-qol</DofusQoLPackageDirectory>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Jondo.Unity.Contract\Jondo.Unity.Contract.csproj" Private="false" />
+    <ProjectReference Include="..\..\Jondo.Unity.Server\Jondo.Unity.Server.csproj" Private="false" />
+    <ProjectReference Include="..\..\Jondo.Unity.Protocol\Jondo.Unity.Protocol.csproj" Private="false" />
+    <ProjectReference Include="..\..\Jondo.Unity.Protocol.Game\Jondo.Unity.Protocol.Game.csproj" Private="false" />
+    <ProjectReference Include="..\..\Jondo.Unity.World\Jondo.Unity.World.csproj" Private="false" />
+  </ItemGroup>
+
+  <Target Name="StageServerMod" AfterTargets="Build" Condition="'$(StageServerMod)' == 'true'">
+    <MakeDir Directories="$(DofusQoLPackageDirectory)" />
+    <Copy SourceFiles="$(TargetPath);$(MSBuildProjectDirectory)\manifest.json"
+          DestinationFolder="$(DofusQoLPackageDirectory)"
+          SkipUnchangedFiles="true" />
+    <Copy Condition="Exists('$(MSBuildProjectDirectory)\..\DofusQoL.Client\DofusQoL.Client.dll')"
+          SourceFiles="$(MSBuildProjectDirectory)\..\DofusQoL.Client\DofusQoL.Client.dll"
+          DestinationFolder="$(DofusQoLPackageDirectory)"
+          SkipUnchangedFiles="true" />
+    <Message Text="[DofusQoL] Pacote copiado para $(DofusQoLPackageDirectory)" Importance="high" />
+  </Target>
+</Project>
