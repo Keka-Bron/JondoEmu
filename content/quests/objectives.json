@@ -14288,6 +14288,14 @@
    "why": "«Repara la máquina de la cervecería» (871040): back in the brewery [23,-32] with the piece the suspect carried (23734, dropped by monster 6516); the click on the brewing machine mends it. Dofus pour les noobs («Main dans la main»): «Retournez dans la taverne interdite en [23,-32!] pour réparer la machine»."
   },
   {
+   "objective": 16995,
+   "quest": 2200,
+   "kind": "objectives",
+   "afterObjectives": [16994],
+   "criterion": "Qf=2201",
+   "why": "The two breaths objective resumes Main dans la main after Deux souffles, une inspiration (2201) is finished. Dofus pour les noobs puts the end of the subquest between the Grandapan's handoff (16994) and speaking directly to the goddess (16996). The criterion also applies on arrival for characters who already finished 2201. https://www.dofuspourlesnoobs.com/main-dans-la-main.html"
+  },
+  {
    "objective": 9285,
    "quest": 1583,
    "kind": "reply",

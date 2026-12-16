@@ -54,6 +54,20 @@ public sealed class PandalaFinalQuestContentTests
     }
 
     [Fact]
+    public void Receiving_the_two_breaths_requires_the_handoff_and_the_finished_subquest()
+    {
+        var binding = QuestBindingContent.Load(Paths.ContentFile("quests/objectives.json")).Of(16995);
+        Assert.NotNull(binding);
+        Assert.Equal(2200, binding.QuestId);
+
+        bool HandoffDone(int objectiveId) => objectiveId == 16994;
+        bool SubquestFinished(string criterion) => criterion == "Qf=2201";
+
+        Assert.False(binding.Met(_ => false, SubquestFinished));
+        Assert.False(binding.Met(HandoffDone, _ => false));
+        Assert.True(binding.Met(HandoffDone, SubquestFinished));
+    }
+    [Fact]
     public void The_goddess_in_the_prayer_room_appears_after_the_two_breaths()
     {
         using var spawns = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/spawns.json")));
