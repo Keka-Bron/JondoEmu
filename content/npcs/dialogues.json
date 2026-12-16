@@ -62624,14 +62624,17 @@
           "message": 32568,
           "choices": [
             { "reply": 39546, "quest": 2035, "afterObjective": 14576, "beforeObjective": 14577, "completes": 14577, "params": [[30, 14577]] },
+            { "reply": 39546, "quest": 2035, "afterObjective": 14577, "beforeObjective": 14581 },
             { "reply": 39547, "quest": 2035, "afterObjective": 14577, "beforeObjective": 14578, "completes": 14578, "params": [[30, 14578]] },
+            { "reply": 39547, "quest": 2035, "afterObjective": 14578, "beforeObjective": 14581 },
             { "reply": 39548, "quest": 2035, "afterObjective": 14580, "beforeObjective": 14581, "completes": 14581, "params": [[30, 14581]], "takes": 20236, "gives": 20207 },
+            { "reply": 39546, "quest": 2035, "afterObjective": 14581, "beforeObjective": 14591 },
             { "reply": 39549, "quest": 2035, "afterObjective": 14590, "beforeObjective": 14591, "completes": 14591, "params": [[30, 14591]], "showsNpc": 4633 },
             { "reply": 39546, "quest": 2035, "afterObjective": 14596, "beforeObjective": 14592, "completes": 14592, "params": [[30, 14592]], "gives": 20210 }
           ]
         }
       ],
-      "why": "«La espada de la roca» (2035): Cocobur in its rock (template 4656, «(...)», 32568). «Intentar sacar la espada de la roca» (39546) does not move it (14577); «Examinar la roca» (39547) shows a sign for an instant (14578). With the Ubn-Ghazu powder, «Echar los polvos de Ubn-Ghazu sobre la roca» (39548) reveals the signature rune and the character copies it (14581: the powder spent, the Dibujo de una runa de firma 20207 given). With Mirleen's fragments, «Colocar los fragmentos como indicó Mirleen» (39549, 14591) brings the guardian (4633). With her beaten, the same «Intentar sacar la espada» pulls it out (14592, Cocobur 20210). Dofus pour les noobs («L'épée du rocher»): «Cliquez sur l'épée... essayez de la retirer... Examiner le rocher... Jeter la poudre d'Oubn-Ghazou sur le rocher... Placer les fragments comme indiqué par Merlan... examinez de nouveau l'épée et essayez de la retirer de son socle. C'est un succès»."
+      "why": "«La espada de la roca» (2035): Cocobur in its rock (template 4656, «(...)», 32568). «Intentar sacar la espada de la roca» (39546) does not move it (14577); «Examinar la roca» (39547) shows a sign for an instant (14578). Both stay offered until the rune is copied, and the sword can be tried again at any time (pictures 11, 26, 49 and 55). With the Ubn-Ghazu powder, «Echar los polvos de Ubn-Ghazu sobre la roca» (39548) reveals the signature rune and the character copies it (14581: the powder spent, the Dibujo de una runa de firma 20207 given). With Mirleen's fragments, «Colocar los fragmentos como indicó Mirleen» (39549, 14591) brings the guardian (4633). With her beaten, the same «Intentar sacar la espada» pulls it out (14592, Cocobur 20210). Dofus pour les noobs («L'épée du rocher»): «Cliquez sur l'épée... essayez de la retirer... Examiner le rocher... Jeter la poudre d'Oubn-Ghazou sur le rocher... Placer les fragments comme indiqué par Merlan... examinez de nouveau l'épée et essayez de la retirer de son socle. C'est un succès»."
     },
   {
       "npc": 4633,
@@ -62641,9 +62644,8 @@
         {
           "message": 32471,
           "choices": [
-            { "reply": 39410, "next": 32472 },
-            { "reply": 39411 },
-            { "reply": 81491 }
+            { "reply": 39411, "criterion": "Qo>14595" },
+            { "reply": 39410, "next": 32472, "quest": 2035, "completes": 14595 }
           ]
         },
         {
@@ -62654,7 +62656,7 @@
           ]
         }
       ],
-      "why": "«La espada de la roca» (2035): the Guardiana de la espada, come at the fragments being placed: «¡Vete y no vuelvas nunca!» (32471); asked who she is, one of Cocobur's guardians (32472). «Deshacerte de la guardiana» (39411) or «Tengo intención de llevarme a Cocobur» (39409) is the fight (npc_fights.json, 14596); «Comprender que no hay posibilidad de diálogo, pero esperar antes de iniciar las hostilidades» (81491) closes, to come back in a group. INFERRED which reply leads where; Dofus pour les noobs («L'épée du rocher»): «une zobal Gardienne de l'épée fait son apparition et vous ordonne de ne pas toucher à l'épée et de partir. Un combat se lance»."
+      "why": "«La espada de la roca» (2035): the Guardiana de la espada, come at the fragments being placed: «¡Vete y no vuelvas nunca!» (32471); asked who she is, one of Cocobur's guardians (32472). At the first meeting only that question is offered (picture 51 of the guide); «Deshacerte de la guardiana» (39411), once she has been spoken to, or «Tengo intención de llevarme a Cocobur» (39409) is the fight (npc_fights.json, 14596); «Comprender que no hay posibilidad de diálogo, pero esperar antes de iniciar las hostilidades» (81491) closes, to come back in a group. INFERRED which reply leads where; Dofus pour les noobs («L'épée du rocher»): «une zobal Gardienne de l'épée fait son apparition et vous ordonne de ne pas toucher à l'épée et de partir. Un combat se lance»."
     },
   {
       "npc": 6365,
@@ -62665,7 +62667,7 @@
           "message": 49026,
           "choices": [
             { "reply": 65437, "next": 49030, "quest": 2035, "afterObjective": 14582, "beforeObjective": 14583, "completes": 14583, "params": [[30, 14583]] },
-            { "reply": 65442, "next": 49043, "quest": 2035, "afterObjective": 14583, "completes": 14586, "completesAll": [14586, 14590], "params": [[30, 14586]] },
+            { "reply": 65442, "next": 49043, "quest": 2035, "afterObjectives": [14585, 14587, 14588, 14589], "beforeObjective": 14590, "completes": 14586, "completesAll": [14586, 14590], "params": [[30, 14586]] },
             { "reply": 65452, "next": 49052, "quest": 68, "afterObjective": 1497, "beforeObjective": 9634 }
           ]
         },
@@ -74056,7 +74058,7 @@
             { "reply": 33206, "next": 27660, "quest": 1867, "beforeObjective": 12445, "completes": 12445, "params": [[30, 12445]] },
             { "reply": 33209, "next": 27661, "quest": 1867, "afterObjective": 12445, "beforeObjective": 12446, "completes": 12446, "params": [[30, 12446]] },
             { "reply": 33208, "next": 27662, "quest": 1867, "afterObjective": 12446, "beforeObjective": 12447 },
-            { "reply": 33211, "next": 27663, "quest": 1867, "afterObjectives": [12449, 12452], "beforeObjective": 12453, "completes": 12453, "completesAll": [12453, 12454], "params": [[30, 12453]], "gives": 19051 }
+            { "reply": 33211, "next": 27663, "quest": 1867, "afterObjectives": [12449, 12452], "beforeObjective": 12454, "completes": 12453, "completesAll": [12453, 12454], "params": [[30, 12453]], "gives": 19051 }
           ]
         },
         {

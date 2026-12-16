@@ -12573,6 +12573,8 @@ namespace Jondo.Unity.Server.Handlers
                               && ((!damages && heal == 0 && removal == 0 && buff == 0 && escape == 0 && !summons && mechanics) || namedAllyStep)
                         ? 25 + monster.Level / 10.0 : 0,
                     NamedAllyStep = namedAllyStep,
+                    EatsSummons = EatsSummons(spell, grade),
+                    LastAct = data.APCost > monster.MaxAP && KillsItsCaster(spell, grade),
                     UtilityOnEnemies = mechanicsOnEnemies,
                     UtilityZoneRow = mechanicOnTheAim ? null : ringRow,
                     UtilityEnemyMasks = EnemyMasksAskingAState(mechanicMasks),
@@ -12580,6 +12582,7 @@ namespace Jondo.Unity.Server.Handlers
                     // and so is a monster's that only hides its own side (HidesItsSideOnly), kills
                     // (KillsEnemiesOnly) or trades places with one of its own (SwapsWithItsSide).
                     Rows = Managers.PlayerSpells.Contains(spell) || HidesItsSideOnly(spell, grade) || KillsEnemiesOnly(spell, grade)
+                           || EatsSummons(spell, grade)
                            || SwapsWithItsSide(spell, grade) || RevivesOrOnlyPulls(spell, grade) || shieldRelease
                            || Managers.SpellEffects.De(spell, grade).Any(effect => !effect.ForClientOnly
                                && (effect.EffectId is Managers.MonsterTactics.KillsAndReplaces
@@ -12669,6 +12672,35 @@ namespace Jondo.Unity.Server.Handlers
             return working.Any(Kills)
                    && working.All(e => Kills(e) || ForTheCaster(e) || Managers.EffectEngine.EsDeLaFamiliaDeSublanzar(e.EffectId));
         }
+
+        /// <summary>
+        /// Whether all a spell does is kill a summon of either side («J,j») and reward its caster for
+        /// it: the Famished Doll's Quita Hambre (710), an action point a meal. Weighed as that action
+        /// point, a boost of hers on a spell cast one cell away at least, it was never cast, and the
+        /// doll -- 130 % of every resistance -- never came to the 8 AP she bursts at: «en lui donnant
+        /// des invocations à manger» is the way to be rid of her (Dofus pour les noobs, «Repaire de
+        /// Skeunk»). INFERRED: she is only offered the enemies' summons, never her own side's.
+        /// </summary>
+        internal static bool EatsSummons(int spell, int grade)
+        {
+            var working = Managers.SpellEffects.De(spell, grade)
+                .Where(e => !Managers.EffectEngine.EsMarcadorDeGuion(e.EffectId) && !e.ForClientOnly)
+                .ToList();
+            bool Eats(Managers.SpellEffect e)
+            {
+                var names = (e.TargetMask ?? "").Split(',').Select(t => t.Trim()).ToList();
+                return e.EffectId == Jondo.Unity.World.Combat.EffectSupport.Kill
+                       && names.Contains("J") && names.All(t => t is "J" or "j")
+                       && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase);
+            }
+            return working.Any(Eats) && working.All(e => Eats(e) || (e.TargetMask ?? "").Trim() == "C");
+        }
+
+        /// <summary>Whether a spell kills whoever casts it, as it is cast.</summary>
+        internal static bool KillsItsCaster(int spell, int grade)
+            => Managers.SpellEffects.De(spell, grade)
+                .Any(e => e.EffectId == Jondo.Unity.World.Combat.EffectSupport.Kill && !e.ForClientOnly && (e.TargetMask ?? "").Trim() == "C"
+                          && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>
         /// Whether a spell trades the caster's place with one of his own side: the Hungry

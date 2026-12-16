@@ -190,6 +190,20 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public bool NamedAllyStep { get; init; }
 
+            /// <summary>
+            /// Whether it eats a summon and rewards its caster (<see cref="Handlers.FightHandler.EatsSummons"/>):
+            /// aimed at an enemy's summon only, and as many times a turn as its level allows.
+            /// </summary>
+            public bool EatsSummons { get; init; }
+
+            /// <summary>
+            /// Whether it kills its caster and costs more than his own AP: what he ends with once the
+            /// fight has given him the rest, before anything else of the turn. The Famished Doll's
+            /// Digestión Explosiva (711) costs 8 and she has 4: «arrivée à 8 PA celle-ci explosera
+            /// d'elle-même» (Dofus pour les noobs, «Repaire de Skeunk»).
+            /// </summary>
+            public bool LastAct { get; init; }
+
             /// <summary>The level asks for a free cell: a leap lands NEXT to its target, never on him.</summary>
             public bool NeedsFreeCell { get; init; }
 
@@ -614,6 +628,12 @@ namespace Jondo.Unity.Server.Managers
         {
             if (spells.Any(s => s.OwnSideBlow != null)) return OwnSideBite(board, monster, spells);
 
+            if (spells.Any(s => s.LastAct && s.Cost <= monster.CurrentAP))
+            {
+                var last = Options(board, monster, spells.Where(s => s.LastAct).ToList()).MaxBy(o => o.Score);
+                if (last != null) return last;
+            }
+
             if (locked is { Count: > 0 })
             {
                 var opener = OpenerBefore(board, monster, spells, locked);
@@ -704,7 +724,8 @@ namespace Jondo.Unity.Server.Managers
                 if (spell.PerTurn > 0 && thisTurn >= spell.PerTurn) continue;
                 // Support once a turn: a monster that buffs itself three times has wasted two.
                 // And anything free once a turn too, or a free spell is cast until the cap.
-                if ((!spell.Offensive || spell.Cost == 0) && thisTurn > 0) continue;
+                // A meal is neither: the Famished Doll eats two summons a turn (710).
+                if ((!spell.Offensive || spell.Cost == 0) && thisTurn > 0 && !(spell.EatsSummons && spell.PerTurn > 1)) continue;
 
                 // Nearest cells first, and an aim weighed from the nearest cell it can be cast from:
                 // farther away it is worth the same and costs the walk -- unless where it is cast
@@ -732,6 +753,8 @@ namespace Jondo.Unity.Server.Managers
                         aims = aims.Concat(portalCells.Where(c => c != cell).Select(c => (monster, c))).ToList();
                     foreach (var (target, aim) in aims)
                     {
+                        // Without a summon to eat its reward is not worth the cast, nor given for it.
+                        if (spell.EatsSummons && !(target.EsInvocado && target.TeamId != monster.TeamId)) continue;
                         // A cell a cast from here lands somebody on is weighed from here, whatever
                         // nearer cell it was weighed from already: the telefrag needs both from here.
                         bool landing = landings != null && landings.Contains((aim, cell));

@@ -4397,9 +4397,13 @@ namespace Jondo.Unity.Server.Managers
         /// is. The catalogue stars states (10,121 tokens), monster templates (1,163) and life
         /// thresholds (197). A lone "*i" asks for a summoned caster: the Summoning of Jelly
         /// («C,*i», spell 32732) takes a fifth of the life of the summoned jellies only («Les
-        /// gelées invoquées ont 20% de PV en moins», Dofus pour les noobs). Next to other
+        /// gelées invoquées ont 20% de PV en moins», Dofus pour les noobs). A lone "*m" asks for a
+        /// monster that is nobody's summon: the Glass Crackler (11703) puts his first number on
+        /// himself with «c,*m,*e903», and the copies he splits into, given one by him, are not to
+        /// be born with the first as well -- they held two and three numbers at a time and split
+        /// in two for each. Next to other
         /// starred kinds ("*h,*m,*d,*i") the kinds are alternatives and are not read; the other
-        /// letters starred (h, m, d, j, B, l, s, Q) are not read either and let the effect through.
+        /// letters starred (h, d, j, B, l, s, Q) are not read either and let the effect through.
         /// </summary>
         /// <remarks>
         /// Against the same snapshot as the targets' states when one is given: judged live, the
@@ -4417,6 +4421,9 @@ namespace Jondo.Unity.Server.Managers
             var trozos = mascara.Split(',').Select(x => x.Trim()).ToList();
             if (trozos.Contains("*i") && !quienLanza.EsInvocado
                 && !trozos.Any(x => x.Length == 2 && x[0] == '*' && x[1] != 'i'))
+                return false;
+            if (trozos.Contains("*m") && (!quienLanza.IsMonster || quienLanza.NamedAsSummon)
+                && !trozos.Any(x => x.Length == 2 && x[0] == '*' && x[1] != 'm'))
                 return false;
             foreach (string t in trozos)
             {
@@ -5023,7 +5030,8 @@ namespace Jondo.Unity.Server.Managers
                 else if (ownSummonsOnly && !(quienLanza.EsInvocado && quien.Id == quienLanza.Invocador)
                          && !(quien == quienLanza && combate.ChainedFrom is { EsInvocado: true } summon
                               && summon.Invocador == quien.Id)
-                         && !OfTheSameGroup(quienLanza, quien, requiredMonsterTemplates)) vale = false;
+                         && !OfTheSameGroup(quienLanza, quien, requiredMonsterTemplates)
+                         && !TheSummonerHimself(quienLanza, quien)) vale = false;
                 foreach (int estado in pideEstado) if (!susEstados.Contains(estado)) vale = false;
                 foreach (int estado in pideNoEstado) if (susEstados.Contains(estado)) vale = false;
                 foreach (int pct in lifeBelow) if (!LifeUnder(quien, pct)) vale = false;
@@ -5041,6 +5049,17 @@ namespace Jondo.Unity.Server.Managers
                 if (vale) yield return quien;
             }
         }
+
+        /// <summary>
+        /// "P" is the caster's own party, and a monster of the group is in his: he and his summons.
+        /// The Glass Crackler shows it in one cast: Crujiglass Repara (11757) lays state 278 on «a,P»
+        /// at grade 4 -- from a copy, the original among them -- and takes it off «a,P» at grade 5.
+        /// Cast by the original it has to reach him, or he keeps what saves him from his own «141 on
+        /// c,*e278,*E907» and the last of them never dies. The Dorobo's 17326 excludes its own
+        /// template from the same letters («a,P,f6396»). Players are left as they were.
+        /// </summary>
+        private static bool TheSummonerHimself(Fighter caster, Fighter target)
+            => target == caster && caster.IsMonster && !caster.EsInvocado;
 
         /// <summary>
         /// "P" between two monsters placed together, neither of them anybody's summon, when the

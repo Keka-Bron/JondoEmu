@@ -6359,10 +6359,10 @@
     {
       "map": 134666,
       "npc": 4656,
-      "cell": 314,
+      "cell": 186,
       "orientation": 1,
       "criterion": "Qa=2035&Qo<14592",
-      "why": "Cocobur in its rock in the swamps [-7,10], until it is pulled out (14592). INFERRED cell, in the clearing of the map."
+      "why": "Cocobur in its rock in the swamps [-7,10], until it is pulled out (14592). Cell read off picture 08 of the guide, planted in its rock."
     },
     {
       "map": 134666,
@@ -6375,18 +6375,18 @@
     {
       "map": 107486208,
       "npc": 4646,
-      "cell": 313,
+      "cell": 400,
       "orientation": 1,
       "criterion": "Qa=2035&Qo>14579&Qo<14693",
-      "why": "Skonk's make-up box in the last room of his lair, while «Consigue polvo centelleante en la caja de maquillaje de Skonk» (14693) is to do. INFERRED cell."
+      "why": "Skonk's make-up box in the last room of his lair, while «Consigue polvo centelleante en la caja de maquillaje de Skonk» (14693) is to do. Cell read off picture 16 of the guide, at the foot of the totem."
     },
     {
       "map": 185860098,
       "npc": 4648,
-      "cell": 271,
-      "orientation": 1,
+      "cell": 317,
+      "orientation": 3,
       "criterion": "Qa=2035&Qo>14583&Qo<14587",
-      "why": "The Crujidor de cristal of the Crackers' Mountain [-6,-7] (Dofus pour les noobs («L'épée du rocher»)), until beaten (14587). INFERRED cell."
+      "why": "The Crujidor de cristal of the Crackers' Mountain [-6,-7] (Dofus pour les noobs («L'épée du rocher»)), until beaten (14587). Cell read off picture 37 of the guide, under the tree on the right."
     },
     {
       "map": 147589642,
