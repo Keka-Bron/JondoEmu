@@ -66,8 +66,8 @@ public sealed class Valonia2468ContentTests
         Assert.Equal(new[]{362},hide.Cells);
         Assert.Equal(new[]{18664},hide.AfterObjectives);
         using var cells=Content("maps/cells.json");
-        var selected=cells.RootElement.GetProperty("cells").EnumerateArray().Where(r=>r.GetProperty("map").GetInt64()==223346956).ToArray();
-        Assert.Equal(new[]{362,376},selected.Select(r=>Int(r,"cell")).Order());
+        var selected = cells.RootElement.GetProperty("cells").EnumerateArray().Where(r=>r.GetProperty("map").GetInt64() == 223346956).ToArray();
+        Assert.Equal(new[]{362,376},selected.SelectMany(r=>r.GetProperty("cells").EnumerateArray().Select(c=>c.GetInt32())).Order());
         foreach(var row in selected)
         {
             Assert.True(row.GetProperty("walk").GetBoolean());

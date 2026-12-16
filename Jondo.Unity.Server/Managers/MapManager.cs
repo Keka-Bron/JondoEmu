@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.IO;
 using System.Linq;
@@ -355,22 +355,25 @@ namespace Jondo.Unity.Server
         private static bool IsArena(MapInfo info)
             => info.PosX == 0 && info.PosY == 0 && (info.Flags == ArenaFlags || info.Flags == RaidArenaFlags);
 
+        // deterministic assignment so that at least the same map always ends up using the same arena.
+        private static long Hashed(long mapId, IReadOnlyList<long> pool) => pool[(int)(Math.Abs(mapId) % pool.Count)];
+
         public static long ResolveArenaMapId(long roleplayMapId) => ResolveArenaMapId(roleplayMapId, Maps);
 
         /// <summary>The same, over a given set of maps: the tests' own, never the world's swapped under the others.</summary>
         internal static long ResolveArenaMapId(long roleplayMapId, IReadOnlyDictionary<long, MapInfo> maps)
         {
-            // What is measured rules over the rule. The kanojedos fight on a map 131,072 ids from
-            // theirs, which no small difference finds, and the rule fell into «any one of the
-            // subarea» chosen by hash. See content/fights/arenas.json.
-            long medida = Managers.MeasuredArenas.Of(roleplayMapId);
-            if (medida != 0 && maps.ContainsKey(medida)) return medida;
+            // A measured arena rules over any rule
+            long measuredArena = Managers.MeasuredArenas.Of(roleplayMapId);
+            if (measuredArena != 0 && maps.ContainsKey(measuredArena)) return measuredArena;
+
+            // A pool of measured arenas, pick one of them using the hash
+            var measuredPool = Managers.MeasuredArenas.ArenasOf(roleplayMapId).Where(maps.ContainsKey).ToList();
+            if (measuredPool.Count > 0) return Hashed(roleplayMapId, measuredPool);
 
             // A dungeon room fights on its own twin arena, the one whose placement is the room's
-            // (DungeonPlacements). The subarea's rule below took another room's twin for four of
-            // the Royal Gobball's five: another room's scenery and placement.
-            long board = Managers.DungeonPlacements.BoardOf(roleplayMapId);
-            if (board != 0 && maps.ContainsKey(board)) return board;
+            long dungeonBoard = Managers.DungeonPlacements.BoardOf(roleplayMapId);
+            if (dungeonBoard != 0 && maps.ContainsKey(dungeonBoard)) return dungeonBoard;
 
             // A temporal anomaly's room fights on its place's arena (AnomalyPlaces).
             long anomaly = Managers.AnomalyPlaces.ArenaOf(roleplayMapId);
@@ -383,15 +386,26 @@ namespace Jondo.Unity.Server
                 return roleplayMapId;
 
             // A raid floor's own arenas: its maps without a position and with the arena flags plus
-            // bit 17 -- five on each of the Gigalodón's floors, fight layouts drawn for it. The plain
-            // rule below took the floor's other two arena-flagged maps instead, one of them a bare
-            // test grid on grey (239077654): the fight showed no scenery and the map as Amakna's.
+            // bit 17 -- five on each of the Gigalodón's floors, fight layouts drawn for it
             var raidArenas = maps.Values
                 .Where(m => m.SubAreaId == info.SubAreaId && m.PosX == 0 && m.PosY == 0 && m.Flags == RaidArenaFlags)
                 .Select(m => m.MapId)
                 .OrderBy(id => id)
                 .ToList();
             if (raidArenas.Count > 0) return raidArenas[(int)(Math.Abs(roleplayMapId) % raidArenas.Count)];
+
+            // Some arenas are named and excluded from the general rule below
+            // If the area name matches the battle arena name, pick it
+            if (!string.IsNullOrEmpty(info.Name))
+            {
+                var sameName = maps.Values
+                    .Where(m => m.SubAreaId == info.SubAreaId && m.PosX == 0 && m.PosY == 0
+                            && m.Flags == ArenaFlags && m.Name == info.Name)
+                    .Select(m => m.MapId)
+                    .OrderBy(id => id)
+                    .ToList();
+                if (sameName.Count > 0) return Hashed(roleplayMapId, sameName);
+            }
 
             // The Santuario's arenas have a square: each of its maps fought on has a twin, a map
             // without a name on the same square of the same zone with the arena flags -- the Obra's
@@ -408,13 +422,20 @@ namespace Jondo.Unity.Server
                     .OrderBy(m => m.MapId)
                     .ToList();
                 var twins = positioned.Where(m => m.PosX == info.PosX && m.PosY == info.PosY).Select(m => m.MapId).ToList();
-                if (twins.Count > 0) return twins[(int)(Math.Abs(roleplayMapId) % twins.Count)];
+                if (twins.Count > 0) return Hashed(roleplayMapId, twins);
 
                 var named = maps.Values.Where(m => m.SubAreaId == info.SubAreaId && !string.IsNullOrEmpty(m.Name))
                                        .Select(m => (m.PosX, m.PosY)).ToHashSet();
                 var loose = positioned.Where(m => !named.Contains((m.PosX, m.PosY))).Select(m => m.MapId).ToList();
-                if (loose.Count > 0) return loose[(int)(Math.Abs(roleplayMapId) % loose.Count)];
+                if (loose.Count > 0) return Hashed(roleplayMapId, loose);
             }
+
+            // A subarea uses a pool of 5 open world arenas and is defaulted if provided in content/fight/arenas.json
+            // Every specific battle area in the zone (temples, mines, dungeons) has been settled above.
+            // Similar behavior as open_world_arenas below, but this block is manually tested
+            // and should be prioritized over the default rule
+            var globalPool = Managers.MeasuredArenas.PoolOf(info.SubAreaId).Where(maps.ContainsKey).ToList();
+            if (globalPool.Count > 0) return Hashed(roleplayMapId, globalPool);
 
             // Do NOT return the roleplay map here for outdoor maps: the reference capture proves
             // the opposite. The Incarnam fight at (-2,-3) -- an OUTDOOR map with real coordinates,
@@ -422,7 +443,6 @@ namespace Jondo.Unity.Server
             // walkable in the arena and 0 out of 6 in the roleplay map. With the early return,
             // every open-air fight stayed on the roleplay map: no arena and therefore no scene
             // change and no music.
-
             var arenas = maps.Values
                 .Where(m => m.SubAreaId == info.SubAreaId
                          && m.PosX == 0 && m.PosY == 0
@@ -434,8 +454,9 @@ namespace Jondo.Unity.Server
                 .OrderBy(id => id)
                 .ToList();
 
+            // No outdoor arena found with the current data
+            // Wider the search by adding indoor and named locations
             if (arenas.Count == 0)
-            {
                 arenas = maps.Values
                     .Where(m => m.SubAreaId == info.SubAreaId
                              && m.PosX == 0 && m.PosY == 0
@@ -444,25 +465,25 @@ namespace Jondo.Unity.Server
                     .Where(id => WalkableCells.TryGetValue(id, out var c) && c.Count >= 40)
                     .OrderBy(id => id)
                     .ToList();
-            }
+
+            // Unless specified, arenas that belong to a dedicated place are nobody else's: exclude of the default general pool.
+            arenas = arenas.Where(id => !Managers.MeasuredArenas.IsReserved(id)).ToList();
 
             // A subarea with no arena of its own fights on the family of arenas drawn most like its
-            // maps (datos/open_world_arenas.json). The real game never fights on the roleplay map:
-            // a capture's fight at [-28,-54] (subarea 973, 212602887) was played on 212736260, one
-            // of the five «Fight maps» (1036) drawn most like it. Before this, the 34 open-world
-            // subareas with monsters or harvestables and no arena -- Ingalsses' Fields (3) among
-            // them -- fought on their roleplay maps.
+            // maps (datos/open_world_arenas.json). The real game never fights on the roleplay map
             if (arenas.Count == 0)
             {
+                // First try the open world areas measured in open_world_arenas.json
                 arenas = OpenWorldArenasOf(info.SubAreaId).Where(maps.ContainsKey).OrderBy(id => id).ToList();
-                // And one in neither -- a quest's cave with two maps and no monsters, the
+
+                // No open world arena is found, like a quest's cave with two maps and no monsters, the
                 // Cueva de la conciencia (940) -- fights on the «Fight maps» (1036) themselves,
                 // still never on the roleplay map. Unless the map flags fight cells of its own:
                 // a boss room with no board (Missiz Freezz's) is fought on itself, as measured.
                 if (arenas.Count == 0 && Managers.MapPlacements.Of(roleplayMapId) == null)
                     arenas = maps.Values.Where(m => m.SubAreaId == FightMapsSubArea && IsArena(m))
                                         .Select(m => m.MapId).OrderBy(id => id).ToList();
-                return arenas.Count == 0 ? roleplayMapId : arenas[(int)(Math.Abs(roleplayMapId) % arenas.Count)];
+                return arenas.Count == 0 ? roleplayMapId : Hashed(roleplayMapId, arenas);
             }
 
             // The same block of ids first. A subarea's arenas can come in more than one family:
@@ -473,6 +494,8 @@ namespace Jondo.Unity.Server
 
             // Pairing by a fixed id offset. There is no single rule for the whole game, but within
             // a given zone the arena id is the roleplay map id plus a small, constant offset.
+            // This rule is the last one checked because it can lead to false positives, but is
+            // nonetheless accurate most of the time
             // Verified against real data:
             //   Astrub City (y=-18): 191102978 -> 191102984, 191104002 -> 191104008,
             //                        191105026 -> 191105032, 191106050 -> 191106056   (+6)
@@ -482,14 +505,11 @@ namespace Jondo.Unity.Server
             foreach (int delta in new[] { 4, 6, 2, 8, 10, 12, 14, 16 })
             {
                 if (arenas.Contains(roleplayMapId + delta))
-                {
                     return roleplayMapId + delta;
-                }
             }
 
-            // No recognizable offset: deterministic assignment so that at least the same map
-            // always ends up using the same arena.
-            return arenas[(int)(Math.Abs(roleplayMapId) % arenas.Count)];
+            // No recognizable offset: deterministic assignment.
+            return Hashed(roleplayMapId, arenas);
         }
 
         /// <summary>The client's «Fight maps» subarea: boards borrowed by places with none of their own.</summary>

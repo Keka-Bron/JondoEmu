@@ -1,6 +1,6 @@
 {
   "_": [
-    "Which arena a roleplay map's fights are held on, where a capture has measured it.",
+    "Which arena a roleplay map's fights are held on, where somebody has settled it.",
     "",
     "The rule in MapManager.ResolveArenaMapId works the arena out - same subarea, (0,0), the",
     "arena flag, a small id offset - and it is right for Astrub and Incarnam, where it was",
@@ -10,7 +10,12 @@
     "rule, and is read off a capture: the jru that follows the fight's start names the arena,",
     "and the jru that follows its end names the map you are put back on.",
     "",
-    "  { \"map\": 99090957, \"arena\": 99222029, \"measured\": \"...\" }",
+    "  { \"name\": \"...\", \"maps\": [roleplay maps], \"arenas\": [boards], \"why\": \"...\" }",
+    "",
+    "«maps» - «arenas»: one board is that board, multiple arenas mean any can be picked from the",
+    "pool, determined by hash (for instance all underground maps in a specific subzone)",
+    "",
+    "«pools»: the arenas the rest of a subarea fights on",
     "",
     "«twins»: a quest room with no capture, whose own board is plain to see -- a map at (0,0)",
     "with the arena flag, next to it in ids and drawn with the same scenery (tools/dibujar_mapa.py)",
@@ -21,17 +26,45 @@
     "seen there, matched cell for cell against the fight cells of every arena (datos/",
     "map_fight_cells.json). The official game always sends a map to the same arena (the 14 starts",
     "of 146802688 above all went to one of its subarea's 18), so one fight seen is the pairing.",
-    "Weaker than a capture: a capture that says otherwise replaces it. It goes before the twins."
+    "Weaker than a capture: a capture that says otherwise replaces it. It goes before the twins.",
+    "",
+    "Priority order :",
+    "   arenas (measured arenas, see below)",
+    "   twins/seen (quest rooms, see below)",
+    "   exceptions (dungeon maps, anomalies, see MapManager.ResolveArenaMapId)",
+    "   named battle maps (not present in this file, see world.db and MapManager.ResolveArenaMapId)",
+    "   pools for whole subarea (pool of 5 battle maps defaulted for any area present in the zone, see below)",
+    "   default battle map seaching (if no pool provided : unnamed battle maps, delta id finding - see MapManager.ResolveArenaMapId)"
   ],
   "arenas": [
-    { "map": 99090957,  "arena": 99222029,  "measured": "4 starts and 5 returns across Clases/Hipermago, Clases/Zurkarak and four Combate captures" },
-    { "map": 146801922, "arena": 146803972, "measured": "6 starts and 7 returns across the Clases/Ocra captures" },
-    { "map": 146802688, "arena": 146804996, "measured": "14 starts and 20 returns across the Clases captures" },
-    { "map": 192415754, "arena": 192419850, "measured": "3 starts and 4 returns across the Clases captures" },
-    { "map": 241438721, "arena": 241438725, "measured": "the guided tutorial's celestial puch: the capture of the whole tutorial, hqa on 241438721, jru 241438725, and jru 241438721 after the win" },
-    { "map": 241439745, "arena": 241439749, "measured": "the guided tutorial's celestial gobball and gobbly: the same capture, jru 241439749 and back to 241439745" },
-    { "map": 241441793, "arena": 241441797, "measured": "the guided tutorial's chafers with Master Darmas: the same capture, jru 241441797 and back to 241441793" },
-    { "map": 212602887, "arena": 212736260, "measured": "3 starts and the return in the Combate capture of entering, disconnecting and reconnecting to a fight at [-28,-54]" }
+    {"_": "Amakna Village subzones"},
+    { "name": "Kanojedo [0,0]", "maps": [99090957], "arenas": [99222029], "why": "Specific battle map" },
+    { "name": "Marketplace [0,1]", "maps": [88212246], "arenas": [88080673], "why": "Specific battle map" },
+    { "name": "PvP Map [-1,0]", "maps": [88212759], "arenas": [88212769], "why": "Specific battle map" },
+    { "name": "Amakna Village Workshops", "maps": [99353600, 99353610, 99353612, 99354634, 99356672, 99356680, 99356682, 99357704], "arenas": [99359744], "why": "Subzone in Amakna Village" },
+    { "name": "Amakna Village Houses", "maps": [99090945, 99090953, 99092997, 99094021, 99095051, 99096067, 99096069, 99357696], "arenas": [99222533], "why": "Subzone in Amakna Village" },
+    { "name": "Amakna Village Small Rooms", "maps": [99094029, 99096073, 99357708], "arenas": [119018498], "why": "Subzone in Amakna Village" },
+    { "name": "Amakna Inn [2,-1]", "maps": [99091977, 99093001, 99094025, 99095049], "arenas": [99098121], "why": "Subzone in Amakna Village" },
+    { "name": "Amakna Library [4,1]", "maps": [99091969, 99092993], "arenas": [99222531], "why": "Subzone in Amakna Village" },
+    { "name": "Iop Temple - Dopeul room [1,3]", "maps": [183762956, 183762958], "arenas": [183762963], "why": "Subzone in Amakna Village" },
+    { "name": "Iop Temple - Statue room [1,3]", "maps": [183762952, 183762954], "arenas": [183895560], "why": "Subzone in Amakna Village" },
+    { "name": "Amakna Village underground maps", "maps": [99357706], "arenas": [99358724, 99358726, 99358728, 99358730, 99358732], "why": "Subzone in Amakna Village" },
+    {},
+    {"_": "Crackler Mountains subzones"},
+    { "name": "Zobal Temple indoor [1,-8]", "maps": [69206016, 69207040, 69208064, 69209088], "arenas": [69207043], "why": "Cannot differentiate outdoor Zobal Temple zones from indoor" },
+    { "name": "Guild Temple [0,-8]", "maps": [106168320, 106169344], "arenas": [106168322], "why": "Subzone in Crackler Mountain" },
+    { "name": "Hidden map for Loud Aure Quiet quest [-5,-9]", "maps": [195298312], "arenas": [195298319], "why": "Specific battle map" },
+    { "name": "Mine [0,-8]", "maps": [4456450], "arenas": [4589570], "why": "Specific battle map" },
+    { "name": "Crackler Mountain underground maps", "maps": [4456448, 4459522, 4457474], "arenas": [4588545, 4588547, 4588549, 4588551, 4588801], "why": "Subzone in Crackler Mountain" },
+    {},
+    {"_": "General captures"},
+    { "name": "Hall of Champions (Ocra)", "maps": [146801922], "arenas": [146803972], "why": "6 starts and 7 returns across the Clases/Ocra captures" },
+    { "name": "Hall of Champions", "maps": [146802688], "arenas": [146804996], "why": "14 starts and 20 returns across the Clases captures" },
+    { "name": "Militia Tower", "maps": [192415754], "arenas": [192419850], "why": "3 starts and 4 returns across the Clases captures" },
+    { "name": "Tutorial: Celestial Poutch Platform", "maps": [241438721], "arenas": [241438725], "why": "the guided tutorial's celestial puch: the capture of the whole tutorial, hqa on 241438721, jru 241438725, and jru 241438721 after the win" },
+    { "name": "Tutorial: Celestial Gobball Paddock", "maps": [241439745], "arenas": [241439749], "why": "the guided tutorial's celestial gobball and gobbly: the same capture, jru 241439749 and back to 241439745" },
+    { "name": "Tutorial: Master Darmas' chafers", "maps": [241441793], "arenas": [241441797], "why": "the guided tutorial's chafers with Master Darmas: the same capture, jru 241441797 and back to 241441793" },
+    { "name": "[-28,-54] reconnect capture", "maps": [212602887], "arenas": [212736260], "why": "3 starts and the return in the Combate capture of entering, disconnecting and reconnecting to a fight at [-28,-54]" }
   ],
   "seen": [
     { "map": 190580740, "arena": 190710788, "seen": "«C'est pour ta pomme» (1971): the apple thieves' fight by their cart at [7,-10] (Astrub Meadows, 173), in a video of the official Dofus 3 (https://youtu.be/UTBvYmjoP0w?t=420). Its board matches 190710788 best of the 3,357 arenas (0.655 of its fight cells; then 190711810 0.547 and 190711808 0.545 of the subarea's five), and a one-cell shift matches worse. The subarea's arenas have no small id offset to the meadow, so the rule fell back to its hash and took 190710784 (0.428). No capture of this fight: a capture that names another arena replaces this one" }
@@ -39,5 +72,9 @@
   "twins": [
     { "map": 183241218, "arena": 183243778, "why": "«Examen de paso» (1906): the ailurophile alchemist's cave under the abandoned house [-54,14] (Oscura Jungla), fought on its candles, cushions and milk bowl; the twin is filed under the fight maps' subarea (1036), so the rule took a jungle hut of the subarea (88607750)" },
     { "map": 183239170, "arena": 183243776, "why": "«Examen de paso» (1906): the Enutrof temple's coffin room down the ladder [-1,-4]; the twin bears the room's name, «Enutrof Temple», which the rule leaves out, and it took an arena of Amakna's village" }
+  ],
+  "pools": [
+    { "subArea": 10, "arenas": [88217867, 88217869, 88217871, 88217873, 88217875], "why": "Amakna Village outdoor maps" },
+    { "subArea": 2, "arenas": [185992192, 185992194, 185992196, 185992198, 185992200], "why": "Crackler Mountain outdoor maps" }
   ]
 }

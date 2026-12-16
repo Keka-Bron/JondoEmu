@@ -2599,17 +2599,6 @@
       "criterion": "Qa=1601&Qo>9210&Qo<9212",
       "why": "1601 9211: after Farah holds the guards (9210) the doorway of the [4,-4] building (circled in the guide's picture, Dofus pour les noobs, «Les sables du temps»: «Rentrez dans le repère et cliquez sur la sorte de piédestal») opens into the dagger's room 145753601; otherwise the element keeps the world graph's link to [3,-4]. Landing cell 246 is a walkable cell by the room's left side, INFERRED."
     },
-    {
-      "map": 185861123,
-      "element": 511464,
-      "cell": 262,
-      "gfx": 3507,
-      "type": -1,
-      "skill": 114,
-      "toMap": 185861122,
-      "toCell": 487,
-      "why": "The Cracklers' Mountain [-4,-6], at the foot of the stairs down the cliff from [-4,-7]: the stairs (511463, gfx 12221) are drawn over both maps, on 185861122's bottom-right path (559) and over this map's cliff (52, the same column as this doorway), and nothing of the cliff can be walked. The 2.73 graph does not know these maps, so the doorway led nowhere, and a player who came down the stairs (landing on the meadow) only had its left border, onto the ledge 185860611 and back: stuck. Up the stairs to the top of 185861122's path. Type -1 and skill 114 as the world's other sun passages. INFERRED way and landing (487, the walkable cell nearest to where a player measured walking down, 543)."
-    },
   {"map": 211291140, "element": 520629, "cell": 507, "gfx": 27525, "type": 0, "skill": 114, "toMap": 210764546, "toCell": 286, "criterion": "PO=23904", "why": "The door of the Wukang temple into the realm of paper opens only with the Symbol of the Iroru (23904) that Daoh gives (2201 17033, «Everything starts and ends here in the temples that lead to the Celestial Kingdoms of Ink and Paper.», 43800). Dofus pour les noobs."},
   {"map": 211291142, "element": 520650, "cell": 507, "gfx": 27525, "type": 0, "skill": 114, "toMap": 210501634, "toCell": 342, "criterion": "PO=23904", "why": "The door of the Wukin temple into the realm of ink opens only with the Symbol of the Iroru (23904) (2201 17033). Dofus pour les noobs."},
   {"map": 211291140, "element": 597001, "npc": 6019, "cell": 343, "gfx": 0, "type": -1, "skill": 0, "toMap": 206047751, "toCell": 316, "why": "Daoh's «Head towards the exit.» (57210) sends the character from the Wukang temple back to the Pandala side, the cave door 520771 (2201: «to return to Pandala, talk to Daoh again»). Dofus pour les noobs."},
@@ -3328,6 +3317,11 @@
       "toMap": 161481988,
       "toCell": 298,
       "why": "Quest 1712: «Sortez de la salle par le portail» (Dofus pour les noobs) after the chest; the room's own portal (2.73 graph pair 503183, which only leads back to the trap room) takes the character out to Astrea's map [-13,-19]. DESTINATION INFERRED (the guide gives no map); arrival cell 298 is the walkable cell the harness landed on. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
-    }
+    },
+    {"map": 190841861, "element": 513955, "cell": 442, "gfx": 57414, "type": 0, "skill": 114, "toMap": 185862657, "toCell": 89, "why": "Crackler Mountain [-1,-9]: the stairs down to [-1,-8]. [-1,-9]'s ground stops at row 31, so there is no border to walk down and the stairs (element 513955, gfx 57414, the gfx the 2.73 graph declares as passages elsewhere) are the only way; no row declared them, so they were not clickable. INFERRED landing: 89, a walkable cell at the top of [-1,-8]'s ground."},
+    {"map": 4456450, "element": 503279, "cell": 417, "gfx": 3507, "type": -1, "skill": 114, "toMap": 185862146, "toCell": 221, "why": "Crackler Mountain mine [-2,-7]: the right door (417). The 2.73 graph sent both doors to cell 300, the outdoor map's left entrance (511507), so the right door came out on the left. It leads out by the right entrance (511508, cell 194). INFERRED landing: 221, the walkable cell nearest to it."},
+    {"map": 185862146, "element": 511508, "cell": 194, "gfx": 20471, "type": 0, "skill": 114, "toMap": 4456450, "toCell": 403, "why": "Crackler Mountain [-2,-7]: the right entrance (194) into the mine, which the 2.73 graph landed on 380 beside the left door like the left entrance. It lands beside the right door (417). INFERRED landing: 403, the walkable cell next to it."},
+    {"map": 185861123, "element": 511464, "cell": 262, "gfx": 3507, "type": -1, "skill": 114, "toMap": 185861123, "toCell": 53, "why": "Crackler Mountain [-4,-6]: the point at the foot of the cliff takes you up to the plateau, beside the rock (the only way up and down, as the player describes it). It used to send you to [-4,-7] (487). INFERRED landing: 53, the plateau cell beside the rock."},
+    {"map": 185861123, "element": 511463, "cell": 52, "gfx": 12221, "type": -1, "skill": 114, "toMap": 185861123, "toCell": 276, "why": "Crackler Mountain [-4,-6]: the rock on the plateau (the stairs element 511463, drawn over both maps) takes you down to the cliff foot, beside the point at 262. Nothing declared it, so it was not clickable. INFERRED landing: 276, the walkable cell below 262."}
   ]
 }
