@@ -68,6 +68,37 @@ public class GatheringSeenByTheMapTests
         }
     }
 
+    /// <summary>
+    /// The reach of a gathering is its skill's range: ten cells for a fish, one for an ore. The client walks to the
+    /// nearest free cell of a resource nobody can get to and asks all the same.
+    /// </summary>
+    [Fact]
+    public async Task A_resource_out_of_reach_is_refused_and_stays_whole()
+    {
+        if (!MapManager.WalkableCells.ContainsKey(Jail.MapId)) MapManager.Initialize();
+        SkillManager.Initialize();
+        Interactives.Initialize();
+        Resources.Initialize();
+        InteractiveRegistry.Initialize();
+        const long fishingMap = 134915;
+        var fish = Assert.Single(Resources.On(fishingMap), r => r.Cell == 523);
+        Assert.True(SkillManager.TryGet(fish.SkillId, out var fishing));
+        Assert.Equal(10, fishing.Range);
+        Assert.False(GatheringHandler.InReach(178, fish));
+        Assert.True(Resources.TryGet(Map, Element, out var ore));
+        Assert.Equal(1, SkillManager.TryGet(ore.SkillId, out var mining) ? mining.Range : 0);
+        Assert.True(GatheringHandler.InReach(MapManager.GetNearestWalkableCell(Map, ore.Cell), ore));
+
+        await using var fisher = await ClientPipe.OpenAsync(Gatherer, Gatherer, fishingMap, "Map-Fisher");
+        fisher.Session.State.Jobs[fish.JobId] = new() { JobId = fish.JobId, Experience = Jobs.Floor(200) };
+        fisher.Session.State.CellId = 178;
+        using (await fisher.Session.EnterTurnAsync())
+            await GatheringHandler.GatherAsync(fisher.Session, fish.ElementId, fish.SkillId, Interactives.SkillInstanceOf(fish.ElementId));
+        Assert.Equal(fish.ElementId, (await fisher.NextEvent<InteractiveUseErrorEvent>()).ElementId);
+        Assert.Equal(ResourceState.Full, Resources.StateOf(fishingMap, fish.ElementId));
+        Assert.Null(fisher.Session.State.Harvest);
+    }
+
     private static void Forget()
     {
         using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
