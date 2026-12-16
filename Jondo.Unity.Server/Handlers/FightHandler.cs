@@ -13897,7 +13897,8 @@ namespace Jondo.Unity.Server.Handlers
                     ? GameState.CurrentFightMobId
                     : fight.DefenderLeaderId;
                 var gateGroup = MobSpawnManager.GetMobGroupById(muerto);
-                MobSpawnManager.RemoveMobGroup(fight.RoleplayMapId, muerto);
+                bool retreating = MobSpawnManager.RemoveDefeatedGroup(fight.RoleplayMapId, muerto,
+                    fight.Rojo.Where(m => m.IsMonster && m.BeatenAsGroupMember && !m.IsAlive).Select(m => m.MonsterId));
                 bool gateOwnsRespawn = await Managers.VictoryRespawnGates.TryOpenAsync(fight, won, gateGroup);
                 Program.LogDebug($"[Fight] Group #{muerto} disappears from map {fight.RoleplayMapId}.");
 
@@ -13910,7 +13911,7 @@ namespace Jondo.Unity.Server.Handlers
                 // at once kept it full forever. It stays empty a while once its last group falls.
                 bool toClear = Managers.Quests.Bindings.OnMap(fight.RoleplayMapId).Any(b => b.MapCleared);
                 if (toClear) MobSpawnManager.LeaveClearedFor(fight.RoleplayMapId, TimeSpan.FromMinutes(10));
-                else if (!gateOwnsRespawn && !DreamHandler.SalaLimpiada(session.CharacterId, muerto, fight.RoleplayMapId)
+                else if (!retreating && !gateOwnsRespawn && !DreamHandler.SalaLimpiada(session.CharacterId, muerto, fight.RoleplayMapId)
                     && !Managers.GuildRaidManager.IsRaidMap(fight.RoleplayMapId))
                 {
                     // A dungeon room comes back as itself -- its eight, its boss -- and not as a

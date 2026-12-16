@@ -165588,14 +165588,14 @@
   "map": 54174025,
   "opening": 8238,
   "lines": [
-    {"message": 8238, "choices": [{"reply": 8691, "next": 8651, "criterion": "PL>149&Qf=597&Qf=625&Sc=702&Qa!598&Qf!598"}, {"reply": 8697, "next": 8657, "quest": 598, "completes": 4456, "params": [[30, 4456]], "criterion": "Qa=598&Qo>4454&Qo<4456"}, {"reply": 8666, "quest": 597, "completes": 4424, "params": [[30, 4424]], "criterion": "Qa=597&Qo<4424&Qo>4421", "next": 8615}, {"reply": 8246, "quest": 632, "completes": 4102, "criterion": "Qa=632&Qo<4102&Qo>4074&Qo>4075&Qo>4076&Qo>4077&Qo>4078&Qo>4079&Qo>4080&Qo>4081&Qo>4082&Qo>4083&Qo>4084&Qo>4085&Qo>4086&Qo>4087&Qo>4088&Qo>4089&Qo>4090&Qo>4091&Qo>4092&Qo>4093&Qo>4094&Qo>4095&Qo>4096&Qo>4097&Qo>4098&Qo>4099&Qo>4100&Qo>4101", "params": [[30, 4102]], "next": 8239}, {"reply": 8573, "next": 8524, "quest": 683, "criterion": "Qa=683&Qo<4467", "completes": 4467, "params": [[30, 4467]]}]},
+    {"message": 8238, "choices": [{"reply": 8691, "next": 8651, "criterion": "PL>149&Qf=597&Qf=625&Sc=702&Qa!598&Qf!598"}, {"reply": 8697, "next": 8657, "quest": 598, "completes": 4456, "params": [[30, 4456]], "criterion": "Qa=598&Qo>4454&Qo<4456"}, {"reply": 8666, "quest": 597, "completes": 4424, "params": [[30, 4424]], "criterion": "Qa=597&Qo<4424&Qo>4421", "next": 8615}, {"reply": 8246, "quest": 632, "completes": 4102, "criterion": "Qa=632&Qo<4102&Qo>4074&Qo>4075&Qo>4076&Qo>4077&Qo>4078&Qo>4079&Qo>4080&Qo>4081&Qo>4082&Qo>4083&Qo>4084&Qo>4085&Qo>4086&Qo>4087&Qo>4088&Qo>4089&Qo>4090&Qo>4091&Qo>4092&Qo>4093&Qo>4094&Qo>4095&Qo>4096&Qo>4097&Qo>4098&Qo>4099&Qo>4100&Qo>4101&Ss!2970,622&Ss!2888,603&Ss!2889,603&Ss!2890,603&Ss!2891,603", "params": [[30, 4102]], "next": 8239}, {"reply": 8573, "next": 8524, "quest": 683, "criterion": "Qa=683&Qo<4467", "completes": 4467, "params": [[30, 4467]]}]},
     {"message": 8524, "choices": []},
     {"message": 8239, "choices": []},
     {"message": 8615, "choices": []},
     {"message": 8651, "choices": [{"reply": 8692, "startsQuest": 598, "criterion": "PL>149&Qf=597&Qf=625&Sc=702&Qa!598&Qf!598", "params": [[34, 598]]}]},
     {"message": 8657, "choices": []}
   ],
-  "why": "Ambient line 8238 of the NPC kept as its opening. Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8573 -> 8524 ends the talk objective 4467 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
+  "why": "Ambient line 8238 of the NPC kept as its opening. Quest 632 objective 4102, reply 8246. DPLN convoi-humanitaire.html requires a liberated village. DPLN on-recherche-fuji-givrefoux.html and mise-a-jour-301.html describe the retreat after Fuji falls. Client MonsterTemplates and MapSubareas identify cave bounty 2970 in 622 and the four Givrefoux in 603. Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8573 -> 8524 ends the talk objective 4467 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
 },
     {
   "npc": 4513,

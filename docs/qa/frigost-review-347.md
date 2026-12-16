@@ -17,7 +17,9 @@
 ## Open mechanics
 
 - [583](https://www.dofuspourlesnoobs.com/lombre-et-la-glace.html). Five NPCs offer six upgrades including both grease exchanges at Al Shab. Client item pairs are 13951/13952, 13953/13954, 13955/13956, 13957/13958, 13959/13960 and 13963/13964. The client defines six suits, 13965 through 13970. The quality thresholds and their effect on the next fight need evidence. The current hand-in still requires basic materials and produces 13966. Mel checks that item on 16527. Implement the exchanges, hand-in and downstream checks together to avoid stranding upgraded materials.
-- [632](https://www.dofuspourlesnoobs.com/convoi-humanitaire.html). Reply 8246 still lacks the village liberation check. The current fight handler respawns defeated groups. Testing for total absence of the four Givrefoux species in subarea 603 would block delivery. The server needs a persistent invasion and liberation state before gating this reply.
+### Convoy delivery (632)
+
+[Albert Lioz](https://www.dofuspourlesnoobs.com/convoi-humanitaire.html) checks the absence of the [cave bounty](https://www.dofuspourlesnoobs.com/on-recherche-fuji-givrefoux.html) and of the four village Givrefoux before reply 8246. The roaming group's defeat suspends replacement of those groups. The [3.1 update](https://www.dofuspourlesnoobs.com/mise-a-jour-301.html) describes the one-hour despawn. The server applies it on a village map load or a presence check, leaving active fights alone. The wanted poster's return restores one group per cleared map. This state lasts for the running world, like the existing bounty timers. A server restart starts a new invasion cycle. A full client replay with other connected players is outstanding.
 
 ## Verification boundary
 
