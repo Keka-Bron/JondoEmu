@@ -11,7 +11,8 @@ namespace Jondo.Unity.Tests.Sessions;
 [Collection(Jondo.Unity.Tests.Quests.AlmanaxTests.AlmanaxClock)]
 public class SlotLookFlowTests
 {
-    private const long Map = 191105026;
+    // A map no other test stands on: what is told to a whole map would cross between classes run in parallel.
+    private const long Map = 191102984;
 
     private static GameSession Session(long accountId, long characterId, List<GamePayload> events)
     {

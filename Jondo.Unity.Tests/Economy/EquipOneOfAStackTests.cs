@@ -18,6 +18,8 @@ namespace Jondo.Unity.Tests.Economy
     [Collection("forgemagic")]
     public class EquipOneOfAStackTests
     {
+        // A map no other test stands on: what is told to a whole map would cross between classes run in parallel.
+        private const long OwnMap = 191104008;
         private const int Gelano = 2469, OfNoSet = 732, Ring = 2, OtherRing = 4;
         private const long Character = 8_940_100_011, Account = 8_940_000_011;
 
@@ -32,7 +34,7 @@ namespace Jondo.Unity.Tests.Economy
             RecyclingTests.ClearBag(Character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026);
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
                 pipe.Session.State.CharacterLevel = 200;
                 Equipment.LoadFrom(Character);
@@ -90,7 +92,7 @@ namespace Jondo.Unity.Tests.Economy
             RecyclingTests.ClearBag(Character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026);
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
                 pipe.Session.State.CharacterLevel = 200;
                 Equipment.LoadFrom(Character);
@@ -123,7 +125,7 @@ namespace Jondo.Unity.Tests.Economy
             RecyclingTests.ClearBag(Character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026);
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
                 Equipment.LoadFrom(Character);
                 var first = Equipment.Create(9690, 1, Array.Empty<Equipment.ItemEffect>())!;
@@ -156,7 +158,7 @@ namespace Jondo.Unity.Tests.Economy
             RecyclingTests.ClearBag(Character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026);
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
                 Equipment.LoadFrom(Character);
                 var previous = Equipment.Create(9690, 1, Array.Empty<Equipment.ItemEffect>())!;
@@ -189,11 +191,11 @@ namespace Jondo.Unity.Tests.Economy
         public async Task Replacing_a_consumable_returns_the_previous_item_to_the_bag(int previousTemplate, int nextTemplate, int quantity)
         {
             long character = DatabaseManager.CreateCharacter(Account, 1, "Consumable-Test", 5, 0, 1,
-                new long[] { -1, -1, -1, -1, -1 }, 191105026, 300, 0, 0, Array.Empty<(int, int)>());
+                new long[] { -1, -1, -1, -1, -1 }, OwnMap, 300, 0, 0, Array.Empty<(int, int)>());
             Assert.True(character > 0);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, character, 191105026);
+                await using var pipe = await ClientPipe.OpenAsync(Account, character, OwnMap);
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.CharacterLevel = 200;
@@ -244,7 +246,7 @@ namespace Jondo.Unity.Tests.Economy
             RecyclingTests.ClearBag(Character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026);
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using (SessionContext.Push(pipe.Session))
                 {
                     Equipment.LoadFrom(Character);
@@ -271,8 +273,8 @@ namespace Jondo.Unity.Tests.Economy
         [Fact]
         public async Task Refusal_uses_the_owners_inventory_and_sends_the_correction_to_the_owner()
         {
-            await using var owner = await ClientPipe.OpenAsync(Account, Character, 191105026);
-            await using var other = await ClientPipe.OpenAsync(Account + 1, Character + 1, 191105026);
+            await using var owner = await ClientPipe.OpenAsync(Account, Character, OwnMap);
+            await using var other = await ClientPipe.OpenAsync(Account + 1, Character + 1, OwnMap);
             const int uid = 1234, hatSlot = 6;
             using (SessionContext.Push(owner.Session))
                 Equipment.Add(uid, OfNoSet, 1, Equipment.Bag, null);
@@ -293,7 +295,7 @@ namespace Jondo.Unity.Tests.Economy
             RecyclingTests.ClearBag(Character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026, "Bague");
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap, "Bague");
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.CharacterLevel = 200;
@@ -338,7 +340,7 @@ namespace Jondo.Unity.Tests.Economy
             RecyclingTests.ClearBag(Character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026, "Bague");
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap, "Bague");
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.CharacterLevel = 200;
