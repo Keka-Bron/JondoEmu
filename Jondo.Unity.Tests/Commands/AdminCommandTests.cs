@@ -257,6 +257,8 @@ namespace Jondo.Unity.Tests.Commands
             Assert.Contains("16818", await Next());
             Assert.Contains("Qa=1466", await Next());
             Assert.Contains("20030", await Next());
+            // Straight to the plunderers' leader, or after Nabur has sent one to him.
+            Assert.Contains("8141,8142", await Next());
             Assert.Contains("8141,8142", await Next());
             Assert.Contains("20031", await Next());
         }

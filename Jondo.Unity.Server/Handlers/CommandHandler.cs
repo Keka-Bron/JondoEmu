@@ -203,7 +203,7 @@ namespace Jondo.Unity.Server.Handlers
             ("commands.items", new[] { "usage.item", "usage.itemset", "usage.recipe", "usage.job", "usage.jobs", "usage.forgegod", "usage.gift" }),
             ("commands.breeding", new[] { "usage.paddockstats" }),
             ("commands.world", new[] { "usage.teleport", "usage.relative", "usage.shop", "usage.mapinfo", "usage.dialdebug", "usage.spawn", "usage.remove", "usage.gate" }),
-            ("commands.quests", new[] { "usage.quest", "usage.quests", "usage.questinfo", "usage.nexthint" }),
+            ("commands.quests", new[] { "usage.quest", "usage.quests", "usage.questitems", "usage.questinfo", "usage.nexthint" }),
             ("commands.combat", new[] { "usage.win", "usage.dream", "usage.allycontrol" }),
             ("commands.social", new[] { "usage.guild", "usage.who", "usage.whoami", "usage.whois", "usage.where", "usage.goto", "usage.summon" }),
             ("commands.moderation", new[] { "usage.jail", "usage.unjail", "usage.jailed", "usage.kick", "usage.mute", "usage.unmute", "usage.warn", "usage.ban", "usage.unban", "usage.bans" }),

@@ -46571,6 +46571,7 @@
         {
           "message": 16818,
           "choices": [
+            { "reply": 20030, "quest": 1466, "afterObjectives": [8141, 8142], "beforeObjective": 8143, "completes": 8143 },
             { "reply": 20030, "quest": 1466, "afterObjectives": [8141, 8142, 8143], "beforeObjective": 8144 },
             { "reply": 20031 }
           ]
