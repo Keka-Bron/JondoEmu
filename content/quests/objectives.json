@@ -21,6 +21,8 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {"quest": 2011, "objective": 14282, "kind": "beat", "map": 183768070, "monsters": [5320, 5321, 5322], "allMonsters": true, "afterObjectives": [14281], "why": "De Brikke et de Brokke (2011), objective 14282. Win the relic hunter group shown in DPLN picture 87_5_orig.jpg. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"},
+    {"quest": 2011, "objective": 14385, "kind": "use", "item": 19989, "afterObjectives": [14282], "why": "De Brikke et de Brokke (2011), objective 14385. The client objective asks to read Note confidentielle, item 19989 from the relic hunter. DPLN describes using the note after the fight. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"},
     {
       "objective": 19247,
       "quest": 912,

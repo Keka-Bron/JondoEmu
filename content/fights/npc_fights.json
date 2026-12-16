@@ -36,6 +36,7 @@
     "whoever beat them until their marker wears off."
   ],
   "fights": [
+    {"npc": 4514, "map": 183768070, "reply": 38617, "criterion": "Qa=2011&Qo>14281&Qo<14282", "solo": false, "monsters": [{"monster": 5322, "grade": 0}, {"monster": 5322, "grade": 0}, {"monster": 5321, "grade": 0}, {"monster": 5321, "grade": 0}, {"monster": 5320, "grade": 0}], "why": "De Brikke et de Brokke (2011), objective 14282. DPLN pictures 84_1_orig.png and 87_5_orig.jpg show the attack reply and five enemies. Client monster 5320 drops the note and the broken hammer. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"},
     {"npc": 4801, "map": 197264388, "reply": 43371, "criterion": "Qa=2059&Qo>14925&Qo<14828", "solo": true, "monsters": [{"monster": 5725, "grade": 4}, {"monster": 5725, "grade": 4}]},
     {"npc": 4814, "map": 197002246, "reply": 41099, "criterion": "Qa=2057&Qo>14804&Qo<14805", "solo": true, "monsters": [{"monster": 5694, "grade": 0}]},
     {"npc": 4814, "map": 197002246, "reply": 45193, "criterion": "Qa=2057&Qo>14804&Qo<14805", "solo": true, "monsters": [{"monster": 5694, "grade": 0}]},

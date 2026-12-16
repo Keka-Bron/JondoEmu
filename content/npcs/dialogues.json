@@ -58,6 +58,7 @@
     "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico)."
   ],
   "dialogues": [
+    {"npc": 4514, "map": 183768070, "opening": 31916, "lines": [{"message": 31916, "choices": [{"reply": 38620, "quest": 2011, "criterion": "Qa=2011&Qo>14280&Qo<14282", "next": 31917, "completes": 14281, "params": [[30, 14281]]}]}, {"message": 31917, "choices": [{"reply": 38619, "quest": 2011, "criterion": "Qa=2011&Qo>14281&Qo<14282", "next": 31918}]}, {"message": 31918, "choices": [{"reply": 38617, "quest": 2011, "criterion": "Qa=2011&Qo>14281&Qo<14282"}, {"reply": 38618, "quest": 2011, "criterion": "Qa=2011&Qo>14281&Qo<14282"}]}], "why": "De Brikke et de Brokke (2011), objectives 14281 and 14282. The client identifies the relic hunter and her replies. DPLN picture 84_1_orig.png shows the opening and attack choices at the Sram temple. INFERRED: the intervening reply follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"},
     {
       "npc": 2346,
       "map": 128452097,
