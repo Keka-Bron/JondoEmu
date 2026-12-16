@@ -816,6 +816,39 @@ public sealed class FrigostReviewMigrationTests
             Assert.Equal(1, Equipment.HowMany(11408));
         });
 
+    [Theory]
+    [InlineData(7301, false)]
+    [InlineData(7302, true)]
+    [InlineData(7303, true)]
+    [InlineData(7316, true)]
+    public Task Cavern_can_be_reentered_to_weave_the_veil(int pending, bool canEnter)
+        => AtCheckpoint(1326, pending, 54171984L, async p =>
+        {
+            await Open(p, 2026, 54171984L);
+            if (canEnter)
+            {
+                await Reply(p, 17069);
+                Assert.Equal(111673344L, p.Session.State.MapId);
+            }
+            else
+                Assert.DoesNotContain(17069L, p.Session.State.LastNpcReplies);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(pending));
+        });
+
+    [Fact]
+    public Task Cavern_exit_requires_the_veil_and_keeps_it_for_the_Nordes()
+        => At(1326, 7303, 54171984L, async p =>
+        {
+            await QuestEngine.OnMapEnteredAsync(p.Session, 54171984L, 0);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(7303));
+            Assert.NotNull(Equipment.Create(14038, 1, []));
+            await QuestEngine.OnMapEnteredAsync(p.Session, 54171984L, 0);
+            Assert.True(QuestEngine.Log.ObjectiveDone(7303));
+            Assert.Equal(1, Equipment.HowMany(14038));
+            await Open(p, 2026, 54171984L);
+            Assert.DoesNotContain(17069L, p.Session.State.LastNpcReplies);
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {

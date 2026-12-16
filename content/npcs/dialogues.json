@@ -167250,12 +167250,12 @@
     {"quest": 1317, "objective": 7201, "pending": 7202, "message": 14595}
   ],
   "lines": [
-    {"message": 14591, "choices": [{"reply": 17069, "teleport": 111673344, "criterion": "Qa=1327&Qo>7462&Qo<7463"}, {"reply": 17069, "quest": 1326, "criterion": "Qa=1326&Qo>7301&Qo<7302", "teleport": 111673344}, {"reply": 17072, "next": 14593, "quest": 1317, "afterObjective": 7200, "beforeObjective": 7201}, {"reply": 17069, "quest": 1317, "afterObjective": 7202, "beforeObjective": 7203, "teleport": 111673344}]},
+    {"message": 14591, "choices": [{"reply": 17069, "teleport": 111673344, "criterion": "Qa=1327&Qo>7462&Qo<7463"}, {"reply": 17069, "quest": 1326, "criterion": "Qa=1326&Qo>7301&(Qo<7303|PO!14038)", "teleport": 111673344}, {"reply": 17072, "next": 14593, "quest": 1317, "afterObjective": 7200, "beforeObjective": 7201}, {"reply": 17069, "quest": 1317, "afterObjective": 7202, "beforeObjective": 7203, "teleport": 111673344}]},
     {"message": 14593, "choices": [{"reply": 17073, "next": 14595, "quest": 1317, "afterObjective": 7200, "beforeObjective": 7201, "criterion": "PO=14021&PO=13150&PO=14022"}, {"reply": 17071, "quest": 1317}]},
     {"message": 14595, "choices": [{"reply": 17075, "quest": 1317, "afterObjective": 7201, "beforeObjective": 7202}, {"reply": 17076, "quest": 1317}]},
     {"message": 14592, "choices": [{"reply": 17069, "quest": 1317, "afterObjective": 7202, "beforeObjective": 7203, "teleport": 111673344}]}
   ],
-  "why": "Guardián del destino (2026) at the Caverna del Destino door (54171984): «Pour entrer dans la caverne il faut avoir terminé la quête Malédiction !» (Dofus pour les noobs, «Nordalie»). Whoever finished 1317 may «Entrar en la caverna.» (17069): it lands on the cave 111673344. Guardián del destino (2026) at the Caverna del Destino door (54171984): «Pour entrer dans la caverne il faut avoir terminé la quête Malédiction !» (Dofus pour les noobs, «Nordalie»). Whoever finished 1317 may «Entrar en la caverna.» (17069): it lands on the cave 111673344. Guardian of Destiny (7200-7203): the three offerings (7201), the solo duel (7202) and the way in. Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116)."
+  "why": "Guardian of Destiny (2026, 54171984). Client 1317 objectives 7200-7203 cover the offerings, duel and entry. Reply 17069 leads to 111673344. Chaud et froid (1326), 7301-7303: the Nordes and loom 480598 are inside. INFERRED re-entry until the player leaves with the veil, including older saves credited without it. Leaving early in the client after 7302 without 14038 otherwise blocked the craft. See https://www.dofuspourlesnoobs.com/chaud-et-froid.html. In 1327 the player returns to the Nordes for 7463. Reply pairing inferred from client lines 14519-14625."
 },
     {
   "npc": 2020,
