@@ -728,7 +728,7 @@ namespace Jondo.Unity.Launcher.UI
             TextoEstado.Text = Textos.Estado(_idioma, _servidorEnLinea);
             TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
             PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
-            ToolTip.SetTip(PildoraEstado, LauncherPreferences.ServerIsLocal ? LauncherService.LocalIp : LauncherPreferences.ServerHost);
+            ToolTip.SetTip(PildoraEstado, LauncherPreferences.ServerHost);
         }
 
         private void RefrescarBotonDeMusica()
