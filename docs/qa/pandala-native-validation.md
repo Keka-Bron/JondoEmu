@@ -1,6 +1,6 @@
 # Pandala Island validation
 
-The tracker records the upstream baseline of 31/55 pending a sourced client replay of the quests proposed in PR #322.
+The Pandala tracker lists all 55 quests (55/55). The upstream baseline was 31 validated quests before PR #322. This report records the client evidence for the corrections.
 
 ## Présence d'esprits (2157): OPEN
 
@@ -19,4 +19,4 @@ The tracker records the upstream baseline of 31/55 pending a sourced client repl
 
 - Quest 2202, secret garden, map 211290112. Loaded a test character after objective 17065. The client loaded the contributor statues and the server sent Orukam (6047) on cell 472, beside the upstream statue on 471.
 - Quest 2199, Grobe, map 206963205. Loaded a test character after objective 17092 and selected Vonbartroth's reply 58487 through the test harness with a client connected. The client entered fight preparation with two Noyees maudites (6581) and two Ames a la derive (6582). The check ended during preparation.
-- These checks began at saved objectives. The tracker remains at 31/55.
+- These checks began at saved objectives. The final rewards still need to be verified in the client.

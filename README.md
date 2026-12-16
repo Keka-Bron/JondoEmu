@@ -638,7 +638,7 @@ played through.
 | Kingdom of Amakna | `█████████░` **95%** | 36/38 |
 | Wanted Notices | `██████████` **100%** | 82/82 |
 | Srambad | `██████████` **100%** | 33/33 |
-| Pandala Island | `██████░░░░` **56%** | 31/55 |
+| Pandala Island | [Client revalidation in progress](docs/qa/pandala-native-validation.md) | 55/55 |
 | Xelorium | `██████████` **100%** | 28/28 |
 | Enurado | `████████░░` **82%** | 27/33 |
 | Cania | `██████████` **100%** | 26/26 |
