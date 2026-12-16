@@ -17191,7 +17191,7 @@
     {"npc": 5961, "map": 183769094, "cell": 296, "orientation": 3, "criterion": "Qa=2202&Qo>17062&Qo<17063"},
     {"npc": 644, "map": 183769090, "cell": 330, "orientation": 3, "criterion": "Qa=2202&Qo>17063&Qo<17064&HA=91"},
     {"npc": 6048, "map": 211290112, "cell": 382, "orientation": 3, "criterion": "Qa=2202&Qo>17065&Qo<17067"},
-    {"npc": 6047, "map": 211290112, "cell": 471, "orientation": 3, "criterion": "Qa=2202&Qo>17065&Qo<17067"},
+    {"npc": 6047, "map": 211290112, "cell": 472, "orientation": 3, "criterion": "Qa=2202&Qo>17065&Qo<17067", "why": "En ce jardin qui nous unit (2202): Dofus pour les noobs places Orukam with Imagiro at the secret garden arrival. INFERRED: adjacent walkable cell 472 avoids the upstream contributor statue on 471. https://www.dofuspourlesnoobs.com/en-ce-jardin-qui-nous-unit.html."},
     {"npc": 5961, "map": 211290112, "cell": 315, "orientation": 3, "criterion": "Qa=2202&Qo>17067&Qo<17068"},
     {"npc": 5863, "map": 207619072, "cell": 344, "orientation": 3, "criterion": "Qa=2172&Qo>16872&Qo<16873"},
     {"npc": 5859, "map": 206438914, "cell": 297, "orientation": 3, "criterion": "Qa=2172&Qo>16876&Qo<16877"},

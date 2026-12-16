@@ -148,7 +148,7 @@
        "de": "Dieser Stein bewahrt die Erinnerung an die Welt, wie sie einst war. Diese Hand gab der Ernte 897 Ressourcen zurück, setzte NPCs auf 1.124 Karten und öffnete Türen, Schilder und Tauschhandel wie in den Tagen des offiziellen Servers, und gab alten Gesprächen ihre verlorene Stimme wieder.",
        "pt": "Esta pedra guarda a memória do mundo tal como foi. Esta mão devolveu 897 recursos à colheita, pôs NPC em 1124 mapas e abriu portas, placas e trocas como nos dias do servidor oficial, devolvendo às velhas conversas a sua voz perdida."
      }},
-    {"login": "liberodark", "role": "contributor", "cell": 472, "statue": 74824, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1925, "nameId": 361133, "message": 14296, "deeds": {
+    {"login": "liberodark", "role": "contributor", "cell": 471, "statue": 74824, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1925, "nameId": 361133, "message": 14296, "deeds": {
        "es": "Los marineros aún hablan de una noche de niebla en que el barco ouginak zarpó con Belithe al timón. Fue esta mano la que lo hizo posible; también devolvió la escalera de la montaña de los Crujidores y sacó a la luz el sombrero de Jalató y la capa del Jalató Real.",
        "en": "Sailors still speak of a foggy night when the Ouginak ship set sail with Belithe at the helm. It was this hand that made it so; it also gave back the stairs of the Cracklers' mountain and brought to light the Gobball hat and the Royal Gobball Cape.",
        "fr": "Les marins parlent encore d'une nuit de brume où le navire ouginak leva l'ancre avec Belithe à la barre. C'est cette main qui le permit ; elle rendit aussi l'escalier de la montagne des Craqueleurs et fit paraître le chapeau Bouftou et la cape du Bouftou Royal.",
