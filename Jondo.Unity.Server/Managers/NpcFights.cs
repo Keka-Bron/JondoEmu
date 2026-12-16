@@ -36,6 +36,7 @@ namespace Jondo.Unity.Server.Managers
             /// The Almanax archers, runners and Porkass bring two random enemies.</summary>
             public IReadOnlyList<(int Monster, int Grade)> MonsterPool { get; init; } = Array.Empty<(int, int)>();
             public int MonsterCount { get; init; }
+            public int WagerKamas { get; init; }
 
             /// <summary>Fixed fights keep their members; pool fights draw each member independently.</summary>
             public IReadOnlyList<(int Monster, int Grade)> DrawMonsters(Random? random = null)
@@ -376,6 +377,7 @@ namespace Jondo.Unity.Server.Managers
                 Monsters = Members(row, "monsters"),
                 MonsterPool = Members(row, "monsterPool"),
                 MonsterCount = Math.Clamp((int)Long(row, "monsterCount"), 0, 8),
+                WagerKamas = checked((int)Long(row, "wagerKamas")),
                 Allies = StartAllies(row),
                 PlayerCell = Math.Max(0, (int)Long(row, "playerCell")),
                 AllyCells = StartAllyCells(row),

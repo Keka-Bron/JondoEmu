@@ -1509,6 +1509,12 @@ namespace Jondo.Unity.Server.Handlers
                                                  SessionContext.State.OpenDialogueMapId)
                                             ?.Line(SessionContext.State.OpenDialogueMessage);
                 var fightChoice = fightLine?.Choice(reply, SeLeOfrece);
+                if (npcFight.WagerKamas != 0 && (fightChoice == null || !session.State.LastNpcReplies.Contains(reply)
+                    || session.State.FightId != 0 || session.State.Kamas < npcFight.WagerKamas))
+                {
+                    await CloseAsync(stream);
+                    return;
+                }
                 if (fightChoice != null && !SeLeOfrece(fightChoice))
                 {
                     Console.WriteLine($"[NPC] Fight reply {reply} is not offered on line {fightLine!.Message} to this character; ignored.");

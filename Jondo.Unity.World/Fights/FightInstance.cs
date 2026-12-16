@@ -352,6 +352,18 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>Who opened the fight, even if the first fighter on the side later changes.</summary>
         public long OpenerId { get; init; }
+
+        // A scripted stake belongs to the opener alone, even if settlement is retried.
+        private int _stake;
+        public bool TryStake(int amount, long balance)
+            => amount > 0 && amount <= balance && System.Threading.Interlocked.CompareExchange(ref _stake, amount, 0) == 0;
+
+        public long SettleStake(long character, bool won)
+        {
+            if (character != OpenerId || character <= 0) return 0;
+            int stake = System.Threading.Interlocked.Exchange(ref _stake, -1);
+            return won && stake > 0 ? 2L * stake : 0;
+        }
         public long ChallengerLeaderId => Azul.FirstOrDefault()?.Id ?? 0;
         public long DefenderLeaderId { get; set; } = -20000;
 

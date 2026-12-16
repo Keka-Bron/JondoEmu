@@ -53081,10 +53081,10 @@
           "message": 8188,
           "choices": []
         },
-        {"message": 8170, "choices": [{"reply": 8166}, {"reply": 8173, "teleport": 54790159}]},
+        {"message": 8170, "choices": [{"reply": 8166}, {"reply": 8167}, {"reply": 8168}, {"reply": 8169}, {"reply": 8170}, {"reply": 8171}, {"reply": 8173, "teleport": 54790159}]},
         {"message": 8171, "choices": [{"reply": 8172, "quest": 656, "completes": 4016, "afterElement": -6564016, "holds": 11534}]}
       ],
-      "why": "Chuck 'Niuk' Palah in the Taverne du Paradis Frigostien's cellar [-77,-38]: «Primer envío» to «Decimocuarto envío» (658-671, Dofus pour les noobs «Premier postage» ... «Quatorzième postage»): with ten more soaps of the fight club (Jabón de Frigost 11540) than the last time, he asks (8187) for a letter to be delivered in person; «Vale.» (8196) starts the next one of the series and gives the letter (11542), 8188 is his whisper. The soaps come from «El club de la pelea» (656), whose bets and fights are not authored here. Review fix: «Hasta luego.» (7846) on lines 8167 and 8187 so the talk is never left without a reply."
+      "why": "Chuck 'Niuk' Palah in the Taverne du Paradis Frigostien's cellar [-77,-38]: «Primer envío» to «Decimocuarto envío» (658-671, Dofus pour les noobs «Premier postage» ... «Quatorzième postage»): with ten more soaps of the fight club (Jabón de Frigost 11540) than the last time, he asks (8187) for a letter to be delivered in person; «Vale.» (8196) starts the next one of the series and gives the letter (11542), 8188 is his whisper. The soaps come from «El club de la pelea» (656), where client line 8170 offers replies 8166 through 8171, from no stake to 5000 kamas. https://www.dofuspourlesnoobs.com/fight-club.html Review fix: «Hasta luego.» (7846) on lines 8167 and 8187 so the talk is never left without a reply."
     },
   {
       "npc": 1240,

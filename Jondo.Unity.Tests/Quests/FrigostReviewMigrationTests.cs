@@ -357,6 +357,36 @@ public sealed class FrigostReviewMigrationTests
             Assert.Null(Ambush());
         });
 
+    [Theory]
+    [InlineData(8166, 0)]
+    [InlineData(8167, 1000)]
+    [InlineData(8168, 2000)]
+    [InlineData(8169, 3000)]
+    [InlineData(8170, 4000)]
+    [InlineData(8171, 5000)]
+    public Task Chuck_offers_six_opponents_and_pays_only_the_winning_stake(int reply, int stake)
+        => At(656, 4016, 54791183L, async pipe =>
+        {
+            var row = Assert.IsType<NpcFights.Fight>(NpcFights.For(1365, 54791183L, reply));
+            Assert.Equal(stake, row.WagerKamas);
+            Assert.Equal(new[] { 2947, 2948, 2949, 2984, 2990, 2991 }, row.MonsterPool.Select(m => m.Monster));
+            Assert.Contains(Assert.Single(row.DrawMonsters()), row.MonsterPool);
+            foreach (bool won in new[] { false, true })
+            {
+                var fight = new FightInstance(910000 + reply, 54791183L) { OpenerId = 78 };
+                Assert.False(fight.TryStake(stake, stake - 1));
+                Assert.Equal(stake > 0, fight.TryStake(stake, stake));
+                Assert.False(fight.TryStake(stake, stake));
+                Assert.Equal(0L, fight.SettleStake(79, true));
+                Assert.Equal(won ? 2L * stake : 0L, fight.SettleStake(78, won));
+                Assert.Equal(0L, fight.SettleStake(78, true));
+            }
+            pipe.Session.State.ElementsUsed.Add(row.Marks);
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 11534, 1));
+            await Open(pipe, 1365, 54791183L);
+            await Reply(pipe, 8172);
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {

@@ -67,7 +67,7 @@ namespace Jondo.Unity.Server.Handlers
                                                                Managers.NpcFights.StartCells? startCells = null,
                                                                int loseMarks = 0, int protectedAlly = 0,
                                                                int surviveUntilRound = 0,
-                                                               bool invulnerableEnemies = false)
+                                                               bool invulnerableEnemies = false, int wagerKamas = 0)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -285,6 +285,13 @@ namespace Jondo.Unity.Server.Handlers
             TaxCollectorHandler.OnFightCreated(fight);
             PrismHandler.OnFightCreated(fight);
 
+            // All refusals precede the debit. Save on the roleplay map, before entering the arena.
+            if (wagerKamas != 0)
+            {
+                if (!fight.TryStake(wagerKamas, GameState.Kamas)) return;
+                GameState.Kamas -= wagerKamas;
+                DatabaseManager.SaveCurrentCharacter();
+            }
             _activeFights[fightId] = fight;
             Program.LogDebug($"[FightHandler] Fight #{fightId} created on map {mapId}:");
             Program.LogDebug($"  Team 0 (Players): {fight.Azul.Count} fighters (Leader ID: {fight.ChallengerLeaderId})");
@@ -335,6 +342,8 @@ namespace Jondo.Unity.Server.Handlers
             // buying, collecting kamas, raising characteristics -- writes it anyway, and since the end of
             // the fight is not done yet, the character stays trapped in the arena. That is why
             // <see cref="LeaveFight"/> sends him back, and the exit to the menu calls it.
+            if (wagerKamas > 0)
+                await SessionContext.Current.SendAsync(new Game.KamasUpdateEvent(GameState.Kamas));
             await SendFightEntryAsync(SessionContext.Current, fight);
 
             // When the placement countdown runs out it starts all the same. The client keeps it by
@@ -13671,6 +13680,9 @@ namespace Jondo.Unity.Server.Handlers
                 loot = won && fight.Reglas != FightRules.GigalodonEscape
                     ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
             }
+
+            // Pay the exact double stake outside challenge and server multipliers.
+            kamas += fight.SettleStake(GameState.CharacterId, won);
 
             // The capture was already given with its own effects; count it without granting it again.
             if (capturedSoulStone is { } soulStone)
