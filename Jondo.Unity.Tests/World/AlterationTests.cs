@@ -362,6 +362,21 @@ namespace Jondo.Unity.Tests.World
             Assert.Null(BonusItemHandler.GivenItems(new[] { Effect(209, 0, 1, 19135), Effect(192, 19134) }, 10530));
         }
 
+        /// <summary>
+        /// What a use spends besides the item: the one its 192 names, never itself; and for the compost
+        /// whose 192 names the tree it makes, the seven branches its criterion asks for.
+        /// </summary>
+        [Fact]
+        public void What_a_use_spends_besides_itself()
+        {
+            Assert.Empty(BonusItemHandler.Spent(new[] { Effect(209, 0, 1, 26200), Effect(192, 26203) }, 26203, ""));
+            Assert.Equal(new[] { (20904, 1) },
+                         BonusItemHandler.Spent(new[] { Effect(192, 20904), Effect(209, 1, 1, 20811) }, 20958, "Sc=945"));
+            Assert.Equal(new[] { (20166, 7) },
+                         BonusItemHandler.Spent(new[] { Effect(192, 20167, 20173), Effect(209, 1, 1, 20167) }, 20371,
+                                                "Qa=2039&Qo>14469&Qo<14475&PO>20166,6"));
+        }
+
         // ─── Kept in the base ──────────────────────────────────────────────────────────
 
         private const long Eater = 8_950_000_201;
