@@ -166696,6 +166696,7 @@
     {
   "npc": 1355,
   "map": 54167893,
+  "why": "Mission Solution (1318, 7269 and 7272): client objective 7269 takes Griffe de Givre (14028). In client message 14703 Judas explicitly returns the claw after the failed ritual. Reply 17214 ends the exchange and restores one claw, used later in quest 1327 (reply 17510).",
   "opening": 14895,
   "openings": [
     {"criterion": "Qa=1318&Qo<7272&Qo>7251&Qo>7252&Qo>7269", "message": 14692}
