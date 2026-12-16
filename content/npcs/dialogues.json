@@ -46169,6 +46169,7 @@
       "map": 205261570,
       "opening": 16774,
       "openings": [
+        { "criterion": "Qa=1791&Qo>11640&(Qo<11641|(Qo<11642&PO!18301))", "message": 26075 },
         { "quest": 1465, "objective": 8134, "message": 16803 },
         { "quest": 1465, "objective": 8133, "message": 16773 },
         { "after": 1465, "message": 16804 }
@@ -46275,9 +46276,47 @@
           "choices": [
             { "reply": 20009 }
           ]
+        },
+        {
+          "message": 26075,
+          "choices": [
+            { "reply": 31265, "next": 26076, "quest": 1791, "afterObjective": 11640, "beforeObjective": 11641 },
+            { "reply": 31266, "gives": 18301, "criterion": "Qa=1791&Qo>11641&Qo<11642&PO!18301" }
+          ]
+        },
+        {
+          "message": 26076,
+          "names": true,
+          "choices": [
+            { "reply": 31264, "next": 26077 }
+          ]
+        },
+        {
+          "message": 26077,
+          "choices": [
+            { "reply": 31263, "next": 26078 }
+          ]
+        },
+        {
+          "message": 26078,
+          "choices": [
+            { "reply": 31262, "next": 26079 }
+          ]
+        },
+        {
+          "message": 26079,
+          "choices": [
+            { "reply": 31261, "next": 26080 }
+          ]
+        },
+        {
+          "message": 26080,
+          "choices": [
+            { "reply": 31260, "gives": 18301, "quest": 1791, "completes": 11641, "params": [[30, 11641]] }
+          ]
         }
       ],
-      "why": "Tungusa in Tierradala (Dofus pour les noobs, «Qui botte les fesses des Bottes Fesses ?»): asked whether she saw Dark Vlad («¿Has visto a Dark Vlad por aquí?»), she tells of the fire-haired iop who spoke with a spirit by the sea, and the quest ends there («La quête se termine en apprenant que Tungusa a vu le Dark Vlad parler avec l'esprit Talma Esmya»); what she says next, of Talma Esmya and the offerings, leads to «Le voleur d'âmes». For «Le voleur d'âmes» (Dofus pour les noobs, «Le voleur d'âmes»): only to whoever has Captura de Almas («Il vous faut posséder le sort \"Capture d'âmes\" pour lancer cette quête»; otherwise she sends him to the Kwoknan nest, 16779), the five souls handed over («donnez lui les pierres d'âmes afin qu'elle puisse accomplir le rituel»), then the ritual, at whose end the spirit is there (16788) and she can neither move nor speak (16773); after the fight she is sorry she was not ready (16803)."
+      "why": "Tungusa in Tierradala (Dofus pour les noobs, «Qui botte les fesses des Bottes Fesses ?»): asked whether she saw Dark Vlad («¿Has visto a Dark Vlad por aquí?»), she tells of the fire-haired iop who spoke with a spirit by the sea, and the quest ends there («La quête se termine en apprenant que Tungusa a vu le Dark Vlad parler avec l'esprit Talma Esmya»); what she says next, of Talma Esmya and the offerings, leads to «Le voleur d'âmes». For «Le voleur d'âmes» (Dofus pour les noobs, «Le voleur d'âmes»): only to whoever has Captura de Almas («Il vous faut posséder le sort \"Capture d'âmes\" pour lancer cette quête»; otherwise she sends him to the Kwoknan nest, 16779), the five souls handed over («donnez lui les pierres d'âmes afin qu'elle puisse accomplir le rituel»), then the ritual, at whose end the spirit is there (16788) and she can neither move nor speak (16773); after the fight she is sorry she was not ready (16803). «El dragón de los bosques» (1791): the dragon's soul and the escort to his skull (26075-26080, 11641: she follows, 18301); whoever has lost her on the way takes her along again (31266). Dofus pour les noobs («Le dragon des forêts»)."
     },
   {
       "npc": 2219,
@@ -86491,7 +86530,9 @@
             { "reply": 35986, "next": 29940, "quest": 1937, "afterObjective": 13457, "beforeObjective": 13458, "completes": 13458, "params": [[30, 13458]] },
             { "reply": 35992, "next": 29945, "quest": 1937, "afterObjective": 13458, "beforeObjective": 13459, "completes": 13459, "params": [[30, 13459]] },
             { "reply": 47498, "next": 35911, "criterion": "Qa=2082&Qo>15046&Qo<15048" },
-            { "reply": 5347, "next": 7789, "quest": 554, "completes": 3736, "params": [[30, 3736]], "criterion": "Qa=554" }
+            { "reply": 5347, "next": 7789, "quest": 554, "completes": 3736, "params": [[30, 3736]], "criterion": "Qa=554" },
+            { "reply": 30632, "next": 25514, "quest": 1791, "beforeObjective": 11640 },
+            { "reply": 30634, "next": 25518, "quest": 1791, "afterObjective": 11646, "beforeObjective": 11647 }
           ]
         },
         {
@@ -86857,9 +86898,40 @@
           "choices": [
             { "reply": 30368, "criterion": "Qf=1786", "beforeQuest": 1792, "startsQuest": 1792, "params": [[34, 1792]] }
           ]
+        },
+        {
+          "message": 25514,
+          "choices": [
+            { "reply": 30631, "next": 25515 }
+          ]
+        },
+        {
+          "message": 25515,
+          "names": true,
+          "choices": [
+            { "reply": 30630, "next": 25516 }
+          ]
+        },
+        {
+          "message": 25516,
+          "choices": [
+            { "reply": 30629, "next": 25517 }
+          ]
+        },
+        {
+          "message": 25517,
+          "choices": [
+            { "reply": 30628, "quest": 1791, "completes": 11640, "params": [[30, 11640]] }
+          ]
+        },
+        {
+          "message": 25518,
+          "choices": [
+            { "reply": 30633 }
+          ]
         }
       ],
-      "why": "Otomai on his island's treetop [-55,15] (Dofus pour les noobs, «Le Dofus et l'alchimiste»: «Dès que vous engagez la conversation avec Otomaï, la quête se termine automatiquement, mais en continuant « En savoir plus sur lui »...»): the greeting (4058) ends 1781 by itself (objective 11465, «Ve a ver a Otomai»); «Cuéntame cosas sobre ti» (3543) -> his arch and the lost creatures (6161). INFERRED: which reply leads to which line; the later chains (439, 2442-2448) extend this tree. «La razón del más fuerte» (2442): «Hablar con Otomai» once «El dofus y el alquimista» is done and «La eterna cosecha» (439) is in hand (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50415-50425, 50409, 50410): the DPLN page gives the story, not the replies. «Después de él, el diluvio» (2443): «Hablar con Otomai» once «La razón del más fuerte» (2442) is done; he hands the Ocre ring (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50605-50614) and reply ids (67840-67851). «El juramento del ámbar» (2448): «Informar a Otomai del éxito de la misión y devolverle el anillo ocre» (68144); he says what he knows of the demoness and that a dream may tell the rest (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1937: Otomai asks for the toxic bark (13458) and takes the three barks (13459). Dofus pour les noobs («Le piège se referme»). 1937: reply 35990 hands over the Pocion de toxinmunidad (19507) (Dofus pour les noobs: Otomai fabrique une potion de toximmunite). 1937: the engine takes the three barks itself when the reply completes the bring objective 13459 (an explicit takes ran first and left the check short). 2082: Otomai, guardian of the Ocre, sculpts the offering (35911-35915). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 439 «La eterna cosecha»: Otomai's «Cuéntame cosas sobre ti» (3543) runs his story (6161-6166, «Continuar con la conversación» 5347) and «Proponer tu ayuda» (5362) opens 50362 (PL>39) or the refusal 50363; «Aceptar» (5343) starts the quest, the assistant waits outside (Dofus pour les noobs). INFERRED: the reply ids that link the messages (the template lists none); the quest's criterion is PL>39. Otomai (914) in his tree [-55,15]: the envelope of Wogew Lewmitanyo (11218, objective 3736, Dofus pour les noobs, «Gène et tique» (554, «Agarra la garrapata»)) -> 7789. His data has no reply text of its own for the hand-over: «Darle el sobre.» (27430) is the client's wording from another NPC (INFERRED). Review fix of 554: the hand-over reply is Otomai's own «Continuar con la conversación.» (5347), because the client draws no button for a reply id his data does not hold (27430 «Darle el sobre.» is another NPC's) and his data has no envelope reply (INFERRED). The last step of «La eterna cosecha» (439, Dofus pour les noobs, «L'éternelle moisson»: «Pour capturer le Kralamoure Géant, vous aurez une pierre d'âme spéciale qu'il faudra équiper»): he asks for the Giant Kralamoure's soul, which no common stone can hold (6156, 2608), and gives the Gargantuan stone made for it (9718, worn only with 439 in hand; the Kralamoure's own drop row gives his soul, 9720, to whoever wears it); he scolds whoever lost it and gives another (8719); and pays for the soul (6157, 2603) with the Ochre Dofus (7754) he promised when the quest was taken (50362): the client lists no reward for the quest but experience. INFERRED: «Aceptar.» (5343) as the answer to the three lines."
+      "why": "Otomai on his island's treetop [-55,15] (Dofus pour les noobs, «Le Dofus et l'alchimiste»: «Dès que vous engagez la conversation avec Otomaï, la quête se termine automatiquement, mais en continuant « En savoir plus sur lui »...»): the greeting (4058) ends 1781 by itself (objective 11465, «Ve a ver a Otomai»); «Cuéntame cosas sobre ti» (3543) -> his arch and the lost creatures (6161). INFERRED: which reply leads to which line; the later chains (439, 2442-2448) extend this tree. «La razón del más fuerte» (2442): «Hablar con Otomai» once «El dofus y el alquimista» is done and «La eterna cosecha» (439) is in hand (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50415-50425, 50409, 50410): the DPLN page gives the story, not the replies. «Después de él, el diluvio» (2443): «Hablar con Otomai» once «La razón del más fuerte» (2442) is done; he hands the Ocre ring (Dofus pour les noobs). The reply-to-message links are INFERRED from the order of the message ids (50605-50614) and reply ids (67840-67851). «El juramento del ámbar» (2448): «Informar a Otomai del éxito de la misión y devolverle el anillo ocre» (68144); he says what he knows of the demoness and that a dream may tell the rest (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1937: Otomai asks for the toxic bark (13458) and takes the three barks (13459). Dofus pour les noobs («Le piège se referme»). 1937: reply 35990 hands over the Pocion de toxinmunidad (19507) (Dofus pour les noobs: Otomai fabrique une potion de toximmunite). 1937: the engine takes the three barks itself when the reply completes the bring objective 13459 (an explicit takes ran first and left the check short). 2082: Otomai, guardian of the Ocre, sculpts the offering (35911-35915). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 439 «La eterna cosecha»: Otomai's «Cuéntame cosas sobre ti» (3543) runs his story (6161-6166, «Continuar con la conversación» 5347) and «Proponer tu ayuda» (5362) opens 50362 (PL>39) or the refusal 50363; «Aceptar» (5343) starts the quest, the assistant waits outside (Dofus pour les noobs). INFERRED: the reply ids that link the messages (the template lists none); the quest's criterion is PL>39. Otomai (914) in his tree [-55,15]: the envelope of Wogew Lewmitanyo (11218, objective 3736, Dofus pour les noobs, «Gène et tique» (554, «Agarra la garrapata»)) -> 7789. His data has no reply text of its own for the hand-over: «Darle el sobre.» (27430) is the client's wording from another NPC (INFERRED). Review fix of 554: the hand-over reply is Otomai's own «Continuar con la conversación.» (5347), because the client draws no button for a reply id his data does not hold (27430 «Darle el sobre.» is another NPC's) and his data has no envelope reply (INFERRED). The last step of «La eterna cosecha» (439, Dofus pour les noobs, «L'éternelle moisson»: «Pour capturer le Kralamoure Géant, vous aurez une pierre d'âme spéciale qu'il faudra équiper»): he asks for the Giant Kralamoure's soul, which no common stone can hold (6156, 2608), and gives the Gargantuan stone made for it (9718, worn only with 439 in hand; the Kralamoure's own drop row gives his soul, 9720, to whoever wears it); he scolds whoever lost it and gives another (8719); and pays for the soul (6157, 2603) with the Ochre Dofus (7754) he promised when the quest was taken (50362): the client lists no reward for the quest but experience. INFERRED: «Aceptar.» (5343) as the answer to the three lines. «El dragón de los bosques» (1791): how to reach the dead dragon (30632, 25514-25517, 11640), and the polter's demand (30634, 25518), after which he waits in his cellar (30633). Dofus pour les noobs («Le dragon des forêts»)."
     },
   {
       "npc": 1458,
@@ -105910,12 +105982,20 @@
     {
       "npc": 2218,
       "map": 160513,
-      "opening": 26081,
+      "opening": 26075,
       "lines": [
+        {
+          "message": 26075,
+          "choices": [
+            { "reply": 31271, "next": 26081, "quest": 1791, "afterObjective": 11642, "beforeObjective": 11643 },
+            { "reply": 31272, "quest": 2082, "criterion": "Qf=1791", "completes": 15042, "params": [[30, 15042]], "teleport": 171181058 },
+            { "reply": 31272, "criterion": "((Qa=1791&Qo>11643)|Qf=1791)&(Qa!2082|Qo>15042)", "teleport": 171181058 }
+          ]
+        },
         {
           "message": 26081,
           "choices": [
-            { "reply": 31272, "next": 26082, "criterion": "Qf=1791" }
+            { "reply": 31270, "next": 26082 }
           ]
         },
         {
@@ -105933,11 +106013,11 @@
         {
           "message": 26084,
           "choices": [
-            { "reply": 31267, "quest": 2082, "completes": 15042, "params": [[30, 15042]], "teleport": 171181058 }
+            { "reply": 31267, "quest": 1791, "completes": 11643, "params": [[30, 11643]], "teleport": 171181058 }
           ]
         }
       ],
-      "why": "2082: Tungusa gives the broth niros and sends the player into the dragon's dream (26081-26084); needs the dragon quest 1791. Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
+      "why": "«El dragón de los bosques» (1791): Tungusa before the skull: the niros water and her litany send the character into Terrakurial's dream (26081-26084, 11643). Dofus pour les noobs («Le dragon des forêts»). Whoever has been there goes straight back (31272), in «Las razones de la ira» (2082, 15042) too: JeuxOnline, «Les raisons de la colère»."
     },
     {
       "npc": 4640,
@@ -105990,43 +106070,202 @@
     {
       "npc": 3498,
       "map": 171181313,
-      "opening": 35896,
+      "opening": 26087,
       "lines": [
+        {
+          "message": 26087,
+          "choices": [
+            { "reply": 31280, "next": 26088, "criterion": "Qa=1791&Qo<11651" },
+            { "reply": 31282, "next": 26092, "takes": 18306, "quest": 1791, "afterObjective": 11647, "completes": 11648, "params": [[30, 11648]] },
+            { "reply": 31283, "next": 26093, "quest": 1791, "afterObjective": 11648, "criterion": "PO=18307&PO=18308", "completesAll": [11649, 11650], "params": [[30, 11649], [30, 11650]] },
+            { "reply": 31310, "next": 26097, "quest": 1791, "afterObjectives": [11649, 11650], "beforeObjective": 11651 },
+            { "reply": 31311, "next": 35896, "criterion": "Qf=1791|(Qa=1791&Qo>11651)|(Qa=2082&(Qa!1791|Qo<11648))" },
+            { "reply": 31311, "next": 35895, "criterion": "Qa=2082&Qa=1791&Qo>11648&Qo<11651&(PO!18307|PO!18308)" }
+          ]
+        },
+        {
+          "message": 26088,
+          "choices": [
+            { "reply": 31279, "next": 26089 }
+          ]
+        },
+        {
+          "message": 26089,
+          "choices": [
+            { "reply": 31278, "next": 26090 }
+          ]
+        },
+        {
+          "message": 26090,
+          "choices": [
+            { "reply": 31277, "next": 26091 }
+          ]
+        },
+        {
+          "message": 26091,
+          "choices": [
+            { "reply": 31276, "quest": 1791, "completes": 11646, "params": [[30, 11646]] },
+            { "reply": 31276, "criterion": "Qa=1791&Qo>11646" }
+          ]
+        },
+        {
+          "message": 26092,
+          "choices": [
+            { "reply": 31281 }
+          ]
+        },
+        {
+          "message": 26093,
+          "choices": [
+            { "reply": 31284 },
+            { "reply": 31285 },
+            { "reply": 31286 },
+            { "reply": 31287, "next": 26094 }
+          ]
+        },
+        {
+          "message": 26094,
+          "choices": [
+            { "reply": 31288 },
+            { "reply": 31289, "next": 26095 },
+            { "reply": 31290 },
+            { "reply": 31291 }
+          ]
+        },
+        {
+          "message": 26095,
+          "names": true,
+          "choices": [
+            { "reply": 31292 },
+            { "reply": 31293 },
+            { "reply": 31295, "next": 26096 },
+            { "reply": 31294 }
+          ]
+        },
+        {
+          "message": 26096,
+          "choices": [
+            { "reply": 31296, "quest": 1791, "completes": 11651, "params": [[30, 11651]], "teleport": 171182084 }
+          ]
+        },
+        {
+          "message": 26097,
+          "choices": [
+            { "reply": 31297 },
+            { "reply": 31298 },
+            { "reply": 31299 },
+            { "reply": 31309, "next": 26098 }
+          ]
+        },
+        {
+          "message": 26098,
+          "choices": [
+            { "reply": 31300 },
+            { "reply": 31306, "next": 26099 },
+            { "reply": 31307 },
+            { "reply": 31308 }
+          ]
+        },
+        {
+          "message": 26099,
+          "names": true,
+          "choices": [
+            { "reply": 31301 },
+            { "reply": 31302 },
+            { "reply": 31304, "next": 26100 },
+            { "reply": 31305 }
+          ]
+        },
+        {
+          "message": 26100,
+          "choices": [
+            { "reply": 31303, "quest": 1791, "completes": 11651, "params": [[30, 11651]], "teleport": 171182084 }
+          ]
+        },
+        {
+          "message": 35895,
+          "choices": [
+            { "reply": 47463 }
+          ]
+        },
         {
           "message": 35896,
           "choices": [
-            { "reply": 31311, "criterion": "Qa=2082", "teleport": 171182084 }
+            { "reply": 47464, "teleport": 171182084 }
           ]
         }
       ],
-      "why": "2082: the polter takes the player before Terrakurial (31311). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
+      "why": "«El dragón de los bosques» (1791): the polter guardian: the Ochre Dofus he asks for and is refused (26088-26091, 11646), the alchemical one (31282, 11648), the two keys (31283, 11649-11650) and his three questions, asked again from 26097 (31310) to whoever has missed one (11651). INFERRED: a wrong answer only ends the talk. Dofus pour les noobs («Le dragon des forêts»). Whoever has met Terrakurial is led back to him (31311, 35896), in «Las razones de la ira» (2082) too; with his keys still owing, 35895."
     },
     {
       "npc": 3499,
       "map": 171182084,
-      "opening": 35897,
-      "openings": [
-        { "criterion": "Qa=2048&Qo>14629&Qo<14633", "message": 32828 },
-        { "criterion": "Qa=2082&Qo>15049&Qo<15052", "message": 35899 }
-      ],
+      "opening": 26101,
       "lines": [
+        {
+          "message": 26101,
+          "choices": [
+            { "reply": 47468, "next": 35897, "criterion": "Qa=2082&Qo<15044" },
+            { "reply": 31316, "next": 26102, "quest": 1791, "afterObjective": 11652, "beforeObjective": 11653 },
+            { "reply": 31319, "next": 26106, "quest": 1791, "afterObjectives": [11657, 11659, 11661], "beforeObjective": 11662 },
+            { "reply": 47520, "next": 35931, "criterion": "Qa=2082&Qo>15052&Qo<15053" },
+            { "reply": 47519, "next": 35923, "criterion": "Qa=2082&Qo>15049&Qo<15052", "quest": 2082, "completes": 15052, "params": [[30, 15052]], "takesAll": [21197, 21198, 21199, 21200, 21201], "takesCount": 1 },
+            { "reply": 39893, "next": 32828, "criterion": "Qa=2048&Qo>14629&Qo<14633" }
+          ]
+        },
         {
           "message": 35897,
           "choices": [
-            { "reply": 47468, "next": 35898, "criterion": "Qa=2082&Qo<15044" }
+            { "reply": 47467, "next": 35898 }
           ]
         },
         {
           "message": 35898,
           "choices": [
-            { "reply": 47467, "next": 35899 }
+            { "reply": 47466, "next": 35899 }
           ]
         },
         {
           "message": 35899,
           "choices": [
-            { "reply": 47466, "quest": 2082, "completes": 15044, "params": [[30, 15044]], "criterion": "Qa=2082&Qo<15044" },
-            { "reply": 47519, "next": 35923, "criterion": "Qa=2082&Qo>15049&Qo<15052", "quest": 2082, "completes": 15052, "params": [[30, 15052]], "takesAll": [21197, 21198, 21199, 21200, 21201], "takesCount": 1 }
+            { "reply": 47465, "quest": 2082, "completes": 15044, "params": [[30, 15044]], "criterion": "Qa=2082&Qo<15044" }
+          ]
+        },
+        {
+          "message": 26102,
+          "choices": [
+            { "reply": 31315, "next": 26103 }
+          ]
+        },
+        {
+          "message": 26103,
+          "choices": [
+            { "reply": 31314, "next": 26104 }
+          ]
+        },
+        {
+          "message": 26104,
+          "choices": [
+            { "reply": 31313, "next": 26105 }
+          ]
+        },
+        {
+          "message": 26105,
+          "choices": [
+            { "reply": 31312, "quest": 1791, "completes": 11653, "params": [[30, 11653]] }
+          ]
+        },
+        {
+          "message": 26106,
+          "choices": [
+            { "reply": 31318, "next": 26107 }
+          ]
+        },
+        {
+          "message": 26107,
+          "names": true,
+          "choices": [
+            { "reply": 31317, "gives": 18266, "quest": 1791, "completes": 11662, "params": [[30, 11662]] }
           ]
         },
         {
@@ -106038,41 +106277,77 @@
         {
           "message": 35924,
           "choices": [
-            { "reply": 47520, "next": 35925 }
+            { "reply": 47517, "next": 35925 }
           ]
         },
         {
           "message": 35925,
           "choices": [
-            { "reply": 47526, "next": 35926 }
+            { "reply": 47516, "next": 35926 }
           ]
         },
         {
           "message": 35926,
           "choices": [
-            { "reply": 47525, "next": 35927 }
+            { "reply": 47515, "next": 35927 }
           ]
         },
         {
           "message": 35927,
           "choices": [
-            { "reply": 47524, "next": 35928 }
+            { "reply": 47514, "next": 35928 }
           ]
         },
         {
           "message": 35928,
           "choices": [
-            { "reply": 47523, "next": 35929 }
+            { "reply": 47513, "next": 35929 }
           ]
         },
         {
           "message": 35929,
           "choices": [
-            { "reply": 47522, "next": 35930 }
+            { "reply": 47512, "next": 35930 }
           ]
         },
         {
           "message": 35930,
+          "choices": [
+            { "reply": 47511, "quest": 2082, "completes": 15053, "params": [[30, 15053]], "teleport": 197921026 }
+          ]
+        },
+        {
+          "message": 35931,
+          "choices": [
+            { "reply": 47526, "next": 35932 }
+          ]
+        },
+        {
+          "message": 35932,
+          "choices": [
+            { "reply": 47525, "next": 35933 }
+          ]
+        },
+        {
+          "message": 35933,
+          "choices": [
+            { "reply": 47524, "next": 35934 }
+          ]
+        },
+        {
+          "message": 35934,
+          "choices": [
+            { "reply": 47523, "next": 35935 }
+          ]
+        },
+        {
+          "message": 35935,
+          "choices": [
+            { "reply": 47522, "next": 35936 }
+          ]
+        },
+        {
+          "message": 35936,
           "choices": [
             { "reply": 47521, "quest": 2082, "completes": 15053, "params": [[30, 15053]], "teleport": 197921026 }
           ]
@@ -106104,7 +106379,7 @@
           ]
         }
       ],
-      "why": "2082: Terrakurial hears the reason of the visit (35897-35899), receives the five offerings (47519, 35923) and tells of Tyzerion (35924-35930). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). Terrakurial's breath (14633), in his dream. INFERRED chain."
+      "why": "«El dragón de los bosques» (1791): Terrakurial's greeting (26101): three roots to plant for his blood (31316, 26102-26105, 11653), and the blood (31319, 26106-26107: 18266, 11662). Dofus pour les noobs («Le dragon des forêts»). «Las razones de la ira» (2082): the reason of the visit (47468, 35897-35899), the five offerings (47519, 35923) and Tyzerion (35924-35930; from 47520, 35931-35936, to whoever left half way). «En las fauces del dragón» (2048): his breath (39893, 32828-32831). INFERRED: which reply belongs to which line, from the order of the client's template."
     },
     {
       "npc": 5006,
@@ -166966,7 +167241,8 @@
         {
           "message": 25608,
           "choices": [
-            { "reply": 30740, "next": 25609, "quest": 1786, "afterObjective": 11555, "beforeObjective": 11570 }
+            { "reply": 30740, "next": 25609, "quest": 1786, "afterObjective": 11555, "beforeObjective": 11570 },
+            { "reply": 31209, "next": 26030, "quest": 1791, "afterObjective": 11654, "beforeObjective": 11655 }
           ]
         },
         {
@@ -166993,9 +167269,15 @@
           "choices": [
             { "reply": 30785 }
           ]
+        },
+        {
+          "message": 26030,
+          "choices": [
+            { "reply": 31208, "gives": 18310, "quest": 1791, "completes": 11655, "params": [[30, 11655]] }
+          ]
         }
       ],
-      "why": "«Un remedio draconiano» (1786): Rosal waits in the Canopy's council room («prenez la porte à gauche») for the pip, the nectar and the four bloods. INFERRED: a dragon's quest not under way (the talk with Siluate's friend left half way) is handed over here, the second place the client names for their giver. Dofus pour les noobs («Un remède draconien»)."
+      "why": "«Un remedio draconiano» (1786): Rosal waits in the Canopy's council room («prenez la porte à gauche») for the pip, the nectar and the four bloods. INFERRED: a dragon's quest not under way (the talk with Siluate's friend left half way) is handed over here, the second place the client names for their giver. Dofus pour les noobs («Un remède draconien»). «El dragón de los bosques» (1791): his fertiliser for the dragon's trees (31209, 26030: 18310, 11655). Dofus pour les noobs («Le dragon des forêts»)."
     },
     {
       "npc": 3456,
@@ -168293,6 +168575,63 @@
         }
       ],
       "why": "«El dragón de las llamas» (1789): the horned god's adept of Amakna [4,3]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 914,
+      "map": 171181060,
+      "opening": 4058,
+      "lines": [
+        {
+          "message": 4058,
+          "choices": [
+            { "reply": 30636, "next": 25519, "quest": 1791, "afterObjective": 11646, "beforeObjective": 11647 },
+            { "reply": 30636, "next": 25519, "criterion": "Qa=1791&Qo>11647&Qo<11648&PO!18306" }
+          ]
+        },
+        {
+          "message": 25519,
+          "choices": [
+            { "reply": 30635, "gives": 18306, "quest": 1791, "completes": 11647, "params": [[30, 11647]] },
+            { "reply": 30635, "gives": 18306, "criterion": "Qa=1791&Qo>11647&Qo<11648&PO!18306" }
+          ]
+        }
+      ],
+      "why": "«El dragón de los bosques» (1791): Otomaï in his cellar: one of his alchemical Dofus (18306) for the polter (11647). INFERRED: handed again to whoever has lost it. Dofus pour les noobs («Le dragon des forêts»)."
+    },
+    {
+      "npc": 3498,
+      "map": 171182084,
+      "opening": 26085,
+      "lines": [
+        {
+          "message": 26085,
+          "choices": [
+            { "reply": 31275, "next": 26086, "quest": 1791, "afterObjective": 11653, "beforeObjective": 11654 },
+            { "reply": 31273, "criterion": "Qa!1791|Qo<11653|Qo>11654", "teleport": 171181313 }
+          ]
+        },
+        {
+          "message": 26086,
+          "choices": [
+            { "reply": 31274, "gives": 18309, "givesCount": 3, "quest": 1791, "completes": 11654, "params": [[30, 11654]], "teleport": 171181313 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los bosques» (1791): the polter beside Terrakurial: the three verdant roots (31275, 26086, 11654), and the way back (31273). INFERRED: back to his clearing. Dofus pour les noobs («Le dragon des forêts»)."
+    },
+    {
+      "npc": 3500,
+      "map": 0,
+      "opening": 26108,
+      "lines": [
+        {
+          "message": 26108,
+          "choices": [
+            { "reply": 31320 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los bosques» (1791): the verdant tree (26108): «Protéger l'arbre contre l'attaque d'un esprit» (31320), the fight of npc_fights.json. Dofus pour les noobs («Le dragon des forêts»)."
     }
   ]
 }

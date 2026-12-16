@@ -9626,10 +9626,10 @@
     {
       "map": 160513,
       "npc": 2218,
-      "cell": 304,
+      "cell": 271,
       "orientation": 1,
-      "criterion": "Qa=2082&Qo<15042",
-      "why": "Tungusa waits by the dragon's skull to send the player into the dream (Dofus pour les noobs («La Colère de Terrakurial»)). Cell INFERRED."
+      "criterion": "(Qa=1791&Qo>11642)|Qf=1791",
+      "why": "«El dragón de los bosques» (1791): Tungusa by Terrakurial's skull once she has been escorted there, and ever since for whoever goes back to the dream (2082); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des forêts»)."
     },
     {
       "map": 238551040,
@@ -17479,6 +17479,15 @@
     { "map": 90833408, "npc": 3494, "cell": 176, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11635", "why": "«El dragón de las llamas» (1789): the horned god's adept of Sufokia [9,25], until beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
     { "map": 54173995, "npc": 3495, "cell": 367, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11636", "why": "«El dragón de las llamas» (1789): the horned god's adept of the Village of Frigost [-80,-43], until beaten; INFERRED cell: the guide's picture of this map shows nobody else, its speaker's portrait covers this spot. Dofus pour les noobs («Le dragon des flammes»)." },
     { "map": 206309380, "npc": 3496, "cell": 366, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11637", "why": "«El dragón de las llamas» (1789): the horned god's adept of Pandala [23,-27], until beaten; INFERRED cell: the guide's picture of this map shows nobody else, its speaker's portrait covers this spot. Dofus pour les noobs («Le dragon des flammes»)." },
-    { "map": 88082196, "npc": 3497, "cell": 369, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11638", "why": "«El dragón de las llamas» (1789): the horned god's adept of Amakna [4,3], until beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." }
+    { "map": 88082196, "npc": 3497, "cell": 369, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11638", "why": "«El dragón de las llamas» (1789): the horned god's adept of Amakna [4,3], until beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 171181313, "npc": 3498, "cell": 315, "remove": true },
+    { "map": 171181313, "npc": 3498, "cell": 387, "orientation": 3, "why": "«El dragón de los bosques» (1791): the polter guardian under the tree; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." },
+    { "map": 171182084, "npc": 3498, "cell": 311, "orientation": 1, "why": "«El dragón de los bosques» (1791): the polter guardian again, beside Terrakurial; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." },
+    { "map": 171181060, "npc": 914, "cell": 256, "orientation": 7, "criterion": "Qa=1791&Qo>11646&Qo<11648", "why": "«El dragón de los bosques» (1791): Otomaï in the cellar where he makes his Dofus, after the talk about the polter; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." },
+    { "map": 173540867, "npc": 3500, "cell": 227, "orientation": 1, "criterion": "Qa=1791&Qo>11656&Qo<11657", "why": "«El dragón de los bosques» (1791): the verdant tree planted in the desert of Saharach [16,-62], until its spirit is beaten. INFERRED cell: beside the bush, out of the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." },
+    { "map": 60035076, "npc": 3500, "cell": 367, "orientation": 1, "criterion": "Qa=1791&Qo>11658&Qo<11659", "why": "«El dragón de los bosques» (1791): the verdant tree planted in the petrified forest of Frigost [-76,-69], until its spirit is beaten. INFERRED cell: beside the stone, where the speaker's portrait covers the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." },
+    { "map": 172753921, "npc": 3500, "cell": 426, "orientation": 1, "criterion": "Qa=1791&Qo>11660&Qo<11661", "why": "«El dragón de los bosques» (1791): the verdant tree planted in the barren lands of Cania's south [-17,23], until its spirit is beaten. cell read on the guide's picture: in front of the rock, where the character stands. Dofus pour les noobs («Le dragon des forêts»)." },
+    { "map": 171182084, "npc": 3499, "cell": 371, "remove": true },
+    { "map": 171182084, "npc": 3499, "cell": 150, "orientation": 3, "why": "«El dragón de los bosques» (1791): Terrakurial in his dream; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." }
   ]
 }
