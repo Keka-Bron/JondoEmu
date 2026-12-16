@@ -1,18 +1,11 @@
 # Pandala Island validation
 
-The Pandala tracker moves from 30/55 to 55/55. The 25 additions bring the native validation already recorded on the project fork into this pull request. The earlier quest-by-quest notes remain in the fork's tracker. [Pandala quest ledger](https://github.com/MaelHan/JondoEmu/blob/3ef3eb5e387b86337ba2d8e32e3c53ca0b93f307/README.md#-quests)
+The tracker records the upstream baseline of 31/55 pending a sourced client replay of the quests proposed in PR #322.
 
-## Présence d’esprits (2157)
+## Présence d'esprits (2157): OPEN
 
-One character completed the introduction and all 21 encounters in the isolated native client. The fourteen restored encounters are original routes for this server, with four offerings, four pairs of landmarks, four solo fights and two fights with a companion. The player can read hints for the remaining encounters while opening Dikoyokai.
-
-| Check | Native result |
-| --- | --- |
-| Offerings | The game consumed the requested quantity and credited each objective |
-| Exploration | Each pair required both landmarks |
-| Solo and companion encounters | Four solo victories and two victories with Lumino credited the corresponding objectives |
-| Surivitna's first report | The quest closed after all 22 prerequisites |
-| Surivitna's second report | The completion reply was absent and the rewards stayed the same |
-| Rewards | 4,311,803 XP, 44,760 kamas and one item 23307 |
-
-The run resumed the character's existing quest progress and used map travel shortcuts, prepared ordinary resources and boosted combat equipment. The journal and final rewards came from normal game interactions.
+- Client 3.6 quest catalogue: step 2813 lists the encounter objectives and the final report to Surivitna. It lists item 23307 (Diplôme spirituel) as a reward.
+- [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/presence-d-esprits.html) describes the 21 official encounters.
+- [PR #322 review](https://github.com/Keka-Bron/JondoEmu/pull/322#issuecomment-7741433104) identifies the removed bindings for objectives 16635, 16637, 16638, 16699, 16640, 16641, 16642, 16643, 16644, 16646, 16647, 16648, 16649 and 16650.
+- These objectives remain in the catalogue. They still require the official interactions before the quest can be played through to the reward.
+- Not tested in the client after this change: the quest from acceptance through rewards.
