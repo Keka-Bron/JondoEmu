@@ -619,6 +619,23 @@ public sealed class FrigostReviewMigrationTests
             Assert.False(QuestEngine.Log.ObjectiveDone(14288));
         });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Freed_Dourak_explains_the_theft_instead_of_the_hostage_greeting(bool knowsDragon)
+        => At(2011, 14273, 194778112L, async pipe =>
+        {
+            QuestEngine.Log!.Restore(2012, 0, null, true);
+            if (knowsDragon) QuestEngine.Log.Restore(1869, 0, null, true);
+            await Open(pipe, 4507, 194778112L);
+            Assert.Equal(31883, pipe.Session.State.OpenDialogueMessage);
+            await Reply(pipe, 38581);
+            await Reply(pipe, 38580);
+            Assert.DoesNotContain(knowsDragon ? 38582L : 38579L, pipe.Session.State.LastNpcReplies);
+            foreach (var reply in knowsDragon ? new[] { 38579, 38578, 38577 } : new[] { 38582, 38584, 38583 })
+                await Reply(pipe, reply);
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {

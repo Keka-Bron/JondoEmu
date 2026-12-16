@@ -34,9 +34,18 @@ The following thresholds are provisional. The guide links quality to Craquelure.
 | 6 | 13970 | 6 | 20627 |
 
 Server tests check the seven totals, a refusal at three units, interruption, a saved partial hand-in and the spell grade on a wearer fighting beside a helper with no suit. Verify the exchange menus and the actual spell effects in a client replay.
+
 ### Convoy delivery (632)
 
 [Albert Lioz](https://www.dofuspourlesnoobs.com/convoi-humanitaire.html) checks the absence of the [cave bounty](https://www.dofuspourlesnoobs.com/on-recherche-fuji-givrefoux.html) and of the four village Givrefoux before reply 8246. The roaming group's defeat suspends replacement of those groups. The [3.1 update](https://www.dofuspourlesnoobs.com/mise-a-jour-301.html) describes the one-hour despawn. The server applies it on a village map load or a presence check, leaving active fights alone. The wanted poster's return restores one group per cleared map. This state lasts for the running world, like the existing bounty timers. A server restart starts a new invasion cycle. A full client replay with other connected players is outstanding.
+
+## Givretest on the isolated graphical client, 16 December
+
+The private QA server used the Frigost d16a8cf3 snapshot and separate local ports. The level 200 Cra was prepared with prerequisite quests 624 and 2010. The test tools provided transport between distant maps, dialogue selection, combat commands and raised vitality, strength and intelligence. The character started 2011 from Plenie on reply 38528, passed the gate on element 516269, met Brikke and took 2019 on 38559.
+
+- **2019.** The test supplied the eight monster drops 19936. Mina took them and gave the enchanted metal through her replies. After the first fight the client used 516412. The ambush had eight opponents and the three scouts alongside allies 5351 and 5352, each with 9300 HP. Both fights ended in victory. The server recorded 2,624,999 XP and 43,980 kamas on 2669. The original drops remain unverified.
+- **2012.** Brikke continued 2011 on 38569 and 38568, the general offered 38575 and sent the character to the runway on 38576. The kitchen fight gave hot meat. Element 516414 gave the blankets. Junlak accepted both before the three-minute expiry. The last fight completed after three reinforcement waves. Reply 38784 closed 2012 with 2,624,999 XP and 43,980 kamas.
+- **2011.** The same journal marked 14272 and talking to Dourak marked 14273. He still had the captive greeting on this run. The later correction uses opening 31883 with two tested branches. The 1869 and 1991 prerequisite chains were prepared through the QA tools. Plenie offered 38541. Kerubim completed 14383, anvil 510497 led to Volkaragnar and 38593 started the conversation that completed 14275. The conversation with Rathrosk and Aisling led to the library. Using 516373 and 516374 opened the two books and credited 14278 and 14384. After returning to Aisling and talking to Rene Gossian, passage 511744 led to the temple room, where 38617 began the five-enemy fight.
 
 ## Verification boundary
 

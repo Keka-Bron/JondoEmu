@@ -166194,11 +166194,19 @@
   "npc": 4507,
   "map": 194778112,
   "opening": 32034,
+  "openings": [{"criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012", "message": 31883}],
   "lines": [
+    {"message": 31883, "choices": [{"reply": 38581, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012", "next": 31884}]},
+    {"message": 31884, "choices": [{"reply": 38580, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012", "next": 31885}]},
+    {"message": 31885, "choices": [{"reply": 38579, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012&(Qf=1869|Qo>12487)", "next": 31886}, {"reply": 38582, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012&Qf!1869&Qo<12487", "next": 31888}]},
+    {"message": 31886, "choices": [{"reply": 38578, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012", "next": 31887}]},
+    {"message": 31887, "choices": [{"reply": 38577, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012"}]},
+    {"message": 31888, "choices": [{"reply": 38584, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012", "next": 31889}]},
+    {"message": 31889, "choices": [{"reply": 38583, "criterion": "Qa=2011&Qo>14272&Qo<14274&Qf=2012"}]},
     {"message": 32034, "choices": [{"reply": 38782, "criterion": "Qa=2012&Qo<14310&Qo>14309", "next": 32035}]},
     {"message": 32035, "choices": [{"reply": 38781, "criterion": "Qa=2012&Qo<14310&Qo>14309", "next": 32036}]},
     {"message": 32036, "choices": [{"reply": 38780, "quest": 2012, "completes": 14310, "params": [[30, 14310]], "criterion": "Qa=2012&Qo<14310&Qo>14309"}]}
-  ], "why": "Les Ninsoumis (2012). Client 3.6 NPC 4507 «Général Dourak», message 32034 (text 761401), other matching messages 32035, 32036, matching replies 38780, 38781, 38782. INFERRED: message and reply lists are separate in the client."
+  ], "why": "De Brikke et de Brokke (2011), 14272-14273. Once 2012 ends, Dourak explains the hammer theft. Client NPC 4507 opening 31883 and lines 31884-31889, replies 38577-38584. INFERRED pairing of the parallel answers and Volkaragnar recognition from the same check as Plenie, reply 38537. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html. Les Ninsoumis (2012). Client 3.6 NPC 4507 «Général Dourak», message 32034 (text 761401), other matching messages 32035, 32036, matching replies 38780, 38781, 38782. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2634,
