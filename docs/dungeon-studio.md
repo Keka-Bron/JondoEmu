@@ -39,15 +39,17 @@ Click a template reply to add or remove it; selected replies are highlighted. Th
 up to ten replies at once and scrolls, with full text on hover. The editable reply ID field
 remains available for IDs absent from the NPC template.
 
-Dungeon records use individual fields; map selectors support searching and map lists show removable
-ID chips, with names and coordinates on hover. For a single map, press Enter to use a typed ID,
-including one absent from the catalogue; the cross in the search field clears an optional map.
+Dungeon records use individual fields; map selectors support searching and map lists show
+ID chips, with names and coordinates on hover. Click an ID to copy it, or its cross to remove it.
+Click a single map's displayed description to copy its ID. For a single map, press Enter to use a
+typed ID, including one absent from the catalogue; the cross in the search field clears an optional map.
 Bosses and the roster, quarry and alone room rules
 support monster searches by name or ID, including manual entry of an unknown positive ID. Empty rooms and new rule maps are selected from the current
 room list; existing maps outside that list remain visible until explicitly removed. An empty roster
 uses the server's usual monsters. Next-room links require a destination before saving. Hub, colours
-and lingering remain editable as JSON. The translated dungeon name is displayed when client texts can be matched unambiguously to
-the catalogue name; otherwise it is marked unavailable. Clear an optional field to remove it. Fields the server cannot override on a
+and lingering remain editable as JSON. The translated dungeon name appears in the list and is
+searchable when client texts can be matched unambiguously to the catalogue name; otherwise it is
+marked unavailable on the dungeon page. Clear an optional field to remove it. Fields the server cannot override on a
 catalogue record are read-only. Dungeon and exit edits have separate save/discard controls,
 and unsaved edits block switching dungeons. Unknown fields and other records are retained.
 External file changes block saving, rather than silently

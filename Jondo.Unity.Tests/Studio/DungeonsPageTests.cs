@@ -5,16 +5,89 @@ using Avalonia.Interactivity;
 using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
+using Jondo.Unity.Launcher;
 using Jondo.Unity.Studio.Data;
 using Jondo.Unity.Studio.Pages;
 using Jondo.Unity.Studio.Ui;
 using Jondo.Unity.World.Client;
+using Microsoft.Data.Sqlite;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Studio;
 
 public sealed class DungeonsPageTests
 {
+    [AvaloniaFact]
+    public void List_displays_and_searches_translations_before_selection_and_after_language_changes()
+    {
+        if (!File.Exists(Paths.WorldDb)) return;
+
+        const string original = "Corte del Jalató Real";
+        using var connection = new SqliteConnection(Paths.WorldConnectionString + ";Mode=ReadOnly");
+        connection.Open();
+        using var query = connection.CreateCommand();
+        query.CommandText = "SELECT Key FROM Translations WHERE Text = $name";
+        query.Parameters.AddWithValue("$name", original);
+        using var reader = query.ExecuteReader();
+        var keys = new List<int>();
+        while (reader.Read())
+            if (int.TryParse(reader.GetString(0), out int key)) keys.Add(key);
+        Assert.NotEmpty(keys);
+
+        using var files = new Files();
+        files.SetBase("""{"3":{"name":"Corte del Jalató Real","rooms":[10]},"4":{"name":"Four","rooms":[40],"why":"special"}}""");
+        string french = Path.GetTempFileName();
+        string english = Path.GetTempFileName();
+        try
+        {
+            WriteText(french, keys, "Donjon traduit");
+            WriteText(english, keys, "Translated dungeon");
+            var world = new WorldData(language => language == GameLanguage.French ? french : english);
+            world.UseLanguage(GameLanguage.French);
+            var page = new DungeonsPage(world, files.Open());
+            var root = page.Build();
+            var list = Find<ListBox>(root, "DungeonList");
+            var search = Find<TextBox>(root, "DungeonSearch");
+            Assert.Contains(original, list.Items[0]!.ToString());
+            Assert.Contains("Donjon traduit", list.Items[0]!.ToString());
+            Assert.DoesNotContain("traduit", list.Items[1]!.ToString());
+
+            search.Text = "TRADUIT";
+            Pump();
+            Assert.Single(list.Items.Cast<object>());
+            list.SelectedIndex = 0;
+            Pump();
+            Assert.Equal("Donjon traduit", Find<TextBlock>(root, "DungeonTranslatedName").Text);
+            search.Text = "special";
+            Pump();
+            Assert.Single(list.Items.Cast<object>());
+            Assert.Contains("Four", list.Items[0]!.ToString());
+            search.Text = "";
+            Pump();
+
+            world.UseLanguage(GameLanguage.English);
+            root = page.Build();
+            list = Find<ListBox>(root, "DungeonList");
+            search = Find<TextBox>(root, "DungeonSearch");
+            Assert.Contains("Translated dungeon", list.Items[0]!.ToString());
+            Assert.Equal("Translated dungeon", Find<TextBlock>(root, "DungeonTranslatedName").Text);
+            search.Text = "translated";
+            Pump();
+            Assert.Single(list.Items.Cast<object>());
+            search.Text = original;
+            Pump();
+            Assert.Single(list.Items.Cast<object>());
+            search.Text = "4";
+            Pump();
+            Assert.Single(list.Items.Cast<object>());
+        }
+        finally
+        {
+            File.Delete(french);
+            File.Delete(english);
+        }
+    }
+
     [AvaloniaFact]
     public void Dungeon_fields_and_matching_exit_are_edited_independently_on_the_same_page()
     {
@@ -26,7 +99,7 @@ public sealed class DungeonsPageTests
 
         Assert.Equal("Three", Field(root, "DungeonField_name").Text);
         var rooms = Find<MapTagsEditor>(root, "DungeonField_rooms");
-        Assert.Contains(rooms.GetLogicalDescendants().OfType<Button>(), b => Equals(b.Content, "159125512  ×"));
+        Assert.Contains(rooms.GetLogicalDescendants().OfType<MapChip>(), b => b.Name == "MapChip_159125512");
         Assert.True(Find<CheckBox>(root, "DungeonField_keyring").IsChecked);
         Assert.True(Field(root, "DungeonField_achievements").IsReadOnly);
         Assert.DoesNotContain(root.GetLogicalDescendants().OfType<TextBox>(),
@@ -136,8 +209,7 @@ public sealed class DungeonsPageTests
         var rooms = Find<MapTagsEditor>(root, "DungeonField_rooms");
         var roster = Find<DungeonRosterEditor>(root, "DungeonField_roster");
         Assert.Equal(3, Find<ComboBox>(roster, "RosterRoomChoice").Items.Count);
-        rooms.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "10  ×"))
-            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Click(Find<MapChip>(rooms, "MapChip_10"), "MapChipRemove");
         Pump();
         var choices = Find<ComboBox>(roster, "RosterRoomChoice");
         Assert.Equal(2, choices.Items.Count);
@@ -169,8 +241,7 @@ public sealed class DungeonsPageTests
         var empty = Find<DungeonEmptyRoomsEditor>(root, "DungeonField_empty");
         var next = Find<DungeonNextEditor>(root, "DungeonField_next");
         var rooms = Find<MapTagsEditor>(root, "DungeonField_rooms");
-        rooms.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "10  ×"))
-            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Click(Find<MapChip>(rooms, "MapChip_10"), "MapChipRemove");
         Pump();
         Assert.Single(Find<ComboBox>(empty, "EmptyRoomChoice").Items.Cast<object>());
         Assert.Equal(2, Find<ComboBox>(next, "NextSource").Items.Count);
@@ -294,6 +365,7 @@ public sealed class DungeonsPageTests
         }
 
         public string ExitContent => File.ReadAllText(Exits);
+        public void SetBase(string json) => File.WriteAllText(Base, json);
         public void SetAuthored(string json) => File.WriteAllText(Authored, json);
         public void AddDuplicate()
         {
@@ -309,6 +381,20 @@ public sealed class DungeonsPageTests
         => root.GetLogicalDescendants().OfType<T>().Single(control => control.Name == name);
     private static TextBox Field(Control root, string name) => Find<TextBox>(root, name);
     private static void Pump() => Dispatcher.UIThread.RunJobs();
+    private static void WriteText(string path, IReadOnlyList<int> keys, string text)
+    {
+        using var writer = new BinaryWriter(File.Create(path));
+        writer.Write((byte)2);
+        writer.Write((byte)'f');
+        writer.Write((byte)'r');
+        writer.Write(keys.Count);
+        foreach (int key in keys.OrderBy(key => key))
+        {
+            writer.Write(key);
+            writer.Write(7 + keys.Count * 8);
+        }
+        writer.Write(text);
+    }
     private static void SetMap(Control root, string name, string value)
     {
         var editor = Find<MapIdEditor>(root, name);

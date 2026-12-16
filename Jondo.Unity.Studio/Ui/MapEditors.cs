@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
@@ -10,6 +11,76 @@ using Jondo.Unity.Studio.Data;
 
 namespace Jondo.Unity.Studio.Ui
 {
+    internal static class MapCopy
+    {
+        internal static TextBlock Error() => new TextBlock
+        {
+            Name = "MapCopyError", Foreground = Skin.WrongBrush, TextWrapping = TextWrapping.Wrap, IsVisible = false,
+        };
+
+        internal static void Bind(TextBlock text, Func<string> value, TextBlock error)
+        {
+            text.Background = Brushes.Transparent;
+            text.Cursor = new Cursor(StandardCursorType.Hand);
+            ToolTip.SetTip(text, Words.T("maps.copyId"));
+            text.PointerPressed += async (_, e) =>
+            {
+                if (!e.GetCurrentPoint(text).Properties.IsLeftButtonPressed) return;
+                e.Handled = true;
+                await Copy(text, value(), error);
+            };
+        }
+
+        internal static async Task Copy(Control source, string value, TextBlock error)
+        {
+            if (!long.TryParse(value, out long id) || id <= 0) return;
+            try
+            {
+                var clipboard = TopLevel.GetTopLevel(source)?.Clipboard
+                    ?? throw new InvalidOperationException(Words.T("maps.clipboardUnavailable"));
+                await clipboard.SetTextAsync(id.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                error.Text = "";
+                error.IsVisible = false;
+            }
+            catch (Exception ex)
+            {
+                error.Text = Words.T("maps.copyFailed", ex.Message);
+                error.IsVisible = true;
+            }
+        }
+    }
+
+    internal sealed class MapChip : Border
+    {
+        public MapChip(string id, string tooltip, bool editable, TextBlock error, Action remove, bool invalid = false)
+        {
+            Name = "MapChip_" + id;
+            Margin = new Thickness(0, 0, 4, 4);
+            Background = Skin.RaisedBrush;
+            CornerRadius = new CornerRadius(Skin.Radius);
+            var copy = new Button
+            {
+                Name = "MapChipCopy", Content = id, Padding = new Thickness(8, 3),
+                Background = Brushes.Transparent, Foreground = invalid ? Skin.WrongBrush : Skin.TextBrush,
+            };
+            ToolTip.SetTip(copy, tooltip + Environment.NewLine + Words.T("maps.copyId"));
+            copy.Click += async (_, _) => await MapCopy.Copy(copy, id, error);
+            var content = new StackPanel { Orientation = Orientation.Horizontal, Children = { copy } };
+            if (editable)
+            {
+                var cross = new Button
+                {
+                    Name = "MapChipRemove", Content = "×", Padding = new Thickness(5, 3),
+                    Background = Brushes.Transparent,
+                };
+                ToolTip.SetTip(cross, Words.T("maps.removeId"));
+                cross.Click += (_, _) => remove();
+                content.Children.Add(cross);
+            }
+            Child = content;
+        }
+    }
+
     internal sealed class MapIdEditor : StackPanel
     {
         public string Value { get; private set; }
@@ -24,6 +95,8 @@ namespace Jondo.Unity.Studio.Ui
             Value = value;
             Description = new TextBlock { Name = "MapDescription", Foreground = Skin.TextSoftBrush,
                 VerticalAlignment = VerticalAlignment.Top, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(8, 8, 0, 0) };
+            var copyError = MapCopy.Error();
+            MapCopy.Bind(Description, () => Value, copyError);
             void Describe()
             {
                 var place = long.TryParse(Value, out long id) && id > 0 ? maps.Of(id) : null;
@@ -75,6 +148,7 @@ namespace Jondo.Unity.Studio.Ui
             {
                 Children.Add(Description);
             }
+            Children.Add(copyError);
         }
     }
 
@@ -85,6 +159,7 @@ namespace Jondo.Unity.Studio.Ui
         private readonly MapCatalogue _maps;
         private readonly Action<string> _changed;
         private readonly bool _editable;
+        private readonly TextBlock _copyError = MapCopy.Error();
 
         public MapTagsEditor(MapCatalogue maps, string value, bool editable, Action<string> changed)
         {
@@ -94,6 +169,7 @@ namespace Jondo.Unity.Studio.Ui
             _ids = value.Split(new[] { ',', ';', ' ', '\r', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries).ToList();
             Spacing = 4;
             Children.Add(_tags);
+            Children.Add(_copyError);
             if (editable)
             {
                 var search = new MapField(maps, double.NaN, compact: true);
@@ -122,18 +198,11 @@ namespace Jondo.Unity.Studio.Ui
             {
                 int index = i;
                 string id = _ids[i];
-                var button = new Button
-                {
-                    Content = _editable ? id + "  ×" : id,
-                    Margin = new Thickness(0, 0, 4, 4),
-                    Padding = new Thickness(8, 3),
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
+                string tooltip = id;
                 if (long.TryParse(id, out long map) && _maps.Of(map) is MapPlace place)
-                    ToolTip.SetTip(button, $"{place.Area}  {place.Where}".Trim());
-                else ToolTip.SetTip(button, id);
-                button.Click += (_, _) => { if (_editable) { _ids.RemoveAt(index); Update(); } };
-                _tags.Children.Add(button);
+                    tooltip = $"{place.Area}  {place.Where}".Trim();
+                _tags.Children.Add(new MapChip(id, tooltip, _editable, _copyError,
+                    () => { _ids.RemoveAt(index); Update(); }));
             }
         }
     }
