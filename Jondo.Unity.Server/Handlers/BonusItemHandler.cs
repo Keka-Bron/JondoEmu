@@ -210,6 +210,8 @@ namespace Jondo.Unity.Server.Handlers
             var spent = Spent(effects, item.Template, DatabaseManager.GetItemTemplateCriterion(item.Template));
             var given = GivenItems(spent.Count == 0 ? effects : effects.Where(e => e.EffectId != UsedUp).ToList(), item.Template)
                         ?? DrawnToSlots(effects, item.Template);
+            // One whose gift the client's catalogue leaves out: the Perle d'Âme (ItemGains).
+            if (effects.Count == 0 && ItemGains.Of(item.Template) is { } gain) given = new() { gain };
             if (given == null || given.Count == 0) return false;
             foreach (var (template, quantity) in spent)
             {

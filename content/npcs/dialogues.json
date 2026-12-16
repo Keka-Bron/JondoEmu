@@ -49526,7 +49526,7 @@
         {
           "message": 21570,
           "choices": [
-            { "reply": 25909, "next": 21571, "criterion": "(Qa=1653&Qo>9955)|Qf=1653" },
+            { "reply": 25909, "next": 21571, "criterion": "(Qa=1653&Qo>9955)|Qf=1653|Qa=1787" },
             { "reply": 25913, "next": 21573, "quest": 1654, "afterObjective": 9977, "beforeElement": -1654001 },
             { "reply": 25915, "next": 21574, "quest": 1663, "afterObjective": 10069, "beforeObjective": 10074, "beforeElement": -1654001 },
             { "reply": 25915, "next": 21574, "afterElement": -1654001 }
@@ -49548,11 +49548,12 @@
           "message": 21571,
           "choices": [
             { "reply": 25908, "quest": 1653, "beforeObjective": 9956, "completes": 9956, "params": [[30, 9956]], "teleport": 154272513 },
-            { "reply": 25908, "criterion": "(Qa=1653&Qo>9956)|Qf=1653", "teleport": 154272513 }
+            { "reply": 25908, "quest": 1787, "beforeObjective": 11573, "criterion": "Qa!1653|Qo>9956", "completes": 11573, "params": [[30, 11573]], "teleport": 154272513 },
+            { "reply": 25908, "criterion": "((Qa=1653&Qo>9956)|Qf=1653|Qa=1787)&(Qa!1787|Qo>11573)", "teleport": 154272513 }
           ]
         }
       ],
-      "why": "Girle Pylot on the workshop platform: the imps are the masters of the air too, their transporters reach where nothing else does (21570). «Dragones y chapuzonas» (1653): «Necesito entrar en el santuario de Aguabrial» (25909): next stop, the mysterious island (21571), and «Vale, ya subo al transportador salteadorillo» (25908) is 9956 and flies there; Dofus pour les noobs («Plongeon et dragon»): «Parlez à Girle Pylote la brigandine afin qu'elle vous conduise dans le sanctuaire d'Aguabrial». The flight stays offered once she has been seen, and after the quest. «Oración en los tiempos de cólera» (1663): with the Concha de Remordimientos from Mami Ayuto (10069) and until Furyha's soul has gone (10074), «Quiero ir a la Roca de los Sacrificados» (25915) -> «¿quieres llegar a esa miserable roca? ¡Como quieras!» (21574) -> «Vale, ya subo al transportador salteadorillo» (25914) flies to the rock even for a character without the mark of 1654's flight (-1654001), which alone offered it: Mami sends you there, «Tienes que ir ahí para completar tu misión. Girle te guiará hasta la roca» (21567); Dofus pour les noobs («Une âme en colère»): «Utilisez alors le transporteur de Girle afin de vous rendre au rocher des sacrifiés». Offered only without the mark, so 25915 never shows twice."
+      "why": "Girle Pylot on the workshop platform: the imps are the masters of the air too, their transporters reach where nothing else does (21570). «Dragones y chapuzonas» (1653): «Necesito entrar en el santuario de Aguabrial» (25909): next stop, the mysterious island (21571), and «Vale, ya subo al transportador salteadorillo» (25908) is 9956 and flies there; Dofus pour les noobs («Plongeon et dragon»): «Parlez à Girle Pylote la brigandine afin qu'elle vous conduise dans le sanctuaire d'Aguabrial». The flight stays offered once she has been seen, and after the quest. «Oración en los tiempos de cólera» (1663): with the Concha de Remordimientos from Mami Ayuto (10069) and until Furyha's soul has gone (10074), «Quiero ir a la Roca de los Sacrificados» (25915) -> «¿quieres llegar a esa miserable roca? ¡Como quieras!» (21574) -> «Vale, ya subo al transportador salteadorillo» (25914) flies to the rock even for a character without the mark of 1654's flight (-1654001), which alone offered it: Mami sends you there, «Tienes que ir ahí para completar tu misión. Girle te guiará hasta la roca» (21567); Dofus pour les noobs («Une âme en colère»): «Utilisez alors le transporteur de Girle afin de vous rendre au rocher des sacrifiés». Offered only without the mark, so 25915 never shows twice. «El dragón de las aguas» (1787): the same flight is 11573. Dofus pour les noobs («Le dragon des eaux»)."
     },
   {
       "npc": 383,
@@ -49562,23 +49563,37 @@
         {
           "message": 21570,
           "choices": [
-            {"reply": 25911, "next": 21572}
+            { "reply": 25911, "next": 21572 }
           ]
         },
         {
           "message": 21572,
           "choices": [
-            {"reply": 25910, "teleport": 154272257}
+            { "reply": 25910, "teleport": 154272257 },
+            { "reply": 30838, "next": 25704, "quest": 1787, "afterObjective": 11576, "beforeObjective": 11577 }
+          ]
+        },
+        {
+          "message": 25704,
+          "choices": [
+            { "reply": 30837, "next": 25705 }
+          ]
+        },
+        {
+          "message": 25705,
+          "choices": [
+            { "reply": 30836, "quest": 1787, "completes": 11577, "params": [[30, 11577]], "teleport": 154272257 }
           ]
         }
       ],
-      "why": "Girle Pylot on the mysterious island, by her transporter: «Quiero volver al pueblo de los salteadorillos» (25911), «¡Vuelta a casa!» (21572), and «Vale, ya subo al transportador salteadorillo» (25910) flies back to the workshop platform."
+      "why": "Girle Pylot on the mysterious island, by her transporter: «Quiero volver al pueblo de los salteadorillos» (25911), «¡Vuelta a casa!» (21572), and «Vale, ya subo al transportador salteadorillo» (25910) flies back to the workshop platform. «El dragón de las aguas» (1787): «En profiter pour lui demander si elle sait où trouver de l'eau qui n'existe pas» (30838) on the way home: water that is gone (25704), Saharach and captain Nérée's boat (25705), and she flies back (11577). INFERRED: asked at «Retour au bercail !» (21572), after the only reply the guide's picture shows. Dofus pour les noobs («Le dragon des eaux»)."
     },
   {
       "npc": 2953,
       "map": 154143489,
       "opening": 21576,
       "openings": [
+        { "criterion": "Qa=1787&((Qo>11575&Qo<11576)|(Qo>11591&Qo<11592))", "message": 25711 },
         { "criterion": "Qa=2048&Qo>14629&Qo<14632", "message": 32823 },
         { "quest": 1653, "objective": 9962, "message": 21582 },
         { "after": 1653, "message": 21582 }
@@ -49685,9 +49700,52 @@
           "choices": [
             { "reply": 39887, "quest": 2048, "criterion": "Qa=2048&Qo>14629&Qo<14632", "completes": 14632, "params": [[30, 14632]] }
           ]
+        },
+        {
+          "message": 25711,
+          "choices": [
+            { "reply": 30850, "next": 25712, "quest": 1787, "afterObjective": 11575, "beforeObjective": 11576 },
+            { "reply": 30853, "next": 25716, "quest": 1787, "afterObjective": 11591, "beforeObjective": 11592, "criterion": "PO=18280" }
+          ]
+        },
+        {
+          "message": 25712,
+          "choices": [
+            { "reply": 30849, "next": 25713 }
+          ]
+        },
+        {
+          "message": 25713,
+          "choices": [
+            { "reply": 30848, "next": 25714 }
+          ]
+        },
+        {
+          "message": 25714,
+          "choices": [
+            { "reply": 30847, "next": 25715 }
+          ]
+        },
+        {
+          "message": 25715,
+          "choices": [
+            { "reply": 30846, "quest": 1787, "completes": 11576, "params": [[30, 11576]] }
+          ]
+        },
+        {
+          "message": 25716,
+          "choices": [
+            { "reply": 30852, "next": 25717 }
+          ]
+        },
+        {
+          "message": 25717,
+          "choices": [
+            { "reply": 30851, "quest": 1787, "gives": 18263, "completes": 11592, "params": [[30, 11592]] }
+          ]
         }
       ],
-      "why": "Aguabrial in his cave: «¿Quién osa molestar a Aguabrial?» (21576). «Dragones y chapuzonas» (1653): «Estoy aquí por el dofus Turquesa» (25920): the Twelve's obsession with the dofus (21577); «Yo soy grande y fuerte, y tengo mucho poder» (25919) gets «jamás confiaría su huevo a un simple aventurero» (21583), «Me envía Meriana» (25923): what would the character sacrifice (21578); «Voy a pensarlo durante unos segundos» (25922, 25924: «¿Cuál es tu respuesta?», 21579), «Entregaré una importante suma de mi fortuna personal» (25921: too little for a dragon, 21580), and a life, freedom or a destiny given (25925, 25927, 25926): Aguabrial believes in destiny and in sacrifice, «¿Qué opinas, alquimista?» (21581); «Girarse para ver quién ha aparecido» (25928) is 9962, and Ereziah is there. Once seen, «Aguabrial te volverá a ver en su debido momento» (21582). Which reply goes with which line is INFERRED from their order. «Oración en los tiempos de cólera» (1663), back from Meriana (10073): on his after-1653 line (21582) «¡El alma de Furyha ha sido liberada!» (25932) -> «Has soportado innombrables peligros [...] *tiende una garra brillante y afilada hacia ti*» (21584) -> «Quedarse de pie ante el dragón» (25931) -> «*revela el dofus Turquesa* Aguabrial te confía su dofus» (21585) -> «Tomar el dofus Turquesa» (25930) does 10075 and ends the quest; the Dofus Turquesa (739) is the reward of the achievement «Azul turquesa» (1385) it completes. Dofus pour les noobs («Une âme en colère»): «Annoncez alors à Aguabrial que l'âme de Furye a été libérée. Aguabrial approche sa patte de vous et vous tend le Dofus Turquoise. La quête se termine et vous débloquez le succès Bleu Turquoise qui vous permet de récupérer le Dofus Turquoise». Quest 2048, Dofus pour les noobs «Dans la gueule du dragon» (2048): Aguabrial's breath (14632): «Rester sur place», «Se laisser submerger». INFERRED chain from the message order."
+      "why": "Aguabrial in his cave: «¿Quién osa molestar a Aguabrial?» (21576). «Dragones y chapuzonas» (1653): «Estoy aquí por el dofus Turquesa» (25920): the Twelve's obsession with the dofus (21577); «Yo soy grande y fuerte, y tengo mucho poder» (25919) gets «jamás confiaría su huevo a un simple aventurero» (21583), «Me envía Meriana» (25923): what would the character sacrifice (21578); «Voy a pensarlo durante unos segundos» (25922, 25924: «¿Cuál es tu respuesta?», 21579), «Entregaré una importante suma de mi fortuna personal» (25921: too little for a dragon, 21580), and a life, freedom or a destiny given (25925, 25927, 25926): Aguabrial believes in destiny and in sacrifice, «¿Qué opinas, alquimista?» (21581); «Girarse para ver quién ha aparecido» (25928) is 9962, and Ereziah is there. Once seen, «Aguabrial te volverá a ver en su debido momento» (21582). Which reply goes with which line is INFERRED from their order. «Oración en los tiempos de cólera» (1663), back from Meriana (10073): on his after-1653 line (21582) «¡El alma de Furyha ha sido liberada!» (25932) -> «Has soportado innombrables peligros [...] *tiende una garra brillante y afilada hacia ti*» (21584) -> «Quedarse de pie ante el dragón» (25931) -> «*revela el dofus Turquesa* Aguabrial te confía su dofus» (21585) -> «Tomar el dofus Turquesa» (25930) does 10075 and ends the quest; the Dofus Turquesa (739) is the reward of the achievement «Azul turquesa» (1385) it completes. Dofus pour les noobs («Une âme en colère»): «Annoncez alors à Aguabrial que l'âme de Furye a été libérée. Aguabrial approche sa patte de vous et vous tend le Dofus Turquoise. La quête se termine et vous débloquez le succès Bleu Turquoise qui vous permet de récupérer le Dofus Turquoise». Quest 2048, Dofus pour les noobs «Dans la gueule du dragon» (2048): Aguabrial's breath (14632): «Rester sur place», «Se laisser submerger». INFERRED chain from the message order. «El dragón de las aguas» (1787): «Aguabrial te salue, gardien du Dofus Turquoise» (25711): his blood for water that does not exist (25712-25715, 11576), and once he has it (30853, 18280) some drops of it (25716, 25717: 18263, 11592). Dofus pour les noobs («Le dragon des eaux»)."
     },
   {
       "npc": 2954,
@@ -76206,11 +76264,24 @@
         {
           "message": 25718,
           "choices": [
-            { "reply": 30854, "passage": 30854 }
+            { "reply": 30854, "passage": 30854 },
+            { "reply": 30857, "next": 25719, "quest": 1787, "afterObjective": 11578, "beforeObjective": 11579 }
+          ]
+        },
+        {
+          "message": 25719,
+          "choices": [
+            { "reply": 30856, "next": 25720 }
+          ]
+        },
+        {
+          "message": 25720,
+          "choices": [
+            { "reply": 30855, "quest": 1787, "completes": 11579, "params": [[30, 11579]] }
           ]
         }
       ],
-      "why": "As the official server says it on this map, with no quest under way.",
+      "why": "As the official server says it on this map, with no quest under way. «El dragón de las aguas» (1787): the water of Saharach (30857, 25719) and the three water seekers of Sarakech (25720, 11579). Dofus pour les noobs («Le dragon des eaux»).",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -80546,7 +80617,69 @@
       ],
       "why": "As the official server says it, with no quest under way. 1794 11697: «Ask them if they have recently encountered problems» (29992); the second of the two witnesses names Ave Centura (25011). INFERRED order. Dofus pour les noobs («L'allégorie de la taverne»)."
     },
-  {"npc": 3606, "map": 0, "opening": 25728, "lines": [{"message": 25728, "choices": [{"reply": 30871, "next": 25729}, {"reply": 30872, "next": 25730}, {"reply": 34850, "next": 29053, "quest": 1909, "beforeObjective": 13071}]}, {"message": 25729, "choices": []}, {"message": 25730, "choices": []}, {"message": 29053, "choices": [{"reply": 34849, "next": 29054}]}, {"message": 29054, "choices": [{"reply": 34848, "next": 29055}]}, {"message": 29055, "choices": [{"reply": 34847, "quest": 1909, "completes": 13071, "params": [[30, 13071]]}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21"},
+  {
+      "npc": 3606,
+      "map": 0,
+      "opening": 25728,
+      "lines": [
+        {
+          "message": 25728,
+          "choices": [
+            { "reply": 30871, "next": 25729 },
+            { "reply": 30872, "next": 25730 },
+            { "reply": 34850, "next": 29053, "quest": 1909, "beforeObjective": 13071 },
+            { "reply": 30877, "next": 25731, "quest": 1787, "afterObjective": 11579, "beforeObjective": 11580 }
+          ]
+        },
+        {
+          "message": 25729,
+          "choices": []
+        },
+        {
+          "message": 25730,
+          "choices": []
+        },
+        {
+          "message": 29053,
+          "choices": [
+            { "reply": 34849, "next": 29054 }
+          ]
+        },
+        {
+          "message": 29054,
+          "choices": [
+            { "reply": 34848, "next": 29055 }
+          ]
+        },
+        {
+          "message": 29055,
+          "choices": [
+            { "reply": 34847, "quest": 1909, "completes": 13071, "params": [[30, 13071]] }
+          ]
+        },
+        {
+          "message": 25731,
+          "choices": [
+            { "reply": 30874, "next": 25732 },
+            { "reply": 30876, "next": 25733 }
+          ]
+        },
+        {
+          "message": 25732,
+          "choices": [
+            { "reply": 30873 }
+          ]
+        },
+        {
+          "message": 25733,
+          "choices": [
+            { "reply": 30875, "quest": 1787, "completes": 11580, "params": [[30, 11580]] }
+          ]
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. «El dragón de las aguas» (1787), the first water seeker: his imaginary glass of water (25731), paid with imaginary kamas (25732) or turned down, and the old dowser (25733, 11580). INFERRED: which reply leads to which line, from their words. Dofus pour les noobs («Le dragon des eaux»).",
+      "_source": "official server packet captures, 2026-11-17 to 11-21"
+    },
   {
       "npc": 3605,
       "map": 0,
@@ -80795,6 +80928,7 @@
       "map": 0,
       "opening": 25207,
       "openings": [
+        { "criterion": "Qa=1787&Qo>11579&Qo<11582", "message": 25207 },
         { "criterion": "Qa=1810&Qo>11841&Qo<11842", "message": 25828 },
         { "criterion": "Qa=1810&Qo>11840&Qo<11841", "message": 25828 },
         { "quest": 1810, "message": 25796 }
@@ -80803,7 +80937,9 @@
         {
           "message": 25207,
           "choices": [
-            { "reply": 30256, "next": 25795 }
+            { "reply": 30256, "next": 25795 },
+            { "reply": 30865, "next": 25722, "quest": 1787, "afterObjective": 11579, "beforeObjective": 11582, "criterion": "Qf!1810" },
+            { "reply": 30870, "next": 25725, "quest": 1787, "afterObjective": 11579, "beforeObjective": 11582, "criterion": "Qf=1810" }
           ]
         },
         {
@@ -80871,9 +81007,47 @@
           "choices": [
             { "reply": 30991, "quest": 1810, "givesKamas": 10000, "completes": 11842, "params": [[30, 11842]] }
           ]
+        },
+        {
+          "message": 25722,
+          "choices": [
+            { "reply": 30862, "next": 25723 },
+            { "reply": 30864, "next": 25724 }
+          ]
+        },
+        {
+          "message": 25723,
+          "choices": [
+            { "reply": 30861 }
+          ]
+        },
+        {
+          "message": 25724,
+          "choices": [
+            { "reply": 30863, "quest": 1787, "completes": 11582, "params": [[30, 11582]] }
+          ]
+        },
+        {
+          "message": 25725,
+          "choices": [
+            { "reply": 30867, "next": 25726 },
+            { "reply": 30869, "next": 25727 }
+          ]
+        },
+        {
+          "message": 25726,
+          "choices": [
+            { "reply": 30866 }
+          ]
+        },
+        {
+          "message": 25727,
+          "choices": [
+            { "reply": 30868, "quest": 1787, "completes": 11582, "params": [[30, 11582]] }
+          ]
         }
       ],
-      "why": "Carl Eric, Saharach [17,-58] (1810): ¿Qué te trae aquí? (30256) -> his water trade (25795); «Accept.» (30943) starts it; traces found (30944) -> the springs (25797); the sample (30946) -> the offer (25798-25801): declining (30949) ends it, accepting (30951) gives the contract (30986) for Ovée Hache; the contract handed back (30989) -> 25829/25830 and the 10,000 kamas (30991). Dofus pour les noobs («L'eau douce ou l'eau dure»)"
+      "why": "Carl Eric, Saharach [17,-58] (1810): ¿Qué te trae aquí? (30256) -> his water trade (25795); «Accept.» (30943) starts it; traces found (30944) -> the springs (25797); the sample (30946) -> the offer (25798-25801): declining (30949) ends it, accepting (30951) gives the contract (30986) for Ovée Hache; the contract handed back (30989) -> 25829/25830 and the 10,000 kamas (30991). Dofus pour les noobs («L'eau douce ou l'eau dure») «El dragón de las aguas» (1787), the third water seeker: looking for a spring himself (25722-25724), or with his miraculous water to sell once 1810 is done (25725-25727), and the old dowser (11582). INFERRED: which of the two goes with 1810, and which reply leads to which line, from their words. Dofus pour les noobs («Le dragon des eaux»)."
     },
   {
       "npc": 3560,
@@ -166849,6 +167023,293 @@
         }
       ],
       "why": "«Un remedio draconiano» (1786): Razarbok, come at the boar call. Beaten, he follows the character (18270, his own drop). INFERRED: lost on the way, he is called to heel here («Ordonner d'un ton ferme à Razarbok de vous suivre»). Dofus pour les noobs («Un remède draconien»)."
+    },
+    {
+      "npc": 3011,
+      "map": 154142465,
+      "opening": 25706,
+      "lines": [
+        {
+          "message": 25706,
+          "choices": [
+            { "reply": 30839 },
+            { "reply": 30840, "next": 25707 },
+            { "reply": 30842 }
+          ]
+        },
+        {
+          "message": 25707,
+          "choices": [
+            { "reply": 30841, "next": 25708, "quest": 1787, "criterion": "PO=18271", "takes": 18271, "completes": 11575, "params": [[30, 11575]] }
+          ]
+        },
+        {
+          "message": 25708,
+          "choices": []
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the guardian of Aguabrial's sanctuary again (25706), with the three replies of the guide's picture: «Attaquer la sirène» (30839, npc_fights.json), «Flatter la sirène» (30840): her comb is broken (25707), and the mermaid's foam comb (18271, 30841) opens the way without a fight (25708); «Battre en retraite» (30842). Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3463,
+      "map": 168822788,
+      "opening": 25709,
+      "lines": [
+        {
+          "message": 25709,
+          "choices": [
+            { "reply": 30843 },
+            { "reply": 30845, "next": 25710, "criterion": "POE13846" }
+          ]
+        },
+        {
+          "message": 25710,
+          "choices": [
+            { "reply": 30844, "gives": 18271, "criterion": "PO!18271" }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the Sufokian mermaid, singing (25709): «Se présenter comme une de ses semblables» (30845) for whoever has swallowed a Perle d'Âme and wears the mermaid's song (13846, gains.json), and she gives her foam comb (25710, 30844). The pearl drops from the Moumoule with the Couteau de Mer in hand (the client's drop 5863). INFERRED: the song asked for, from the reply's own words and the pearl's description; the guide says the pearl is offered to her. Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3608,
+      "map": 173278723,
+      "opening": 25734,
+      "lines": [
+        {
+          "message": 25734,
+          "choices": [
+            { "reply": 30882, "next": 25735, "quest": 1787, "afterObjective": 11579, "beforeObjective": 11581 }
+          ]
+        },
+        {
+          "message": 25735,
+          "choices": [
+            { "reply": 30879, "next": 25736 },
+            { "reply": 30881, "next": 25737 }
+          ]
+        },
+        {
+          "message": 25736,
+          "choices": [
+            { "reply": 30878 }
+          ]
+        },
+        {
+          "message": 25737,
+          "choices": [
+            { "reply": 30880, "quest": 1787, "completes": 11581, "params": [[30, 11581]] }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): Rarabed Consed, the second water seeker: his water is real (25735), and the old dowser (25737, 11581). INFERRED: which reply leads to which line, from their words. Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3465,
+      "map": 173279744,
+      "opening": 25738,
+      "openings": [
+        { "criterion": "Qa=1787&Qo>11584", "message": 25740 }
+      ],
+      "lines": [
+        {
+          "message": 25738,
+          "choices": [
+            { "reply": 30883 }
+          ]
+        },
+        {
+          "message": 25740,
+          "choices": [
+            { "reply": 30890, "next": 25741, "quest": 1787, "afterObjective": 11584, "beforeObjective": 11585 },
+            { "reply": 30891, "next": 25746, "quest": 1787, "afterObjective": 11585, "beforeObjective": 11588 },
+            { "reply": 30898, "next": 25749, "quest": 1787, "afterObjective": 11588, "beforeObjective": 11943 }
+          ]
+        },
+        {
+          "message": 25741,
+          "choices": [
+            { "reply": 30889, "next": 25742 }
+          ]
+        },
+        {
+          "message": 25742,
+          "choices": [
+            { "reply": 30888, "next": 25743 }
+          ]
+        },
+        {
+          "message": 25743,
+          "choices": [
+            { "reply": 30887, "next": 25744 }
+          ]
+        },
+        {
+          "message": 25744,
+          "choices": [
+            { "reply": 30886, "next": 25745 }
+          ]
+        },
+        {
+          "message": 25745,
+          "choices": [
+            { "reply": 30885, "quest": 1787, "completes": 11585, "params": [[30, 11585]] }
+          ]
+        },
+        {
+          "message": 25746,
+          "choices": [
+            { "reply": 30892, "next": 25747, "quest": 1787, "completesAll": [11586, 11587, 11588], "params": [[30, 11588]], "takesAll": [18274, 18387, 18388, 18389, 18390] },
+            { "reply": 30895, "criterion": "PO<18273,4|PO<18272,2|PO!18274|PO!18387|PO!18388|PO!18389|PO!18390" }
+          ]
+        },
+        {
+          "message": 25747,
+          "choices": [
+            { "reply": 30894, "next": 25748 }
+          ]
+        },
+        {
+          "message": 25748,
+          "choices": [
+            { "reply": 30893, "quest": 1787, "gives": 18375, "completes": 11943, "params": [[30, 11943]] }
+          ]
+        },
+        {
+          "message": 25749,
+          "choices": [
+            { "reply": 30897, "next": 25750 }
+          ]
+        },
+        {
+          "message": 25750,
+          "choices": [
+            { "reply": 30896, "quest": 1787, "gives": 18375, "completes": 11943, "params": [[30, 11943]] }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the old dowser: the beasts at his heels (25738, 30883, npc_fights.json), his eternal well and his wand (25740-25745, 11585), the ingredients handed over (30891, 25746, 30892: 11586-11588) or still missing (30895), and the wand (25747, 25748: 18375, 11943). INFERRED: the client's second copy of that last scene (30898, 25749, 30897, 25750, 30896) is for whoever left before it ended. Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3476,
+      "map": 173539841,
+      "opening": 25752,
+      "openings": [
+        { "after": 1811, "message": 25753 }
+      ],
+      "lines": [
+        {
+          "message": 25752,
+          "choices": [
+            { "reply": 30900 }
+          ]
+        },
+        {
+          "message": 25753,
+          "choices": [
+            { "reply": 30901 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the old Cactana, squeezed for its juice (npc_fights.json): in the cacterres' tongue (25752), or understood (25753) by whoever has learnt it in «La barrera del idioma» (1811). INFERRED: that quest as what tells the two lines apart, as for the cacterres of 1813. Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3477,
+      "map": 173540353,
+      "opening": 25754,
+      "openings": [
+        { "after": 1811, "message": 25755 }
+      ],
+      "lines": [
+        {
+          "message": 25754,
+          "choices": [
+            { "reply": 30902 }
+          ]
+        },
+        {
+          "message": 25755,
+          "choices": [
+            { "reply": 30903 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the old Cactiflore, squeezed for its juice (npc_fights.json): in the cacterres' tongue (25754), or understood (25755) by whoever has learnt it in «La barrera del idioma» (1811). INFERRED: that quest as what tells the two lines apart, as for the cacterres of 1813. Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3478,
+      "map": 173540352,
+      "opening": 25756,
+      "openings": [
+        { "after": 1811, "message": 25757 }
+      ],
+      "lines": [
+        {
+          "message": 25756,
+          "choices": [
+            { "reply": 30904 }
+          ]
+        },
+        {
+          "message": 25757,
+          "choices": [
+            { "reply": 30905 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the old Cactoblongo, squeezed for its juice (npc_fights.json): in the cacterres' tongue (25756), or understood (25757) by whoever has learnt it in «La barrera del idioma» (1811). INFERRED: that quest as what tells the two lines apart, as for the cacterres of 1813. Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3479,
+      "map": 173540352,
+      "opening": 25758,
+      "openings": [
+        { "after": 1811, "message": 25759 }
+      ],
+      "lines": [
+        {
+          "message": 25758,
+          "choices": [
+            { "reply": 30906 }
+          ]
+        },
+        {
+          "message": 25759,
+          "choices": [
+            { "reply": 30907 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the old Pampactus, squeezed for its juice (npc_fights.json): in the cacterres' tongue (25758), or understood (25759) by whoever has learnt it in «La barrera del idioma» (1811). INFERRED: that quest as what tells the two lines apart, as for the cacterres of 1813. Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3475,
+      "map": 0,
+      "opening": 25751,
+      "lines": [
+        {
+          "message": 25751,
+          "choices": [
+            { "reply": 30899 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): a dry rib, one of whose bones is borrowed (npc_fights.json). Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3609,
+      "map": 173539840,
+      "opening": 25760,
+      "lines": [
+        {
+          "message": 25760,
+          "choices": [
+            { "reply": 30908, "quest": 1787, "afterObjective": 11589, "beforeObjective": 11590, "criterion": "POE18279", "completes": 11590, "params": [[30, 11590]] },
+            { "reply": 30908, "criterion": "Qa=1787&Qo>11590&Qo<11591&POE18279" }
+          ]
+        }
+      ],
+      "why": "«El dragón de las aguas» (1787): the shimmering well, blurred by the heat (25760): water is drawn (30908) with the blessed wand in hand («Pensez à équiper de nouveau la baguette à votre càc»), and the Mirageux comes out (npc_fights.json). Dofus pour les noobs («Le dragon des eaux»)."
     }
   ]
 }

@@ -1443,7 +1443,7 @@
       "skill": 114,
       "toMap": 154142465,
       "toCell": 511,
-      "criterion": "(Qa=1653&Qo>9958)|Qf=1653",
+      "criterion": "(Qa=1653&Qo>9958)|Qf=1653|(Qa=1787&Qo>11573)",
       "why": "The mysterious island's sanctuary door [37,-3] (element 490934), shut until the clawed and the toothed keys are in their keyholes (9958, «Dragones y chapuzonas»), open from then on. Lands at the bottom of the hall. INFERRED landing."
     },
     {
@@ -1455,8 +1455,8 @@
       "skill": 114,
       "toMap": 154143489,
       "toCell": 436,
-      "criterion": "(Qa=1653&Qo>9960)|Qf=1653",
-      "why": "The pool in the middle of the sanctuary (element 489514) leads down to Aguabrial's cave once its guardian is beaten (9960, «Dragones y chapuzonas»); before that it brings her out (objectives.json). Lands on the cave's rock ledge. INFERRED landing."
+      "criterion": "(Qa=1787&Qo>11575)|((Qa!1787|Qo<11574)&((Qa=1653&Qo>9960)|Qf=1653))",
+      "why": "The pool in the middle of the sanctuary (element 489514) leads down to Aguabrial's cave once its guardian is beaten (9960, «Dragones y chapuzonas»); before that it brings her out (objectives.json). She is back in «El dragón de las aguas» (1787): shut again until she is convinced (11575). Lands on the cave's rock ledge. INFERRED landing."
     },
     {
       "map": 154141187,

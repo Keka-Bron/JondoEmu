@@ -5089,25 +5089,25 @@
       {
         "map": 154272257,
         "npc": 383,
-        "cell": 246,
-        "orientation": 1,
-        "criterion": "(Qa=1653&Qo>9955)|Qf=1653",
-        "why": "Girle Pylot on the workshop platform (objective 9956 names this map), by the imps' flying transporter, from the character's arrival there: «Parlez à Girle Pylote la brigandine afin qu'elle vous conduise dans le sanctuaire d'Aguabrial» (Dofus pour les noobs («Plongeon et dragon»)). INFERRED cell."
+        "cell": 277,
+        "orientation": 3,
+        "criterion": "(Qa=1653&Qo>9955)|Qf=1653|Qa=1787",
+        "why": "Girle Pylot on the workshop platform (objectives 9956 and 11573 name this map), by the imps' flying transporter, from the character's arrival there: «Parlez à Girle Pylote la brigandine afin qu'elle vous conduise dans le sanctuaire d'Aguabrial» (Dofus pour les noobs («Plongeon et dragon»)). Cell and facing read on the guide's picture («Le dragon des eaux»)."
       },
       {
         "map": 154272513,
         "npc": 383,
-        "cell": 371,
+        "cell": 425,
         "orientation": 1,
-        "criterion": "(Qa=1653&Qo>9956)|Qf=1653",
-        "why": "Girle Pylot on the mysterious island [36,-3], at the foot of her transporter's ladder, to take the character back to the village. INFERRED cell."
+        "criterion": "(Qa=1653&Qo>9956)|Qf=1653|(Qa=1787&Qo>11573)",
+        "why": "Girle Pylot on the mysterious island [36,-3], at the foot of her transporter's ladder, to take the character back to the village. Cell and facing read on the guide's picture (Dofus pour les noobs («Le dragon des eaux»))."
       },
       {
         "map": 154143489,
         "npc": 2953,
-        "cell": 358,
-        "orientation": 3,
-        "why": "Aguabrial in the pool of his cave (objective 9962 names this map), facing the rock ledge one comes in on. INFERRED cell."
+        "cell": 301,
+        "orientation": 1,
+        "why": "Aguabrial in the pool of his cave (objective 9962 names this map). Cell and facing read on the guide's picture (Dofus pour les noobs («Le dragon des eaux»))."
       },
       {
         "map": 154143489,
@@ -17396,6 +17396,16 @@
     { "map": 171183873, "npc": 3468, "cell": 424, "orientation": 1, "why": "Cuchicuchi, in Kokillette's refuge. INFERRED cell: the guide's dialogue windows cover his corner; placed in the yard." },
     { "map": 142087181, "npc": 3459, "cell": 123, "orientation": 1, "criterion": "Qa=1786&Qo>11562&(Qo<11563|(Qo<11564&PO!18270))", "why": "«Un remedio draconiano» (1786): Razarbok once the boar call has sounded; cell and facing read on the guide's picture." },
     { "map": 171180032, "npc": 3456, "cell": 329, "orientation": 1, "criterion": "Qa=1786&Qo>11555&Qo<11570", "why": "«Un remedio draconiano» (1786): Rosal in the council room; cell and facing read on the guide's picture." },
-    { "map": 88606724, "npc": 3456, "cell": 313, "orientation": 1, "criterion": "Qa=1786&Qo>11570", "why": "«Un remedio draconiano» (1786): Rosal in Otomai's workshop; cell and facing read on the guide's picture." }
+    { "map": 88606724, "npc": 3456, "cell": 313, "orientation": 1, "criterion": "Qa=1786&Qo>11570", "why": "«Un remedio draconiano» (1786): Rosal in Otomai's workshop; cell and facing read on the guide's picture." },
+    { "map": 154142465, "npc": 3011, "cell": 342, "orientation": 3, "criterion": "Qa=1787&Qo>11574&Qo<11575", "why": "«El dragón de las aguas» (1787): the sanctuary's guardian in the middle of the hall, until she is beaten or given a comb; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 168822788, "npc": 3463, "cell": 218, "orientation": 3, "criterion": "Qa=1787&Qo<11575", "why": "«El dragón de las aguas» (1787): the Sufokian mermaid of the Trithons' domain [21,28], who gives a comb to one of her own kind («allez en [21,28] dans le Domaine des Trithons pour l'offrir à une sirène en échange d'un peigne»). INFERRED: her cell. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173278723, "npc": 3608, "cell": 274, "orientation": 1, "criterion": "Qa=1787&Qo>11579", "why": "«El dragón de las aguas» (1787): Rarabed Consed, the second water seeker of Sarakech [16,-57], absent from the official capture walked without the quest; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173539841, "npc": 3476, "cell": 437, "orientation": 1, "criterion": "Qa=1787&Qo>11585&Qo<11586&PO!18277", "why": "«El dragón de las aguas» (1787): the old Cactana of [14,-64], until it has been beaten (its trophy, 18277); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173540353, "npc": 3477, "cell": 255, "orientation": 3, "criterion": "Qa=1787&Qo>11585&Qo<11586&PO!18278", "why": "«El dragón de las aguas» (1787): the old Cactiflore of [15,-64], until it has been beaten (its trophy, 18278); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173540352, "npc": 3478, "cell": 431, "orientation": 1, "criterion": "Qa=1787&Qo>11585&Qo<11586&PO!18275", "why": "«El dragón de las aguas» (1787): the old Cactoblongo of [15,-65], until it has been beaten (its trophy, 18275); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173540352, "npc": 3479, "cell": 444, "orientation": 1, "criterion": "Qa=1787&Qo>11585&Qo<11586&PO!18276", "why": "«El dragón de las aguas» (1787): the old Pampactus, who fights beside the Cactoblongo of [15,-65] in the guide's picture of that fight, until it has been beaten (its trophy, 18276). INFERRED: its cell, beside him. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173281025, "npc": 3475, "cell": 301, "orientation": 3, "criterion": "Qa=1787&Qo>11585&Qo<11587&PO!18272", "why": "«El dragón de las aguas» (1787): the dry rib of [20,-61], the first one («attention, respectez l'ordre»); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173280001, "npc": 3475, "cell": 455, "orientation": 3, "criterion": "Qa=1787&Qo>11585&Qo<11587&PO=18272&PO<18272,2", "why": "«El dragón de las aguas» (1787): the dry rib of [18,-61], once the one of [20,-61] has given its bone («attention, respectez l'ordre»); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." },
+    { "map": 173539840, "npc": 3609, "cell": 268, "orientation": 3, "criterion": "Qa=1787&Qo>11589&Qo<11591", "why": "«El dragón de las aguas» (1787): the shimmering well of [14,-65], for whoever has a blessed wand; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des eaux»)." }
   ]
 }

@@ -14131,11 +14131,11 @@
     },
     {
      "npc": 3465,
-     "cell": 371,
-     "orientation": 1,
-     "criterion": "Qa=1787",
+     "cell": 359,
+     "orientation": 3,
+     "criterion": "Qa=1787&Qo>11582",
      "name": "Vedor Desvairado",
-     "kept": "quest [1787] sends the player to it on this map"
+     "kept": "quest [1787] sends the player to it on this map; cell and facing read on the picture of Dofus pour les noobs («Le dragon des eaux»)"
     }
    ]
   },
