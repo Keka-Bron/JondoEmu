@@ -7219,7 +7219,8 @@
             { "reply": 81474, "next": 59601, "quest": 2037, "afterObjective": 14612, "beforeObjective": 14622, "criterion": "PL<130" },
             { "reply": 81474, "next": 59605, "quest": 2037, "afterObjective": 14612, "beforeObjective": 14622, "criterion": "PL>129" },
             { "reply": 81476, "next": 59604, "quest": 2037, "afterObjective": 14612, "beforeObjective": 14622 },
-            { "reply": 50319, "teleport": 200804356, "criterion": "Qa=2097&Qo>15203&Qo<15204", "quest": 2097, "completes": 15204, "params": [[30, 15204]] }
+            { "reply": 50319, "teleport": 200804356, "criterion": "Qa=2097&Qo>15203&Qo<15204", "quest": 2097, "completes": 15204, "params": [[30, 15204]] },
+            { "reply": 40198, "next": 33071, "quest": 2049, "afterObjective": 14655, "beforeObjective": 14656 }
           ]
         },
         {
@@ -7398,9 +7399,17 @@
           "choices": [
             { "reply": 47486, "quest": 2082, "completes": 15046, "params": [[30, 15046]] }
           ]
+        },
+        {
+          "message": 33071,
+          "choices": [
+            { "reply": 40201, "teleport": 238683394, "quest": 2049, "completes": 14656, "params": [[30, 14656]] },
+            { "reply": 40199, "quest": 2049, "completes": 14656, "params": [[30, 14656]] },
+            { "reply": 40200 }
+          ]
         }
       ],
-      "why": "2097 (Pesadillas premonitorias): Draconiros denies, then asks for four nightmare stones (38640-38643); 50315 closes 15191. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2080: Draconiros explains the key (35637-35639, 47101 ends the talk objective), then takes the garra/sombra/rugido and forges Oyukipoca's key (21237) (35640-35649) (Dofus pour les noobs («Cauchemar infini»)). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): «Presentarte y hablarle de Cocobur» (81466) -> 59599 -> 59600, closed by «Gracias, voy rumbo al pozo» (81467), ticks 14612; afterwards «¿Soy lo bastante fuerte...?» (81474) -> 59601 under level 130 or 59605, and «¿Puedes darme más detalles...?» (81476) -> 59604. INFERRED reply order from the template ids; 59602/59603/59606-59609 (the later difficulty advice) are not written. 2082: Draconiros explains what Terrakurial needs (35906-35909). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
+      "why": "2097 (Pesadillas premonitorias): Draconiros denies, then asks for four nightmare stones (38640-38643); 50315 closes 15191. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2080: Draconiros explains the key (35637-35639, 47101 ends the talk objective), then takes the garra/sombra/rugido and forges Oyukipoca's key (21237) (35640-35649) (Dofus pour les noobs («Cauchemar infini»)). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): «Presentarte y hablarle de Cocobur» (81466) -> 59599 -> 59600, closed by «Gracias, voy rumbo al pozo» (81467), ticks 14612; afterwards «¿Soy lo bastante fuerte...?» (81474) -> 59601 under level 130 or 59605, and «¿Puedes darme más detalles...?» (81476) -> 59604. INFERRED reply order from the template ids; 59602/59603/59606-59609 (the later difficulty advice) are not written. 2082: Draconiros explains what Terrakurial needs (35906-35909). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). «S'armer contre le destin» (2049): the Sandman is the one to see (40198: 14656), and the way to him (40201). Dofus pour les noobs («S'armer contre le destin»)."
     },
   {
       "npc": 5130,
@@ -58886,8 +58895,7 @@
       "map": 54160716,
       "opening": 14572,
       "openings": [
-        { "criterion": "Qa=1657&Qo=10010&Qo>10004&Qo>10005&Qo>10006&Qo>10007&Qo>10008&Qo>10009", "message": 21682 },
-        { "quest": 2049, "objective": 14647, "pending": 14648, "message": 33683 }
+        { "criterion": "Qa=1657&Qo=10010&Qo>10004&Qo>10005&Qo>10006&Qo>10007&Qo>10008&Qo>10009", "message": 21682 }
       ],
       "lines": [
         {
@@ -58897,7 +58905,9 @@
             { "reply": 17052, "next": 14573, "quest": 1317, "afterObjective": 7194, "beforeObjective": 7195 },
             { "reply": 17066, "next": 14583, "quest": 1317, "afterObjective": 7197, "beforeObjective": 7198, "completes": 7198, "params": [[30, 7198]] },
             { "reply": 17067, "next": 14590, "quest": 1317, "afterObjective": 7198 },
-            { "reply": 40087, "next": 32983, "quest": 2049, "beforeObjective": 14647 }
+            { "reply": 40087, "next": 32983, "quest": 2049, "beforeObjective": 14647 },
+            { "reply": 40098, "next": 32993, "quest": 2049, "afterObjective": 14647, "beforeObjective": 14648, "holds": 20214 },
+            { "reply": 40975, "next": 33683, "quest": 2049, "afterObjective": 14647, "beforeObjective": 14648, "criterion": "PO!20214" }
           ]
         },
         {
@@ -59105,17 +59115,17 @@
         {
           "message": 33683,
           "choices": [
-            { "reply": 40098, "next": 32993, "quest": 2049, "completes": 14648, "params": [[30, 14648]] }
+            { "reply": 40974 }
           ]
         },
         {
           "message": 32993,
           "choices": [
-            { "reply": 40097 }
+            { "reply": 40097, "quest": 2049, "completes": 14648, "params": [[30, 14648]], "gives": 20383 }
           ]
         }
       ],
-      "why": "Badmorva's ghost on the shore of La Cuna de Alma, «La bruja mala del Este» (1657): «Badmorva vous posera alors plusieurs questions auxquelles vous devrez répondre correctement puis acceptera de vous confier sa marque à condition que vous semiez la terreur parmi les fantômes des environs [...] Une fois les 7 monstres de chaque vaincus, retournez auprès de Badmorva [...] qui vous donnera sa marque» (Dofus pour les noobs). The quiz: who sent you (Meriana, 26052), what for (the east totem, 26056), a spirit to call? (Furyha's soul, 26055) -> «Siembra el terror entre los fantasmas de La Cuna de Alma y te la daré» (21683), 26061 does 10003. Any other answer ends it (21679 «puedes dar esta conversación por zanjada», 21681 «¡Mentira!»). Back after the 7 x 6 kills: «¿En serio? ¡Menuda hazaña! Toma, aquí tienes mi marca» (21682), the hand taken (26060), 21684, and 26062 gives the Marca de Badmorva (16891) and does 10010. INFERRED: which wrong answer goes where, and 21682 as the opening on the way back. 1657: «¡Soy tu fan número uno!» gets «¡Mentira!» (21681); «Lo siento, pero tengo que desenterrar el tótem del este» (26058) puts the character back on the statuette question (21680). INFERRED: 26058 belongs there (the client's only unused reply of the quiz, an apology that names the totem). «¡Maldición!» (1317): «Traerla de nuevo a la realidad» (17052) on her puerkazo rant -> «¡estás vivo!» (14573) -> the curse is hers (14574) -> Djaul only helped (14575) -> the flu (14576) -> a doctor has a vaccine (17048) -> «tráeme un remedio» (14577); «Aceptar e ir al burgo» (17046) does 7195, also after «Yo no acato órdenes» (17047 -> 14578). «Mostrarle el remedio mortal» (17066) hands over the remedy (7198, item 14020) -> 14583 -> Djaul and Ben el Ripata (14584, 14585) -> the nordes and the Caverna del Destino (14586-14588) -> the three offerings (14589); later «Volver a preguntarle cómo encontrar las ofrendas» (17067 -> 14590). «Armarse contra el destino» (2049): «Saludar a la bruja» (40087) -> «¿Otra vez tú?» (32983) -> another witch's eye (40086 -> 32984) -> given to Lachandi (40092 -> 32985-32988) or kept (40085 -> 32989-32992, the same texts under their own ids) -> «Ir a Frigost a recolectar» (40088/40093) does 14647; back without the flake «Quizá un maestro recolector...» (33683); «Darle el copo a Badmorva» (40098) hands the cursed flake over (14648, item 20214) -> 32993 -> «Tomar el ojo de bruja» (40097). INFERRED: the order of 1317's and 2049's lines (their reply ids run backwards through each conversation, as the 1657 quiz's do); the witch's eye of 14587/32993 is not given here (its item is not named by the client data)."
+      "why": "Badmorva's ghost on the shore of La Cuna de Alma, «La bruja mala del Este» (1657): «Badmorva vous posera alors plusieurs questions auxquelles vous devrez répondre correctement puis acceptera de vous confier sa marque à condition que vous semiez la terreur parmi les fantômes des environs [...] Une fois les 7 monstres de chaque vaincus, retournez auprès de Badmorva [...] qui vous donnera sa marque» (Dofus pour les noobs). The quiz: who sent you (Meriana, 26052), what for (the east totem, 26056), a spirit to call? (Furyha's soul, 26055) -> «Siembra el terror entre los fantasmas de La Cuna de Alma y te la daré» (21683), 26061 does 10003. Any other answer ends it (21679 «puedes dar esta conversación por zanjada», 21681 «¡Mentira!»). Back after the 7 x 6 kills: «¿En serio? ¡Menuda hazaña! Toma, aquí tienes mi marca» (21682), the hand taken (26060), 21684, and 26062 gives the Marca de Badmorva (16891) and does 10010. INFERRED: which wrong answer goes where, and 21682 as the opening on the way back. 1657: «¡Soy tu fan número uno!» gets «¡Mentira!» (21681); «Lo siento, pero tengo que desenterrar el tótem del este» (26058) puts the character back on the statuette question (21680). INFERRED: 26058 belongs there (the client's only unused reply of the quiz, an apology that names the totem). «¡Maldición!» (1317): «Traerla de nuevo a la realidad» (17052) on her puerkazo rant -> «¡estás vivo!» (14573) -> the curse is hers (14574) -> Djaul only helped (14575) -> the flu (14576) -> a doctor has a vaccine (17048) -> «tráeme un remedio» (14577); «Aceptar e ir al burgo» (17046) does 7195, also after «Yo no acato órdenes» (17047 -> 14578). «Mostrarle el remedio mortal» (17066) hands over the remedy (7198, item 14020) -> 14583 -> Djaul and Ben el Ripata (14584, 14585) -> the nordes and the Caverna del Destino (14586-14588) -> the three offerings (14589); later «Volver a preguntarle cómo encontrar las ofrendas» (17067 -> 14590). «Armarse contra el destino» (2049): «Saludar a la bruja» (40087) -> «¿Otra vez tú?» (32983) -> another witch's eye (40086 -> 32984) -> given to Lachandi (40092 -> 32985-32988) or kept (40085 -> 32989-32992, the same texts under their own ids) -> «Ir a Frigost a recolectar» (40088/40093) does 14647; back without the flake «Quizá un maestro recolector...» (33683); «Darle el copo a Badmorva» (40098) hands the cursed flake over (14648, item 20214) -> 32993 -> «Tomar el ojo de bruja» (40097). INFERRED: the order of 1317's and 2049's lines (their reply ids run backwards through each conversation, as the 1657 quiz's do); the witch's eye of 14587/32993 is not given here (its item is not named by the client data). «S'armer contre le destin» (2049): the snowflake given for her other eye (40098, 40097: 14648, 20383), or where to buy one (40975). Dofus pour les noobs («S'armer contre le destin»)."
     },
   {
       "npc": 2980,
@@ -67699,9 +67709,11 @@
         {
           "message": 30673,
           "choices": [
-            { "reply": 37032, "next": 30674 },
+            { "reply": 37032, "next": 32999, "quest": 2049, "afterObjective": 14650, "beforeObjective": 14651 },
+            { "reply": 37032, "next": 30674, "criterion": "Qa!2049|Qo<14650|Qo>14651" },
             { "reply": 37036, "next": 30677 },
-            { "reply": 37037 }
+            { "reply": 37037 },
+            { "reply": 40110, "next": 33002, "quest": 2049, "afterObjective": 14650, "beforeObjective": 14651, "criterion": "PO=20337" }
           ]
         },
         {
@@ -67721,9 +67733,33 @@
           "choices": [
             { "reply": 37035 }
           ]
+        },
+        {
+          "message": 32999,
+          "choices": [
+            { "reply": 40108, "next": 33000 }
+          ]
+        },
+        {
+          "message": 33000,
+          "choices": [
+            { "reply": 40107, "next": 33001 }
+          ]
+        },
+        {
+          "message": 33001,
+          "choices": [
+            { "reply": 40106 }
+          ]
+        },
+        {
+          "message": 33002,
+          "choices": [
+            { "reply": 40109, "quest": 2049, "takes": 20337, "completes": 14651, "params": [[30, 14651]] }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. «S'armer contre le destin» (2049): what makes him sad (37032, 32999-33001) and the ball rolled to him (40110: 14651). Dofus pour les noobs («S'armer contre le destin»).",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -75132,7 +75168,8 @@
           "message": 29862,
           "choices": [
             { "reply": 36243, "next": 30120, "criterion": "Qf=1938&PL>179&Qa!1939&Qf!1939", "beforeQuest": 1939 },
-            { "reply": 36248, "next": 30123, "quest": 1939, "afterObjective": 13473, "beforeObjective": 13474, "completes": 13474, "params": [[30, 13474]] }
+            { "reply": 36248, "next": 30123, "quest": 1939, "afterObjective": 13473, "beforeObjective": 13474, "completes": 13474, "params": [[30, 13474]] },
+            { "reply": 40161, "next": 33038, "quest": 2049, "afterObjectives": [14662, 14663], "beforeObjective": 14664, "criterion": "PO=20230" }
           ]
         },
         {
@@ -75181,9 +75218,39 @@
         {
           "message": 30126,
           "choices": []
+        },
+        {
+          "message": 33038,
+          "choices": [
+            { "reply": 40160, "next": 33039 }
+          ]
+        },
+        {
+          "message": 33039,
+          "choices": [
+            { "reply": 40159, "next": 33040 }
+          ]
+        },
+        {
+          "message": 33040,
+          "choices": [
+            { "reply": 40158, "next": 33041 }
+          ]
+        },
+        {
+          "message": 33041,
+          "choices": [
+            { "reply": 40157, "next": 33042 }
+          ]
+        },
+        {
+          "message": 33042,
+          "choices": [
+            { "reply": 40156, "quest": 2049, "takes": 20230, "completes": 14664, "params": [[30, 14664]], "gives": 20218 }
+          ]
         }
       ],
-      "why": "Gobanos (4199) in the gods' territory's forge: «El arma letal» (1939). «Me envía la diosa Feca.» (36243) from level 180 after «La cólera de los dioses», the necronyx's story (30120), «¿Deseas aprenderlo?» (30121, «Así es.» 36241 starts the quest) and the raw block asked for (30122, «Ir a Cania.» 36240). Objective 13474: «Darle el bloque de necrónix bruto.» (36248) and his hammering (30123-30125, 30127: «Seguir las instrucciones de Gobanos.» 36244, «Alejarte.» 36247, «Contar las baldosas...» 36245, «Esperar a que haya terminado.» 36246), which leaves the struck necronyx (19516) in the bag for the priestess (30126: «Llévaselo a la sacerdotisa de Sadida») (Dofus pour les noobs («L'arme fatale»))."
+      "why": "Gobanos (4199) in the gods' territory's forge: «El arma letal» (1939). «Me envía la diosa Feca.» (36243) from level 180 after «La cólera de los dioses», the necronyx's story (30120), «¿Deseas aprenderlo?» (30121, «Así es.» 36241 starts the quest) and the raw block asked for (30122, «Ir a Cania.» 36240). Objective 13474: «Darle el bloque de necrónix bruto.» (36248) and his hammering (30123-30125, 30127: «Seguir las instrucciones de Gobanos.» 36244, «Alejarte.» 36247, «Contar las baldosas...» 36245, «Esperar a que haya terminado.» 36246), which leaves the struck necronyx (19516) in the bag for the priestess (30126: «Llévaselo a la sacerdotisa de Sadida») (Dofus pour les noobs («L'arme fatale»)). «S'armer contre le destin» (2049): the grithril scissors (40161: 14664, 20218). Dofus pour les noobs («S'armer contre le destin»)."
     },
   {
       "npc": 4208,
@@ -86523,7 +86590,11 @@
         {
           "message": 29129,
           "choices": [
-            { "reply": 34958, "next": 29143, "quest": 1909, "beforeObjective": 13093 }
+            { "reply": 34958, "next": 29143, "quest": 1909, "beforeObjective": 13093 },
+            { "reply": 40120, "next": 33006, "quest": 2049, "afterObjective": 14652, "beforeObjective": 14653 },
+            { "reply": 40121, "teleport": 195301378, "quest": 2049, "afterObjective": 14653, "beforeObjective": 14654 },
+            { "reply": 40126, "next": 33011, "quest": 2049, "afterObjective": 14654, "beforeObjective": 14655, "beforeElement": -2049006 },
+            { "reply": 40129, "next": 33016, "quest": 2049, "afterObjective": 14654, "beforeObjective": 14655, "afterElement": -2049006, "criterion": "PO=1975" }
           ]
         },
         {
@@ -86560,9 +86631,85 @@
         {
           "message": 29149,
           "choices": []
+        },
+        {
+          "message": 33006,
+          "choices": [
+            { "reply": 40119, "next": 33007 }
+          ]
+        },
+        {
+          "message": 33007,
+          "choices": [
+            { "reply": 40118, "next": 33008 }
+          ]
+        },
+        {
+          "message": 33008,
+          "choices": [
+            { "reply": 40117, "next": 33009 }
+          ]
+        },
+        {
+          "message": 33009,
+          "choices": [
+            { "reply": 40116, "next": 33010, "quest": 2049, "completes": 14653, "params": [[30, 14653]] }
+          ]
+        },
+        {
+          "message": 33010,
+          "choices": [
+            { "reply": 40114, "teleport": 195301378 },
+            { "reply": 40115 }
+          ]
+        },
+        {
+          "message": 33011,
+          "choices": [
+            { "reply": 40125, "next": 33012 }
+          ]
+        },
+        {
+          "message": 33012,
+          "choices": [
+            { "reply": 40124, "next": 33013, "criterion": "PO=1975" },
+            { "reply": 40128, "next": 33015 }
+          ]
+        },
+        {
+          "message": 33013,
+          "choices": [
+            { "reply": 40123, "next": 33014, "criterion": "PO=1975", "takes": 1975, "quest": 2049, "completes": 14655, "params": [[30, 14655]], "gives": 20225 }
+          ]
+        },
+        {
+          "message": 33014,
+          "names": true,
+          "choices": [
+            { "reply": 40122 }
+          ]
+        },
+        {
+          "message": 33015,
+          "choices": [
+            { "reply": 40127, "marks": -2049006 }
+          ]
+        },
+        {
+          "message": 33016,
+          "choices": [
+            { "reply": 40131, "next": 33017, "criterion": "PO=1975", "takes": 1975, "quest": 2049, "completes": 14655, "params": [[30, 14655]], "gives": 20225 }
+          ]
+        },
+        {
+          "message": 33017,
+          "names": true,
+          "choices": [
+            { "reply": 40130 }
+          ]
         }
       ],
-      "why": "Galaethiel as a goddess: the ice block that shows the player's reflection (Ivory quest 1909). Galaethiel as a goddess: the ice block that shows the player's reflection (Ivory quest 1909)."
+      "why": "Galaethiel as a goddess: the ice block that shows the player's reflection (Ivory quest 1909). Galaethiel as a goddess: the ice block that shows the player's reflection (Ivory quest 1909). «S'armer contre le destin» (2049): her mutinous mansots (40120: 14653) and the way to their prison (40114, 40121), then the onion for the divine tear (40126 or 40129: 14655, 20225). Dofus pour les noobs («S'armer contre le destin»)."
     },
   {
       "npc": 4081,
@@ -86572,7 +86719,9 @@
         {
           "message": 29112,
           "choices": [
-            { "reply": 34919, "next": 29113, "quest": 1909, "beforeObjective": 13093 }
+            { "reply": 34919, "next": 29113, "quest": 1909, "beforeObjective": 13093 },
+            { "reply": 40102, "next": 32994, "quest": 2049, "afterObjective": 14649, "beforeObjective": 14650 },
+            { "reply": 40105, "next": 32997, "quest": 2049, "afterObjective": 14651, "beforeObjective": 14652 }
           ]
         },
         {
@@ -86603,9 +86752,40 @@
         {
           "message": 29121,
           "choices": []
+        },
+        {
+          "message": 32994,
+          "choices": [
+            { "reply": 40101, "next": 32995 }
+          ]
+        },
+        {
+          "message": 32995,
+          "choices": [
+            { "reply": 40100, "next": 32996 }
+          ]
+        },
+        {
+          "message": 32996,
+          "choices": [
+            { "reply": 40099, "quest": 2049, "completes": 14650, "params": [[30, 14650]] }
+          ]
+        },
+        {
+          "message": 32997,
+          "choices": [
+            { "reply": 40104, "next": 32998 }
+          ]
+        },
+        {
+          "message": 32998,
+          "names": true,
+          "choices": [
+            { "reply": 40103, "quest": 2049, "completes": 14652, "params": [[30, 14652]], "gives": 20224 }
+          ]
         }
       ],
-      "why": "Maewin as a goddess sends the player back to the nornes (Ivory quest 1909). Maewin as a goddess sends the player back to the nornes (Ivory quest 1909)."
+      "why": "Maewin as a goddess sends the player back to the nornes (Ivory quest 1909). Maewin as a goddess sends the player back to the nornes (Ivory quest 1909). «S'armer contre le destin» (2049): the favour she asks, a sad dog to cheer up (40102: 14650), and the divine dust (40105: 14652, 20224). Dofus pour les noobs («S'armer contre le destin»)."
     },
   {
       "npc": 914,
@@ -106079,11 +106259,12 @@
             { "reply": 17821, "startsQuest": 1310, "params": [[34, 1310]], "criterion": "Qf=1309&Sc=703&Qf!1310&Qa!1310", "door": "key" },
             { "reply": 17822, "startsQuest": 1310, "params": [[34, 1310]], "criterion": "Qf=1309&Sc=703&Qf!1310&Qa!1310", "door": "keyring" },
             { "reply": 17821, "door": "key" },
-            { "reply": 17822, "door": "keyring" }
+            { "reply": 17822, "door": "keyring" },
+            { "reply": 40705, "teleport": 112204547, "criterion": "Qa=2049&Qo>14666&Qo<14667" }
           ]
         }
       ],
-      "why": "Duke Dorleans at the Clepsydra tower entrance (Dofus pour les noobs «Un comte de faits divers», 1310): the key reply (17821) or the keyring (17822) starts the quest after 1309 and opens the dungeon door as the template did. INFERRED: the guide only says to talk to Dorleans and use a key."
+      "why": "Duke Dorleans at the Clepsydra tower entrance (Dofus pour les noobs «Un comte de faits divers», 1310): the key reply (17821) or the keyring (17822) starts the quest after 1309 and opens the dungeon door as the template did. INFERRED: the guide only says to talk to Dorleans and use a key. «S'armer contre le destin» (2049): back up to Djaul for whoever left the tower without speaking to him (40705). Dofus pour les noobs («S'armer contre le destin»)."
     },
     {
       "npc": 2218,
@@ -120567,7 +120748,10 @@
     {
       "npc": 4644,
       "map": 0,
-      "opening": 38655,
+      "opening": 33026,
+      "openings": [
+        { "criterion": "Qa=2097&Qo>15191&Qo<15198", "message": 38655 }
+      ],
       "lines": [
         {
           "message": 38655,
@@ -120600,9 +120784,47 @@
           "choices": [
             { "reply": 50345, "quest": 2097, "completes": 15197, "params": [[30, 15197]], "gives": 21902 }
           ]
+        },
+        {
+          "message": 33026,
+          "choices": [
+            { "reply": 40147, "next": 33027, "quest": 2049, "beforeObjective": 14661 },
+            { "reply": 40149, "next": 33031, "quest": 2049, "afterObjective": 14661, "beforeObjective": 14662, "criterion": "PO>20217,2&PO>20216,2" }
+          ]
+        },
+        {
+          "message": 33027,
+          "choices": [
+            { "reply": 40146, "next": 33028 }
+          ]
+        },
+        {
+          "message": 33028,
+          "choices": [
+            { "reply": 40145, "next": 33029 }
+          ]
+        },
+        {
+          "message": 33029,
+          "choices": [
+            { "reply": 40144, "next": 33030 }
+          ]
+        },
+        {
+          "message": 33030,
+          "choices": [
+            { "reply": 40142, "quest": 2049, "completes": 14661, "params": [[30, 14661]] },
+            { "reply": 40143 }
+          ]
+        },
+        {
+          "message": 33031,
+          "choices": [
+            { "reply": 40148, "quest": 2049, "completesAll": [14662, 14663], "params": [[30, 14662], [30, 14663]], "gives": 20230 }
+          ]
         }
       ],
-      "why": "Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+      "why": "Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). «S'armer contre le destin» (2049): her ordinary line (33026) and not the one of her nightmare; the bargain (40142: 14661) and the grithril for the skins (40148: 14662, 14663, 20230). Dofus pour les noobs («S'armer contre le destin»)."
     },
     {
       "npc": 4644,
@@ -143914,6 +144136,8 @@
       "opening": 25318,
       "sulkLine": 25349,
       "openings": [
+        { "criterion": "Qf=2048&Qa!2049&Qf!2049", "message": 32887 },
+        { "criterion": "Qf=2049&Qa!2050&Qf!2050", "message": 33068 },
         { "criterion": "Qa=2048&Qo>14645&Qo<14646", "message": 32887 },
         { "quest": 1833, "pending": 12116, "message": 25318, "objective": 12115 }
       ],
@@ -143925,7 +144149,8 @@
             { "reply": 30405, "next": 25339, "quest": 1784, "afterObjective": 11527, "beforeObjective": 11528, "criterion": "PO=18254" },
             { "reply": 31571, "next": 25350, "criterion": "Qf=1784&PO!18255" },
             { "reply": 30435, "next": 25367, "criterion": "Qf=1784&Qf=1665&PL>169", "beforeQuest": 1785 },
-            { "reply": 31991, "quest": 1833, "beforeObjective": 12116, "next": 26639, "afterObjective": 12115 }
+            { "reply": 31991, "quest": 1833, "beforeObjective": 12116, "next": 26639, "afterObjective": 12115 },
+            { "reply": 40193, "next": 33068, "quest": 2049, "afterObjectives": [14660, 14669, 14670], "beforeObjective": 14671, "criterion": "PO=20222&PO=20223", "completes": 14671, "params": [[30, 14671]] }
           ]
         },
         {
@@ -143956,13 +144181,15 @@
           "message": 32887,
           "names": true,
           "choices": [
-            { "reply": 39977, "next": 32889, "quest": 2048, "criterion": "Qa=2048&Qo>14645&Qo<14646" }
+            { "reply": 39977, "next": 32888, "criterion": "(Qa=2048&Qo>14645&Qo<14646)|(Qf=2048&Qa!2049&Qf!2049)" }
           ]
         },
         {
           "message": 32889,
           "choices": [
-            { "reply": 39974, "quest": 2048, "criterion": "Qa=2048&Qo>14645&Qo<14646", "completes": 14646, "params": [[30, 14646]] }
+            { "reply": 39974, "next": 32890, "quest": 2048, "criterion": "Qa=2048&Qo>14645&Qo<14646", "completes": 14646, "params": [[30, 14646]] },
+            { "reply": 39974, "next": 32890, "criterion": "Qf=2048" },
+            { "reply": 39975 }
           ]
         },
         {
@@ -144097,9 +144324,40 @@
           "choices": [
             { "reply": 30428 }
           ]
+        },
+        {
+          "message": 32888,
+          "choices": [
+            { "reply": 39976, "next": 32889 }
+          ]
+        },
+        {
+          "message": 32890,
+          "choices": [
+            { "reply": 39973, "startsQuest": 2049, "params": [[34, 2049]], "criterion": "Qf=2048&Qa!2049&Qf!2049&PO=737&PO=694&PO=739&PO=7754&PO=7115&PO=7114" }
+          ]
+        },
+        {
+          "message": 33068,
+          "choices": [
+            { "reply": 40196, "next": 33069, "startsQuest": 2050, "params": [[34, 2050]], "criterion": "Qf=2049&Qa!2050&Qf!2050" }
+          ]
+        },
+        {
+          "message": 33069,
+          "choices": [
+            { "reply": 40195, "next": 33070 }
+          ]
+        },
+        {
+          "message": 33070,
+          "names": true,
+          "choices": [
+            { "reply": 40194 }
+          ]
         }
       ],
-      "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim. Quest 2048, Dofus pour les noobs «Dans la gueule du dragon» (2048): the quest's last talk (14646); its last reply closes it so the reward comes after the talk."
+      "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim. Quest 2048, Dofus pour les noobs «Dans la gueule du dragon» (2048): the quest's last talk (14646); its last reply closes it so the reward comes after the talk. «S'armer contre le destin» (2049): her last words of 2048 in full (32887 -> 32888 -> 32889 -> 32890), the quest taken with the six Dofus in the bag (39973), again by whoever left without it; the eye and the scissors shown (40193: 14671), and «en continuant votre discussion avec Rimanda vous débloquez la suivante» (33068, 40196: 2050). Dofus pour les noobs («S'armer contre le destin»)."
     },
     {"npc": 3706, "map": 175637506, "opening": 26643, "lines": [{"message": 26643, "choices": [{"reply": 31992, "quest": 1833, "criterion": "Qa=1833&Qo>12117&Qo<12126", "passage": -1833001}]}], "openings": [], "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
     {"npc": 3680, "map": 175115268, "opening": 26644, "lines": [{"message": 26644, "choices": [{"reply": 31997, "quest": 1833, "beforeObjective": 12120, "next": 26645, "afterObjective": 12119}]}, {"message": 26645, "choices": [{"reply": 31996, "quest": 1833, "beforeObjective": 12120, "next": 26646, "afterObjective": 12119}]}, {"message": 26646, "choices": [{"reply": 31995, "quest": 1833, "beforeObjective": 12120, "next": 26647, "afterObjective": 12119}]}, {"message": 26647, "choices": [{"reply": 31994, "quest": 1833, "beforeObjective": 12120, "next": 26648, "afterObjective": 12119}]}, {"message": 26648, "choices": [{"reply": 31993, "quest": 1833, "beforeObjective": 12120, "afterObjective": 12119}]}, {"message": 26649, "choices": [{"reply": 31999, "quest": 1833, "beforeObjective": 12125, "afterObjective": 12124}]}], "openings": [{"quest": 1833, "pending": 12125, "message": 26649, "objective": 12124}, {"quest": 1833, "pending": 12120, "message": 26644, "objective": 12119}], "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
@@ -166535,7 +166793,9 @@
           "message": 22193,
           "choices": [
             { "reply": 26724, "next": 22194 },
-            { "reply": 30604, "next": 25497, "quest": 1784, "afterObjective": 11522, "beforeObjective": 11523 }
+            { "reply": 30604, "next": 25497, "quest": 1784, "afterObjective": 11522, "beforeObjective": 11523 },
+            { "reply": 40174, "next": 33050, "quest": 2049, "afterObjective": 14664, "beforeObjective": 14665, "holds": 20218 },
+            { "reply": 40183, "next": 33053, "quest": 2049, "afterObjectives": [14667, 14668], "beforeObjective": 14669, "criterion": "PO=20219&PO=20220&PO=20218" }
           ]
         },
         {
@@ -166573,9 +166833,75 @@
           "choices": [
             { "reply": 30603, "quest": 1784, "completes": 11523, "params": [[30, 11523]] }
           ]
+        },
+        {
+          "message": 33050,
+          "choices": [
+            { "reply": 40173, "next": 33051 }
+          ]
+        },
+        {
+          "message": 33051,
+          "choices": [
+            { "reply": 40172, "next": 33052 }
+          ]
+        },
+        {
+          "message": 33052,
+          "choices": [
+            { "reply": 40171, "quest": 2049, "completes": 14665, "params": [[30, 14665]] }
+          ]
+        },
+        {
+          "message": 33053,
+          "choices": [
+            { "reply": 40182, "next": 33054 }
+          ]
+        },
+        {
+          "message": 33054,
+          "choices": [
+            { "reply": 40181, "next": 33055 }
+          ]
+        },
+        {
+          "message": 33055,
+          "choices": [
+            { "reply": 40180, "next": 33056 }
+          ]
+        },
+        {
+          "message": 33056,
+          "choices": [
+            { "reply": 40179, "next": 33057 }
+          ]
+        },
+        {
+          "message": 33057,
+          "choices": [
+            { "reply": 40178, "next": 33058 }
+          ]
+        },
+        {
+          "message": 33058,
+          "choices": [
+            { "reply": 40177, "next": 33059 }
+          ]
+        },
+        {
+          "message": 33059,
+          "choices": [
+            { "reply": 40176, "next": 33060, "quest": 2049, "takes": 20218, "completesAll": [14669, 14670], "params": [[30, 14669], [30, 14670]], "gives": 20223 }
+          ]
+        },
+        {
+          "message": 33060,
+          "choices": [
+            { "reply": 40175 }
+          ]
         }
       ],
-      "why": "«Alma máster» (1784): Maha Shoja, the hypermages' smithmagus, has given every neutral orb to Rincedent. Her own talk follows the order of the client's texts. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+      "why": "«Alma máster» (1784): Maha Shoja, the hypermages' smithmagus, has given every neutral orb to Rincedent. Her own talk follows the order of the client's texts. Dofus pour les noobs and JeuxOnline («Les coûts du sort»). «S'armer contre le destin» (2049): what the Scissors of Destiny take (40174: 14665) and their making (40183: 14669, 14670, 20223). Dofus pour les noobs («S'armer contre le destin»)."
     },
     {
       "npc": 3080,
@@ -169425,6 +169751,531 @@
         }
       ],
       "why": "«Le destin de Kalisthe» (1793): Kalisthe sees again (11693). Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 4555,
+      "map": 0,
+      "opening": 32120,
+      "lines": [
+        {
+          "message": 32120,
+          "choices": [
+            { "reply": 40000, "next": 32913, "criterion": "Qa=2049&Qo<14650&PO!20231", "holds": 20020, "takes": 20020, "gives": 20231 }
+          ]
+        },
+        {
+          "message": 32913,
+          "choices": []
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a Krièk (20020) changed for the raspberry Maewin likes (40000: 20231). The guide goes to him in the shape of a gull, given by Droupik for ten squares of milk chocolate; no item of the client holds that shape, so it is not asked for. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4080,
+      "map": 0,
+      "opening": 29106,
+      "lines": [
+        {
+          "message": 29106,
+          "choices": [
+            { "reply": 34910, "next": 29107, "quest": 1909, "afterObjective": 13090, "beforeObjective": 13091 },
+            { "reply": 34912, "next": 32924, "criterion": "Qa=2049&Qo>14649&Qo<14652&PO=7147" },
+            { "reply": 34913, "next": 32923, "criterion": "Qa=2049&Qo>14649&Qo<14650&PO=7149" },
+            { "reply": 40015, "next": 29108, "criterion": "Qa=2049&Qo>14649&Qo<14650&PO=20231" },
+            { "reply": 34909, "criterion": "Qa=2049&Qo>14651&Qo<14652", "marks": -2049002, "showsNpc": 4081, "leaves": true }
+          ]
+        },
+        {
+          "message": 29107,
+          "choices": [
+            { "reply": 34909, "quest": 1909, "completes": 13091, "params": [[30, 13091]], "showsNpc": 4081, "leaves": true }
+          ]
+        },
+        {
+          "message": 32923,
+          "choices": [
+            { "reply": 40014, "next": 29106 }
+          ]
+        },
+        {
+          "message": 32924,
+          "choices": [
+            { "reply": 40014, "next": 29106 }
+          ]
+        },
+        {
+          "message": 29108,
+          "choices": [
+            { "reply": 34911, "criterion": "Qa=2049&Qo>14649&Qo<14650", "takes": 20231, "marks": -2049001, "showsNpc": 4081, "leaves": true }
+          ]
+        }
+      ],
+      "why": "Maewin as a gull on the reef: bowed to she takes her human form, for 1909 (34910, 34909: 13091), for a raspberry in 2049 (40015, 34911) and again once Pistou is cheered up (34909). INFERRED: which line answers the two chocolates. Dofus pour les noobs («Nordalie»). Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4082,
+      "map": 0,
+      "opening": 29109,
+      "lines": [
+        {
+          "message": 29109,
+          "choices": [
+            { "reply": 34915, "next": 29110, "quest": 1909, "afterObjective": 13090, "beforeObjective": 13092 },
+            { "reply": 34917, "next": 29111, "criterion": "Qa=2049&Qo>14652&Qo<14653&PO=7149" },
+            { "reply": 34914, "criterion": "Qa=2049&Qo>14654&Qo<14655", "marks": -2049005, "showsNpc": 4083, "leaves": true },
+            { "reply": 34918, "criterion": "Qa=2049&Qo>14652&Qo<14655&PO=7147" }
+          ]
+        },
+        {
+          "message": 29110,
+          "choices": [
+            { "reply": 34914, "quest": 1909, "completes": 13092, "params": [[30, 13092]], "showsNpc": 4083, "leaves": true }
+          ]
+        },
+        {
+          "message": 29111,
+          "choices": [
+            { "reply": 34916, "criterion": "Qa=2049&Qo>14652&Qo<14653", "takes": 7149, "marks": -2049004, "showsNpc": 4083, "leaves": true }
+          ]
+        }
+      ],
+      "why": "Galaethiel as a mansot on the reef: bowed to she takes her human form, for 1909 (34915, 34914: 13092), for a square of dark chocolate in 2049 (34917, 34916) and again on the way back from her prison (34914). Dofus pour les noobs («Nordalie»). Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4713,
+      "map": 0,
+      "opening": 33005,
+      "lines": [
+        {
+          "message": 33005,
+          "choices": [
+            { "reply": 40113 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): one of the three elite Vilinsekts; the reply starts their fight. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4712,
+      "map": 0,
+      "opening": 33004,
+      "lines": [
+        {
+          "message": 33004,
+          "choices": [
+            { "reply": 40112 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): one of the three elite Vilinsekts; the reply starts their fight. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4711,
+      "map": 0,
+      "opening": 33003,
+      "lines": [
+        {
+          "message": 33003,
+          "choices": [
+            { "reply": 40111 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): one of the three elite Vilinsekts; the reply starts their fight. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4715,
+      "map": 0,
+      "opening": 33018,
+      "lines": [
+        {
+          "message": 33018,
+          "choices": [
+            { "reply": 40132 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a leader of the mutineers; the reply starts the fight. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4716,
+      "map": 0,
+      "opening": 33019,
+      "lines": [
+        {
+          "message": 33019,
+          "choices": [
+            { "reply": 40133, "criterion": "Ue=-2049011" }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a leader of the mutineers; the reply starts the fight. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4717,
+      "map": 0,
+      "opening": 33020,
+      "lines": [
+        {
+          "message": 33020,
+          "choices": []
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a small mutineer. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4714,
+      "map": 0,
+      "opening": 33021,
+      "lines": [
+        {
+          "message": 33021,
+          "choices": [
+            { "reply": 40134 },
+            { "reply": 40703, "teleport": 183241225 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): the warder of the prison and the way out of it (40703). Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4640,
+      "map": 238683394,
+      "opening": 33022,
+      "lines": [
+        {
+          "message": 33022,
+          "choices": [
+            { "reply": 40137, "next": 33023, "quest": 2049, "afterObjective": 14656, "beforeObjective": 14657 },
+            { "reply": 40135, "quest": 2049, "afterObjective": 14657, "beforeObjective": 14658 },
+            { "reply": 40140, "next": 33025, "quest": 2049, "afterObjective": 14658, "beforeObjective": 14659 },
+            { "reply": 40704, "teleportBack": true }
+          ]
+        },
+        {
+          "message": 33023,
+          "choices": [
+            { "reply": 40136, "next": 33024 }
+          ]
+        },
+        {
+          "message": 33024,
+          "choices": [
+            { "reply": 40138, "quest": 2049, "completes": 14657, "params": [[30, 14657]] }
+          ]
+        },
+        {
+          "message": 33025,
+          "choices": [
+            { "reply": 40139, "quest": 2049, "takes": 32079, "takesCount": 600, "criterion": "PO>32079,599", "completes": 14659, "params": [[30, 14659]], "gives": 20226 },
+            { "reply": 40141 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): the sand of dreams he would trade, the kerdes who come first (40138: 14657 and their fight; 40135 the same after a defeat) and the sand for 600 dream reflections (40139: 14659, 20226). INFERRED: which of the two replies comes first. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4719,
+      "map": 104071939,
+      "opening": 33035,
+      "lines": [
+        {
+          "message": 33035,
+          "choices": [
+            { "reply": 40153 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a goblin foreman; the reply starts the fight. INFERRED: which of the three says what. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4719,
+      "map": 104072962,
+      "opening": 33036,
+      "lines": [
+        {
+          "message": 33036,
+          "choices": [
+            { "reply": 40154 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a goblin foreman; the reply starts the fight. INFERRED: which of the three says what. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4719,
+      "map": 104072193,
+      "opening": 33037,
+      "lines": [
+        {
+          "message": 33037,
+          "choices": [
+            { "reply": 40155 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a goblin foreman; the reply starts the fight. INFERRED: which of the three says what. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4718,
+      "map": 104071171,
+      "opening": 33032,
+      "lines": [
+        {
+          "message": 33032,
+          "choices": [
+            { "reply": 40150 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a veteran bwork; the reply starts the fight. INFERRED: which of the three says what. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4718,
+      "map": 104072197,
+      "opening": 33033,
+      "lines": [
+        {
+          "message": 33033,
+          "choices": [
+            { "reply": 40151 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a veteran bwork; the reply starts the fight. INFERRED: which of the three says what. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 4718,
+      "map": 104202753,
+      "opening": 33034,
+      "lines": [
+        {
+          "message": 33034,
+          "choices": [
+            { "reply": 40152 }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): a veteran bwork; the reply starts the fight. INFERRED: which of the three says what. Dofus pour les noobs («S'armer contre le destin»)."
+    },
+    {
+      "npc": 2052,
+      "map": 0,
+      "opening": 15001,
+      "lines": [
+        {
+          "message": 15001,
+          "choices": [
+            { "reply": 17602, "next": 15002 },
+            { "reply": 17603, "next": 15004 },
+            { "reply": 40189, "next": 33061, "quest": 2049, "afterObjective": 14666, "beforeObjective": 14667 }
+          ]
+        },
+        {
+          "message": 15002,
+          "choices": [
+            { "reply": 17601, "next": 15003 }
+          ]
+        },
+        {
+          "message": 15003,
+          "choices": [
+            { "reply": 17600 }
+          ]
+        },
+        {
+          "message": 15004,
+          "choices": [
+            { "reply": 17607, "next": 15005 },
+            { "reply": 17611, "next": 15007 },
+            { "reply": 17620, "next": 15009 }
+          ]
+        },
+        {
+          "message": 15005,
+          "choices": [
+            { "reply": 17606, "next": 15006 }
+          ]
+        },
+        {
+          "message": 15006,
+          "choices": [
+            { "reply": 17605, "next": 15004 },
+            { "reply": 17604 }
+          ]
+        },
+        {
+          "message": 15007,
+          "choices": [
+            { "reply": 17610, "next": 15008 }
+          ]
+        },
+        {
+          "message": 15008,
+          "choices": [
+            { "reply": 17609, "next": 15004 },
+            { "reply": 17608 }
+          ]
+        },
+        {
+          "message": 15009,
+          "choices": [
+            { "reply": 17619, "next": 15010 }
+          ]
+        },
+        {
+          "message": 15010,
+          "choices": [
+            { "reply": 17618, "next": 15011 }
+          ]
+        },
+        {
+          "message": 15011,
+          "choices": [
+            { "reply": 17617, "next": 15012 }
+          ]
+        },
+        {
+          "message": 15012,
+          "choices": [
+            { "reply": 17616, "next": 15013 }
+          ]
+        },
+        {
+          "message": 15013,
+          "choices": [
+            { "reply": 17615, "next": 15014 }
+          ]
+        },
+        {
+          "message": 15014,
+          "choices": [
+            { "reply": 17614, "next": 15015 }
+          ]
+        },
+        {
+          "message": 15015,
+          "choices": [
+            { "reply": 17613, "next": 15016 }
+          ]
+        },
+        {
+          "message": 15016,
+          "choices": [
+            { "reply": 17612, "next": 15017 }
+          ]
+        },
+        {
+          "message": 15017,
+          "choices": [
+            { "reply": 17628, "next": 15021 },
+            { "reply": 17631, "next": 15024 }
+          ]
+        },
+        {
+          "message": 15021,
+          "choices": [
+            { "reply": 17625, "next": 15022 },
+            { "reply": 17627, "next": 15023 },
+            { "reply": 17639, "next": 15030 }
+          ]
+        },
+        {
+          "message": 15022,
+          "choices": [
+            { "reply": 17624, "next": 15004 }
+          ]
+        },
+        {
+          "message": 15023,
+          "choices": [
+            { "reply": 17626, "next": 15004 }
+          ]
+        },
+        {
+          "message": 15024,
+          "choices": [
+            { "reply": 17630, "next": 15025 },
+            { "reply": 17633, "next": 15026 }
+          ]
+        },
+        {
+          "message": 15025,
+          "choices": [
+            { "reply": 17629, "next": 15004 }
+          ]
+        },
+        {
+          "message": 15026,
+          "choices": [
+            { "reply": 17632, "next": 15004 }
+          ]
+        },
+        {
+          "message": 15030,
+          "choices": [
+            { "reply": 17638, "next": 15031 },
+            { "reply": 17641, "next": 15032 }
+          ]
+        },
+        {
+          "message": 15031,
+          "choices": [
+            { "reply": 17637, "next": 15004 }
+          ]
+        },
+        {
+          "message": 15032,
+          "choices": [
+            { "reply": 17640, "next": 15004 }
+          ]
+        },
+        {
+          "message": 33061,
+          "choices": [
+            { "reply": 40188, "next": 33062 }
+          ]
+        },
+        {
+          "message": 33062,
+          "choices": [
+            { "reply": 40187, "next": 33063 }
+          ]
+        },
+        {
+          "message": 33063,
+          "choices": [
+            { "reply": 40186, "next": 33064 }
+          ]
+        },
+        {
+          "message": 33064,
+          "choices": [
+            { "reply": 40185, "next": 33065 },
+            { "reply": 40191, "next": 33066, "criterion": "Ps!2" },
+            { "reply": 40191, "next": 33067, "criterion": "Ps=2" }
+          ]
+        },
+        {
+          "message": 33065,
+          "choices": [
+            { "reply": 40184, "quest": 2049, "completes": 14667, "params": [[30, 14667]] }
+          ]
+        },
+        {
+          "message": 33066,
+          "choices": [
+            { "reply": 40190, "quest": 2049, "completes": 14667, "params": [[30, 14667]] }
+          ]
+        },
+        {
+          "message": 33067,
+          "choices": [
+            { "reply": 40192, "quest": 2049, "completes": 14667, "params": [[30, 14667]] }
+          ]
+        }
+      ],
+      "why": "«S'armer contre le destin» (2049): his offer to whoever holds the six Dofus (40189: 14667), refused or put off. The guide's picture shows his opening with who he is and the curse beside it; INFERRED: the order of those two conversations, from what they say and the numbers of the replies. Dofus pour les noobs («S'armer contre le destin»)."
     }
   ]
 }

@@ -577,8 +577,14 @@ namespace Jondo.Unity.Server.Managers
 
             // A prop of the scene: its use is already noted down (InteractiveActionHandler), and it may
             // be what another element of the row was waiting for, so the map's elements go out again.
-            if (Bindings.PropAt(mapId, elementId).Any(ShouldSee))
+            // Its row's mark is noted down too: an element once used is remembered for good, so a scene
+            // that asks again for the same one (Badmorva's barrel) waits for the mark of its own quest.
+            var props = Bindings.PropAt(mapId, elementId).Where(ShouldSee).ToList();
+            if (props.Count > 0)
             {
+                foreach (var prop in props)
+                    if (prop.Marks != 0 && SessionContext.State.ElementsUsed.Add(prop.Marks))
+                        DatabaseManager.RememberElement(GameState.CharacterId, prop.Marks);
                 var ficha = DatabaseManager.GetCharacterById(GameState.CharacterId);
                 if (ficha != null)
                 {

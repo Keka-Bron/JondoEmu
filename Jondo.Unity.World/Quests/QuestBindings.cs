@@ -639,7 +639,9 @@ namespace Jondo.Unity.World.Quests
         /// character's used elements instead of ticking it («marks»), negative so it never meets an
         /// element of a map. Pressing the element again with the mark picks the objective up: the
         /// tombs of «Examen de paso» give their soul dust once their ghost is beaten, «Une fois le
-        /// combat terminé, recliquez de nouveau sur le tombeau» (Dofus pour les noobs).
+        /// combat terminé, recliquez de nouveau sur le tombeau» (Dofus pour les noobs). On a row with
+        /// <see cref="Props"/>, the mark a press of any of them notes down: the barrel that already
+        /// brought Badmorva out in two earlier quests is clicked again in «S'armer contre le destin».
         /// </summary>
         public int Marks { get; init; }
 

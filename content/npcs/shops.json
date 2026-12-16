@@ -297,6 +297,14 @@
       ]
     },
     {
+      "npc": 1992,
+      "currency": 11196,
+      "items": [
+        {"gid": 20214, "price": 30, "criterion": "Qa=2049&Qo=14648&(PJ>2,199|PJ>24,199|PJ>26,199|PJ>28,199|PJ>36,199)"}
+      ],
+      "why": "Papy Propre, the grocery of Frigost [-77,-45]: the cursed snowflake of «S'armer contre le destin» (2049) for 30 ice kamas, to whoever has a gathering job at level 200 (Dofus pour les noobs). INFERRED: only while the quest asks for it. The rest of his goods is not known."
+    },
+    {
       "npc": 2002,
       "currency": 11196,
       "source": "https://dofuswiki.fandom.com/wiki/Ess_Jeesy",

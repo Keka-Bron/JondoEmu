@@ -1828,8 +1828,15 @@ namespace Jondo.Unity.Server.Handlers
                 await TakeAllAsync(stream, elegidaAhora);
 
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
-            if (elegidaAhora != null && elegidaAhora.Marks != 0 && SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks))
+            // Who comes and goes by the mark alone is drawn here, as a quest step draws whom it
+            // brings: Maewin the gull bowed to is the goddess at once («Nordalie»), with no step
+            // done. One the reply makes speak («thenNpc») is drawn as he comes in to
+            // do it, and a scene that names who leaves («hidesNpcs») takes them off itself, below.
+            if (elegidaAhora != null && elegidaAhora.Marks != 0 && !SessionContext.State.ElementsUsed.Contains(elegidaAhora.Marks))
             {
+                await using var npcChanges = elegidaAhora.ThenNpc == 0 && elegidaAhora.HidesNpcs.Count == 0
+                    ? CriterionActors.TrackQuestNpcs(session) : null;
+                SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks);
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
             }

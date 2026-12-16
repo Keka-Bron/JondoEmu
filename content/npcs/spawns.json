@@ -7245,18 +7245,18 @@
     {
       "map": 183241225,
       "npc": 4080,
-      "cell": 464,
+      "cell": 457,
       "orientation": 3,
-      "criterion": "Qo=13091",
-      "why": "Maewin as a gull on the reef, Ivory quest 1909 objective 13091."
+      "criterion": "(Qa!1909|Qo<13091)&(Qa!2049|Ue!-2049001|Qo>14651)&(Qa!2049|Ue!-2049002)",
+      "why": "Maewin as a gull, on the curled tip of the beam of the reef, on one of the only two raised cells of the map (floor 350), which falls where the guide's picture shows her human form. She is one until she is bowed to, for 1909 and again for 2049. Dofus pour les noobs («Nordalie»). Dofus pour les noobs («S'armer contre le destin»)."
     },
     {
       "map": 183241225,
       "npc": 4082,
-      "cell": 450,
-      "orientation": 3,
-      "criterion": "Qo=13092",
-      "why": "Galaethiel as a mansot on the reef, Ivory quest 1909 objective 13092."
+      "cell": 395,
+      "orientation": 1,
+      "criterion": "(Qa!1909|Qo<13092)&(Qa!2049|Ue!-2049004|Qo>14654)&(Qa!2049|Ue!-2049005)",
+      "why": "Galaethiel as a mansot, on top of the rock of the reef, on the other raised cell of the map (floor 260), where the guide's picture shows it. A mansot until bowed to, for 1909 and again for 2049. Dofus pour les noobs («Nordalie»). Dofus pour les noobs («S'armer contre le destin»)."
     },
     {
       "map": 121896960,
@@ -11743,10 +11743,9 @@
     {
       "map": 99352588,
       "npc": 4644,
-      "cell": 300,
+      "cell": 288,
       "orientation": 1,
-      "criterion": "Qa=2097&Qo>15191&Qo<15198",
-      "why": "Valdi Vivaplata at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+      "why": "Valdi Vivargent at the miners' workshop [3,29], for everyone; cell read on two pictures of «S'armer contre le destin» (2049) in Dofus pour les noobs."
     },
     {
       "map": 201065988,
@@ -17515,6 +17514,32 @@
     { "map": 171183618, "npc": 3507, "cell": 242, "orientation": 1, "why": "«Le destin de Kalisthe» (1793): the goddess Crâ over her court, always there: she is the only way out of it. cell and facing read on the guide's picture. Dofus pour les noobs («Le destin de Kalisthe»)." },
     { "map": 171183618, "npc": 3446, "cell": 393, "orientation": 1, "criterion": "Qa=1793&Qo>11689&Qo<11691", "why": "«Le destin de Kalisthe» (1793): Kalisthe, still blind, on the ledge of the court; cell and facing read on the guide's picture. Dofus pour les noobs («Le destin de Kalisthe»)." },
     { "map": 171183618, "npc": 3638, "cell": 328, "remove": true },
-    { "map": 171183618, "npc": 3638, "cell": 393, "orientation": 1, "criterion": "Qa=1793&Qo>11691", "why": "«Le destin de Kalisthe» (1793): Kalisthe seeing again, in the same place, once the curse is beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le destin de Kalisthe»)." }
+    { "map": 171183618, "npc": 3638, "cell": 393, "orientation": 1, "criterion": "Qa=1793&Qo>11691", "why": "«Le destin de Kalisthe» (1793): Kalisthe seeing again, in the same place, once the curse is beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le destin de Kalisthe»)." },
+    { "map": 183241225, "npc": 4081, "cell": 465, "remove": true },
+    { "map": 183241225, "npc": 4083, "cell": 451, "remove": true },
+    { "map": 183241225, "npc": 4081, "cell": 457, "orientation": 3, "criterion": "(Qa=1909&Qo>13091)|(Qa=2049&Ue=-2049001&Qo<14651)|(Qa=2049&Ue=-2049002)", "why": "Maewin in her human form, perched on the curled tip of the beam of the reef, once bowed to (1909, 2049); on the raised cell (floor 350) that falls where the guide's picture shows her. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 183241225, "npc": 4083, "cell": 395, "orientation": 1, "criterion": "(Qa=1909&Qo>13092)|(Qa=2049&Ue=-2049004&Qo<14654)|(Qa=2049&Ue=-2049005)", "why": "Galaethiel in her human form once bowed to (1909, 2049). On the raised cell of the mansot she was (floor 260). Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 99352588, "npc": 4644, "cell": 328, "remove": true },
+    { "map": 54160716, "npc": 2017, "cell": 341, "remove": true },
+    { "map": 54160716, "npc": 2017, "cell": 286, "orientation": 3, "criterion": "(Qa=1317&Qo>7194)|(Qa=1657&Qo>10002)|(Qa=2049&Ue=-2049003)", "why": "Badmorva's ghost beside her buried barrel (element 480557), only once it has been pressed for the quest in hand: «cliquez sur le tonneau… Parlez au Spectre de Badmorva qui vient de faire son apparition». Cell read on the pictures of «Malédiction !» (1317) and of 2049. Dofus pour les noobs." },
+    { "map": 194772994, "npc": 4555, "cell": 541, "orientation": 1, "why": "The frosty gull of the ice of [-70,-70], before the Bateau Ivre; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195300356, "npc": 4713, "cell": 272, "orientation": 3, "criterion": "Qa=2049&Qo>14650&Qo<14651&Ue!-2049010", "why": "«S'armer contre le destin» (2049): the elite Mirgrillon who guards Pistou's ball in the Vilinsekts' hideout. INFERRED cell, before the ball: the guide shows only the conversation. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195300356, "npc": 4712, "cell": 244, "orientation": 3, "criterion": "Qa=2049&Qo>14650&Qo<14651&Ue!-2049010", "why": "«S'armer contre le destin» (2049): the elite Céglumen who guards Pistou's ball in the Vilinsekts' hideout. INFERRED cell, before the ball: the guide shows only the conversation. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195300356, "npc": 4711, "cell": 274, "orientation": 3, "criterion": "Qa=2049&Qo>14650&Qo<14651&Ue!-2049010", "why": "«S'armer contre le destin» (2049): the elite Cafarcher who guards Pistou's ball in the Vilinsekts' hideout. INFERRED cell, before the ball: the guide shows only the conversation. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195301378, "npc": 4714, "cell": 311, "orientation": 1, "criterion": "Qa=2049", "why": "«S'armer contre le destin» (2049): the mansot warder of Galaethiel's prison; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»). INFERRED: he is always there, so that nobody is locked in." },
+    { "map": 195301378, "npc": 4715, "cell": 367, "orientation": 1, "criterion": "Qa=2049&Qo>14653&Qo<14654&Ue!-2049011", "why": "«S'armer contre le destin» (2049): the mutineer with the fish on his head. INFERRED cell: hidden behind his own portrait in the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195301378, "npc": 4717, "cell": 400, "orientation": 1, "criterion": "Qa=2049&Qo>14653&Qo<14654&Ue!-2049011", "why": "«S'armer contre le destin» (2049): a small mutineer; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195301376, "npc": 4716, "cell": 328, "orientation": 1, "criterion": "Qa=2049&Qo>14653&Qo<14654", "why": "«S'armer contre le destin» (2049): the mutineer of the second room; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195301376, "npc": 4717, "cell": 339, "orientation": 1, "criterion": "Qa=2049&Qo>14653&Qo<14654", "why": "«S'armer contre le destin» (2049): a small mutineer of the second room; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195301376, "npc": 4717, "cell": 413, "orientation": 1, "criterion": "Qa=2049&Qo>14653&Qo<14654", "why": "«S'armer contre le destin» (2049): a small mutineer of the second room; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195301376, "npc": 4717, "cell": 449, "orientation": 1, "criterion": "Qa=2049&Qo>14653&Qo<14654", "why": "«S'armer contre le destin» (2049): a small mutineer of the second room; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 195301376, "npc": 4714, "cell": 328, "orientation": 1, "criterion": "Qa=2049&Qo>14654", "why": "«S'armer contre le destin» (2049): the warder who lets one out once the mutineers are put down. INFERRED: where their leader stood, the guide's picture does not show his cell. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 238683394, "npc": 4640, "cell": 343, "orientation": 1, "criterion": "Qa=2049", "why": "«S'armer contre le destin» (2049): the Sandman in the merchants' room of the Infinite Dreams, «la map à gauche de la map d'arrivée dans les songes». The room was redrawn since the guide's pictures: INFERRED cell. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 104071939, "npc": 4719, "cell": 471, "orientation": 5, "criterion": "Qa=2049&Qo>14661&Qo<14662&Ue!-2049021", "why": "«S'armer contre le destin» (2049): a goblin foreman at [-5,3], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 104072962, "npc": 4719, "cell": 425, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14662&Ue!-2049022", "why": "«S'armer contre le destin» (2049): a goblin foreman at [-3,4], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 104072193, "npc": 4719, "cell": 255, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14662&Ue!-2049023", "why": "«S'armer contre le destin» (2049): a goblin foreman at [-4,7], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 104071171, "npc": 4718, "cell": 468, "orientation": 5, "criterion": "Qa=2049&Qo>14661&Qo<14663&Ue!-2049024", "why": "«S'armer contre le destin» (2049): a veteran bwork at [-6,9], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 104072197, "npc": 4718, "cell": 202, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14663&Ue!-2049025", "why": "«S'armer contre le destin» (2049): a veteran bwork at [-4,11], until beaten; cell read on the guide's picture. Dofus pour les noobs («S'armer contre le destin»)." },
+    { "map": 104202753, "npc": 4718, "cell": 301, "orientation": 1, "criterion": "Qa=2049&Qo>14661&Qo<14663&Ue!-2049026", "why": "«S'armer contre le destin» (2049): a veteran bwork at [-7,7], until beaten; INFERRED cell: the guide shows the picture of [-4,11] twice. Dofus pour les noobs («S'armer contre le destin»)." }
   ]
 }

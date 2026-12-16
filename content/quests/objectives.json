@@ -6370,13 +6370,7 @@
    "afterObjectives": [16589],
    "why": "«Zanja el debate por la fuerza»: winning the fight Wotta starts (npc_fights.json, 54137-54139) against Jiugwi, Chiwhan, Wotta or the tanukis, depending on the side taken. Dofus pour les noobs («L'égalité des sexes»)."
   },
-  {
-   "objective": 10002,
-   "quest": 1657,
-   "kind": "click",
-   "elements": [{"map": 54160716, "element": 480557}],
-   "why": "«Encuentra las cenizas de Badmorva en las orillas La Cuna de Alma» (550675): «Cliquez alors sur le tonneau qui doit contenir les cendres de Badmorva échoué sur le rivage. Le Spectre de Badmorva apparaîtra alors» (Dofus pour les noobs, «La méchante sorcière de l'Est», [-54,-76]). The barrel is element 480557 at cell 285, on the shore by the wreck where Badmorva's ghost stands (cell 341)."
-  },
+  {"objective": 10002, "quest": 1657, "kind": "click", "elements": [{"map": 54160716, "element": 480557}], "showsNpc": 2017, "why": "«Encuentra las cenizas de Badmorva en las orillas La Cuna de Alma» (550675): «Cliquez alors sur le tonneau qui doit contenir les cendres de Badmorva échoué sur le rivage. Le Spectre de Badmorva apparaîtra alors» (Dofus pour les noobs, «La méchante sorcière de l'Est», [-54,-76]). The barrel is element 480557 at cell 285, on the shore by the wreck where Badmorva's ghost comes out."},
   {
    "objective": 10011,
    "quest": 1657,
@@ -7656,23 +7650,8 @@
    "map": 111673344,
    "why": "«Caverna del Destino» (732406): the cave of the three nornes, 111673344. Dofus pour les noobs «Nordalie»: «parler au Gardien du Destin pour entrer dans la caverne»."
   },
-  {
-   "objective": 13080,
-   "quest": 1909,
-   "kind": "enter",
-   "map": 183242249,
-   "why": "«Balsa de Galaethiel» (732423): the raft of Galaethiel, reached down the ladder at the Frigost lake shore (54170933 to 183242249)."
-  },
-  {
-   "objective": 13081,
-   "quest": 1909,
-   "kind": "click",
-   "afterObjectives": [13080],
-   "elements": [{"map": 54170933, "element": 511075}],
-   "requires": [{"item": 19170, "count": 1}],
-   "spends": true,
-   "why": "«Dale una inverluza fantasma al gíno sagrado para tomar la balsa» (732434): the offering, at the shore, of the ghost inverluza; DPLN «faire une offrande au mansot»."
-  },
+  {"objective": 13080, "quest": 1909, "kind": "enter", "map": 54170933, "why": "«Balsa de Galaethiel» (732423): «Commencez par découvrir le radeau qui se trouve en [-74,-53]», at the foot of the cliff. Dofus pour les noobs («Nordalie»).", "overridesMap": true},
+  {"objective": 13081, "quest": 1909, "kind": "click", "afterObjectives": [13080], "elements": [{"map": 54170933, "element": 511076}], "requires": [{"item": 19170, "count": 1}], "spends": true, "why": "«Dale una inverluza fantasma al güino sagrado para tomar la balsa» (732434): the ghost fish given to the mansot of the raft (element 511076), who then puts out to sea. Dofus pour les noobs («Nordalie»)."},
   {
    "objective": 13090,
    "quest": 1909,
@@ -24243,6 +24222,31 @@
   {"objective": 11674, "quest": 1792, "kind": "beat", "afterObjectives": [11673], "map": 160957441, "monsters": [4555, 4556], "why": "The two Misses in one fight. Dofus pour les noobs («Mississitudes»)."},
   {"objective": 11679, "quest": 1793, "kind": "click", "afterObjectives": [11677], "elements": [{"map": 99096071, "element": 509495}], "anyOrder": true, "onlyGives": true, "gives": [{"item": 18313, "count": 1}], "why": "The chirping crow's feather: the crow perched in the kennel [9,21] (509495). Dofus pour les noobs («Le destin de Kalisthe»)."},
   {"objective": 11683, "quest": 1793, "kind": "enter", "afterObjectives": [11682], "map": 158335488, "why": "«Se rendre à l'assemblée dans les Pénates du Corbac»: [-14,-62]. Dofus pour les noobs («Le destin de Kalisthe»)."},
-  {"objective": 11687, "quest": 1793, "kind": "enter", "afterObjectives": [11686], "map": 163842048, "overridesMap": true, "takes": [18316, 18312, 18313, 18314], "why": "«Trouver Kalisthe»: she is in the crypt whose door is on the objective's map [-12,-58]. The crow's shape, still worn at the door on the guide's picture, is gone on the one inside; INFERRED that the three feathers go with it. Dofus pour les noobs («Le destin de Kalisthe»)."}
+  {"objective": 11687, "quest": 1793, "kind": "enter", "afterObjectives": [11686], "map": 163842048, "overridesMap": true, "takes": [18316, 18312, 18313, 18314], "why": "«Trouver Kalisthe»: she is in the crypt whose door is on the objective's map [-12,-58]. The crow's shape, still worn at the door on the guide's picture, is gone on the one inside; INFERRED that the three feathers go with it. Dofus pour les noobs («Le destin de Kalisthe»)."},
+  {"objective": 14647, "quest": 2049, "kind": "order", "afterObjectives": [], "anyOrder": true, "props": [{"map": 54160716, "element": 480557}], "marks": -2049003, "why": "Badmorva's ghost, called out by her buried barrel (element 480557), pressed again for this quest. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14648, "quest": 2049, "kind": "order", "afterObjectives": [14647], "anyOrder": true, "why": "The cursed snowflake for the witch's eye (20383). Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14649, "quest": 2049, "kind": "enter", "afterObjectives": [14648], "anyOrder": true, "map": 183241225, "overridesMap": true, "why": "«Naviguer vers l'ouest sur le radeau de Galaethiel»: the gulls' reef. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14650, "quest": 2049, "kind": "order", "afterObjectives": [14649], "anyOrder": true, "why": "Maewin, once she is human. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14651, "quest": 2049, "kind": "click", "afterObjectives": [14650], "anyOrder": true, "elements": [{"map": 195300356, "element": 516629}], "afterElement": -2049010, "onlyGives": true, "gives": [{"item": 20337, "count": 1}], "why": "Pistou's ball (element 516629), once its keepers are beaten; rolled on the floor of the inn it closes the objective. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14652, "quest": 2049, "kind": "order", "afterObjectives": [14651], "anyOrder": true, "why": "Back to Maewin for the divine dust (20224). Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14653, "quest": 2049, "kind": "order", "afterObjectives": [14652], "anyOrder": true, "why": "Galaethiel, once she is human. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14654, "quest": 2049, "kind": "beat", "afterObjectives": [14653], "anyOrder": true, "map": 195301376, "monsters": [5457], "why": "The second band of mutineers, in the prison's second room. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14655, "quest": 2049, "kind": "order", "afterObjectives": [14654], "anyOrder": true, "why": "Back to Galaethiel for the divine tear (20225). Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14656, "quest": 2049, "kind": "order", "afterObjectives": [14655], "anyOrder": true, "why": "Draconiros, in his room of the Infinite Dreams. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14657, "quest": 2049, "kind": "order", "afterObjectives": [14656], "anyOrder": true, "why": "The Sandman, in the merchants' room. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14658, "quest": 2049, "kind": "beat", "afterObjectives": [14657], "anyOrder": true, "map": 238683394, "monsters": [5412], "why": "The three kerdes who come in the middle of the conversation. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14659, "quest": 2049, "kind": "order", "afterObjectives": [14658], "anyOrder": true, "why": "The sand of dreams (20226) for 600 dream reflections. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14660, "quest": 2049, "kind": "use", "afterObjectives": [14659], "anyOrder": true, "item": 20383, "requires": [{"item": 20383, "count": 1}, {"item": 20224, "count": 1}, {"item": 20225, "count": 1}, {"item": 20226, "count": 1}], "spends": true, "gives": [{"item": 20222, "count": 1}], "why": "«Double cliquez sur l'œil de Sorcière»: the witch's eye (20383) used with the dust, the tear and the sand makes the Third Eye (20222). Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14661, "quest": 2049, "kind": "order", "afterObjectives": [], "anyOrder": true, "why": "Valdi Vivargent and her bargain; the scissors are sought beside the Third Eye, from the start. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14662, "quest": 2049, "kind": "order", "afterObjectives": [14661], "anyOrder": true, "why": "Three goblin foremen's skins, handed over with the bworks'. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14663, "quest": 2049, "kind": "order", "afterObjectives": [14661], "anyOrder": true, "why": "Three veteran bworks' skins, handed over with the goblins'. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14664, "quest": 2049, "kind": "order", "afterObjectives": [14662, 14663], "anyOrder": true, "why": "The scissors forged by Gobanos on the divine anvil. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14665, "quest": 2049, "kind": "order", "afterObjectives": [14664], "anyOrder": true, "why": "The grithril scissors shown to Maha Shoja. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14666, "quest": 2049, "kind": "gather", "afterObjectives": [14665], "anyOrder": true, "item": 20219, "why": "The splinter of Count Harebourg (20219), which he only leaves to whoever carries the Third Eye. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14667, "quest": 2049, "kind": "order", "afterObjectives": [14666], "anyOrder": true, "why": "Djaul, at the top of the Count's tower. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14668, "quest": 2049, "kind": "gather", "afterObjectives": [14665], "anyOrder": true, "item": 20220, "why": "The splinter of Vortex (20220), which he only leaves to whoever carries the Third Eye. Sought beside the Count's: the guide's picture of the journal has the two lines at once. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14669, "quest": 2049, "kind": "order", "afterObjectives": [14667, 14668], "anyOrder": true, "why": "The Count's broken destiny, for Maha Shoja. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14670, "quest": 2049, "kind": "order", "afterObjectives": [14667, 14668], "anyOrder": true, "why": "Vortex's broken destiny, for Maha Shoja. Dofus pour les noobs («S'armer contre le destin»)."},
+  {"objective": 14671, "quest": 2049, "kind": "order", "afterObjectives": [14660, 14669, 14670], "anyOrder": true, "why": "The Third Eye and the Scissors of Destiny, shown to Rimanda. Dofus pour les noobs («S'armer contre le destin»)."}
   ]
 }
