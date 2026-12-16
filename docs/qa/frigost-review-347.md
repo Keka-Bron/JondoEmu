@@ -86,6 +86,12 @@ Gromeo accepted 8046. From the library entrance on 212862982, used 523133, 52313
 
 Robin accepted 8048. After entering the prison through 459536, Heike and Gemfe offered 8049, 81734, 81736 and 81735. Used 480938 to free Heike. Met her at the boat, gave her papers to Gromeo, visited 54166846 and started the Kanimodo fight through 8055. The Cra used 32465 and 32435 in round one, taking all 3,700 HP. Ginette closed the quest with 7846 at 54170408. Step 1192 paid 3,971,945 XP and 38,960 kamas.
 
+### Mine de Sakai (648)
+
+Used QA transport to 54159661. Hywan's keyring choice 8146 entered the mine on 57934593 and automatically started 648 at step 1207 with 4009 pending. The equipped Cra won each of the first four rooms in round one, using 32445 on cells 270, 289, 258 and 221 respectively, with 32435 or 32437 for the remainder.
+
+In [Grolloum's room](https://www.dofuspourlesnoobs.com/donjon-de-la-mine-de-sakaiuml.html), 32445 on cell 176 eliminated the three escorts. After moving out of melee, the boss cast 2403 to revive 2932, then 2401. In round ten Pas chasse (32464) took the Cra to 369. Fleche de barrage (32443) moved Grolloum from 354 to 340 beside the zombie on 326. Fleche d'immobilisation (32436) killed the zombie, then Fleche glacee (32435) removed the boss's 15,000 HP. The victory took the client to 57939713, cell 297. Hywan offered 8147 on line 8154. Choosing it finished 648 and returned the character to 54159661, cell 268. No separate step payout appeared in the log.
+
 ## Verification boundary
 
-The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 648, 678, 697, 698, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
+The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 678, 697, 698, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
