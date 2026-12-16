@@ -46024,7 +46024,7 @@
       "map": 199232770,
       "opening": 16815,
       "openings": [
-        { "quest": 1466, "objective": 8142, "pending": 8144, "criterion": "Qo>8141", "message": 16814 }
+        { "quest": 1466, "objective": 8142, "pending": 8144, "criterion": "Qo>8141", "message": 16814, "completes": 8143 }
       ],
       "lines": [
         {
@@ -46068,7 +46068,7 @@
         {
           "message": 16818,
           "choices": [
-            { "reply": 20030, "quest": 1466, "afterObjectives": [8141, 8142], "beforeObjective": 8144, "completes": 8143 },
+            { "reply": 20030, "quest": 1466, "afterObjectives": [8141, 8142, 8143], "beforeObjective": 8144 },
             { "reply": 20031 }
           ]
         }
