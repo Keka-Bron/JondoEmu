@@ -672,7 +672,7 @@ played through.
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
 | **All quests** | **77.7%** | **1536/1976** |
 
-Frigost Island: 228/228 tracks quest coverage. [Targeted revalidation](docs/frigost-targeted-revalidation.json) records which changes still need full client replays.
+Frigost Island covers 228/228 quests. The [client replay log](docs/qa/frigost-review-347.md) lists completed runs and remaining checks for the [15 review cases](docs/frigost-targeted-revalidation.json).
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.

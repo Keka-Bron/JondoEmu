@@ -1,6 +1,6 @@
 # Frigost review 347
 
-[Review and source links](https://github.com/Keka-Bron/JondoEmu/pull/347#issuecomment-7742823547) for the changes relative to main at c6e95196. The README tracks 228/228 quests in scope. Client verification remains outstanding for the routes below.
+[Review and source links](https://github.com/Keka-Bron/JondoEmu/pull/347#issuecomment-7742823547) for the changes relative to main at c6e95196. The README tracks 228/228 quests in scope. See [verification boundary](#verification-boundary) for the remaining client checks.
 
 ## Changes to replay
 
@@ -104,6 +104,14 @@ After 697, Michele offered 16272 and 16270. Prerequisite 622 and the Bonta level
 
 In the [Obsidiantre fight](https://www.dofuspourlesnoobs.com/hypogeacutee-de-lobsidiantre.html), 32445 on cell 183 took out the three escorts. In round two the Cra moved to 199 and cast Fleche de dispersion on 172 to push himself against the boss at 212. The collision triggered 676 and 32435 finished the boss's remaining 10,967 HP. The journal showed 689 finished and both 4534 and 4535 credited on 57157377. Left on 8220, returned to the agent via QA travel and reported on 16263. Step 1313 paid 4,564,055 XP and 57,560 kamas. The journal showed 698 finished and 4520 credited in 694.
 
+### [Chaud du S.L.I.P.](https://www.dofuspourlesnoobs.com/chaud-du-slip.html) (678)
+
+QA reset the prepared prerequisite 596 and credited only its earlier objectives 4170 through 4176. Entering through 458095 and 504265 at night credited 4177 in 596. Surlah offered 8422. No objective of 678 was prepared. Talked to Lulu, Lebar and Lesson. Bowisse took the seven QA-supplied stacks on 8425, then gave 11849 on the second visit via 8426. Used 519885, went through 510227 and used 510226. The journal showed 4180 and 4181 and the bag held two 11847.
+
+Used the keyring on 7703. The four preliminary rooms ended in round one, using 32445 on 242, 344, 330 and 270. Removed all eight pieces of gear in the client and equipped only a QA-supplied Slipwaii (14601, slot 3). The Cra entered the Royalmouth fight with 7 AP and 3 MP. The first push against a wall killed the Cra. Objective 4186 stayed pending and the guardian offered 8964 to resume in the last room. On the retry, 32445 on 243 killed the three escorts. In round three the Cra moved to 398 and used 32443 to push the boss from 354 to 340 without a collision. Spell 32435 removed its 7,200 HP. The journal credited 4186 and finished 686. Restored the original equipment before using a QA-supplied key (11177) on 8218.
+
+In the Hypogee the five preliminary wins followed the same route as 698. In round two of the boss fight the Cra pushed himself into the boss from 199 with 32428 on 172, then needed two casts of 32435 on 212 for 10,454 and 513 damage. Picked the third plant with 458363 on the exit map. Asselo took the three plants for the perfume on 8423. Returned to 57279745 at night via 458095 and 504265. Gave the perfume to Lulu on 8424, spoke to Lebar, delivered the new model to Lesson on 8427 and reported to Surlah on 8428. Step 1260 paid 4,874,771 XP and 71,960 kamas. The journal showed 678 finished and 4178 credited in 596.
+
 ## Verification boundary
 
-The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 678, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
+The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
