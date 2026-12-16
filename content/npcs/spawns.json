@@ -4680,9 +4680,9 @@
     {
       "map": 122421248,
       "npc": 2205,
-      "cell": 441,
-      "orientation": 3,
-      "why": "Meriana in her cabin in the Smelly Swamps [-6,-3], by her cauldron: «La hechicera de los pantanos» ends there and the first quests of the six primordial Dofus start there (Dofus pour les noobs, «La magicienne des marécages»: «Allez donc en [-6,-3] pour rencontrer Mériana»; the quest's objective names map 122421248). INFERRED cell: 441, the open floor in front of the cauldron, facing the door (506)."
+      "cell": 327,
+      "orientation": 1,
+      "why": "Meriana in her cabin in the Smelly Swamps [-6,-3], by her cauldron: the first quests of the six primordial Dofus start there. Cell and facing read on the guide's picture. Dofus pour les noobs («Mississitudes»)."
     },
     {
       "map": 221249538,
@@ -17488,6 +17488,12 @@
     { "map": 60035076, "npc": 3500, "cell": 367, "orientation": 1, "criterion": "Qa=1791&Qo>11658&Qo<11659", "why": "«El dragón de los bosques» (1791): the verdant tree planted in the petrified forest of Frigost [-76,-69], until its spirit is beaten. INFERRED cell: beside the stone, where the speaker's portrait covers the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." },
     { "map": 172753921, "npc": 3500, "cell": 426, "orientation": 1, "criterion": "Qa=1791&Qo>11660&Qo<11661", "why": "«El dragón de los bosques» (1791): the verdant tree planted in the barren lands of Cania's south [-17,23], until its spirit is beaten. cell read on the guide's picture: in front of the rock, where the character stands. Dofus pour les noobs («Le dragon des forêts»)." },
     { "map": 171182084, "npc": 3499, "cell": 371, "remove": true },
-    { "map": 171182084, "npc": 3499, "cell": 150, "orientation": 3, "why": "«El dragón de los bosques» (1791): Terrakurial in his dream; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." }
+    { "map": 171182084, "npc": 3499, "cell": 150, "orientation": 3, "why": "«El dragón de los bosques» (1791): Terrakurial in his dream; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des forêts»)." },
+    { "map": 134402, "npc": 3502, "cell": 264, "orientation": 1, "criterion": "Qa=1792&Qo>11663&Qo<11664", "why": "«Missicitudes» (1792): Incognita among the plants of [-6,-2], once Meriana has spoken of her; cell and facing read on the guide's picture. Dofus pour les noobs («Mississitudes»)." },
+    { "map": 130811393, "npc": 3504, "cell": 286, "orientation": 7, "criterion": "Qa=1792&Qo>11667&Qo<11668", "why": "«Missicitudes» (1792): Lerdy Denture in the wrestlers' secret club [10,24]; cell and facing read on the guide's picture. Dofus pour les noobs («Mississitudes»)." },
+    { "map": 169612288, "npc": 3505, "cell": 412, "remove": true },
+    { "map": 169612288, "npc": 3505, "cell": 341, "orientation": 1, "criterion": "Qa=1792&Qo>11670&Qo<11671", "why": "«Missicitudes» (1792): Lorn the Grawn in the room after Dantinea; cell and facing read on the guide's picture. Dofus pour les noobs («Mississitudes»)." },
+    { "map": 160957441, "npc": 3432, "cell": 340, "orientation": 1, "criterion": "(Qa=1792&Qo>11671)|(Qf=1792&Qa!1793&Qf!1793)", "why": "«Missicitudes» (1792): Miss Teek in Ecaflipus [2,1], and afterwards until «El destino de Kalisto» is taken from the other Miss; cell and facing read on the guide's picture. Dofus pour les noobs («Mississitudes»)." },
+    { "map": 160957441, "npc": 3433, "cell": 352, "orientation": 1, "criterion": "(Qa=1792&Qo>11671)|(Qf=1792&Qa!1793&Qf!1793)", "why": "«Missicitudes» (1792): Miss Norris beside Miss Teek. INFERRED cell: the speaker's portrait covers her on every picture but for the hand that shows here. Dofus pour les noobs («Mississitudes»)." }
   ]
 }

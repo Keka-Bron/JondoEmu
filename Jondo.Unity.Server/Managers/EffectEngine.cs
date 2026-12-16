@@ -3591,10 +3591,13 @@ namespace Jondo.Unity.Server.Managers
                         && efecto.Tamano >= 1 && (!todoElMapa || efecto.Value < 63)
                         && efecto.Forma is not (Jondo.Unity.World.Maps.Zone.Punto or Jondo.Unity.World.Maps.Zone.Linea))
                     {
-                        var libres = CasillasDelEfecto(efecto, caster.CellId, aimedCell)
-                            .Where(cell => LibreYPisable(combat, cell)).Distinct();
-                        if (todoElMapa)
-                            libres = libres.OrderBy(cell => Jondo.Unity.World.Maps.MapGeometry.Distance(aimedCell, cell)).ThenBy(cell => cell);
+                        // The nearest first and, at the same distance, clockwise: the Malters' double
+                        // (21476, "181" on C63, value 1) comes out beside him, «la case où le Malterego
+                        // est invoquée suit, comme d'habitude, la règle de la priorité horaire» (Dofus
+                        // pour les noobs). In the order of the cells' numbers it was born at the top of
+                        // the board, and so was the black bow wow of the two Misses (7328, quest 1792).
+                        var libres = Handlers.FightHandler.PorPrioridadHoraria(
+                            CasillasDelEfecto(efecto, caster.CellId, aimedCell).Where(cell => LibreYPisable(combat, cell)), aimedCell);
                         var enLaZona = libres.Take(efecto.Value >= 63 ? int.MaxValue : efecto.Value).ToList();
                         if (enLaZona.Count == 0) continue;
                         dondeVan = enLaZona;

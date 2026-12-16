@@ -7354,12 +7354,16 @@ namespace Jondo.Unity.Server.Handlers
         internal static int PrimeraDelAnillo(IEnumerable<int> zona, int centro, Func<int, bool> libre)
         {
             if (!MapGeometry.IsValid(centro)) return -1;
-            foreach (int c in zona.Where(MapGeometry.IsValid).Distinct()
-                                  .OrderBy(c => MapGeometry.Distance(centro, c))
-                                  .ThenBy(c => AnguloEnPantalla(centro, c)))
+            foreach (int c in PorPrioridadHoraria(zona, centro))
                 if (libre(c)) return c;
             return -1;
         }
+
+        /// <summary>The cells of a zone in «priorité horaire»: the nearest band first, each clockwise.</summary>
+        internal static IEnumerable<int> PorPrioridadHoraria(IEnumerable<int> zona, int centro)
+            => zona.Where(MapGeometry.IsValid).Distinct()
+                   .OrderBy(c => MapGeometry.Distance(centro, c))
+                   .ThenBy(c => AnguloEnPantalla(centro, c));
 
         /// <summary>
         /// The angle from one cell to another on the screen, from three o'clock clockwise, in

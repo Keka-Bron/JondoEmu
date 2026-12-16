@@ -6588,11 +6588,11 @@
     },
     {
      "npc": 3503,
-     "cell": 301,
+     "cell": 141,
      "orientation": 1,
-     "criterion": "Qa=1792",
+     "criterion": "Qa=1792&Qo>11664&Qo<11667",
      "name": "Briguento Clandestino",
-     "kept": "quest [1792] sends the player to it on this map"
+     "kept": "quest [1792] sends the player to it on this map; cell read on the picture of Dofus pour les noobs («Mississitudes»)"
     }
    ]
   },

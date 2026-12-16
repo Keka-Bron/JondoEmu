@@ -512,7 +512,7 @@ namespace Jondo.Unity.Tests.Quests
                             QuestBindingKind.Reply when binding.Replies.Count == 0
                                 && !HasAuthoredCompletion(binding, dialogues.Rows.SelectMany(row =>
                                     row.Value.Value.Lines.SelectMany(line => line.Choices))) => "no reply nor authored completion",
-                            QuestBindingKind.Enter when binding.MapId == 0 => "no map",
+                            QuestBindingKind.Enter when binding.MapId == 0 && binding.PickMaps.Count == 0 => "no map",
                             QuestBindingKind.Walk when binding.MapId == 0 => "no map",
                             QuestBindingKind.Objectives when binding.AfterObjectives.Count == 0 && binding.Criterion.Length == 0 => "no objectives nor criterion",
                             QuestBindingKind.Gather when binding.ItemId == 0 => "no item",

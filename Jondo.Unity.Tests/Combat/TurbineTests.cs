@@ -36,6 +36,8 @@ namespace Jondo.Unity.Tests.Combat
             const long map = 191105026;
             if (!MapManager.WalkableCells.ContainsKey(map)) MapManager.Initialize();
             if (!MapManager.WalkableCells.TryGetValue(map, out var walkable)) return;   // no world data
+            // Whatever an earlier run left: past the account's limit no more are created.
+            foreach (var left in DatabaseManager.GetCharactersByAccountId(account)) DatabaseManager.DeleteCharacter(left.Id, account);
             long me = DatabaseManager.CreateCharacter(account, Steamer, "Turbina-Uno", 5, 0, 1,
                 new long[] { -1, -1, -1, -1, -1 }, map, 200, 0, 0, Array.Empty<(int, int)>());
             Assert.True(me > 0);
@@ -75,6 +77,7 @@ namespace Jondo.Unity.Tests.Combat
             finally
             {
                 Active.TryRemove(fight.FightId, out _);
+                DatabaseManager.DeleteCharacter(me, account);
             }
         }
     }
