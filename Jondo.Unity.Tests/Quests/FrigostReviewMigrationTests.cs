@@ -723,6 +723,36 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task Albert_sees_the_request_for_Francis_before_the_wood_is_delivered()
+        => At(597, 4424, 54174025L, async pipe =>
+        {
+            QuestEngine.Log!.Run(597)!.Done.ExceptWith(new[] { 4422, 4423 });
+            await Open(pipe, 1373, 54174025L);
+            await Reply(pipe, 8666);
+            Assert.False(QuestEngine.Log.ObjectiveDone(4422));
+        });
+
+    [Fact]
+    public Task Albert_offers_Maya_without_the_convoy_or_doll_quests()
+        => AtCheckpoint(597, 4435, 54174025L, async pipe =>
+        {
+            QuestEngine.Log!.Restore(597, 0, null, true);
+            QuestEngine.Log.Restore(625, 0, null, true);
+            await Open(pipe, 1373, 54174025L);
+            await Reply(pipe, 8691);
+            await Reply(pipe, 8692);
+            Assert.True(QuestEngine.Log.Active(598));
+        });
+
+    [Fact]
+    public Task Albert_hears_about_the_honey_after_the_pipes()
+        => At(598, 4456, 54174025L, async pipe =>
+        {
+            await Open(pipe, 1373, 54174025L);
+            await Reply(pipe, 8697);
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();
