@@ -251,8 +251,20 @@ public sealed class FrigostReviewMigrationTests
             run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != objective).Select(o => o.Id));
             if (retry) pipe.Session.State.ElementsUsed.Add(-201114284);
 
-            for (int i = 0; i < 3; i++)
-                await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, element, 0);
+            for (int i = 0; i < expected; i++)
+            {
+                Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, element, 0));
+                var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+                var expectedEnd = InteractiveUseMessages.Ended(element);
+                for (int frame = 0; frame < 12; frame++)
+                {
+                    var packet = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer)
+                        .WaitAsync(TimeSpan.FromSeconds(2));
+                    if (Equals(codec.Decode(packet).Content, expectedEnd)) break;
+                    Assert.True(frame < 11, "The client never received the end of the bucket interaction.");
+                }
+            }
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, element, 0);
 
             Assert.Equal(expected, Equipment.HowMany(water));
             Assert.False(QuestEngine.Log.ObjectiveDone(objective));

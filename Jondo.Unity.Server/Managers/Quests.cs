@@ -662,7 +662,10 @@ namespace Jondo.Unity.Server.Managers
                     if (!binding.RepeatGives && SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
                     if (await GiveEachAsync(session, binding, mapId, elementId))
                     {
-                        if (!binding.RepeatGives) SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
+                        if (binding.RepeatGives)
+                            await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
+                        else
+                            SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
                         // What guards the element: the dostrogo a dodoune egg wakes up, now and then;
                         // or what guards that one element only, as two of the eggs of «Épidémiologie».
                         if (binding.SpawnAt(mapId, elementId) is { } wakes

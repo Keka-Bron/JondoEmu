@@ -2,6 +2,14 @@
   "description": "Proposed targeted migration of previously validated Frigost rows. Historical play evidence remains in the previous commit and below. The affected transitions were replayed against production server handlers with socket-backed isolated sessions and saved checkpoints, not full native client playthroughs. Requires maintainer review of the alternative validation method.",
   "historicalCommit": "f3fdd83e1bfb68ba4006bc72d53c3fa1bcb282cf",
   "tests": "Jondo.Unity.Tests/Quests/FrigostReviewMigrationTests.cs",
+  "clientCheckpoints": [
+    {
+      "quest": 2011,
+      "map": 192414724,
+      "checkpoint": "Seeded the test character after Aisling, objective 14277, on an isolated server.",
+      "performed": "Clicked both library bookcases in the 3.6 client. The game sent uses for elements 516373 and 516374, and objectives 14278 and 14384 were saved as completed."
+    }
+  ],
   "restoredExitRows": [
     {
       "q": "648",
