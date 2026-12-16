@@ -3798,8 +3798,11 @@ namespace Jondo.Unity.Server.Handlers
 
             // Where this turn starts, for effect 1099; and no "end the turn" left over from
             // somebody else's -- a monster's 1031 used to end the next player's turn at his
-            // first cast.
-            fighter.CasillaAlEmpezarTurno = fighter.CellId;
+            // first cast. A monster that never takes a turn has no turn's start to go back to: the
+            // white glyph of «Quemadura celestial» (11662, end of turn) brings the player back to
+            // the middle, and the small Llamas stay where they were pushed, turn after turn (Dofus
+            // pour les noobs, «Dans la gueule du dragon»).
+            fighter.CasillaAlEmpezarTurno = Managers.MonsterStillness.TurnStartOf(fighter);
             if (fighter.CasillaAlEmpezarCombate < 0) fighter.CasillaAlEmpezarCombate = fighter.CellId;
             fight.EndTurnRequested = false;
 
@@ -12151,6 +12154,8 @@ namespace Jondo.Unity.Server.Handlers
                 await EndMonsterTurnAsync(stream, fight);
                 return;
             }
+            // And one it keeps on its cell plays its turn from there (the wheels of 2050's shell game).
+            if (!monster.IsBot && Managers.MonsterStillness.NeverWalks(monster.MonsterId)) monster.CurrentMP = 0;
 
             var spells = TacticsOf(monster);
             var board = BoardOf(fight);

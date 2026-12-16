@@ -46,9 +46,10 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// Effects that say something of the item and do nothing on use: 981 bound to the character,
-        /// 983 exchangeable, 2818 no cooperative crafting. They do not make a potion more than a potion.
+        /// 983 exchangeable, 2818 no cooperative crafting, 630 a line said on use. They do not make a
+        /// potion more than a potion.
         /// </summary>
-        private static readonly HashSet<int> Markers = new() { 981, 983, 2818 };
+        private static readonly HashSet<int> Markers = new() { 981, 983, 2818, BonusItemHandler.SaysLine };
 
         /// <summary>
         /// The travel an item makes, if it is a travel item and nothing else: its travel effect, or
@@ -81,6 +82,7 @@ namespace Jondo.Unity.Server.Handlers
             var me = session.State;
             if (me.IsInFight || me.FightId != 0) return true;
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
+            await BonusItemHandler.SayAsync(session, effects);
 
             switch (travel.EffectId)
             {

@@ -344,6 +344,12 @@ namespace Jondo.Unity.World.Content
         public IReadOnlyList<int> TeachesEmotes { get; init; } = Array.Empty<int>();
 
         /// <summary>
+        /// The title this reply makes the character's, or zero («title»): the one of the way chosen
+        /// before the Nordes in «The End... or the Beginning» (2050), with its aura.
+        /// </summary>
+        public int Title { get; init; }
+
+        /// <summary>
         /// True when the reply opens the NPC's shop as the conversation closes («shop»): Fifi de
         /// Lificha's «Dar uma olhada no que ele tem a oferecer.» and Tokageko's «Resolver dar uma
         /// olhada na loja desse mercenário.», measured on the official server (packet capture,
@@ -1613,6 +1619,7 @@ namespace Jondo.Unity.World.Content
                                      && leaves.ValueKind == JsonValueKind.True,
                             TeachesEmote = (int)Number(choice, "teachesEmote"),
                             TeachesEmotes = Numbers(choice, "teachesEmotes").Select(o => (int)o).ToArray(),
+                            Title = (int)Number(choice, "title"),
                             OpensShop = choice.TryGetProperty("shop", out var shop)
                                         && shop.ValueKind == JsonValueKind.True,
                             ReturnsHome = choice.TryGetProperty("teleportBack", out var back)
@@ -1874,6 +1881,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.DreamFavor) writer.WriteBoolean("dreamFavor", true);
                             if (choice.Leaves) writer.WriteBoolean("leaves", true);
                             if (choice.TeachesEmote != 0) writer.WriteNumber("teachesEmote", choice.TeachesEmote);
+                            if (choice.Title != 0) writer.WriteNumber("title", choice.Title);
                             if (choice.TeachesEmotes.Count > 0)
                             {
                                 writer.WriteStartArray("teachesEmotes");
@@ -2217,7 +2225,7 @@ namespace Jondo.Unity.World.Content
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
-            "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
+            "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "title", "trade", "tradeCount", "verdict",
             "waited"
         };
 

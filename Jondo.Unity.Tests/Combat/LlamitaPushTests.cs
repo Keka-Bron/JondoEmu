@@ -76,6 +76,25 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async System.Threading.Tasks.Task The_end_of_the_turn_takes_the_player_back_to_the_middle_and_leaves_the_small_llamas()
+        {
+            var back = SpellEffects.De(WhiteGlyph, 6).FirstOrDefault(r => r.EffectId == 1099);
+            if (back == null || !MonsterStillness.Is(5520)) return;   // no content
+            var fight = new FightInstance(9_999_783, 195300367);
+            var player = new Fighter { Id = 13, TeamId = 0, CellId = Centre, MaxHP = 100, CurrentHP = 100, Level = 200 };
+            var large = new Fighter { Id = -3, TeamId = 1, IsMonster = true, MonsterId = 5449, CellId = 522, MaxHP = 5500, CurrentHP = 5500, Level = 200 };
+            var small = new Fighter { Id = -7, TeamId = 1, IsMonster = true, MonsterId = 5520, CellId = 452, MaxHP = 1, CurrentHP = 1, Level = 1, Invocador = -3 };
+            fight.AddPlayer(player); fight.AddMonster(large); fight.AddMonster(small);
+            (player.CellId, large.CellId, small.CellId) = (Centre, 522, 452);
+            fight.StartFight();
+            foreach (var who in new[] { player, large, small }) who.CasillaAlEmpezarTurno = MonsterStillness.TurnStartOf(who);
+            player.CellId = 535; small.CellId = 466;   // on the white glyph, the small one pushed
+            await Jondo.Unity.Server.Handlers.FightHandler.AplicarEfectosAsync(null, fight, large, WhiteGlyph, 5, player, EffectEngine.AlLanzar, player.CellId, false);
+            Assert.Equal(Centre, player.CellId);
+            Assert.Equal(466, small.CellId);
+        }
+
+        [Fact]
         public void Leaving_an_aura_takes_off_the_states_with_no_end_of_that_spell_only()
         {
             var fighter = new Fighter { Id = -7, TeamId = 1, IsMonster = true, MonsterId = 5520, CellId = 451 };

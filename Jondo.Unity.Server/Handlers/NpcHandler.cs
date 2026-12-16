@@ -1531,9 +1531,19 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
                 // And what the reply does besides, before the fight takes the character away: «Ve a
-                // ver a Klaus Konbah» is done by choosing to defend oneself.
+                // ver a Klaus Konbah» is done by choosing to defend oneself. The mark it leaves goes
+                // with the step it does: the way chosen before the Nordes (2050) is kept for good, and
+                // whoever loses that fight takes it up again with the same avatar. A reply that does no
+                // step leaves none: Mériana's branch (2039) keeps its twig when its protector comes.
                 if (fightChoice != null && fightChoice.Completes != 0)
+                {
                     await Managers.Quests.CompleteByReplyAsync(session, fightChoice.Quest, fightChoice.Completes);
+                    if (fightChoice.Marks != 0 && session.State.ElementsUsed.Add(fightChoice.Marks))
+                    {
+                        DatabaseManager.RememberElement(session.State.CharacterId, fightChoice.Marks);
+                        await Managers.Achievements.AfterMarkAsync(session, fightChoice.Marks);
+                    }
+                }
                 // And the quest it hands over, first: the prince of Wey's «À votre service» starts
                 // «Le Pwince Monseigneuw» and the fight against the fat tofu at once, and the fight's
                 // first objective has to be in hand when the fight ends.
@@ -2085,6 +2095,8 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora != null)
                 foreach (int more in elegidaAhora.TeachesEmotes)
                     await Managers.Emotes.LearnAsync(session, more);
+            if (elegidaAhora is { Title: > 0 })
+                Managers.Titles.Grant(session.CharacterId, new[] { elegidaAhora.Title });
 
             // A reply that gets the character killed («dies»): Karon's answer to whoever insists on
             // haggling. The conversation ends and the death is a lost fight's.

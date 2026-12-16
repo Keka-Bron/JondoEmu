@@ -865,8 +865,13 @@ namespace Jondo.Unity.Server.Managers
             bool Seen(int cell) => enemies.Any(e => board.Sees(e.CellId, cell));
             bool Stuck(int cell) => enemies.Any(e => MapGeometry.Distance(cell, e.CellId) == 1);
 
+            // Not the one who holds the key to the fight: with a quarter of his life left Artand went
+            // to a corner of the board and stayed there, and the two toys of fate that only his dice
+            // can make vulnerable (2050) could never be beaten.
+            bool holdsTheKey = enemies.Any(e => SpellStates.IsInvulnerable(e)
+                                                && spells.Any(s => TakesOffAnInvulnerability(s, monster, e)));
             bool dying = monster.MaxHP > 0 && monster.CurrentHP * 100 / monster.MaxHP < 25
-                         && !spells.Any(s => s.Heal > 0);
+                         && !spells.Any(s => s.Heal > 0) && !holdsTheKey;
             // Close-range self-centred blows (MaxRange 0 with a zone of 1 to 3 cells, not an
             // inverted circle) count as melee attacks: excluding every OnSelf spell hid melee
             // AoEs like the Zombruto's Cumul des Mandales (9452, G1) and left a weaker ranged
@@ -1330,8 +1335,15 @@ namespace Jondo.Unity.Server.Managers
             }
             else if (spell.Utility > 0 && spell.UtilityOwnSideMasks.Count > 0)
             {
-                // Aimed at one of its side, never at itself: the Tynrils' Forca.
-                if (!onEnemy && spell.UtilityReachesOwnSide(monster, target))
+                // Aimed at one of its side, never at itself: the Tynrils' Forca. One without range is
+                // cast on itself and reaches its side by its zone: «Lo que será» sets its eight small
+                // wheels turning that way (11639, «g» over the whole board), and aimed at one of them
+                // it was refused, so they kept the colours they were born with.
+                if (spell.OnSelf
+                        ? target == monster && SpellEffects.De(spell.Id, spell.Grade).Any(row =>
+                              !row.ForClientOnly && !EffectEngine.EsMarcadorDeGuion(row.EffectId)
+                              && ReachOf(board, row, monster, from, aim).Any(who => spell.UtilityReachesOwnSide(monster, who)))
+                        : !onEnemy && spell.UtilityReachesOwnSide(monster, target))
                     value += spell.Utility;
             }
             else if (spell.Utility > 0 && (spell.UtilityOnEnemies ? onEnemy && spell.UtilityReachesEnemy(monster, target) : target == monster)
@@ -1371,6 +1383,12 @@ namespace Jondo.Unity.Server.Managers
                     worth += 0.6 * PerPointPerTurn(enemy, 25) * 1000;
             return worth;
         }
+
+        /// <summary>Whether a spell, thrown at him or at one of his, takes off a state that shields this enemy.</summary>
+        private static bool TakesOffAnInvulnerability(Spell spell, Fighter monster, Fighter enemy)
+            => spell.Strips.Concat(spell.StripsThroughChild.Select(child => child.Row))
+                    .Any(row => enemy.Buffs.TieneEstado(row.Value)
+                                && EffectEngine.CumpleLaMascara(monster, enemy, row.TargetMask ?? ""));
 
         private static double Worth(Spell spell, Fighter monster, Fighter enemy)
             // Nothing gets through an invulnerability: a blow at the Bear-Man of «Woodcutters in

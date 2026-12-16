@@ -133,6 +133,8 @@ namespace Jondo.Unity.Server.Handlers
                     any |= await Quests.CompleteByReplyAsync(session, 0, effect.Value);
                 if (any)
                 {
+                    await BonusItemHandler.SayAsync(session, itemEffects);
+
                     // And what it turns into, «Gana x#2 #3»: the next spirit's holy water, the sacred
                     // urn filled (209, the item in its third number), the sample of «Muestra de
                     // mejunje de test» (193, in its first). One that names the item itself keeps it:
