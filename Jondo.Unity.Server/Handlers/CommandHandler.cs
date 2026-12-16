@@ -75,6 +75,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".whois"] = "usage.whois",
                 [".where"] = "usage.where",
                 [".mapinfo"] = "usage.mapinfo",
+                [".dialdebug"] = "usage.dialdebug",
                 [".version"] = "usage.version",
                 [".goto"] = "usage.goto",
                 [".summon"] = "usage.summon",
@@ -94,6 +95,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".shutdown"] = "usage.shutdown",
                 [".quest"] = "usage.quest",
                 [".quests"] = "usage.quests",
+                [".questinfo"] = "usage.questinfo",
                 [".energy"] = "usage.energy",
                 [".heal"] = "usage.heal",
                 [".stats"] = "usage.stats",
@@ -102,6 +104,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".gate"] = "usage.gate",
                 [".gift"] = "usage.gift",
                 [".skin"] = "usage.skin",
+                [".paddockstats"] = "usage.paddockstats",
             };
 
         /// <summary>
@@ -143,6 +146,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".whois"] = Roles.Moderador,
                 [".where"] = Roles.Moderador,
                 [".mapinfo"] = Roles.Moderador,
+                [".dialdebug"] = Roles.Moderador,
                 [".version"] = Roles.Moderador,
                 [".goto"] = Roles.Moderador,
                 [".summon"] = Roles.Moderador,
@@ -161,6 +165,7 @@ namespace Jondo.Unity.Server.Handlers
                 // The character and the map under the feet: a game master's, like .kamas and .level.
                 [".quest"] = Roles.GameMaster,
                 [".quests"] = Roles.GameMaster,
+                [".questinfo"] = Roles.GameMaster,
                 [".energy"] = Roles.GameMaster,
                 [".heal"] = Roles.GameMaster,
                 [".stats"] = Roles.GameMaster,
@@ -168,6 +173,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".remove"] = Roles.GameMaster,
                 [".gate"] = Roles.GameMaster,
                 [".skin"] = Roles.GameMaster,
+                [".paddockstats"] = Roles.GameMaster,
                 // The server itself: an administrator's. Written out although it is the default.
                 // A gift creates any item on an account, like .item: an administrator's.
                 [".gift"] = Roles.Administrador,
@@ -185,6 +191,60 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The commands that exist, for the staff console's help.</summary>
         internal static IEnumerable<string> Names => Uso.Keys.Concat(Aliases.Keys).Concat(ModCommands.Keys);
+
+        private static readonly (string Category, string[] Usages)[] CommandCategories =
+        {
+            ("commands.character", new[] { "usage.kamas", "usage.level", "usage.size", "usage.energy", "usage.heal", "usage.stats", "usage.skin" }),
+            ("commands.items", new[] { "usage.item", "usage.itemset", "usage.recipe", "usage.job", "usage.jobs", "usage.forgegod", "usage.gift" }),
+            ("commands.breeding", new[] { "usage.paddockstats" }),
+            ("commands.world", new[] { "usage.teleport", "usage.relative", "usage.shop", "usage.mapinfo", "usage.dialdebug", "usage.spawn", "usage.remove", "usage.gate" }),
+            ("commands.quests", new[] { "usage.quest", "usage.quests", "usage.questinfo" }),
+            ("commands.combat", new[] { "usage.win", "usage.dream", "usage.allycontrol" }),
+            ("commands.social", new[] { "usage.guild", "usage.who", "usage.whoami", "usage.whois", "usage.where", "usage.goto", "usage.summon" }),
+            ("commands.moderation", new[] { "usage.jail", "usage.unjail", "usage.jailed", "usage.kick", "usage.mute", "usage.unmute", "usage.warn", "usage.ban", "usage.unban", "usage.bans" }),
+            ("commands.server", new[] { "usage.packets", "usage.version", "usage.announce", "usage.save", "usage.reload", "usage.shutdown" }),
+        };
+
+        static CommandHandler()
+        {
+            var usages = Uso.Values.ToHashSet(StringComparer.Ordinal);
+            var categorized = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string usage in CategorizedUsageKeys)
+                if (!usages.Contains(usage) || !categorized.Add(usage))
+                    throw new InvalidOperationException($"Invalid or duplicate command category: {usage}");
+            if (!usages.SetEquals(categorized))
+                throw new InvalidOperationException("Commands without a category: " + string.Join(", ", usages.Except(categorized)));
+        }
+
+        /// <summary>One localized spelling per command, in categories; package commands keep their own names.</summary>
+        internal static IReadOnlyList<(string Category, IReadOnlyList<string> Commands)> CommandGroups(string language)
+        {
+            string normalized = language.Trim().ToLowerInvariant();
+            var byUsage = Uso.GroupBy(entry => entry.Value).ToDictionary(group => group.Key, group => group.Select(entry => entry.Key).ToArray());
+            var groups = new List<(string, IReadOnlyList<string>)>();
+            foreach (var (category, usages) in CommandCategories)
+            {
+                var commands = usages.Select(usage =>
+                {
+                    var names = byUsage[usage];
+                    return usage switch
+                    {
+                        "usage.forgegod" => normalized switch { "fr" => ".forgedieu", "en" => ".forgegod", _ => ".forjadios" },
+                        "usage.dream" => normalized switch { "fr" => ".reve", "en" => ".dream", _ => ".sueno" },
+                        _ => names[0],
+                    };
+                }).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+                groups.Add((CommandTexts.Get(language, category), commands));
+            }
+            var mods = ModCommands.Keys.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (mods.Length > 0) groups.Add((CommandTexts.Get(language, "commands.mods"), mods));
+            return groups;
+        }
+
+        internal static IEnumerable<string> CategorizedUsageKeys => CommandCategories.SelectMany(category => category.Usages);
+
+        internal static string FormatCommandGroup((string Category, IReadOnlyList<string> Commands) group, bool withDots)
+            => $"{group.Category} : {string.Join(", ", group.Commands.Select(name => withDots ? name : name.TrimStart('.')))}";
 
         /// <summary>
         /// A package's own command, until the returned action removes it. The name is a dot followed by letters and must not
@@ -270,7 +330,9 @@ namespace Jondo.Unity.Server.Handlers
                 // whoever writes "...well" -- but the line goes on its normal way.
                 if (LooksLikeCommand(command))
                 {
-                    await ReplyAsync(session, "command.unknown", command, string.Join(", ", Names));
+                    await ReplyAsync(session, "command.unknown", command);
+                    foreach (var group in CommandGroups(session.State.Language))
+                        await session.SendAsync(InfoMessages.Notice(FormatCommandGroup(group, withDots: true)));
                 }
                 return false;
             }

@@ -98,6 +98,7 @@ character in a fight is refused. The staff is told `Done on Name: ...`.
 | `whois <Name>` | moderator | The same for a connected character, with jail / mute / fight flags |
 | `where [Name]` | moderator | Map, coordinates, subarea and cell |
 | `mapinfo` | moderator | The map's NPCs and monster groups with the ids `remove` takes, and the players on it |
+| `dialdebug <npc id> <message id>` | moderator | Lists authored replies for an NPC template on the current map and the first blocking condition per variant, using the staff character's state. Hidden NPCs are included with their spawn criterion. Random groups are reported without drawing. This does not simulate opening-only additions or special scripted dialogues. |
 | `version` | moderator | Version and players online |
 | `teleport [x,y]` / `teleport <map id>` | moderator | As ever |
 | `goto <Name>` | moderator | To that character's map and cell |
@@ -111,6 +112,8 @@ character in a fight is refused. The staff is told `Done on Name: ...`.
 | `kamas`, `level`, `size`, `oficio`, `oficios` | game master | As ever, plus a target |
 | `quest start\|finish\|forget <id> [--force] [Name]` | game master | Starts, closes whole or wipes out a quest. `--force` on start or finish skips start criteria, but not active/finished state or repeat restrictions. |
 | `quests` | game master | The quests under way and how many are finished |
+| `questinfo <id>` | game master | Own quest's current step and its objective IDs, types and states, including objectives not displayed in the journal or not applicable to the character |
+| `paddockstats <paddock id> <value>` | game master | Sets love, maturity and stamina to the same value (0–20000 inclusive) for all of one's own mounts in that personal paddock (IDs 1–6). Saved atomically and refreshed if that paddock tab is shown; stable, other paddocks, other characters and other mount effects are unchanged. |
 | `energy [value] [Name]` | game master | Energy, the maximum by default |
 | `heal [Name]` | game master | All the life back |
 | `stats vit\|sag\|for\|int\|cha\|agi <value> [Name]` | game master | A base characteristic (0 to 10,000,000) |
@@ -122,7 +125,7 @@ character in a fight is refused. The staff is told `Done on Name: ...`.
 | `save` | administrator | Every connected character written to the database |
 | `reload` | administrator | The content read again (`ContentReload`, shared with the harness's reload route) |
 | `shutdown [minutes]` / `shutdown cancel` | **administrator** | Stops the server now, or after a countdown announced at the start and at the last minute |
-| `help` | moderator | The console's own: every command |
+| `help` | moderator | The console's own: commands grouped by category, with one spelling in the client's language |
 
 The dangerous ones -- `ban`, `shutdown` -- are administrator's, and the menu puts them behind a
 "Confirmer" submenu (`AdminMenuTests` checks it).

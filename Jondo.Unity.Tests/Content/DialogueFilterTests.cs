@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
+using Jondo.Unity.World.Quests;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Content
@@ -64,6 +67,45 @@ namespace Jondo.Unity.Tests.Content
             Assert.Empty(line.RepliesFor(q => q == 55, _ => false, (_, _) => true));
             Assert.Equal(new long[] { 1 },
                 line.RepliesFor(_ => false, q => q == 55, (_, _) => false));
+        }
+
+        [Fact]
+        public void Debug_identifies_missing_objectives_and_completed_target()
+        {
+            var choice = new DialogueChoice
+            {
+                Reply = 20030, Quest = 1466, AfterObjectives = new[] { 8141, 8142 },
+                BeforeObjective = 8144, Completes = 8143
+            };
+            string? Reason(params int[] done) => DialogueLine.BlockedBy(choice,
+                _ => true, _ => false, (_, _) => true, (_, objective) => Array.IndexOf(done, objective) >= 0);
+
+            Assert.Contains("8141,8142", Reason()!);
+            Assert.Contains("8142", Reason(8141)!);
+            Assert.Null(Reason(8141, 8142));
+            Assert.Contains("beforeObjective 8144", Reason(8141, 8142, 8144)!);
+            Assert.Contains("completes 8143", Reason(8141, 8142, 8143)!);
+        }
+
+        [Fact]
+        public void Debug_uses_the_same_server_filter_and_the_no_journal_fallback()
+        {
+            var session = GameSession.SinSocket();
+            session.State.CharacterLevel = 10;
+            using var context = SessionContext.Push(session);
+            var choice = new DialogueChoice { Quest = 55, MinLevel = 20 };
+
+            Assert.Null(NpcHandler.DialogueDebugBlocker(choice, 123));
+            session.State.Quests = new QuestLog(new QuestCatalogue(), () => 10, () => 1);
+            Assert.Contains("quest 55", NpcHandler.DialogueDebugBlocker(choice, 123)!);
+            Assert.False(NpcHandler.SeLeOfrece(choice));
+
+            var levelChoice = new DialogueChoice { MinLevel = 20 };
+            Assert.Contains("minLevel 20", NpcHandler.DialogueDebugBlocker(levelChoice, 123)!);
+            Assert.False(NpcHandler.SeLeOfrece(levelChoice));
+            session.State.CharacterLevel = 20;
+            Assert.Null(NpcHandler.DialogueDebugBlocker(levelChoice, 123));
+            Assert.True(NpcHandler.SeLeOfrece(levelChoice));
         }
 
         [Fact]

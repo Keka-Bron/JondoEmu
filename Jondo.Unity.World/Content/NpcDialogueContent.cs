@@ -745,35 +745,41 @@ namespace Jondo.Unity.World.Content
         public static bool Shows(DialogueChoice choice, Func<int, bool> active, Func<int, bool> finished,
                                  Func<int, int, bool> onStep, Func<int, int, bool>? objectiveDone = null,
                                  Func<int, bool>? elementUsed = null)
+            => BlockedBy(choice, active, finished, onStep, objectiveDone, elementUsed) == null;
+
+        /// <summary>The first condition hiding this choice, or null when the quest filter lets it through.</summary>
+        public static string? BlockedBy(DialogueChoice choice, Func<int, bool> active, Func<int, bool> finished,
+                                        Func<int, int, bool> onStep, Func<int, int, bool>? objectiveDone = null,
+                                        Func<int, bool>? elementUsed = null)
         {
             if (choice.AfterElement != 0
-                && (elementUsed == null || !elementUsed(choice.AfterElement))) return false;
-            if (choice.BeforeElement != 0 && elementUsed != null && elementUsed(choice.BeforeElement)) return false;
+                && (elementUsed == null || !elementUsed(choice.AfterElement))) return $"afterElement {choice.AfterElement}";
+            if (choice.BeforeElement != 0 && elementUsed != null && elementUsed(choice.BeforeElement)) return $"beforeElement {choice.BeforeElement}";
 
-            if (choice.BeforeQuest != 0 && (active(choice.BeforeQuest) || finished(choice.BeforeQuest))) return false;
+            if (choice.BeforeQuest != 0 && (active(choice.BeforeQuest) || finished(choice.BeforeQuest))) return $"beforeQuest {choice.BeforeQuest}";
 
-            if (choice.Always) return true;
+            if (choice.Always) return null;
 
-            if (choice.AfterQuest) return finished(choice.Quest);
+            if (choice.AfterQuest) return finished(choice.Quest) ? null : $"afterQuest {choice.Quest}";
 
-            if (!active(choice.Quest)) return false;
-            if (choice.Step != 0 && !onStep(choice.Quest, choice.Step)) return false;
+            if (!active(choice.Quest)) return $"quest {choice.Quest} (not active)";
+            if (choice.Step != 0 && !onStep(choice.Quest, choice.Step)) return $"quest {choice.Quest}, step {choice.Step}";
             if (choice.BeforeObjective != 0 && objectiveDone != null && objectiveDone(choice.Quest, choice.BeforeObjective))
-                return false;
+                return $"beforeObjective {choice.BeforeObjective} (done)";
             // What it does is done: Erty's «Darle la flor» kept coming back after the flower was his.
             if (objectiveDone != null && choice.Completes != 0 && objectiveDone(choice.Quest, choice.Completes))
-                return false;
+                return $"completes {choice.Completes} (already done)";
             if (objectiveDone != null && choice.CompletesAll.Count > 0
                 && choice.CompletesAll.All(o => objectiveDone(choice.Quest, o)))
-                return false;
+                return $"completesAll {string.Join(",", choice.CompletesAll)} (already done)";
             if (choice.AfterObjective != 0
                 && (objectiveDone == null || !objectiveDone(choice.Quest, choice.AfterObjective)))
-                return false;
+                return $"afterObjective {choice.AfterObjective} (not done)";
             if (choice.AfterObjectives.Count > 0
                 && (objectiveDone == null || choice.AfterObjectives.Any(o => !objectiveDone(choice.Quest, o))))
-                return false;
+                return $"afterObjectives {string.Join(",", choice.AfterObjectives.Where(o => objectiveDone == null || !objectiveDone(choice.Quest, o)))} (not done)";
 
-            return true;
+            return null;
         }
 
         public long[] Replies()

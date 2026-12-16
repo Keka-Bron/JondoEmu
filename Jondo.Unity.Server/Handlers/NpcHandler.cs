@@ -1085,36 +1085,56 @@ namespace Jondo.Unity.Server.Handlers
         /// once for a quest, once for everybody -- is read as the one that was on screen.
         /// </summary>
         internal static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
+            => ChoiceBlocker(choice, SessionContext.State.OpenDialogueNpcId) == null;
+
+        internal static string? DialogueDebugBlocker(DialogueChoice choice, int npcId)
+            => SessionContext.State.Quests == null
+                ? (HasTradeCurrency(choice) ? null : "trade (currency unavailable)")
+                : ChoiceBlocker(choice, npcId);
+
+        internal static string? ChoiceBlocker(DialogueChoice choice, int npcId)
         {
-            if (!HasTradeCurrency(choice)) return false;
+            if (!HasTradeCurrency(choice)) return "trade (currency unavailable)";
             var diario = SessionContext.State.Quests;
-            if (diario == null) return choice.Always;
-            if (!Jondo.Unity.World.Content.DialogueLine.Shows(choice,
+            if (diario == null) return choice.Always ? null : "quest log unavailable";
+            string? blocker = DialogueLine.BlockedBy(choice,
                     diario.Active,
                     diario.Finished,
                     (mision, paso) => diario.Run(mision)?.StepId == paso,
                     (mision, objetivo) => diario.ObjectiveDone(objetivo),
-                    elemento => SessionContext.State.ElementsUsed.Contains(elemento)))
-                return false;
-            if (!choice.ForLevel(SessionContext.State.CharacterLevel)) return false;
-            if (choice.Waited.Count == 2 && !diario.WaitedSince(choice.Waited[0], choice.Waited[1])) return false;
+                    elemento => SessionContext.State.ElementsUsed.Contains(elemento));
+            if (blocker != null) return blocker;
+            if (!choice.ForLevel(SessionContext.State.CharacterLevel)) return $"level {SessionContext.State.CharacterLevel}, minLevel {choice.MinLevel}, belowLevel {choice.BelowLevel}";
+            if (choice.Waited.Count == 2 && !diario.WaitedSince(choice.Waited[0], choice.Waited[1])) return $"waited {string.Join(",", choice.Waited)}";
             if (choice.StillWaiting.Count == 2
                 && (!diario.ObjectiveDone(choice.StillWaiting[0])
-                    || diario.WaitedSince(choice.StillWaiting[0], choice.StillWaiting[1]))) return false;
-            if (choice.Holds != 0 && Managers.Equipment.HowMany(choice.Holds) < choice.HoldsCount) return false;
-            if (!Managers.Quests.HandsOverEnough(choice.Objectives(), choice.Partial)) return false;
-            if (choice.Criterion.Length > 0 && !Managers.PlayerCriteria.Met(choice.Criterion, SessionContext.State.MapId)) return false;
+                    || diario.WaitedSince(choice.StillWaiting[0], choice.StillWaiting[1]))) return $"stillWaiting {string.Join(",", choice.StillWaiting)}";
+            if (choice.Holds != 0 && Managers.Equipment.HowMany(choice.Holds) < choice.HoldsCount) return $"holds {choice.Holds} x{choice.HoldsCount} (have {Managers.Equipment.HowMany(choice.Holds)})";
+            if (!Managers.Quests.HandsOverEnough(choice.Objectives(), choice.Partial)) return $"objective handover {string.Join(",", choice.Objectives())} (missing items or souls)";
+            if (choice.Criterion.Length > 0 && !Managers.PlayerCriteria.Met(choice.Criterion, SessionContext.State.MapId)) return $"criterion {choice.Criterion}";
             // The keyring's door only while the keyring can open it, as the guardians' own reply.
             if (choice.Door == Jondo.Unity.World.Content.DialogueChoice.KeyringDoor
-                && DungeonHandler.KeyringCannotOpen(SessionContext.State.MapId, SessionContext.State.OpenDialogueNpcId)) return false;
+                && DungeonHandler.KeyringCannotOpen(SessionContext.State.MapId, npcId)) return "door keyring unavailable";
             // A colour dungeon's boss room only for the colours won (the Gelatinous Dimension's puddles).
-            if (choice.TeleportsTo != 0 && !Managers.DungeonPuddles.Opens(SessionContext.State.CharacterId, choice.TeleportsTo)) return false;
-            if (choice.Cells.Count > 0 && !choice.Cells.Contains(SessionContext.State.CellId)) return false;
-            if (!choice.MarksAllow(SessionContext.State.ElementsUsed)) return false;
-            if (NotItsTurnYet(choice)) return false;
-            if (!ItsQuestIsOpenToHim(choice)) return false;
-            if (choice.RefusedNext == 0 && choice.TakesAll.Any(i => Managers.Equipment.HowMany(i) < choice.TakesCount)) return false;
-            return choice.Takes == 0 || Managers.Equipment.HowMany(choice.Takes) >= choice.TakesCount;
+            if (choice.TeleportsTo != 0 && !Managers.DungeonPuddles.Opens(SessionContext.State.CharacterId, choice.TeleportsTo)) return $"teleport {choice.TeleportsTo} (dungeon conditions)";
+            if (choice.Cells.Count > 0 && !choice.Cells.Contains(SessionContext.State.CellId)) return $"cells {string.Join(",", choice.Cells)} (current {SessionContext.State.CellId})";
+            if (!choice.MarksAllow(SessionContext.State.ElementsUsed)) return $"marksBelow {string.Join(",", choice.MarksBelow)} / marksReached {string.Join(",", choice.MarksReached)}";
+            if (NotItsTurnYet(choice)) return $"objective not yet revealed: {string.Join(",", choice.Objectives())}";
+            if (!ItsQuestIsOpenToHim(choice))
+            {
+                var quests = choice.StartsQuestOneOf.Count > 0 ? choice.QuestsItStarts()
+                    : new[] { choice.StartsQuest != 0 ? choice.StartsQuest : choice.BeforeQuest };
+                return "quest unavailable: " + string.Join("; ", quests.Select(q =>
+                {
+                    var quest = Managers.Quests.Book?.Of(q);
+                    return $"{q} (active={diario.Active(q)}, finished={diario.Finished(q)}, criterion={quest?.Criterion ?? "unknown"})";
+                }));
+            }
+            if (choice.RefusedNext == 0 && choice.TakesAll.Any(i => Managers.Equipment.HowMany(i) < choice.TakesCount))
+                return $"takesAll missing {string.Join(",", choice.TakesAll.Where(i => Managers.Equipment.HowMany(i) < choice.TakesCount))} x{choice.TakesCount}";
+            if (choice.Takes != 0 && Managers.Equipment.HowMany(choice.Takes) < choice.TakesCount)
+                return $"takes {choice.Takes} x{choice.TakesCount} (have {Managers.Equipment.HowMany(choice.Takes)})";
+            return null;
         }
 
         /// <summary>
@@ -1127,7 +1147,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             // A reply that draws one of several quests is open while any of them is: Darwin
             // Chester's volunteer reply, hidden once none of his five hunts can be taken.
-            if (choice.StartsQuestOneOf.Count > 0) return choice.DrawQuest(Managers.Quests.MayTake) != 0;
+            if (choice.StartsQuestOneOf.Count > 0) return choice.QuestsItStarts().Any(Managers.Quests.MayTake);
             int quest = choice.StartsQuest != 0 ? choice.StartsQuest : choice.BeforeQuest;
             if (quest == 0) return true;
             var diario = SessionContext.State.Quests;

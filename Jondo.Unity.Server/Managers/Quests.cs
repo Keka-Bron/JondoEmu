@@ -654,32 +654,35 @@ namespace Jondo.Unity.Server.Managers
                 // One item per element, up to the row's count: a leaf from each of the four bushes.
                 if (binding.GivesEach)
                 {
-                    if (SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
-                    if (await GiveEachAsync(session, binding, mapId, elementId))
+                    if (binding.DepleteOnGather)
                     {
+                        if (!InHand(binding)) continue;
+                        if (!await QuestHarvests.UseAsync(session, binding, mapId, elementId,
+                                () => GiveEachAsync(session, binding, mapId, elementId))) return true;
+                    }
+                    else
+                    {
+                        if (SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
+                        if (!await GiveEachAsync(session, binding, mapId, elementId))
+                        {
+                            if (!binding.OnlyGives && InHand(binding) && CarriesEveryOne(binding))
+                            {
+                                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+                                moved = true;
+                                break;
+                            }
+                            continue;
+                        }
                         SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
-                        // What guards the element: the dostrogo a dodoune egg wakes up, now and then;
-                        // or what guards that one element only, as two of the eggs of «Épidémiologie».
-                        if (binding.SpawnAt(mapId, elementId) is { } wakes
-                            && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
-                            await SpawnAsync(session, binding, wakes);
-                        // Without «onlyGives» the gathering IS the objective: «Recoge tres maderas de
-                        // cuerbok» is done once each of the three trunks' wood is in the bag.
-                        if (!binding.OnlyGives && CarriesEveryOne(binding))
-                            await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-                        moved = true;
-                        break;
                     }
-                    // Nothing left to give because it is all carried already -- a quest taken
-                    // again keeps what the bag held --: the gathering is done all the same. Without
-                    // this the element said nothing and the objective never moved.
-                    if (!binding.OnlyGives && InHand(binding) && CarriesEveryOne(binding))
-                    {
+                    // What guards the element: the dostrogo a dodoune egg wakes up, now and then.
+                    if (binding.SpawnAt(mapId, elementId) is { } wakes
+                        && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
+                        await SpawnAsync(session, binding, wakes);
+                    if (!binding.OnlyGives && CarriesEveryOne(binding))
                         await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-                        moved = true;
-                        break;
-                    }
-                    continue;
+                    moved = true;
+                    break;
                 }
                 // One press per map of the row's list, and the objective is done with the last map's:
                 // the four bushes of «Sigue la pista de las bayas». Noted for the session only, as the
@@ -828,7 +831,7 @@ namespace Jondo.Unity.Server.Managers
                     : waits != 0 ? $"waits for objective {waits}"
                     : binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)
                         ? $"waits for element {binding.AfterElement}"
-                    : binding.Gives.Count > 0 && binding.Gives.All(g => Equipment.HowMany(g.Item) > 0) ? "what it gives is already carried"
+                    : binding.Gives.Count > 0 && binding.Gives.All(g => Equipment.HowMany(g.Item) >= (binding.GivesEach ? g.Count : 1)) ? "what it gives is already carried"
                     : "refused further on";
                 Console.WriteLine($"[Quests] Element {elementId} of map {mapId} pressed for objective {binding.ObjectiveId} " +
                                   $"of quest {binding.QuestId}: {why}.");
@@ -2375,7 +2378,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Whether an objective is this character's (QuestCriteria.OfObjective).</summary>
-        private static bool AppliesTo(QuestLog log, int objectiveId)
+        internal static bool AppliesTo(QuestLog log, int objectiveId)
         {
             string criterion = QuestCriteria.OfObjective(objectiveId);
             return criterion.Length == 0 || QuestCriterion.Judge(criterion, log).Met;

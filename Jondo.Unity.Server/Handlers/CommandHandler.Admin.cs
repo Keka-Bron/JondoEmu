@@ -166,6 +166,7 @@ namespace Jondo.Unity.Server.Handlers
                 case ".whois": await WithPlayerAsync(session, command, rest, (s, name) => WhoisAsync(session, s)); break;
                 case ".where": await WhereAsync(session, rest); break;
                 case ".mapinfo": await MapInfoAsync(session); break;
+                case ".dialdebug": await DialogueDebugAsync(session, rest); break;
                 case ".version": await ReplyAsync(session, "version.result", Contract.Version, SessionRegistry.InWorld().Count); break;
                 case ".goto": await WithPlayerAsync(session, command, rest, (s, name) => GotoAsync(session, s)); break;
                 case ".summon": await WithPlayerAsync(session, command, rest, (s, name) => SummonAsync(session, s)); break;
@@ -185,12 +186,14 @@ namespace Jondo.Unity.Server.Handlers
                 case ".shutdown": await ShutdownAsync(session, rest); break;
                 case ".quest": await QuestAsync(session, rest); break;
                 case ".quests": await QuestsAsync(session); break;
+                case ".questinfo": await QuestInfoAsync(session, rest); break;
                 case ".energy": await EnergyAsync(session, rest); break;
                 case ".heal": await HealAsync(session); break;
                 case ".stats": await StatsAsync(session, rest); break;
                 case ".spawn": await SpawnAsync(session, rest); break;
                 case ".remove": await RemoveAsync(session, rest); break;
                 case ".gate": await GateAsync(session, rest); break;
+                case ".paddockstats": await PaddockStatsAsync(session, rest); break;
                 case ".gift": await GiftAsync(session, rest); break;
             }
         }
@@ -299,6 +302,53 @@ namespace Jondo.Unity.Server.Handlers
                     string.Join(", ", group.Members.Select(m => $"{m.MonsterId}:{m.Grade}")));
         }
 
+        internal static async Task DialogueDebugAsync(GameSession session, string rest)
+        {
+            var args = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (args.Length != 2
+                || !int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out int npcId) || npcId <= 0
+                || !long.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out long message) || message <= 0)
+            {
+                await ReplyUsageAsync(session, ".dialdebug");
+                return;
+            }
+
+            long map = session.State.MapId;
+            var spawns = Npcs.Of(map).Where(n => n.NpcId == npcId).ToArray();
+            if (spawns.Length == 0)
+            {
+                await ReplyAsync(session, "dialdebug.no_npc", npcId, map);
+                return;
+            }
+            var tree = NpcDialogues.For(npcId, map);
+            if (tree == null)
+            {
+                await ReplyAsync(session, "dialdebug.no_tree", npcId, map);
+                return;
+            }
+            var line = tree.Line(message);
+            if (line == null)
+            {
+                await ReplyAsync(session, "dialdebug.no_line", npcId, message);
+                return;
+            }
+
+            await ReplyAsync(session, "dialdebug.header", npcId, map, message);
+            if (!Npcs.OnMap(map).Any(n => n.NpcId == npcId))
+                await ReplyAsync(session, "dialdebug.hidden", string.Join(" / ", spawns.Select(n => n.Criterion).Distinct()));
+            if (line.Choices.Count == 0)
+                await ReplyAsync(session, "dialdebug.empty");
+            foreach (var group in line.Choices.GroupBy(c => c.Reply))
+            {
+                var variants = group.Select(c => (Choice: c, Blocker: NpcHandler.DialogueDebugBlocker(c, npcId))).ToArray();
+                bool eligible = variants.Any(v => v.Blocker == null);
+                bool random = session.State.Quests != null && variants.Any(v => v.Choice.RandomGroup != 0);
+                await ReplyAsync(session, eligible ? (random ? "dialdebug.random" : "dialdebug.available") : "dialdebug.blocked", group.Key);
+                foreach (var variant in variants.Where(v => v.Blocker != null))
+                    await ReplyAsync(session, "dialdebug.reason", variant.Blocker!);
+            }
+        }
+
         /// <summary>".gate open": opens the plate gate of the map under the staff's feet, if it has one.</summary>
         private static async Task GateAsync(GameSession session, string rest)
         {
@@ -323,6 +373,33 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             await ReplyAsync(session, "gate.opened");
+        }
+
+        internal static async Task PaddockStatsAsync(GameSession session, string rest)
+        {
+            var args = rest.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
+            if (args.Length != 2
+                || !int.TryParse(args[0], NumberStyles.None, CultureInfo.InvariantCulture, out int paddock)
+                || !int.TryParse(args[1], NumberStyles.None, CultureInfo.InvariantCulture, out int value)
+                || value < 0 || value > 20000)
+            {
+                await ReplyUsageAsync(session, ".paddockstats");
+                return;
+            }
+            if (Breeding.PaddockOf(paddock) == null)
+            {
+                await ReplyAsync(session, "paddockstats.unknown", paddock);
+                return;
+            }
+
+            int count = Stable.SetRideGauges(session.CharacterId, paddock, value);
+            if (count == 0)
+            {
+                await ReplyAsync(session, "paddockstats.empty", paddock);
+                return;
+            }
+            await BreedingHandler.RefreshWatchedPaddockAsync(session, paddock);
+            await ReplyAsync(session, "paddockstats.result", count, paddock, value);
         }
 
         // ─── Moving ─────────────────────────────────────────────────────────────
@@ -785,6 +862,52 @@ namespace Jondo.Unity.Server.Handlers
             var doing = log.Runs.Values.Where(r => !r.Finished).Select(r => r.QuestId).OrderBy(q => q).ToList();
             int finished = log.Runs.Values.Count(r => r.Finished);
             await ReplyAsync(session, "quests.result", doing.Count, string.Join(", ", doing), finished);
+        }
+
+        internal static async Task QuestInfoAsync(GameSession session, string rest)
+        {
+            if (!int.TryParse(rest.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int questId) || questId <= 0)
+            {
+                await ReplyUsageAsync(session, ".questinfo");
+                return;
+            }
+            var book = Quests.Book;
+            if (book == null || !book.Ready || session.State.Quests is not { } log)
+            {
+                await ReplyAsync(session, "questinfo.unavailable");
+                return;
+            }
+            var quest = book.Of(questId);
+            if (quest == null)
+            {
+                await ReplyAsync(session, "quest.unknown", questId);
+                return;
+            }
+            var run = log.Run(questId);
+            if (run == null || run.Finished)
+            {
+                await ReplyAsync(session, run == null ? "questinfo.not_started" : "questinfo.finished", questId);
+                return;
+            }
+            var step = quest.Steps.FirstOrDefault(s => s.Id == run.StepId);
+            if (step == null)
+            {
+                await ReplyAsync(session, "questinfo.step_missing", questId, run.StepId);
+                return;
+            }
+
+            var applicable = step.Objectives.Where(o => Quests.AppliesTo(log, o.Id)).Select(o => o.Id).ToArray();
+            var shown = Quests.Shown(step, run, applicable, log.ObjectiveDone).ToHashSet();
+            await ReplyAsync(session, "questinfo.header", questId, run.StepId);
+            if (step.Objectives.Count == 0) await ReplyAsync(session, "questinfo.empty");
+            foreach (var objective in step.Objectives)
+            {
+                string state = !applicable.Contains(objective.Id) ? "questinfo.not_applicable"
+                    : run.Done.Contains(objective.Id) ? "questinfo.done"
+                    : shown.Contains(objective.Id) ? "questinfo.pending"
+                    : "questinfo.not_shown";
+                await ReplyAsync(session, "questinfo.objective", objective.Id, objective.TypeId, Text(session, state));
+            }
         }
 
         /// <summary>

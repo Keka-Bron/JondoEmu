@@ -1,9 +1,15 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
+using Jondo.Unity.World.Quests;
 using Xunit;
+using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 
 namespace Jondo.Unity.Tests.Commands
 {
@@ -72,6 +78,7 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData(".whois")]
         [InlineData(".where")]
         [InlineData(".mapinfo")]
+        [InlineData(".dialdebug")]
         [InlineData(".version")]
         [InlineData(".goto")]
         [InlineData(".summon")]
@@ -89,6 +96,8 @@ namespace Jondo.Unity.Tests.Commands
         [Theory]
         [InlineData(".quest")]
         [InlineData(".quests")]
+        [InlineData(".questinfo")]
+        [InlineData(".paddockstats")]
         [InlineData(".energy")]
         [InlineData(".heal")]
         [InlineData(".stats")]
@@ -156,6 +165,141 @@ namespace Jondo.Unity.Tests.Commands
                 foreach (string language in new[] { "es", "en", "fr" })
                     Assert.False(string.IsNullOrWhiteSpace(CommandTexts.Get(language, key)), $"{command} in {language}");
             }
+
+        }
+
+        [Fact]
+        public void Every_builtin_command_has_exactly_one_category()
+        {
+            var categorized = CommandHandler.CategorizedUsageKeys.ToArray();
+            Assert.Equal(categorized.Length, categorized.Distinct().Count());
+            Assert.Equal(CommandHandler.UsageKeys.Values.Distinct().OrderBy(x => x),
+                         categorized.OrderBy(x => x));
+        }
+
+        [Theory]
+        [InlineData("fr", ".reve", ".forgedieu", "Combat et rêves")]
+        [InlineData("en", ".dream", ".forgegod", "Combat and dreams")]
+        [InlineData("es", ".sueno", ".forjadios", "Combate y sueños")]
+        [InlineData("other", ".sueno", ".forjadios", "Combate y sueños")]
+        public void Command_list_uses_one_accepted_spelling_per_language(string language, string dream, string forge, string combat)
+        {
+            var groups = CommandHandler.CommandGroups(language);
+            var names = groups.SelectMany(group => group.Commands).ToArray();
+            Assert.Contains(dream, names);
+            Assert.Contains(forge, names);
+            Assert.Single(names.Where(n => new[] { ".sueno", ".sueño", ".dream", ".reve" }.Contains(n)));
+            Assert.Single(names.Where(n => new[] { ".forjadios", ".forgegod", ".forgedieu" }.Contains(n)));
+            Assert.Contains(groups, group => group.Category == combat && group.Commands.Contains(dream));
+            Assert.All(names, name => Assert.Contains(name, CommandHandler.Names));
+            Assert.All(groups, group => Assert.Equal(group.Commands.OrderBy(x => x, StringComparer.OrdinalIgnoreCase), group.Commands));
+            string console = CommandHandler.FormatCommandGroup(groups.First(), withDots: false);
+            Assert.DoesNotContain(".kamas", console);
+            Assert.Contains("kamas", console);
+            string help = StaffConsoleHandler.HelpText(language);
+            Assert.Contains(combat + " : ", help);
+            Assert.Contains(dream.TrimStart('.'), help);
+            Assert.DoesNotContain(dream, help);
+        }
+
+        [Fact]
+        public void Mod_commands_are_listed_without_duplicating_builtin_aliases()
+        {
+            var removeAlias = CommandHandler.RegisterAlias(".testlocalizedalias", ".allycontrol");
+            var removeCommand = CommandHandler.RegisterModCommand(".testlocalizedmod", Roles.Jugador, _ => null);
+            try
+            {
+                var groups = CommandHandler.CommandGroups("fr");
+                Assert.Contains(".testlocalizedalias", CommandHandler.Names);
+                Assert.DoesNotContain(groups.SelectMany(g => g.Commands), n => n == ".testlocalizedalias");
+                Assert.Contains(groups, g => g.Category == "Mods" && g.Commands.Contains(".testlocalizedmod"));
+            }
+            finally
+            {
+                removeAlias();
+                removeCommand();
+            }
+            Assert.DoesNotContain(CommandHandler.CommandGroups("fr").SelectMany(g => g.Commands), n => n == ".testlocalizedmod");
+        }
+
+        [Fact]
+        public async Task Unknown_chat_command_sends_localized_categorized_list()
+        {
+            await using var pipe = await ClientPipe.OpenAsync(890614661, 890614661, 1, "CommandList");
+            pipe.Session.State.Language = "fr";
+            Assert.False(await CommandHandler.TryHandleAsync(pipe.Session, ".unknowncommand"));
+            Assert.Contains(".unknowncommand", Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters));
+            foreach (var group in CommandHandler.CommandGroups("fr").Where(g => g.Category != "Mods"))
+                Assert.Equal(CommandHandler.FormatCommandGroup(group, withDots: true),
+                    Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters));
+        }
+
+        [Fact]
+        public async Task Dialogue_debug_includes_a_hidden_npc_and_reports_its_reply_conditions()
+        {
+            const long map = 199232770;
+            Npcs.Initialize();
+            var book = new QuestCatalogue();
+            var quest = book.Of(1466);
+            Assert.NotNull(quest);
+            var log = new QuestLog(book, () => 200, () => map);
+            log.Restore(1466, quest!.Steps[0].Id, "", false);
+
+            await using var pipe = await ClientPipe.OpenAsync(890614660, 890614660, map, "DialogueDebug");
+            pipe.Session.State.Language = "fr";
+            pipe.Session.State.Quests = log;
+            using var context = SessionContext.Push(pipe.Session);
+
+            await CommandHandler.DialogueDebugAsync(pipe.Session, "2253 16818");
+            async Task<string> Next() => Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters);
+            Assert.Contains("16818", await Next());
+            Assert.Contains("Qa=1466", await Next());
+            Assert.Contains("20030", await Next());
+            Assert.Contains("8141,8142", await Next());
+            Assert.Contains("20031", await Next());
+        }
+
+        [Fact]
+        public async Task Quest_info_reports_the_current_step_and_objective_states_without_changing_them()
+        {
+            QuestEngine.Load();
+            var book = Assert.IsType<QuestCatalogue>(QuestEngine.Book);
+            var quest = Assert.IsType<Quest>(book.Of(1466));
+            var log = new QuestLog(book, () => 200, () => 199232770);
+            var step = quest.Steps.First(s => s.Objectives.Count(o => QuestEngine.AppliesTo(log, o.Id)) >= 2);
+            var run = log.Restore(quest.Id, step.Id, "", false);
+            int done = step.Objectives.First(o => QuestEngine.AppliesTo(log, o.Id)).Id;
+            run.Done.Add(done);
+
+            await using var pipe = await ClientPipe.OpenAsync(890614662, 890614662, 199232770, "QuestInfo");
+            pipe.Session.State.Language = "fr";
+            pipe.Session.State.Quests = log;
+            using var context = SessionContext.Push(pipe.Session);
+            async Task<string> Next() => Assert.Single((await pipe.NextEvent<TextInformationEvent>()).Parameters);
+
+            await CommandHandler.QuestInfoAsync(pipe.Session, quest.Id.ToString());
+            Assert.Contains($"étape actuelle {step.Id}", await Next());
+            var lines = new System.Collections.Generic.List<string>();
+            foreach (var objective in step.Objectives) lines.Add(await Next());
+            Assert.Contains(lines, line => line.Contains($"Objectif {done} ") && line.Contains("terminé"));
+            Assert.Contains(lines, line => line.Contains("en cours") || line.Contains("en attente"));
+            Assert.Equal(new[] { done }, run.Done);
+            Assert.Equal(step.Id, run.StepId);
+
+            await CommandHandler.QuestInfoAsync(pipe.Session, "0");
+            Assert.Contains(".questinfo", await Next());
+            await CommandHandler.QuestInfoAsync(pipe.Session, "2147483647");
+            Assert.Contains("2147483647", await Next());
+
+            pipe.Session.State.Quests = new QuestLog(book, () => 200, () => 199232770);
+            await CommandHandler.QuestInfoAsync(pipe.Session, "1466");
+            Assert.Contains("n'est pas commencée", await Next());
+            pipe.Session.State.Quests.Restore(quest.Id, 0, "", true);
+            await CommandHandler.QuestInfoAsync(pipe.Session, "1466");
+            Assert.Contains("terminée", await Next());
+            pipe.Session.State.Quests.Restore(quest.Id, int.MaxValue, "", false);
+            await CommandHandler.QuestInfoAsync(pipe.Session, "1466");
+            Assert.Contains("étape inconnue", await Next());
         }
 
         // ─── The arguments ──────────────────────────────────────────────────────
