@@ -665,6 +665,9 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public bool GivesEach { get; init; }
 
+        /// <summary>Allows one prop to be collected again while the player is below the inventory cap.</summary>
+        public bool RepeatGives { get; init; }
+
         /// <summary>
         /// The odds, in percent, that a <see cref="GivesEach"/> element brings its monster out when
         /// it hands its item over; zero is every time. A dodoune egg wakes a watchful dostrogo one
@@ -1192,6 +1195,7 @@ namespace Jondo.Unity.World.Quests
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
                 StayOnMap = row.TryGetProperty("stayOnMap", out var stay) && stay.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,
+                RepeatGives = row.TryGetProperty("repeatGives", out var repeat) && repeat.ValueKind == JsonValueKind.True,
                 AllMaps = row.TryGetProperty("all", out var allMaps) && allMaps.ValueKind == JsonValueKind.True,
                 AllElements = row.TryGetProperty("allElements", out var allElements) && allElements.ValueKind == JsonValueKind.True,
                 OverridesMap = row.TryGetProperty("overridesMap", out var overrides)

@@ -231,6 +231,35 @@ public sealed class FrigostReviewMigrationTests
         finally {Clean(character);}
     }
 
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 2)]
+    public async Task Brikke_bucket_only_gives_the_water_needed_for_the_current_attempt(bool retry, int expected)
+    {
+        const int quest = 2011, objective = 14284, water = 19987, element = 516411;
+        const long map = 194775300;
+        long character = 8_906_214_284L + expected;
+        Init();
+        Clean(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, map);
+            using var context = SessionContext.Push(pipe.Session);
+            QuestEngine.LoadFrom(character);
+            var step = QuestEngine.Book!.Step(QuestEngine.Book.Objective(objective)!.StepId)!;
+            var run = QuestEngine.Log!.Restore(quest, step.Id, null, false);
+            run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != objective).Select(o => o.Id));
+            if (retry) pipe.Session.State.ElementsUsed.Add(-201114284);
+
+            for (int i = 0; i < 3; i++)
+                await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, element, 0);
+
+            Assert.Equal(expected, Equipment.HowMany(water));
+            Assert.False(QuestEngine.Log.ObjectiveDone(objective));
+        }
+        finally { Clean(character); }
+    }
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {

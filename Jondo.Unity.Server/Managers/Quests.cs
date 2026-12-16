@@ -659,10 +659,10 @@ namespace Jondo.Unity.Server.Managers
                 // One item per element, up to the row's count: a leaf from each of the four bushes.
                 if (binding.GivesEach)
                 {
-                    if (SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
+                    if (!binding.RepeatGives && SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
                     if (await GiveEachAsync(session, binding, mapId, elementId))
                     {
-                        SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
+                        if (!binding.RepeatGives) SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
                         // What guards the element: the dostrogo a dodoune egg wakes up, now and then;
                         // or what guards that one element only, as two of the eggs of «Épidémiologie».
                         if (binding.SpawnAt(mapId, elementId) is { } wakes
@@ -921,6 +921,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task<bool> GiveEachAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
         {
+            if (binding.RepeatGives && binding.Criterion.Length > 0 && !ItemCriteria.Holds(binding.Criterion)) return false;
             var stream = session.Stream;
             var log = Log;
             if (log == null || _book == null) return false;
