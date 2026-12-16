@@ -39,7 +39,14 @@ public sealed class FrigostReviewMigrationTests
         cmd.ExecuteNonQuery();
     }
 
-    private static async Task At(int quest, int objective, long map, Func<ClientPipe,Task> test)
+    private static Task At(int quest, int objective, long map, Func<ClientPipe,Task> test)
+        => AtCheckpoint(quest, objective, map, async pipe =>
+        {
+            await test(pipe);
+            Assert.True(QuestEngine.Log!.ObjectiveDone(objective), $"quest {quest}, objective {objective} did not advance");
+        });
+
+    private static async Task AtCheckpoint(int quest, int objective, long map, Func<ClientPipe,Task> test)
     {
         Init();
         long character = 8_906_200_000L + objective;
@@ -55,7 +62,6 @@ public sealed class FrigostReviewMigrationTests
             run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != objective).Select(o => o.Id));
             Assert.False(QuestEngine.Log.ObjectiveDone(objective));
             await test(pipe);
-            Assert.True(QuestEngine.Log.ObjectiveDone(objective), $"quest {quest}, objective {objective} did not advance");
         }
         finally { Clean(character); }
     }
@@ -424,6 +430,34 @@ public sealed class FrigostReviewMigrationTests
             foreach (var member in fight.Monsters)
                 result.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = member.Monster, MaxHP = 1, CurrentHP = 0 });
             await QuestWatcher.FightEndedAsync(pipe.Session, result, won: true);
+        });
+
+    [Fact]
+    public Task The_Alma_ambush_matches_the_four_pirates_in_the_guide()
+        => AtCheckpoint(592, 3932, 54162771L, async pipe =>
+        {
+            var marks = pipe.Session.State.ElementsUsed;
+            NpcFights.Fight? Entry() => NpcFights.ForEntry(54162771L, marks.Contains);
+            Assert.Null(Entry());
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 34132, 1));
+            var fight = Assert.IsType<NpcFights.Fight>(Entry());
+            Assert.Equal(new[] { 2878, 2875, 2876, 2881 }, fight.Monsters.Select(m => m.Monster));
+            Assert.Equal(-592001, fight.Marks);
+            marks.Add(fight.Marks);
+            Assert.Null(Entry());
+            Assert.False(QuestEngine.Log!.ObjectiveDone(3932));
+        });
+
+    [Fact]
+    public Task The_third_log_trip_matches_the_pictured_forest_group()
+        => AtCheckpoint(616, 3766, 54166322L, async pipe =>
+        {
+            NpcFights.Fight? Trip() => NpcFights.For(1298, 54166322L, 7855);
+            var fight = Assert.IsType<NpcFights.Fight>(Trip());
+            Assert.Equal(new[] { 2847, 2845, 2845 }, fight.Monsters.Select(m => m.Monster));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 11259, 1));
+            Assert.Null(Trip());
+            Assert.False(QuestEngine.Log!.ObjectiveDone(3766));
         });
 
     [Fact]
