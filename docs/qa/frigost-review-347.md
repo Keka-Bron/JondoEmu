@@ -62,6 +62,14 @@ The rematch ended in round 9. Explosive Arrow took out the three guards, the Cra
 
 Prepared prerequisite 1591 and used QA transport between the outpost, Sufokia and Major Qiu. Doc accepted 22949, 22948 and 22947. Hou supplied screwdriver 15871 on 22951 and Qiu supplied bag 15872 on 22952. Doc took the bag on 22953. Test tools supplied ten monster drops 15879. Doc took all ten on 22954. Reopening the dialogue and choosing 22955 finished the quest with 1,618,217 XP and 16,780 kamas. The screwdriver remained in the bag despite message 19258. The fix is covered by a server test for nine and ten fragments. A fresh client verification of that removal is pending.
 
+### [Un ami qui ne vous veut pas que du bien](https://www.dofuspourlesnoobs.com/un-ami-qui-ne-vous-veut-pas-que-du-bien.html) (597)
+
+Prepared prerequisites through 596 and 624. Used QA travel to the village, dungeon entrance and gathering maps. Baka started the quest through 8660 and 8661. Professeur Xa opened the caverns on keyring reply 8475, also starting 625. The equipped Cra won each of the four elemental rooms in one round after using lobby doors 458477, 458478, 458480 and 458481. Walked through the empty rooms to Francis, selected 8662, then returned to the village for 8663.
+
+Albert was absent with 4421 done and neither 632 nor 683 active. Reloading the corrected spawn allowed 8666 on the same save, followed by Asselo's 8667. With the lumberjack trade raised to 200 the character harvested 41 aspen wood on six maps. QA supplied ten of each monster drop 12047 to 12053. Asselo accepted 8668 first, then 8665 consumed exactly 35 wood and the leather. Both delivery orders also pass server tests.
+
+Xa offered 8976, resuming in the second room. After walking to the fourth room and giving Francis the supplies on 8669, entering the fifth credited 4433. The client retained a dialogue panel from Xa after the QA dialogue calls. Clicking its reply cleared it. Left without fighting the optional Kolosso. Moira and Grobidet accepted 8670 and 8671. Step 1286 paid 5,053,943 XP and 79,760 kamas. The journal marked 597 finished.
+
 ## Verification boundary
 
-The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 597, 598, 634, 648, 678, 697, 698, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
+The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 598, 634, 648, 678, 697, 698, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.

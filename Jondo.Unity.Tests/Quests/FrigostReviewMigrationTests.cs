@@ -752,6 +752,30 @@ public sealed class FrigostReviewMigrationTests
             await Reply(pipe, 8697);
         });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Supplies_for_Francis_can_go_to_either_crafter_first(bool asseloFirst)
+        => AtCheckpoint(597, 4426, 54171975L, async pipe =>
+        {
+            var run = QuestEngine.Log!.Run(597)!;
+            run.Done.ExceptWith(new[] { 4422, 4423 });
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 11107, 35));
+            foreach (int item in Enumerable.Range(12047, 7))
+                Assert.True(await Equipment.GiveAsync(pipe.Session, item, 10));
+
+            foreach (bool asselo in new[] { asseloFirst, !asseloFirst })
+            {
+                await Open(pipe, asselo ? 1372 : 1371, asselo ? 54171975L : 54171467L);
+                await Reply(pipe, asselo ? 8668 : 8665);
+                Assert.Equal(1, Equipment.HowMany(asselo ? 12055 : 12054));
+                Assert.Equal(0, Equipment.HowMany(asselo ? 12048 : 11107));
+            }
+            Assert.Equal(1286, QuestEngine.Log.Run(597)!.StepId);
+            foreach (int item in Enumerable.Range(12047, 7)) Assert.Equal(0, Equipment.HowMany(item));
+            foreach (int item in Enumerable.Range(12054, 3)) Assert.Equal(1, Equipment.HowMany(item));
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
