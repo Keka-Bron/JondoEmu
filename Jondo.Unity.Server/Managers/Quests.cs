@@ -1251,7 +1251,9 @@ namespace Jondo.Unity.Server.Managers
             // mark yet, because the first step starts right now.
             if (binding.Starts != 0)
             {
-                if (log.Run(binding.Starts) != null) return false;
+                // A book may be present before its owner hands over the quest.
+                if (log.Run(binding.Starts) != null ||
+                    (binding.Criterion.Length > 0 && !PlayerCriteria.Met(binding.Criterion, session.MapId))) return false;
                 if (!await CarriesWhatItAsksAsync()) return false;
 
                 Console.WriteLine($"[Quests] Quest {binding.Starts} starts on clicking an element.");
@@ -1502,7 +1504,8 @@ namespace Jondo.Unity.Server.Managers
             if (binding.Starts != 0)
             {
                 var yaVa = log.Run(binding.Starts);
-                return yaVa == null;
+                return yaVa == null && (binding.Criterion.Length == 0 ||
+                    PlayerCriteria.Met(binding.Criterion, SessionContext.State.MapId));
             }
 
             var run = log.Run(binding.QuestId);

@@ -577,6 +577,48 @@ public sealed class FrigostReviewMigrationTests
             Assert.Equal(0, Equipment.HowMany(13952));
         });
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Dazak_requires_the_repaired_hammer_before_the_book_starts_2013(bool longer)
+        => At(2011, 14287, 195040256L, async pipe =>
+        {
+            const long map = 195040256L;
+            const int book = 516415;
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, book, 0);
+            Assert.False(QuestEngine.Log!.Active(2013));
+            async Task Audience()
+            {
+                await Open(pipe, 4500, map);
+                foreach (int reply in new[] { 38735, 38734, 38733, 38732, 38731 })
+                    await Reply(pipe, reply);
+                if (longer)
+                {
+                    await Reply(pipe, 38730);
+                    await Reply(pipe, 38729);
+                }
+                else await Reply(pipe, 38728);
+                await Reply(pipe, 38727);
+                await Reply(pipe, 38727);
+            }
+            await Open(pipe, 4500, map);
+            await Reply(pipe, 38735);
+            Assert.DoesNotContain(38734L, pipe.Session.State.LastNpcReplies);
+            Assert.DoesNotContain(38726L, pipe.Session.State.LastNpcReplies);
+            Assert.False(QuestEngine.Log.ObjectiveDone(14287));
+            await NpcHandler.CloseAsync(pipe.Session);
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 19939, 1));
+            await Audience();
+            await Reply(pipe, 38726);
+            Assert.Equal(0, Equipment.HowMany(19939));
+            Assert.True(QuestEngine.Log.ObjectiveDone(14287));
+            Assert.False(QuestEngine.Log.Active(2013));
+            Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, book, 0));
+            Assert.True(QuestEngine.Log.Active(2013));
+            Assert.True(QuestEngine.Log.Active(2011));
+            Assert.False(QuestEngine.Log.ObjectiveDone(14288));
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
