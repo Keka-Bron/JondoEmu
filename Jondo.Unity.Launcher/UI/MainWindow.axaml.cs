@@ -136,7 +136,7 @@ namespace Jondo.Unity.Launcher.UI
                 .Select(l => new IdiomaDelJuego(LauncherTexts.Code(l), LauncherTexts.Code(l), Textos.NombreDelIdioma(l)))
                 .ToList();
 
-            Fondo.Source = LauncherSkin.LoadImage("bg.jpg");
+            Fondo.Source = LauncherSkin.LoadImage("dofus_bg_upscaled.jpg");
             _reloj.Tick += (_, _) => MirarElEstado();
         }
 
