@@ -703,6 +703,26 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task Doc_takes_the_sonic_screwdriver_only_with_ten_memory_fragments()
+        => At(1592, 9148, 145229323L, async pipe =>
+        {
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 15871, 1));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 15879, 9));
+            await Open(pipe, 2652, 145229323L);
+            Assert.DoesNotContain(22954L, pipe.Session.State.LastNpcReplies);
+            Assert.Equal(1, Equipment.HowMany(15871));
+            Assert.Equal(9, Equipment.HowMany(15879));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 15879, 1));
+            await Open(pipe, 2652, 145229323L);
+            await Reply(pipe, 22954);
+            Assert.Equal(0, Equipment.HowMany(15871));
+            Assert.Equal(0, Equipment.HowMany(15879));
+            await Open(pipe, 2652, 145229323L);
+            await Reply(pipe, 22955);
+            Assert.True(QuestEngine.Log!.Run(1592)!.Finished);
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();
