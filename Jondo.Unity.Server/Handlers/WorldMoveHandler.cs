@@ -32,9 +32,6 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class WorldMoveHandler
     {
-        internal static bool TraceInteractions { get; } =
-            Environment.GetEnvironmentVariable("JONDO_TRACE_INTERACTIONS") == "1";
-
         /// <summary>
         /// Where a character lands on the next map, and which way it ends up facing.
         ///
@@ -76,14 +73,6 @@ namespace Jondo.Unity.Server.Handlers
             if (session.State.IsInFight) return;
             using var context = SessionContext.Push(session);
             var map = session.Map;
-            if (TraceInteractions)
-            {
-                var keys = request.KeyCells;
-                string first = keys.Count > 0 ? (keys[0] & 0xFFF).ToString() : "none";
-                string last = keys.Count > 0 ? (keys[^1] & 0xFFF).ToString() : "none";
-                Console.WriteLine($"[InteractionTrace] move character={session.CharacterId} map={session.MapId} " +
-                                  $"requestMap={request.MapId} current={session.State.CellId} first={first} planned={last}");
-            }
             var cells = Remember(session, request, out bool blocked);
             if (blocked)
             {
@@ -201,9 +190,6 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             int cell = request.CellId;
             var state = session.State;
-            if (TraceInteractions)
-                Console.WriteLine($"[InteractionTrace] cancel character={session.CharacterId} map={state.MapId} " +
-                                  $"current={state.CellId} planned={state.PendingMovementCellId} requestedStop={cell}");
             if (cell < 0 || InteractiveTriggers.IsBlocked(state.MapId, cell) ||
                 (!InteractiveTriggers.IsOpened(state.MapId, cell) &&
                  (!MapManager.WalkableCells.TryGetValue(state.MapId, out var walkable) || !walkable.Contains(cell))))
@@ -228,10 +214,6 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (session.State.IsInFight) return;
             using var context = SessionContext.Push(session);
-            if (TraceInteractions)
-                Console.WriteLine($"[InteractionTrace] confirm character={session.CharacterId} map={session.MapId} " +
-                                  $"current={session.State.CellId} pendingMap={session.State.PendingMovementMapId} " +
-                                  $"planned={session.State.PendingMovementCellId}");
             await session.SendAsync(new MapMovementConfirmedResponse(), uid);
             long previousMap = session.State.MapId;
             await CompleteMovementAsync(session, session.Stream);
