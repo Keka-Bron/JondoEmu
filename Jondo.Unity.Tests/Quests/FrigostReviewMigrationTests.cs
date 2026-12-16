@@ -316,6 +316,24 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task Kasper_faces_the_five_armutins_until_round_eleven()
+        => At(1322, 7415, 108007948L, async pipe =>
+        {
+            var fight = Assert.IsType<NpcFights.Fight>(NpcFights.For(2043, 108007948L, 17476));
+            Assert.Equal(new[] { 3385, 3386, 3387, 3389, 3432 }, fight.Monsters.Select(m => m.Monster).Order());
+            Assert.Equal(3433, Assert.Single(fight.Allies).Monster);
+            Assert.Equal(3433, fight.ProtectedAlly);
+            Assert.True(fight.InvulnerableEnemies);
+            Assert.Equal(11, fight.SurviveUntilRound);
+            var result = new FightInstance(9_906_307_415L, 108007948L);
+            result.AddPlayer(new Fighter { Id = pipe.Session.State.CharacterId, TeamId = 0, MaxHP = 500, CurrentHP = 500 });
+            int id = -1;
+            foreach (var member in fight.Monsters)
+                result.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = member.Monster, MaxHP = 1, CurrentHP = 0 });
+            await QuestWatcher.FightEndedAsync(pipe.Session, result, won: true);
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();

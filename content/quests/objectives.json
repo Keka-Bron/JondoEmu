@@ -24441,7 +24441,7 @@
     {"quest": 1320, "objective": 7298, "kind": "reply", "map": 108791296, "npc": 2001, "replies": [17292]},
     {"quest": 1322, "objective": 7406, "kind": "click", "afterObjectives": [7405], "stayOnMap": true, "elements": [{"map": 108927244, "element": 480615}], "requires": [{"item": 14216, "count": 1}], "spends": true, "gives": [{"item": 14217, "count": 1}]},
     {"quest":1322,"objective":7413,"kind":"order","afterObjectives":[7412]},
-    {"quest":1322,"objective":7415,"kind":"order","afterObjectives":[7414],"map":108007948},
+    {"quest":1322,"objective":7415,"kind":"order","afterObjectives":[7414],"map":108007948, "why": "Mutinerie chez les Armutins (1322): client objective 7415 follows the statuette handoff (7414) on the exorcism map. https://www.dofuspourlesnoobs.com/mutinerie-chez-les-armutins.html"},
     {"quest": 1322, "objective": 7404, "kind": "reply", "map": 108007948, "npc": 2041, "replies": [17449]},
     {"quest": 1322, "objective": 7405, "kind": "reply", "map": 108791296, "npc": 2001, "replies": [17452]},
     {"quest":1322,"objective":7407,"kind":"reply","map":108007948,"npc":2041,"replies":[17456],"requires":[{"item":14217,"count":1}],"spends":false},
