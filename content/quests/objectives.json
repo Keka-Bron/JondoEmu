@@ -24328,6 +24328,7 @@
     {"quest": 2019, "objective": 14299, "kind": "click", "elements": [{"map": 194775046, "element": 516412}], "afterObjectives": [14298], "requires": [{"item": 19937, "count": 1}], "spends": true, "stayOnMap": true},
     {"quest": 2019, "objective": 14300, "kind": "beat", "map": 194775046, "monster": 5327, "afterObjectives": [14299]},
     {"quest": 2011, "objective": 14271, "kind": "reply", "map": 194778114, "npc": 4508},
+    {"quest": 2011, "objective": 14272, "kind": "objectives", "afterObjectives": [14271], "criterion": "Qf=2012", "why": "De Brikke et de Brokke (2011): the client catalogue names freeing General Dourak for 14272 and makes 14272 the active objective for Les Ninsoumis (2012). Dofus pour les noobs confirms Les Ninsoumis must be finished before speaking to Dourak: https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html."},
     {"quest": 2012, "objective": 14304, "kind": "enter", "map": 194778112},
     {"quest": 2012, "objective": 14306, "kind": "enter", "map": 194776322, "afterObjectives": [14305]},
     {"quest": 2012, "objective": 14307, "kind": "beat", "map": 194776322, "monster": 5356, "afterObjectives": [14306]},
