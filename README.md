@@ -630,7 +630,7 @@ played through.
 
 | Area | Played | Quests |
 |---|:---|:---:|
-| Frigost Island | `██████░░░░` **56%** | 127/228 |
+| Frigost Island | `██████████` **100%** | 228/228 |
 | World Quests | `████████░░` **81%** | 118/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
@@ -670,7 +670,9 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **72.6%** | **1435/1976** |
+| **All quests** | **77.7%** | **1536/1976** |
+
+Frigost Island: 228/228 tracks quest coverage. [Targeted revalidation](docs/frigost-targeted-revalidation.json) records which changes still need full client replays.
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
