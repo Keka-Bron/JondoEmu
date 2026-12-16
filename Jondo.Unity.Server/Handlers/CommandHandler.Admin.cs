@@ -733,20 +733,26 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The quest ops: "start 619", "finish 619", "forget 619".</summary>
-        internal static bool TryParseQuest(string rest, out string op, out int quest)
+        internal static bool TryParseQuest(string rest, out string op, out int quest, out bool force)
         {
             op = "";
             quest = 0;
+            force = false;
             var parts = (rest ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2) return false;
+            if (parts.Length < 2 || parts.Length > 3) return false;
             op = parts[0].ToLowerInvariant();
+            if (parts.Length == 3)
+            {
+                if (!parts[2].Equals("--force", StringComparison.OrdinalIgnoreCase) || op == "forget") return false;
+                force = true;
+            }
             return (op is "start" or "finish" or "forget")
                    && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out quest) && quest > 0;
         }
 
         private static async Task QuestAsync(GameSession session, string rest)
         {
-            if (!TryParseQuest(rest, out string op, out int quest))
+            if (!TryParseQuest(rest, out string op, out int quest, out bool force))
             {
                 await ReplyUsageAsync(session, ".quest");
                 return;
@@ -756,15 +762,16 @@ namespace Jondo.Unity.Server.Handlers
                 await ReplyAsync(session, "quest.unknown", quest);
                 return;
             }
+            bool succeeded = true;
             switch (op)
             {
-                case "start": await Quests.StartAsync(session, quest); break;
-                case "finish": await QuestAdmin.FinishAsync(session.Stream!, quest); break;
+                case "start": succeeded = await Quests.StartAsync(session, quest, force); break;
+                case "finish": succeeded = await QuestAdmin.FinishAsync(session.Stream!, quest, force); break;
                 case "forget": await QuestAdmin.ForgetAsync(session.Stream!, quest); break;
             }
-            await ReplyAsync(session, "quest.result", quest, op);
+            await ReplyAsync(session, succeeded ? "quest.result" : "quest.failed", quest, op);
             ActivityJournal.Current.Write("admin.quest", session.AccountId, GameState.CharacterId,
-                new { quest, op });
+                new { quest, op, force, succeeded });
         }
 
         private static async Task QuestsAsync(GameSession session)

@@ -20,6 +20,7 @@ x-jondo-server: &jondo-server
   environment:
     TZ: ${TZ:-UTC}
     JONDO_SIN_REGISTRO_DE_TRAFICO: ${JONDO_SIN_REGISTRO_DE_TRAFICO:-}
+    JONDO_TRACE_INTERACTIONS: ${JONDO_TRACE_INTERACTIONS:-}
     JONDO_RAID_MIN_PLAYERS: ${JONDO_RAID_MIN_PLAYERS:-}
   logging:
     driver: json-file

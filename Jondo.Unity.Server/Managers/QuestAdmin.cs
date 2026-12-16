@@ -16,16 +16,18 @@ namespace Jondo.Unity.Server.Managers
         /// The quest played to its end: started first if it was not, every step finished, and the
         /// client told the quest is done -- the box that follows it lets go of it only then.
         /// </summary>
-        public static async Task FinishAsync(NetworkStream stream, int quest)
+        public static async Task<bool> FinishAsync(NetworkStream stream, int quest, bool ignoreCriteria = false)
         {
             var log = SessionContext.State.Quests;
-            if (log == null) return;
-            if (!log.Active(quest) && !log.Finished(quest)) await Quests.StartAsync(SessionContext.Current, quest);
+            if (log == null) return false;
+            if (!log.Active(quest) && !log.Finished(quest)
+                && !await Quests.StartAsync(SessionContext.Current, quest, ignoreCriteria)) return false;
             bool wasActive = log.Active(quest);
             for (int guard = 0; guard < 40 && log.Active(quest); guard++) log.FinishStep(quest);
             Quests.SaveAsItStands(quest);
-            if (wasActive) await DropFromTheBoxAsync(stream, quest);
+            if (wasActive && log.Finished(quest)) await DropFromTheBoxAsync(stream, quest);
             await Quests.SendJournalAsync(SessionContext.Current);
+            return log.Finished(quest);
         }
 
         /// <summary>The quest wiped out of the character's journal, to play it again.</summary>

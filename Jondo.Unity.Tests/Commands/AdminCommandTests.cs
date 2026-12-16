@@ -161,14 +161,17 @@ namespace Jondo.Unity.Tests.Commands
         // ─── The arguments ──────────────────────────────────────────────────────
 
         [Theory]
-        [InlineData("start 619", "start", 619)]
-        [InlineData("FINISH 12", "finish", 12)]
-        [InlineData("forget 1", "forget", 1)]
-        public void A_quest_op_and_its_id(string typed, string op, int quest)
+        [InlineData("start 619", "start", 619, false)]
+        [InlineData("FINISH 12", "finish", 12, false)]
+        [InlineData("forget 1", "forget", 1, false)]
+        [InlineData("start 1463 --force", "start", 1463, true)]
+        [InlineData("finish 1462 --FORCE", "finish", 1462, true)]
+        public void A_quest_op_and_its_id(string typed, string op, int quest, bool force)
         {
-            Assert.True(CommandHandler.TryParseQuest(typed, out string gotOp, out int gotQuest));
+            Assert.True(CommandHandler.TryParseQuest(typed, out string gotOp, out int gotQuest, out bool gotForce));
             Assert.Equal(op, gotOp);
             Assert.Equal(quest, gotQuest);
+            Assert.Equal(force, gotForce);
         }
 
         [Theory]
@@ -178,8 +181,11 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData("start -3")]
         [InlineData("tick 12")]
         [InlineData("start 12 13")]
+        [InlineData("forget 12 --force")]
+        [InlineData("start 12 --force --force")]
+        [InlineData("start --force 12")]
         public void A_quest_op_wrongly_written_is_refused(string typed)
-            => Assert.False(CommandHandler.TryParseQuest(typed, out _, out _));
+            => Assert.False(CommandHandler.TryParseQuest(typed, out _, out _, out _));
 
         [Theory]
         [InlineData("vit", "vitality")]

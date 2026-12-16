@@ -24,6 +24,15 @@ namespace Jondo.Unity.Server.Handlers
             long mapId = session.MapId;
             bool resolved = InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
                                                              out var interactive, out var action);
+            if (WorldMoveHandler.TraceInteractions)
+            {
+                var element = resolved ? interactive.Element : Interactives.ByElementId(mapId, elementId);
+                string targetCell = element.Id != 0 ? element.Cell.ToString() : "unknown";
+                Console.WriteLine($"[InteractionTrace] use character={session.CharacterId} map={mapId} " +
+                                  $"current={session.State.CellId} pendingMap={session.State.PendingMovementMapId} " +
+                                  $"planned={session.State.PendingMovementCellId} element={elementId} " +
+                                  $"resolvedElement={element.Id} targetCell={targetCell} skillInstance={skillInstanceId}");
+            }
             if (resolved)
             {
                 if (action.Kind == InteractiveActionKind.PassageMarker) return;

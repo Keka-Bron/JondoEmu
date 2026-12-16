@@ -2291,7 +2291,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// Starts a quest and tells the client, if the character is allowed it.
         /// </summary>
-        public static async Task<bool> StartAsync(GameSession session, int questId)
+        public static async Task<bool> StartAsync(GameSession session, int questId, bool ignoreCriteria = false)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -2300,7 +2300,7 @@ namespace Jondo.Unity.Server.Managers
 
             if (OfferedAlreadyToday(questId)) return false;
 
-            if (!log.CanStart(questId, out var verdict))
+            if (!log.CanStart(questId, out var verdict, ignoreCriteria))
             {
                 if (verdict.Broke)
                 {
@@ -2312,7 +2312,7 @@ namespace Jondo.Unity.Server.Managers
             }
 
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
-            var run = log.Start(questId);
+            var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
 
             // A quest taken again gathers afresh: the fresh carrots of a daily are there for the

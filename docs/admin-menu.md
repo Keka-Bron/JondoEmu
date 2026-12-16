@@ -109,7 +109,7 @@ character in a fight is refused. The staff is told `Done on Name: ...`.
 | `ban <Name> [time]` | **administrator** | Bans his ACCOUNT -- the game entry refuses its ticket -- and throws it out; no time is for good. Refuses one's own account and another administrator's. Kept in `Bans` of world.db |
 | `unban <Name>` / `bans` | **administrator** | Lifts it by the name it was banned under; the list |
 | `kamas`, `level`, `size`, `oficio`, `oficios` | game master | As ever, plus a target |
-| `quest start\|finish\|forget <id> [Name]` | game master | Starts, closes whole or wipes out a quest (`QuestAdmin`, shared with the test harness's quest route) |
+| `quest start\|finish\|forget <id> [--force] [Name]` | game master | Starts, closes whole or wipes out a quest. `--force` on start or finish skips start criteria, but not active/finished state or repeat restrictions. |
 | `quests` | game master | The quests under way and how many are finished |
 | `energy [value] [Name]` | game master | Energy, the maximum by default |
 | `heal [Name]` | game master | All the life back |

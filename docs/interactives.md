@@ -231,6 +231,11 @@ type -1 and skill 184.
 
 ## 5. Using an element: `iwo`
 
+For movement and interaction diagnostics, set `JONDO_TRACE_INTERACTIONS=1` and restart the
+server. `[InteractionTrace]` logs show the announced path endpoints, cancellations, movement
+confirmations and the server's character and interactive cells at use time. The clicked cell
+is not provided by these requests; the recorded destination is the one announced by the client.
+
 `GameNodeProxy.DispatchTypedAsync` receives `InteractiveUseRequest` from the active Game codec.
 It requires an authenticated, in-world character. Both profiles pass the skill instance
 UID, element ID and optional specific instance ID (the chosen house copy) to
