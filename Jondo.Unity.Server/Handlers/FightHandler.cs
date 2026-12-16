@@ -7258,6 +7258,26 @@ namespace Jondo.Unity.Server.Handlers
         private const int EstadoZombi = 74;
 
         /// <summary>
+        /// Everybody of the caster's side a revival drawn over the whole board brings back, in the
+        /// order they fell; empty for any other row, which brings back the last one alone.
+        /// </summary>
+        /// <remarks>
+        /// Vortex's 5003 («780 on h,m,d, C63») and Tal Kasha's 8082 («780 on a,A, C63») against the
+        /// «C» or the single cell of the rest. Dofus pour les noobs on Vortex: «il va ressusciter
+        /// tous les monstres que vous tuez», «vous tuez tous les monstres ressuscités directement
+        /// chaque tour»; on Tal Kasha: «au prochain tour le monstre est ressuscité par Tal Kasha
+        /// exactement là où il est mort». With one a turn, whoever fell beside another never came
+        /// back, and a wave killed at one go was over without its second death.
+        /// </remarks>
+        internal static List<Fighter> TodosLosCaidos(FightInstance fight, Fighter quien, Managers.SpellEffect fila)
+        {
+            if (fila == null || fila.Forma != Jondo.Unity.World.Maps.Zone.Circulo || fila.Tamano < 63
+                || fila.TargetMask is null or "C" or "c") return new List<Fighter>();
+            return fight.Muertos.Where(m => !m.IsAlive && m.TeamId == quien.TeamId && m.IsMonster && m != quien
+                                            && Managers.EffectEngine.CumpleLaMascara(quien, m, fila.TargetMask)).ToList();
+        }
+
+        /// <summary>
         /// "Invoca al último aliado muerto" (780, 1034): the last of the caster's side to fall comes
         /// back as his summon, with the life the die says, on the aimed cell or the nearest free
         /// one, in the Zombi state -- which is what Tal Kasha's glyphs, Vórtex's corruption and
@@ -7265,9 +7285,10 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task ResucitarAsync(NetworkStream stream, FightInstance fight, Fighter quien,
                                                  int hechizo, int grado, int efecto, int porcentaje, int celda,
-                                                 Managers.SpellEffect fila = null, bool conducta = false)
+                                                 Managers.SpellEffect fila = null, bool conducta = false,
+                                                 Fighter elCaido = null)
         {
-            var muerto = fight.Muertos.LastOrDefault(m => !m.IsAlive && m.TeamId == quien.TeamId
+            var muerto = elCaido ?? fight.Muertos.LastOrDefault(m => !m.IsAlive && m.TeamId == quien.TeamId
                                                           && m.IsMonster && m != quien);
             if (muerto == null)
             {
@@ -7280,7 +7301,7 @@ namespace Jondo.Unity.Server.Handlers
             // s'effectue toujours à exactement 6PO de son invocateur ... la règle de la priorité
             // horaire» (Dofus pour les noobs). Left next to its reviver, his zombie could never
             // die 5 to 10 cells from him, and his invulnerability never lift.
-            int donde = fila != null && fila.TamanoMinimo > 0 && Jondo.Unity.World.Maps.Zone.IsKnown(fila.Forma)
+            int donde = elCaido == null && fila != null && fila.TamanoMinimo > 0 && Jondo.Unity.World.Maps.Zone.IsKnown(fila.Forma)
                 ? PrimeraDelAnillo(Jondo.Unity.World.Maps.Zone.Casillas(fila.Forma, fila.Tamano, quien.CellId, centro,
                                                                         fila.TamanoMinimo),
                                    centro, c => !Occupied(fight, c) && PisableEnCombate(fight, c))
@@ -7567,6 +7588,7 @@ namespace Jondo.Unity.Server.Handlers
                 // What swaps him goes first, and the rest finds him where he went: Nileza's
                 // reflection is drawn around the cell she lands on (EffectEngine.SwapsBeforeTheRest).
                 var swapsFirst = Managers.EffectEngine.SwapsBeforeTheRest(armadas);
+                if (swapsFirst.Count == 0) swapsFirst = Managers.EffectEngine.RevivalsBeforeTheRest(armadas);
                 var tandas = swapsFirst.Count == 0
                     ? new List<IReadOnlyList<Managers.SpellEffect>> { armadas }
                     : new List<IReadOnlyList<Managers.SpellEffect>> { swapsFirst, armadas.Where(row => !swapsFirst.Contains(row)).ToList() };
@@ -9015,6 +9037,15 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (c.Revive > 0)
                 {
+                    var caidos = TodosLosCaidos(fight, c.Caster ?? quienLanza, c.Efecto);
+                    if (caidos.Count > 0)
+                    {
+                        foreach (var caido in caidos)
+                            if (!caido.IsAlive)
+                                await ResucitarAsync(stream, fight, c.Caster ?? quienLanza, c.HechizoOrigen, c.NivelOrigen,
+                                                     c.Efecto.EffectId, c.Revive, caido.CellId, c.Efecto, conducta, caido);
+                        continue;
+                    }
                     await ResucitarAsync(stream, fight, c.Caster ?? quienLanza, c.HechizoOrigen, c.NivelOrigen,
                                          c.Efecto.EffectId, c.Revive,
                                          c.CasillaDeLaInvocacion >= 0 ? c.CasillaDeLaInvocacion : celdaApuntada,

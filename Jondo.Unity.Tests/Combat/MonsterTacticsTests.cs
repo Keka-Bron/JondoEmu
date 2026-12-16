@@ -270,6 +270,25 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Same(tofu, action!.Target);
         }
 
+        /// <summary>
+        /// The goblin foreman's Protección Goblina (11850): 25 % off every blow, 50 % on his melee
+        /// and 2 MP for two turns are worth more than one throw of his pick. The resistance to every
+        /// element was weighed as a loose point and he never cast it.
+        /// </summary>
+        [Fact]
+        public void A_resistance_to_every_element_is_worth_what_one_to_each_is()
+        {
+            var rows = SpellEffects.De(11850, 1);
+            if (rows.Count == 0) return;   // no data
+            var goblin = Monster(ap: 4, hp: 5500);
+            var player = Player(1, CellAt(Centre, 6), 5000, 5000);
+            var protection = new MonsterTactics.Spell { Id = 11850, Grade = 1, Cost = 4, MinRange = 0, MaxRange = 0, Rows = rows };
+
+            var action = MonsterTactics.Next(Board(goblin, player), goblin, new[] { Hit(11849, cost: 4, max: 8, damage: 330), protection });
+
+            Assert.Equal(11850, action!.Spell.Id);
+        }
+
         /// <summary>A buff once a turn, a spell in its cooldown never, a spell at its cap per turn no more.</summary>
         [Fact]
         public void It_keeps_to_the_limits()

@@ -245,6 +245,70 @@ namespace Jondo.Unity.Tests.Combat
             Assert.False(victim.Buffs.TieneEstado(Corpse));
         }
 
+        // «Tout au long du combat, il va ressusciter tous les monstres que vous tuez»: the ones
+        // that fell together come back together, each where he fell.
+        [Fact]
+        public async Task Those_who_fell_in_one_turn_all_come_back_where_they_fell()
+        {
+            var s = await StartAsync(9_903_809, (3836, 228), (3834, 229), (3837, 242));
+            if (s == null) return;
+            await UntilTurnOfAsync(s.Fight, s.P1);
+            await StartTurnAsync(s.Fight);
+            int hour = HourOf(s.Aur);
+            var cells = s.Mobs.ToDictionary(m => m, m => m.CellId);
+            foreach (var mob in s.Mobs) await FightHandler.TestKillAsync(null, s.Fight, mob, s.P1);
+            Assert.All(s.Mobs, m => Assert.False(m.IsAlive));
+            await EndTurnAsync(s.Fight);
+            await UntilTurnOfAsync(s.Fight, s.Boss);
+            await StartTurnAsync(s.Fight);
+
+            Assert.All(s.Mobs, m =>
+            {
+                Assert.True(m.IsAlive);
+                Assert.Equal(cells[m], m.CellId);
+                Assert.True(m.Buffs.TieneEstado(220 + hour));
+            });
+        }
+
+        // His clock (236) is kept after round 25 by «h,m,d,e6611» (5008): a monster that has come
+        // back is still one of them, and only a corpse is not.
+        [Fact]
+        public async Task A_monster_brought_back_keeps_the_clock_running_until_it_is_a_corpse()
+        {
+            var s = await StartAsync(9_903_810, (3836, 228));
+            if (s == null) return;
+            var mob = s.Mobs[0];
+            await KillAndWaitForTheRaiseAsync(s, mob);
+            Assert.True(mob.IsAlive && mob.EsInvocado && !mob.Buffs.TieneEstado(Corpse));
+
+            for (int i = 0; i < 400 && s.Fight.RoundNumber < 30; i++)
+            {
+                mob.CurrentHP = mob.MaxHP;
+                await TurnAsync(s.Fight);
+            }
+            Log(s, "round 30");
+            Assert.True(mob.IsAlive);
+            Assert.True(s.Boss.Buffs.TieneEstado(Clock) && s.Boss.Buffs.TieneEstado(Unmovable), "the phase goes on");
+
+            // Down at the start of his turn, it is raised before the clock is looked at.
+            mob.Buffs.QuitarEstado(Star);
+            await UntilTurnOfAsync(s.Fight, s.P1);
+            await StartTurnAsync(s.Fight);
+            mob.Buffs.QuitarEstado(Star);
+            await FightHandler.TestKillAsync(null, s.Fight, mob, s.P1);
+            Assert.False(mob.IsAlive);
+            await EndTurnAsync(s.Fight);
+            for (int i = 0; i < 20 && s.Fight.CurrentFighter != s.Boss; i++) await TurnAsync(s.Fight);
+            await TurnAsync(s.Fight);
+            Assert.True(mob.IsAlive && !mob.Buffs.TieneEstado(Corpse));
+            Assert.True(s.Boss.Buffs.TieneEstado(Clock) && s.Boss.Buffs.TieneEstado(Unmovable), "raised, it still keeps it");
+
+            await FightHandler.GiveStateAsync(s.Fight, mob, Corpse, -1);
+            for (int i = 0; i < 40 && s.Boss.Buffs.TieneEstado(Unmovable); i++) await TurnAsync(s.Fight);
+            Assert.InRange(s.Fight.RoundNumber, 31, 34);
+            Assert.False(s.Boss.Buffs.TieneEstado(Unmovable));
+        }
+
         // «Un monstre éliminé une seconde fois à une heure où il l'a déjà été ne revient plus» --
         // in this version's data he comes back as an inert corpse (6611, invulnerable, turn
         // skipped) that no longer keeps the boss's clock running (5008 skips e6611).

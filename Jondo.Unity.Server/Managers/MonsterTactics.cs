@@ -2635,9 +2635,11 @@ namespace Jondo.Unity.Server.Managers
             82 or 83 => 1,             // AP and MP withdrawal
             96 => 0.8,                 // shield points
             >= 33 and <= 37 => 3,      // resistance in percent: a point off every blow taken
+            101 => 3,                  // the same against every element (1076, Protección Goblina's)
             // The damage percentages, a point on every blow dealt; and the ones taken, which a
             // resistance lowers (DamagePercentages), a point on every blow taken.
             120 or 122 or 123 or 125 => 3,
+            107 => 3,                  // final damage in percent (1171, 1172)
             121 or 124 or 141 or 142 => -3,
             44 => 0.02,                // initiative
             0 or 97 => 0,              // life and its loss go by the blows and heals
@@ -2646,7 +2648,7 @@ namespace Jondo.Unity.Server.Managers
         };
 
         /// <summary>The characteristics that keep one standing: shield, resistances, vitality.</summary>
-        private static readonly HashSet<int> Defensive = new() { 96, 33, 34, 35, 36, 37, 11 };
+        private static readonly HashSet<int> Defensive = new() { 96, 33, 34, 35, 36, 37, 101, 11 };
 
         /// <summary>Whether a fighter already carries a row of this spell: a buff is not stacked on itself.</summary>
         private static bool AlreadyHas(Fighter who, int spellId)

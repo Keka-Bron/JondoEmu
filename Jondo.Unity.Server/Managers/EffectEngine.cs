@@ -1541,7 +1541,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (desde == null || quien == null) return false;
             bool suyo = quien.TeamId == desde.TeamId;
-            bool esInvocado = quien.EsInvocado, esMonstruo = quien.IsMonster && !esInvocado, esJugador = !quien.IsMonster && !esInvocado;
+            bool esInvocado = quien.NamedAsSummon, esMonstruo = quien.IsMonster && !esInvocado, esJugador = !quien.IsMonster && !esInvocado;
             bool hayLado = false, loNombra = false;
             bool hayPlantilla = false, esDeLaPlantilla = false;
             var trozos = (mascara ?? "").Split(',').Select(t => t.Trim()).ToList();
@@ -4216,10 +4216,22 @@ namespace Jondo.Unity.Server.Managers
                 // creatures would move the caster three times.
                 bool unaSolaVez = efecto.EffectId == Retroceder || efecto.EffectId == Avanzar;
 
-                foreach (var sobre in AQuien(combat, caster, target, efecto, aimedCell,
-                                             estadosAlEmpezar, celdasAlEmpezar,
-                                             soloAlObjetivo: soloAlObjetivo,
-                                             includeDeadTarget: IsOuginakRageChain(efecto)))
+                var hitByIt = AQuien(combat, caster, target, efecto, aimedCell,
+                                     estadosAlEmpezar, celdasAlEmpezar,
+                                     soloAlObjetivo: soloAlObjetivo,
+                                     includeDeadTarget: IsOuginakRageChain(efecto));
+                // A swap drawn over an area is made with one fighter, the nearest to its centre,
+                // and not with each in turn: the Kèrde struck in melee casts 10791, «8 on C63»
+                // over all her side, and «elle échange de place avec le monstre allié le plus
+                // proche» (Dofus pour les noobs, «La fin ou le commencement» and «S'armer contre
+                // le destin»). Made with every one, the three of them went round the board.
+                if (efecto.EffectId == EffectSupport.SwapPositions)
+                {
+                    int centre = aimedCell >= 0 ? aimedCell : caster.CellId;
+                    hitByIt = hitByIt.OrderBy(f => Jondo.Unity.World.Maps.MapGeometry.Distance(centre, f.CellId)).Take(1).ToList();
+                }
+
+                foreach (var sobre in hitByIt)
                 {
                     var hecho = Aplicar(combat, caster, sobre, spell, grade, efecto, round,
                                         aimedCell, sharedHealRoll);
@@ -4810,7 +4822,7 @@ namespace Jondo.Unity.Server.Managers
             // Whether one of the kind letters names this fighter, on his side.
             bool EsDeLaClase(Fighter quien, bool suyo)
             {
-                bool esInvocado = quien.EsInvocado;
+                bool esInvocado = quien.NamedAsSummon;
                 bool esMonstruo = quien.IsMonster && !esInvocado;
                 bool esJugador = !quien.IsMonster && !esInvocado;
                 return (alLanzadorEnLaZona && quien == quienLanza)
@@ -7367,6 +7379,29 @@ namespace Jondo.Unity.Server.Managers
                               .ToList();
             return movers.Count == 0 || movers.Count == fired.Count ? none : movers;
         }
+
+        /// <summary>
+        /// Of the rows a hook has armed for one trigger, those up to the last that brings somebody
+        /// back, when others are written after it: they look at the board with the fallen on their
+        /// feet. Empty when none does, when nothing follows, or when the rows draw at random.
+        /// </summary>
+        /// <remarks>
+        /// Vortex starts his turn with 5003, which raises whoever fell, then 5008, which keeps his
+        /// clock while a monster is left, then 5060, the end of the phase without it. Read all at
+        /// once, a turn in which every monster fell was the end of it, though they were all raised.
+        /// </remarks>
+        public static IReadOnlyList<SpellEffect> RevivalsBeforeTheRest(IReadOnlyList<SpellEffect> fired)
+        {
+            var none = new List<SpellEffect>();
+            if (fired == null || fired.Any(row => row.Probabilidad > 0)) return none;
+            int last = -1;
+            for (int i = 0; i < fired.Count; i++)
+                if (Revives(fired[i].EffectId) || (EsDeLaFamiliaDeSublanzar(fired[i].EffectId) && fired[i].DiceNum > 0
+                    && SpellEffects.De(fired[i].DiceNum, Math.Max(1, fired[i].DiceSide)).Any(child => Revives(child.EffectId)))) last = i;
+            return last < 0 || last == fired.Count - 1 ? none : fired.Take(last + 1).ToList();
+        }
+
+        private static bool Revives(int effect) => effect is 780 or 1034;
 
         /// <summary>The swaps: the plain one and the forced one.</summary>
         private static readonly HashSet<int> SwapEffects = new() { 8, IntercambioForzado };
