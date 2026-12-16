@@ -164928,7 +164928,7 @@
   ],
   "openings": [
     {"criterion": "Qa=1288&Qo>7449&Qo<7450", "message": 15112}
-  ]
+  ], "why": "Lâcher les gaz (1288). Client 3.6 NPC 2062 «Ingénieur frigostien», message 15109 (text 358222), other matching messages 15110, 15112, 15113, matching replies 17743, 17745. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2070,
@@ -164936,7 +164936,7 @@
   "opening": 15111,
   "lines": [
     {"message": 15111, "choices": [{"reply": 17744, "criterion": "Qa=1288&Qo>7448&Qo<7449"}]}
-  ]
+  ], "why": "Lâcher les gaz (1288). Client 3.6 NPC 2070 «Créature de gaz», message 15111 (text 358219), matching replies 17744. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1286,
@@ -164948,7 +164948,7 @@
   ],
   "openings": [
     {"criterion": "Qa=1288&Qo>7451&Qo<7452", "message": 15116}
-  ]
+  ], "why": "Lâcher les gaz (1288). Client 3.6 NPC 1286 «Agent de la compagnie Asfog et Fils», message 15115 (text 508671), other matching messages 15116, matching replies 17746, 17747. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1253,
@@ -164985,7 +164985,7 @@
     {"message": 15123, "choices": [{"reply": 17752, "next": 15124, "criterion": "Qa=1288&Qo>7452&Qo<7453"}]},
     {"message": 15124, "choices": [{"reply": 17751, "quest": 1288, "criterion": "Qa=1288&Qo>7452&Qo<7453", "completes": 7453, "params": [[30, 7453]], "next": 15125}]},
     {"message": 15125, "choices": []}
-  ]
+  ], "why": "Lâcher les gaz (1288). Client 3.6 NPC 2062 «Ingénieur frigostien», message 15119 (text 358212), other matching messages 15120, 15121, 15122, 15123, 15124, 15125, matching replies 17751, 17752, 17753, 17754, 17755, 17756. INFERRED: message and reply lists are separate in the client."
 },
     {
       "npc": 1331,
@@ -165034,17 +165034,17 @@
       {"reply": 22721, "quest": 1570, "completes": 9086, "params": [[30, 9086]], "takes": 15678, "gives": 15681, "criterion": "Pn!26"},
       {"reply": 22721, "quest": 1570, "afterObjective": 9086, "beforeObjective": 9087, "takes": 15678, "gives": 15681, "criterion": "Pn!26"},
       {"reply": 22721, "quest": 1570, "afterQuest": true, "takes": 15678, "gives": 15681, "criterion": "Pn!26"}
-    ]}]},
+    ]}], "why": "Ponctions létales (1570). Client 3.6 NPC 2642 «Virustine Isolée», message 19063 (text 460744), matching replies 22721. INFERRED: message and reply lists are separate in the client."},
     {"npc": 2643, "map": 140510467, "opening": 19064, "lines": [{"message": 19064, "choices": [
       {"reply": 22722, "quest": 1570, "completes": 9086, "params": [[30, 9086]], "takes": 15679, "gives": 15682, "criterion": "Pn!26"},
       {"reply": 22722, "quest": 1570, "afterObjective": 9086, "beforeObjective": 9087, "takes": 15679, "gives": 15682, "criterion": "Pn!26"},
       {"reply": 22722, "quest": 1570, "afterQuest": true, "takes": 15679, "gives": 15682, "criterion": "Pn!26"}
-    ]}]},
+    ]}], "why": "Ponctions létales (1570). Client 3.6 NPC 2643 «Bacterrib Isolée», message 19064 (text 460745), matching replies 22722. INFERRED: message and reply lists are separate in the client."},
     {"npc": 2644, "map": 140510465, "opening": 19065, "lines": [{"message": 19065, "choices": [
       {"reply": 22723, "quest": 1570, "completes": 9086, "params": [[30, 9086]], "takes": 15680, "gives": 15683, "criterion": "Pn!26"},
       {"reply": 22723, "quest": 1570, "afterObjective": 9086, "beforeObjective": 9087, "takes": 15680, "gives": 15683, "criterion": "Pn!26"},
       {"reply": 22723, "quest": 1570, "afterQuest": true, "takes": 15680, "gives": 15683, "criterion": "Pn!26"}
-    ]}]},
+    ]}], "why": "Ponctions létales (1570). Client 3.6 NPC 2644 «Tabacille Isolé», message 19065 (text 460742), matching replies 22723. INFERRED: message and reply lists are separate in the client."},
     {
   "npc": 1279,
   "map": 54163769,
@@ -165087,7 +165087,7 @@
     {"message": 14808, "choices": [{"reply": 17336, "startsQuest": 1286, "params": [[34, 1286]], "passage": 1286001, "criterion": "Qf=583&Sc=703&Qa!1286&Qf!1286"}]},
     {"message": 14814, "choices": [{"reply": 17348, "passage": 1286001, "criterion": "Qa=1286&Qo<7151"}]},
     {"message": 14813, "choices": [{"reply": 17349, "quest": 1286, "completes": 7152, "params": [[30, 7152]], "criterion": "Qa=1286&Qo>7151&Qo<7152"}]}
-  ]
+  ], "why": "Quests 583, 1286, 1327. Client 3.6 NPC 1300 «Waldos FieldChester Potcobble», message 14803 (text 737542), other matching messages 14802, 14804, 14805, 14806, 14807, 14808, 14813, 14814, matching replies 17335, 17336, 17337, 17338, 17339, 17340, 17342, 17348, 17349. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1237,
@@ -165187,7 +165187,7 @@
   "opening": 32140,
   "lines": [
     {"message": 32140, "choices": [{"reply": 38896, "quest": 2014, "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014101"}]}
-  ]
+  ], "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré», message 32140 (text 762030), matching replies 38896. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4550,
@@ -165195,7 +165195,7 @@
   "opening": 32141,
   "lines": [
     {"message": 32141, "choices": [{"reply": 38897, "quest": 2014, "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014102"}]}
-  ]
+  ], "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré», message 32141 (text 762032), matching replies 38897. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4550,
@@ -165203,7 +165203,7 @@
   "opening": 32142,
   "lines": [
     {"message": 32142, "choices": [{"reply": 38898, "quest": 2014, "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014103"}]}
-  ]
+  ], "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré», message 32142 (text 762034), matching replies 38898. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4550,
@@ -165211,7 +165211,7 @@
   "opening": 32143,
   "lines": [
     {"message": 32143, "choices": [{"reply": 38899, "quest": 2014, "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014104"}]}
-  ]
+  ], "why": "La dernière barbe avant la fin du monde (2014). Client 3.6 NPC 4550 «Glutin Égaré», message 32143 (text 762036), matching replies 38899. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4079,
@@ -165237,7 +165237,7 @@
     {"message": 7983, "choices": [{"reply": 7982, "startsQuest": 640, "params": [[34, 640]], "criterion": "PL>139&Qa!640&Qf!640"}]},
     {"message": 7984, "choices": []},
     {"message": 8131, "choices": []}
-  ]
+  ], "why": "Quests 594, 640. Client 3.6 NPC 1327 «Ogivol Victor», message 7951 (text 13494), other matching messages 7983, 7984, 8131, matching replies 7981, 7982, 7983, 8119. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1272,
@@ -165322,7 +165322,7 @@
   ],
   "openings": [
     {"criterion": "Qa=640&Qo<3919&Qo>3916", "message": 7988}
-  ]
+  ], "why": "Un volcan s'éteint (640). Client 3.6 NPC 956 «Kimiya», message 7988 (text 13111), other matching messages 7989, matching replies 7987, 7988. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1360,
@@ -165370,7 +165370,7 @@
     {"message": 8341, "choices": [{"reply": 8381, "quest": 646, "completes": 3970, "params": [[30, 3970]], "criterion": "Qs=1196&Qo<3970&PO=12005&(CC>199)", "takes": 12005, "next": 8342}, {"reply": 8382, "quest": 646, "completes": 3970, "params": [[30, 3970]], "criterion": "Qs=1196&Qo<3970&PO=12005&(CS>199)", "takes": 12005, "next": 8343}]},
     {"message": 8342, "choices": []},
     {"message": 8343, "choices": []}
-  ]
+  ], "why": "Star ski et Dutch (646), objective 3970. Client 3.6 NPC 1362 «Lisa Kaya», message 8340 (text 17872), other matching messages 8341, 8342, 8343, matching replies 8380, 8381, 8382. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1297,
@@ -165423,7 +165423,7 @@
     {"message": 7935, "choices": [{"reply": 7948, "startsQuest": 618, "criterion": "PL>99&Qf=617&Qa!618&Qf!618", "next": 7936, "params": [[34, 618]], "giftStacks": [{"item": 11369, "count": 11}]}]},
     {"message": 7936, "choices": []},
     {"message": 7937, "choices": []}
-  ]
+  ], "why": "Quests 617, 618. Client 3.6 NPC 1299 «Panoramist», message 7934 (text 260810), other matching messages 7935, 7936, 7937, matching replies 7947, 7948, 7949. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1251,
@@ -165607,7 +165607,7 @@
     {"message": 32152, "choices": [{"reply": 38909, "next": 32153, "criterion": "Qf=2010&Qf=646&PL>179&Sc=702&Qa!2018&Qf!2018"}]},
     {"message": 32153, "choices": [{"reply": 38908, "startsQuest": 2018, "params": [[34, 2018]], "criterion": "Qf=2010&Qf=646&PL>179&Sc=702&Qa!2018&Qf!2018"}]},
     {"message": 32154, "choices": [{"reply": 38912}]}
-  ]
+  ], "why": "Quests 646, 2010, 2018. Client 3.6 NPC 4513 «Planche-Neige», message 32150 (text 762051), other matching messages 32151, 32152, 32153, 32154, matching replies 38908, 38909, 38910, 38911, 38912, 38913. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4536,
@@ -165618,7 +165618,7 @@
     {"message": 32157, "choices": [{"reply": 38916, "next": 32158}]},
     {"message": 32158, "choices": [{"reply": 38915, "next": 32159}]},
     {"message": 32159, "choices": [{"reply": 38914, "quest": 2018, "completes": 14355, "params": [[30, 14355]], "criterion": "Qa=2018&Qo<14355", "gives": 19956}]}
-  ]
+  ], "why": "Planche-Neige et les Sept Nimb' (2018), objective 14355. Client 3.6 NPC 4536 «Nimbos nigaud», message 32156 (text 762064), other matching messages 32157, 32158, 32159, matching replies 38914, 38915, 38916, 38917. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4538,
@@ -165627,7 +165627,7 @@
   "lines": [
     {"message": 32163, "choices": [{"reply": 38922, "quest": 2018, "completes": 14357, "params": [[30, 14357]], "criterion": "Qa=2018&Qo<14357&Qo>14356", "next": 32164}, {"reply": 38922, "criterion": "Qa=2018&Qo<14358&Qo>14357", "next": 32164}]},
     {"message": 32164, "choices": [{"reply": 38921, "criterion": "Qa=2018&Qo<14358&Qo>14357"}]}
-  ]
+  ], "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4538 «Nimbos ronchon», message 32163 (text 762078), other matching messages 32164, matching replies 38921, 38922. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4537,
@@ -165636,7 +165636,7 @@
   "lines": [
     {"message": 32161, "choices": [{"reply": 38920, "quest": 2018, "completes": 14357, "params": [[30, 14357]], "criterion": "Qa=2018&Qo<14357&Qo>14356", "next": 32162}, {"reply": 38920, "criterion": "Qa=2018&Qo<14358&Qo>14357", "next": 32162}]},
     {"message": 32162, "choices": [{"reply": 38919, "criterion": "Qa=2018&Qo<14358&Qo>14357"}]}
-  ]
+  ], "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4537 «Nimbos enrubé», message 32161 (text 762074), other matching messages 32162, matching replies 38919, 38920. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4539,
@@ -165645,7 +165645,7 @@
   "lines": [
     {"message": 32165, "choices": [{"reply": 38924, "quest": 2018, "completes": 14360, "params": [[30, 14360]], "criterion": "Qa=2018&Qo<14360&Qo>14359", "next": 32166}, {"reply": 38924, "criterion": "Qa=2018&Qo<14361&Qo>14360", "next": 32166}]},
     {"message": 32166, "choices": [{"reply": 38923, "criterion": "Qa=2018&Qo<14361&Qo>14360"}]}
-  ]
+  ], "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4539 «Nimbos guilleret», message 32165 (text 762082), other matching messages 32166, matching replies 38923, 38924. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4540,
@@ -165654,7 +165654,7 @@
   "lines": [
     {"message": 32167, "choices": [{"reply": 38926, "quest": 2018, "completes": 14360, "params": [[30, 14360]], "criterion": "Qa=2018&Qo<14360&Qo>14359", "next": 32168}, {"reply": 38926, "criterion": "Qa=2018&Qo<14361&Qo>14360", "next": 32168}]},
     {"message": 32168, "choices": [{"reply": 38925, "criterion": "Qa=2018&Qo<14361&Qo>14360"}]}
-  ]
+  ], "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4540 «Nimbos réservé», message 32167 (text 762086), other matching messages 32168, matching replies 38925, 38926. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4541,
@@ -165663,7 +165663,7 @@
   "lines": [
     {"message": 32169, "choices": [{"reply": 38928, "quest": 2018, "completes": 14360, "params": [[30, 14360]], "criterion": "Qa=2018&Qo<14360&Qo>14359", "next": 32170}, {"reply": 38928, "criterion": "Qa=2018&Qo<14361&Qo>14360", "next": 32170}]},
     {"message": 32170, "choices": [{"reply": 38927, "criterion": "Qa=2018&Qo<14361&Qo>14360"}]}
-  ]
+  ], "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4541 «Nimbos somnolent», message 32169 (text 762090), other matching messages 32170, matching replies 38927, 38928. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4542,
@@ -165674,7 +165674,7 @@
     {"message": 32172, "choices": [{"reply": 38931, "next": 32173, "criterion": "Qa=2018&Qo<14364&Qo>14363"}]},
     {"message": 32173, "choices": [{"reply": 38930, "next": 32174, "criterion": "Qa=2018&Qo<14364&Qo>14363"}]},
     {"message": 32174, "choices": [{"reply": 38933, "criterion": "Qa=2018&Qo<14364&Qo>14363"}]}
-  ]
+  ], "why": "Planche-Neige et les Sept Nimb' (2018). Client 3.6 NPC 4542 «Nimbos ninstruit», message 32171 (text 762094), other matching messages 32172, 32173, 32174, matching replies 38930, 38931, 38932, 38933. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1351,
@@ -165764,7 +165764,7 @@
   "lines": [
     {"message": 8033, "choices": [{"reply": 8029, "criterion": "Qa=634&Qo<3934&Qo>3933", "next": 8033}, {"reply": 8030, "quest": 634, "completes": 3934, "criterion": "Qa=634&Qo<3934&Qo>3933", "params": [[30, 3934]], "next": 8034}]},
     {"message": 8034, "choices": []}
-  ]
+  ], "why": "Groméo et Ginette (634). Client 3.6 NPC 1301 «Marin», message 8033 (text 737487), other matching messages 8034, matching replies 8029, 8030. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4348,
@@ -165792,7 +165792,7 @@
   ],
   "openings": [
     {"criterion": "Qa=634&Qo<3946&Qo>3945&PK<300000", "message": 8045}
-  ]
+  ], "why": "Groméo et Ginette (634). Client 3.6 NPC 1352 «Vieux Capoué», message 8046 (text 17554), other matching messages 8045, 8047, 8048, 8049, matching replies 8043, 8044, 8045, 8047. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1353,
@@ -165801,7 +165801,7 @@
   "lines": [
     {"message": 8052, "choices": [{"reply": 8048, "quest": 634, "completes": 3950, "criterion": "Qa=634&Qo<3950&Qo>3949", "params": [[30, 3950]], "next": 8053}]},
     {"message": 8053, "choices": []}
-  ]
+  ], "why": "Groméo et Ginette (634). Client 3.6 NPC 1353 «Robin Marimoni», message 8052 (text 11127), other matching messages 8053, matching replies 8048. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1354,
@@ -165810,7 +165810,7 @@
   "lines": [
     {"message": 8054, "choices": [{"reply": 8049, "quest": 634, "completes": 3951, "criterion": "Qa=634&Qo<3951&Qo>3950", "params": [[30, 3951]], "next": 8055}]},
     {"message": 8055, "choices": [{"reply": 81734, "criterion": "Qa=634&Qo<3952&Qo>3951"}]}
-  ]
+  ], "why": "Groméo et Ginette (634). Client 3.6 NPC 1354 «Heike Holo», message 8054 (text 1152919), other matching messages 8055, matching replies 8049, 81734. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 746,
@@ -165839,7 +165839,7 @@
     {"message": 8058, "choices": [{"reply": 8053, "next": 8059, "criterion": "Qa=634&Qo<3955&Qo>3954"}]},
     {"message": 8059, "choices": [{"reply": 81740, "next": 59731, "criterion": "Qa=634&Qo<3955&Qo>3954"}]},
     {"message": 59731, "choices": [{"reply": 81739, "quest": 634, "completes": 3955, "criterion": "Qa=634&Qo<3955&Qo>3954", "params": [[30, 3955]], "gives": 11415, "leaves": true}]}
-  ]
+  ], "why": "Groméo et Ginette (634). Client 3.6 NPC 1354 «Heike Holo», message 8057 (text 1152918), other matching messages 8058, 8059, 59731, matching replies 8052, 8053, 81739, 81740. INFERRED: message and reply lists are separate in the client."
 },
     {"npc":1350,"map":54175019,"opening":8024,"openings":[{"criterion":"Qa=634&Qo<3960&Qo>3959&(SH<17|SH>20)","message":8062}],"lines":[{"message":8024,"choices":[{"reply":8621,"quest":595,"completes":4500,"params":[[30,4500]],"criterion":"Qa=595&Qo<4500","next":8572},{"reply":8054,"quest":634,"completes":3956,"criterion":"Qa=634&Qo<3956&Qo>3955","params":[[30,3956]],"next":8060,"takes":11415}]},{"message":8060,"choices":[]},{"message":8062,"choices":[{"reply":8046,"quest":634,"completes":3960,"criterion":"Qa=634&Qo<3960&Qo>3959&(SH<17|SH>20)","params":[[30,3960]],"next":8063}]},{"message":8063,"choices":[]},{"message":8572,"choices":[]}],"why":"As the official server says it, with no quest under way.","_source":"official server packet captures, 2026-11-17 to 11-21"},
     {
@@ -165988,7 +165988,7 @@
   ],
   "lines": [
     {"message": 8487, "choices": [{"reply": 8520, "quest": 677, "completes": 4308, "criterion": "Qa=677&Qo<4308&Qo>4307", "params": [[30, 4308]], "next": 8487}, {"reply": 8520, "quest": 677, "completes": 4308, "criterion": "Qa=677&Qo<4308&Qo>4307", "params": [[30, 4308]]}]}
-  ]
+  ], "why": "Un remède à tous les maux (677). Client 3.6 NPC 1392 «Sam Barbe», message 8487 (text 759670), matching replies 8520. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4496,
@@ -166088,7 +166088,7 @@
   ],
   "openings": [
     {"criterion": "Qa=2019&Qo<14301&Qo>14300", "message": 32023}
-  ]
+  ], "why": "Les ennemis de mes ennemis sont mes ennemis (2019). Client 3.6 NPC 4522 «Edolor», message 32025 (text 761379), other matching messages 32023, 32024, 32026, 32027, 32028, matching replies 38767, 38768, 38769, 38770, 38771, 38772. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2003,
@@ -166124,7 +166124,7 @@
     {"criterion": "Qa=1322&Qo<7417&Qo>7416", "message": 32029},
     {"criterion": "Qa=2019&Qo<14295&Qo>14294&PO>19936,7", "message": 32030},
     {"criterion": "Qa=2019&Qo>14295&Qo<14299&PO!19937", "message": 32032}
-  ]
+  ], "why": "Quests 598, 626, 1322, 1324, 1325, 1326, 2019. Client 3.6 NPC 2003 «Mina Spirite», message 14665 (text 736796), other matching messages 14667, 14724, 14725, 14726, 14727, 14728, 14740, 14741, 14742, 14758, 14770, 14779, 14885, 14886, 15171, 15174, 15194, 32029, 32030, 32031, 32032, 32033, matching replies 17176, 17239, 17240, 17241, 17242, 17243, 17244, 17258, 17259, 17260, 17261, 17280, 17294, 17307, 17308, 17446, 17447, 17448, 17478, 17834, 17838, 17860, 38773, 38774, 38775, 38776, 38777, 38778, 38779. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4520,
@@ -166137,7 +166137,7 @@
   ],
   "openings": [
     {"criterion": "Qa=2019&Qo<14297&Qo>14296", "message": 32019}
-  ]
+  ], "why": "Les ennemis de mes ennemis sont mes ennemis (2019). Client 3.6 NPC 4520 «Ratse», message 32017 (text 761363), other matching messages 32018, 32019, matching replies 38763, 38764, 38765. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4508,
@@ -166145,7 +166145,7 @@
   "opening": 31879,
   "lines": [
     {"message": 31879, "choices": [{"reply": 38574, "quest": 2011, "completes": 14271, "params": [[30, 14271]], "criterion": "Qa=2011&Qo<14271&Qo>14270"}, {"reply": 38575, "startsQuest": 2012, "criterion": "Qa=2011&Qo>14271&Qo<14272&Sc=702&Qa!2012&Qf!2012", "params": [[34, 2012]]}, {"reply": 38576, "teleport": 194778112, "criterion": "Qa=2012&Qo<14304"}]}
-  ]
+  ], "why": "Quests 2011, 2012. Client 3.6 NPC 4508 «Générale Antyre», message 31879 (text 760707), matching replies 38574, 38575, 38576. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4526,
@@ -166167,7 +166167,7 @@
   ],
   "openings": [
     {"criterion": "Qa=2012&Qo<14313&Qo>14312", "message": 32042}
-  ]
+  ], "why": "Les Ninsoumis (2012). Client 3.6 NPC 4526 «Junlak Mechanlon», message 32045 (text 761425), other matching messages 32042, 32043, 32046, 32047, 32048, 32049, 32050, 32052, 32053, 32054, 32055, matching replies 38784, 38785, 38786, 38787, 38788, 38791, 38792, 38794, 38795, 38796, 38797, 38798, 38799. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4507,
@@ -166177,7 +166177,7 @@
     {"message": 32034, "choices": [{"reply": 38782, "criterion": "Qa=2012&Qo<14310&Qo>14309", "next": 32035}]},
     {"message": 32035, "choices": [{"reply": 38781, "criterion": "Qa=2012&Qo<14310&Qo>14309", "next": 32036}]},
     {"message": 32036, "choices": [{"reply": 38780, "quest": 2012, "completes": 14310, "params": [[30, 14310]], "criterion": "Qa=2012&Qo<14310&Qo>14309"}]}
-  ]
+  ], "why": "Les Ninsoumis (2012). Client 3.6 NPC 4507 «Général Dourak», message 32034 (text 761401), other matching messages 32035, 32036, matching replies 38780, 38781, 38782. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2634,
@@ -166191,7 +166191,7 @@
     {"message": 18999, "choices": []},
     {"message": 19016, "choices": []},
     {"message": 19018, "choices": []}
-  ]
+  ], "why": "Qui dit baume (1568). Client 3.6 NPC 2634 «Jangakuq», message 18994 (text 460718), other matching messages 18996, 18997, 18998, 18999, 19016, 19018, matching replies 22649, 22651, 22652, 22653, 22661, 22662. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1997,
@@ -166211,7 +166211,7 @@
   "lines": [
     {"message": 19004, "choices": [{"reply": 22657, "quest": 1568, "completes": 9059, "criterion": "Qa=1568&Qo<9059&Qo>9058", "params": [[30, 9059]], "next": 19005}]},
     {"message": 19005, "choices": []}
-  ]
+  ], "why": "Qui dit baume (1568). Client 3.6 NPC 2637 «Esprit Mansot», message 19004 (text 1015917), other matching messages 19005, matching replies 22657. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2638,
@@ -166220,7 +166220,7 @@
   "lines": [
     {"message": 19007, "choices": [{"reply": 22658, "quest": 1568, "completes": 9061, "criterion": "Qa=1568&Qo<9061&Qo>9060", "params": [[30, 9061]], "next": 19008}]},
     {"message": 19008, "choices": []}
-  ]
+  ], "why": "Qui dit baume (1568). Client 3.6 NPC 2638 «Esprit Givrefoux», message 19007 (text 1015920), other matching messages 19008, matching replies 22658. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2639,
@@ -166229,7 +166229,7 @@
   "lines": [
     {"message": 19010, "choices": [{"reply": 22659, "quest": 1568, "completes": 9063, "criterion": "Qa=1568&Qo<9063&Qo>9062", "params": [[30, 9063]], "next": 19011}]},
     {"message": 19011, "choices": []}
-  ]
+  ], "why": "Qui dit baume (1568). Client 3.6 NPC 2639 «Esprit Sylvain», message 19010 (text 1015923), other matching messages 19011, matching replies 22659. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2640,
@@ -166238,7 +166238,7 @@
   "lines": [
     {"message": 19013, "choices": [{"reply": 22660, "quest": 1568, "completes": 9065, "criterion": "Qa=1568&Qo<9065&Qo>9064", "params": [[30, 9065]], "next": 19014}]},
     {"message": 19014, "choices": []}
-  ]
+  ], "why": "Qui dit baume (1568). Client 3.6 NPC 2640 «Esprit Glourson», message 19013 (text 1015914), other matching messages 19014, matching replies 22660. INFERRED: message and reply lists are separate in the client."
 },
     {"npc":1999,"map":108922368,"opening":14809,"openings":[{"criterion":"Qa=1324&Qo>7503&Qo<7504","message":15170},{"criterion":"Qa=1324&Qo>7507&Qo<7508","message":15179},{"criterion":"Qa=1324&Qo>7512&Qo<7513","message":15183}],"lines":[{"message":14809,"choices":[{"reply":17343,"next":14848,"criterion":"PL>179&Qf=626&Sc=703&Qa!1331&Qf!1331"},{"reply":17832,"next":15170,"criterion":"PL>189&Qa=1325&Qf=1323&Qo>7245&Sc=703&Qa!1324&Qf!1324"},{"reply":17566,"quest":1323,"criterion":"Qa=1323&Qo<7469","completes":7469,"params":[[30,7469]]},{"reply":17582,"quest":1323,"criterion":"Qa=1323&Qo>7476&Qo<7477","completes":7477,"params":[[30,7477]]},{"reply":17419,"next":14859,"criterion":"PL>179&Qa=1325&Sc=703&Qa!1321&Qf!1321"},{"reply":17445,"next":14883,"holds":14210,"criterion":"Qa=1321&Qo<7376&Qo>7374"},{"reply":35166,"quest":1912,"afterObjective":13123,"beforeObjective":13124,"next":29313},{"reply":17347,"next":14811,"criterion":"Qf=626&PL>179&Qa!1334&Qf!1334"},{"reply":17344,"next":14812,"criterion":"Qa=1334&PL>179&Qa!1335&Qf!1335"},{"reply":17363,"next":14821,"quest":1335,"afterObjective":7345,"beforeObjective":7346},{"reply":17366,"next":14823,"quest":1335,"afterObjective":7347,"beforeObjective":7348,"completes":7348,"params":[[30,7348]]},{"reply":17364,"next":14824,"criterion":"Qf=1335&PL>179&Qa!1336&Qf!1336"},{"reply":17370,"next":14826,"quest":1336,"completes":7377,"params":[[30,7377]]},{"reply":17370,"next":14826,"criterion":"Qf=1336&PL>179&Qa!1337&Qf!1337"},{"reply":17380,"next":14832,"quest":1337,"afterObjective":7380,"beforeObjective":7381,"completes":7381,"params":[[30,7381]]},{"reply":17389,"next":14838,"quest":1337,"afterObjective":7383,"beforeObjective":7384,"completes":7384,"params":[[30,7384]]},{"reply":17389,"next":14838,"criterion":"Qf=1337&PL>179&Qa!1338&Qf!1338"},{"reply":17396,"next":14843,"quest":1338,"afterObjective":7386,"beforeObjective":7387,"completes":7387,"params":[[30,7387]]},{"reply":17396,"next":14843,"criterion":"Qf=1338&PL>179&Qa!1339&Qf!1339"},{"reply":17398,"next":14844,"quest":1339,"afterObjective":7388,"beforeObjective":7389,"completes":7389,"params":[[30,7389]]}]},{"message":29313,"choices":[{"reply":35165,"quest":1912,"completes":13124,"params":[[30,13124]],"next":29314}]},{"message":29314,"choices":[]},{"message":14810,"choices":[{"reply":17347,"next":14811,"criterion":"Qf=626&PL>179&Qa!1334&Qf!1334"}]},{"message":14811,"choices":[{"reply":17345,"next":14812,"startsQuest":1334,"params":[[34,1334]]},{"reply":17346}]},{"message":14812,"choices":[{"reply":17344,"startsQuest":1335,"params":[[34,1335]]}]},{"message":14821,"choices":[{"reply":17362,"next":14822,"quest":1335,"afterObjective":7345,"beforeObjective":7346,"completes":7346,"params":[[30,7346]]}]},{"message":14822,"choices":[]},{"message":14823,"choices":[{"reply":17364,"next":14824,"criterion":"Qf=1335&PL>179&Qa!1336&Qf!1336"}]},{"message":14824,"choices":[{"reply":17365,"startsQuest":1336,"params":[[34,1336]]}]},{"message":14826,"choices":[{"reply":17369,"gives":14211,"startsQuest":1337,"params":[[34,1337]]}]},{"message":14832,"choices":[{"reply":17418,"next":14833,"quest":1337}]},{"message":14833,"choices":[]},{"message":14838,"choices":[{"reply":17388,"next":14839}]},{"message":14839,"choices":[{"reply":17397,"startsQuest":1338,"params":[[34,1338]]}]},{"message":14843,"choices":[{"reply":17395,"startsQuest":1339,"params":[[34,1339]]}]},{"message":14844,"choices":[]},{"message":14859,"choices":[{"reply":17418,"startsQuest":1321,"criterion":"PL>179&Qa=1325&Sc=703&Qa!1321&Qf!1321","params":[[34,1321]]}]},{"message":14883,"choices":[{"reply":17444,"quest":1321,"completes":7376,"params":[[30,7376]],"criterion":"Qa=1321&Qo<7376&Qo>7374","next":14884}]},{"message":14884,"choices":[]},{"message":15170,"choices":[{"reply":17833,"startsQuest":1324,"criterion":"PL>189&Qa=1325&Qf=1323&Qo>7245&Sc=703&Qa!1324&Qf!1324","params":[[34,1324]]},{"reply":17842,"quest":1324,"criterion":"Qa=1324&Qo>7503&Qo<7504","next":15179}]},{"message":15179,"choices":[{"reply":17846,"quest":1324,"criterion":"Qa=1324&Qo>7507&Qo<7508","next":15183}]},{"message":15183,"choices":[{"reply":17859,"quest":1324,"criterion":"Qa=1324&Qo>7512&Qo<7513","next":15193}]},{"message":15193,"choices":[]},{"message":14848,"choices":[{"reply":17565,"startsQuest":1331,"params":[[34,1331]],"criterion":"PL>179&Qf=626&Sc=703&Qa!1331&Qf!1331"}]}],"why":"«Une voix de crystal» (1912, 13124): the guard captain of Frigost III's militia, «Savoir si le nom de Kallishindri lui est familier» (Dofus pour les noobs, «Une voix de crystal»): 35166 asks (29313: she died in the barracks), 35165 asks whether she left something (29314: her best friend's ghost may still haunt the place). Reply order INFERRED from the message ids (the guide gives the story, not the replies). Baron d'Ouillard (Valero Yizo) at the castle gate [-68,-78] gives and takes the whole 1334-1339 chain: 17347 'Busco aventuras' -> 14811 (accept 17345 starts 1334) -> 14812 (17344 starts 1335); the patrol report 17363/17362 shows the satchel (14822), 17366 ends 1335 (14823) -> 14824 starts 1336; 17370 ends 1336 -> 14826 starts 1337 and hands the enigmatic message 14211; 17380 brings the translation (14832-14833); 17389 ends 1337 -> 14838 -> 14839 starts 1338; 17396 ends 1338 -> 14843 starts 1339; 17398 ends 1339 (14844). INFERRED: the order of replies inside each talk (the guide names no ids); the step lines and their start replies are the client's. Dofus pour les noobs («La vie de château», «Le tour de guet», «Guerre froide», «Les desseins de Sylargh», «Vous avez demandé la peau lisse ?», «La dernière carte»)."},
     {
@@ -166275,7 +166275,7 @@
     {"criterion": "Qa=593&Qo<3989&Qo>3988&PO=11464", "message": 8102},
     {"criterion": "Qa=593&Qo<3988&Qo>3987&PO=11464", "message": 8100},
     {"criterion": "Qa=593&Qo<3983&Qo>3982&PO=11461", "message": 8089}
-  ]
+  ], "why": "Chauffage à moindre frais (593). Client 3.6 NPC 1319 «Pleni l'Ancien», message 8082 (text 915504), other matching messages 8083, 8084, 8088, 8089, 8100, 8101, 8102, 8103, matching replies 8074, 8075, 8081, 8092, 8093, 8094, 8095. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1355,
@@ -166285,7 +166285,7 @@
     {"message": 8098, "choices": [{"reply": 8089, "next": 8097, "criterion": "Qa=593&Qo<3987&Qo>3986"}]},
     {"message": 8097, "choices": [{"reply": 8090, "quest": 593, "completes": 3987, "params": [[30, 3987]], "criterion": "Qa=593&Qo<3987&Qo>3986", "gives": 11464, "next": 8099}]},
     {"message": 8099, "choices": []}
-  ]
+  ], "why": "Chauffage à moindre frais (593). Client 3.6 NPC 1355 «Judas Sticau», message 8098 (text 395344), other matching messages 8097, 8099, matching replies 8089, 8090. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1255,
@@ -166328,7 +166328,7 @@
   ],
   "openings": [
     {"criterion": "Qa=594&Qs=1205&Qo<4003", "message": 8136}
-  ]
+  ], "why": "À la recherche de Dan Lavy (594). Client 3.6 NPC 1361 «Dan Lavy», message 8133 (text 311362), other matching messages 8134, 8136, matching replies 8121, 8123, 8124. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1249,
@@ -166358,7 +166358,7 @@
   ],
   "openings": [
     {"criterion": "Qa=595&Qo<4324&Qo>4323", "message": 8495}
-  ]
+  ], "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1398 «Richard Cutier», message 8494 (text 1148426), other matching messages 8495, 8496, 8497, matching replies 8527, 8528. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1381,
@@ -166475,7 +166475,7 @@
     {"message": 8581, "choices": [{"reply": 8635, "next": 8582, "criterion": "Qa=595&Qo<4507&Qo>4506"}]},
     {"message": 8582, "choices": [{"reply": 8638, "quest": 595, "completes": 4507, "params": [[30, 4507]], "criterion": "Qa=595&Qo<4507&Qo>4506", "next": 8585}]},
     {"message": 8585, "choices": []}
-  ]
+  ], "why": "À qui profite le boufmouth (595). Client 3.6 NPC 1398 «Richard Cutier», message 8558 (text 11211), other matching messages 8559, 8581, 8582, 8585, matching replies 8607, 8635, 8638. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1297,
@@ -166532,7 +166532,7 @@
   ],
   "openings": [
     {"criterion": "Qa=1321&Qo<7352&Qo>7351", "message": 14861}
-  ]
+  ], "why": "La fifille à son papa (1321). Client 3.6 NPC 2049 «Pilote de la compagnie Asfog et Fils», message 14861 (text 737643), other matching messages 14864, 14865, 14866, matching replies 17421, 17423, 17426, 17427, 17428. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2034,
@@ -166541,7 +166541,7 @@
   "lines": [
     {"message": 14862, "choices": [{"reply": 17425, "quest": 1321, "completes": 7351, "params": [[30, 7351]], "criterion": "Qa=1321&Qo<7351&Qo>7350", "next": 14863}]},
     {"message": 14863, "choices": []}
-  ]
+  ], "why": "La fifille à son papa (1321). Client 3.6 NPC 2034 «Emma Sculai», message 14862 (text 640736), other matching messages 14863, matching replies 17425. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1257,
@@ -166570,7 +166570,7 @@
     {"message": 14880, "choices": []},
     {"message": 14881, "choices": []},
     {"message": 14882, "choices": []}
-  ]
+  ], "why": "La fifille à son papa (1321). Client 3.6 NPC 2035 «Serviteur du Marquis», message 14873 (text 640669), other matching messages 14876, 14877, 14878, 14879, 14880, 14881, 14882, matching replies 17436, 17437, 17438, 17439, 17440, 17441, 17442. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2036,
@@ -166579,9 +166579,9 @@
   "lines": [
     {"message": 14874, "choices": [{"reply": 17435, "quest": 1321, "completes": 7369, "params": [[30, 7369]], "criterion": "Qa=1321&Qo<7369&Qo>7365", "next": 14875}, {"reply": 17443, "quest": 1321, "completes": 7374, "params": [[30, 7374]], "criterion": "Qa=1321&Qo<7374&Qo>7371", "gives": 14210}]},
     {"message": 14875, "choices": []}
-  ]
+  ], "why": "La fifille à son papa (1321). Client 3.6 NPC 2036 «Chachatte Empaillée», message 14874 (text 357319), other matching messages 14875, matching replies 17435, 17443. INFERRED: message and reply lists are separate in the client."
 },
-    {"npc":2031,"map":110892036,"opening":14695,"lines":[{"message":14695,"choices":[{"reply":17213,"quest":1319,"completes":7259,"params":[[30,7259]],"criterion":"Qa=1319&Qo<7259&Qo>7258"},{"reply":17213,"criterion":"Qa=1319&Qo<7260&Qo>7258&Qo>7259"}]},{"message":14709,"choices":[{"reply":17225,"quest":1319,"completes":7261,"params":[[30,7261]],"criterion":"Qa=1319&Qo<7261&Qo>7260","gives":14178,"next":14710}]},{"message":14710,"choices":[{"reply":17247,"quest":1319,"completes":7270,"params":[[30,7270]],"criterion":"Qa=1319&Qo<7270&Qo>7268","next":14731}]},{"message":14731,"choices":[]}],"openings":[{"criterion":"Qa=1319&Qo<7270&Qo>7268","message":14710},{"criterion":"Qa=1319&Qo<7261&Qo>7260","message":14709},{"criterion":"Qa=1319&Qo<7260&Qo>7258","message":14695}]},
+    {"npc":2031,"map":110892036,"opening":14695,"lines":[{"message":14695,"choices":[{"reply":17213,"quest":1319,"completes":7259,"params":[[30,7259]],"criterion":"Qa=1319&Qo<7259&Qo>7258"},{"reply":17213,"criterion":"Qa=1319&Qo<7260&Qo>7258&Qo>7259"}]},{"message":14709,"choices":[{"reply":17225,"quest":1319,"completes":7261,"params":[[30,7261]],"criterion":"Qa=1319&Qo<7261&Qo>7260","gives":14178,"next":14710}]},{"message":14710,"choices":[{"reply":17247,"quest":1319,"completes":7270,"params":[[30,7270]],"criterion":"Qa=1319&Qo<7270&Qo>7268","next":14731}]},{"message":14731,"choices":[]}],"openings":[{"criterion":"Qa=1319&Qo<7270&Qo>7268","message":14710},{"criterion":"Qa=1319&Qo<7261&Qo>7260","message":14709},{"criterion":"Qa=1319&Qo<7260&Qo>7258","message":14695}], "why": "Rappel à la vie (1319). Client 3.6 NPC 2031 «Professeur Imagarihs», message 14695 (text 740045), other matching messages 14709, 14710, 14731, matching replies 17213, 17225, 17247. INFERRED: message and reply lists are separate in the client."},
     {
   "npc": 1241,
   "map": 54169887,
@@ -166651,7 +166651,7 @@
   "lines": [
     {"message": 14745, "choices": [{"reply": 17265, "next": 14746, "criterion": "Qa=1320&Qo<7287"}]},
     {"message": 14746, "choices": [{"reply": 17264, "quest": 1320, "completes": 7287, "params": [[30, 7287]], "criterion": "Qa=1320&Qo<7287", "gives": 14181}]}
-  ]
+  ], "why": "Moteur à explosion (1320), objective 7287. Client 3.6 NPC 2033 «Idrissa Boteur», message 14745 (text 511019), other matching messages 14746, matching replies 17264, 17265. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2033,
@@ -166667,7 +166667,7 @@
     {"criterion": "Qa=1320&Qo<7296&Qo>7295", "message": 14751},
     {"criterion": "Qa=1320&Qo<7295&Qo>7293", "message": 14750},
     {"criterion": "Qa=1320&Qo<7291&Qo>7290", "message": 14749}
-  ]
+  ], "why": "Moteur à explosion (1320). Client 3.6 NPC 2033 «Idrissa Boteur», message 14748 (text 756687), other matching messages 14749, 14750, 14751, matching replies 17267, 17268, 17269, 17270. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2033,
@@ -166675,7 +166675,7 @@
   "opening": 14767,
   "lines": [
     {"message": 14767, "choices": [{"reply": 17290, "criterion": "Qa=1320&Qo<7297&Qo>7296"}]}
-  ]
+  ], "why": "Moteur à explosion (1320). Client 3.6 NPC 2033 «Idrissa Boteur», message 14767 (text 640720), matching replies 17290. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2041,
@@ -166691,7 +166691,7 @@
   ],
   "openings": [
     {"criterion": "Qa=1322&Qo<7410&Qo>7409", "message": 14898}
-  ]
+  ], "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2041 «Merrin Lencastré», message 14887 (text 357308), other matching messages 14888, 14889, 14890, 14894, 14898, matching replies 17449, 17450, 17451, 17456, 17460, 17461. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1355,
@@ -166725,7 +166725,7 @@
   "lines": [
     {"message": 14899, "choices": [{"reply": 17463, "next": 14900, "criterion": "Qa=1322&Qo<7411&Qo>7410"}]},
     {"message": 14900, "choices": [{"reply": 17462, "quest": 1322, "completes": 7411, "params": [[30, 7411]], "criterion": "Qa=1322&Qo<7411&Qo>7410", "gives": 14217}]}
-  ]
+  ], "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2044 «Fantôme de Merrin», message 14899 (text 635398), other matching messages 14900, matching replies 17462, 17463. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2043,
@@ -166736,7 +166736,7 @@
     {"message": 14904, "choices": [{"reply": 17470, "next": 14905, "criterion": "Qa=1322&Qo<7412&Qo>7411"}]},
     {"message": 14905, "choices": [{"reply": 17469, "quest": 1322, "completes": 7412, "params": [[30, 7412]], "criterion": "Qa=1322&Qo<7412&Qo>7411", "next": 14906}]},
     {"message": 14906, "choices": []}
-  ]
+  ], "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2043 «Kasper Erra», message 14901 (text 640678), other matching messages 14904, 14905, 14906, matching replies 17469, 17470, 17471. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2043,
@@ -166750,10 +166750,10 @@
   "openings": [
     {"criterion": "Qa=1322&Qo<7416&Qo>7415", "message": 14912},
     {"criterion": "Qa=1322&Qo<7415&Qo>7414", "message": 14908}
-  ]
+  ], "why": "Mutinerie chez les Armutins (1322). Client 3.6 NPC 2043 «Kasper Erra», message 14907 (text 640683), other matching messages 14908, 14912, matching replies 17472, 17476, 17477. INFERRED: message and reply lists are separate in the client."
 },
     {"npc":1374,"map":54174025,"opening":8318,"lines":[{"message":8318,"choices":[{"reply":8414,"next":8364,"criterion":"PL>139&Qf=595&Qf=623&Sc=702&Qa!596&Qf!596"},{"reply":8416,"quest":596,"completes":4171,"params":[[30,4171]],"criterion":"Qa=596&Qo<4171&Qo>4170"},{"reply":8418,"quest":596,"completes":4173,"params":[[30,4173]],"criterion":"Qa=596&Qo<4173&Qo>4172"},{"reply":8574,"next":8525,"quest":683,"criterion":"Qa=683&Qo<4468","completes":4468,"params":[[30,4468]]}]},{"message":8525,"choices":[]},{"message":8365,"choices":[]},{"message":8364,"choices":[{"reply":8415,"startsQuest":596,"params":[[34,596]],"criterion":"PL>139&Qf=595&Qf=623&Sc=702&Qa!596&Qf!596"}]}],"why":"Ambient line 8318 of the NPC kept as its opening. Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8574 -> 8525 ends the talk objective 4468 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."},
-    {"npc":1390,"map":60032516,"opening":8416,"lines":[{"message":8416,"choices":[{"reply":8417,"quest":596,"completes":4172,"params":[[30,4172]],"criterion":"Qa=596&Qo<4172"},{"reply":8437,"quest":596,"completes":4206,"params":[[30,4206]],"criterion":"Qa=596&Qo<4206&Qo>4205","next":8414}]},{"message":8414,"choices":[]}]},
+    {"npc":1390,"map":60032516,"opening":8416,"lines":[{"message":8416,"choices":[{"reply":8417,"quest":596,"completes":4172,"params":[[30,4172]],"criterion":"Qa=596&Qo<4172"},{"reply":8437,"quest":596,"completes":4206,"params":[[30,4206]],"criterion":"Qa=596&Qo<4206&Qo>4205","next":8414}]},{"message":8414,"choices":[]}], "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1390 «Adélaïde», message 8416 (text 422722), other matching messages 8414, matching replies 8417, 8437. INFERRED: message and reply lists are separate in the client."},
     {
   "npc": 1370,
   "map": 54172489,
@@ -166771,7 +166771,7 @@
   "lines": [
     {"message": 8371, "choices": [{"reply": 8421, "quest": 596, "completes": 4176, "params": [[30, 4176]], "criterion": "Qa=596&Qo<4176&Qo>4175", "next": 8372}]},
     {"message": 8372, "choices": []}
-  ]
+  ], "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1379 «Lulu Cotte», message 8371 (text 319517), other matching messages 8372, matching replies 8421. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1388,
@@ -166780,7 +166780,7 @@
   "lines": [
     {"message": 8413, "choices": [{"reply": 8434, "quest": 596, "completes": 4207, "params": [[30, 4207]], "criterion": "Qa=596&Qo<4207&Qo>4206", "next": 8415}]},
     {"message": 8415, "choices": []}
-  ]
+  ], "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1388 «Bûcheron pétrifié», message 8413 (text 15630), other matching messages 8415, matching replies 8434. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1377,
@@ -166818,7 +166818,7 @@
   ],
   "why": "«Envío» (670): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8372 (4053) and his thanks (8332) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» Surlah Taite for 1318: the cult greeting, the sacrifice and oil (14629-14632), the hand-over of the hearts 14023 and the oil 14024 (17142, 14642), the invocation (14643-14645, bound on 17151), the S.L.O.P. appears; after its defeat 14650. Without the Slip she does not recognise the character (14641). The night-only rule (20h-8h) is not enforced: the engine has no hour criterion for quests. Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
 },
-    {"npc":1379,"map":57279745,"opening":8374,"lines":[{"message":8374,"choices":[{"reply":8424,"quest":678,"completes":4184,"params":[[30,4184]],"criterion":"Qa=678&Qo<4184&Qo>4183","next":8382}]},{"message":8382,"choices":[]}]},
+    {"npc":1379,"map":57279745,"opening":8374,"lines":[{"message":8374,"choices":[{"reply":8424,"quest":678,"completes":4184,"params":[[30,4184]],"criterion":"Qa=678&Qo<4184&Qo>4183","next":8382}]},{"message":8382,"choices":[]}], "why": "Chaud du S.L.I.P. (678). Client 3.6 NPC 1379 «Lulu Cotte», message 8374 (text 17884), other matching messages 8382, matching replies 8424. INFERRED: message and reply lists are separate in the client."},
     {
   "npc": 57,
   "map": 99096077,
@@ -166864,7 +166864,7 @@
   "lines": [
     {"message": 8407, "choices": [{"reply": 8433, "next": 8408, "criterion": "Qa=596&Qo>4201&Qo<4202"}, {"reply": 8435, "next": 8408, "criterion": "Qa=596&Qo>4202&Qo<4203"}]},
     {"message": 8408, "choices": []}
-  ]
+  ], "why": "Dépôt de ravitaillement (596). Client 3.6 NPC 1389 «Bûcheron congelé», message 8407 (text 15585), other matching messages 8408, matching replies 8433, 8435. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1281,
@@ -166886,7 +166886,7 @@
   ],
   "why": "«Envío» (668): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8370 (4051) and his thanks (8329) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» Elmegrr Uéén (Baka Laïve) at the buried village [-75,-74]: the daily hunts 585-588 (Dofus pour les noobs «Ourse molle» and its three sisters). «Cazar cualquier familia de criaturas.» (8247) starts one of the four (the guide says it is random by level; here they come in order, each once), line 8241 is their step dialog; «Toma las pruebas de la caza.» (8248) hands the 50 trophies (11129-11132): 4104-4107, reward line 8242. The daily repeat and the Sc=702 server criterion are not modelled. Daily «Colecta sangrienta» (680, Dofus pour les noobs «Les indésirables»/«Collecte sanglante»): on his default line «Me presento voluntario.» (8457) starts it (8448: bring 10 gélifux teeth as proof), reminder 8449 while under way, «Toma las dentaduras de gélifux.» (8458) hands them (11903) and his words are 8450. The condition that the village is invaded (Sc=702 and the hour criterion) is not modelled. «Los indeseables» (679) is offered by this officer at night (its criterion: Pm=54171466 with the hour past 19 or before 8; by day Lzonciyo offers it): «¿Cuáles son los monstruos más buscados?» (8564) starts it here, INFERRED (the client's own message for the step, 8430, is Lzonciyo's); the captures are handed to Lzonciyo. Review fix: the four starts carry the client's own Sc=702 switch (the content switch of the Frigost quests); the daily repeat is NOT modelled: 585-588 have no repeatType in the client data, so the engine does not reopen them and each is done once (needs repeatType 1 in the quest catalogue). Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8567 -> 8518 ends the talk objective 4461 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
 },
-    {"npc": 1402, "map": 61868034, "opening": 8610, "lines": [{"message": 8610, "choices": [{"reply": 8662, "quest": 597, "completes": 4420, "params": [[30, 4420]], "criterion": "Qa=597&Qo<4420", "next": 8611}]}, {"message": 8619, "choices": [{"reply": 8669, "criterion": "Qa=597&Qo>4432&Qo<4433&Ue!-5974432", "next": 8620, "takesAll": [12054, 12055, 12056], "marks": -5974432}]}, {"message": 8611, "choices": []}, {"message": 8620, "choices": []}, {"message": 8621, "choices": []}], "openings": [{"criterion": "Qa=597&Qo>4432&Qo<4433", "message": 8619}]},
+    {"npc": 1402, "map": 61868034, "opening": 8610, "lines": [{"message": 8610, "choices": [{"reply": 8662, "quest": 597, "completes": 4420, "params": [[30, 4420]], "criterion": "Qa=597&Qo<4420", "next": 8611}]}, {"message": 8619, "choices": [{"reply": 8669, "criterion": "Qa=597&Qo>4432&Qo<4433&Ue!-5974432", "next": 8620, "takesAll": [12054, 12055, 12056], "marks": -5974432}]}, {"message": 8611, "choices": []}, {"message": 8620, "choices": []}, {"message": 8621, "choices": []}], "openings": [{"criterion": "Qa=597&Qo>4432&Qo<4433", "message": 8619}], "why": "Un ami qui ne vous veut pas que du bien (597). Client 3.6 NPC 1402 «Francis», message 8610 (text 15225), other matching messages 8611, 8619, 8620, 8621, matching replies 8662, 8669. INFERRED: message and reply lists are separate in the client."},
     {
   "npc": 1371,
   "map": 54171467,
@@ -166910,7 +166910,7 @@
   "lines": [
     {"message": 8624, "choices": [{"reply": 8670, "quest": 597, "completes": 4434, "params": [[30, 4434]], "criterion": "Qa=597&Qo<4434&Qo>4433", "next": 8625}]},
     {"message": 8625, "choices": []}
-  ]
+  ], "why": "Un ami qui ne vous veut pas que du bien (597). Client 3.6 NPC 1403 «Moira», message 8624 (text 14703), other matching messages 8625, matching replies 8670. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1405,
@@ -166920,7 +166920,7 @@
     {"message": 8653, "choices": [{"reply": 8694, "next": 8654, "quest": 598, "completes": 4455, "params": [[30, 4455]], "criterion": "Qa=598&Qo>4436&Qo<4455"}, {"reply": 8696, "next": 8656, "quest": 598, "completes": 4451, "params": [[30, 4451]], "criterion": "Qa=598&Qo<4451&Qo>4438&Qo>4440&Qo>4442&Qo>4444&Qo>4446&Qo>4448&Qo>4450"}]},
     {"message": 8654, "choices": []},
     {"message": 8656, "choices": []}
-  ]
+  ], "why": "Maya la belle (598). Client 3.6 NPC 1405 «Maya», message 8653 (text 11168), other matching messages 8654, 8656, matching replies 8694, 8696. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1405,
@@ -166928,7 +166928,7 @@
   "opening": 8659,
   "lines": [
     {"message": 8659, "choices": [{"reply": 8699, "quest": 598, "criterion": "Qa=598&Qo>4458&Qo<5244"}]}
-  ]
+  ], "why": "Maya la belle (598). Client 3.6 NPC 1405 «Maya», message 8659 (text 1148439), matching replies 8699. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2016,
@@ -167032,7 +167032,7 @@
     {"message": 14687, "choices": [{"reply": 17203, "next": 14688, "quest": 1318, "criterion": "Qa=1318&Qo<7253&Qo>7250"}]},
     {"message": 14688, "choices": [{"reply": 17202, "next": 14689, "quest": 1318, "criterion": "Qa=1318&Qo<7253&Qo>7250"}]},
     {"message": 14689, "choices": [{"reply": 17201, "next": 14689, "quest": 1318, "criterion": "Qa=1318&Qo<7253&Qo>7250"}]}
-  ]
+  ], "why": "Mission Solution (1318). Client 3.6 NPC 2027 «Djaulien Perdu», message 14687 (text 640675), other matching messages 14688, 14689, matching replies 17201, 17202, 17203. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2027,
@@ -167044,7 +167044,7 @@
   ],
   "openings": [
     {"criterion": "Qa=1318&Qo<7264&Qo>7262", "message": 14691}
-  ]
+  ], "why": "Mission Solution (1318). Client 3.6 NPC 2027 «Djaulien Perdu», message 14690 (text 640698), other matching messages 14691, matching replies 17206, 17208. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2025,
@@ -167087,6 +167087,7 @@
     {
   "npc": 2071,
   "map": 110365698,
+  "why": "Au-dela du mur (1323, 7480): client NPC 2071 lists a single opening 15196 and exit reply 17863. The exact exit cell is unconfirmed.",
   "opening": 15196,
   "lines": [
     {"message": 15196, "choices": [{"reply": 17863, "teleport": 108925717}]}
@@ -167098,7 +167099,7 @@
   "opening": 15040,
   "lines": [
     {"message": 15040, "choices": [{"reply": 17652, "quest": 1323, "criterion": "Qa=1323&Qo>7482&Qo<7483"}]}
-  ]
+  ], "why": "Au-delà du mur (1323). Client 3.6 NPC 2067 «Stalak errant», message 15040 (text 423235), matching replies 17652. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2068,
@@ -167106,7 +167107,7 @@
   "opening": 15041,
   "lines": [
     {"message": 15041, "choices": [{"reply": 17653, "quest": 1323, "criterion": "Qa=1323&Qo>7483&Qo<7484", "completes": 7484, "params": [[30, 7484]]}]}
-  ]
+  ], "why": "Au-delà du mur (1323). Client 3.6 NPC 2068 «Esprit de Jean Neige», message 15041 (text 640662), matching replies 17653. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2069,
@@ -167115,7 +167116,7 @@
   "lines": [
     {"message": 15042, "choices": [{"reply": 17655, "quest": 1323, "criterion": "Qa=1323&Qo>7485&Qo<7486", "next": 15043}]},
     {"message": 15043, "choices": [{"reply": 17654, "quest": 1323, "criterion": "Qa=1323&Qo>7485&Qo<7486", "completes": 7486, "params": [[30, 7486]]}]}
-  ]
+  ], "why": "Au-delà du mur (1323). Client 3.6 NPC 2069 «Jean Neige», message 15042 (text 532477), other matching messages 15043, matching replies 17654, 17655. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2063,
@@ -167124,7 +167125,7 @@
   "lines": [
     {"message": 15019, "choices": [{"reply": 17623, "next": 15020, "criterion": "Qa=1323&Qo>7479&Qo<7481"}]},
     {"message": 15020, "choices": [{"reply": 17622, "criterion": "Qa=1323&Qo>7479&Qo<7481", "marks": -13232063}]}
-  ]
+  ], "why": "Au-delà du mur (1323). Client 3.6 NPC 2063 «Baron Flex», message 15019 (text 640682), other matching messages 15020, matching replies 17622, 17623. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2064,
@@ -167133,7 +167134,7 @@
   "lines": [
     {"message": 15027, "choices": [{"reply": 17636, "next": 15028, "criterion": "Qa=1323&Qo>7479&Qo<7481"}]},
     {"message": 15028, "choices": [{"reply": 17635, "criterion": "Qa=1323&Qo>7479&Qo<7481", "marks": -13232064}]}
-  ]
+  ], "why": "Au-delà du mur (1323). Client 3.6 NPC 2064 «Comtesse Tikule», message 15027 (text 640644), other matching messages 15028, matching replies 17635, 17636. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2065,
@@ -167142,7 +167143,7 @@
   "lines": [
     {"message": 15033, "choices": [{"reply": 17643, "next": 15034, "criterion": "Qa=1323&Qo>7479&Qo<7481"}]},
     {"message": 15034, "choices": [{"reply": 17642, "criterion": "Qa=1323&Qo>7479&Qo<7481", "marks": -13232065}]}
-  ]
+  ], "why": "Au-delà du mur (1323). Client 3.6 NPC 2065 «Marquis Kitoudur», message 15033 (text 640719), other matching messages 15034, matching replies 17642, 17643. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2066,
@@ -167151,7 +167152,7 @@
   "lines": [
     {"message": 15035, "choices": [{"reply": 17645, "next": 15036, "criterion": "Qa=1323&Qo>7479&Qo<7481"}]},
     {"message": 15036, "choices": [{"reply": 17644, "criterion": "Qa=1323&Qo>7479&Qo<7481", "marks": -13232066}]}
-  ]
+  ], "why": "Au-delà du mur (1323). Client 3.6 NPC 2066 «Seigneur Hablan», message 15035 (text 640705), other matching messages 15036, matching replies 17644, 17645. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2033,
@@ -167162,7 +167163,7 @@
     {"message": 15176, "choices": [{"reply": 17840, "quest": 1324, "criterion": "Qa=1324&Qo>7502&Qo<7503", "next": 15177}]},
     {"message": 15177, "choices": [{"reply": 17839, "quest": 1324, "criterion": "Qa=1324&Qo>7502&Qo<7503", "next": 15178, "completes": 7503, "params": [[30, 7503]]}]},
     {"message": 15178, "choices": []}
-  ]
+  ], "why": "Crise d'ex-Emma (1324). Client 3.6 NPC 2033 «Idrissa Boteur», message 15175 (text 640635), other matching messages 15176, 15177, 15178, matching replies 17839, 17840, 17841. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2034,
@@ -167179,7 +167180,7 @@
   ],
   "openings": [
     {"criterion": "Qa=1324&Qo>7511&Qo<7512", "message": 15188}
-  ]
+  ], "why": "Crise d'ex-Emma (1324). Client 3.6 NPC 2034 «Emma Sculai», message 15184 (text 740039), other matching messages 15185, 15188, 15189, 15190, 15191, 15192, matching replies 17847, 17849, 17854, 17855, 17856, 17857, 17858. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2013,
@@ -167193,7 +167194,7 @@
   ],
   "openings": [
     {"criterion": "Qa=1326&Qo>7279&Qo<7280&PO=14029&PO!14030", "message": 14734}
-  ]
+  ], "why": "Chaud et froid (1326). Client 3.6 NPC 2013 «Liymenske», message 14732 (text 634952), other matching messages 14733, 14734, 14735, matching replies 17249, 17250, 17251, 17252, 17253, 17254. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2024,
@@ -167205,7 +167206,7 @@
     {"message": 14753, "choices": [{"reply": 17273, "quest": 1326, "criterion": "Qa=1326&Qo>7282&Qo<7284", "next": 14754}]},
     {"message": 14754, "choices": [{"reply": 17272, "quest": 1326, "criterion": "Qa=1326&Qo>7282&Qo<7284"}]},
     {"message": 14756, "choices": []}
-  ]
+  ], "why": "Chaud et froid (1326). Client 3.6 NPC 2024 «Glourson Frileux», message 14743 (text 511016), other matching messages 14752, 14753, 14754, 14756, matching replies 17272, 17273, 17274, 17275, 17278. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2026,
@@ -167332,7 +167333,7 @@
   ],
   "why": "Nordalie (1909): Lachandi says the dragon's fate is in Atroskuld's hands (29021, 29022). Nordalie (1909): Lachandi says the dragon's fate is in Atroskuld's hands (29021, 29022). Lachandi asks for Kallishindri's voice (Ivory quest 1912, step dialog 29026) (Dofus pour les noobs, Nordalie / Le bonheur est dans le spray / Une voix de cristal / Mort dans l'ame / Le guerrier noir; INFERRED order of the replies). «Une voix de crystal» (1912, 13138): «Donner le crystal» to Lachandi at [-76,-80] (Dofus pour les noobs, «Une voix de crystal») (34813, her thanks 29027). Lachandi (7205). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116)."
 },
-    {"npc":2047,"map":112204547,"opening":14961,"lines":[{"message":14961,"choices":[{"reply":17547,"quest":1327,"criterion":"Qa=1327&Qo>7497&Qo<7464","next":14958},{"reply":17552,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14961},{"reply":17551,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14962}]},{"message":14958,"choices":[{"reply":17546,"quest":1327,"criterion":"Qa=1327&Qo>7497&Qo<7464","next":14959}]},{"message":14959,"choices":[{"reply":17545,"quest":1327,"completes":7464,"criterion":"Qa=1327&Qo>7497&Qo<7464"}]},{"message":14962,"choices":[{"reply":17550,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14963}]},{"message":14963,"choices":[{"reply":17549,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14964}]},{"message":14964,"choices":[]}]},
+    {"npc":2047,"map":112204547,"opening":14961,"lines":[{"message":14961,"choices":[{"reply":17547,"quest":1327,"criterion":"Qa=1327&Qo>7497&Qo<7464","next":14958},{"reply":17552,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14961},{"reply":17551,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14962}]},{"message":14958,"choices":[{"reply":17546,"quest":1327,"criterion":"Qa=1327&Qo>7497&Qo<7464","next":14959}]},{"message":14959,"choices":[{"reply":17545,"quest":1327,"completes":7464,"criterion":"Qa=1327&Qo>7497&Qo<7464"}]},{"message":14962,"choices":[{"reply":17550,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14963}]},{"message":14963,"choices":[{"reply":17549,"quest":1327,"criterion":"Qa=1327&Qo>7465&Qo<7466","next":14964}]},{"message":14964,"choices":[]}], "why": "Le givre des révélations (1327). Client 3.6 NPC 2047 «Comte Harebourg», message 14961 (text 398579), other matching messages 14958, 14959, 14962, 14963, 14964, matching replies 17545, 17546, 17547, 17549, 17550, 17551, 17552. INFERRED: message and reply lists are separate in the client."},
     {
   "npc": 2052,
   "map": 112204547,
@@ -167355,7 +167356,7 @@
     {"message": 15004, "choices": [{"reply": 17611, "quest": 1327, "criterion": "Qa=1327&Qo>7467&Qo<7490", "next": 15007}, {"reply": 17607, "quest": 1327, "criterion": "Qa=1327&Qo>7467&Qo<7490", "next": 15005}]},
     {"message": 15007, "choices": [{"reply": 17610, "quest": 1327, "criterion": "Qa=1327&Qo>7467&Qo<7490"}]},
     {"message": 15005, "choices": [{"reply": 17606, "quest": 1327, "criterion": "Qa=1327&Qo>7467&Qo<7490"}]}
-  ]
+  ], "why": "Le givre des révélations (1327). Client 3.6 NPC 2052 «Djaul», message 15001 (text 640735), other matching messages 15004, 15005, 15007, 15009, 15010, 15011, 15012, 15013, 15014, 15015, 15016, 15017, 15021, 15024, 15030, 15039, matching replies 17603, 17606, 17607, 17610, 17611, 17612, 17613, 17614, 17615, 17616, 17617, 17618, 17619, 17620, 17625, 17628, 17630, 17631, 17638, 17639, 17649, 17650. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2051,
@@ -167375,7 +167376,7 @@
     {"message": 15051, "choices": [{"reply": 17664, "next": 15052, "criterion": "Qa=1329"}]},
     {"message": 15052, "choices": [{"reply": 17663, "next": 15053, "criterion": "Qa=1329"}]},
     {"message": 15053, "choices": [{"reply": 17662, "quest": 1329, "criterion": "Qa=1329", "completes": 7390, "params": [[30, 7390]]}]}
-  ]
+  ], "why": "Quests 612, 613, 614, 619, 620, 621, 622, 623, 624, 625, 626, 649, 650, 651, 652, 653, 655, 710, 711, 919, 1309, 1310, 1316, 1317, 1318, 1325, 1326, 1327, 1328, 1329, 1330, 1333, 1334. Client 3.6 NPC 2051 «Jiva», message 15046 (text 640646), other matching messages 15049, 15050, 15051, 15052, 15053, 15054, 15055, 15056, 15057, 15058, 15059, 15063, matching replies 17658, 17662, 17663, 17664, 17665, 17666, 17667, 17669, 17670, 17671, 17672, 17673, 17674, 17675, 17679, 17682, 17685, 17686. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2059,
@@ -167383,7 +167384,7 @@
   "opening": 14996,
   "lines": [
     {"message": 14996, "choices": [{"reply": 17595, "quest": 1333, "criterion": "Qa=1333&Qo>7424&Qo<7425"}]}
-  ]
+  ], "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2059 «Habitant de Frigost», message 14996 (text 357578), matching replies 17595. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2060,
@@ -167392,7 +167393,7 @@
   "lines": [
     {"message": 14997, "choices": [{"reply": 17597, "quest": 1333, "criterion": "Qa=1333&Qo>7426&Qo<7427", "next": 14998}]},
     {"message": 14998, "choices": [{"reply": 17596, "quest": 1333, "criterion": "Qa=1333&Qo>7426&Qo<7427"}]}
-  ]
+  ], "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2060 «Ouvrière du Comte», message 14997 (text 640713), other matching messages 14998, matching replies 17596, 17597. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 2061,
@@ -167401,7 +167402,7 @@
   "lines": [
     {"message": 14999, "choices": [{"reply": 17599, "quest": 1333, "criterion": "Qa=1333&Qo>7428&Qo<7429", "next": 15000}]},
     {"message": 15000, "choices": [{"reply": 17598, "quest": 1333, "criterion": "Qa=1333&Qo>7428&Qo<7429"}]}
-  ]
+  ], "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2061 «S. Bill Sberg», message 14999 (text 640680), other matching messages 15000, matching replies 17598, 17599. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4500,
@@ -167424,7 +167425,7 @@
     {"message": 31993, "choices": [{"reply": 38738, "quest": 2011, "criterion": "Qa=2011&Qf=2013&Qo<14289", "next": 31994}]},
     {"message": 31994, "choices": [{"reply": 38737, "quest": 2011, "criterion": "Qa=2011&Qf=2013&Qo<14289", "next": 31995}]},
     {"message": 31995, "choices": []}
-  ]
+  ], "why": "Quests 2011, 2013. Client 3.6 NPC 4500 «Dazak Martegel», message 31798 (text 759665), other matching messages 31984, 31985, 31986, 31987, 31988, 31989, 31990, 31991, 31992, 31993, 31994, 31995, matching replies 38726, 38727, 38728, 38729, 38730, 38731, 38732, 38733, 38734, 38735, 38736, 38737, 38738, 38739. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 100,
@@ -167446,7 +167447,7 @@
   "lines": [
     {"message": 32065, "choices": [{"reply": 38811, "quest": 2013, "criterion": "Qa=2013&Qo>14318&Qo<14319", "next": 32066}]},
     {"message": 32066, "choices": []}
-  ]
+  ], "why": "La bible des rancunes (2013). Client 3.6 NPC 4531 «Trésorier du roi», message 32065 (text 761518), other matching messages 32066, matching replies 38811. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4502,
@@ -167455,7 +167456,7 @@
   "lines": [
     {"message": 32067, "choices": [{"reply": 38813, "quest": 2013, "criterion": "Qa=2013&Qo<14320", "next": 32068}]},
     {"message": 32068, "choices": []}
-  ]
+  ], "why": "La bible des rancunes (2013), objective 14320. Client 3.6 NPC 4502 «Séninchale Umo», message 32067 (text 761532), other matching messages 32068, matching replies 38813. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4529,
@@ -167469,7 +167470,7 @@
     {"message": 32074, "choices": [{"reply": 38815, "quest": 2013, "criterion": "Qa=2013&Qo>14324&Qo<14325"}]},
     {"message": 32075, "choices": [{"reply": 38821, "quest": 2013, "criterion": "Qa=2013&Qo>14326&Qo<14327", "next": 32076}]},
     {"message": 32076, "choices": [{"reply": 38820, "quest": 2013, "criterion": "Qa=2013&Qo>14326&Qo<14327"}]}
-  ]
+  ], "why": "La bible des rancunes (2013). Client 3.6 NPC 4529 «Ystrion Bannisterre», message 32070 (text 761549), other matching messages 32071, 32072, 32073, 32074, 32075, 32076, matching replies 38815, 38816, 38817, 38818, 38819, 38820, 38821, 38822, 38823. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4530,
@@ -167480,7 +167481,7 @@
     {"message": 32079, "choices": [{"reply": 38828, "quest": 2013, "criterion": "Qa=2013&Qo>14325&Qo<14326", "next": 32080}]},
     {"message": 32080, "choices": [{"reply": 38827, "quest": 2013, "criterion": "Qa=2013&Qo>14325&Qo<14326", "next": 32081}]},
     {"message": 32081, "choices": [{"reply": 38826, "quest": 2013, "criterion": "Qa=2013&Qo>14325&Qo<14326"}]}
-  ]
+  ], "why": "La bible des rancunes (2013). Client 3.6 NPC 4530 «Shea», message 32078 (text 761573), other matching messages 32079, 32080, 32081, matching replies 38826, 38827, 38828, 38829. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4549,
@@ -167488,7 +167489,7 @@
   "opening": 32077,
   "lines": [
     {"message": 32077, "choices": [{"reply": 38824, "quest": 2013, "criterion": "Qa=2013&Qo>14329&Qo<14330"}, {"reply": 38825, "quest": 2013, "criterion": "Qa=2013&Qo>14329&Qo<14330&Pw<6000"}]}
-  ]
+  ], "why": "La bible des rancunes (2013). Client 3.6 NPC 4549 «Ystrion Bannisterre», message 32077 (text 761570), matching replies 38824, 38825. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 4491,
@@ -167516,7 +167517,7 @@
   "opening": 31789,
   "lines": [
     {"message": 31789, "choices": [{"reply": 38624, "criterion": "Qa=2013&Qo>14318&Qo>14331&PO>19942,19&Ue=-20134315", "teleport": 195040256}]}
-  ]
+  ], "why": "La bible des rancunes (2013). Client 3.6 NPC 4499 «Triboulette», message 31789 (text 759651), matching replies 38624. INFERRED: message and reply lists are separate in the client."
 },
     {"npc": 7842, "map": 99090955, "opening": 59617, "lines": [{"message": 59617, "choices": [{"reply": 81523, "criterion": "Qa=1333&Qo>7418&Qo<7420&((Ue=474860&Ue=474857)|Qo>7419|Qo>9312|Qf=1585)", "teleport": 99094027}, {"reply": 81524}]}], "why": "La machine a demonter le temps (1333, 7419-7420): client NPC 7842 has one line (59617), touch (81523) and decline (81524). DPLN sends a returning visitor to Henual, whose client objective 7419 is on 99094027. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"}
   ]

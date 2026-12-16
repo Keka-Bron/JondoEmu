@@ -17381,7 +17381,7 @@
     {"npc": 2044, "map": 108007948, "cell": 305, "orientation": 1, "criterion": "Qa=1322&Qo>7410", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 2043, "map": 163082, "cell": 321, "orientation": 1, "criterion": "Qa=1322&Qo<7412&Qo>7411", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 2043, "map": 108007948, "cell": 331, "orientation": 1, "criterion": "Qa=1322&Qo>7412", "why": "Native quest actor on this map. Exact placement cell inferred."},
-    {"map": 108922368, "npc": 2003, "cell": 370, "remove": true},
+    {"map": 108922368, "npc": 2003, "cell": 370, "remove": true, "why": "Mina Spirite (2019, 14295): client objective 14295 requires NPC 2003. INFERRED: remove the previous position to avoid duplicating the actor moved away from the entrance on this map. The official cell is unconfirmed."},
     {"map": 108922368, "npc": 2003, "cell": 311, "orientation": 1, "why": "Clear the interaction hitbox at the castle entrance."},
     {"map": 57279745, "npc": 1377, "cell": 261, "orientation": 1, "criterion": "(Qa=596&(SH>19|SH<8))|(Qa=1318&Qo>7213&Qo<7222)", "why": "Surlah Taite (Marta Angaha, 1377) in the Obsidiantre Hypogeum's first room, to the left of the entrance («tournez directement sur la gauche»), for 1318 (7214-7221). INFERRED cell."},
     {"npc": 1390, "map": 60032516, "cell": 319, "orientation": 1, "criterion": "Qa=596", "why": "Native quest actor on this map. Exact placement cell inferred."},
