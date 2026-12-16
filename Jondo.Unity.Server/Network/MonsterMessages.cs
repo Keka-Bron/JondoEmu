@@ -19,7 +19,7 @@ internal static class MonsterMessages
         var first = variants[0];
         return new(first.Colors.Select(value => checked((int)value)).ToArray(), LookKind, checked((int)first.Bones),
             hardcore ? [ServerSettings.HardcoreScale] : first.Scales.Select(value => checked((int)value)).ToArray(),
-            first.Skins.Select(value => checked((int)value)).ToArray(), []);
+            first.Skins.Select(value => checked((int)value)).ToArray(), CharacterLookBuilder.Attached(first));
     }
 
     /// <summary>The rolled level, or the selected grade's level when none was rolled.</summary>

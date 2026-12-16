@@ -14259,86 +14259,6 @@
     },
     {
       "cell": 286,
-      "criterion": "(Qa=2487&Qo>18930&Qo<18933)|(Qa=2487&Qo>18945&Qo<18949&Ue=-2487005)|(Qa=2487&Qo>18949&Qo<18951&Ue!-2487007)",
-      "map": 88083730,
-      "npc": 7159,
-      "orientation": 1,
-      "why": "Quest 2487 escort stage; INFERRED walkable cell, requires native placement confirmation."
-    },
-    {
-      "cell": 286,
-      "criterion": "Qa=2487&Qo>18932&Qo<18935",
-      "map": 88085777,
-      "npc": 7159,
-      "orientation": 1,
-      "why": "Quest 2487 escort stage; INFERRED walkable cell, requires native placement confirmation."
-    },
-    {
-      "cell": 286,
-      "criterion": "Qa=2487&Qo>18934&Qo<18936",
-      "map": 88081673,
-      "npc": 7159,
-      "orientation": 1,
-      "why": "Quest 2487 escort stage; INFERRED walkable cell, requires native placement confirmation."
-    },
-    {
-      "cell": 286,
-      "criterion": "Qa=2487&Qo>18936&Qo<18937&Ue!-2487001",
-      "map": 88081674,
-      "npc": 5188,
-      "orientation": 1,
-      "why": "Quest-only placement; exact native cell to verify."
-    },
-    {
-      "cell": 286,
-      "criterion": "Qa=2487&Qo>18936&Qo<18937&Ue=-2487001",
-      "map": 88081674,
-      "npc": 7147,
-      "orientation": 1,
-      "why": "Transformation branch; persistent per-character state."
-    },
-    {
-      "cell": 300,
-      "criterion": "Qa=2487&Qo>18936&Qo<18938&Ue!-2487003",
-      "map": 88081674,
-      "npc": 7159,
-      "orientation": 1,
-      "why": "Simple after the orchard (walkable cell inferred; verify in native client)."
-    },
-    {
-      "cell": 300,
-      "criterion": "Qa=2487&Qo>18945&Qo<18946&Ue!-2487005",
-      "map": 88083730,
-      "npc": 2851,
-      "orientation": 1,
-      "why": "Arbabra calls Simple (walkable cell inferred; verify in native client)."
-    },
-    {
-      "cell": 314,
-      "criterion": "Qa=2487&Qo>18946&Qo<18947",
-      "map": 88083730,
-      "npc": 7160,
-      "orientation": 1,
-      "why": "Unrevealed garden spirit (walkable cell inferred; verify in native client)."
-    },
-    {
-      "cell": 314,
-      "criterion": "Qa=2487&Qo>18947&Qo<18949",
-      "map": 88083730,
-      "npc": 7161,
-      "orientation": 1,
-      "why": "Revealed garden gnome (walkable cell inferred; verify in native client)."
-    },
-    {
-      "cell": 314,
-      "criterion": "Qa=2487&Qo>18949&Qo<18951",
-      "map": 88083730,
-      "npc": 2854,
-      "orientation": 1,
-      "why": "Silvosse judgement (walkable cell inferred; verify in native client)."
-    },
-    {
-      "cell": 286,
       "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
       "map": 205520898,
       "npc": 7153,
@@ -14366,22 +14286,6 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
       "map": 205521413,
       "npc": 7153,
-      "orientation": 1,
-      "why": "Quest 2487 resource location; exact native cell inferred."
-    },
-    {
-      "cell": 286,
-      "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
-      "map": 205521927,
-      "npc": 7153,
-      "orientation": 1,
-      "why": "Quest 2487 resource location; exact native cell inferred."
-    },
-    {
-      "cell": 270,
-      "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
-      "map": 205260545,
-      "npc": 7154,
       "orientation": 1,
       "why": "Quest 2487 resource location; exact native cell inferred."
     },
@@ -14450,22 +14354,6 @@
       "why": "Quest 2487 resource location; exact native cell inferred."
     },
     {
-      "cell": 89,
-      "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
-      "map": 204998913,
-      "npc": 7155,
-      "orientation": 1,
-      "why": "Quest 2487 resource location; exact native cell inferred."
-    },
-    {
-      "cell": 270,
-      "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
-      "map": 206045702,
-      "npc": 7156,
-      "orientation": 1,
-      "why": "Quest 2487 resource location; exact native cell inferred."
-    },
-    {
       "cell": 300,
       "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
       "map": 206045191,
@@ -14522,26 +14410,10 @@
       "why": "Quest 2487 resource location; exact native cell inferred."
     },
     {
-      "cell": 286,
-      "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
-      "map": 209192709,
-      "npc": 7157,
-      "orientation": 1,
-      "why": "Quest 2487 resource location; exact native cell inferred."
-    },
-    {
       "cell": 300,
       "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
       "map": 209193220,
       "npc": 7157,
-      "orientation": 1,
-      "why": "Quest 2487 resource location; exact native cell inferred."
-    },
-    {
-      "cell": 286,
-      "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
-      "map": 206832132,
-      "npc": 7158,
       "orientation": 1,
       "why": "Quest 2487 resource location; exact native cell inferred."
     },
@@ -17796,6 +17668,190 @@
     { "map": 195301384, "npc": 3428, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050013", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Rimanda once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
     { "map": 195301384, "npc": 2052, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050014", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Djaul once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
     { "map": 195301384, "npc": 2802, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050015", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of Septange once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
-    { "map": 195301384, "npc": 2019, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050016", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of the Nordes once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." }
+    { "map": 195301384, "npc": 2019, "cell": 262, "orientation": 3, "criterion": "Qa=2050&Qo>14688&Qo<14689&Ue=-2050016", "why": "«La fin... ou le commencement» (2050): the one who welcomes the way of the Nordes once the Nordes are beaten; cell read on the guide's picture, which shows Septange. Dofus pour les noobs («La fin... ou le commencement»)." },
+    {
+      "cell": 412,
+      "criterion": "Qf=2408",
+      "map": 205522438,
+      "npc": 7148,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture of the five pacts in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 107,
+      "criterion": "Qf=2408",
+      "map": 205260289,
+      "npc": 7149,
+      "orientation": 3,
+      "why": "Cell read from Dofus pour les noobs' picture of the five pacts in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 91,
+      "criterion": "Qf=2408",
+      "map": 204997889,
+      "npc": 7150,
+      "orientation": 3,
+      "why": "Cell read from Dofus pour les noobs' picture of the five pacts in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 454,
+      "criterion": "Qf=2408",
+      "map": 206176773,
+      "npc": 7151,
+      "orientation": 3,
+      "why": "Cell read from Dofus pour les noobs' picture of the five pacts in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 422,
+      "criterion": "Qf=2408",
+      "map": 209192198,
+      "npc": 7152,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture of the five pacts in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 431,
+      "criterion": "Qa=2487&Ue=-2487004",
+      "map": 206832642,
+      "npc": 5879,
+      "orientation": 3,
+      "why": "Cell read from the mist in Dofus pour les noobs' picture of [36,-43] in «Jusqu'à leur dernier soupir»; seen with the Élixir des Trépasseurs only."
+    },
+    {
+      "cell": 292,
+      "criterion": "(Qa=2487&Qo>18930&Qo<18933)|(Qa=2487&Qo>18945&Qo<18949&Ue=-2487005)|(Qa=2487&Qo>18949&Qo<18951&Ue!-2487007)",
+      "map": 88083730,
+      "npc": 7159,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 341,
+      "criterion": "Qa=2487&Qo>18932&Qo<18935",
+      "map": 88085777,
+      "npc": 7159,
+      "orientation": 3,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 246,
+      "criterion": "Qa=2487&Qo>18934&Qo<18936",
+      "map": 88081673,
+      "npc": 7159,
+      "orientation": 3,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 230,
+      "criterion": "Qa=2487&Qo>18936&Qo<18937&Ue!-2487001",
+      "map": 88081674,
+      "npc": 5188,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 230,
+      "criterion": "Qa=2487&Qo>18936&Qo<18937&Ue=-2487001",
+      "map": 88081674,
+      "npc": 7147,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 214,
+      "criterion": "Qa=2487&Qo>18936&Qo<18938&Ue!-2487003",
+      "map": 88081674,
+      "npc": 7159,
+      "orientation": 3,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 292,
+      "criterion": "Qa=2487&Qo>18945&Qo<18946&Ue!-2487005",
+      "map": 88083730,
+      "npc": 2851,
+      "orientation": 1,
+      "why": "INFERRED: Simple's own cell, whose pet he is."
+    },
+    {
+      "cell": 345,
+      "criterion": "Qa=2487&Qo>18946&Qo<18947",
+      "map": 88083730,
+      "npc": 7160,
+      "orientation": 1,
+      "why": "INFERRED: the cell of the gnome he turns into."
+    },
+    {
+      "cell": 345,
+      "criterion": "Qa=2487&Qo>18947&Qo<18949",
+      "map": 88083730,
+      "npc": 7161,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 276,
+      "criterion": "Qa=2487&Qo>18949&Qo<18951",
+      "map": 88083730,
+      "npc": 2854,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 332,
+      "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
+      "map": 205521927,
+      "npc": 7153,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 389,
+      "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
+      "map": 205260545,
+      "npc": 7154,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 148,
+      "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
+      "map": 204998913,
+      "npc": 7155,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 385,
+      "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
+      "map": 206045702,
+      "npc": 7156,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 487,
+      "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
+      "map": 209192709,
+      "npc": 7157,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 263,
+      "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
+      "map": 206832132,
+      "npc": 7158,
+      "orientation": 1,
+      "why": "Cell read from Dofus pour les noobs' picture in «Cultures et turpitudes»."
+    },
+    {
+      "cell": 292,
+      "criterion": "(Qa=2487&Ue=-2487007)|(Qf=2487&Qf!2488)",
+      "map": 88083730,
+      "npc": 7162,
+      "orientation": 1,
+      "why": "Simple's grave, in his place once Silvosse has killed him: the guide's pictures of the last conversation. INFERRED: until quest 2488 ends."
+    }
   ]
 }

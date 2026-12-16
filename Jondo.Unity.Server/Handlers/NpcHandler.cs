@@ -2054,6 +2054,8 @@ namespace Jondo.Unity.Server.Handlers
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push("lsd",
                     CompassItemHandler.BuildCompass(elegidaAhora.Compass.Count > 2 ? elegidaAhora.Compass[2] : CompassItemHandler.PlainCompass,
                                                     elegidaAhora.Compass[0], elegidaAhora.Compass[1])));
+            // A pact of Pandala points it at the next resource of its region (NpcHarvests).
+            if (elegidaAhora != null && !sinPagar) await NpcHarvests.PointAsync(session, talkedOn, SessionContext.State.OpenDialogueNpcId, reply);
 
             // A wrong reply the NPC sulks at: Gorco's cauldron.
             if (elegidaAhora != null && elegidaAhora.Sulks > 0)

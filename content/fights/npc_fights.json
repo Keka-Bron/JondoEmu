@@ -3325,6 +3325,62 @@
         }
       ],
       "alliesMustLive": true,
+      "criterion": "Qa=2487&Qo>18933&Qo<18934",
+      "map": 88085777,
+      "monsters": [
+        {
+          "grade": 0,
+          "monster": 7393
+        },
+        {
+          "grade": 0,
+          "monster": 7393
+        },
+        {
+          "grade": 0,
+          "monster": 7393
+        },
+        {
+          "grade": 0,
+          "monster": 7393
+        }
+      ],
+      "npc": 7159,
+      "reply": 72457,
+      "solo": true,
+      "waves": [
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7393
+            },
+            {
+              "grade": 0,
+              "monster": 7393
+            },
+            {
+              "grade": 0,
+              "monster": 7393
+            },
+            {
+              "grade": 0,
+              "monster": 7393
+            }
+          ],
+          "turns": 2
+        }
+      ],
+      "why": "Quest 2487 native monster templates; field defense. Round-12 scripted ally behavior and placement require native confirmation."
+    },
+    {
+      "allies": [
+        {
+          "grade": 0,
+          "monster": 7392
+        }
+      ],
+      "alliesMustLive": true,
       "criterion": "Qa=2487&Qo>18931&Qo<18932",
       "map": 88083730,
       "monsters": [
@@ -3446,6 +3502,27 @@
       ],
       "npc": 7161,
       "reply": 72627,
+      "solo": true,
+      "why": "Garden gnome native encounter; verify placement and ally control."
+    },
+    {
+      "allies": [
+        {
+          "grade": 0,
+          "monster": 7396
+        }
+      ],
+      "alliesPlayed": true,
+      "criterion": "Qa=2487&Qo>18947&Qo<18949",
+      "map": 88083730,
+      "monsters": [
+        {
+          "grade": 0,
+          "monster": 7397
+        }
+      ],
+      "npc": 7161,
+      "reply": 72620,
       "solo": true,
       "why": "Garden gnome native encounter; verify placement and ally control."
     },

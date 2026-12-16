@@ -99,6 +99,12 @@ namespace Jondo.Unity.Server.Managers
             public long[] Colors = Array.Empty<long>();
             public long[] Scales = Array.Empty<long>();
 
+            /// <summary>
+            /// What hangs from this look, the fifth slot («1@0={266|||80}»): the pet at its feet (1), the
+            /// rider on its back (2), by the hook's category and index. Simple's Arbabra is one.
+            /// </summary>
+            public List<(int Category, int Index, LookVariant Look)> Attached = new();
+
             /// <summary>Empty in the default one, which is the one whoever meets no other gets.</summary>
             public string Criterion = "";
         }
@@ -811,8 +817,33 @@ namespace Jondo.Unity.Server.Managers
                 Skins = skins,
                 Colors = WithBreedColors(bones, skins, parts.Length > 2 ? Colores(parts[2]) : Array.Empty<long>()),
                 Scales = parts.Length > 3 ? Numbers(parts[3]) : Array.Empty<long>(),
+                Attached = parts.Length > 4 ? Attachments(string.Join('|', parts.Skip(4))) : new(),
                 Criterion = criterio,
             };
+        }
+
+        /// <summary>The fifth slot of a look: «category@index={look}», as many as it carries.</summary>
+        private static List<(int Category, int Index, LookVariant Look)> Attachments(string slot)
+        {
+            var found = new List<(int, int, LookVariant)>();
+            for (int at = 0; at < slot.Length;)
+            {
+                int open = slot.IndexOf('{', at);
+                if (open < 0) break;
+                int close = open, depth = 0;
+                for (; close < slot.Length; close++)
+                {
+                    if (slot[close] == '{') depth++;
+                    else if (slot[close] == '}' && --depth == 0) break;
+                }
+                if (close == slot.Length) break;
+
+                string[] hook = slot[at..open].Trim(',', '=', ' ').Split('@');
+                if (hook.Length == 2 && int.TryParse(hook[0], out int category) && int.TryParse(hook[1], out int index))
+                    found.Add((category, index, Variante(slot[(open + 1)..close])));
+                at = close + 1;
+            }
+            return found;
         }
 
         /// <summary>

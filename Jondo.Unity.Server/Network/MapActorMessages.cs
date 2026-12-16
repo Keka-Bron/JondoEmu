@@ -122,6 +122,9 @@ internal static class MapActorMessages
             ? Npcs.VariantFor(npc, resolver ??= WorldEvents.Answering(GuildRaidManager.ResolverFor(GameState.CharacterId), new DateTimeOffset(Almanax.Clock())))
             : null;
         var look = NpcLook(variant?.Bones ?? npc.Bones, variant?.Skins ?? npc.Skins, variant?.Colors ?? npc.Colors, variant?.Scales ?? npc.Scales);
+        // With what hangs from it: the pet at an NPC's feet, the rider on its back.
+        if ((variant ?? npc.Variants.FirstOrDefault()) is { Attached.Count: > 0 } whole)
+            look = look with { SubEntities = CharacterLookBuilder.Attached(whole) };
         var offered = Quests.OfferedRightNowBy(npc.NpcId, mapId).ToArray();
         var doing = Quests.InProgressWith(npc.NpcId, mapId).ToArray();
         var template = Npcs.TemplateOf(npc.NpcId);
