@@ -47699,7 +47699,7 @@
         {
           "message": 16974,
           "choices": [
-            { "reply": 20247, "quest": 1471, "completes": 8199, "params": [[30, 8199]] }
+            { "reply": 20247, "quest": 1471, "completes": 8199, "params": [[30, 8199]], "teleport": 122685953 }
           ]
         },
         {
@@ -47709,7 +47709,7 @@
           ]
         }
       ],
-      "why": "Meriana, out of the hooded sorceress' cloak (16972, 16973), lets the character take the Dofus (20247). Once it is done she sends him back to the World of Twelve (16903, «Abandonar este lugar»): INFERRED, to the Temple of the Twelve in Astrub, where the portal to Incarnam is."
+      "why": "Meriana, out of the hooded sorceress' cloak (16972, 16973), lets the character take the Dofus (20247). Reload the same map at that reply so the client can interact with the pedestal. Once it is done she sends him back to the World of Twelve (16903, «Abandonar este lugar»): INFERRED, to the Temple of the Twelve in Astrub, where the portal to Incarnam is."
     },
   {
       "npc": 704,

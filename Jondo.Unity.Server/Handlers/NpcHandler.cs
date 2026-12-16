@@ -2114,7 +2114,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (elegidaAhora.PhantomPhoenix != 0)
                     PhantomHandler.Become(GameState.CharacterId, elegidaAhora.PhantomPhoenix);
 
-                await WorldMoveHandler.TeleportAsync(stream, adonde);
+                if (adonde == session.MapId)
+                {
+                    if (await TeleportHandler.ToMapAsync(session, adonde, session.State.CellId) < 0)
+                        Console.WriteLine($"[NPC] Reply {reply}: could not reload map {adonde}.");
+                }
+                else
+                    await WorldMoveHandler.TeleportAsync(stream, adonde);
                 Console.WriteLine($"[NPC] Reply {reply}: leads to map {adonde}.");
                 if (elegidaAhora.PhantomPhoenix != 0) await PhantomHandler.TellAsync(SessionContext.Current);
 

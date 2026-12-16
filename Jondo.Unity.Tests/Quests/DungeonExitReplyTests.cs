@@ -1,5 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -15,6 +17,71 @@ namespace Jondo.Unity.Tests.Quests
     public sealed class DungeonExitReplyTests
     {
         private const long Character = 8_900_100_211;
+
+        private sealed class RecordingCodec : IGameCodec
+        {
+            private readonly GameCodec _codec = new();
+            public readonly System.Collections.Generic.List<GameFrame> Frames = new();
+            public byte[] Encode(GameFrame frame) { Frames.Add(frame); return _codec.Encode(frame); }
+            public GameFrame Decode(System.ReadOnlySpan<byte> packet) => _codec.Decode(packet);
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Meriana_reloads_the_pedestal_map_only_after_the_final_conversation_is_available(bool ready)
+        {
+            const int quest = 1471, meriana = 2205, cell = 314;
+            const long map = 122685953;
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            NpcDialogues.Reload();
+            Npcs.Initialize();
+            if (MapManager.GetMapInfo(map) == null) MapManager.Initialize();
+            DatabaseManager.EnsureProgressionTables();
+            ClearCharacter();
+            var codec = new RecordingCodec();
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(Character, Character, map, codec: codec);
+                using var scope = SessionContext.Push(pipe.Session);
+                pipe.Session.State.CharacterLevel = 200;
+                pipe.Session.State.CellId = cell;
+                QuestEngine.LoadFrom(Character);
+                var log = QuestEngine.Log!;
+                var step = QuestEngine.Book!.Of(quest)!.Steps.Single();
+                log.Restore(quest, step.Id, string.Join(",", step.Objectives
+                    .TakeWhile(o => o.Id != (ready ? 8199 : 8198)).Select(o => o.Id)), false);
+                var spawn = Assert.Single(Npcs.OnMap(map), npc => npc.NpcId == meriana);
+                await NpcHandler.InteractAsync(pipe.Session, new NpcGenericActionRequest(Npcs.Talk, map, (int)spawn.ContextualId));
+                if (ready)
+                {
+                    foreach (int reply in new[] { 20249, 20248 })
+                    {
+                        Assert.Contains(reply, pipe.Session.State.LastNpcReplies);
+                        await NpcHandler.ReplyAsync(pipe.Session, new NpcDialogReplyRequest(reply));
+                    }
+                    Assert.Contains(20247, pipe.Session.State.LastNpcReplies);
+                }
+                else Assert.DoesNotContain(20249, pipe.Session.State.LastNpcReplies);
+
+                codec.Frames.Clear();
+                await NpcHandler.ReplyAsync(pipe.Session, new NpcDialogReplyRequest(20247));
+                var sent = codec.Frames.Select(frame => frame.Content).ToList();
+                Assert.Equal(ready, log.ObjectiveDone(8199));
+                Assert.False(log.ObjectiveDone(8200));
+                Assert.Equal(ready ? 1 : 0, sent.Count(message => message is MapCurrentEvent current && current.MapId == map));
+                if (ready)
+                {
+                    Assert.Single(sent.OfType<DialogLeaveEvent>());
+                    Assert.True(sent.FindIndex(message => message is DialogLeaveEvent) <
+                                sent.FindIndex(message => message is MapCurrentEvent));
+                    Assert.Equal(map, pipe.Session.MapId);
+                    Assert.Equal(cell, pipe.Session.State.CellId);
+                }
+            }
+            finally { ClearCharacter(); }
+        }
 
         [Fact]
         public async Task A_reply_that_leaves_the_dungeon_also_hands_over_its_item_once()
