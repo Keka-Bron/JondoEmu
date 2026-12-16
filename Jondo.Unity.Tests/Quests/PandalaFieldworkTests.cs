@@ -3,7 +3,6 @@ using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
-using Jondo.Unity.World.Quests;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using Game = Jondo.Unity.Protocol.Game;
@@ -43,9 +42,7 @@ public sealed class PandalaFieldworkTests
                 .ToArray();
             Assert.Equal(14, unimplemented.Length);
             Assert.All(unimplemented, objective => Assert.False(log.ObjectiveDone(objective.Id)));
-            Assert.DoesNotContain(unimplemented, objective =>
-                QuestEngine.Bindings.Of(objective.Id) is QuestBinding { FieldNote.Length: > 0 });
-            Assert.False(await QuestEngine.ReadPandalaFieldNotesAsync(pipe.Session));
+            Assert.All(unimplemented, objective => Assert.Null(QuestEngine.Bindings.Of(objective.Id)));
             await OpenReport(pipe);
             Assert.DoesNotContain(54488L, pipe.Session.State.LastNpcReplies);
             Assert.False(log.Finished(Quest));

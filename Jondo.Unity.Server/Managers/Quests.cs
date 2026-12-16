@@ -71,25 +71,6 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>This character's log. Null before entering the world.</summary>
         public static QuestLog? Log => SessionContext.State.Quests;
 
-        /// <summary>Reads the remaining original field notes from Dikoyokai.</summary>
-        internal static async Task<bool> ReadPandalaFieldNotesAsync(GameSession session)
-        {
-            var log = Log;
-            if (log?.Run(2157) is not { Finished: false } run || !run.Done.Contains(16630)
-                || Book?.Step(run.StepId) is not { } step)
-                return false;
-
-            bool read = false;
-            foreach (var objective in step.Objectives)
-            {
-                if (run.Done.Contains(objective.Id) || Bindings.Of(objective.Id) is not { FieldNote.Length: > 0 } binding)
-                    continue;
-                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(binding.FieldNote)));
-                read = true;
-            }
-            return read;
-        }
-
         /// <summary>
         /// Reads the catalogue. Once, at startup: it is 3 MB of JSON and it never changes.
         /// </summary>

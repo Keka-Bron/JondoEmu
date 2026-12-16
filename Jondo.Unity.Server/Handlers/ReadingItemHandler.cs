@@ -52,7 +52,6 @@ namespace Jondo.Unity.Server.Handlers
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             await OpenAsync(session, document, item.Template);
-            if (item.Template == 23317) await Quests.ReadPandalaFieldNotesAsync(session);
 
             // And the objective it validates, when the quest is in hand: reading the recipe.
             foreach (var effect in effects.Where(e => e.EffectId == ObjectiveEffect && e.Value != 0))

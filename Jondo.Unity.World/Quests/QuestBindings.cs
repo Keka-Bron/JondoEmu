@@ -695,9 +695,6 @@ namespace Jondo.Unity.World.Quests
         /// <summary>Why this row says what it says. Never read by the server; read by people.</summary>
         public string Why { get; init; } = "";
 
-        /// <summary>An authored clue the player can read in the quest's field journal.</summary>
-        public string FieldNote { get; init; } = "";
-
         /// <summary>The client's generic "Utiliser", skill 114, element action 3.</summary>
         public const int DefaultSkill = 114;
 
@@ -1242,9 +1239,6 @@ namespace Jondo.Unity.World.Quests
                 // Not `Int(...) == 0 ? default : value`, because -1 IS the default and 0 is a
                 // legitimate type: whether the row said anything has to be asked separately.
                 TypeId = hasType ? Int(row, "type") : QuestBinding.DefaultType,
-                FieldNote = row.TryGetProperty("fieldNote", out var note) && note.ValueKind == JsonValueKind.String
-                    ? note.GetString() ?? ""
-                    : "",
                 Why = row.TryGetProperty("why", out var why) && why.ValueKind == JsonValueKind.String
                     ? why.GetString() ?? ""
                     : "",

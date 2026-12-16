@@ -8,7 +8,12 @@ The tracker records the upstream baseline of 31/55 pending a sourced client repl
 - [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/presence-d-esprits.html) describes the 21 official encounters.
 - [PR #322 review](https://github.com/Keka-Bron/JondoEmu/pull/322#issuecomment-7741433104) identifies the removed bindings for objectives 16635, 16637, 16638, 16699, 16640, 16641, 16642, 16643, 16644, 16646, 16647, 16648, 16649 and 16650.
 - These objectives remain in the catalogue. They still require the official interactions before the quest can be played through to the reward.
-- Not tested in the client after this change: the quest from acceptance through rewards.
+- Reference reward in the guide: 4,311,804 XP, 44,760 kamas and the Diplome spirituel (23307 in the client catalogue). The earlier PR description reported 4,311,803 XP on its superseded route. The corrected route has no new payout verification.
+
+## Tant de mots et si peu de temps (2203): OPEN
+
+- [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html) identifies the offering encounters as the source for items 23892 and 23893. The reviewed rows do not supply a playable acquisition path for these items. Objectives 17075 and 17076 and the dependent exchanges remain unverified.
+- Reference reward in the guide: 5,250,000 XP, 87,960 kamas, one Diplome de Poete and one Recueil de feuilles fanees. No payout was recorded after the review.
 
 ## Targeted client checks after the review
 
