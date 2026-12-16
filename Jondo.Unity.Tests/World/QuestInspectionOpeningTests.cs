@@ -261,6 +261,75 @@ public sealed class QuestInspectionOpeningTests
         finally { Clean(); }
     }
 
+    [Fact]
+    public async Task Mort_au_rat_barrel_releases_each_click_without_leaving_the_cellar()
+    {
+        const int quest = 1633, inspect = 9895, lure = 9769, barrel = 489505, lemonade = 8543;
+        const long cellar = 153358340;
+        Assert.True(File.Exists(Paths.WorldDb));
+        if (MapManager.GetMapInfo(cellar) == null) MapManager.Initialize();
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        DatabaseManager.EnsureProgressionTables();
+        Interactives.Initialize();
+        TeleportManager.Initialize();
+        Resources.Initialize();
+        Npcs.Initialize();
+        InteractiveMessages.Forget();
+        InteractiveRegistry.Initialize();
+        Clean();
+        try
+        {
+            SeedCharacter(cellar, 400);
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, cellar, "MortAuRat");
+            var session = pipe.Session;
+            session.State.CharacterLevel = 200;
+            using var context = SessionContext.Push(session);
+            Equipment.LoadFrom(Character);
+            var log = new QuestLog(QuestEngine.Book!, () => 200, () => session.State.MapId);
+            session.State.Quests = log;
+            var step = QuestEngine.Book!.Of(quest)!.Steps.Single(s => s.Objectives.Any(o => o.Id == inspect));
+            log.Restore(quest, step.Id, null, false);
+            Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, lemonade, 2));
+            await FramesThroughSentinel(pipe);
+            var rat = Assert.Single(Npcs.Of(cellar), n => n.NpcId == 2912);
+            Assert.False(Npcs.VisibleNow(rat));
+
+            var request = new InteractiveUseRequest(Interactives.SkillInstanceOf(barrel), barrel, null);
+            await InteractiveActionHandler.UseAsync(session, request);
+            var first = await FramesThroughSentinel(pipe);
+            Assert.True(log.ObjectiveDone(inspect));
+            Assert.False(log.ObjectiveDone(lure));
+            Assert.Equal(2, Equipment.HowMany(lemonade));
+            Assert.False(Npcs.VisibleNow(rat));
+            Assert.Equal(cellar, session.MapId);
+            // The client cannot submit the second click while the first use is pending.
+            AssertReleased(first, session, cellar, barrel, QuestBinding.DefaultSkill);
+
+            await InteractiveActionHandler.UseAsync(session, request);
+            var second = await FramesThroughSentinel(pipe);
+            Assert.True(log.ObjectiveDone(lure));
+            Assert.False(log.ObjectiveDone(9770));
+            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(cellar, session.MapId);
+            Assert.True(Npcs.VisibleNow(rat));
+            Assert.Equal(1, Count(second, MapActorMessages.NpcShown(rat, cellar)));
+            Assert.Equal(1, Count(second, InteractiveUseMessages.Ended(barrel)));
+            // The completed barrel must not regain a stale quest action.
+            var after = Assert.Single(MapInteractiveMessages.Snapshot(cellar, session.AccountId).Elements,
+                e => e.ElementId == barrel);
+            Assert.Empty(after.EnabledSkills);
+            Assert.Equal(1, Count(second, new InteractiveElementUpdatedEvent(after)));
+
+            await InteractiveActionHandler.UseAsync(session, request);
+            var repeated = await FramesThroughSentinel(pipe);
+            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(0, Count(repeated, new QuestObjectiveValidatedEvent(quest, lure)));
+            Assert.Equal(0, Count(repeated, MapActorMessages.NpcShown(rat, cellar)));
+        }
+        finally { Clean(); }
+    }
+
     private static void AssertReleased(List<(string Opcode, byte[] Payload)> frames,
         GameSession session, long map, int element, int skill)
     {

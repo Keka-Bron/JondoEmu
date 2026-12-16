@@ -757,8 +757,10 @@ namespace Jondo.Unity.Server.Managers
                 {
                     completedInspection?.Invoke(binding);
                     // Tick refreshes the map, but does not end the client's pending use.
-                    // A shared action must remain usable without leaving this map first.
-                    if (binding.StayOnMap && session.MapId == mapId && InteractiveRegistry.HasActionsAt(mapId, elementId))
+                    // Passive quest props need the same release as an inspection sharing a
+                    // registered action: the cellar barrel has a second click on this map.
+                    // Registered travel still acknowledges its own use in the caller.
+                    if (session.MapId == mapId && (binding.StayOnMap || !InteractiveRegistry.HasActionsAt(mapId, elementId)))
                         await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
                     moved = true;
                     break;
@@ -827,12 +829,15 @@ namespace Jondo.Unity.Server.Managers
                 await InteractiveUseMessages.ReleaseAsync(session, elementId, skill, source.Cell, binding.TypeId);
             else
             {
-                // Passive decor is registered without skills; preserve the pending
-                // quest's own action instead of redeclaring that empty decoration.
+                // Recompute the remaining quest actions, not the one just completed.
+                // After the barrel's first use the lemonade action remains; after the
+                // second it is passive decor again. A partial inspection keeps its skill.
+                var declaration = MapInteractiveMessages.Snapshot(mapId, session.AccountId).Elements
+                    .FirstOrDefault(element => element.ElementId == elementId);
                 await session.SendAsync(InteractiveUseMessages.Ended(elementId));
                 await session.SendAsync(new Game.StatedElementUpdatedEvent(new(elementId, source.Cell, 0, true)));
-                await session.SendAsync(new Game.InteractiveElementUpdatedEvent(MapInteractiveMessages.Declaration(
-                    elementId, binding.TypeId, [new(skill, Interactives.SkillInstanceOf(elementId), null)], true)));
+                if (declaration != null)
+                    await session.SendAsync(new Game.InteractiveElementUpdatedEvent(declaration));
             }
         }
 
