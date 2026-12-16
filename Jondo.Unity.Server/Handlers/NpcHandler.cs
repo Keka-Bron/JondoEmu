@@ -1965,15 +1965,18 @@ namespace Jondo.Unity.Server.Handlers
             // lqn 56 and ied 1633 in the capture.
             int questNpcId = SessionContext.State.OpenDialogueNpcId;
             int completesAfterClosing = 0;
-            // A «completes» that is one of its own «completesAll» waits behind the others: they go
-            // first, so it is open when its turn comes and the reply's gift goes with it (Albert's
-            // cakes in «1945»).
+            // A «completes» that is one of its own «completesAll» waits behind the others its step
+            // lists before it: they go first, so it is open when its turn comes and the reply's gift
+            // goes with it (Albert's cakes in «1945»). Those listed after it wait for it in turn, and
+            // go behind: Merlan's shattered time, then the three broken glasses (2035).
             bool othersDone = false;
+            IReadOnlyList<int> behindIt = Array.Empty<int>();
             if (elegidaAhora != null && elegidaAhora.Completes != 0 && elegidaAhora.CompletesAll.Contains(elegidaAhora.Completes)
                 && elegidaAhora.StartsQuest == 0 && !sinPagar)
             {
+                behindIt = Quests.ListedBehind(elegidaAhora.Completes, elegidaAhora.CompletesAll);
                 foreach (int objective in elegidaAhora.CompletesAll)
-                    if (objective != elegidaAhora.Completes)
+                    if (objective != elegidaAhora.Completes && !behindIt.Contains(objective))
                         await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora, objective);
                 othersDone = true;
             }
@@ -1993,6 +1996,10 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await GiveFromReplyAsync(stream, elegidaAhora);
             }
+
+            if (completesAfterClosing == 0)
+                foreach (int objective in behindIt)
+                    await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora!, objective);
 
             // The other objectives the reply does, all at once: Vey Gana's four slobbers.
             if (elegidaAhora != null && elegidaAhora.CompletesAll.Count > 0 && elegidaAhora.StartsQuest == 0 && !sinPagar && !othersDone)
@@ -2209,6 +2216,9 @@ namespace Jondo.Unity.Server.Handlers
                 // the vault on «Respaldar a Becky y dirigirte hacia la puerta».
                 if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(elegidaAhora);
             }
+            if (completesAfterClosing != 0)
+                foreach (int objective in behindIt)
+                    await CompleteQuestFromReplyAsync(session, questNpcId, elegidaAhora!, objective);
 
             // «Lire le parchemin.»: what he hands over to be read, once the window is shut.
             if (elegidaAhora != null && elegidaAhora.Document != 0)

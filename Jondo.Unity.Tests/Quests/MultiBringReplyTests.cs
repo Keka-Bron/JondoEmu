@@ -3,11 +3,13 @@ using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
 using Jondo.Unity.World.Content;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 
 namespace Jondo.Unity.Tests.Quests
@@ -62,7 +64,54 @@ namespace Jondo.Unity.Tests.Quests
             });
         }
 
-        private static async Task WithQuestAsync(Func<Task> test)
+        /// «Des étoiles dans l'estomac» (1824): five crab pincers and ten powders in one reply, whose
+        /// «completes» names the first of the two. The powders wait for the pincers, and both go.
+        [Fact]
+        public async Task A_reply_that_closes_with_the_first_of_its_objectives_does_those_behind_it_too()
+        {
+            const int stars = 1824, pincers = 12023, powders = 12024, joelle = 3666, pincer = 379, powder = 18470;
+            await WithQuestAsync(async pipe =>
+            {
+                QuestEngine.Log!.Restore(stars, 2462, packed: null, finished: false);
+                Assert.True(await Equipment.GiveAsync(pipe.ToClient, pincer, 5));
+                Assert.True(await Equipment.GiveAsync(pipe.ToClient, powder, 10));
+                pipe.Session.State.OpenDialogueNpcId = joelle;
+                pipe.Session.State.OpenDialogueMapId = 91751941;
+                pipe.Session.State.OpenDialogueMessage = 26396;
+
+                await NpcHandler.ReplyAsync(pipe.Session, new Game.NpcDialogReplyRequest(31671));
+
+                Assert.True(QuestEngine.Log!.ObjectiveDone(pincers));
+                Assert.True(QuestEngine.Log!.ObjectiveDone(powders));
+                Assert.Equal(0, Equipment.HowMany(pincer));
+                Assert.Equal(0, Equipment.HowMany(powder));
+            });
+        }
+
+        /// A character who gave the pincers and was left with the powders is still offered the reply.
+        [Fact]
+        public async Task A_reply_done_by_half_is_still_offered_for_the_rest()
+        {
+            const int stars = 1824, pincers = 12023, powders = 12024;
+            await WithQuestAsync(() =>
+            {
+                QuestEngine.Log!.Restore(stars, 2462, packed: null, finished: false);
+                var run = QuestEngine.Log!.Run(stars)!;
+                var reply = new DialogueChoice { Quest = stars, Completes = pincers, CompletesAll = new[] { pincers, powders } };
+                bool Offered() => DialogueLine.Shows(reply, _ => true, _ => false, (_, _) => true, (_, o) => run.Done.Contains(o));
+
+                Assert.True(Offered());
+                run.Done.Add(pincers);
+                Assert.True(Offered());
+                run.Done.Add(powders);
+                Assert.False(Offered());
+                return Task.CompletedTask;
+            });
+        }
+
+        private static Task WithQuestAsync(Func<Task> test) => WithQuestAsync(_ => test());
+
+        private static async Task WithQuestAsync(Func<ClientPipe, Task> test)
         {
             if (!File.Exists(Paths.WorldDb)) return;
             QuestEngine.Load();
@@ -75,7 +124,7 @@ namespace Jondo.Unity.Tests.Quests
             {
                 QuestEngine.LoadFrom(Character);
                 QuestEngine.Log!.Restore(Quest, Step, packed: null, finished: false);
-                await test();
+                await test(pipe);
             }
             finally
             {

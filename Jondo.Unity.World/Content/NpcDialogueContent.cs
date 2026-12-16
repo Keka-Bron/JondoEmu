@@ -786,7 +786,10 @@ namespace Jondo.Unity.World.Content
             if (choice.BeforeObjective != 0 && objectiveDone != null && objectiveDone(choice.Quest, choice.BeforeObjective))
                 return false;
             // What it does is done: Erty's «Darle la flor» kept coming back after the flower was his.
-            if (objectiveDone != null && choice.Completes != 0 && objectiveDone(choice.Quest, choice.Completes))
+            // One that does several stays while any of them is left: those it did in part before it took
+            // them in their order still have the rest to hand over.
+            if (objectiveDone != null && choice.Completes != 0 && objectiveDone(choice.Quest, choice.Completes)
+                && !(choice.CompletesAll.Contains(choice.Completes) && choice.CompletesAll.Any(o => !objectiveDone(choice.Quest, o))))
                 return false;
             if (objectiveDone != null && choice.CompletesAll.Count > 0
                 && choice.CompletesAll.All(o => objectiveDone(choice.Quest, o)))

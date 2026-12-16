@@ -426,6 +426,19 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// Those of <paramref name="objectives"/> that the step of <paramref name="objectiveId"/> lists
+        /// after it, in the order it lists them: they may open only once it is done.
+        /// </summary>
+        internal static IReadOnlyList<int> ListedBehind(int objectiveId, IReadOnlyList<int> objectives)
+        {
+            var own = _book?.Objective(objectiveId);
+            var step = own == null ? null : _book!.Step(own.StepId);
+            if (step == null) return Array.Empty<int>();
+            return step.Objectives.Select(o => o.Id).SkipWhile(id => id != objectiveId).Skip(1)
+                                  .Where(objectives.Contains).ToList();
+        }
+
+        /// <summary>
         /// Whether what an objective asks to hand over is carried: true for one that asks for no
         /// item nor soul. A reply that does a «bring» objective is offered only then -- Cindy Cato's
         /// fifteen boxes, Kerubim's purse for Primir, the Professor's soul of Thor Pestruz.
