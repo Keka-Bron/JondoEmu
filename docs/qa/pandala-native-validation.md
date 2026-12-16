@@ -20,6 +20,17 @@ The tracker keeps the 31/55 quests already counted on main. The 24 quests in PR 
 - The guide puts acquisition of Mots obscurs (23892) and Mots eclaires (23893) after the Ink and Paper Kingdom altar encounters, with a 33% chance and a one-hour interval per zone. The original acquisition claim has no new client evidence. These are the words exchanged for the winter and New Year samurai haikus, not the offerings spent at the altars. On a prepared test character, both exchanges were hidden without their material. With two units supplied by test tools, reply 58360 of Tareo Dokodo consumed one Mots obscurs and granted one winter haiku (23885). Reply 58378 of the Samurai's Memory consumed one Mots eclaires and granted one New Year haiku (23886). Neither exchange was offered twice. The graphical client logged both removals and both grants. The exchange check did not validate objectives 17075, 17076 or 17079.
 - Reference reward in the guide: 5,250,000 XP, 87,960 kamas, one Diplome de Poete and one Recueil de feuilles fanees. No payout was recorded after the review.
 
+### Altar evidence for the next client replay
+
+Client 3.6 skill names in the skillnamesdataroot bundle match the spirit names. The [quest guide](https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html) gives three possible encounter locations per realm. The following cross-check joins client map coordinates, element IDs and dialogue data.
+
+| Realm | Altar map, element, cell | Spirit skill, NPC, message, reply | Possible maps | Timer item | Word item |
+| --- | --- | --- | --- | --- | --- |
+| Ink | 210501632, 520860, 333 | 129, 6055, 44633, 58344 | 210633217, 210634243, 210502148 | 24092 | 23892 |
+| Paper | 210763776, 520865, 128 | 128, 6056, 44634, 58345 | 210765057, 210764034, 210766083 | 24093 | 23893 |
+
+Skill 130 refers to the harvest spirits. NPC 6114 has messages 44629 and 44630, and NPC 6118 has 44631 and 44632. The client also lists hidden items 24103 through 24114. Their assignment to individual maps, the failure transformations and the harvest probability remain unverified. No automatic award has been added. The original run has no trace establishing how it obtained either word.
+
 ## Main dans la main (2200): WRITTEN
 
 - [Dofus pour les noobs guide](https://www.dofuspourlesnoobs.com/main-dans-la-main.html) puts the priest's permission before the lemonade handoff and the conversation with the Grandapan after it. Client 3.6 attributes handoff reply 56987 to priest 5955 and wake-up reply 57369 to the Grandapan 5796.
