@@ -849,6 +849,28 @@ public sealed class FrigostReviewMigrationTests
             Assert.DoesNotContain(17069L, p.Session.State.LastNpcReplies);
         });
 
+    [Theory]
+    [InlineData(1326, 7318, false)]
+    [InlineData(1326, 7319, true)]
+    [InlineData(1327, 7458, true)]
+    [InlineData(1327, 7462, true)]
+    [InlineData(1327, 7463, false)]
+    public Task Andre_offers_a_return_only_after_the_first_meeting(int quest, int pending, bool canReturn)
+        => AtCheckpoint(quest, pending, 108794630L, async p =>
+        {
+            if (quest == 1327)
+                QuestEngine.Log!.Restore(1326, 0, null, true);
+            await Open(p, 2004, 108794630L);
+            if (canReturn)
+            {
+                await Reply(p, 17334);
+                Assert.Equal(109577731L, p.Session.State.MapId);
+            }
+            else
+                Assert.DoesNotContain(17334L, p.Session.State.LastNpcReplies);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(pending));
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {

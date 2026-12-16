@@ -105298,6 +105298,7 @@
         {
           "message": 14520,
           "choices": [
+            { "reply": 17334, "criterion": "(Qa=1326&Qo>7318)|(Qf=1326&Qa!1327&Qf!1327)|(Qa=1327&Qo<7462)", "teleport": 109577731 },
             { "reply": 16963, "startsQuest": 1309, "params": [[34, 1309]], "criterion": "Qf=626&PL>49&Sc=703&Qf!1309&Qa!1309", "door": "key" },
             { "reply": 16964, "startsQuest": 1309, "params": [[34, 1309]], "criterion": "Qf=626&PL>49&Sc=703&Qf!1309&Qa!1309", "door": "keyring" },
             { "reply": 16963, "door": "key" },
@@ -105305,7 +105306,7 @@
           ]
         }
       ],
-      "why": "Key keeper of Nileza's Laboratory (Dofus pour les noobs «Il faut mettre un terme aux maîtres», 1309): the key reply (16963) or the keyring (16964) starts the quest while its criteria hold and opens the door as the template did; afterwards they only open the door. INFERRED: the guide only says any NPC inside the four dungeons; the keeper's door replies are the ones we start from."
+      "why": "Client 2004 reply 17334: return to the alchemist after taking the assignment. DPLN https://www.dofuspourlesnoobs.com/chaud-et-froid.html and https://www.dofuspourlesnoobs.com/le-givre-des-reacuteveacutelations.html. INFERRED window from 7318 through the final return for 7462, including picking up 1327. Key keeper of Nileza's Laboratory (Dofus pour les noobs «Il faut mettre un terme aux maîtres», 1309): the key reply (16963) or the keyring (16964) starts the quest while its criteria hold and opens the door as the template did; afterwards they only open the door. INFERRED: the guide only says any NPC inside the four dungeons; the keeper's door replies are the ones we start from."
     },
     {
       "npc": 2005,
