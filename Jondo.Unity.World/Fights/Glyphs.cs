@@ -123,6 +123,12 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool SoloParaSuBando { get; set; }
 
+        /// <summary>
+        /// The side that knows a mark of <see cref="SoloParaSuBando"/>, kept since it was laid: a
+        /// dead summon leaves the fight, and its trap was then told gone to foes who never saw it.
+        /// </summary>
+        public int OwnerSide { get; set; } = -1;
+
         /// <summary>The laying row's zone, shape (its letter) and size: how a trap's jwe 400 draws it.</summary>
         public int ZoneShape { get; set; } = 'P';
         public int ZoneSize { get; set; }

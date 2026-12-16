@@ -1,6 +1,6 @@
 # Pandala Island validation
 
-The Pandala tracker lists all 55 quests (55/55). The upstream baseline was 31 validated quests before PR #322. This report records the client evidence for the corrections.
+The tracker keeps the 31/55 quests already counted on main. The 24 quests in PR #322 are excluded pending complete client replays. The checks below cover individual steps only.
 
 ## Présence d'esprits (2157): OPEN
 

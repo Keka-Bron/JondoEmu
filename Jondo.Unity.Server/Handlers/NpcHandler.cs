@@ -332,11 +332,6 @@ namespace Jondo.Unity.Server.Handlers
             // Elwapo's «Gracias por las patatas» as the sacks change hands).
             await Managers.Quests.OnTalkingToAsync(session, npc.NpcId);
 
-            // Silver Dofus: the Astrub council conversation with Rathrosk
-            // completes the last BI=1 objective when its four prerequisites hold.
-            if (npc.NpcId == 4443 && mapId == 192414726)
-                await Managers.Achievements.OnRathroskCouncilTalkAsync(session);
-
             var template = Npcs.TemplateOf(npc.NpcId);
             var escrito = NpcDialogues.For(npc.NpcId, mapId);
             var primera = escrito == null ? null : OpeningFor(escrito);
@@ -1508,6 +1503,9 @@ namespace Jondo.Unity.Server.Handlers
                 var offered = NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
                                           ?.Line(SessionContext.State.OpenDialogueMessage)?.Choice(reply, SeLeOfrece);
                 if (offered != null && offered.Next != 0 && offered.Criterion.Length > 0) npcFight = null;
+                // And a fight that only breaks out now and then: the rest of the times the reply does
+                // what its row says (the Branche pérenne lets its twig be broken off).
+                else if (offered != null && !npcFight.BreaksOut(Random.Shared.Next)) npcFight = null;
             }
             if (npcFight != null)
             {
@@ -1825,6 +1823,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
+                await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 
             // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,

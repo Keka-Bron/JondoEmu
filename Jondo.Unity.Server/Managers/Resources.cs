@@ -75,6 +75,9 @@ namespace Jondo.Unity.Server.Managers
             public int JobId { get; init; }
             public int ItemId { get; init; }
             public int LevelMin { get; init; }
+
+            /// <summary>How many it always gives, where its row says so; 0 for what the profession's level draws.</summary>
+            public int Yield { get; init; }
         }
 
         private sealed class Kind
@@ -84,6 +87,7 @@ namespace Jondo.Unity.Server.Managers
             public int JobId;
             public int ItemId;
             public int LevelMin;
+            public int Yield;
         }
 
         private static readonly Dictionary<int, Kind> _byGfx = new();
@@ -199,6 +203,7 @@ namespace Jondo.Unity.Server.Managers
                         JobId = kind.JobId,
                         ItemId = kind.ItemId,
                         LevelMin = kind.LevelMin,
+                        Yield = kind.Yield,
                     };
 
                     var clave = (mapId, element.Id);
@@ -239,7 +244,8 @@ namespace Jondo.Unity.Server.Managers
         /// capture declared, such as the Pandala realm's ink and paper. Each row names the element,
         /// the client's interactive type and the gathering skill; the job, the item and the level come
         /// from the client's skills table. They win over the captured kinds and teach no drawing:
-        /// the realm's bushes share their graphics with plain scenery elsewhere.
+        /// the realm's bushes share their graphics with plain scenery elsewhere. An optional «yield» is
+        /// what the plant always gives: a quest's plants are counted one by one.
         /// </summary>
         private static readonly Dictionary<(long, int), Kind> _written = new();
 
@@ -268,6 +274,7 @@ namespace Jondo.Unity.Server.Managers
                         JobId = job,
                         ItemId = item,
                         LevelMin = level,
+                        Yield = row.TryGetProperty("yield", out var yield) ? yield.GetInt32() : 0,
                     };
                 }
             }

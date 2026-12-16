@@ -15414,7 +15414,8 @@
    "why": "«Escolta a la niña hasta Meriana» (767477): Leane (follower 20255) walked to Meriana's cabin [-6,-3] (122421248). Dofus pour les noobs, «À la recherche de Crocoburio».",
    "map": 122421248,
    "afterObjectives": [14438],
-   "requires": [{"item": 20255, "count": 1}]
+   "requires": [{"item": 20255, "count": 1}],
+   "spends": true
   },
   {
    "objective": 15952,
@@ -24123,6 +24124,16 @@
    "afterObjectives": [584],
    "why": "«Discover the exit of the Blacksmith Dungeon»: the cauldron's room, where the winners stand. Dofus pour les noobs («Les sbires du maître»)."
   },
+  {"objective": 14470, "quest": 2039, "kind": "order", "anyOrder": true, "why": "The components are gathered and shown in any order, beside the search for the alchemist. Dofus pour les noobs («Le creuset de Mériana»): «Vous pouvez remettre tous les composants récupérés précédemment à Mériana en attendant de trouver l'alchimiste»."},
+  {"objective": 14471, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14472, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14473, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14474, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14475, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14476, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14477, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14476]},
+  {"objective": 14478, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14477]},
+  {"objective": 14479, "quest": 2039, "kind": "order", "anyOrder": true},
     {"objective": 16457, "quest": 2185, "kind": "click", "elements": [{"map": 205521411, "element": 519513}], "requires": [{"item": 7045, "count": 1}], "spends": true},
     {"objective": 16458, "quest": 2185, "kind": "click", "elements": [{"map": 204999170, "element": 519618}], "requires": [{"item": 7045, "count": 1}], "spends": true, "afterObjectives": [16457]},
     {"objective": 16459, "quest": 2185, "kind": "click", "elements": [{"map": 207621132, "element": 519654}], "requires": [{"item": 7045, "count": 1}], "spends": true, "afterObjectives": [16458]},
