@@ -70,6 +70,14 @@ Albert was absent with 4421 done and neither 632 nor 683 active. Reloading the c
 
 Xa offered 8976, resuming in the second room. After walking to the fourth room and giving Francis the supplies on 8669, entering the fifth credited 4433. The client retained a dialogue panel from Xa after the QA dialogue calls. Clicking its reply cleared it. Left without fighting the optional Kolosso. Moira and Grobidet accepted 8670 and 8671. Step 1286 paid 5,053,943 XP and 79,760 kamas. The journal marked 597 finished.
 
+### [Maya la belle](https://www.dofuspourlesnoobs.com/maya-la-belle.html) (598)
+
+After 597 the test tools finished prerequisite 625, which had started during the rescue. This skips the Kolosso for that prerequisite. Albert offered 8691 and 8692. Used QA travel to the hive exterior, the honey outlet and the village. From the entrance at 54165323 the client went inside on 458485 and used the internal passages to reach Willy on 62129672. Replies 8693 and 8694 led to the pipes.
+
+- Used 458776, 458778, 458777, 458780, 458779, 458782 and 458781. The journal credited all fourteen discovery and interaction objectives. A batched return trip sent one use too early. The same passage worked when used again from its own map.
+- Maya accepted 8696. Using the controller on 458783 credited 4453. The outside map credited 4454. Albert took 8697, then Willy took 8698 and credited 4457. Used 458360 to reach the summit.
+- Maya's reply 8699 started a solo fight against three 8241 with 3,800 HP each. In round one the equipped Cra moved from 304 to 301, cast 32465 and hit all three with 32445 on 268. The journal marked 598 finished and the bag held one scarf 12077. Step 1289 paid 5,053,943 XP and 79,760 kamas. Only the server tests exercised the defeat branch.
+
 ## Verification boundary
 
-The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 598, 634, 648, 678, 697, 698, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
+The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 634, 648, 678, 697, 698, 1322, 1323, 1324, 1325, 1326, 1327 and 1333.
