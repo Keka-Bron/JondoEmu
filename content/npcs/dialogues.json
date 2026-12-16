@@ -93217,7 +93217,7 @@
           "message": 7828,
           "choices": [
             {"reply": 8513, "quest": 677, "completes": 4300, "criterion": "Qa=677&Qo<4300&Qo>4299", "params": [[30, 4300]], "next": 8478},
-            {"reply": 16527, "next": 14212, "quest": 583, "completes": 7149, "params": [[30, 7149]], "criterion": "Qa=583&Qo>7148&Qo<7149&PO=13966"},
+            {"reply": 16527, "next": 14212, "quest": 583, "completes": 7149, "params": [[30, 7149]], "criterion": "Qa=583&Qo>7148&Qo<7149&(PO=13965|PO=13966|PO=13967|PO=13968|PO=13969|PO=13970)"},
             { "reply": 7844, "quest": 591, "completes": 3759, "params": [[30, 3759]], "next": 7829, "criterion": "Qa=591&Qo=3759" },
             { "reply": 7864, "next": 51004, "criterion": "PL>109&Qf=577&Qa!578&Qf!578" },
             { "reply": 7866, "criterion": "Qa=578&Qo=3782" },
@@ -93259,7 +93259,7 @@
         {"message": 14212, "choices": []},
         {"message": 8478, "choices": []}
       ],
-      "why": "Mel at the Mansot dungeon entrance [-64,-55] (Dofus pour les noobs («Les chasseurs»)): «¿Sabes algo de Gerard, el cazador?» (7844) closes 3759; he left for the cavern (7829). INFERRED order of the replies: the client carries sentences and answers but not which go together. 578/628/629 (Dofus pour les noobs «La pêche à Mel», «Mel odieuse», «Mel au drame»): «Parlez à Mel pour lancer la quête... combattre un groupe de mansots... retournez voir Mel et annoncez lui la mort»; finishing one starts the next («la quête se lance automatiquement»), the last starts 579 on the step dialog 7853. Start replies 7864 (offer help) then 68332/68335/68337, fights 7866/7868/7870, reports 68336/68338/7871. INFERRED order of the replies."
+      "why": "Quest 583, objective 7149. DPLN lombre-et-la-glace.html, client reply 16527 asks how to use the suit. Client ItemTemplates 13965 through 13970 are the six thermolactee suits. INFERRED all six qualify because the dialogue requests no particular grade. Mel at the Mansot dungeon entrance [-64,-55] (Dofus pour les noobs («Les chasseurs»)): «¿Sabes algo de Gerard, el cazador?» (7844) closes 3759; he left for the cavern (7829). INFERRED order of the replies: the client carries sentences and answers but not which go together. 578/628/629 (Dofus pour les noobs «La pêche à Mel», «Mel odieuse», «Mel au drame»): «Parlez à Mel pour lancer la quête... combattre un groupe de mansots... retournez voir Mel et annoncez lui la mort»; finishing one starts the next («la quête se lance automatiquement»), the last starts 579 on the step dialog 7853. Start replies 7864 (offer help) then 68332/68335/68337, fights 7866/7868/7870, reports 68336/68338/7871. INFERRED order of the replies."
     },
   {
       "npc": 6689,

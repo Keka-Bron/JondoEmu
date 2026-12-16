@@ -460,6 +460,26 @@ public sealed class FrigostReviewMigrationTests
             Assert.False(QuestEngine.Log!.ObjectiveDone(3766));
         });
 
+    [Theory]
+    [InlineData(13965)]
+    [InlineData(13966)]
+    [InlineData(13967)]
+    [InlineData(13968)]
+    [InlineData(13969)]
+    [InlineData(13970)]
+    public Task Mel_explains_every_suit_but_does_not_accept_raw_fur(int suit)
+        => At(583, 7149, 54165815L, async pipe =>
+        {
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 13963, 1));
+            await Open(pipe, 1273, 54165815L);
+            Assert.DoesNotContain(16527L, pipe.Session.State.LastNpcReplies);
+            await NpcHandler.CloseAsync(pipe.Session);
+            Assert.True(await Equipment.GiveAsync(pipe.Session, suit, 1));
+            await Open(pipe, 1273, 54165815L);
+            await Reply(pipe, 16527);
+            Assert.Equal(1, Equipment.HowMany(suit));
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
