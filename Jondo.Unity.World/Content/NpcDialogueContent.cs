@@ -594,8 +594,10 @@ namespace Jondo.Unity.World.Content
 
         public sealed record Ingredient(int Item, int Upgrade, int Count);
         public sealed record Trade(Ingredient[] Ingredients, int[] Rewards);
-        public Trade? QualityTrade { get; init; }
-        public IReadOnlyList<(int Item, int Count)> TradeCosts { get; private set; } = Array.Empty<(int, int)>();
+        internal Trade? AuthoredTrade { get; init; }
+        public Trade? QualityTrade => AuthoredTrade;
+        private IReadOnlyList<(int Item, int Count)> _tradeCosts = Array.Empty<(int, int)>();
+        public IReadOnlyList<(int Item, int Count)> TradeCosts => _tradeCosts;
 
         // Resolve on a copy so two characters never share a payment or a grade.
         public DialogueChoice? ResolveTrade(Func<int, int> stock)
@@ -615,7 +617,7 @@ namespace Jondo.Unity.World.Content
                 else return null;
             }
             var copy = (DialogueChoice)MemberwiseClone();
-            copy.TradeCosts = costs;
+            copy._tradeCosts = costs;
             copy._gives = recipe.Rewards[improved];
             return copy;
         }
@@ -1673,7 +1675,7 @@ namespace Jondo.Unity.World.Content
                             Forfeits = (int)Number(choice, "forfeits"),
                             AlsoGives = Numbers(choice, "alsoGives").Select(o => (int)o).ToArray(),
                             GiftStacks = ReadGiftStacks(choice),
-                            QualityTrade = ReadQualityTrade(choice),
+                            AuthoredTrade = ReadQualityTrade(choice),
                             GivesKamas = Number(choice, "givesKamas"),
                             Says = (int)Number(choice, "says"),
                             Compass = Numbers(choice, "compass").Select(o => (int)o).ToArray(),
