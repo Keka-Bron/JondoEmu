@@ -934,8 +934,16 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public int AfterElement { get; init; }
 
+        /// <summary>
+        /// Lines of which it opens with one at random, or empty: the horned god's adepts of «El
+        /// dragón de las llamas» have four greetings each, every one with its own reply to the same fight.
+        /// </summary>
+        public IReadOnlyList<long> OneOf { get; init; } = Array.Empty<long>();
+
         /// <summary>The line for a character of this class.</summary>
-        public long MessageFor(int breed) => ByBreed.TryGetValue(breed, out long line) ? line : Message;
+        public long MessageFor(int breed)
+            => ByBreed.TryGetValue(breed, out long line) ? line
+             : OneOf.Count > 0 ? OneOf[Random.Shared.Next(OneOf.Count)] : Message;
 
         /// <summary>Whether it holds for a character, his quests read through the callbacks.</summary>
         public bool Holds(Func<int, bool> active, Func<int, bool> finished, Func<int, int, bool> onStep,
@@ -1251,6 +1259,7 @@ namespace Jondo.Unity.World.Content
                             ? criterion.GetString() ?? "" : "",
                 Cells = Numbers(entry, "cells").Select(o => (int)o).ToArray(),
                 AfterElement = (int)Number(entry, "afterElement"),
+                OneOf = Numbers(entry, "oneOf"),
             };
         }
 
@@ -1300,6 +1309,12 @@ namespace Jondo.Unity.World.Content
             if (opening.Criterion.Length > 0) writer.WriteString("criterion", opening.Criterion);
             WriteIds(writer, "cells", opening.Cells);
             if (opening.AfterElement != 0) writer.WriteNumber("afterElement", opening.AfterElement);
+            if (opening.OneOf.Count > 0)
+            {
+                writer.WriteStartArray("oneOf");
+                foreach (long line in opening.OneOf) writer.WriteNumberValue(line);
+                writer.WriteEndArray();
+            }
             if (opening.ByBreed.Count > 0)
             {
                 writer.WriteStartObject("byBreed");
@@ -2134,6 +2149,11 @@ namespace Jondo.Unity.World.Content
                 wrong.Add($"it opens on message {dialogue.Opening}, which is not one of its lines.");
             }
 
+            foreach (long line in dialogue.Openings.SelectMany(opening => opening.OneOf).Where(line => !known.Contains(line)))
+            {
+                wrong.Add($"it may open on message {line}, which is not one of its lines.");
+            }
+
             foreach (var line in dialogue.Lines)
             {
                 // A line with no replies used to be a complaint, and it is not one any more. The
@@ -2212,7 +2232,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> KnownOpeningFields = new(StringComparer.Ordinal)
         {
             "message", "before", "quest", "step", "objective", "pending", "after", "canStart", "holds",
-            "criterion", "cells", "afterElement", "byBreed",
+            "criterion", "cells", "afterElement", "byBreed", "oneOf",
         };
         private static readonly HashSet<string> KnownPushFields = new(KnownOpeningFields, StringComparer.Ordinal)
         {
@@ -2230,7 +2250,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> TreeNullable = new(StringComparer.Ordinal) { "opening" };
         private static readonly HashSet<string> LineArrays = new(StringComparer.Ordinal) { "choices" };
         private static readonly HashSet<string> LineBooleans = new(StringComparer.Ordinal) { "names", "untilDaily" };
-        private static readonly HashSet<string> OpeningArrays = new(StringComparer.Ordinal) { "cells", "stagings", "stagingsBefore" };
+        private static readonly HashSet<string> OpeningArrays = new(StringComparer.Ordinal) { "cells", "oneOf", "stagings", "stagingsBefore" };
         private static readonly HashSet<string> OpeningStrings = new(StringComparer.Ordinal) { "criterion" };
         private static readonly HashSet<string> ChoiceArrays = new(StringComparer.Ordinal)
         {

@@ -41,7 +41,8 @@ namespace Jondo.Unity.Studio.Pages
             for (int i = 0; i < draft.Openings.Count; i++)
             {
                 var opening = draft.Openings[i];
-                Message(opening.Message, 0, DialogueNodeKind.Opening, null, i, 0, new HashSet<long>());
+                foreach (long line in opening.OneOf.Count > 0 ? opening.OneOf : new[] { opening.Message })
+                    Message(line, 0, DialogueNodeKind.Opening, null, i, 0, new HashSet<long>());
                 foreach (var breed in opening.ByBreed.OrderBy(pair => pair.Key))
                     Message(breed.Value, 1, DialogueNodeKind.Breed, null, i, breed.Key, new HashSet<long>());
             }

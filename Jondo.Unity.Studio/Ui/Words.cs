@@ -768,6 +768,7 @@ namespace Jondo.Unity.Studio.Ui
             ["dlg.opening.HoldsItem"] = ("Objeto requerido", "Required item", "Objet requis"),
             ["dlg.opening.Cells"] = ("Celdas permitidas (lista JSON)", "Allowed cells (JSON list)", "Cases autorisées (liste JSON)"),
             ["dlg.opening.AfterElement"] = ("Elemento utilizado", "Used element", "Élément utilisé"),
+            ["dlg.opening.OneOf"] = ("Mensajes al azar (lista JSON)", "Random messages (JSON list)", "Messages au hasard (liste JSON)"),
             ["dlg.unreadable"] = ("No se puede editar el archivo de diálogos: {0}",
                                    "Cannot edit the dialogue file: {0}",
                                    "Impossible de modifier le fichier des dialogues : {0}"),

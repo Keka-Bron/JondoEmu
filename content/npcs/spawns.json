@@ -297,8 +297,9 @@
     {
       "map": 34473220,
       "npc": 783,
-      "cell": 343,
-      "orientation": 3
+      "cell": 270,
+      "orientation": 1,
+      "why": "Lorkos in the thirteenth room of the Minotoror's labyrinth, beside the paving stone with the charred key of «El dragón de las llamas» (1789); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)."
     },
     {
       "map": 72221696,
@@ -17410,7 +17411,7 @@
     { "map": 139992583, "npc": 393, "cell": 356, "remove": true },
     { "map": 139992583, "npc": 393, "cell": 288, "orientation": 3, "why": "Yova Etna behind her crystal ball in the fair's tent [-9,-40]; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
     { "map": 133170178, "npc": 3480, "cell": 408, "orientation": 1, "criterion": "(Qa=1788&Qo>11596)|Qf=1788", "why": "«El dragón de los vientos» (1788): the rising current at the cliff's edge of [-10,-43], once the seer has spoken of a high peak; cell read on the guide's picture, through the speaker's portrait. Dofus pour les noobs («Le dragon des vents»)." },
-    { "map": 171182086, "npc": 3480, "cell": 446, "orientation": 3, "why": "«El dragón de los vientos» (1788): the rising current by the floating stones of the peak's top; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
+    { "map": 171182086, "npc": 3487, "cell": 446, "orientation": 3, "why": "«El dragón de los vientos» (1788): the current going down by the floating stones of the peak's top; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
     { "map": 171182086, "npc": 3481, "cell": 299, "remove": true },
     { "map": 171182086, "npc": 3481, "cell": 285, "orientation": 1, "why": "«El dragón de los vientos» (1788): the guardian of the winds on the peak's top; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
     { "map": 171181062, "npc": 3481, "cell": 475, "orientation": 3, "why": "«El dragón de los vientos» (1788): the guardian of the winds again on Aerafal's promontory, by the rocks on the right; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
@@ -17464,6 +17465,20 @@
     { "map": 165154317, "npc": 3400, "cell": 131, "orientation": 1, "why": "«El dragón de los vientos» (1788): the peaceful bwork of [-9,-22], by the targets; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
     { "map": 165153296, "npc": 3369, "cell": 287, "remove": true },
     { "map": 165153296, "npc": 3369, "cell": 290, "orientation": 1, "criterion": "(PL>40)|Qa=1768|Qf=1768|Qa=1788|Qf=1788", "why": "The old bwork chief of the camp [-11,-19], who gives 1768 and knows of rozberk (1788); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
-    { "map": 147981059, "npc": 3644, "cell": 233, "orientation": 1, "criterion": "Qa=1788&Qo>11606&Qo<11615&PO!18289", "why": "«El dragón de los vientos» (1788): the fireproofed Treechnid of [-15,-18], until it has been beaten (its shaft, 18289); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." }
+    { "map": 147981059, "npc": 3644, "cell": 233, "orientation": 1, "criterion": "Qa=1788&Qo>11606&Qo<11615&PO!18289", "why": "«El dragón de los vientos» (1788): the fireproofed Treechnid of [-15,-18], until it has been beaten (its shaft, 18289); cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des vents»)." },
+    { "map": 57148161, "npc": 3488, "cell": 318, "orientation": 1, "criterion": "(Qa=1789&Qo>11622)|Qf=1789", "why": "«El dragón de las llamas» (1789): the burning current of the first room of the Obsidemon's Hypogeum, once the seer has spoken of it; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 171180034, "npc": 3488, "cell": 130, "orientation": 1, "why": "«El dragón de las llamas» (1789): the burning current in the guardian's cave; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 171180034, "npc": 3489, "cell": 272, "remove": true },
+    { "map": 171180034, "npc": 3489, "cell": 259, "orientation": 3, "why": "«El dragón de las llamas» (1789): the guardian of the flames in her cave; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 171180036, "npc": 3489, "cell": 393, "orientation": 1, "why": "«El dragón de las llamas» (1789): the guardian of the flames again in Ignemikhal's cavern, behind the character on the left; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 171180036, "npc": 3490, "cell": 425, "remove": true },
+    { "map": 171180036, "npc": 3490, "cell": 343, "orientation": 3, "why": "«El dragón de las llamas» (1789): Ignemikhal in his cavern; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 212600841, "npc": 3491, "cell": 256, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11632", "why": "«El dragón de las llamas» (1789): the horned god's adept of Bonta [-32,-52], until beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 212861697, "npc": 3492, "cell": 382, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11633", "why": "«El dragón de las llamas» (1789): the horned god's adept of Brâkmar [-27,32], until beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 191102978, "npc": 3493, "cell": 367, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11634", "why": "«El dragón de las llamas» (1789): the horned god's adept of Astrub [3,-18], until beaten; INFERRED cell: the guide's picture of this map shows nobody else, its speaker's portrait covers this spot. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 90833408, "npc": 3494, "cell": 176, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11635", "why": "«El dragón de las llamas» (1789): the horned god's adept of Sufokia [9,25], until beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 54173995, "npc": 3495, "cell": 367, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11636", "why": "«El dragón de las llamas» (1789): the horned god's adept of the Village of Frigost [-80,-43], until beaten; INFERRED cell: the guide's picture of this map shows nobody else, its speaker's portrait covers this spot. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 206309380, "npc": 3496, "cell": 366, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11637", "why": "«El dragón de las llamas» (1789): the horned god's adept of Pandala [23,-27], until beaten; INFERRED cell: the guide's picture of this map shows nobody else, its speaker's portrait covers this spot. Dofus pour les noobs («Le dragon des flammes»)." },
+    { "map": 88082196, "npc": 3497, "cell": 369, "orientation": 1, "criterion": "Qa=1789&Qo>11631&Qo<11638", "why": "«El dragón de las llamas» (1789): the horned god's adept of Amakna [4,3], until beaten; cell and facing read on the guide's picture. Dofus pour les noobs («Le dragon des flammes»)." }
   ]
 }

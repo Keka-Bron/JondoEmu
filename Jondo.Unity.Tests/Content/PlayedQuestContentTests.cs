@@ -73,7 +73,10 @@ namespace Jondo.Unity.Tests.Content
             if (IntOrNull(b.Root, "opening") is int o) yield return o;
             if (IntOrNull(b.Root, "sulkLine") is int s) yield return s;
             foreach (var entry in Array(b.Root, "openings"))
+            {
                 if (IntOrNull(entry, "message") is int m) yield return m;
+                foreach (var line in Array(entry, "oneOf")) yield return line.GetInt32();
+            }
         }
 
         /// <summary>

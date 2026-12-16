@@ -40771,7 +40771,9 @@
           "choices": [
             { "reply": 30680, "next": 25556, "quest": 1788, "afterObjectives": [11593, 11594, 11595], "beforeObjective": 11596, "criterion": "PO>18281,2", "completes": 11596, "params": [[30, 11596]] },
             { "reply": 30680, "next": 25557, "criterion": "Qa!1788|Qo<11593|Qo<11594|Qo<11595|PO<18281,3" },
-            { "reply": 1285, "next": 1665 }
+            { "reply": 1285, "next": 1665 },
+            { "reply": 30682, "next": 25558, "quest": 1789, "afterObjectives": [11619, 11620, 11621], "beforeObjective": 11622, "criterion": "PO>18282,2", "completes": 11622, "params": [[30, 11622]] },
+            { "reply": 30682, "next": 25559, "criterion": "Qa!1789|Qo<11619|Qo<11620|Qo<11621|PO<18282,3" }
           ]
         },
         {
@@ -40785,9 +40787,17 @@
         {
           "message": 1665,
           "choices": []
+        },
+        {
+          "message": 25558,
+          "choices": []
+        },
+        {
+          "message": 25559,
+          "choices": []
         }
       ],
-      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horoscope certified by Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Hold out the letter from Natasha Manka.» (11385), her explanations written while the character dawdled (24849: «Take the card.», the letter for Natacha), and a way there without a zaap (24850: «I accept.» takes the character to Natacha's camp [-13,-61]). 2121 (Los senderos de la guerra, 15951): «Ask to use the crystal ball to see the future.» (51494) asks for the Trool Fair ticket (30328; without it 55786), then the four questions (39557 year 1000 = 51499, 39561 the Eliocalypse = 51503, 39565 Dragocampo = 51510, 39572 «Hello. I was waiting for you. I think enough time has passed.\nWhile you were out bravely fighting the Brakmarians, I sent other militiamen to find out about this Bwork Magus. The Sadidas weren't too talkative, but Touh Flowa, Sadadi Sama's disciple in Astrub, made an exception to the rule, without telling too many people. Continue the investigation from there, and good luck. Jiva is watching.» = 51511); a wrong answer sulks her for 5 minutes (39558 opens while it lasts). INFERRED: the wrong-answer messages are handed out in order, and the ticket is taken with the last line (39577, 51517/51516). Quest 72: Yova Etna [-9,-40]: «Ask various questions.» (25404, a Trool Fair Ticket 30328 held; 21119 without) -> 21116 -> «Ask which souvenir Amayiro's nephew would like.» (25403) -> 21118 (a Trool burger, Maxims sells them) -> «Check the fair map to see where Maxims is.» (25401) ticks 9897 and takes the ticket. INFERRED: the pairing. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18). «El dragón de los vientos» (1788): «Donner un ticket pour obtenir des informations sur la localisation d'une créature» (1275: a Trool Fair ticket, 30328; without it 21119), on whom to cast her eye (1651), Aerafal (30680): the three emerald scales show her a high peak and birds that cannot fly (25556, 11596); without them she sees nothing (25557). The scales are shown («Montrez-la à Yova Etna», 18281) and kept. INFERRED: the Dragon Pig's line (1285, 1665) goes by its words. Dofus pour les noobs («Le dragon des vents»)."
+      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horoscope certified by Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Hold out the letter from Natasha Manka.» (11385), her explanations written while the character dawdled (24849: «Take the card.», the letter for Natacha), and a way there without a zaap (24850: «I accept.» takes the character to Natacha's camp [-13,-61]). 2121 (Los senderos de la guerra, 15951): «Ask to use the crystal ball to see the future.» (51494) asks for the Trool Fair ticket (30328; without it 55786), then the four questions (39557 year 1000 = 51499, 39561 the Eliocalypse = 51503, 39565 Dragocampo = 51510, 39572 «Hello. I was waiting for you. I think enough time has passed.\nWhile you were out bravely fighting the Brakmarians, I sent other militiamen to find out about this Bwork Magus. The Sadidas weren't too talkative, but Touh Flowa, Sadadi Sama's disciple in Astrub, made an exception to the rule, without telling too many people. Continue the investigation from there, and good luck. Jiva is watching.» = 51511); a wrong answer sulks her for 5 minutes (39558 opens while it lasts). INFERRED: the wrong-answer messages are handed out in order, and the ticket is taken with the last line (39577, 51517/51516). Quest 72: Yova Etna [-9,-40]: «Ask various questions.» (25404, a Trool Fair Ticket 30328 held; 21119 without) -> 21116 -> «Ask which souvenir Amayiro's nephew would like.» (25403) -> 21118 (a Trool burger, Maxims sells them) -> «Check the fair map to see where Maxims is.» (25401) ticks 9897 and takes the ticket. INFERRED: the pairing. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18). «El dragón de los vientos» (1788): «Donner un ticket pour obtenir des informations sur la localisation d'une créature» (1275: a Trool Fair ticket, 30328; without it 21119), on whom to cast her eye (1651), Aerafal (30680): the three emerald scales show her a high peak and birds that cannot fly (25556, 11596); without them she sees nothing (25557). The scales are shown («Montrez-la à Yova Etna», 18281) and kept. INFERRED: the Dragon Pig's line (1285, 1665) goes by its words. Dofus pour les noobs («Le dragon des vents»). «El dragón de las llamas» (1789): Ignemikhal (30682): with the three crimson scales she sees him (25558, 11622), without them nothing (25559). The scales are shown and kept, as Aerafal's."
     },
   {
       "npc": 3377,
@@ -160040,7 +160050,7 @@
     {
       "npc": 3490,
       "map": 0,
-      "opening": 32817,
+      "opening": 26037,
       "openings": [
         { "criterion": "Qa=2048&Qo>14629&Qo<14631", "message": 32817 }
       ],
@@ -160082,9 +160092,71 @@
           "choices": [
             { "reply": 39879, "quest": 2048, "criterion": "Qa=2048&Qo>14629&Qo<14631", "completes": 14631, "params": [[30, 14631]] }
           ]
+        },
+        {
+          "message": 26037,
+          "choices": [
+            { "reply": 31231, "next": 26045, "quest": 1789, "afterObjectives": [11632, 11633, 11634, 11635, 11636, 11637, 11638], "beforeObjective": 11639 },
+            { "reply": 31228, "next": 26038, "quest": 1789, "afterObjective": 11629, "beforeObjective": 11631, "criterion": "PO=694" },
+            { "reply": 82816, "criterion": "Qa=1789&Qo>11629&Qo<11631&PO!694" }
+          ]
+        },
+        {
+          "message": 26038,
+          "choices": [
+            { "reply": 31227, "next": 26039 }
+          ]
+        },
+        {
+          "message": 26039,
+          "choices": [
+            { "reply": 31226, "next": 26040 }
+          ]
+        },
+        {
+          "message": 26040,
+          "choices": [
+            { "reply": 31225, "next": 26041 }
+          ]
+        },
+        {
+          "message": 26041,
+          "choices": [
+            { "reply": 31224, "next": 26042 }
+          ]
+        },
+        {
+          "message": 26042,
+          "choices": [
+            { "reply": 31223, "next": 26043 }
+          ]
+        },
+        {
+          "message": 26043,
+          "choices": [
+            { "reply": 31222, "next": 26044 }
+          ]
+        },
+        {
+          "message": 26044,
+          "choices": [
+            { "reply": 31221, "quest": 1789, "completes": 11631, "params": [[30, 11631]] }
+          ]
+        },
+        {
+          "message": 26045,
+          "choices": [
+            { "reply": 31230, "next": 26046 }
+          ]
+        },
+        {
+          "message": 26046,
+          "choices": [
+            { "reply": 31229, "quest": 1789, "gives": 18265, "completes": 11639, "params": [[30, 11639]] }
+          ]
         }
       ],
-      "why": "Ignemikhal's breath (14631): «Rester sur place», «Ne pas broncher». INFERRED chain."
+      "why": "Ignemikhal's breath (14631): «Rester sur place», «Ne pas broncher». INFERRED chain. «El dragón de las llamas» (1789): «Saluer avec une pointe de méfiance le dragon primordial des flammes» (31228): his blood for the horned god's adepts (26038-26044, 11631), and the cities purified (31231, 26045, 26046: 18265, 11639). INFERRED: «regretter de ne pas avoir le Dofus Pourpre» (82816) stands instead of the greeting for whoever has not got it (694), since he feels its presence (26040). Dofus pour les noobs («Le dragon des flammes»)."
     },
     {
       "npc": 4054,
@@ -167580,18 +167652,18 @@
       "why": "«El dragón de los vientos» (1788): the rising current of [-10,-43] (25761): «S'approcher du courant» (30909) takes the character to the peak's top (11598), where the guide's picture has them. Dofus pour les noobs («Le dragon des vents»)."
     },
     {
-      "npc": 3480,
+      "npc": 3487,
       "map": 171182086,
-      "opening": 25761,
+      "opening": 25762,
       "lines": [
         {
-          "message": 25761,
+          "message": 25762,
           "choices": [
-            { "reply": 30909, "teleport": 133170178 }
+            { "reply": 30910, "teleport": 133170178 }
           ]
         }
       ],
-      "why": "«El dragón de los vientos» (1788): the rising current of the peak's top. INFERRED: the same words (25761, 30909) take the character back to the foot of the peak, no other way leading out of this map. Dofus pour les noobs («Le dragon des vents»)."
+      "why": "«El dragón de los vientos» (1788): the current that blows down the peak (25762): «S'approcher du courant» (30910) takes the character back to its foot, no other way leading out of this map. Dofus pour les noobs («Le dragon des vents»)."
     },
     {
       "npc": 3481,
@@ -167894,6 +167966,333 @@
         }
       ],
       "why": "«El dragón de los vientos» (1788): the fireproofed Treechnid, attacked for its wood (31175, npc_fights.json). Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3488,
+      "map": 57148161,
+      "opening": 26031,
+      "lines": [
+        {
+          "message": 26031,
+          "choices": [
+            { "reply": 31210, "criterion": "Qa=1789&Qo>11623&Qo<11625", "quest": 1789, "completes": 11625, "params": [[30, 11625]], "teleport": 171180034 },
+            { "reply": 31210, "criterion": "(Qa=1789&Qo>11625)|Qf=1789", "teleport": 171180034 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the burning current of the Obsidemon's Hypogeum (26031): «S'approcher prudemment du courant» (31210) takes the character before the guardian of the flames (11625). Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3488,
+      "map": 171180034,
+      "opening": 26031,
+      "lines": [
+        {
+          "message": 26031,
+          "choices": [
+            { "reply": 31211, "teleport": 57148161 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the burning current of the guardian's cave: its other «S'approcher prudemment du courant» (31211) leads back to the hypogeum. INFERRED: which of the two replies belongs to which map. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3489,
+      "map": 171180034,
+      "opening": 26033,
+      "openings": [
+        { "criterion": "Qa=1789&Qo>11626&Qo<11627&(PO!18292|PO!18293)", "message": 26035 }
+      ],
+      "lines": [
+        {
+          "message": 26033,
+          "choices": [
+            { "reply": 31215, "next": 26034, "quest": 1789, "afterObjective": 11625, "beforeObjective": 11626 },
+            { "reply": 31217, "next": 26036, "quest": 1789, "afterObjective": 11626, "beforeObjective": 11627, "criterion": "PO=18292&PO=18293", "completesAll": [11627, 11628], "params": [[30, 11628]] },
+            { "reply": 31220, "criterion": "(Qa=1789&Qo>11629)|Qf=1789", "teleport": 171180036 },
+            { "reply": 31219, "criterion": "Qa=1789&Qo>11627&Qo>11628&Qo<11629" }
+          ]
+        },
+        {
+          "message": 26034,
+          "choices": [
+            { "reply": 31214, "next": 26035 }
+          ]
+        },
+        {
+          "message": 26035,
+          "choices": [
+            { "reply": 31213, "quest": 1789, "afterObjective": 11625, "beforeObjective": 11626, "completes": 11626, "params": [[30, 11626]] },
+            { "reply": 31213, "criterion": "Qa=1789&Qo>11626" }
+          ]
+        },
+        {
+          "message": 26036,
+          "choices": [
+            { "reply": 31216 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the guardian of the flames: the two keys she asks for (26033-26035, 11626), the keys given (31217, 11627-11628) and herself to beat (26036, 31216; asked again, 31219: npc_fights.json), and then the way to Ignemikhal (31220). Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3489,
+      "map": 171180036,
+      "opening": 26032,
+      "lines": [
+        {
+          "message": 26032,
+          "choices": [
+            { "reply": 31212, "teleport": 57148161 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the guardian of the flames beside Ignemikhal, burning (26032): «Quitter la caverne du dragon» (31212), for the hypogeum. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3491,
+      "map": 212600841,
+      "opening": 26047,
+      "openings": [
+        { "oneOf": [26047, 26048, 26049, 26050] }
+      ],
+      "lines": [
+        {
+          "message": 26047,
+          "choices": [
+            { "reply": 31232 }
+          ]
+        },
+        {
+          "message": 26048,
+          "choices": [
+            { "reply": 31233 }
+          ]
+        },
+        {
+          "message": 26049,
+          "choices": [
+            { "reply": 31234 }
+          ]
+        },
+        {
+          "message": 26050,
+          "choices": [
+            { "reply": 31235 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the horned god's adept of Bonta [-32,-52]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3492,
+      "map": 212861697,
+      "opening": 26065,
+      "openings": [
+        { "oneOf": [26063, 26064, 26065, 26066] }
+      ],
+      "lines": [
+        {
+          "message": 26063,
+          "choices": [
+            { "reply": 31248 }
+          ]
+        },
+        {
+          "message": 26064,
+          "choices": [
+            { "reply": 31249 }
+          ]
+        },
+        {
+          "message": 26065,
+          "choices": [
+            { "reply": 31250 }
+          ]
+        },
+        {
+          "message": 26066,
+          "choices": [
+            { "reply": 31251 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the horned god's adept of Brâkmar [-27,32]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3493,
+      "map": 191102978,
+      "opening": 26053,
+      "openings": [
+        { "oneOf": [26051, 26052, 26053, 26054] }
+      ],
+      "lines": [
+        {
+          "message": 26051,
+          "choices": [
+            { "reply": 31236 }
+          ]
+        },
+        {
+          "message": 26052,
+          "choices": [
+            { "reply": 31237 }
+          ]
+        },
+        {
+          "message": 26053,
+          "choices": [
+            { "reply": 31238 }
+          ]
+        },
+        {
+          "message": 26054,
+          "choices": [
+            { "reply": 31239 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the horned god's adept of Astrub [3,-18]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3494,
+      "map": 90833408,
+      "opening": 26061,
+      "openings": [
+        { "oneOf": [26059, 26060, 26061, 26062] }
+      ],
+      "lines": [
+        {
+          "message": 26059,
+          "choices": [
+            { "reply": 31244 }
+          ]
+        },
+        {
+          "message": 26060,
+          "choices": [
+            { "reply": 31245 }
+          ]
+        },
+        {
+          "message": 26061,
+          "choices": [
+            { "reply": 31246 }
+          ]
+        },
+        {
+          "message": 26062,
+          "choices": [
+            { "reply": 31247 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the horned god's adept of Sufokia [9,25]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3495,
+      "map": 54173995,
+      "opening": 26073,
+      "openings": [
+        { "oneOf": [26071, 26072, 26073, 26074] }
+      ],
+      "lines": [
+        {
+          "message": 26071,
+          "choices": [
+            { "reply": 31256 }
+          ]
+        },
+        {
+          "message": 26072,
+          "choices": [
+            { "reply": 31257 }
+          ]
+        },
+        {
+          "message": 26073,
+          "choices": [
+            { "reply": 31258 }
+          ]
+        },
+        {
+          "message": 26074,
+          "choices": [
+            { "reply": 31259 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the horned god's adept of the Village of Frigost [-80,-43]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3496,
+      "map": 206309380,
+      "opening": 26067,
+      "openings": [
+        { "oneOf": [26067, 26068, 26069, 26070] }
+      ],
+      "lines": [
+        {
+          "message": 26067,
+          "choices": [
+            { "reply": 31252 }
+          ]
+        },
+        {
+          "message": 26068,
+          "choices": [
+            { "reply": 31253 }
+          ]
+        },
+        {
+          "message": 26069,
+          "choices": [
+            { "reply": 31254 }
+          ]
+        },
+        {
+          "message": 26070,
+          "choices": [
+            { "reply": 31255 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the horned god's adept of Pandala [23,-27]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
+    },
+    {
+      "npc": 3497,
+      "map": 88082196,
+      "opening": 26056,
+      "openings": [
+        { "oneOf": [26055, 26056, 26057, 26058] }
+      ],
+      "lines": [
+        {
+          "message": 26055,
+          "choices": [
+            { "reply": 31240 }
+          ]
+        },
+        {
+          "message": 26056,
+          "choices": [
+            { "reply": 31241 }
+          ]
+        },
+        {
+          "message": 26057,
+          "choices": [
+            { "reply": 31242 }
+          ]
+        },
+        {
+          "message": 26058,
+          "choices": [
+            { "reply": 31243 }
+          ]
+        }
+      ],
+      "why": "«El dragón de las llamas» (1789): the horned god's adept of Amakna [4,3]: four greetings, each with its own «Attaquer l'adepte et ses éventuels complices» (npc_fights.json). The guide's pictures show one or another from city to city. INFERRED: the greeting is drawn at random. Dofus pour les noobs («Le dragon des flammes»)."
     }
   ]
 }
