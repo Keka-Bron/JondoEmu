@@ -17927,9 +17927,9 @@
     -26
    ],
    "spawns": [
-     { "cell": 315, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue!-21573301", "npc": 5737, "orientation": 3 },
-     { "cell": 315, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue=-21573301&Ue!-21573302", "npc": 5756, "orientation": 3 },
-     { "cell": 315, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue=-21573302", "npc": 5757, "orientation": 3 }
+     { "cell": 315, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue!-21573301", "npc": 5737, "orientation": 3, "kept": "authored in Jondo, not shown to the capturing character: Murikase of «Présence d'esprits» (2157), the wall on the bridge [16,-26], then its double and its pieces (Dofus pour les noobs, https://www.dofuspourlesnoobs.com/presence-d-esprits.html). INFERRED cell." },
+     { "cell": 315, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue=-21573301&Ue!-21573302", "npc": 5756, "orientation": 3, "kept": "authored in Jondo, not shown to the capturing character: Murikase of «Présence d'esprits» (2157), the wall on the bridge [16,-26], then its double and its pieces (Dofus pour les noobs, https://www.dofuspourlesnoobs.com/presence-d-esprits.html). INFERRED cell." },
+     { "cell": 315, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue=-21573302", "npc": 5757, "orientation": 3, "kept": "authored in Jondo, not shown to the capturing character: Murikase of «Présence d'esprits» (2157), the wall on the bridge [16,-26], then its double and its pieces (Dofus pour les noobs, https://www.dofuspourlesnoobs.com/presence-d-esprits.html). INFERRED cell." }
    ]
   },
   {
@@ -22513,7 +22513,8 @@
      "cell": 425,
      "orientation": 1,
      "name": "Vaso Antigo",
-     "criterion": "Qa!2201|Qo<17025|Qo>17029"
+     "criterion": "Qa!2201|Qo<17025|Qo>17029",
+     "kept": "captured; the criterion is Jondo's: hidden while «Deux souffles, une inspiration» (2201) looks for the vase, which then stands on its own cell."
     }
    ]
   },

@@ -480,7 +480,7 @@
       "cell": 261,
       "npc": 0,
       "replies": [],
-      "why": "After Tengu alone, land on the Path to the Petrified Forest. The alignment quest records reaching this map, and its hole leads to the exit."
+      "why": "After Tengu Snowfoux alone (dungeon 9007) the winners stand in map 59517952 «Path to the Petrified Forest», which the last-but-one objective of quest 699 (4538, «Fin du donjon») names; its hole leads to the exit room 59518976, the one objective 4144 of quest 623 names, so both quests are served."
     },
     {
       "dungeon": 9008,
@@ -828,7 +828,7 @@
     {"bossRoom": 57155841, "cell": 286, "dungeon": 57, "npc": 1358, "replies": [], "room": 57157377, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
     {"bossRoom": 57938689, "cell": 297, "dungeon": 62, "npc": 1363, "replies": [], "room": 57939713, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
     {"bossRoom": 140776448, "cell": 442, "dungeon": 84, "npc": 2635, "replies": [22729], "room": 140777472, "why": "After Protozorreur the winners land in the Whale’s exit chamber, where Kidibom offers a route outside and receives quest visitors."},
-    {"bossRoom": 195039232, "cell": 399, "dungeon": 110, "npc": 4500, "replies": [38736], "room": 195040256}
+    {"bossRoom": 195039232, "cell": 399, "dungeon": 110, "npc": 4500, "replies": [38736], "room": 195040256, "why": "Dazak Martegel's dungeon: the winners stand in the king's room 195040256, where quests 2011 and 2013 talk to him; reply 38736 of Dazak Martegel (4500) leads out. INFERRED cell."}
   ],
   "doors": [
     {"dungeon": 22, "map": 182193153, "cells": [310, 323], "why": "Temple of the Great Ougaa: the carved door in the left wall. INFERRED: the cells, from the room's drawing."},

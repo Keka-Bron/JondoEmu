@@ -40,6 +40,9 @@ internal static class OfferingHandler
                 await session.SendAsync(new ObjectDeletedEvent(checked((int)source.Uid)));
             await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, 1, row.OfferingItem));
             await ItemUseHandler.WeighAsync(session.Stream);
+            // «A spirit appears in the Ink Kingdom!» (1302), «... in the Paper Kingdom!» (1303).
+            if (row.Message != 0)
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage, row.Message, []));
         }
         finally
         {

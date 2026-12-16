@@ -1862,7 +1862,8 @@
           "price": 2000
         }
       ],
-      "npc": 5765
+      "npc": 5765,
+      "why": "Tuff Debiayr sells the Kirim beer (24145) for 2000 kamas to whoever has finished «La voix de la soif» (2159). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html)."
     },
     {
       "currency": 0,
@@ -1873,7 +1874,8 @@
           "price": 200
         }
       ],
-      "npc": 5678
+      "npc": 5678,
+      "why": "«Une bien étrange prophétie» (2160): Sakwaba in [20,-20] sells the Sirop de Yuzuzu (25097) for 200 kamas. Dofus pour les noobs («Une bien étrange prophétie», https://www.dofuspourlesnoobs.com/une-bien-etrange-prophetie.html)."
     },
     {
       "items": [
@@ -1898,7 +1900,8 @@
           "price": 50
         }
       ],
-      "npc": 1396
+      "npc": 1396,
+      "why": "The ski seller, there once quest 646 is done: each pair of skis for 50 kamas (Dofus pour les noobs, the page of quest 646, last paragraph)."
     }
   ]
 }

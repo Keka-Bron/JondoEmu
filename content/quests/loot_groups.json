@@ -1565,7 +1565,8 @@
           "minQuantity": 1,
           "weight": 1
         }
-      ]
+      ],
+      "why": "The haikus de papier of quest 2203: the client's words item opens into one of them at random (item effect 222, group 101). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
     },
     {
       "displayChances": false,
@@ -1601,7 +1602,8 @@
           "minQuantity": 1,
           "weight": 1
         }
-      ]
+      ],
+      "why": "The haikus d'encre of quest 2203: the client's words item opens into one of them at random (item effect 222, group 102). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
     },
     {
       "displayChances": false,
@@ -1637,7 +1639,8 @@
           "minQuantity": 1,
           "weight": 1
         }
-      ]
+      ],
+      "why": "The haikus des deux Royaumes of quest 2203: the client's words item opens into one of them at random (item effect 222, group 104). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
     },
     {
       "displayChances": false,
@@ -1673,7 +1676,8 @@
           "minQuantity": 1,
           "weight": 1
         }
-      ]
+      ],
+      "why": "The haikus du Wukin of quest 2203: the client's words item opens into one of them at random (item effect 222, group 105). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
     },
     {
       "displayChances": false,
@@ -1709,7 +1713,8 @@
           "minQuantity": 1,
           "weight": 1
         }
-      ]
+      ],
+      "why": "The haikus du Wukang of quest 2203: the client's words item opens into one of them at random (item effect 222, group 106). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
     }
   ]
 }

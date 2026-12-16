@@ -314,7 +314,8 @@
       "skills": [
         394
       ],
-      "type": 298
+      "type": 298,
+      "why": "«Des aliments extraordinaires pour un chacha extraordinaire» (2205): the green powder on Itamawe's counter in the restaurant, where the Rikipik (24061, the only recipe of skill 394) is made. Dofus pour les noobs («Des aliments extraordinaires pour un chacha extraordinaire», https://www.dofuspourlesnoobs.com/des-aliments-extraordinaires-pour-un-chacha-extraordinaire.html). INFERRED element."
     },
     {
       "element": 480501,
@@ -449,7 +450,8 @@
       "skills": [
         234
       ],
-      "type": -1
+      "type": -1,
+      "why": "«Chaud et froid» (1326): the loom where the Nordes have the character weave the veil of sadness (14038). Dofus pour les noobs («Chaud et froid», https://www.dofuspourlesnoobs.com/chaud-et-froid.html). Played in the client by the author of PR #347 (docs/qa/frigost-review-347.md)."
     }
   ]
 }
