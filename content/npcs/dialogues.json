@@ -106717,13 +106717,21 @@
         {
           "message": 41535,
           "choices": [
+            { "reply": 54082, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574001, "marks": -21574001 },
             { "reply": 54082, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153001, "marks": -2153001 },
+            { "reply": 54081, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574002, "marks": -21574002, "afterElement": -21574001 },
             { "reply": 54081, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153002, "marks": -2153002, "afterElement": -2153001 },
+            { "reply": 54079, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574003, "marks": -21574003, "afterElement": -21574002 },
             { "reply": 54079, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153003, "marks": -2153003, "afterElement": -2153002 },
+            { "reply": 54078, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574004, "marks": -21574004, "afterElement": -21574003 },
             { "reply": 54078, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153004, "marks": -2153004, "afterElement": -2153003 },
+            { "reply": 54082, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574005, "marks": -21574005, "afterElement": -21574004 },
             { "reply": 54082, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153005, "marks": -2153005, "afterElement": -2153004 },
+            { "reply": 54081, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574006, "marks": -21574006, "afterElement": -21574005 },
             { "reply": 54081, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153006, "marks": -2153006, "afterElement": -2153005 },
+            { "reply": 54079, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574007, "marks": -21574007, "afterElement": -21574006 },
             { "reply": 54079, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153007, "marks": -2153007, "afterElement": -2153006 },
+            { "reply": 54078, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574008, "marks": -21574008, "hidesNpcs": [5688], "afterElement": -21574007 },
             { "reply": 54078, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153008, "marks": -2153008, "afterElement": -2153007 },
             { "reply": 54083 }
           ]
@@ -106731,19 +106739,27 @@
         {
           "message": 41536,
           "choices": [
+            { "reply": 54082, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574001, "marks": -21574001 },
             { "reply": 54082, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153001, "marks": -2153001 },
+            { "reply": 54081, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574002, "marks": -21574002, "afterElement": -21574001 },
             { "reply": 54081, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153002, "marks": -2153002, "afterElement": -2153001 },
+            { "reply": 54079, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574003, "marks": -21574003, "afterElement": -21574002 },
             { "reply": 54079, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153003, "marks": -2153003, "afterElement": -2153002 },
+            { "reply": 54078, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574004, "marks": -21574004, "afterElement": -21574003 },
             { "reply": 54078, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153004, "marks": -2153004, "afterElement": -2153003 },
+            { "reply": 54082, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574005, "marks": -21574005, "afterElement": -21574004 },
             { "reply": 54082, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153005, "marks": -2153005, "afterElement": -2153004 },
+            { "reply": 54081, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574006, "marks": -21574006, "afterElement": -21574005 },
             { "reply": 54081, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153006, "marks": -2153006, "afterElement": -2153005 },
+            { "reply": 54079, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574007, "marks": -21574007, "afterElement": -21574006 },
             { "reply": 54079, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153007, "marks": -2153007, "afterElement": -2153006 },
+            { "reply": 54078, "next": 41536, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574008, "marks": -21574008, "hidesNpcs": [5688], "afterElement": -21574007 },
             { "reply": 54078, "next": 41536, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153008, "marks": -2153008, "afterElement": -2153007 },
             { "reply": 54083 }
           ]
         }
       ],
-      "why": "A ranadina of the frog bridge (8 kamas). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5688. Separate payment marks for the second visit. A ranadina of the frog bridge (8 kamas). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
     {
       "npc": 5687,
@@ -106753,9 +106769,13 @@
         {
           "message": 41533,
           "choices": [
+            { "reply": 54074, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574009, "marks": -21574009, "afterElement": -21574008 },
             { "reply": 54074, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153009, "marks": -2153009, "afterElement": -2153008 },
+            { "reply": 54072, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574010, "marks": -21574010, "afterElement": -21574009 },
             { "reply": 54072, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153010, "marks": -2153010, "afterElement": -2153009 },
+            { "reply": 54071, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574011, "marks": -21574011, "afterElement": -21574010 },
             { "reply": 54071, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153011, "marks": -2153011, "afterElement": -2153010 },
+            { "reply": 54070, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574012, "marks": -21574012, "hidesNpcs": [5687], "afterElement": -21574011 },
             { "reply": 54070, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153012, "marks": -2153012, "afterElement": -2153011 },
             { "reply": 54073 }
           ]
@@ -106763,15 +106783,19 @@
         {
           "message": 41534,
           "choices": [
+            { "reply": 54074, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574009, "marks": -21574009, "afterElement": -21574008 },
             { "reply": 54074, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153009, "marks": -2153009, "afterElement": -2153008 },
+            { "reply": 54072, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574010, "marks": -21574010, "afterElement": -21574009 },
             { "reply": 54072, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153010, "marks": -2153010, "afterElement": -2153009 },
+            { "reply": 54071, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574011, "marks": -21574011, "afterElement": -21574010 },
             { "reply": 54071, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153011, "marks": -2153011, "afterElement": -2153010 },
+            { "reply": 54070, "next": 41534, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574012, "marks": -21574012, "hidesNpcs": [5687], "afterElement": -21574011 },
             { "reply": 54070, "next": 41534, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153012, "marks": -2153012, "afterElement": -2153011 },
             { "reply": 54073 }
           ]
         }
       ],
-      "why": "A ranadina of the frog bridge (4 kamas). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5687. Separate payment marks for the second visit. A ranadina of the frog bridge (4 kamas). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
     {
       "npc": 5686,
@@ -106781,7 +106805,9 @@
         {
           "message": 41531,
           "choices": [
+            { "reply": 54066, "next": 41532, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574013, "marks": -21574013, "afterElement": -21574012 },
             { "reply": 54066, "next": 41532, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153013, "marks": -2153013, "afterElement": -2153012 },
+            { "reply": 54064, "next": 41532, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574014, "marks": -21574014, "hidesNpcs": [5686], "afterElement": -21574013 },
             { "reply": 54064, "next": 41532, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153014, "marks": -2153014, "afterElement": -2153013 },
             { "reply": 54065 }
           ]
@@ -106789,13 +106815,15 @@
         {
           "message": 41532,
           "choices": [
+            { "reply": 54066, "next": 41532, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574013, "marks": -21574013, "afterElement": -21574012 },
             { "reply": 54066, "next": 41532, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153013, "marks": -2153013, "afterElement": -2153012 },
+            { "reply": 54064, "next": 41532, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574014, "marks": -21574014, "hidesNpcs": [5686], "afterElement": -21574013 },
             { "reply": 54064, "next": 41532, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153014, "marks": -2153014, "afterElement": -2153013 },
             { "reply": 54065 }
           ]
         }
       ],
-      "why": "A ranadina of the frog bridge (2 kamas). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5686. Separate payment marks for the second visit. A ranadina of the frog bridge (2 kamas). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
     {
       "npc": 5685,
@@ -106805,12 +106833,13 @@
         {
           "message": 41530,
           "choices": [
+            { "reply": 54059, "next": 41530, "quest": 2157, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153", "buyPrice": 1, "beforeElement": -21574015, "marks": -21574015, "hidesNpcs": [5685], "afterElement": -21574014 },
             { "reply": 54059, "next": 41530, "quest": 2153, "afterObjective": 16425, "beforeObjective": 16426, "buyPrice": 1, "beforeElement": -2153015, "marks": -2153015, "afterElement": -2153014 },
             { "reply": 54060 }
           ]
         }
       ],
-      "why": "A ranadina of the frog bridge (1 kama). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5685. Separate payment marks for the second visit. A ranadina of the frog bridge (1 kama). 2153: the offerings go in order 8, 4, 2, 1 kamas (5688, 5687, 5686, 5685); each «Lanzar un kama a la ranadina» costs one kama and sets a mark, the next throw needs the previous mark, the first ranadina needs none, and the 15th throw opens the wish. «Guardarte tu dinero» closes. The protector's punishment for attacking is not written (Dofus pour les noobs («La jetée des enfants perdus»)). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
     {
       "npc": 4267,
@@ -164988,6 +165017,8 @@
     {"npc": 5738, "map": 206309380, "opening": 42201, "lines": [{"message": 42201, "choices": [{"reply": 54914, "next": 42202, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16634&PO!23383&Pw>2999"}]}, {"message": 42202, "choices": [{"reply": 54913, "next": 42203, "gives": 23383, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16634&PO!23383&Pw>2999"}, {"reply": 54918}]}, {"message": 42203, "choices": [{"reply": 54912}]}], "why": "Présence d'esprits (2157). Client 3.6 NPC 5738 «Kameoza», message 42201 (text 847879), other matching messages 42202, 42203, matching replies 54912, 54913, 54914, 54918. INFERRED: message and reply lists are separate in the client."},
     {"npc": 5810, "map": 207622146, "opening": 42182, "lines": [{"message": 42182, "choices": [{"reply": 54879, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&(SD=7|PO=23332)&Ue!-215716632&Ue=-215716631"}]}], "why": "Quests 2157, 2183. Client 3.6 NPC 5810 «Gobawushuka», message 42182 (text 847784), matching replies 54879. INFERRED: message and reply lists are separate in the client."},
     {"npc": 5735, "map": 207622146, "opening": 42187, "lines": [{"message": 42187, "choices": [{"reply": 54890, "next": 42188, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&(SD=7|PO=23332)&Ue!-215716632"}]}, {"message": 42188, "choices": [{"reply": 54889, "next": 42189, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&(SD=7|PO=23332)&Ue!-215716632"}]}, {"message": 42189, "choices": [{"reply": 54888, "marks": -215716631, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&(SD=7|PO=23332)&Ue!-215716632"}]}, {"message": 42183, "choices": [{"reply": 54881, "next": 42184, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&Ue=-215716632"}]}, {"message": 42184, "choices": [{"reply": 54883, "next": 42185}]}, {"message": 42185, "choices": [{"reply": 54882, "quest": 2157, "completes": 16631, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&Ue=-215716632"}]}], "openings": [{"message": 42183, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&Ue=-215716632"}], "why": "Quests 2157, 2183. Client 3.6 NPC 5735 «Hikozo», message 42187 (text 847822), other matching messages 42183, 42184, 42185, 42188, 42189, matching replies 54881, 54882, 54883, 54888, 54889, 54890. INFERRED: message and reply lists are separate in the client."},
+    {"npc": 5621, "map": 206308866, "opening": 42169, "lines": [{"message": 42169, "choices": [{"reply": 54864, "next": 42170, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&PO!23502"}]}, {"message": 42170, "choices": [{"reply": 54863, "next": 42171, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&PO!23502"}]}, {"message": 42171, "choices": [{"reply": 54862, "gives": 23502, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&PO!23502"}]}], "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client 5621 messages 42169-42171 and replies 54864, 54863, 54862. INFERRED links from client text."},
+    {"npc": 5753, "map": 204999681, "opening": 42273, "lines": [{"message": 42273, "choices": [{"reply": 55027, "next": 42274, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue=-215716640"}]}, {"message": 42274, "choices": [{"reply": 55020, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue=-215716640&PO!23502"}, {"reply": 55026, "quest": 2157, "completes": 16640, "params": [[30, 16640]], "takes": 23502, "next": 42275, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue=-215716640&PO=23502"}]}, {"message": 42275, "choices": [{"reply": 55025, "next": 42276, "criterion": "Qa=2157&Qo>16640"}]}, {"message": 42276, "choices": [{"reply": 55021, "next": 42277, "criterion": "Qa=2157&Qo>16640"}]}, {"message": 42277, "choices": []}], "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client 5753 messages 42273-42277 and replies 55027, 55020, 55026, 55025, 55021. INFERRED links from the lotus and notebook texts."},
     {"npc": 5746, "map": 204998914, "opening": 42286, "lines": [{"message": 42286, "choices": [{"reply": 55059, "next": 42287, "criterion": "Qa=2157&Qo>16630&Qo<16642&PO=23317&Rd=7018"}]}, {"message": 42287, "choices": [{"reply": 55058, "criterion": "Qa=2157&Qo>16630&Qo<16642&PO=23317&Rd=7018&PO<7018,200"}, {"reply": 55057, "quest": 2157, "completes": 16642, "params": [[30, 16642]], "takes": 7018, "takesCount": 200, "next": 42288, "criterion": "Qa=2157&Qo>16630&Qo<16642&PO=23317&Rd=7018&PO>7018,199"}]}, {"message": 42288, "choices": [{"reply": 55060, "next": 42289, "criterion": "Qa=2157&Qo>16642"}]}, {"message": 42289, "choices": []}], "why": "Presence d'esprits (2157), objective 16642, DPLN presence-d-esprits.html, Esprit embourbe. All rice on [21,-25] harvested, then offer 200 rice to Dorotaboo. Client 3.6 map 204998914, NPC 5746, rice 7018 (skill 159, gfx 5864-5866). Client messages 42286-42289 and replies 55059 (ask), 55058 (too few grains), 55057 (offer), 55060 (record). INFERRED reply links from the client text."},
     {"npc": 5742, "map": 205261057, "opening": 42270, "lines": [{"message": 42270, "choices": [{"reply": 55018, "next": 42271, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16639&Ue=-215716639"}]}, {"message": 42271, "choices": [{"reply": 55015, "next": 42267, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16639&Ue=-215716639"}]}, {"message": 42267, "choices": [{"reply": 55017, "next": 42268, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16639&Ue=-215716639"}]}, {"message": 42268, "choices": [{"reply": 55011, "quest": 2157, "completes": 16639, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16639&Ue=-215716639"}]}], "why": "Présence d'esprits (2157). Client 3.6 NPC 5742 «Mikariba», message 42270 (text 848329), other matching messages 42267, 42268, 42271, matching replies 55011, 55015, 55017, 55018. INFERRED: message and reply lists are separate in the client."},
     {"npc": 6081, "map": 211295232, "opening": 44408, "lines": [{"message": 44408, "choices": [{"reply": 58011, "next": 44409, "criterion": "Qa=2205&Qo>17136&Qo<17137"}, {"reply": 58013, "next": 44410, "quest": 2205, "completes": 17141, "criterion": "Qa=2205&Qo>17140&Qo<17141&PO=24062", "showsNpc": 6082}, {"reply": 58015, "next": 44411, "quest": 2205, "completes": 17146, "criterion": "Qa=2205&Qo>17145&Qo<17146&PO=24061", "showsNpc": 6085}, {"reply": 58017, "next": 44412, "quest": 2205, "completes": 17154, "criterion": "Qa=2205&Qo>17153&Qo<17154&PO=24060", "showsNpc": 6086}, {"reply": 58019, "next": 44413, "quest": 2205, "completes": 17161, "criterion": "Qa=2205&Qo>17160&Qo<17161&PO=24063", "showsNpc": 6087}]}, {"message": 44409, "choices": [{"reply": 58010}]}, {"message": 44410, "choices": [{"reply": 58012}]}, {"message": 44411, "choices": [{"reply": 58014}]}, {"message": 44412, "choices": [{"reply": 58016}]}, {"message": 44413, "choices": [{"reply": 58018}]}], "why": "Des aliments extraordinaires pour un chacha extraordinaire (2205). Client 3.6 NPC 6081 «Némaki», message 44408 (text 878582), other matching messages 44409, 44410, 44411, 44412, 44413, matching replies 58010, 58011, 58012, 58013, 58014, 58015, 58016, 58017, 58018, 58019. INFERRED: message and reply lists are separate in the client."},

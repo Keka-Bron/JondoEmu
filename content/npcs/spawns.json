@@ -9782,32 +9782,32 @@
       "npc": 5688,
       "cell": 230,
       "orientation": 3,
-      "criterion": "Qa=2153&Qo>16424&Qo<16427",
-      "why": "Ranadina of 8 kamas, the first of the bridge (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
+      "criterion": "(Qa=2153&Qo>16424&Qo<16427)|(Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue!-21574008)",
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5688. Separate payment marks for the second visit. Ranadina of 8 kamas, the first of the bridge (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
     },
     {
       "map": 204999681,
       "npc": 5687,
       "cell": 244,
       "orientation": 3,
-      "criterion": "Qa=2153&Qo>16424&Qo<16427",
-      "why": "Ranadina of 4 kamas (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
+      "criterion": "(Qa=2153&Qo>16424&Qo<16427)|(Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue!-21574012)",
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5687. Separate payment marks for the second visit. Ranadina of 4 kamas (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
     },
     {
       "map": 204999681,
       "npc": 5686,
       "cell": 258,
       "orientation": 3,
-      "criterion": "Qa=2153&Qo>16424&Qo<16427",
-      "why": "Ranadina of 2 kamas (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
+      "criterion": "(Qa=2153&Qo>16424&Qo<16427)|(Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue!-21574014)",
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5686. Separate payment marks for the second visit. Ranadina of 2 kamas (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
     },
     {
       "map": 204999681,
       "npc": 5685,
       "cell": 272,
       "orientation": 3,
-      "criterion": "Qa=2153&Qo>16424&Qo<16427",
-      "why": "Ranadina of 1 kama (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
+      "criterion": "(Qa=2153&Qo>16424&Qo<16427)|(Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue!-21574015)",
+      "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5685. Separate payment marks for the second visit. Ranadina of 1 kama (16426). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."
     },
     {"map": 207620110, "npc": 5623, "cell": 300, "orientation": 3, "criterion": "(Qa=2153&Qo>16427&Qo<16429)|(Qa=2408&Qo>18068&Qo<18069)", "why": "Akwanokima at her place (16428). «La jetée des enfants perdus» (2153), Dofus pour les noobs («La jetée des enfants perdus»). INFERRED cell: a free walkable cell of the map."},
   {"map": 182978573, "npc": 4267, "cell": 297, "orientation": 1, "criterion": "Qa=1950&Qo>13637&Qo<13651", "why": "Manale at [-27,27] (1950). Dofus pour les noobs («Du feu de dieu»). INFERRED cell."},
@@ -17359,6 +17359,8 @@
     {"npc": 5738, "map": 206309380, "cell": 301, "orientation": 3, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16634&PO!23383&Pw>2999", "why": "Présence d'esprits (2157). Client 3.6 NPC 5738 «Kameoza» on map 206309380 [23,-27] subarea 951. INFERRED: cell 301 is walkable in map_walkable_cells.json. Exact position and facing need a capture."},
     {"npc": 5810, "map": 207622146, "cell": 300, "orientation": 3, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&(SD=7|PO=23332)&Ue!-215716632&Ue=-215716631", "why": "Quests 2157, 2183. Client 3.6 NPC 5810 «Gobawushuka» on map 207622146 [20,-31] subarea 951 Pandawushu Dojo. INFERRED: cell 300 is walkable in map_walkable_cells.json. Exact position and facing need a capture."},
     {"npc": 5735, "map": 207622146, "cell": 328, "orientation": 3, "criterion": "(Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&(SD=7|PO=23332)&Ue!-215716632)|(Qa=2157&Qo>16630&PO=23317&Qo<16631&Qf=2183&Ue=-215716632)", "why": "Quests 2157, 2183. Client 3.6 NPC 5735 «Hikozo» on map 207622146 [20,-31] subarea 951 Pandawushu Dojo. INFERRED: cell 328 is walkable in map_walkable_cells.json. Exact position and facing need a capture."},
+    {"npc": 5621, "map": 206308866, "cell": 296, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&PO!23502", "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5621. INFERRED walkable cell 296 on guide map 206308866 and facing, pending capture."},
+    {"npc": 5753, "map": 204999681, "cell": 261, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16640&PO=23317&Qf=2153&Ue=-215716640", "why": "Quest 2157, step 2813, objective 16640. DPLN presence-d-esprits.html, Esprit chagrin. After quest 2153, get lotus 23502 from Petit Pandawa, pay the frogs in order (8, 4, 2, 1), wish at the bridge and offer the lotus to Yonakiba. Client NPC 5753. INFERRED walkable cell 261 on guide map 204999681 and facing, pending capture."},
     {"npc": 5746, "map": 204998914, "cell": 296, "orientation": 3, "criterion": "Qa=2157&Qo>16630&Qo<16642&PO=23317&Rd=7018", "why": "Presence d'esprits (2157), objective 16642, DPLN presence-d-esprits.html, Esprit embourbe. All rice on [21,-25] harvested, then offer 200 rice to Dorotaboo. Client 3.6 map 204998914, NPC 5746, rice 7018 (skill 159, gfx 5864-5866). INFERRED cell 296 is walkable beside rice element 519837 on cell 295. Facing unconfirmed."},
     {"npc": 5742, "map": 205261057, "cell": 329, "orientation": 3, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16639&Ue=-215716639", "why": "Présence d'esprits (2157). Client 3.6 NPC 5742 «Mikariba» on map 205261057 [26,-27] subarea 944. INFERRED: cell 329 is walkable in map_walkable_cells.json. Exact position and facing need a capture."},
     {"map": 211295232, "npc": 5994, "cell": 399, "orientation": 1, "criterion": "(PL<180|PO!23735)&Qa!2205&Qf!2205", "why": "Quest 2205. Client NPC 5994 «Niki Minawa», map 211295232 [23,-32] subarea 960 Bow Meow Bar. INFERRED: cell 399 is walkable. Exact placement and facing need a capture."},

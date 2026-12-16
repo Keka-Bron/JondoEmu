@@ -245,7 +245,8 @@ namespace Jondo.Unity.Server.Handlers
                     if (session.State.ElementsUsed.Add(said.RevealMark))
                     {
                         DatabaseManager.RememberElement(session.CharacterId, said.RevealMark);
-                        await NpcHandler.ComesInAsync(session, said.ShowsNpc);
+                        // The reveal mark changes visibility without a quest tick to draw the actor.
+                        await NpcHandler.ComesInAsync(session, said.ShowsNpc, includeQuestActors: true);
                     }
                     await InteractiveUseMessages.ReleaseAsync(session, elementId, said.Skill,
                         Interactives.ByElementId(mapId, elementId).Cell, said.Type);

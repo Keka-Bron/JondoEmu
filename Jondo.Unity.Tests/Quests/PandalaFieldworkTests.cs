@@ -15,7 +15,7 @@ public sealed class PandalaFieldworkTests
 {
     private const int Quest = 2157, Step = 2813, Reports = 16651, Notebook = 23317;
     private const long Character = 8_900_215_710, SurivitnaMap = 207619072;
-    private static readonly int[] Earlier = [16630, 16631, 16632, 16633, 16634, 16636, 16639, 16642, 16645];
+    private static readonly int[] Earlier = [16630, 16631, 16632, 16633, 16634, 16636, 16639, 16640, 16642, 16645];
 
     [Fact]
     public async Task Dorotaboo_needs_the_last_stalk_and_takes_two_hundred_rice_once()
@@ -77,6 +77,76 @@ public sealed class PandalaFieldworkTests
     }
 
     [Fact]
+    public async Task Yonakiba_requires_a_new_wish_after_the_four_frogs_and_one_lotus()
+    {
+        const long palace = 206308866, bridge = 204999681;
+        const int lotus = 23502, waterfall = 518704, spirit = 5753;
+        DatabaseManager.Initialize();
+        Clean();
+        try
+        {
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            MapManager.Initialize();
+            DungeonManager.Initialize();
+            Interactives.Initialize();
+            Resources.Initialize();
+            Npcs.Initialize();
+            NpcDialogues.Reload();
+            InteractiveMessages.Forget();
+            InteractiveRegistry.Initialize();
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, palace);
+            using var scope = SessionContext.Push(pipe.Session);
+            var state = pipe.Session.State;
+            state.CharacterLevel = 200;
+            state.Kamas = 16;
+            QuestEngine.LoadFrom(Character);
+            var log = QuestEngine.Log!;
+            log.Restore(Quest, Step, "16630", false);
+            Add(Notebook, 1);
+            Assert.DoesNotContain(Npcs.OnMap(palace), n => n.NpcId == 5621);
+            log.Restore(2153, 0, null, true);
+            await OpenNpc(pipe, palace, 5621);
+            await Choose(pipe, 54864, 54863, 54862);
+            Assert.Equal(1, Equipment.HowMany(lotus));
+            Assert.DoesNotContain(Npcs.OnMap(palace), n => n.NpcId == 5621);
+            state.MapId = bridge;
+            state.CellId = 261;
+            state.ElementsUsed.Add(-2153015);
+            Task Wish() => InteractiveActionHandler.UseAsync(pipe.Session,
+                new Game.InteractiveUseRequest(Interactives.SkillInstanceOf(waterfall), waterfall, null));
+            await Wish();
+            Assert.DoesNotContain(-215716640, state.ElementsUsed);
+            Assert.DoesNotContain(Npcs.OnMap(bridge), n => n.NpcId == spirit);
+            await OpenNpc(pipe, bridge, 5688);
+            await Choose(pipe, 54082, 54081, 54079, 54078, 54082, 54081, 54079, 54078);
+            Assert.Equal(8, state.Kamas);
+            Assert.DoesNotContain(Npcs.OnMap(bridge), n => n.NpcId == 5688);
+            await OpenNpc(pipe, bridge, 5687);
+            await Choose(pipe, 54074, 54072, 54071, 54070);
+            Assert.Equal(4, state.Kamas);
+            await OpenNpc(pipe, bridge, 5686);
+            await Choose(pipe, 54066, 54064);
+            Assert.Equal(2, state.Kamas);
+            await OpenNpc(pipe, bridge, 5685);
+            await Choose(pipe, 54059);
+            Assert.Equal(1, state.Kamas);
+            await NpcHandler.CloseAsync(pipe.Session);
+            Assert.DoesNotContain(Npcs.OnMap(bridge), n => n.NpcId == spirit);
+            await Wish();
+            Assert.Contains(-215716640, state.ElementsUsed);
+            Assert.False(log.ObjectiveDone(16640));
+            await OpenNpc(pipe, bridge, spirit);
+            await Choose(pipe, 55027, 55026, 55025, 55021);
+            Assert.True(log.ObjectiveDone(16640));
+            Assert.Equal(0, Equipment.HowMany(lotus));
+            Assert.DoesNotContain(Npcs.OnMap(bridge), n => n.NpcId == spirit);
+            Assert.False(log.ObjectiveDone(Reports));
+        }
+        finally { Clean(); }
+    }
+
+    [Fact]
     public async Task Unsupported_spirits_leave_the_report_pending()
     {
         DatabaseManager.Initialize();
@@ -99,7 +169,7 @@ public sealed class PandalaFieldworkTests
             var unimplemented = QuestEngine.Book!.Step(Step)!.Objectives
                 .Where(objective => objective.Id != Reports && !Earlier.Contains(objective.Id))
                 .ToArray();
-            Assert.Equal(13, unimplemented.Length);
+            Assert.Equal(12, unimplemented.Length);
             Assert.All(unimplemented, objective => Assert.False(log.ObjectiveDone(objective.Id)));
             Assert.All(unimplemented, objective =>
             {
