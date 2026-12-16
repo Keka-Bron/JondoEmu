@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Jondo.Unity.World.Content;
 using Xunit;
 
@@ -277,6 +278,32 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(store.TryGet(new NpcSpawnKey(100, 7, 260), out var row));
             Assert.Equal("Qa=2", row.Value.Criterion);
             Assert.Equal(3, row.Value.Orientation);
+        }
+
+        /// <summary>
+        /// A placement worked out by a script is a guess for one quest. Once somebody has written where
+        /// that quest has the NPC stand, the guess goes, or the map shows him twice, and before his time.
+        /// </summary>
+        [Fact]
+        public void No_guessed_cell_is_left_beside_the_one_written_by_hand()
+        {
+            string derived = Jondo.Unity.Launcher.Paths.WorldNpcsDerivedJson;
+            var quest = new Dictionary<NpcSpawnKey, string>();
+            using (var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(derived)))
+                foreach (var row in doc.RootElement.GetProperty("spawns").EnumerateArray())
+                    quest[new(row.GetProperty("map").GetInt64(), row.GetProperty("npc").GetInt32(), row.GetProperty("cell").GetInt32())] =
+                        System.Text.RegularExpressions.Regex.Match(row.GetProperty("why").GetString() ?? "", @"quest (\d+)").Groups[1].Value;
+            Assert.NotEmpty(quest);
+
+            var left = NpcSpawnContent.Load(Jondo.Unity.Launcher.Paths.WorldNpcsJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.AuthoredFile), null, derived,
+                                            Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.OfficialFile)).Rows
+                .Where(r => r.Value.From.Layer == ContentLayer.Authored || quest.ContainsKey(r.Key))
+                .GroupBy(r => (r.Key.MapId, r.Key.NpcId))
+                .SelectMany(g => g.Where(guess => guess.Value.From.Layer != ContentLayer.Authored && quest[guess.Key] != "" &&
+                    g.Any(r => r.Value.From.Layer == ContentLayer.Authored && (r.Value.Value.Criterion == "" ||
+                        System.Text.RegularExpressions.Regex.IsMatch(r.Value.Value.Criterion, $@"Q[afo][=!<>]{quest[guess.Key]}\b")))))
+                .Select(r => r.Key.ToString());
+            Assert.Empty(left);
         }
     }
 }

@@ -39715,7 +39715,8 @@
           "choices": [
             { "reply": 29557, "next": 24619 },
             { "reply": 29541, "quest": 1768, "completes": 11315, "params": [[30, 11315]], "next": 24605, "afterObjectives": [11309, 11312, 11314] },
-            { "reply": 29555, "quest": 1768, "completes": 11332, "params": [[30, 11332]], "next": 24617, "afterObjectives": [11329, 11330, 11331] }
+            { "reply": 29555, "quest": 1768, "completes": 11332, "params": [[30, 11332]], "next": 24617, "afterObjectives": [11329, 11330, 11331] },
+            { "reply": 31003, "next": 25839, "quest": 1788, "afterObjective": 11609, "beforeObjective": 11610 }
           ]
         },
         {
@@ -39742,9 +39743,21 @@
         {
           "message": 24617,
           "choices": []
+        },
+        {
+          "message": 25839,
+          "choices": [
+            { "reply": 31002, "next": 25840 }
+          ]
+        },
+        {
+          "message": 25840,
+          "choices": [
+            { "reply": 31001, "quest": 1788, "completes": 11610, "params": [[30, 11610]] }
+          ]
         }
       ],
-      "why": "The old bwork chief of the camp at [-11,-19] (24600). «La tribu pas si fixe» (1768) of Dofus pour les noobs: compliment him on his speech (24619: a peaceful philosophy), how the bworks live it (24730: some turned violent and his own may not use «arguments»), volunteering starts it (29690: first the mystic bwork). The three beaten, «Los bworks disidentes han sido derrotados» (11315, 24605: they gathered), the fight against the three together (29542, 11329-11331), and reassuring him ends it (11332, 24617)."
+      "why": "The old bwork chief of the camp at [-11,-19] (24600). «La tribu pas si fixe» (1768) of Dofus pour les noobs: compliment him on his speech (24619: a peaceful philosophy), how the bworks live it (24730: some turned violent and his own may not use «arguments»), volunteering starts it (29690: first the mystic bwork). The three beaten, «Los bworks disidentes han sido derrotados» (11315, 24605: they gathered), the fight against the three together (29542, 11329-11331), and reassuring him ends it (11332, 24617). «El dragón de los vientos» (1788): «Parler du petit désagrément de Nobir» (31003): a leaf of rozberk (25839), fresh, from north of the camp (25840, 11610). Dofus pour les noobs («Le dragon des vents»)."
     },
   {
       "npc": 3368,
@@ -40540,7 +40553,9 @@
             { "reply": 29591, "next": 24629, "quest": 1770, "holds": 18170, "criterion": "PO=30328" },
             { "reply": 29810, "quest": 1774, "completes": 11385, "params": [[30, 11385]], "next": 24849, "gives": 18205 },
             { "reply": 25404, "next": 21116, "quest": 72, "afterObjective": 9896, "beforeObjective": 9897, "criterion": "PO=30328" },
-            { "reply": 25404, "next": 21119, "quest": 72, "afterObjective": 9896, "beforeObjective": 9897, "criterion": "PO!30328" }
+            { "reply": 25404, "next": 21119, "quest": 72, "afterObjective": 9896, "beforeObjective": 9897, "criterion": "PO!30328" },
+            { "reply": 1275, "next": 1651, "criterion": "PO=30328", "takes": 30328 },
+            { "reply": 1275, "next": 21119, "criterion": "PO!30328" }
           ]
         },
         {
@@ -40750,9 +40765,29 @@
         {
           "message": 21119,
           "choices": []
+        },
+        {
+          "message": 1651,
+          "choices": [
+            { "reply": 30680, "next": 25556, "quest": 1788, "afterObjectives": [11593, 11594, 11595], "beforeObjective": 11596, "criterion": "PO>18281,2", "completes": 11596, "params": [[30, 11596]] },
+            { "reply": 30680, "next": 25557, "criterion": "Qa!1788|Qo<11593|Qo<11594|Qo<11595|PO<18281,3" },
+            { "reply": 1285, "next": 1665 }
+          ]
+        },
+        {
+          "message": 25556,
+          "choices": []
+        },
+        {
+          "message": 25557,
+          "choices": []
+        },
+        {
+          "message": 1665,
+          "choices": []
         }
       ],
-      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horoscope certified by Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Hold out the letter from Natasha Manka.» (11385), her explanations written while the character dawdled (24849: «Take the card.», the letter for Natacha), and a way there without a zaap (24850: «I accept.» takes the character to Natacha's camp [-13,-61]). 2121 (Los senderos de la guerra, 15951): «Ask to use the crystal ball to see the future.» (51494) asks for the Trool Fair ticket (30328; without it 55786), then the four questions (39557 year 1000 = 51499, 39561 the Eliocalypse = 51503, 39565 Dragocampo = 51510, 39572 «Hello. I was waiting for you. I think enough time has passed.\nWhile you were out bravely fighting the Brakmarians, I sent other militiamen to find out about this Bwork Magus. The Sadidas weren't too talkative, but Touh Flowa, Sadadi Sama's disciple in Astrub, made an exception to the rule, without telling too many people. Continue the investigation from there, and good luck. Jiva is watching.» = 51511); a wrong answer sulks her for 5 minutes (39558 opens while it lasts). INFERRED: the wrong-answer messages are handed out in order, and the ticket is taken with the last line (39577, 51517/51516). Quest 72: Yova Etna [-9,-40]: «Ask various questions.» (25404, a Trool Fair Ticket 30328 held; 21119 without) -> 21116 -> «Ask which souvenir Amayiro's nephew would like.» (25403) -> 21118 (a Trool burger, Maxims sells them) -> «Check the fair map to see where Maxims is.» (25401) ticks 9897 and takes the ticket. INFERRED: the pairing. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
+      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horoscope certified by Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Hold out the letter from Natasha Manka.» (11385), her explanations written while the character dawdled (24849: «Take the card.», the letter for Natacha), and a way there without a zaap (24850: «I accept.» takes the character to Natacha's camp [-13,-61]). 2121 (Los senderos de la guerra, 15951): «Ask to use the crystal ball to see the future.» (51494) asks for the Trool Fair ticket (30328; without it 55786), then the four questions (39557 year 1000 = 51499, 39561 the Eliocalypse = 51503, 39565 Dragocampo = 51510, 39572 «Hello. I was waiting for you. I think enough time has passed.\nWhile you were out bravely fighting the Brakmarians, I sent other militiamen to find out about this Bwork Magus. The Sadidas weren't too talkative, but Touh Flowa, Sadadi Sama's disciple in Astrub, made an exception to the rule, without telling too many people. Continue the investigation from there, and good luck. Jiva is watching.» = 51511); a wrong answer sulks her for 5 minutes (39558 opens while it lasts). INFERRED: the wrong-answer messages are handed out in order, and the ticket is taken with the last line (39577, 51517/51516). Quest 72: Yova Etna [-9,-40]: «Ask various questions.» (25404, a Trool Fair Ticket 30328 held; 21119 without) -> 21116 -> «Ask which souvenir Amayiro's nephew would like.» (25403) -> 21118 (a Trool burger, Maxims sells them) -> «Check the fair map to see where Maxims is.» (25401) ticks 9897 and takes the ticket. INFERRED: the pairing. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18). «El dragón de los vientos» (1788): «Donner un ticket pour obtenir des informations sur la localisation d'une créature» (1275: a Trool Fair ticket, 30328; without it 21119), on whom to cast her eye (1651), Aerafal (30680): the three emerald scales show her a high peak and birds that cannot fly (25556, 11596); without them she sees nothing (25557). The scales are shown («Montrez-la à Yova Etna», 18281) and kept. INFERRED: the Dragon Pig's line (1285, 1665) goes by its words. Dofus pour les noobs («Le dragon des vents»)."
     },
   {
       "npc": 3377,
@@ -49517,7 +49552,182 @@
       ],
       "why": "A tree of the disenchanted thicket (3010), behind the Soft Oak Clearing's exit room: it moves its branches slowly (21543). Dofus pour les noobs («Plongeon et dragon»): «Il n'est pas nécessaire d'attaquer les arbres du bosquet, vous pouvez décider de simplement leur parler. Cependant si vous décidez de leur parler vous obtiendrez 3 malus au total», «ou leur parler trois fois (mais vous allez cumuler les malus)». Talking hands its sadness one at a time: «Hablar con el árbol» first the Melancolía (25871: a sigh, a sob, despair and remorse, 21544-21547, with «Vaya, qué nostalgia me ha entrado... Mejor me alejo» and the other ways off on each), with it on the Tristeza (25872: a sob, despair, remorse, 21548-21550), with that on the Desesperanza and the abraknyde's transformation (25878: despair and remorse, 21551-21552), as the three chains of lines get shorter and sadder. «Atacar al árbol» (25863, 25884, 25885) is a fight against it (npc_fights.json), whose loot holds the transformation (its own row, 30 %) and the next sadness (fight_drops.json); with the despair on, only the fight or «Vale, ya me alejo» (25886). Which reply goes with which line is INFERRED from their order."
     },
-  {"npc": 389, "map": 14551301, "opening": 1627, "openings": [{"message": 34537, "criterion": "Qa=2057&Qo>14806&Qo<14807&PO=20823"}, {"quest": 1653, "objective": 9953, "pending": 9954, "message": 1628}], "lines": [{"message": 34537, "choices": [{"reply": 43503, "quest": 2057, "completes": 14807, "takes": 20823, "criterion": "Qa=2057&Qo>14806&Qo<14807&PO=20823", "showsNpc": 4809, "next": 34537}, {"reply": 43502, "quest": 2057, "criterion": "Qa=2057&Qo>14807"}]}, {"message": 1628, "choices": [{"reply": 25892, "next": 21557, "quest": 1653, "beforeObjective": 9954}]}, {"message": 21557, "choices": [{"reply": 25891, "next": 21558, "quest": 1653, "completes": 9954, "params": [[30, 9954]], "gives": 16948}]}, {"message": 21558, "choices": [{"reply": 25890, "next": 21559}, {"reply": 25889}]}, {"message": 21559, "choices": [{"reply": 25888}, {"reply": 25887, "teleport": 154272257}]}, {"message": 1627, "choices": [{"reply": 25896, "next": 21560, "quest": 1654, "afterObjective": 9976, "beforeObjective": 9977}, {"reply": 25900, "next": 21563, "quest": 1658, "afterObjective": 10031, "beforeObjective": 10032}, {"reply": 25903, "next": 21566, "quest": 1663, "afterObjectives": [10064, 10065, 10066, 10067, 10068], "beforeObjective": 10069}, {"reply": 29406, "quest": 1756, "next": 24475, "afterObjective": 11229, "beforeObjective": 11230}, {"reply": 39714, "next": 32703, "quest": 2038, "afterObjective": 14435, "beforeObjective": 14436}]}, {"message": 21560, "choices": [{"reply": 25895, "next": 21561}]}, {"message": 21561, "choices": [{"reply": 25894, "next": 21562}]}, {"message": 21562, "choices": [{"reply": 25893, "quest": 1654, "completes": 9977, "params": [[30, 9977]], "gives": 17081, "teleport": 154272257}]}, {"message": 21563, "choices": [{"reply": 25899, "next": 21564}]}, {"message": 21564, "choices": [{"reply": 25898, "next": 21565, "quest": 1658, "completes": 10032, "params": [[30, 10032]], "gives": 16892}]}, {"message": 21565, "choices": [{"reply": 25897}]}, {"message": 21566, "choices": [{"reply": 25902, "next": 21567, "quest": 1663, "beforeObjective": 10069, "completes": 10069, "params": [[30, 10069]], "gives": 17074}]}, {"message": 21567, "names": true, "choices": [{"reply": 25901}]}, {"message": 24475, "choices": [{"reply": 29405, "quest": 1756, "next": 24476}]}, {"message": 24476, "choices": [{"reply": 29403, "quest": 1756, "next": 24477}]}, {"message": 24477, "choices": [{"reply": 29402, "quest": 1756, "next": 24478}]}, {"message": 24478, "choices": [{"reply": 29402, "quest": 1756, "next": 24479}]}, {"message": 24479, "choices": [{"reply": 29401, "quest": 1756, "next": 24480}]}, {"message": 24480, "choices": [{"reply": 29400, "quest": 1756, "completes": 11230, "params": [[30, 11230]]}]}, {"message": 32703, "choices": [{"reply": 39713, "next": 32704}]}, {"message": 32704, "choices": [{"reply": 39712}]}], "why": "Mami Ayuto on the imps' platform at the village gate: «Mientras vele por ellos, los salteadorillos estarán seguros» (1627). «Dragones y chapuzonas» (1653), once the gate is reached (9953): «¡OYE, TITI, ALTO!» (1628), «Vengo de parte de Meriana» (25892): Strig told her of the adventurer, smaller than she thought; it is not her the character has to convince (21557); «Aceptar la pócima» (25891) is 9954 and gives the Pócima de Ayuto (16948), her own elixir that brings one back here (21558); «¿Conoces la receta de la pócima?» (25890) its ingredients (21559), «Voy a ver a Girle» (25889), «Encogerse de hombros e irse» (25888) or «Acercarse a la jaula suspendida» (25887), down to the workshop platform; Dofus pour les noobs («Plongeon et dragon»): «Mama Ayuto vous confie une potion pour vous téléporter ici... Utilisez alors la potion que vous avez obtenue ou bien (conseillé) descendez les escaliers». «Altar del Norte» (1658), back from Berbiquí's robot (10031): «Necesito tu ayuda de nuevo» (25900) -> «Veo que no has estado de brazos cruzados durante mi ausencia...» (21563) -> «Ayudé a Berbiquí a solucionar un problema mecánico» (25899) -> «*te entrega un disco brillante* Esta es mi marca» (21564) -> «Tomar la marca de Ayuto» (25898) gives the Marca de Ayuto (16892) and does 10032 -> «buscaría por la parte norte de Frigost» (21565) -> «Gracias. Hasta luego» (25897). Dofus pour les noobs («Autel du Nord»): «Demandez alors de nouveau l'aide de Mama Ayuto. Apprenez à Mama avoir aidé Chignole et celle-ci vous donnera sa marque en vous indiquant que l'autel se trouve au nord de Frigost». INFERRED order: 25900/25899/25898/25897 descend as 21563/21564/21565 rise, as 1663's 25903/25902/25901 do for 21566/21567. «Oración en los tiempos de cólera» (1663), with the five water spirits caught: «Necesito que me hagas un último favor» (25903) -> «*te entrega una gran caracola grabada con runas minúsculas* Esta es la caracola del remordimiento [...] Se alimenta del poder de los tótems y te permitirá invocar el espíritu de la hija de Meriana» (21566) -> «Tomar la caracola» (25902) gives the Concha de Remordimientos (17074) and does 10069 -> the Rock of the Sacrificed, «Girle te guiará hasta la roca» (21567) -> «Voy a ver a Girle Pylot» (25901). Dofus pour les noobs («Une âme en colère»): «Allez maintenant voir Mama Ayuto en [-19,-23]. Demandez alors une toute dernière fois l'aide de Mama Ayuto. Mama vous donne alors une Conque des Regrets». Mami Ayuto (389), «Quand les astres seront propices» (1756, Dofus pour les noobs): the storm of 492 and the osamodas Bethel (24475-24480); the order of the replies is inferred. Mami Ayuto (Dofus pour les noobs, «À la recherche de Crocoburio»): the girl rests in one of the tents, protected by the imps."},
+  {
+      "npc": 389,
+      "map": 14551301,
+      "opening": 1627,
+      "openings": [
+        { "message": 34537, "criterion": "Qa=2057&Qo>14806&Qo<14807&PO=20823" },
+        { "quest": 1653, "objective": 9953, "pending": 9954, "message": 1628 }
+      ],
+      "lines": [
+        {
+          "message": 34537,
+          "choices": [
+            { "reply": 43503, "quest": 2057, "completes": 14807, "takes": 20823, "criterion": "Qa=2057&Qo>14806&Qo<14807&PO=20823", "showsNpc": 4809, "next": 34537 },
+            { "reply": 43502, "quest": 2057, "criterion": "Qa=2057&Qo>14807" }
+          ]
+        },
+        {
+          "message": 1628,
+          "choices": [
+            { "reply": 25892, "next": 21557, "quest": 1653, "beforeObjective": 9954 }
+          ]
+        },
+        {
+          "message": 21557,
+          "choices": [
+            { "reply": 25891, "next": 21558, "quest": 1653, "completes": 9954, "params": [[30, 9954]], "gives": 16948 }
+          ]
+        },
+        {
+          "message": 21558,
+          "choices": [
+            { "reply": 25890, "next": 21559 },
+            { "reply": 25889 }
+          ]
+        },
+        {
+          "message": 21559,
+          "choices": [
+            { "reply": 25888 },
+            { "reply": 25887, "teleport": 154272257 }
+          ]
+        },
+        {
+          "message": 1627,
+          "choices": [
+            { "reply": 25896, "next": 21560, "quest": 1654, "afterObjective": 9976, "beforeObjective": 9977 },
+            { "reply": 25900, "next": 21563, "quest": 1658, "afterObjective": 10031, "beforeObjective": 10032 },
+            { "reply": 25903, "next": 21566, "quest": 1663, "afterObjectives": [10064, 10065, 10066, 10067, 10068], "beforeObjective": 10069 },
+            { "reply": 29406, "quest": 1756, "next": 24475, "afterObjective": 11229, "beforeObjective": 11230 },
+            { "reply": 39714, "next": 32703, "quest": 2038, "afterObjective": 14435, "beforeObjective": 14436 },
+            { "reply": 1252, "next": 21555, "criterion": "Qf=1653" },
+            { "reply": 30964, "next": 25809, "quest": 1788, "afterObjective": 11604, "beforeObjective": 11605 }
+          ]
+        },
+        {
+          "message": 21560,
+          "choices": [
+            { "reply": 25895, "next": 21561 }
+          ]
+        },
+        {
+          "message": 21561,
+          "choices": [
+            { "reply": 25894, "next": 21562 }
+          ]
+        },
+        {
+          "message": 21562,
+          "choices": [
+            { "reply": 25893, "quest": 1654, "completes": 9977, "params": [[30, 9977]], "gives": 17081, "teleport": 154272257 }
+          ]
+        },
+        {
+          "message": 21563,
+          "choices": [
+            { "reply": 25899, "next": 21564 }
+          ]
+        },
+        {
+          "message": 21564,
+          "choices": [
+            { "reply": 25898, "next": 21565, "quest": 1658, "completes": 10032, "params": [[30, 10032]], "gives": 16892 }
+          ]
+        },
+        {
+          "message": 21565,
+          "choices": [
+            { "reply": 25897 }
+          ]
+        },
+        {
+          "message": 21566,
+          "choices": [
+            { "reply": 25902, "next": 21567, "quest": 1663, "beforeObjective": 10069, "completes": 10069, "params": [[30, 10069]], "gives": 17074 }
+          ]
+        },
+        {
+          "message": 21567,
+          "names": true,
+          "choices": [
+            { "reply": 25901 }
+          ]
+        },
+        {
+          "message": 24475,
+          "choices": [
+            { "reply": 29405, "quest": 1756, "next": 24476 }
+          ]
+        },
+        {
+          "message": 24476,
+          "choices": [
+            { "reply": 29403, "quest": 1756, "next": 24477 }
+          ]
+        },
+        {
+          "message": 24477,
+          "choices": [
+            { "reply": 29402, "quest": 1756, "next": 24478 }
+          ]
+        },
+        {
+          "message": 24478,
+          "choices": [
+            { "reply": 29402, "quest": 1756, "next": 24479 }
+          ]
+        },
+        {
+          "message": 24479,
+          "choices": [
+            { "reply": 29401, "quest": 1756, "next": 24480 }
+          ]
+        },
+        {
+          "message": 24480,
+          "choices": [
+            { "reply": 29400, "quest": 1756, "completes": 11230, "params": [[30, 11230]] }
+          ]
+        },
+        {
+          "message": 32703,
+          "choices": [
+            { "reply": 39713, "next": 32704 }
+          ]
+        },
+        {
+          "message": 32704,
+          "choices": [
+            { "reply": 39712 }
+          ]
+        },
+        {
+          "message": 21555,
+          "choices": []
+        },
+        {
+          "message": 25809,
+          "choices": [
+            { "reply": 30963, "next": 25810 }
+          ]
+        },
+        {
+          "message": 25810,
+          "choices": [
+            { "reply": 30962, "next": 25811 }
+          ]
+        },
+        {
+          "message": 25811,
+          "choices": [
+            { "reply": 30961, "quest": 1788, "completes": 11605, "params": [[30, 11605]], "teleport": 154272257 }
+          ]
+        }
+      ],
+      "why": "Mami Ayuto on the imps' platform at the village gate: «Mientras vele por ellos, los salteadorillos estarán seguros» (1627). «Dragones y chapuzonas» (1653), once the gate is reached (9953): «¡OYE, TITI, ALTO!» (1628), «Vengo de parte de Meriana» (25892): Strig told her of the adventurer, smaller than she thought; it is not her the character has to convince (21557); «Aceptar la pócima» (25891) is 9954 and gives the Pócima de Ayuto (16948), her own elixir that brings one back here (21558); «¿Conoces la receta de la pócima?» (25890) its ingredients (21559), «Voy a ver a Girle» (25889), «Encogerse de hombros e irse» (25888) or «Acercarse a la jaula suspendida» (25887), down to the workshop platform; Dofus pour les noobs («Plongeon et dragon»): «Mama Ayuto vous confie une potion pour vous téléporter ici... Utilisez alors la potion que vous avez obtenue ou bien (conseillé) descendez les escaliers». «Altar del Norte» (1658), back from Berbiquí's robot (10031): «Necesito tu ayuda de nuevo» (25900) -> «Veo que no has estado de brazos cruzados durante mi ausencia...» (21563) -> «Ayudé a Berbiquí a solucionar un problema mecánico» (25899) -> «*te entrega un disco brillante* Esta es mi marca» (21564) -> «Tomar la marca de Ayuto» (25898) gives the Marca de Ayuto (16892) and does 10032 -> «buscaría por la parte norte de Frigost» (21565) -> «Gracias. Hasta luego» (25897). Dofus pour les noobs («Autel du Nord»): «Demandez alors de nouveau l'aide de Mama Ayuto. Apprenez à Mama avoir aidé Chignole et celle-ci vous donnera sa marque en vous indiquant que l'autel se trouve au nord de Frigost». INFERRED order: 25900/25899/25898/25897 descend as 21563/21564/21565 rise, as 1663's 25903/25902/25901 do for 21566/21567. «Oración en los tiempos de cólera» (1663), with the five water spirits caught: «Necesito que me hagas un último favor» (25903) -> «*te entrega una gran caracola grabada con runas minúsculas* Esta es la caracola del remordimiento [...] Se alimenta del poder de los tótems y te permitirá invocar el espíritu de la hija de Meriana» (21566) -> «Tomar la caracola» (25902) gives the Concha de Remordimientos (17074) and does 10069 -> the Rock of the Sacrificed, «Girle te guiará hasta la roca» (21567) -> «Voy a ver a Girle Pylot» (25901). Dofus pour les noobs («Une âme en colère»): «Allez maintenant voir Mama Ayuto en [-19,-23]. Demandez alors une toute dernière fois l'aide de Mama Ayuto. Mama vous donne alors une Conque des Regrets». Mami Ayuto (389), «Quand les astres seront propices» (1756, Dofus pour les noobs): the storm of 492 and the osamodas Bethel (24475-24480); the order of the replies is inferred. Mami Ayuto (Dofus pour les noobs, «À la recherche de Crocoburio»): the girl rests in one of the tents, protected by the imps. «El dragón de los vientos» (1788): «Dire que vous voulez capturer le feu du ciel» (30964): she sends the character to Violette (25809-25811) and down the ladder (30961, 11605). «Demander à accéder au village» (1252) stands beside it in the guide's picture. INFERRED: it leads to her leave (21555), for whoever Meriana's word (1653) has let in. Dofus pour les noobs («Le dragon des vents»)."
+    },
   {
       "npc": 383,
       "map": 154272257,
@@ -159745,7 +159955,7 @@
     {
       "npc": 3482,
       "map": 0,
-      "opening": 32811,
+      "opening": 25802,
       "openings": [
         { "criterion": "Qa=2048&Qo>14629&Qo<14630", "message": 32811 }
       ],
@@ -159780,9 +159990,52 @@
           "choices": [
             { "reply": 39865, "quest": 2048, "criterion": "Qa=2048&Qo>14629&Qo<14630", "completes": 14630, "params": [[30, 14630]] }
           ]
+        },
+        {
+          "message": 25802,
+          "choices": [
+            { "reply": 30954, "next": 25803, "quest": 1788, "afterObjective": 11603, "beforeObjective": 11604 },
+            { "reply": 30960, "next": 25807, "quest": 1788, "afterObjective": 11617, "beforeObjective": 11618, "criterion": "PO=18291" }
+          ]
+        },
+        {
+          "message": 25803,
+          "choices": [
+            { "reply": 30953, "next": 25804 }
+          ]
+        },
+        {
+          "message": 25804,
+          "choices": [
+            { "reply": 30957, "next": 25805 }
+          ]
+        },
+        {
+          "message": 25805,
+          "choices": [
+            { "reply": 30956, "next": 25806 }
+          ]
+        },
+        {
+          "message": 25806,
+          "choices": [
+            { "reply": 30955, "quest": 1788, "completes": 11604, "params": [[30, 11604]] }
+          ]
+        },
+        {
+          "message": 25807,
+          "choices": [
+            { "reply": 30959, "next": 25808 }
+          ]
+        },
+        {
+          "message": 25808,
+          "choices": [
+            { "reply": 30958, "quest": 1788, "gives": 18264, "completes": 11618, "params": [[30, 11618]] }
+          ]
         }
       ],
-      "why": "Aerafal's breath (14630), Dofus pour les noobs «Dans la gueule du dragon» (2048): «Rester sur place». Chain INFERRED from the message order."
+      "why": "Aerafal's breath (14630), Dofus pour les noobs «Dans la gueule du dragon» (2048): «Rester sur place». Chain INFERRED from the message order. «El dragón de los vientos» (1788): «Saluer avec déférence le dragon primordial des vents» (30954): his blood for the fire of the sky (25803-25806, 11604), and the cage offered (30960, 25807, 25808: 18264, 11618). Dofus pour les noobs («Le dragon des vents»)."
     },
     {
       "npc": 3490,
@@ -167310,6 +167563,337 @@
         }
       ],
       "why": "«El dragón de las aguas» (1787): the shimmering well, blurred by the heat (25760): water is drawn (30908) with the blessed wand in hand («Pensez à équiper de nouveau la baguette à votre càc»), and the Mirageux comes out (npc_fights.json). Dofus pour les noobs («Le dragon des eaux»)."
+    },
+    {
+      "npc": 3480,
+      "map": 133170178,
+      "opening": 25761,
+      "lines": [
+        {
+          "message": 25761,
+          "choices": [
+            { "reply": 30909, "criterion": "Qa=1788&Qo>11597&Qo<11598", "quest": 1788, "completes": 11598, "params": [[30, 11598]], "teleport": 171182086 },
+            { "reply": 30909, "criterion": "(Qa=1788&Qo>11598)|Qf=1788", "teleport": 171182086 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): the rising current of [-10,-43] (25761): «S'approcher du courant» (30909) takes the character to the peak's top (11598), where the guide's picture has them. Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3480,
+      "map": 171182086,
+      "opening": 25761,
+      "lines": [
+        {
+          "message": 25761,
+          "choices": [
+            { "reply": 30909, "teleport": 133170178 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): the rising current of the peak's top. INFERRED: the same words (25761, 30909) take the character back to the foot of the peak, no other way leading out of this map. Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3481,
+      "map": 171182086,
+      "opening": 25763,
+      "openings": [
+        { "criterion": "Qa=1788&Qo>11599&Qo<11600&(PO!18283|PO!18284)", "message": 25765 }
+      ],
+      "lines": [
+        {
+          "message": 25763,
+          "choices": [
+            { "reply": 30913, "next": 25764, "quest": 1788, "afterObjective": 11598, "beforeObjective": 11599 },
+            { "reply": 30915, "next": 25766, "quest": 1788, "afterObjective": 11599, "beforeObjective": 11600, "criterion": "PO=18283&PO=18284", "completesAll": [11600, 11601], "params": [[30, 11601]] },
+            { "reply": 31218, "criterion": "Qa=1788&Qo>11600&Qo>11601&Qo<11602" },
+            { "reply": 30916, "criterion": "(Qa=1788&Qo>11602)|Qf=1788", "teleport": 171181062 }
+          ]
+        },
+        {
+          "message": 25764,
+          "choices": [
+            { "reply": 30912, "next": 25765 }
+          ]
+        },
+        {
+          "message": 25765,
+          "choices": [
+            { "reply": 30911, "quest": 1788, "afterObjective": 11598, "beforeObjective": 11599, "completes": 11599, "params": [[30, 11599]] },
+            { "reply": 30911, "criterion": "Qa=1788&Qo>11599" }
+          ]
+        },
+        {
+          "message": 25766,
+          "choices": [
+            { "reply": 30914 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): the guardian of the winds: the price to see Aerafal (25763-25765, 11599: two keys), the keys given (30915, 11600-11601) and himself to beat (25766, 30914; asked again, 31218: npc_fights.json), and then the way to Aerafal (30916). Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3481,
+      "map": 171181062,
+      "opening": 25788,
+      "lines": [
+        {
+          "message": 25788,
+          "choices": [
+            { "reply": 30935, "teleport": 133170178 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): the guardian of the winds beside Aerafal, gazing at the clouds (25788). INFERRED: it is here that he offers to leave the peak's top (30935), for its foot [-10,-43]. Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3483,
+      "map": 154272257,
+      "opening": 25814,
+      "lines": [
+        {
+          "message": 25814,
+          "choices": [
+            { "reply": 30972, "next": 25815, "quest": 1788, "afterObjective": 11605, "beforeObjective": 11606 },
+            { "reply": 30974, "next": 25818, "quest": 1788, "afterObjective": 11606, "beforeObjective": 11613, "criterion": "PO=18287&PO=18288&PO=18289" },
+            { "reply": 30979, "next": 25821, "criterion": "Qa=1788&Qo>11612&Qo>11613&Qo<11617&PO=18290&PO=18285" }
+          ]
+        },
+        {
+          "message": 25815,
+          "choices": [
+            { "reply": 30971, "next": 25816 }
+          ]
+        },
+        {
+          "message": 25816,
+          "choices": [
+            { "reply": 30970, "next": 25817 }
+          ]
+        },
+        {
+          "message": 25817,
+          "choices": [
+            { "reply": 30969, "quest": 1788, "completes": 11606, "params": [[30, 11606]] }
+          ]
+        },
+        {
+          "message": 25818,
+          "choices": [
+            { "reply": 30973, "next": 25819, "quest": 1788, "completesAll": [11613, 11614, 11615], "params": [[30, 11615]], "gives": 18290 }
+          ]
+        },
+        {
+          "message": 25819,
+          "choices": [
+            { "reply": 30976, "next": 25820, "criterion": "PO=18285" },
+            { "reply": 30977 }
+          ]
+        },
+        {
+          "message": 25820,
+          "choices": [
+            { "reply": 30975, "quest": 1788, "afterObjective": 11612, "beforeObjective": 11616, "completes": 11616, "params": [[30, 11616]], "teleport": 171183620 }
+          ]
+        },
+        {
+          "message": 25821,
+          "choices": [
+            { "reply": 30978, "quest": 1788, "afterObjective": 11612, "beforeObjective": 11616, "completes": 11616, "params": [[30, 11616]], "teleport": 171183620 },
+            { "reply": 30978, "criterion": "Qa=1788&Qo>11616&Qo<11617", "teleport": 171183620 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): Violette (25814): capturing lightning takes a spudatonnerre and a storm cage (25815-25817, 11606), she puts the first together (30974, 25818, 30973: 18290, 11613-11615), and with Nobir's cage (25819, 30976; without it 30977; back later, 30979) she leads the way to the storm platform (25820, 25821, 11616). Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3483,
+      "map": 171183620,
+      "opening": 25812,
+      "openings": [
+        { "criterion": "(Qa=1788&Qo>11617)|Qf=1788", "message": 25813 }
+      ],
+      "lines": [
+        {
+          "message": 25812,
+          "choices": [
+            { "reply": 30965, "criterion": "Qa=1788&Qo>11616&Qo<11617&POE18290" },
+            { "reply": 30966 },
+            { "reply": 30967, "teleport": 154272257 }
+          ]
+        },
+        {
+          "message": 25813,
+          "choices": [
+            { "reply": 30968, "teleport": 154272257 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): Violette on the storm platform, with the three replies of the guide's picture (25812): the spudatonnerre in hand and the storm faced (30965, npc_fights.json), some time asked for (30966), or back to the workshop (30967). INFERRED: «Il y a de l'électricité dans l'air... J'adore ça !» (25813, 30968) is for once the storm has been caught. Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3626,
+      "map": 165152774,
+      "opening": 25845,
+      "lines": [
+        {
+          "message": 25845,
+          "choices": [
+            { "reply": 31010, "next": 25846 }
+          ]
+        },
+        {
+          "message": 25846,
+          "choices": [
+            { "reply": 31009, "next": 25847, "criterion": "Qa=1788&Qo>11606&Qo<11613&PO!18287" }
+          ]
+        },
+        {
+          "message": 25847,
+          "choices": [
+            { "reply": 31007, "quest": 1788, "buyPrice": 500, "gives": 18287, "criterion": "PK>499&PO!18287" },
+            { "reply": 31008, "criterion": "PK<500" }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): Jennifer Hayeuze: what she does behind the Kolossium (31010, 25846), and the antique spearhead she then has to sell (31009, 25847) for 500 kamas (31007: 18287). INFERRED: «Aller mendier la somme nécessaire» (31008) is for whoever has less. Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3485,
+      "map": 165152771,
+      "opening": 25842,
+      "lines": [
+        {
+          "message": 25842,
+          "choices": [
+            { "reply": 31006, "next": 25843, "criterion": "Qa=1788&Qo>11606&Qo<11614&PO!18288" }
+          ]
+        },
+        {
+          "message": 25843,
+          "choices": [
+            { "reply": 31005, "next": 25844 }
+          ]
+        },
+        {
+          "message": 25844,
+          "choices": [
+            { "reply": 31004 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): Albert Patate and his vegetables (25842): no big potato for sale (25843), and all he fears is skeleton wabbits (25844). Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3484,
+      "map": 165152771,
+      "opening": 25841,
+      "lines": [
+        {
+          "message": 25841,
+          "choices": []
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): the starving skeleton wabbit, gazing at the cawottes. Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 2956,
+      "map": 165154317,
+      "opening": 25826,
+      "lines": [
+        {
+          "message": 25826,
+          "choices": [
+            { "reply": 30985, "next": 25827, "quest": 1788, "afterObjective": 11607, "beforeObjective": 11608 },
+            { "reply": 30997, "next": 25831, "quest": 1788, "afterObjective": 11611, "beforeObjective": 11612, "criterion": "PO=18286" }
+          ]
+        },
+        {
+          "message": 25827,
+          "choices": [
+            { "reply": 30984, "quest": 1788, "completes": 11608, "params": [[30, 11608]] }
+          ]
+        },
+        {
+          "message": 25831,
+          "choices": [
+            { "reply": 30996, "next": 25832, "criterion": "Qf=1658" },
+            { "reply": 30996, "next": 25836, "criterion": "Qf!1658" }
+          ]
+        },
+        {
+          "message": 25836,
+          "choices": [
+            { "reply": 30995, "next": 25833 }
+          ]
+        },
+        {
+          "message": 25832,
+          "names": true,
+          "choices": [
+            { "reply": 30995, "next": 25833 }
+          ]
+        },
+        {
+          "message": 25833,
+          "choices": [
+            { "reply": 30994, "next": 25834 }
+          ]
+        },
+        {
+          "message": 25834,
+          "choices": [
+            { "reply": 30993, "next": 25835 }
+          ]
+        },
+        {
+          "message": 25835,
+          "choices": [
+            { "reply": 30992, "quest": 1788, "gives": 18285, "completes": 11612, "params": [[30, 11612]] }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): Nobir, sick of the bworks' beer (25826, 25827, 11608), cured by the leaf of rozberk (30997, 25831) and giving his storm cage (25833-25835: 18285, 11612). INFERRED: «Comment vas-tu depuis la dernière fois que l'on s'est vus ?» (25832) is for whoever met him in «Altar del Norte» (1658), 25836 for the rest. Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3400,
+      "map": 165154317,
+      "opening": 24755,
+      "lines": [
+        {
+          "message": 24755,
+          "choices": [
+            { "reply": 31000, "next": 25837, "quest": 1788, "afterObjective": 11608, "beforeObjective": 11609 }
+          ]
+        },
+        {
+          "message": 25837,
+          "choices": [
+            { "reply": 30999, "next": 25838 }
+          ]
+        },
+        {
+          "message": 25838,
+          "choices": [
+            { "reply": 30998, "quest": 1788, "completes": 11609, "params": [[30, 11609]] }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): the peaceful bwork (24755): the boy wanted to taste the tribe's beer (25837), and the chief knows the leaf that cures it (25838, 11609). Dofus pour les noobs («Le dragon des vents»)."
+    },
+    {
+      "npc": 3644,
+      "map": 147981059,
+      "opening": 26001,
+      "lines": [
+        {
+          "message": 26001,
+          "choices": [
+            { "reply": 31175 }
+          ]
+        }
+      ],
+      "why": "«El dragón de los vientos» (1788): the fireproofed Treechnid, attacked for its wood (31175, npc_fights.json). Dofus pour les noobs («Le dragon des vents»)."
     }
   ]
 }

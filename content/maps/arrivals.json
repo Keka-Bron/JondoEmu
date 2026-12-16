@@ -211,7 +211,13 @@
       "cell": 465,
       "orientation": 0,
       "measured": "Inferred from native QA: eastbound mirroring produced cell 154, then fallback 201 in a disconnected seven-cell cage. Cell 465 is on the main walkway beside the western entrance and connects to the stair and mechanism. Not an official packet capture."
-    }
+    },
+    { "map": 171182086, "cell": 472, "measured": "Read on the picture of Dofus pour les noobs («Le dragon des vents»), the character just up the rising current, talking to the guardian of the winds." },
+    { "map": 171181062, "cell": 416, "measured": "Read on the picture of Dofus pour les noobs («Le dragon des vents»), the character just led to Aerafal's promontory." },
+    { "map": 171183620, "cell": 243, "measured": "Read on the picture of Dofus pour les noobs («Le dragon des vents»), the character just led to the storm platform by Violette." },
+    { "map": 154272257, "from": 14551301, "cell": 190, "measured": "Read on the picture of Dofus pour les noobs («Le dragon des vents»), the character at the foot of the ladder from Mama Ayuto's platform." },
+    { "map": 133170178, "from": 171182086, "cell": 395, "measured": "INFERRED: beside the rising current, where the same guide's picture has the character talk to it, on coming back down from the peak." },
+    { "map": 133170178, "from": 171181062, "cell": 395, "measured": "INFERRED: beside the rising current, as when coming back down from the peak's top." }
   ],
   "recoveries": [
     {"map": 216663046, "cells": [473, 487], "cell": 333, "why": "Known disconnected cage reached by the old mirrored arrival; recover saved visitors on this map without changing map, quest progress or any active jail sentence."},

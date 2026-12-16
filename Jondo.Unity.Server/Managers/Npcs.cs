@@ -803,11 +803,13 @@ namespace Jondo.Unity.Server.Managers
             }
 
             string[] parts = contenido.Split('|');
+            long bones = parts.Length > 0 ? First(parts[0]) : 0;
+            long[] skins = parts.Length > 1 ? Numbers(parts[1]) : Array.Empty<long>();
             return new LookVariant
             {
-                Bones = parts.Length > 0 ? First(parts[0]) : 0,
-                Skins = parts.Length > 1 ? Numbers(parts[1]) : Array.Empty<long>(),
-                Colors = parts.Length > 2 ? Colores(parts[2]) : Array.Empty<long>(),
+                Bones = bones,
+                Skins = skins,
+                Colors = WithBreedColors(bones, skins, parts.Length > 2 ? Colores(parts[2]) : Array.Empty<long>()),
                 Scales = parts.Length > 3 ? Numbers(parts[3]) : Array.Empty<long>(),
                 Criterion = criterio,
             };
@@ -835,6 +837,25 @@ namespace Jondo.Unity.Server.Managers
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The colours of a look that wears a breed's body, with the breed's own where it names none.
+        /// </summary>
+        /// <remarks>
+        /// Half of the NPCs with a breed's body name only the colours that set them apart: Jennifer has
+        /// her dark hair (2) and nothing for skin, belt or trousers. The client paints a slot that does
+        /// not arrive grey; the breed's defaults of its own data are the colours she is drawn with.
+        /// </remarks>
+        internal static long[] WithBreedColors(long bones, long[] skins, long[] colors)
+        {
+            if (bones != 1) return colors;
+            var body = BreedLookCatalog.BodyColors(skins);
+            if (body == null) return colors;
+
+            var named = new HashSet<long>(colors.Select(color => color >> 24));
+            return colors.Concat(body.Select((rgb, at) => (at + 1L) << 24 | rgb).Where(color => !named.Contains(color >> 24)))
+                         .OrderBy(color => color >> 24).ToArray();
         }
 
         private static long First(string part)
