@@ -480,6 +480,103 @@ public sealed class FrigostReviewMigrationTests
             Assert.Equal(1, Equipment.HowMany(suit));
         });
 
+    [Theory]
+    [InlineData(0, 13965)]
+    [InlineData(1, 13966)]
+    [InlineData(2, 13967)]
+    [InlineData(3, 13968)]
+    [InlineData(4, 13969)]
+    [InlineData(5, 13969)]
+    [InlineData(6, 13970)]
+    public Task Mac_grades_the_suit_and_each_fighter_borrows_their_own_spell(int upgrades, int suit)
+        => At(583, 7142, 54163769L, async pipe =>
+        {
+            (int Npc, long Map, int Item, int Show)[] trades =
+            [
+                (1280, 54165306, 13951, 16511), (1278, 54531101, 13953, 16514),
+                (1278, 54531101, 13955, 16517), (1360, 54531105, 13957, 16520),
+                (1253, 54534159, 13959, 16523), (1298, 54166322, 13963, 16526)
+            ];
+            for (int i = 0; i < trades.Length; i++)
+            {
+                var (npc, map, item, show) = trades[i];
+                int count = item == 13963 ? 1 : 4;
+                Assert.True(await Equipment.GiveAsync(pipe.Session, item, count));
+                if (i >= upgrades) continue;
+                await Open(pipe, npc, map);
+                await Reply(pipe, show);
+                await Reply(pipe, show - 2);
+                Assert.Equal(0, Equipment.HowMany(item));
+                Assert.Equal(count, Equipment.HowMany(item + 1));
+                await NpcHandler.CloseAsync(pipe.Session);
+            }
+
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 13961, 1));
+            await Open(pipe, 1279, 54163769L);
+            Assert.DoesNotContain(16507L, pipe.Session.State.LastNpcReplies);
+            await NpcHandler.CloseAsync(pipe.Session);
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 13962, 1));
+            await Open(pipe, 1279, 54163769L);
+            await Reply(pipe, 16507);
+            await NpcHandler.CloseAsync(pipe.Session);
+            Assert.Equal(1, Equipment.HowMany(13962));
+            await Open(pipe, 1279, 54163769L);
+            await Reply(pipe, 16507);
+            await Reply(pipe, 16506);
+            Assert.Equal(1, Equipment.HowMany(13961));
+            Assert.Equal(0, Equipment.HowMany(13962));
+            foreach (var t in trades)
+                Assert.Equal(0, Equipment.HowMany(t.Item) + Equipment.HowMany(t.Item + 1));
+            for (int i = 7142; i <= 7148; i++) Assert.True(QuestEngine.Log!.ObjectiveDone(i), $"objective {i}");
+            Assert.Equal(1, Equipment.HowMany(suit));
+            Assert.Equal(1, Enumerable.Range(13965, 6).Sum(Equipment.HowMany));
+            await NpcHandler.CloseAsync(pipe.Session);
+            await Open(pipe, 1279, 54163769L);
+            Assert.DoesNotContain(16507L, pipe.Session.State.LastNpcReplies);
+            await NpcHandler.CloseAsync(pipe.Session);
+
+            await using var other = await ClientPipe.OpenAsync(8906299981L, 8906299981L, 54163769L);
+            var fight = new FightInstance(1, 1);
+            Fighter Player(long id, int cell) => new() { Id = id, CellId = cell, Breed = 1, Level = 200, MaxHP = 100, CurrentHP = 100 };
+            var wearer = Player(pipe.Session.CharacterId, 100);
+            var helper = Player(other.Session.CharacterId, 120);
+            fight.AddPlayer(wearer);
+            fight.AddPlayer(helper);
+            fight.AddMonster(new Fighter { Id = -1, CellId = 330, MaxHP = 100, CurrentHP = 100,
+                Level = 150, IsMonster = true, MonsterId = 3370, TeamId = 1 });
+            fight.StartFight();
+            MonsterLentSpells.OnFightStarts(fight);
+            Assert.Equal(suit - 13964, Assert.Single(wearer.GrantedSpells, s => s.Spell == 3449).Grade);
+            Assert.Equal(1, Assert.Single(helper.GrantedSpells, s => s.Spell == 3449).Grade);
+            Assert.Equal(suit - 13964, FightHandler.LimitesDelQueLanza(wearer, 3449).Grade);
+            Assert.Equal(1, FightHandler.LimitesDelQueLanza(helper, 3449).Grade);
+        });
+
+    [Fact]
+    public Task Mac_preserves_old_hand_ins()
+        => At(583, 7147, 54163769L, async pipe =>
+        {
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 13962, 1));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 13963, 1));
+            await Open(pipe, 1279, 54163769L);
+            await Reply(pipe, 16506);
+            Assert.Equal(1, Equipment.HowMany(13966));
+            Assert.Equal(0, Equipment.HowMany(13962) + Equipment.HowMany(13963));
+        });
+
+    [Fact]
+    public Task Agnes_keeps_the_players_short_stack_intact()
+        => AtCheckpoint(583, 7142, 54165306L, async pipe =>
+        {
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 13951, 3));
+            await Open(pipe, 1280, 54165306L);
+            await Reply(pipe, 16511);
+            await Reply(pipe, 16509);
+            Assert.Equal(14191, pipe.Session.State.OpenDialogueMessage);
+            Assert.Equal(3, Equipment.HowMany(13951));
+            Assert.Equal(0, Equipment.HowMany(13952));
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {

@@ -14,9 +14,26 @@
 - 1318. Judas Sticau's message 14703 supports returning item 14028 on reply 17214 after objective 7269. The claw is needed for 1327.
 - 679. Client step 1268 gives objectives 4258 through 4261 with items 11304, 11305, 11901 and 11902, followed by Lesson on 4262. The review confirms the four client drops. No separate guide was used.
 
-## Open mechanics
+## Mechanics requiring client verification
 
-- [583](https://www.dofuspourlesnoobs.com/lombre-et-la-glace.html). Five NPCs offer six upgrades including both grease exchanges at Al Shab. Client item pairs are 13951/13952, 13953/13954, 13955/13956, 13957/13958, 13959/13960 and 13963/13964. The client defines six suits, 13965 through 13970. The quality thresholds and their effect on the next fight need evidence. The current hand-in still requires basic materials and produces 13966. Mel now accepts all six suit templates on 16527 and leaves the suit available for 1286. Client SpellLevels has six grades of Craquelure (3449), 20556 and 20623 through 20627. This establishes the spell variants but does not identify which ingredient combinations earn each suit. The exchanges and the quality calculation still need to ship together to avoid stranding upgraded materials.
+### [L'ombre et la glace (583)](https://www.dofuspourlesnoobs.com/lombre-et-la-glace.html)
+
+The guide requires pure ice and describes six optional exchanges at five NPCs. The client supplies replies 16508 through 16526 and item pairs 13951/13952, 13953/13954, 13955/13956, 13957/13958, 13959/13960 and 13963/13964. The offer uses the full requested stack of four or one fur. Al Shab accepts the two fats separately. The placement on 313 duplicated the existing Mac on 272 in datos/npc_spawns_derived.json. Only the existing actor is needed.
+
+Mac checks the materials on 16507 and collects them on 16506. Closing before confirmation leaves the items intact. If a former version already consumed the first five stacks he accepts the ice and fur alone. That path preserves the prior 13966 baseline and gives 13967 for tanned fur. Mel accepts all six suits on 16527 and leaves the suit available for 1286.
+
+The following thresholds are provisional. The guide links quality to Craquelure. The six increasing client suit qualities are paired by rank with the six SpellLevels for 3449. No source specifies the thresholds.
+
+| Upgraded stacks | Suit | Craquelure grade | Spell level ID |
+| --- | --- | --- | --- |
+| 0 | 13965 | 1 | 20556 |
+| 1 | 13966 | 2 | 20623 |
+| 2 | 13967 | 3 | 20624 |
+| 3 | 13968 | 4 | 20625 |
+| 4 or 5 | 13969 | 5 | 20626 |
+| 6 | 13970 | 6 | 20627 |
+
+Server tests check the seven totals, a refusal at three units, interruption, a saved partial hand-in and the spell grade on a wearer fighting beside a helper with no suit. Verify the exchange menus and the actual spell effects in a client replay.
 ### Convoy delivery (632)
 
 [Albert Lioz](https://www.dofuspourlesnoobs.com/convoi-humanitaire.html) checks the absence of the [cave bounty](https://www.dofuspourlesnoobs.com/on-recherche-fuji-givrefoux.html) and of the four village Givrefoux before reply 8246. The roaming group's defeat suspends replacement of those groups. The [3.1 update](https://www.dofuspourlesnoobs.com/mise-a-jour-301.html) describes the one-hour despawn. The server applies it on a village map load or a presence check, leaving active fights alone. The wanted poster's return restores one group per cleared map. This state lasts for the running world, like the existing bounty timers. A server restart starts a new invasion cycle. A full client replay with other connected players is outstanding.

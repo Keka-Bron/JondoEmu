@@ -1087,6 +1087,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
         {
             if (!HasTradeCurrency(choice)) return false;
+            if (choice.QualityTrade != null && choice.ResolveTrade(Managers.Equipment.HowMany) == null) return false;
             var diario = SessionContext.State.Quests;
             if (diario == null) return choice.Always;
             if (!Jondo.Unity.World.Content.DialogueLine.Shows(choice,
@@ -1296,10 +1297,10 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>What a reply takes all at once (DialogueChoice.TakesAll), each with the chat's «Has perdido».</summary>
         private static async Task TakeAllAsync(NetworkStream stream, DialogueChoice choice)
         {
-            string count = choice.TakesCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            foreach (int item in choice.TakesAll)
+            foreach (var (item, quantity) in choice.TakesAll.Select(item => (item, choice.TakesCount)).Concat(choice.TradeCosts))
             {
-                await Managers.Equipment.TakeAsync(stream, item, choice.TakesCount);
+                string count = quantity.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                await Managers.Equipment.TakeAsync(stream, item, quantity);
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
                         Managers.InfoMessages.ItemLost, count,
@@ -1352,7 +1353,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var effects = QuestReplyEffects.None;
             if (choice.BuysItem != 0 || choice.BuysPrice != 0) effects |= QuestReplyEffects.Purchase;
-            if (choice.Takes != 0 || choice.TakesAll.Count != 0) effects |= QuestReplyEffects.RemovesItems;
+            if (choice.Takes != 0 || choice.TakesAll.Count != 0 || choice.QualityTrade != null) effects |= QuestReplyEffects.RemovesItems;
             if (choice.Marks != 0) effects |= QuestReplyEffects.Marks;
             if (choice.Door.Length != 0) effects |= QuestReplyEffects.DungeonDoor;
             if (choice.ReturnsHome) effects |= QuestReplyEffects.ReturnsHome;
@@ -1723,6 +1724,16 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (elegidaAhora?.QualityTrade != null)
+            {
+                elegidaAhora = elegidaAhora.ResolveTrade(Managers.Equipment.HowMany);
+                if (elegidaAhora == null)
+                {
+                    await CloseAsync(stream);
+                    return;
+                }
+            }
+
             // Crocuzko's native sacrificial dance charges energy only after this
             // exact reply has been selected and accepted by the dialogue tree.
             if (elegidaAhora != null && !await CrocuzkoSacrifice.PayForAnswerAsync(session, elegidaAhora))
@@ -1815,7 +1826,7 @@ namespace Jondo.Unity.Server.Handlers
             // A door's reply hands them over only once the door has opened, below: Lorkos keeps
             // the two relics with the key, and a door that stays shut -- no key, the week's
             // keyring entry spent -- must not keep them.
-            if (elegidaAhora != null && elegidaAhora.TakesAll.Count > 0 && elegidaAhora.Door.Length == 0)
+            if (elegidaAhora != null && (elegidaAhora.TakesAll.Count > 0 || elegidaAhora.TradeCosts.Count > 0) && elegidaAhora.Door.Length == 0)
                 await TakeAllAsync(stream, elegidaAhora);
 
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.

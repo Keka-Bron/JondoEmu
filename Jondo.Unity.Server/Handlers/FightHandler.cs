@@ -2469,7 +2469,7 @@ namespace Jondo.Unity.Server.Handlers
             return (min, max, needFree, needTaken);
         }
 
-        private static LimitesDelHechizo LimitesDelQueLanza(Fighter caster, int spell)
+        internal static LimitesDelHechizo LimitesDelQueLanza(Fighter caster, int spell)
         {
             if (spell == 0) return WeaponLimits(caster);
             if (caster.IncarnatedMonster != 0)
@@ -2486,6 +2486,10 @@ namespace Jondo.Unity.Server.Handlers
                     if (suyo == spell) return LimitesDeGrado(spell, grado);
                 }
             }
+            // A personal monster loan has the grade selected for this fighter at fight start.
+            foreach (var (granted, grade) in caster.GrantedSpells)
+                if (granted == spell && Managers.MonsterLentSpells.UsesPersonalGrade(spell))
+                    return LimitesDeGrado(spell, grade);
             // The grade announced in the fight bar is authoritative for equipment-lent spells.
             // Some spells have higher grades reserved for their own triggered sub-casts.
             // Never use another character's equipment while resolving a summoned/AI caster.

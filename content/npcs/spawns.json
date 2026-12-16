@@ -17315,7 +17315,6 @@
     {"map": 140510469, "npc": 2642, "cell": 301, "orientation": 1, "criterion": "PO=15678", "why": "Ponctions létales: isolated Virustine at [-83,-61]. Cell inferred."},
     {"map": 140510467, "npc": 2643, "cell": 301, "orientation": 1, "criterion": "PO=15679", "why": "Ponctions létales: isolated Bacterrib. Map and cell inferred from the three Salbatroces routes."},
     {"map": 140510465, "npc": 2644, "cell": 301, "orientation": 1, "criterion": "PO=15680", "why": "Ponctions létales: isolated Tabacille. Map and cell inferred from the three Salbatroces routes."},
-    {"npc": 1279, "map": 54163769, "cell": 313, "orientation": 1, "criterion": "Qa=583|(Qf=581&Qf=582&Sc=703)", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 1273, "map": 54165815, "cell": 261, "orientation": 1, "criterion": "Qa=583&Qo>7148", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 4504, "map": 194774020, "cell": 252, "orientation": 1, "criterion": "Qf=2010&PL>179&Qf=626&Sc=702", "why": "Native quest actor on this map. Exact placement cell inferred."},
     {"npc": 4550, "map": 54171473, "cell": 230, "orientation": 1, "criterion": "Qa=2014&Qo>14334&Qo<14339&Ue!-2014101", "why": "Native quest actor on this map. Exact placement cell inferred."},
