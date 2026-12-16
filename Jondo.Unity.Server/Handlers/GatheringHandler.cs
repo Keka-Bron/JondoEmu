@@ -195,6 +195,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (wait > TimeSpan.Zero) await Task.Delay(wait + TimeSpan.FromMilliseconds(50));
                 if (!Resources.Regrown(r.MapId, r.ElementId, at)) return;
                 await TellAsync(SessionRegistry.OnMap(r.MapId), r, instance);
+                await CriterionActors.CropChangedAsync(r, harvested: false);
             }
             catch (Exception ex) { Console.WriteLine($"[Jobs] Element {r.ElementId} grew back unannounced: {ex.Message}"); }
         }
@@ -262,6 +263,7 @@ namespace Jondo.Unity.Server.Handlers
                 SessionContext.State.SetInventory(DatabaseManager.LoadInventory(characterId));
                 Equipment.Remove(item.Uid, int.MaxValue);
                 Equipment.Add(item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
+                await CriterionActors.CropChangedAsync(resource, harvested: true);
 
                 if (pilaNueva)
                 {

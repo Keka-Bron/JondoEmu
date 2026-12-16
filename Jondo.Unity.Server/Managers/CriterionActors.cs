@@ -120,6 +120,27 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        // A shared crop can be harvested by a different character. Re-evaluate the
+        // affected placements in each viewer's own quest and inventory context.
+        internal static async Task CropChangedAsync(Resources.Resource plant, bool harvested)
+        {
+            string term = "Rd=" + plant.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            var actors = Npcs.Of(plant.MapId).Where(s => s.Criterion.Contains("Rd=", StringComparison.Ordinal) && s.Criterion.Split('&').Contains(term)).ToList();
+            if (actors.Count == 0 || harvested && !Resources.AllDepleted(plant.MapId, plant.ItemId)) return;
+            await SessionRegistry.SendToAsync(SessionRegistry.OnMap(plant.MapId), async viewer =>
+            {
+                if (!CanRefreshQuestNpcs(viewer) || viewer.MapId != plant.MapId) return;
+                using var scope = SessionContext.Push(viewer);
+                foreach (var actor in actors)
+                {
+                    if (Npcs.VisibleNow(actor))
+                        await viewer.SendAsync(MapActorMessages.NpcShown(actor, plant.MapId));
+                    else if (!harvested)
+                        await viewer.SendAsync(new Game.ContextRemoveElementEvent(actor.ContextualId));
+                }
+            });
+        }
+
         private static async Task RefreshMatchingAsync(GameSession session, Func<string, bool> matches)
         {
             if (session == null || !session.IsInWorld) return;

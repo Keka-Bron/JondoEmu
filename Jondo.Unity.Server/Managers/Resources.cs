@@ -336,6 +336,22 @@ namespace Jondo.Unity.Server.Managers
             return learned;
         }
 
+        /// <summary>A crop has to exist here. A harvest in progress still counts as standing.</summary>
+        internal static bool AllDepleted(long mapId, int itemId)
+        {
+            lock (HarvestGate)
+            {
+                bool found = false;
+                foreach (var plant in On(mapId))
+                {
+                    if (plant.ItemId != itemId) continue;
+                    found = true;
+                    if (StateLocked((mapId, plant.ElementId)) != ResourceState.Depleted) return false;
+                }
+                return found;
+            }
+        }
+
         public static IReadOnlyList<Resource> On(long mapId)
             => _byMap.TryGetValue(mapId, out var list)
                 ? list

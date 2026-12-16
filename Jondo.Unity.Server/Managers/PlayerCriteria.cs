@@ -202,6 +202,10 @@ namespace Jondo.Unity.Server.Managers
                                                               : Alignments.Index().Rank(side, finished), op, value);
                     }
 
+                // Authored Rd=item checks the live harvest state on this map.
+                case "Rd":
+                    return condition.Args.Count == 1 && op == '=' && facts.MapId > 0 && value is > 0 and <= int.MaxValue
+                        ? Bool(Resources.AllDepleted(facts.MapId, (int)value)) : Answer.Unknown;
                 case "PO":
                     // Worn, «E», or not worn, «X»: the Kama Baraka asks for the Dados de la Suerte on.
                     if (condition.Operator is 'E' or 'X')

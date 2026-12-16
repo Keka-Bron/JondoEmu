@@ -15,7 +15,66 @@ public sealed class PandalaFieldworkTests
 {
     private const int Quest = 2157, Step = 2813, Reports = 16651, Notebook = 23317;
     private const long Character = 8_900_215_710, SurivitnaMap = 207619072;
-    private static readonly int[] Earlier = [16630, 16631, 16632, 16633, 16634, 16636, 16639, 16645];
+    private static readonly int[] Earlier = [16630, 16631, 16632, 16633, 16634, 16636, 16639, 16642, 16645];
+
+    [Fact]
+    public async Task Dorotaboo_needs_the_last_stalk_and_takes_two_hundred_rice_once()
+    {
+        const long field = 204998914;
+        const int rice = 7018, spirit = 5746, objective = 16642;
+        DatabaseManager.Initialize();
+        Clean();
+        try
+        {
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            MapManager.Initialize();
+            DungeonManager.Initialize();
+            Interactives.Initialize();
+            Resources.Initialize();
+            Npcs.Initialize();
+            NpcDialogues.Reload();
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, field);
+            using var scope = SessionContext.Push(pipe.Session);
+            pipe.Session.State.CharacterLevel = 200;
+            QuestEngine.LoadFrom(Character);
+            QuestEngine.Log!.Restore(Quest, Step, "16630", false);
+            Add(Notebook, 1);
+            var plants = Resources.On(field).Where(p => p.ItemId == rice).ToList();
+            Assert.Equal(14, plants.Count);
+            Assert.False(Resources.AllDepleted(SurivitnaMap, rice));
+            foreach (var plant in plants)
+            {
+                var harvest = Assert.IsType<Resources.Harvest>(Resources.TryHold(plant, Character));
+                Assert.DoesNotContain(Npcs.OnMap(field), n => n.NpcId == spirit);
+                Assert.True(Resources.Spend(harvest));
+            }
+            Assert.True(Resources.AllDepleted(field, rice));
+            Add(rice, 199);
+            await OpenNpc(pipe, field, spirit);
+            await Choose(pipe, 55059);
+            Assert.DoesNotContain(55057L, pipe.Session.State.LastNpcReplies);
+            await Choose(pipe, 55058);
+            Assert.False(QuestEngine.Log.ObjectiveDone(objective));
+            Assert.Equal(199, Equipment.HowMany(rice));
+            Add(rice, 2);
+            await OpenNpc(pipe, field, spirit);
+            await Choose(pipe, 55059);
+            Assert.DoesNotContain(55058L, pipe.Session.State.LastNpcReplies);
+            await Choose(pipe, 55057);
+            Assert.True(QuestEngine.Log.ObjectiveDone(objective));
+            Assert.Equal(1, Equipment.HowMany(rice));
+            Assert.DoesNotContain(Npcs.OnMap(field), n => n.NpcId == spirit);
+            await Choose(pipe, 55060);
+            Assert.Equal(1, Equipment.HowMany(rice));
+            Assert.False(QuestEngine.Log.ObjectiveDone(Reports));
+        }
+        finally
+        {
+            Resources.Initialize();
+            Clean();
+        }
+    }
 
     [Fact]
     public async Task Unsupported_spirits_leave_the_report_pending()
@@ -40,9 +99,15 @@ public sealed class PandalaFieldworkTests
             var unimplemented = QuestEngine.Book!.Step(Step)!.Objectives
                 .Where(objective => objective.Id != Reports && !Earlier.Contains(objective.Id))
                 .ToArray();
-            Assert.Equal(14, unimplemented.Length);
+            Assert.Equal(13, unimplemented.Length);
             Assert.All(unimplemented, objective => Assert.False(log.ObjectiveDone(objective.Id)));
-            Assert.All(unimplemented, objective => Assert.Null(QuestEngine.Bindings.Of(objective.Id)));
+            Assert.All(unimplemented, objective =>
+            {
+                var order = QuestEngine.Bindings.Of(objective.Id)!;
+                Assert.Equal(Jondo.Unity.World.Quests.QuestBindingKind.Order, order.Kind);
+                Assert.True(order.AnyOrder);
+                Assert.False(QuestEngine.NotYetRevealed(objective.Id));
+            });
             await OpenReport(pipe);
             Assert.DoesNotContain(54488L, pipe.Session.State.LastNpcReplies);
             Assert.False(log.Finished(Quest));
