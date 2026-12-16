@@ -164486,11 +164486,11 @@
   "why": "De Brikke et de Brokke (2011): the forge conversation follows the quenching water and incantations shown by DPLN, including pictures 107_1 and 111_4. The client supplies the duplicated retry lines and both hammer items. INFERRED: intermediate reply pairing follows the client text. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"
 },
     {
-  "npc": 4506,
+  "npc": 4506, "why": "Les ennemis de mes ennemis sont mes ennemis (2019): client reply 38752 belongs to the initial meeting (14291). The guide sends the player to the logs for the ambush and back to Boll after Edolor. https://www.dofuspourlesnoobs.com/les-ennemis-de-mes-ennemis-sont-mes-ennemis.html",
   "map": 194775046,
   "opening": 32002,
   "lines": [
-    {"message": 32002, "choices": [{"reply": 38756, "quest": 2019, "completes": 14293, "params": [[30, 14293]], "criterion": "Qa=2019&Qo<14293&Qo>14292", "next": 32007}, {"reply": 38759, "criterion": "Qa=2019&Qo<14302&Qo>14301", "next": 32008}, {"reply": 38752, "criterion": "Qa=2019&Qo<14300&Qo>14299"}, {"reply": 38751, "next": 32003, "criterion": "Qa=2019&Qo<14291"}]},
+    {"message": 32002, "choices": [{"reply": 38756, "quest": 2019, "completes": 14293, "params": [[30, 14293]], "criterion": "Qa=2019&Qo<14293&Qo>14292", "next": 32007}, {"reply": 38759, "criterion": "Qa=2019&Qo<14302&Qo>14301", "next": 32008}, {"reply": 38751, "next": 32003, "criterion": "Qa=2019&Qo<14291"}]},
     {"message": 32003, "choices": [{"reply": 38750, "next": 32004, "criterion": "Qa=2019&Qo<14291"}]},
     {"message": 32004, "choices": [{"reply": 38754, "next": 32005, "criterion": "Qa=2019&Qo<14291"}]},
     {"message": 32005, "choices": [{"reply": 38753, "next": 32006, "criterion": "Qa=2019&Qo<14291"}]},

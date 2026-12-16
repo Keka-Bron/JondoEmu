@@ -334,6 +334,30 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task The_logs_unlock_the_armutin_ambush_only_after_the_metal_is_spent()
+        => At(2019, 14299, 194775046L, async pipe =>
+        {
+            const long map = 194775046L;
+            const int logs = 516412;
+            var state = pipe.Session.State;
+            NpcFights.Fight? Ambush() => NpcFights.ForElement(map, logs, state.ElementsUsed.Contains);
+            Assert.Null(Ambush());
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, logs, 0);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(14299));
+            Assert.Null(Ambush());
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 19937, 1));
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, logs, 0);
+            Assert.Equal(0, Equipment.HowMany(19937));
+            Assert.Null(NpcFights.For(4506, map, 38752));
+            var fight = Assert.IsType<NpcFights.Fight>(Ambush());
+            Assert.Equal(14299, fight.AfterClickObjective);
+            Assert.Equal(new[] { 5327, 5327, 5328, 5329, 5329, 5330, 5330, 5331 }, fight.Monsters.Select(m => m.Monster).Order());
+            Assert.Equal(new[] { 5324, 5325, 5326, 5351, 5352 }, fight.Allies.Select(m => m.Monster).Order());
+            QuestEngine.Log.Run(2019)!.Done.Add(14300);
+            Assert.Null(Ambush());
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();
