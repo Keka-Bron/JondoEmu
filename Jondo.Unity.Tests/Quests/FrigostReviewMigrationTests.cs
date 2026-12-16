@@ -871,6 +871,25 @@ public sealed class FrigostReviewMigrationTests
             Assert.False(QuestEngine.Log!.ObjectiveDone(pending));
         });
 
+    [Theory]
+    [InlineData(7459, false)]
+    [InlineData(7460, true)]
+    [InlineData(7462, false)]
+    public Task Waldos_offers_the_mine_before_the_optional_lake_quest_only_during_extraction(int pending, bool mine)
+        => AtCheckpoint(1327, pending, 54165815L, async p =>
+        {
+            QuestEngine.Log!.Restore(583, 0, null, true);
+            await Open(p, 1300, 54165815L);
+            if (mine)
+            {
+                await Reply(p, 17336);
+                Assert.Equal(111674368L, p.Session.State.MapId);
+                Assert.False(QuestEngine.Log.Active(1286));
+            }
+            else
+                Assert.DoesNotContain(17336L, p.Session.State.LastNpcReplies);
+        });
+
     [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {

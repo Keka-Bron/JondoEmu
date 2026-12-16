@@ -165091,6 +165091,7 @@
   "map": 54165815,
   "opening": 14803,
   "openings": [
+    {"criterion": "Qf=583&Qa=1327&Qo>7459&Qo<7461", "message": 14803},
     {"criterion": "Qf=583&Sc=703&Qa!1286&Qf!1286", "message": 14802},
     {"criterion": "Qa=1286&Qo<7151", "message": 14814},
     {"criterion": "Qa=1286&Qo>7151&Qo<7152", "message": 14813}
@@ -165105,7 +165106,7 @@
     {"message": 14808, "choices": [{"reply": 17336, "startsQuest": 1286, "params": [[34, 1286]], "passage": 1286001, "criterion": "Qf=583&Sc=703&Qa!1286&Qf!1286"}]},
     {"message": 14814, "choices": [{"reply": 17348, "passage": 1286001, "criterion": "Qa=1286&Qo<7151"}]},
     {"message": 14813, "choices": [{"reply": 17349, "quest": 1286, "completes": 7152, "params": [[30, 7152]], "criterion": "Qa=1286&Qo>7151&Qo<7152"}]}
-  ], "why": "Quests 583, 1286, 1327. Client 3.6 NPC 1300 «Waldos FieldChester Potcobble», message 14803 (text 737542), other matching messages 14802, 14804, 14805, 14806, 14807, 14808, 14813, 14814, matching replies 17335, 17336, 17337, 17338, 17339, 17340, 17342, 17348, 17349. INFERRED: message and reply lists are separate in the client."
+  ], "why": "Quests 583, 1286, 1327. DPLN Le givre des revelations, 7460: after Hazieff, Waldos takes the player down to the mine. INFERRED priority: opening 14802 for 1286 hid the mine while 1286 was available (client replay). Client 3.6 NPC 1300 «Waldos FieldChester Potcobble», message 14803 (text 737542), other matching messages 14802, 14804, 14805, 14806, 14807, 14808, 14813, 14814, matching replies 17335, 17336, 17337, 17338, 17339, 17340, 17342, 17348, 17349. INFERRED: message and reply lists are separate in the client."
 },
     {
   "npc": 1237,
