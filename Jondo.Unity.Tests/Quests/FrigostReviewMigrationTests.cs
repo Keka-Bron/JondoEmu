@@ -777,6 +777,46 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task The_Brakmar_archive_is_upstairs_and_not_on_the_return_stair()
+        => AtCheckpoint(634, 3949, 214436868L, async pipe =>
+        {
+            Interactives.Initialize();
+            TeleportManager.Initialize();
+            Assert.True(TeleportManager.TryGet(214436866L, 523137, out var up));
+            Assert.Equal(214436868L, up.DestinationMapId);
+            Assert.True(TeleportManager.TryGet(214436868L, 523136, out var down));
+            Assert.Equal(214436866L, down.DestinationMapId);
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 214436868L, 523136, 0);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(3949));
+            Assert.Equal(0, Equipment.HowMany(11412));
+            Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 214436868L, 539678, 0));
+            Assert.True(QuestEngine.Log.ObjectiveDone(3949));
+            Assert.Equal(1, Equipment.HowMany(11412));
+            await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 214436868L, 539678, 0);
+            Assert.Equal(1, Equipment.HowMany(11412));
+        });
+
+    [Fact]
+    public Task The_truth_serum_needs_two_snowdrops_before_any_ingredient_is_taken()
+        => At(634, 3940, 54531089L, async pipe =>
+        {
+            int[] items = [11406, 11407, 11102, 1324];
+            foreach (int item in items)
+                Assert.True(await Equipment.GiveAsync(pipe.Session, item, 1));
+            await Open(pipe, 1260, 54531089L);
+            Assert.DoesNotContain(8038L, pipe.Session.State.LastNpcReplies);
+            foreach (int item in items) Assert.Equal(1, Equipment.HowMany(item));
+            Assert.Equal(0, Equipment.HowMany(11408));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, 11102, 1));
+            await Open(pipe, 1260, 54531089L);
+            await Reply(pipe, 8038);
+            foreach (int item in items) Assert.Equal(0, Equipment.HowMany(item));
+            foreach (int objective in Enumerable.Range(3940, 4))
+                Assert.True(QuestEngine.Log!.ObjectiveDone(objective));
+            Assert.Equal(1, Equipment.HowMany(11408));
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();
