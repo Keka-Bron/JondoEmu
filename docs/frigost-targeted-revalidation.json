@@ -1,5 +1,5 @@
 {
-  "description": "Proposed targeted migration of previously validated Frigost rows. Historical play evidence remains in the previous commit and below. The affected transitions were replayed against production server handlers with socket-backed isolated sessions and saved checkpoints, not full native client playthroughs. Requires maintainer review of the alternative validation method.",
+  "description": "Historical Frigost migration and checkpoint tests. The original handler tests used isolated socket sessions and saved checkpoints. For the later graphical client runs of all 15 quests, including QA preparation, fixes reloaded during play and limitations, see docs/qa/frigost-review-347.md.",
   "historicalCommit": "f3fdd83e1bfb68ba4006bc72d53c3fa1bcb282cf",
   "tests": "Jondo.Unity.Tests/Quests/FrigostReviewMigrationTests.cs",
   "clientCheckpoints": [

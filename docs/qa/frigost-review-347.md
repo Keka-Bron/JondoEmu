@@ -1,6 +1,6 @@
 # Frigost review 347
 
-[Review and source links](https://github.com/Keka-Bron/JondoEmu/pull/347#issuecomment-7742823547) for the changes relative to main at c6e95196. The README tracks 228/228 quests in scope. See [verification boundary](#verification-boundary) for the remaining client checks.
+[Review and source links](https://github.com/Keka-Bron/JondoEmu/pull/347#issuecomment-7742823547) for the changes relative to main at c6e95196. The README tracks 228/228 quests in scope. See [verification boundary](#verification-boundary) for the scope of the client runs.
 
 ## Changes to replay
 
@@ -39,7 +39,7 @@ Server tests check the seven totals, a refusal at three units, interruption, a s
 
 [Albert Lioz](https://www.dofuspourlesnoobs.com/convoi-humanitaire.html) checks the absence of the [cave bounty](https://www.dofuspourlesnoobs.com/on-recherche-fuji-givrefoux.html) and of the four village Givrefoux before reply 8246. The roaming group's defeat suspends replacement of those groups. The [3.1 update](https://www.dofuspourlesnoobs.com/mise-a-jour-301.html) describes the one-hour despawn. The server applies it on a village map load or a presence check, leaving active fights alone. The wanted poster's return restores one group per cleared map. This state lasts for the running world, like the existing bounty timers. A server restart starts a new invasion cycle. A full client replay with other connected players is outstanding.
 
-## Givretest on the isolated graphical client, 16 December
+## Givretest on the isolated graphical client, 16-17 December
 
 The private QA server used the Frigost d16a8cf3 snapshot and separate local ports. The level 200 Cra was prepared with prerequisite quests 624 and 2010. The test tools provided transport between distant maps, dialogue selection, combat commands and raised vitality, strength and intelligence. The character started 2011 from Plenie on reply 38528, passed the gate on element 516269, met Brikke and took 2019 on 38559.
 
@@ -152,6 +152,22 @@ Collected six shoots via 480589, 480591, 480590, 480588, 480593 and 480592. The 
 
 Reached Nileza after the dungeon in 1323. Replies 17319 through 17309 credited 7318. Left through 17538 and spoke with Andre. The original conversation lacked a return option. Reloaded the corrected content on the same save. Reply 17334 returned to 109577731, then exited again via 17538. Entered Sylargh's first room via 16969. Used QA travel to leave the room and QA supplied the three monster drops (14039, 14040 and 14041). Their acquisition from the bosses was not tested. Went back through 17334 and handed them over on 17320. The journal listed 1326 as finished and Nileza offered 1327.
 
+### [La machine a demonter le temps](https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html) (1333)
+
+Started through 17570, 17571, 17569 and 17568, then completed Docteur Hou's conversation on 17575. Used 474854 and 474855. The session disconnected, and a return to 99090955 still had 7418 pending while the client screen was black. Completed both tile rooms with simulated players (five then six) on the plates, using 474861 / 474860 and 474862 / 474857. Dismissed the helpers. Henual was absent with 7418 still pending. Reconnected in the entrance and 7418 registered, then the unlocked dial took 81523 to 99094027. Henual accepted 17581, 17584 and 17583. Supplied the monster drops via QA (one 14236, twelve 14237 and two 14238). Handed them over through 17589 to 17585.
+
+Entered the tower via 480680, 486800 and 486798. Placed the stabilizer with 480683. Used QA travel between tower floors. Won all three fights solo in round one, each with 32465 and 32437. On 112592134 walked to 233 and targeted 333 for 8200. On 112461068 targeted 166 for 9900. On 112461062 walked to 369 and targeted 477 for 8661, then 32445 on 477 for the remaining 2339. Activated 480683 and returned to Hazieff through 480582 with the suit equipped. Reply 17573 moved 1333 to finished.
+
+### [Le givre des revelations](https://www.dofuspourlesnoobs.com/le-givre-des-reacuteveacutelations.html) (1327)
+
+Restored the carryovers 14018, 14165 and 14028 from QA-prepared prerequisites 1317 and 1318. Used the veil crafted during 1326. Accepted the quest from Nileza through 17328, 17326, 17327 and 17325. Took 480680 at the foot of the tower, then 486800 to 112460034 with 1309 still active. Returned via 486799, read 480684, used QA travel to the upper floor and read 480685. Returned via Andre on 17334. Nileza accepted the readings on 17490. Used the suit and 480582 for Hazieff, who supplied 14146 on 17491. Reconnected with 7459 complete. Waldos opened 14802 for 1286 instead of offering 17336 for the mine. Added a more specific opening before that optional quest and reloaded. Reply 17336 took the character to 111674368 without starting 1286. Equipped the pick in slot 1 and mined via 480677. Delivered to Hazieff on 17495. Returned through 17334 and got the flask on 17499. Used 17069, then spoke to all three Nordes through 17503, 17510 and 17519. Left through 505527. Completed 1333 before continuing here.
+
+Dorléans accepted 17822 at the dungeon entrance. The emulator sent the character through fourteen preliminary rooms in sequence. Won them all in round one, using 32437 and 32435 with 32465 or 32445 on the first nine boards, three casts of 32435 plus 32455 when surrounded on the tenth, and area attacks in the last four. On 112203523 the first attempt ended on the Count's glyph. Resumed via 17824. In the second attempt the switch at one cell removed invulnerability but 3651 killed the Cra. Resumed again through 17824.
+
+On the winning attempt 32435 killed the three attendants on 160, 161 and 281. Moved to 260 in round two. In round three, with the Count in state 7153, stepped to 272, summoned 32474 on 298 and hit 246 with 32436. The Count switched with the beacon and lost invulnerability. Moved to 260 and dealt 14946 with 32438. The carrot in round five missed the reflection cell. In round seven walked to 318 and summoned 32474 on 316 opposite the Count at 320. Hit him with 32436 and finished him with 32435 on 316 for 6531. The journal credited 7497.
+
+On 112204547 used 17547, 17546 and 17545, took the sample with 480689 and continued through 17549. The Bonta character got 7488 automatically. The dialogue helper then selected the hidden Djaul instance for 2049. Consolidated the two overlapping sets of summit spawns and reloaded. Djaul at 342 accepted the conversations ending with 17625 and 17610. Jiva at 329 accepted 17686, 17685 and the conversation through 17669. Both the journal and the server recorded completion. The other alignment was not replayed.
+
 ## Verification boundary
 
-The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) still need full client runs for 1327 and 1333.
+The server tests exercise individual transitions from prepared quest states. The run above never restored steps in 2011 or 2013. Repeat with all fixes loaded from the start to verify the new Dourak dialogue, the immediate crate appearance and a clean banquet hand-in together. The [15 earlier revalidation cases](../frigost-targeted-revalidation.json) all reached completion on this test character. The records above include preparation and recovery steps. In particular 1324 used direct travel into the tower, and 1327 later used its entrance. These are assisted runs across several content revisions. The README count describes coverage of the island, not a fresh replay of all 228 quests.

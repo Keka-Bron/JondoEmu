@@ -2957,8 +2957,8 @@
       "npc": 2052,
       "cell": 342,
       "orientation": 1,
-      "criterion": "Qa=2049",
-      "why": "Djaul on top of Count Harebourg's tower only while «2049» is under way (its objective 14667 is to talk to him there). The base layer placed him for everyone."
+      "criterion": "Qa=2049|(Qa=1327&Qo>7466)",
+      "why": "Client 3.6 map 112204547, Djaul. Le givre des revelations (1327) requires him after 7466 for 7488, 7467 and 7490. INFERRED: reuse cell 342 so the same actor also serves 2049, whose objective 14667 requires talking to him here."
     },
     {
       "map": 112204547,
@@ -17410,8 +17410,6 @@
     {"npc": 2013, "map": 111150342, "cell": 313, "orientation": 1, "criterion": "Qa=1326&Qo>7276&Qo<7280", "why": "Chaud et froid (1326). Client 3.6 NPC 2013 «Liymenske» on map 111150342 [-60,-80] subarea 795. Visibility follows 7276, 7280. INFERRED cell 313 and facing."},
     {"npc": 2024, "map": 108792832, "cell": 288, "orientation": 1, "criterion": "Qa=1326&Qo>7282&Qo<7285", "why": "Chaud et froid (1326). Client 3.6 NPC 2024 «Glourson Frileux» on map 108792832 [-62,-73] subarea 785. Visibility follows 7282, 7285. INFERRED cell 288 and facing."},
     {"npc": 1300, "map": 54165815, "cell": 277, "orientation": 1, "criterion": "((Qa=583&Qo>7148)|(Qf=583&Sc=703&Qa!1286&Qf!1286)|Qa=1286)|(Qf=583&Qa=1327&Qo>7459&Qo<7461)", "why": "L'ombre et la glace (583), Le givre des révélations (1327). Client 3.6 NPC 1300 «Waldos FieldChester Potcobble» on map 54165815 [-64,-55] subarea 615. Visibility follows 7148, 7459, 7461. INFERRED cell 277 and facing."},
-    {"npc": 2052, "map": 112204547, "cell": 259, "orientation": 1, "criterion": "Qa=1327&Qo>7466", "why": "Le givre des révélations (1327). Client 3.6 NPC 2052 «Djaul» on map 112204547 [-59,-89] subarea 794 The Count's Dungeon - Minute Hand. Visibility follows 7466. INFERRED cell 259 and facing."},
-    {"npc": 2051, "map": 112204547, "cell": 285, "orientation": 1, "criterion": "(Qa=1327&Qo>7466)|Qf=1327", "why": "Le givre des révélations (1327). Client 3.6 NPC 2051 «Jiva» on map 112204547 [-59,-89] subarea 794 The Count's Dungeon - Minute Hand. Visibility follows 7466. INFERRED cell 285 and facing."},
     {"map": 99094027, "npc": 646, "cell": 298, "orientation": 3, "criterion": "(Qa=1585)|(Qa=1333&Qo>7418)", "why": "Henual, the Time Watcher, in his clock room of the Amakna time building [2,1] (Dofus pour les noobs, «De fil en aiguille»). INFERRED cell and criterion; the two tile rooms before it are not wired (see the quest result)."},
     {"npc": 2059, "map": 112592134, "cell": 344, "orientation": 1, "criterion": "Qa=1333&Qo>7423&Qo<7425", "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2059 «Habitant de Frigost» on map 112592134 [-60,-84] subarea 789. Visibility follows 7423, 7425. INFERRED cell 344 and facing."},
     {"npc": 2060, "map": 112461068, "cell": 300, "orientation": 1, "criterion": "Qa=1333&Qo>7425&Qo<7427", "why": "La machine à démonter le temps (1333). Client 3.6 NPC 2060 «Ouvrière du Comte» on map 112461068 [-58,-87] subarea 789. Visibility follows 7425, 7427. INFERRED cell 300 and facing."},

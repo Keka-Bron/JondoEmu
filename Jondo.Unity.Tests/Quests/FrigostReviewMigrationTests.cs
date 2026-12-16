@@ -891,6 +891,18 @@ public sealed class FrigostReviewMigrationTests
         });
 
     [Fact]
+    public Task The_summit_has_one_Djaul_and_one_Jiva_after_the_Count()
+        => AtCheckpoint(1327, 7467, 112204547L, async p =>
+        {
+            const long map = 112204547L;
+            Assert.Single(Npcs.Of(map), actor => actor.NpcId == 2052);
+            Assert.Single(Npcs.Of(map), actor => actor.NpcId == 2051);
+            Assert.Single(Npcs.OnMap(map), actor => actor.NpcId == 2051);
+            await Open(p, 2052, map);
+            Assert.Contains(17620L, p.Session.State.LastNpcReplies);
+        });
+
+    [Fact]
     public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
     {
         DungeonExitRooms.Forget();
