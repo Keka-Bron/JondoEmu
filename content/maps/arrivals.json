@@ -223,6 +223,8 @@
     { "map": 171181313, "cell": 484, "measured": "Where the tree's door sets the character down: the picture of Dofus pour les noobs («Le dragon des forêts») shows him two rows lower (512), on the map's lower edge." },
     { "map": 171182084, "cell": 354, "measured": "Read on the picture of Dofus pour les noobs («Le dragon des forêts»), the character just led before Terrakurial." },
     { "map": 160513, "from": 171181058, "cell": 285, "measured": "INFERRED: beside Tungusa, on waking from the dream." },
+    { "map": 171183618, "from": 163842048, "cell": 342, "measured": "Read on the pictures of Dofus pour les noobs («Le destin de Kalisthe»), the character just taken to the goddess' court." },
+    { "map": 163842048, "from": 171183618, "cell": 491, "measured": "INFERRED: back from the goddess' court, at the foot of the crypt's way in." },
     { "map": 171180034, "from": 57148161, "cell": 186, "measured": "Read on the picture of Dofus pour les noobs («Le dragon des flammes»), the character just brought by the burning current." },
     { "map": 171180036, "cell": 449, "measured": "Read on the picture of Dofus pour les noobs («Le dragon des flammes»), the character just led before Ignemikhal." },
     { "map": 57148161, "from": 171180034, "cell": 303, "measured": "INFERRED: beside the burning current, on coming back from the guardian's cave." },

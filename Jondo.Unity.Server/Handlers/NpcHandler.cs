@@ -1302,7 +1302,8 @@ namespace Jondo.Unity.Server.Handlers
             string count = choice.TakesCount.ToString(System.Globalization.CultureInfo.InvariantCulture);
             foreach (int item in choice.TakesAll)
             {
-                await Managers.Equipment.TakeAsync(stream, item, choice.TakesCount);
+                // A disguise or a follower among them leaves its slot, and the map draws him without it.
+                if (!await Managers.QuestFollowers.TakeAsync(stream, item, choice.TakesCount)) continue;
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
                         Managers.InfoMessages.ItemLost, count,

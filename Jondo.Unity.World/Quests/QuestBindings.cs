@@ -274,6 +274,13 @@ namespace Jondo.Unity.World.Quests
         /// <summary>Whether what is required is spent on using it. By default not: carrying it is enough.</summary>
         public bool SpendsRequired { get; init; }
 
+        /// <summary>What is taken from whoever carries it when the objective is done, without asking for it.</summary>
+        /// <remarks>
+        /// The crow's shape of «Le destin de Kalisthe» (1793): worn up to the crypt's door and gone
+        /// inside, but the door opens as well for whoever lost it in a fight on the way.
+        /// </remarks>
+        public IReadOnlyList<int> Takes { get; init; } = Array.Empty<int>();
+
         /// <summary>The monster that comes out on pressing it, and how many. Zero when none comes out.</summary>
         /// <remarks>
         /// «Haz salir a la rata de su escondite» is not a decorative sentence: the next objective
@@ -1079,6 +1086,11 @@ namespace Jondo.Unity.World.Quests
                 }
             }
 
+            var takes = new List<int>();
+            if (row.TryGetProperty("takes", out var taken) && taken.ValueKind == JsonValueKind.Array)
+                foreach (var one in taken.EnumerateArray())
+                    if (one.ValueKind == JsonValueKind.Number && one.TryGetInt32(out int item) && item > 0) takes.Add(item);
+
             var worn = new List<(int, int)>();
             if (row.TryGetProperty("worn", out var wornRows) && wornRows.ValueKind == JsonValueKind.Array)
             {
@@ -1147,6 +1159,7 @@ namespace Jondo.Unity.World.Quests
                 EachCount = Math.Max(1, Int(row, "eachCount")),
                 Requires = requires,
                 Worn = worn,
+                Takes = takes,
                 SpendsRequired = row.TryGetProperty("spends", out var spends)
                                  && spends.ValueKind == JsonValueKind.True,
                 SpawnsMonster = spawnMonster,

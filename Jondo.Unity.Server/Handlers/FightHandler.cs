@@ -4815,6 +4815,8 @@ namespace Jondo.Unity.Server.Handlers
             // step dispels the glyph right after landing on it -- taken with it, the yellow rune never
             // saw the state that tells it which way to send him.
             var quitados = quien.Buffs.QuitarDelHechizo(aura.Hechizo, aura.Grado);
+            // But not a state it put with no end (the small Llamas' 890).
+            quitados.AddRange(quien.Buffs.QuitarEstadosSinFinDelHechizo(aura.Hechizo));
             foreach (var quitado in quitados)
             {
                 await ATodosAsync(fight, new Game.FightEffectRemovedEvent(quien.Id, quitado.Numero));
@@ -4824,7 +4826,6 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!quien.Buffs.TieneEstado(estado))
                     await DispararAsync(stream, fight, quien, Managers.EffectEngine.AlQuitarseElEstado(estado));
-            quitados.AddRange(quien.Buffs.QuitarEstadosSinFinDelHechizo(aura.Hechizo));
             }
             foreach (var vuelve in EstadosQueVuelven(quien, quitados))
                 await DispararAsync(stream, fight, quien, vuelve);
@@ -5207,11 +5208,7 @@ namespace Jondo.Unity.Server.Handlers
                     // the line points. Rainikron's direction glyphs (8918-8921) aim at the board's
                     // corners and lie next to the Minikron; judged from the corner, their state
                     // reached nobody on the glyph.
-                    // Lunorbe's ray covers a line across the board, but its child 14065
-                    // consists of point effects. They belong to the fighter on the ray,
-                    // not the orb at its origin; otherwise no player receives state 1279.
-                    bool lunorbeRay = glifo.Hechizo == 14065 && glifo.Grado == 1;
-                    desde = glifo.Centro >= 0 && glifo.ZoneShape != 'l' && !lunorbeRay ? glifo.Centro : -1;
+                    desde = glifo.Centro >= 0 && glifo.ZoneShape != 'l' ? glifo.Centro : -1;
                 }
                 // Set off by its owner (Trashumancia, Posicion Defensiva), a glyph that hurts goes off
                 // over its ground: "danos inmediatos a todos los enemigos en su interior". Cast on the
@@ -5224,7 +5221,13 @@ namespace Jondo.Unity.Server.Handlers
                 // And a monster's takes him only through the rows whose mask names him: a Blop that
                 // ends his turn on his fellow's Blifo is no enemy of it, and does not burn.
                 if (soloElQueCae && !EsGlifoDeTurnoDeClase(glifo))
-                    tirada = tirada.Where(f => Managers.EffectEngine.LeNombra(fight, dueno, quien, f, desde)).ToList();
+                    // A row of a single cell is the caught fighter's own, wherever on the glyph he is:
+                    // judged from the centre, only the one standing there got it. Lunorbe's ray (14065)
+                    // gave nobody its state 1279, and of the eight elementals on the curse of Crâ's
+                    // glyph (7205, an aura drawn cell by cell) only the first had the state 445 its
+                    // arrow ends its chains on.
+                    tirada = tirada.Where(f => Managers.EffectEngine.LeNombra(
+                        fight, dueno, quien, f, f.Forma == 'P' ? -1 : desde)).ToList();
 
                 await HurtAsync(stream, fight, dueno, glifo.Hechizo, glifo.Grado, quien,
                                 celdaApuntada: celda, tirada: tirada, soloAlObjetivo: soloElQueCae);
@@ -6604,6 +6607,12 @@ namespace Jondo.Unity.Server.Handlers
         /// is a hook of its rows' own duration
         /// (<see cref="Jondo.Unity.World.Fights.Buffs.ActiveSpell.HeldThroughItsCastersTurn"/>).
         /// </param>
+        /// <param name="ofAnAura">
+        /// Whether a monster's aura casts it: its «no limit» rows wait for as long as their bearer
+        /// stands in it, as leaving it takes them back (<see cref="FueraDelAuraAsync"/>). The curse of
+        /// Crâ's glyph (7205 grade 2, «792 under EON342, trigger duration 63») gave them to the next
+        /// round, and an elemental swapped onto it a turn earlier never ended the arrow's row.
+        /// </param>
         /// <summary>
         /// Whether a row a behaviour's hook set off listens for its own trigger rounds rather than
         /// for good: the behaviour's rows are the monster's for the whole fight, but a spell one of
@@ -6620,7 +6629,8 @@ namespace Jondo.Unity.Server.Handlers
                                                   bool incluirElPropio = true, bool critico = false,
                                                   bool conducta = false, bool throughPortal = false,
                                                   bool offATrigger = false, int celda = -1,
-                                                  bool inItsCastersTurn = true, bool afterItsCastersTurn = false)
+                                                  bool inItsCastersTurn = true, bool afterItsCastersTurn = false,
+                                                  bool ofAnAura = false)
         {
             // Off a trigger, every occurrence is a cast of its own, and what it hooks piles up to
             // the spell's maxStack (-1: no cap) once per bearer: Remanencia's "por cada PM que
@@ -6655,6 +6665,8 @@ namespace Jondo.Unity.Server.Handlers
                     int suya = Managers.EffectEngine.CaducidadDeLaFila(c.Efecto, ronda,
                                                                        deConducta && !CountsItsRoundsOffATrigger(c.Efecto, offATrigger)
                                                                        && !Managers.EffectEngine.IsAnAlternatingHook(c.Caster, grupo.Key.HechizoOrigen, grupo.Key.NivelOrigen, c.Efecto));
+                    if (ofAnAura && grupo.Key.HechizoOrigen == hechizo && grupo.Key.NivelOrigen == grado
+                        && Managers.EffectEngine.WaitsWithNoLimit(c.Efecto)) suya = -1;
                     if (suya < 0) { hasta = -1; break; }
                     // A monster row with no duration of its own and a delay waits for its round:
                     // Solar's Zenith (9437, cast by Aurora's hook) casts Twilight three turns later,
@@ -8750,7 +8762,8 @@ namespace Jondo.Unity.Server.Handlers
                                                    || ItsCastersTurnHasCome(fight, fight.CurrentFighter, quienLanza.Id),
                                  afterItsCastersTurn: fight.CurrentFighter != null
                                                       && fight.TurnOrder.IndexOf(quienLanza) is int suSitio
-                                                      && suSitio >= 0 && suSitio < fight.CurrentTurnIndex);
+                                                      && suSitio >= 0 && suSitio < fight.CurrentTurnIndex,
+                                 ofAnAura: fight.CurrentGlyphType == GlifoDeAura && !Managers.PlayerSpells.Contains(hechizo));
 
             var fichas = new HashSet<(long Quien, int Caracteristica)>();
             var vidasCambiadas = new Dictionary<long, Fighter>();
@@ -8816,6 +8829,8 @@ namespace Jondo.Unity.Server.Handlers
             // A newborn's rows that wait for a child held back before them (HijoRetenidoParaElNacido).
             var loQueEspera = new List<(Managers.Outcome Hijo, Fighter Invoca, int Hechizo, int Grado, Fighter Nuevo, int Desde)>();
 
+            Managers.EffectEngine.KillsFromTheCentre(consecuencias);
+            bool bothStood = fight.SigueVivo(FightInstance.Azules) && fight.SigueVivo(FightInstance.Rojos);
             foreach (var c in consecuencias)
             {
                 // A child held back for the creatures summoned before it: cast now they are born.
@@ -9129,6 +9144,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (c.Fulmina)
                 {
                     if (!c.Sobre.IsAlive) continue;
+                    // With a side gone the fight is over, and the same cast takes nobody else.
+                    if (bothStood && (!fight.SigueVivo(FightInstance.Azules) || !fight.SigueVivo(FightInstance.Rojos))) continue;
 
                     Program.LogDebug($"[Fight] {(c.Caster ?? quienLanza).Id} strikes down " +
                                      $"{c.Sobre.Id} with spell {c.HechizoOrigen} " +
@@ -12096,6 +12113,14 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task MonsterTurnAsync(NetworkStream stream, FightInstance fight,
                                                    Fighter monster)
         {
+            // A monster a guide keeps still (the small Llamas of 2048, the curse of Crâ of 1793)
+            // passes its turn at once: one with no spell of its own to cast would still place itself.
+            if (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId))
+            {
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
+
             var spells = TacticsOf(monster);
             var board = BoardOf(fight);
 
@@ -12136,13 +12161,6 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 else action = Managers.MonsterTactics.Next(board, monster, usable, spells.FindAll(s => !refused.Contains(s.Id) && !Allowed(s)));
                 if (action == null) break;
-            // A monster a guide keeps still (the small Llamas of 2048) passes its turn at once.
-            if (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId))
-            {
-                await EndMonsterTurnAsync(stream, fight);
-                return;
-            }
-
 
                 if (action.Path.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, new List<int>(action.Path)))
                     return;

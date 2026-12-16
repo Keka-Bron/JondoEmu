@@ -21520,6 +21520,7 @@
       "map": 0,
       "opening": 20507,
       "openings": [
+        { "criterion": "Qa=1793&Qo<11676&Qa!1619&Qa!1620", "message": 20507 },
         { "after": 1620, "before": 1621, "message": 20549 },
         { "quest": 1619, "objective": 9553, "pending": 9554, "message": 20510 },
         { "after": 1619, "before": 1620, "message": 20519 }
@@ -21530,7 +21531,8 @@
           "choices": [
             { "reply": 24593, "quest": 1620, "completes": 9572, "params": [[30, 9572]], "next": 20548, "afterObjective": 9571 },
             { "reply": 24534, "quest": 1619, "completes": 9553, "params": [[30, 9553]], "next": 20508 },
-            { "reply": 24542, "next": 20511, "quest": 1619, "afterObjective": 9554 }
+            { "reply": 24542, "next": 20511, "quest": 1619, "afterObjective": 9554 },
+            { "reply": 31421, "next": 26180, "quest": 1793, "beforeObjective": 11676 }
           ]
         },
         {
@@ -21591,9 +21593,27 @@
           "choices": [
             { "reply": 24591 }
           ]
+        },
+        {
+          "message": 26180,
+          "choices": [
+            { "reply": 31420, "next": 26181 }
+          ]
+        },
+        {
+          "message": 26181,
+          "choices": [
+            { "reply": 31419, "next": 26182 }
+          ]
+        },
+        {
+          "message": 26182,
+          "choices": [
+            { "reply": 31418, "quest": 1793, "completes": 11676, "params": [[30, 11676]] }
+          ]
         }
       ],
-      "why": "Cornelia Trancos, the colonel's fastest forester, at the forest's edge [-6,-10]: shadows hide her steps (20507). «Arak-haï en pagaille» (1619) of Dofus pour les noobs: «what you know of the arakhais» (9553), sent by the colonel, so much noise (20508), «my mission is not to go unnoticed», company coming (20509, «Desenvainar el arma»: the ambush, she beside the character; «fuir lâchement» and back: 20510); «are you not hurt?», where did those executioners come from (20511), «they hide in Sauce's house» (9555), the lair, find their mother (20512). Afterwards: Lasoberaña wants the forest (20519), Hel Munster, ask him about the arakhais (20520: «Munster lève le mystère», 1620). «Munster lève le mystère»: «Transmitir el mensaje de Silvosse», the Master of Cuttings seen, off to the colonel, a seal for a true forester (20548: 9572, the sylvan seal), «may the trees never hide the forest» (20549)."
+      "why": "Cornelia Trancos, the colonel's fastest forester, at the forest's edge [-6,-10]: shadows hide her steps (20507). «Arak-haï en pagaille» (1619) of Dofus pour les noobs: «what you know of the arakhais» (9553), sent by the colonel, so much noise (20508), «my mission is not to go unnoticed», company coming (20509, «Desenvainar el arma»: the ambush, she beside the character; «fuir lâchement» and back: 20510); «are you not hurt?», where did those executioners come from (20511), «they hide in Sauce's house» (9555), the lair, find their mother (20512). Afterwards: Lasoberaña wants the forest (20519), Hel Munster, ask him about the arakhais (20520: «Munster lève le mystère», 1620). «Munster lève le mystère»: «Transmitir el mensaje de Silvosse», the Master of Cuttings seen, off to the colonel, a seal for a true forester (20548: 9572, the sylvan seal), «may the trees never hide the forest» (20549). «Le destin de Kalisthe» (1793): what she knows of Kalisthe and of Kokillette (31421, 26180-26182: 11676). Dofus pour les noobs («Le destin de Kalisthe»)."
     },
   {
       "npc": 2846,
@@ -44989,7 +45009,8 @@
             { "reply": 39631, "next": 32631, "criterion": "(Qa=2038&Qo>14439)|Qf=2038", "beforeQuest": 2039 },
             { "reply": 40591, "next": 33373, "criterion": "PL>189", "beforeQuest": 2048 },
             { "reply": 39972, "next": 32884, "quest": 2051, "criterion": "Qa=2051&Qo>14713&Qo<14714" },
-            { "reply": 31321, "next": 26109, "quest": 1792, "beforeObjective": 11663 }
+            { "reply": 31321, "next": 26109, "quest": 1792, "beforeObjective": 11663 },
+            { "reply": 31329, "next": 26114, "quest": 1793, "afterObjective": 11693, "beforeObjective": 11694 }
           ]
         },
         {
@@ -46121,9 +46142,21 @@
           "choices": [
             { "reply": 31322, "quest": 1792, "completes": 11663, "params": [[30, 11663]] }
           ]
+        },
+        {
+          "message": 26114,
+          "choices": [
+            { "reply": 31328, "next": 26115 }
+          ]
+        },
+        {
+          "message": 26115,
+          "choices": [
+            { "reply": 31327, "quest": 1793, "completes": 11694, "params": [[30, 11694]] }
+          ]
         }
       ],
-      "why": "Meriana in her cabin (Dofus pour les noobs, «La magicienne des marécages»): «Dire que vous êtes envoyé par Ronald le Sage Lenald» ends the quest, and she already knows the character is the chosen one who will gather the six primordial Dofus («Balbucear que es tu deseo más preciado»). From level 40 she goes straight on to the Emerald Dofus and Dark Vlad, «Retourner voir le Dark Vlad, toujours sans mourir» («Parlez à Mériana dans sa cabane afin de débuter la première de la série de quêtes consacrées au Dofus Émeraude»: the ingredients of her potion); below it she sends him away until he is no longer a novice (16696). Whoever left before that is offered the same words again (19904, 16702-16705). For «Volver a ver a Dark Vlad, y seguir sin morirse» (Dofus pour les noobs, «Retourner voir le Dark Vlad, toujours sans mourir»): she takes the six ingredients from the swamps and puts them in her cauldron («Aquí tienes los ingredientes»), the potion tasted she sends him to the heart of the forest («Elle... va maintenant vous téléporter directement au centre de la forêt maléfique»; later, 19949), and shown Dark Vlad's letter she gives him her memoriometer, the compass that points at the places Dark Vlad went (14978). For «Naissance d'une vocation» (Dofus pour les noobs, «Naissance d'une vocation»: «Mériana vous apprend que le Dark Vlad est beaucoup plus puissant que habituellement. Elle décide donc de vous faire changer de tactique pour le vaincre et la quête se termine»): shown the melted compass, she wonders why her potion failed and offers her whole cauldron (16873); not a good idea, and she owns she underestimated him (16874). Another tactic, once the character is stronger (16875). For «Les bandits de Cania» (Dofus pour les noobs): she will turn the character into a dragon with Prysmaradoth's talisman, whose power lies in three scales the three bandits of Cania hold (16876-16878); bounty hunters have tried to catch them, and Amakna's militia may know more (16879). Below level 80 she sends him to grow stronger first (16875) and offers it again when he is (20131, 16880). Shown the three scales («¡Tengo las tres escamas de Prismaradona!»), the quest ends; they are only shown, so they stay in the bag for the hunter's trades. For «Draconantropía» (Dofus pour les noobs, «Draconanthropie»): shown the three scales she goes on to the receptacle (16885) and where to find it (16886), the quest's own step text, and hands over a Pócima de Gisgul (17766) to reach the tower; «Retomar tu misión» (20137) brings back whoever left before that. With the obsidian pendant, the enchanted ring of Maxilubo and the flower of the tormented in the bag, «He encontrado todo lo que me has pedido» leads to the ritual: the three handed over (8177-8179), a hair pulled, the talisman put together and the body felt changing (8180), «elle vous le passe au cou pour le tester». Going on with her starts «Destinación final» (16891-16894; «Si vous continuez le dialogue avec Mériana, vous lancerez la quête suivante»); «Estoy preparado para partir de nuevo» (20147) gives the same words to whoever left first (16895, 16896). «Draconanthropie» ends with Prysmaradoth's talisman around the character's neck (16890, «te pone el colgante»): 20143 gives it, and «Destination finale» -- whose victory it is the key to (16954) -- gives it again on starting to one who finished the ritual without it. «Le livre des Taures» (Dofus pour les noobs): «Parlez à Mériana du Dofus Pourpre» (21759) from level 90 once «La magicienne des marécages» is done; the Minotoror guards it and a taur sorcerer's grimoire is needed (18152), there are copies in the great libraries (18153). Back from Astrub, «Mencionar al Maestro Cuerbok» (21837) sends the character to Cania and asks for one of his bones (18222). With the book and the bone (21843, 21842) she enchants the bone and hands it over (18224, «Guardar el hueso encantado», which ends the quest), and «Me voy a la Isla del Minotauroro» (21840) starts «Toro de rodeo». Whoever left before that is handed the bone again by «Estoy listo para ir al Laberinto del Minotauroro» (21844, 18226). For «El tesoro de Totankama» (Dofus pour les noobs, «Le trésor de Totankama»): «Résumez alors à Mériana votre rencontre avec le Minotot» (21915, 18295, «Seguir escuchando» 21914, 18296, «Cuéntame más sobre estos objetos» 21913, 18297: Kerubim for the ring) and «Ir en busca de los objetos» (21916) is 8635. «Montrez alors les trois types de ressources à Mériana» (21918): all three lead to «Podemos comenzar» (18298), fewer to «necesito todos los objetos» (18299) and mark what was shown (8666, 8668; the dust, 8667, asks for five doses). «Mériana procède alors à un rituel étrange et vous donne ensuite une sac dans lequel elle à enfermé vos objets»: «Estoy listo para el ritual» (21921), the bag (18300, «Esperar unos instantes» 21920, 18301) and «Seguir sus instrucciones» (21919) takes the pearl, the five doses and the ring (and marks the bag as had); the five doses are one of each eternale's powder (15419, 15602-15605, «Remordimientos de eternala»), so both the offer and the taking ask for one of each; asked again before burying it she repeats it (82818, 60267, 82817). For «Cómo perder la pluma» (Dofus pour les noobs, «Comment perdre ses plumes»): «Parlez à Mériana pour lui dire qu'un tofu c'est introduit dans sa cabane» (22162, 18532), the ritual in the Book of the Taurs (22161, 18533, 22160, 18534, 22159, 18535: three eggs), «¿Sabes dónde puedo encontrarlos?» (22157, 18536, Félix Rodrifuente in Cania) and «Voy a Cania» (22156) takes the quest; «Me ocuparé de él más tarde... o jamás» (22158) leaves it. Back with the eggs (22188): without all three she waits (18555, 22183); with them «Están los tres»... she counts them, the pan (22186 hands the three eggs over, 8695-8697), the omelette (18557, «Reprimir un grito de sorpresa» 22185) and the pan on the tofu's head (18558): «Escuchar una especie de trueno» (22184) takes the follower and Renemil Belok is there. The client's «Hay un tofu en tu casa» (22155) and its «ocúpate primero de la perla de leche dorada» (18531) belong to an older order where the pearl came first; the quest's start criterion ((Qa=1523&Qo>8635)|Qf=1523) opens the tofu right after the summary, so they are left out. «A la leche caliente, batir de repente»: once the royal multicoloured blop is beaten (8676) she is making a magic bag (18317); «Voy a necesitar el caldero para la perla de leche» (21942, 18318: Gorco will help, the cauldron must be at the right heat) and «Voy a ver a Gorco» (21941) is 8677. «Dragones y chapuzonas» (1653), the Turquoise Dofus: «Hablar del dofus Turquesa» (25787): the water dragon's egg in the keeping of two creatures of Amakna (21479), a witch who took it to raise an old monster and lies under the waves (21480), back with its owner, the primordial dragon Aguabrial, who looks for a new guardian (21481), the two keys of his sanctuary with the Dofus' old guardians, the Dragon Pig and the Soft Oak (21482, the step's line), Mami Ayuto of the imps' village on the coast of Cania once they are found (21483), and «Voy a empezar la misión» (25782) takes the quest; Dofus pour les noobs («Plongeon et dragon»): «Allez voir la sorcière Mériana et parlez avec elle du Dofus Turquoise». Back from the cave (9964): «Ereziah y Aguabrial han decidido que era mejor contarte la verdad» (21484), «Hablar de la lágrima de Aguabrial» (25793) is 9964: the tear thrown into Bolgrot's fire, when the time comes (21489), «Me iré de aventuras para hacerme más fuerte» (25792) below level 120; from it, «Continuar la conversación con Ereziah Melkewel» (25794) goes on into «Extinción de los fuegos» (1654): the tear thrown into Bolgrot's fire (21485), his immortal soul locked in another dimension (21486), a spiritual form not to face it in a mortal body (21487), the Mage of Zo in Astrub (21488), and «Voy a Astrub» (25796) takes the quest; whoever was sent away to grow stronger comes back to «Hablar de la lágrima de Aguabrial» (25795, the same lines 21490-21493, «Voy a Astrub», 25788). «Este es el velo astral creado por el Mago de Zo» (25802) is 9976 and hands her half of the incantation (17080) as she says so (21494), «Tomar el trozo de pergamino» (25801): the other half with Mami Ayuto (21495), «Voy al pueblo de los salteadorillos» (25800). «Esta es la lágrima ardiente de Aguabrial» (25810): the astral shadow served (21496), «¿Has averiguado cómo invocar al espíritu de Furyha?» (25809) is 9984 and ends the quest: from level 130 the Four's old pact (21497-21502) and «Me voy a Bonta» (25803) takes «Esto parece el Sur» (1656), below it «hablaremos cuando hayas acumulado más experiencia» (21503); come back later, «¿Has averiguado cómo invocar al espíritu de Furyha?» (25812) tells the same (21504-21509, «Me voy a Bonta», 25813). Which reply goes with which line is INFERRED from their order (Dofus pour les noobs: «Rapportez alors la ressource à Mériana... Demandez alors à Mériana un Chaudron magique»); «Siento haberte molestado» (21943) leaves. «La bruja mala del Este» (1657): right after the south totem (21512) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25825/25828) -> the guardian of the east (21513/21517), Badmorva's ashes in La Cuna de Alma (21514/21518), the altar of the east (21515/21519) -> «Voy a La Cuna de Alma» (25822/25829) starts it, from level 140 (Qf=1656&PL>139); below it «Pronto lo descubrirás [...] prosigas con el entrenamiento» (21516). «Este es el tótem del este» (25834) with the totem (16895) ends it: «Tenía miedo de que Badmorva no quisiese cooperar...» (21520). «Altar del Norte» (1658): right after the east totem (21520) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> «si quieres desenterrar el siguiente tótem, el del norte, necesitarás la marca de Mami Ayuto» (21520), «Escuchar más» (25833) -> the altar of the north in Frigost (21521, the quest's step line) -> «Voy al pueblo de los salteadorillos» (25832) starts it, from level 160 (the quest's levelMin; below it 21516 as for 1657). «Este es el tótem del norte» (25839) with the totem (16896) ends it: «Has conseguido tres tótems...» (21522); the totem is kept, as the east's is. Dofus pour les noobs («Autel du Nord»): «Puis retournez auprès de Mériana en [-6,-3]. Montrez alors fièrement le totem du Nord à la sorcière». INFERRED: 25828 -> 21520 from the greeting, for whoever closed the conversation before 25833. «El salvaje salvaje Oeste» (1659): right after the north totem (21522) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> the last totem, the one Furyha buried (21522), «Escuchar más» (25845) -> «*te entrega un disco de metal azul* Toma la marca de Furyha» (21523), «Tomar la marca» (25842) gives the Marca de Furyha (16893) -> the altar of the west on the island of Otomai (21524, the quest's step line) -> «Me voy a la isla de Otomai» (25841) starts it, from level 160 (Qf=1658&PL>159; below it «Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525, «Me iré de aventuras para fortalecerme» 25837). INFERRED: 25845 -> 21523 -> 25842 -> 21524 -> 25841 as the first of the client's two parallel chains (21526/21527 with 25838/25836/25835 are the same texts again and are not used). «Este es el tótem del oeste» (25846) with the totem (16897, dropped by Tierra de Amakna) ends it: «¡Lo has logrado! ¡Ya tenemos los cuatro tótems!» (21528). Dofus pour les noobs: «Retournez voir Mériana en [-6,-3]. Montrez alors le totem de l'Ouest». «Oración en los tiempos de cólera» (1663): right after the west totem (21528, «¡Ya tenemos los cuatro tótems!») or later from her greeting with «Este es el tótem del oeste» (25846) once «El salvaje salvaje Oeste» is done, «Escuchar más» (25845) -> she needs allies against her daughter (21529) -> «Seguir escuchando» (25844) -> five mystic globes from the creatures of the old enchanted forest (21530, the quest's step line) -> «Me voy a Frigost» (25843) starts it, from level 180 (the quest's levelMin; below it «Sé que no te falta valor... Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525 -> 25837). «Estas son las bolas místicas» (25849) shows the five globes (10063, the engine's show objective: offered only with them carried, and they stay) -> «Ya tienes todo lo necesario para atrapar a los espíritus del agua [...] los verás si tienes la lágrima de Aguabrial» (21531) -> «¿Dónde se esconden los espíritus?» (25848) -> Sufokia, the coves of Astrub, Madrestam and Cania (21532) -> «Me marcho en busca de los espíritus del agua» (25847); 25848 again from her greeting until Mami Ayuto has been seen. Furyha's soul freed (10074): «¡El alma de Furyha ha sido liberada del fuego de Bolgrot!» (25852) does 10073 -> «Por fin, mi hija está libre» (21533) -> «Para mí, cumplir una promesa es importante» (25851) -> «Aguabrial tiene algo para ti [...] Girle Pylot te llevará a su santuario» (21534) -> «Me voy de nuevo al pueblo de los salteadorillos» (25850). Dofus pour les noobs («Une âme en colère»): «Une fois que vous avez les 5 globes, ramenez les a Mériana [...] Montrez alors les globes mystiques à Mériana», «Annoncez alors à Mériana que vous avez libéré l'âme de sa fille. Mériana vous remercie et vous conseil de retourner voir Aguabrial». INFERRED order: 25845/25844/25843, 25849/25848/25847 and 25852/25851/25850 descend as their lines rise; 25846 -> 21528 from the greeting for whoever closed the conversation after the west totem. For «La espada de la roca» (Dofus pour les noobs («L'épée du rocher»)): «Hablarle del dofus Ébano» (39379, from level 100 once «La maga de los pantanos» is done) opens her account of the Ebony Dofus, Grugalorasalar and his son (32443-32446) and the step's own line (32447): «Estallar de alegría con la idea de leer una larga epopeya» (39380, the reply Dofus pour les noobs («L'épée du rocher») names) starts the quest; grumbling (39374) gets «No me sorprende...» (32448) and the same reply. Back from the cellar's book, «Ya conozco la historia de Cocoburio» (39389, 14692) sends him to the rock of the swamps (32449-32455). Back from the rock, «No he conseguido sacar a Cocobur de su roca» (39394, 14579): the hidden signature rune, the Ubn-Ghazu powder and its three ingredients (32456-32459). The drawing of the rune shown (39398, 14582) points to Mirleen the Enchainer in Bonta (32460-32462). Cocobur shown with pride (39442, 14593) ends the quest (32494). «El dragón blanco» (1905): «La quête se lance auprès de Mériana en [-6,-3] « Parler du Dofus Ivoire »» (Dofus pour les noobs): «Hablarle del dofus Marfil» (34418, from level 180 after the swamp witch's quest, Qf=1462&PL>179) -> the rumours (28702) -> «Seguir escuchando» (34417) -> Dardondakal's trust (28703) -> «¿Qué precio hay que pagar para ser el nuevo guardián del dofus?» (34416) -> ask someone who kept his egg, Joris Jurgen (28704) -> «Ya he hablado con Joris» (34415) or «Aún no lo he encontrado» (37291) -> «Según tengo entendido, ahora se encuentra en Bonta» (28705, the quest's step line) -> «Ir a la ciudad de Bonta» (34414) starts it. INFERRED: both answers to 28704 lead to 28705; the client's second «Ir a la ciudad de Bonta» (37290) is not used. «El dofus y el alquimista» (1781): «La quête se lance en [-6,-3] auprès de Mériana en lui parlant de l'ocre « Parler du Dofus Ocre »» (Dofus pour les noobs): «Hablarle del dofus Ocre» (30319) -> the Ocre is the egg of the forest dragon, kept by the alchemist Otomai, who has begun a titanic task (25271); the quest has no step line of its own, so the reply starts it. Needs the swamp witch's quest done (Qf=1462) and level 40. El forjador de leyenda (2036, Dofus pour les noobs (Le forgeur de légende)): after the sword is shown (32494) or from the hub (39440, level 100, 2035 done) Meriana says only the one who forged Cocobur can wake it (32495). Reflexionar un instante y pensar en Volkaragnar (39436, the step's own reply) starts the quest and sends the character to the dragon smith (32497); Debo confesarte que no se como hacer eso (39555) gets the hint first (32498). INFERRED which reply leads where; ids read in order. «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): «Cocobur ha recuperado su poder» (39556) -> 32570 ends it (14623), then Sramsara (32571-32573) and «Ir en busca de Sramsara» (39552) starts «En busca de Cocoburio» (2038). INFERRED reply order. Meriana after the escort (Dofus pour les noobs, «À la recherche de Crocoburio»): Leane is introduced (39631), the soul's danger is explained and the page of the grimoire starts «El crisol de Meriana» (2039). INFERRED reply order; the sword hub entry 39552 starts 2038 for a character whose 2037 is finished. Quest 2048 («En las fauces del dragón»), Dofus pour les noobs «Dans la gueule du dragon»: reply 40591 («Anunciar que has logrado lo imposible: reunir los seis dofus primordiales») opens lines 33373-33375, and the last reply starts the quest with its step line 33376. Reply pairing INFERRED from the message order. Fix: the start reply of 2048 ends the talk; 33376 is the quest step's own text, not a line of Meriana's tree. Fix 2: 33376 (the step's dialog) is a line of her own; its reply starts 2048. Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 39972 («Evocar la leyenda de la bruja anutrof y de la fénix») -> 32884 (she could be the witch), 39971 -> 32885 (Barda Yaga is her mother), 39970 («¿Sabes dónde está Saca Yagá?») -> 32886 and 39969 («Darle las gracias a Meriana y dirigirte a Cania») ends 14714. Pairing INFERRED from the descending reply ids. «Missicitudes» (1792): what Kalisthe is after and the traveller to meet (31321, 26109-26113: 11663); Dofus pour les noobs («Mississitudes»)."
+      "why": "Meriana in her cabin (Dofus pour les noobs, «La magicienne des marécages»): «Dire que vous êtes envoyé par Ronald le Sage Lenald» ends the quest, and she already knows the character is the chosen one who will gather the six primordial Dofus («Balbucear que es tu deseo más preciado»). From level 40 she goes straight on to the Emerald Dofus and Dark Vlad, «Retourner voir le Dark Vlad, toujours sans mourir» («Parlez à Mériana dans sa cabane afin de débuter la première de la série de quêtes consacrées au Dofus Émeraude»: the ingredients of her potion); below it she sends him away until he is no longer a novice (16696). Whoever left before that is offered the same words again (19904, 16702-16705). For «Volver a ver a Dark Vlad, y seguir sin morirse» (Dofus pour les noobs, «Retourner voir le Dark Vlad, toujours sans mourir»): she takes the six ingredients from the swamps and puts them in her cauldron («Aquí tienes los ingredientes»), the potion tasted she sends him to the heart of the forest («Elle... va maintenant vous téléporter directement au centre de la forêt maléfique»; later, 19949), and shown Dark Vlad's letter she gives him her memoriometer, the compass that points at the places Dark Vlad went (14978). For «Naissance d'une vocation» (Dofus pour les noobs, «Naissance d'une vocation»: «Mériana vous apprend que le Dark Vlad est beaucoup plus puissant que habituellement. Elle décide donc de vous faire changer de tactique pour le vaincre et la quête se termine»): shown the melted compass, she wonders why her potion failed and offers her whole cauldron (16873); not a good idea, and she owns she underestimated him (16874). Another tactic, once the character is stronger (16875). For «Les bandits de Cania» (Dofus pour les noobs): she will turn the character into a dragon with Prysmaradoth's talisman, whose power lies in three scales the three bandits of Cania hold (16876-16878); bounty hunters have tried to catch them, and Amakna's militia may know more (16879). Below level 80 she sends him to grow stronger first (16875) and offers it again when he is (20131, 16880). Shown the three scales («¡Tengo las tres escamas de Prismaradona!»), the quest ends; they are only shown, so they stay in the bag for the hunter's trades. For «Draconantropía» (Dofus pour les noobs, «Draconanthropie»): shown the three scales she goes on to the receptacle (16885) and where to find it (16886), the quest's own step text, and hands over a Pócima de Gisgul (17766) to reach the tower; «Retomar tu misión» (20137) brings back whoever left before that. With the obsidian pendant, the enchanted ring of Maxilubo and the flower of the tormented in the bag, «He encontrado todo lo que me has pedido» leads to the ritual: the three handed over (8177-8179), a hair pulled, the talisman put together and the body felt changing (8180), «elle vous le passe au cou pour le tester». Going on with her starts «Destinación final» (16891-16894; «Si vous continuez le dialogue avec Mériana, vous lancerez la quête suivante»); «Estoy preparado para partir de nuevo» (20147) gives the same words to whoever left first (16895, 16896). «Draconanthropie» ends with Prysmaradoth's talisman around the character's neck (16890, «te pone el colgante»): 20143 gives it, and «Destination finale» -- whose victory it is the key to (16954) -- gives it again on starting to one who finished the ritual without it. «Le livre des Taures» (Dofus pour les noobs): «Parlez à Mériana du Dofus Pourpre» (21759) from level 90 once «La magicienne des marécages» is done; the Minotoror guards it and a taur sorcerer's grimoire is needed (18152), there are copies in the great libraries (18153). Back from Astrub, «Mencionar al Maestro Cuerbok» (21837) sends the character to Cania and asks for one of his bones (18222). With the book and the bone (21843, 21842) she enchants the bone and hands it over (18224, «Guardar el hueso encantado», which ends the quest), and «Me voy a la Isla del Minotauroro» (21840) starts «Toro de rodeo». Whoever left before that is handed the bone again by «Estoy listo para ir al Laberinto del Minotauroro» (21844, 18226). For «El tesoro de Totankama» (Dofus pour les noobs, «Le trésor de Totankama»): «Résumez alors à Mériana votre rencontre avec le Minotot» (21915, 18295, «Seguir escuchando» 21914, 18296, «Cuéntame más sobre estos objetos» 21913, 18297: Kerubim for the ring) and «Ir en busca de los objetos» (21916) is 8635. «Montrez alors les trois types de ressources à Mériana» (21918): all three lead to «Podemos comenzar» (18298), fewer to «necesito todos los objetos» (18299) and mark what was shown (8666, 8668; the dust, 8667, asks for five doses). «Mériana procède alors à un rituel étrange et vous donne ensuite une sac dans lequel elle à enfermé vos objets»: «Estoy listo para el ritual» (21921), the bag (18300, «Esperar unos instantes» 21920, 18301) and «Seguir sus instrucciones» (21919) takes the pearl, the five doses and the ring (and marks the bag as had); the five doses are one of each eternale's powder (15419, 15602-15605, «Remordimientos de eternala»), so both the offer and the taking ask for one of each; asked again before burying it she repeats it (82818, 60267, 82817). For «Cómo perder la pluma» (Dofus pour les noobs, «Comment perdre ses plumes»): «Parlez à Mériana pour lui dire qu'un tofu c'est introduit dans sa cabane» (22162, 18532), the ritual in the Book of the Taurs (22161, 18533, 22160, 18534, 22159, 18535: three eggs), «¿Sabes dónde puedo encontrarlos?» (22157, 18536, Félix Rodrifuente in Cania) and «Voy a Cania» (22156) takes the quest; «Me ocuparé de él más tarde... o jamás» (22158) leaves it. Back with the eggs (22188): without all three she waits (18555, 22183); with them «Están los tres»... she counts them, the pan (22186 hands the three eggs over, 8695-8697), the omelette (18557, «Reprimir un grito de sorpresa» 22185) and the pan on the tofu's head (18558): «Escuchar una especie de trueno» (22184) takes the follower and Renemil Belok is there. The client's «Hay un tofu en tu casa» (22155) and its «ocúpate primero de la perla de leche dorada» (18531) belong to an older order where the pearl came first; the quest's start criterion ((Qa=1523&Qo>8635)|Qf=1523) opens the tofu right after the summary, so they are left out. «A la leche caliente, batir de repente»: once the royal multicoloured blop is beaten (8676) she is making a magic bag (18317); «Voy a necesitar el caldero para la perla de leche» (21942, 18318: Gorco will help, the cauldron must be at the right heat) and «Voy a ver a Gorco» (21941) is 8677. «Dragones y chapuzonas» (1653), the Turquoise Dofus: «Hablar del dofus Turquesa» (25787): the water dragon's egg in the keeping of two creatures of Amakna (21479), a witch who took it to raise an old monster and lies under the waves (21480), back with its owner, the primordial dragon Aguabrial, who looks for a new guardian (21481), the two keys of his sanctuary with the Dofus' old guardians, the Dragon Pig and the Soft Oak (21482, the step's line), Mami Ayuto of the imps' village on the coast of Cania once they are found (21483), and «Voy a empezar la misión» (25782) takes the quest; Dofus pour les noobs («Plongeon et dragon»): «Allez voir la sorcière Mériana et parlez avec elle du Dofus Turquoise». Back from the cave (9964): «Ereziah y Aguabrial han decidido que era mejor contarte la verdad» (21484), «Hablar de la lágrima de Aguabrial» (25793) is 9964: the tear thrown into Bolgrot's fire, when the time comes (21489), «Me iré de aventuras para hacerme más fuerte» (25792) below level 120; from it, «Continuar la conversación con Ereziah Melkewel» (25794) goes on into «Extinción de los fuegos» (1654): the tear thrown into Bolgrot's fire (21485), his immortal soul locked in another dimension (21486), a spiritual form not to face it in a mortal body (21487), the Mage of Zo in Astrub (21488), and «Voy a Astrub» (25796) takes the quest; whoever was sent away to grow stronger comes back to «Hablar de la lágrima de Aguabrial» (25795, the same lines 21490-21493, «Voy a Astrub», 25788). «Este es el velo astral creado por el Mago de Zo» (25802) is 9976 and hands her half of the incantation (17080) as she says so (21494), «Tomar el trozo de pergamino» (25801): the other half with Mami Ayuto (21495), «Voy al pueblo de los salteadorillos» (25800). «Esta es la lágrima ardiente de Aguabrial» (25810): the astral shadow served (21496), «¿Has averiguado cómo invocar al espíritu de Furyha?» (25809) is 9984 and ends the quest: from level 130 the Four's old pact (21497-21502) and «Me voy a Bonta» (25803) takes «Esto parece el Sur» (1656), below it «hablaremos cuando hayas acumulado más experiencia» (21503); come back later, «¿Has averiguado cómo invocar al espíritu de Furyha?» (25812) tells the same (21504-21509, «Me voy a Bonta», 25813). Which reply goes with which line is INFERRED from their order (Dofus pour les noobs: «Rapportez alors la ressource à Mériana... Demandez alors à Mériana un Chaudron magique»); «Siento haberte molestado» (21943) leaves. «La bruja mala del Este» (1657): right after the south totem (21512) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25825/25828) -> the guardian of the east (21513/21517), Badmorva's ashes in La Cuna de Alma (21514/21518), the altar of the east (21515/21519) -> «Voy a La Cuna de Alma» (25822/25829) starts it, from level 140 (Qf=1656&PL>139); below it «Pronto lo descubrirás [...] prosigas con el entrenamiento» (21516). «Este es el tótem del este» (25834) with the totem (16895) ends it: «Tenía miedo de que Badmorva no quisiese cooperar...» (21520). «Altar del Norte» (1658): right after the east totem (21520) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> «si quieres desenterrar el siguiente tótem, el del norte, necesitarás la marca de Mami Ayuto» (21520), «Escuchar más» (25833) -> the altar of the north in Frigost (21521, the quest's step line) -> «Voy al pueblo de los salteadorillos» (25832) starts it, from level 160 (the quest's levelMin; below it 21516 as for 1657). «Este es el tótem del norte» (25839) with the totem (16896) ends it: «Has conseguido tres tótems...» (21522); the totem is kept, as the east's is. Dofus pour les noobs («Autel du Nord»): «Puis retournez auprès de Mériana en [-6,-3]. Montrez alors fièrement le totem du Nord à la sorcière». INFERRED: 25828 -> 21520 from the greeting, for whoever closed the conversation before 25833. «El salvaje salvaje Oeste» (1659): right after the north totem (21522) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> the last totem, the one Furyha buried (21522), «Escuchar más» (25845) -> «*te entrega un disco de metal azul* Toma la marca de Furyha» (21523), «Tomar la marca» (25842) gives the Marca de Furyha (16893) -> the altar of the west on the island of Otomai (21524, the quest's step line) -> «Me voy a la isla de Otomai» (25841) starts it, from level 160 (Qf=1658&PL>159; below it «Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525, «Me iré de aventuras para fortalecerme» 25837). INFERRED: 25845 -> 21523 -> 25842 -> 21524 -> 25841 as the first of the client's two parallel chains (21526/21527 with 25838/25836/25835 are the same texts again and are not used). «Este es el tótem del oeste» (25846) with the totem (16897, dropped by Tierra de Amakna) ends it: «¡Lo has logrado! ¡Ya tenemos los cuatro tótems!» (21528). Dofus pour les noobs: «Retournez voir Mériana en [-6,-3]. Montrez alors le totem de l'Ouest». «Oración en los tiempos de cólera» (1663): right after the west totem (21528, «¡Ya tenemos los cuatro tótems!») or later from her greeting with «Este es el tótem del oeste» (25846) once «El salvaje salvaje Oeste» is done, «Escuchar más» (25845) -> she needs allies against her daughter (21529) -> «Seguir escuchando» (25844) -> five mystic globes from the creatures of the old enchanted forest (21530, the quest's step line) -> «Me voy a Frigost» (25843) starts it, from level 180 (the quest's levelMin; below it «Sé que no te falta valor... Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525 -> 25837). «Estas son las bolas místicas» (25849) shows the five globes (10063, the engine's show objective: offered only with them carried, and they stay) -> «Ya tienes todo lo necesario para atrapar a los espíritus del agua [...] los verás si tienes la lágrima de Aguabrial» (21531) -> «¿Dónde se esconden los espíritus?» (25848) -> Sufokia, the coves of Astrub, Madrestam and Cania (21532) -> «Me marcho en busca de los espíritus del agua» (25847); 25848 again from her greeting until Mami Ayuto has been seen. Furyha's soul freed (10074): «¡El alma de Furyha ha sido liberada del fuego de Bolgrot!» (25852) does 10073 -> «Por fin, mi hija está libre» (21533) -> «Para mí, cumplir una promesa es importante» (25851) -> «Aguabrial tiene algo para ti [...] Girle Pylot te llevará a su santuario» (21534) -> «Me voy de nuevo al pueblo de los salteadorillos» (25850). Dofus pour les noobs («Une âme en colère»): «Une fois que vous avez les 5 globes, ramenez les a Mériana [...] Montrez alors les globes mystiques à Mériana», «Annoncez alors à Mériana que vous avez libéré l'âme de sa fille. Mériana vous remercie et vous conseil de retourner voir Aguabrial». INFERRED order: 25845/25844/25843, 25849/25848/25847 and 25852/25851/25850 descend as their lines rise; 25846 -> 21528 from the greeting for whoever closed the conversation after the west totem. For «La espada de la roca» (Dofus pour les noobs («L'épée du rocher»)): «Hablarle del dofus Ébano» (39379, from level 100 once «La maga de los pantanos» is done) opens her account of the Ebony Dofus, Grugalorasalar and his son (32443-32446) and the step's own line (32447): «Estallar de alegría con la idea de leer una larga epopeya» (39380, the reply Dofus pour les noobs («L'épée du rocher») names) starts the quest; grumbling (39374) gets «No me sorprende...» (32448) and the same reply. Back from the cellar's book, «Ya conozco la historia de Cocoburio» (39389, 14692) sends him to the rock of the swamps (32449-32455). Back from the rock, «No he conseguido sacar a Cocobur de su roca» (39394, 14579): the hidden signature rune, the Ubn-Ghazu powder and its three ingredients (32456-32459). The drawing of the rune shown (39398, 14582) points to Mirleen the Enchainer in Bonta (32460-32462). Cocobur shown with pride (39442, 14593) ends the quest (32494). «El dragón blanco» (1905): «La quête se lance auprès de Mériana en [-6,-3] « Parler du Dofus Ivoire »» (Dofus pour les noobs): «Hablarle del dofus Marfil» (34418, from level 180 after the swamp witch's quest, Qf=1462&PL>179) -> the rumours (28702) -> «Seguir escuchando» (34417) -> Dardondakal's trust (28703) -> «¿Qué precio hay que pagar para ser el nuevo guardián del dofus?» (34416) -> ask someone who kept his egg, Joris Jurgen (28704) -> «Ya he hablado con Joris» (34415) or «Aún no lo he encontrado» (37291) -> «Según tengo entendido, ahora se encuentra en Bonta» (28705, the quest's step line) -> «Ir a la ciudad de Bonta» (34414) starts it. INFERRED: both answers to 28704 lead to 28705; the client's second «Ir a la ciudad de Bonta» (37290) is not used. «El dofus y el alquimista» (1781): «La quête se lance en [-6,-3] auprès de Mériana en lui parlant de l'ocre « Parler du Dofus Ocre »» (Dofus pour les noobs): «Hablarle del dofus Ocre» (30319) -> the Ocre is the egg of the forest dragon, kept by the alchemist Otomai, who has begun a titanic task (25271); the quest has no step line of its own, so the reply starts it. Needs the swamp witch's quest done (Qf=1462) and level 40. El forjador de leyenda (2036, Dofus pour les noobs (Le forgeur de légende)): after the sword is shown (32494) or from the hub (39440, level 100, 2035 done) Meriana says only the one who forged Cocobur can wake it (32495). Reflexionar un instante y pensar en Volkaragnar (39436, the step's own reply) starts the quest and sends the character to the dragon smith (32497); Debo confesarte que no se como hacer eso (39555) gets the hint first (32498). INFERRED which reply leads where; ids read in order. «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): «Cocobur ha recuperado su poder» (39556) -> 32570 ends it (14623), then Sramsara (32571-32573) and «Ir en busca de Sramsara» (39552) starts «En busca de Cocoburio» (2038). INFERRED reply order. Meriana after the escort (Dofus pour les noobs, «À la recherche de Crocoburio»): Leane is introduced (39631), the soul's danger is explained and the page of the grimoire starts «El crisol de Meriana» (2039). INFERRED reply order; the sword hub entry 39552 starts 2038 for a character whose 2037 is finished. Quest 2048 («En las fauces del dragón»), Dofus pour les noobs «Dans la gueule du dragon»: reply 40591 («Anunciar que has logrado lo imposible: reunir los seis dofus primordiales») opens lines 33373-33375, and the last reply starts the quest with its step line 33376. Reply pairing INFERRED from the message order. Fix: the start reply of 2048 ends the talk; 33376 is the quest step's own text, not a line of Meriana's tree. Fix 2: 33376 (the step's dialog) is a line of her own; its reply starts 2048. Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 39972 («Evocar la leyenda de la bruja anutrof y de la fénix») -> 32884 (she could be the witch), 39971 -> 32885 (Barda Yaga is her mother), 39970 («¿Sabes dónde está Saca Yagá?») -> 32886 and 39969 («Darle las gracias a Meriana y dirigirte a Cania») ends 14714. Pairing INFERRED from the descending reply ids. «Missicitudes» (1792): what Kalisthe is after and the traveller to meet (31321, 26109-26113: 11663); Dofus pour les noobs («Mississitudes»). «Le destin de Kalisthe» (1793): the dragons are out of danger (31329, 26114, 26115: 11694); Rimanda's silk is the achievement's reward. Dofus pour les noobs («Le destin de Kalisthe»)."
     },
   {
       "npc": 2256,
@@ -68133,10 +68166,52 @@
       "npc": 1111,
       "map": 0,
       "opening": 26186,
-      "lines": [
-        { "message": 26186, "choices": [] }
+      "openings": [
+        { "criterion": "POE18316,1", "oneOf": [26187, 26189, 26191] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "lines": [
+        {
+          "message": 26186,
+          "choices": []
+        },
+        {
+          "message": 26187,
+          "choices": [
+            { "reply": 31425, "quest": 1793, "afterObjective": 11681, "beforeObjective": 11682, "next": 26188 }
+          ]
+        },
+        {
+          "message": 26188,
+          "choices": [
+            { "reply": 31424, "quest": 1793, "completes": 11682, "params": [[30, 11682]] }
+          ]
+        },
+        {
+          "message": 26189,
+          "choices": [
+            { "reply": 31427, "quest": 1793, "afterObjective": 11681, "beforeObjective": 11682, "next": 26190 }
+          ]
+        },
+        {
+          "message": 26190,
+          "choices": [
+            { "reply": 31426, "quest": 1793, "completes": 11682, "params": [[30, 11682]] }
+          ]
+        },
+        {
+          "message": 26191,
+          "choices": [
+            { "reply": 31429, "quest": 1793, "afterObjective": 11681, "beforeObjective": 11682, "next": 26192 }
+          ]
+        },
+        {
+          "message": 26192,
+          "choices": [
+            { "reply": 31428, "quest": 1793, "completes": 11682, "params": [[30, 11682]] }
+          ]
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. «Le destin de Kalisthe» (1793): Morrie Gane's crows only talk to another crow: any of the three says where the assembly is (11682). Dofus pour les noobs («Le destin de Kalisthe»).",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -167383,7 +167458,10 @@
           "choices": [
             { "reply": 30794, "next": 25658 },
             { "reply": 30797, "next": 25661, "quest": 1786, "afterObjective": 11556, "beforeObjective": 11557 },
-            { "reply": 30804, "next": 25664, "quest": 1786, "afterObjective": 11563, "beforeObjective": 11564, "criterion": "PO=18270" }
+            { "reply": 30804, "next": 25664, "quest": 1786, "afterObjective": 11563, "beforeObjective": 11564, "criterion": "PO=18270" },
+            { "reply": 31360, "next": 26132, "quest": 1793, "afterObjective": 11676, "beforeObjective": 11677 },
+            { "reply": 31362, "next": 26139, "quest": 1793, "afterObjective": 11677, "beforeObjective": 11678, "criterion": "PO=18312&PO=18313&PO=18314", "completesAll": [11678, 11679, 11680], "params": [[30, 11678], [30, 11679], [30, 11680]] },
+            { "reply": 31362, "next": 26139, "quest": 1793, "afterObjective": 11680, "beforeObjective": 11687, "criterion": "PO=18312&PO=18313&PO=18314&PO!18316" }
           ]
         },
         {
@@ -167445,9 +167523,130 @@
           "choices": [
             { "reply": 30799, "quest": 1786, "completes": 11564, "takes": 18270, "gives": 18268, "params": [[30, 11564]] }
           ]
+        },
+        {
+          "message": 26132,
+          "choices": [
+            { "reply": 31359, "next": 26133 }
+          ]
+        },
+        {
+          "message": 26133,
+          "choices": [
+            { "reply": 31358, "next": 26134 }
+          ]
+        },
+        {
+          "message": 26134,
+          "choices": [
+            { "reply": 31357, "next": 26135 }
+          ]
+        },
+        {
+          "message": 26135,
+          "choices": [
+            { "reply": 31356, "next": 26136 }
+          ]
+        },
+        {
+          "message": 26136,
+          "choices": [
+            { "reply": 31355, "next": 26137 }
+          ]
+        },
+        {
+          "message": 26137,
+          "choices": [
+            { "reply": 31354, "next": 26138 }
+          ]
+        },
+        {
+          "message": 26138,
+          "choices": [
+            { "reply": 31353, "quest": 1793, "completes": 11677, "params": [[30, 11677]] }
+          ]
+        },
+        {
+          "message": 26139,
+          "choices": [
+            { "reply": 31361, "next": 26140 }
+          ]
+        },
+        {
+          "message": 26140,
+          "choices": [
+            { "reply": 31364, "next": 26141 },
+            { "reply": 31365, "next": 26143 },
+            { "reply": 31366, "next": 26142 }
+          ]
+        },
+        {
+          "message": 26141,
+          "choices": [
+            { "reply": 31363, "next": 26140 }
+          ]
+        },
+        {
+          "message": 26142,
+          "choices": [
+            { "reply": 31367, "next": 26140 }
+          ]
+        },
+        {
+          "message": 26143,
+          "choices": [
+            { "reply": 31368, "next": 26144 },
+            { "reply": 31369, "next": 26145 },
+            { "reply": 31370, "next": 26146 }
+          ]
+        },
+        {
+          "message": 26144,
+          "choices": [
+            { "reply": 31371, "next": 26143 }
+          ]
+        },
+        {
+          "message": 26145,
+          "choices": [
+            { "reply": 31372, "next": 26143 }
+          ]
+        },
+        {
+          "message": 26146,
+          "choices": [
+            { "reply": 31373, "next": 26147 },
+            { "reply": 31374, "next": 26152 },
+            { "reply": 31375, "next": 26154 }
+          ]
+        },
+        {
+          "message": 26147,
+          "choices": [
+            { "reply": 31376, "next": 26146 }
+          ]
+        },
+        {
+          "message": 26154,
+          "choices": [
+            { "reply": 31389, "next": 26146 }
+          ]
+        },
+        {
+          "message": 26152,
+          "choices": [
+            { "reply": 31388, "next": 26153, "quest": 1793, "afterObjective": 11680, "beforeObjective": 11681, "completes": 11681, "params": [[30, 11681]], "gives": 18316 },
+            { "reply": 31390, "quest": 1793, "afterObjective": 11681, "gives": 18316 }
+          ]
+        },
+        {
+          "message": 26153,
+          "choices": [
+            { "reply": 31387 }
+          ]
         }
       ],
-      "why": "«Un remedio draconiano» (1786): Kokillette in her refuge: a golden apple's pip for Razarbok caught. Her first two replies as on the guide's picture. Dofus pour les noobs («Un remède draconien»)."
+      "why": "«Un remedio draconiano» (1786): Kokillette in her refuge: a golden apple's pip for Razarbok caught. Her first two replies as on the guide's picture. Dofus pour les noobs («Un remède draconien»). «Le destin de Kalisthe» (1793): how to help Kalisthe and the three feathers (31360, 26132-26138: 11677); the feathers shown (31362: 11678-11680) and the three phrases to repeat, then the crow's shape (18316: 11681), which she gives again to whoever lost it in a fight. INFERRED: a phrase missed is asked again from itself, and the second «Sentir votre corps se transformer» (31390) is the one of those who come back. Dofus pour les noobs («Le destin de Kalisthe»)."
     },
     {
       "npc": 3461,
@@ -168906,6 +169105,326 @@
         }
       ],
       "why": "«Missicitudes» (1792): Miss Norris: the fight with the black bow wow on (31336) and, once beaten, what Kalisthe promised them and where to look for her (31341, 26121, 26122, 31339: 11675), after which she sends on to Cornelia Granpa («El destino de Kalisto», 1793). The client's «Affronter seul les deux Miss» (31335) is left out: without the pet there is no fighting them. Dofus pour les noobs («Mississitudes»). JeuxOnline («Quête des Dofus Élémentaires»)."
+    },
+    {
+      "npc": 3508,
+      "map": 0,
+      "opening": 26185,
+      "lines": [
+        {
+          "message": 26185,
+          "choices": [
+            { "reply": 31423, "quest": 1793, "afterObjective": 11677, "beforeObjective": 11678, "criterion": "PO!18312", "gives": 18312 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): «Lui voler une plume.», once. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3509,
+      "map": 0,
+      "opening": 26183,
+      "lines": [
+        {
+          "message": 26183,
+          "choices": [
+            { "reply": 31422, "quest": 1793, "afterObjective": 11677, "beforeObjective": 11678, "criterion": "PO!18314", "gives": 18314 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): «Lui voler une plume.», once. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3510,
+      "map": 0,
+      "opening": 26193,
+      "openings": [
+        { "criterion": "POE18316,1", "message": 26194 }
+      ],
+      "lines": [
+        {
+          "message": 26193,
+          "choices": []
+        },
+        {
+          "message": 26194,
+          "choices": [
+            { "reply": 31430, "quest": 1793, "afterObjective": 11683, "beforeObjective": 11684 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): a crow of the assembly, who is not Kalisthe's: the reply is a fight (content/fights/npc_fights.json). Nothing but «Croâ !» for whoever is no crow. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3649,
+      "map": 0,
+      "opening": 26212,
+      "openings": [
+        { "criterion": "POE18316,1", "message": 26213 }
+      ],
+      "lines": [
+        {
+          "message": 26212,
+          "choices": []
+        },
+        {
+          "message": 26213,
+          "choices": [
+            { "reply": 31450, "quest": 1793, "afterObjective": 11683, "beforeObjective": 11684 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): a crow of the assembly, who is not Kalisthe's: the reply is a fight (content/fights/npc_fights.json). Nothing but «Croâ !» for whoever is no crow. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3650,
+      "map": 0,
+      "opening": 26217,
+      "openings": [
+        { "criterion": "POE18316,1", "message": 26218 }
+      ],
+      "lines": [
+        {
+          "message": 26217,
+          "choices": []
+        },
+        {
+          "message": 26218,
+          "choices": [
+            { "reply": 31455, "quest": 1793, "afterObjective": 11683, "beforeObjective": 11684 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): a crow of the assembly, who is not Kalisthe's: the reply is a fight (content/fights/npc_fights.json). Nothing but «Croâ !» for whoever is no crow. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3651,
+      "map": 0,
+      "opening": 26220,
+      "openings": [
+        { "criterion": "POE18316,1", "message": 26221 }
+      ],
+      "lines": [
+        {
+          "message": 26220,
+          "choices": []
+        },
+        {
+          "message": 26221,
+          "choices": [
+            { "reply": 31458, "quest": 1793, "afterObjective": 11683, "beforeObjective": 11684 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): a crow of the assembly, who is not Kalisthe's: the reply is a fight (content/fights/npc_fights.json). Nothing but «Croâ !» for whoever is no crow. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3652,
+      "map": 0,
+      "opening": 26222,
+      "openings": [
+        { "criterion": "POE18316,1", "message": 26223 }
+      ],
+      "lines": [
+        {
+          "message": 26222,
+          "choices": []
+        },
+        {
+          "message": 26223,
+          "choices": [
+            { "reply": 31459, "quest": 1793, "afterObjective": 11683, "beforeObjective": 11684 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): a crow of the assembly, who is not Kalisthe's: the reply is a fight (content/fights/npc_fights.json). Nothing but «Croâ !» for whoever is no crow. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3448,
+      "map": 0,
+      "opening": 25442,
+      "openings": [
+        { "criterion": "POE18316,1", "message": 26124 }
+      ],
+      "lines": [
+        {
+          "message": 25442,
+          "choices": []
+        },
+        {
+          "message": 26124,
+          "choices": [
+            { "reply": 31343, "next": 26125, "quest": 1793, "afterObjective": 11683, "beforeObjective": 11684 },
+            { "reply": 31345, "next": 26126, "quest": 1793, "afterObjective": 11684, "beforeObjective": 11685 },
+            { "reply": 31347, "next": 26127, "quest": 1793, "afterObjective": 11685, "beforeObjective": 11686 }
+          ]
+        },
+        {
+          "message": 26125,
+          "choices": [
+            { "reply": 31342, "quest": 1793, "completes": 11684, "params": [[30, 11684]] }
+          ]
+        },
+        {
+          "message": 26126,
+          "choices": [
+            { "reply": 31344, "quest": 1793, "completes": 11685, "params": [[30, 11685]] }
+          ]
+        },
+        {
+          "message": 26127,
+          "choices": [
+            { "reply": 31346, "quest": 1793, "completes": 11686, "params": [[30, 11686]] }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): Kalisthe's crow, which only a crow can approach: recognised in the Pénates (11684), then followed east (11685) and south (11686). Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3446,
+      "map": 163842048,
+      "opening": 25520,
+      "lines": [
+        {
+          "message": 25520,
+          "choices": [
+            { "reply": 31352, "next": 26128, "quest": 1793, "afterObjective": 11687, "beforeObjective": 11688 }
+          ]
+        },
+        {
+          "message": 26128,
+          "choices": [
+            { "reply": 31351, "next": 26129 }
+          ]
+        },
+        {
+          "message": 26129,
+          "choices": [
+            { "reply": 31350, "next": 26130 }
+          ]
+        },
+        {
+          "message": 26130,
+          "choices": [
+            { "reply": 31349, "next": 26131 }
+          ]
+        },
+        {
+          "message": 26131,
+          "choices": [
+            { "reply": 31348, "quest": 1793, "completes": 11688, "params": [[30, 11688]] }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): Kalisthe is offered the remedy, and the goddess appears (11688). Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3446,
+      "map": 171183618,
+      "opening": 25520,
+      "lines": [
+        {
+          "message": 25520,
+          "choices": []
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): Kalisthe waits for the goddess' judgement: the client's first line of hers. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3507,
+      "map": 163842048,
+      "opening": 26224,
+      "lines": [
+        {
+          "message": 26224,
+          "choices": [
+            { "reply": 31463, "next": 26225, "quest": 1793, "afterObjective": 11688, "beforeObjective": 11689 },
+            { "reply": 31464, "quest": 1793, "afterObjective": 11689, "beforeObjective": 11693, "teleport": 171183618 }
+          ]
+        },
+        {
+          "message": 26225,
+          "choices": [
+            { "reply": 31462, "next": 26226 }
+          ]
+        },
+        {
+          "message": 26226,
+          "choices": [
+            { "reply": 31461, "next": 26227 }
+          ]
+        },
+        {
+          "message": 26227,
+          "choices": [
+            { "reply": 31460, "quest": 1793, "completes": 11689, "params": [[30, 11689]], "teleport": 171183618 }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): the goddess Crâ in the crypt: she takes the character to her court (11689; landing read on the guide's picture), and back there for whoever left it. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3507,
+      "map": 171183618,
+      "opening": 26224,
+      "lines": [
+        {
+          "message": 26224,
+          "choices": [
+            { "reply": 31467, "next": 26228, "quest": 1793, "afterObjective": 11689, "beforeObjective": 11690, "completes": 11690, "params": [[30, 11690]] },
+            { "reply": 31468, "quest": 1793, "afterObjective": 11690, "beforeObjective": 11691 },
+            { "reply": 31471, "next": 26229, "quest": 1793, "afterObjective": 11691, "beforeObjective": 11692 },
+            { "reply": 31473, "teleport": 163842048 }
+          ]
+        },
+        {
+          "message": 26228,
+          "choices": [
+            { "reply": 31465, "quest": 1793, "afterObjective": 11690, "beforeObjective": 11691 },
+            { "reply": 31466 }
+          ]
+        },
+        {
+          "message": 26229,
+          "choices": [
+            { "reply": 31470, "next": 26230 }
+          ]
+        },
+        {
+          "message": 26230,
+          "choices": [
+            { "reply": 31469, "quest": 1793, "completes": 11692, "params": [[30, 11692]] }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): the goddess Crâ in her court: the challenge (11690) and its fight, again for whoever lost it or took the time to think, her promise kept (11692), and the way out to the crypt. The client's second set of the same replies (82788-82795) is left out. Dofus pour les noobs («Le destin de Kalisthe»)."
+    },
+    {
+      "npc": 3638,
+      "map": 171183618,
+      "opening": 26231,
+      "lines": [
+        {
+          "message": 26231,
+          "choices": [
+            { "reply": 31476, "next": 26232 }
+          ]
+        },
+        {
+          "message": 26232,
+          "names": true,
+          "choices": [
+            { "reply": 31475, "next": 26233 }
+          ]
+        },
+        {
+          "message": 26233,
+          "choices": [
+            { "reply": 31474, "quest": 1793, "completes": 11693, "params": [[30, 11693]] }
+          ]
+        }
+      ],
+      "why": "«Le destin de Kalisthe» (1793): Kalisthe sees again (11693). Dofus pour les noobs («Le destin de Kalisthe»)."
     }
   ]
 }

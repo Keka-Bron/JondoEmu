@@ -1386,6 +1386,10 @@ namespace Jondo.Unity.Server.Managers
             lock (chain) return chain.Contains((spell, grade));
         }
 
+        /// <summary>Whether a row with no duration of its own carries the client's «no limit» trigger duration.</summary>
+        internal static bool WaitsWithNoLimit(SpellEffect row)
+            => row != null && row.Duration == 0 && row.TriggerDuration >= NoLimitTriggerDuration;
+
         /// <summary>Whether a row with no duration of its own waits on its bearer's death for as long as the fight lasts.</summary>
         internal static bool WaitsForeverOnDeath(SpellEffect row)
             => row.TriggerDuration >= NoLimitTriggerDuration
@@ -2725,6 +2729,58 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         private const int HondoMaximo = 8;
 
+        /// <summary>
+        /// Whether a row passes its own spell on from fighter to fighter and its data end the chain:
+        /// the same grade leaves a state on each one it reaches and the row's mask passes over whoever
+        /// carries it. Such a chain is as long as the fighters are many, so its links do not count
+        /// against <see cref="HondoMaximo"/>: the arrow of «Le destin de Kalisthe» (7267 grade 2,
+        /// states 341) runs a row of at least twelve elementals, and cut at eight it never got there.
+        /// </summary>
+        internal static bool PassesItselfOn(int spell, int grade, SpellEffect row)
+        {
+            if (row.DiceNum != spell || Math.Max(1, row.DiceSide) != grade || row.Delay > 0) return false;
+            foreach (var part in (row.TargetMask ?? "").Split(','))
+            {
+                if (part.Length > 1 && part[0] == 'e' && int.TryParse(part.Substring(1), out int state)
+                    && SpellEffects.De(spell, grade).Any(r => r.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState
+                                                              && r.Value == state))
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// The kills of one row, from the cell it was aimed at outwards: they matter when the row takes
+        /// the last of both sides. The curse of Crâ (7205 grade 4, 141 on «a,A,E479,E480,E481,E482»)
+        /// strikes down every bearer of the four states of its rows, and the player who fired them bears
+        /// them too; taken first, the fight the guide says is won then was lost. The order is INFERRED:
+        /// the zone opens from its centre, which is the curse's own cell.
+        /// </summary>
+        internal static void KillsFromTheCentre(List<Outcome> outcomes)
+        {
+            for (int from = 0; from < outcomes.Count; from++)
+            {
+                if (!outcomes[from].Fulmina) continue;
+                int to = from + 1;
+                while (to < outcomes.Count && outcomes[to].Fulmina && outcomes[to].Efecto == outcomes[from].Efecto
+                       && outcomes[to].CeldaDelLanzamiento == outcomes[from].CeldaDelLanzamiento) to++;
+                int centre = outcomes[from].CeldaDelLanzamiento;
+                if (to - from > 1 && centre >= 0)
+                {
+                    var kills = outcomes.GetRange(from, to - from)
+                                        .OrderBy(o => Jondo.Unity.World.Maps.MapGeometry.Distance(centre, o.Sobre.CellId)).ToList();
+                    for (int i = 0; i < kills.Count; i++) outcomes[from + i] = kills[i];
+                }
+                from = to - 1;
+            }
+        }
+
+        /// <summary>How deep the child of a row is: one more, but for a new link of a chain that ends itself.</summary>
+        private static int NextDepth(FightInstance combat, int spell, int grade, SpellEffect row, Fighter target, int depth)
+            => target != null && PassesItselfOn(spell, grade, row) && combat.ReachedByTheChain.Add((spell, grade, target.Id))
+                ? Math.Max(1, depth)
+                : depth + 1;
+
         /// <summary>The "right now" trigger.</summary>
         public const string AlLanzar = "I";
         public const string AlEmpezarElTurno = "TB";
@@ -3105,6 +3161,8 @@ namespace Jondo.Unity.Server.Managers
             // But a pair swapped in this cast is not swapped back by one of its sub-casts.
             var swapsDeFuera = combat.SwapsOfTheCast;
             if (depth == 0) combat.SwapsOfTheCast = new HashSet<(long, long)>();
+            var reachedDeFuera = combat.ReachedByTheChain;
+            if (depth == 0) combat.ReachedByTheChain = new HashSet<(int, int, long)>();
             var fallidosDeFuera = combat.TeleportsFallidos;
             combat.TeleportsFallidos = new HashSet<long>();
 
@@ -4116,7 +4174,7 @@ namespace Jondo.Unity.Server.Managers
                         // critical shield is 29723's own critical row, 550% for 1100.
                         fuera.AddRange(Resolver(combat, lanzaElHijo, efecto.DiceNum,
                                                 Math.Max(1, efecto.DiceSide),
-                                                aQuien, AlLanzar, round, depth + 1,
+                                                aQuien, AlLanzar, round, NextDepth(combat, spell, grade, efecto, aQuien, depth),
                                                 aQueCasilla, critico: critical,
                                                 nearestChainBudget: nearestChainBudget,
                                                 bombasYaEstalladas: bombasYaEstalladas));
@@ -4244,7 +4302,8 @@ namespace Jondo.Unity.Server.Managers
                         {
                             fuera.AddRange(Resolver(combat, lanzaElHijo, hecho.HechizoEncadenado,
                                                     hecho.GradoEncadenado, sobre, AlLanzar, round,
-                                                    depth + 1, casillaDelHijo, critical,
+                                                    NextDepth(combat, spell, grade, efecto, sobre, depth),
+                                                    casillaDelHijo, critical,
                                                     nearestChainBudget,
                                                     bombasYaEstalladas: bombasYaEstalladas));
                         }
@@ -4276,6 +4335,7 @@ namespace Jondo.Unity.Server.Managers
             }
             combat.Telefrags = telefragsDeFuera;
             combat.SwapsOfTheCast = swapsDeFuera;
+            combat.ReachedByTheChain = reachedDeFuera;
             combat.TeleportsFallidos = fallidosDeFuera;
             combat.CarriedAtCast = cargadoDeFuera;
             combat.CellsTheCastFound = foundOutside;

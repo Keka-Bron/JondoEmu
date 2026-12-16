@@ -250,10 +250,16 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A bonus slot's item gone: out of the base, the bag, the sheet's cache, and the client (ium).</summary>
+        /// <remarks>
+        /// With the bag's weight behind it, as a mutation taken away has it: the client takes the item
+        /// out of its list on the ium, but only draws the row of icons up top again on the iun. Without
+        /// it a curse worn off or a disguise handed back stayed drawn there until the next weight.
+        /// </remarks>
         internal static async Task RemoveSlotItemAsync(GameSession session, Equipment.Item item)
         {
             if (!TakeSlotItem(session, item)) return;
             await session.SendAsync(InventoryMessages.StackRemaining(item.Uid, 0));
+            await InventoryMessages.WeighAsync(session);
         }
 
         /// <summary>A bonus slot's item out of the base, the bag and the sheet's cache, without telling the client.</summary>

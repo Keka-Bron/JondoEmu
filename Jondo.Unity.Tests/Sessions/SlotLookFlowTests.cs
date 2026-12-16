@@ -54,7 +54,9 @@ public class SlotLookFlowTests
             // Same UID in the ambient cache makes a wrong-owner removal observable.
             Equipment.Add(step, 732, 1, Equipment.Bag, null);
             await SlotLookHandler.OnMovingAsync(owner);
+            // The weight between the two: the client redraws its row of icons on it, not on the deletion.
             Assert.Collection(own, e => Assert.Equal(new ObjectDeletedEvent(step), e),
+                e => Assert.IsType<InventoryWeightEvent>(e),
                 e => Assert.IsType<GameRolePlayShowActorsEvent>(e));
             Assert.IsType<GameRolePlayShowActorsEvent>(Assert.Single(seen));
             Assert.False(owner.State.EquipmentItems.ContainsKey(step));

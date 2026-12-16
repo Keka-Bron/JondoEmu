@@ -1425,6 +1425,12 @@ namespace Jondo.Unity.Server.Managers
             // And what is required is spent, if the row says so. After handing out and before marking,
             // for the same reason: spending the lemonade and then having the rest fail would be the worst of all.
             if (binding.SpendsRequired) await SpendAsync(session, binding);
+            foreach (int item in binding.Takes)
+            {
+                int held = Equipment.HowMany(item);
+                if (held > 0 && await QuestFollowers.TakeAsync(stream, item, held))
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, held, item));
+            }
 
             if (!talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
 

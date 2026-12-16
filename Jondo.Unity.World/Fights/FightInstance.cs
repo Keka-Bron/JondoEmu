@@ -1417,6 +1417,12 @@ namespace Jondo.Unity.World.Fights
         public HashSet<(long, long)> SwapsOfTheCast { get; set; } = new HashSet<(long, long)>();
 
         /// <summary>
+        /// Whom each spell and grade that passes itself on has reached in the cast under way, so that
+        /// one link of the chain is spent per fighter and no more.
+        /// </summary>
+        public HashSet<(int Spell, int Grade, long Fighter)> ReachedByTheChain { get; set; } = new HashSet<(int, int, long)>();
+
+        /// <summary>
         /// The dead, in the order they fell: "Invoca al último aliado muerto" (780, 1034) brings
         /// back the last of the caster's side.
         /// </summary>
