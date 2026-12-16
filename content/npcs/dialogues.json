@@ -161554,7 +161554,8 @@
             { "reply": 27682, "next": 22994, "criterion": "Qa=1709&Qo>10502&Qo<10503" },
             { "reply": 27902, "next": 23183, "criterion": "Qa=1711&Qo>10686&Qo<10687" },
             { "reply": 27687, "next": 22981, "criterion": "Qa=1700&Qo<10420" },
-            { "reply": 27687, "next": 23003, "criterion": "Qa=1712&Qo>10465&Qo<10466" }
+            { "reply": 27687, "next": 23003, "criterion": "Qa=1712&Qo>10465&Qo<10466" },
+            { "reply": 27846, "next": 23136, "criterion": "Qa=1713&Qo<10689" }
           ]
         },
         {
@@ -161793,6 +161794,24 @@
           "choices": [
             { "reply": 27686, "gives": 17655, "quest": 1712, "completes": 10466, "params": [[30, 10466]] }
           ]
+        },
+        {
+          "message": 23136,
+          "choices": [
+            { "reply": 27845, "next": 23137 }
+          ]
+        },
+        {
+          "message": 23137,
+          "choices": [
+            { "reply": 27844, "next": 23138 }
+          ]
+        },
+        {
+          "message": 23138,
+          "choices": [
+            { "reply": 27843, "quest": 1713, "completes": 10689, "params": [[30, 10689]] }
+          ]
         }
       ],
       "why": "Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1695: Groschinder, shut in his box, hears of the vanished Bow Meow (27520 -> 22876), explains the Improbability Magnifier (22877) and sends the player to Kwantum (27518). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1703: 27550 -> 22899 -> 27549 -> 22900 -> 27548 -> 22901 -> 27547 -> 22902 -> 27545 starts it (22903 step line, 27544 turns to Fiziks); 27556 reports the two destroyed shields (22905 -> 27555 -> 22906 -> 27554 ends the report); 27559 shows the intact Trud Shield (22907) and ends the quest. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1704: 22907 -> 27557 -> 22908 -> 27572 starts it (22909 sends to the first Boulder Biter); 27573 reports the FMRL Prototype (22914 -> 22915, the Hizgon Prototype), 27576 the second fight (22916 -> 22917, the Obaydinuf Prototype), 27582 the rebellion (22918 -> 22919 -> 22920) and ends the quest. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). INFERRED: the order and the reply ids of the lines (the client holds sentences, not their order). Quest 1704 and 1705: the closing of the rebellion report goes on to 22920 -> 27583 -> 22921, whose 27577 starts 1705 (22922 -> 22923 -> 27584 does it later from the opening); 27591 delivers the shield and announces the agent's end (22924), 27590 a prayer for Zym (22925) ends it. Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies; the reply ids are the client's own (27571-27591 of Groschinder's list). Quest 1708: Groschinder on felinethropy 27675 -> 22990 ... 22993 (gives Ush Iwa's Eye 17705, 'Find out about Felinethropy' 618423), and 27677 (the meeting with Ush Galesh) -> 22995. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order). Quest 1709 (Flying Ace): Groschinder 22873 -> 27869 -> 23154 starts it (23154 is the step line: he stays at the outpost and sends the character to Cadok); after Catvanna's whistle 27682 -> 22994 -> 27572 -> 22999 (the trap for the flying bow meows, go and see Agent Tai) closes 'speak to the professor'. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order). Quest 1711: Groschinder 27902 -> 23183 -> 27901 -> 23184 closes 10687. Dofus pour les noobs (Tu peux te brosser, Ush's Plateau [7,-3] .. Hairy Moor). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order). Quest 1700: Groschinder 27687 -> 22981 -> 27674 -> 22982 (she needs a piece of sacred tart from Kerubim's temple) closes 10420. Dofus pour les noobs (Dimensions absurdes, Kerubim's temple [-10,-11] .. [-9,-19]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order). Quest 1712: Groschinder 27687 -> 23003 (follow the miaumiau's nose) -> 27686 hands over the Polvo de aparicion 17655 and closes 10466. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19]). INFERRED: the order of the lines (the client holds sentences, not their order)."
@@ -161811,7 +161830,13 @@
             { "reply": 27678, "next": 22996, "criterion": "Qa=1708&Qo>10491&Qo<10492" },
             { "reply": 27683, "next": 23000, "quest": 1709, "completes": 10505, "params": [[30, 10505]], "criterion": "Qa=1709&Qo>10504&Qo<10505" },
             { "reply": 27684, "next": 23001, "quest": 1709, "completesAll": [10508, 10509], "params": [[30, 10509]], "criterion": "Qa=1709&Qo>10507&Qo<10509" },
-            { "reply": 27685, "next": 23002, "quest": 1709, "completesAll": [10512, 10513], "params": [[30, 10513]], "gives": 17679, "criterion": "Qa=1709&Qo>10511&Qo<10513" }
+            { "reply": 27685, "next": 23002, "quest": 1709, "completesAll": [10512, 10513], "params": [[30, 10513]], "gives": 17679, "criterion": "Qa=1709&Qo>10511&Qo<10513" },
+            { "reply": 27853, "next": 23141, "criterion": "Qa=1713&Qo>10689&HA!92" },
+            { "reply": 27854, "next": 23143, "quest": 1713, "completes": 10693, "params": [[30, 10693]], "takesAll": [17721, 17722, 17723], "criterion": "Qa=1713&Qo>10690&Qo>10691&Qo>10692&Qo<10693&PO=17721&PO=17722&PO=17723" },
+            { "reply": 27859, "next": 23145, "quest": 1713, "completesAll": [10695, 10696], "params": [[30, 10695]], "criterion": "Qa=1713&Qo>10694&Qo<10696&PO=17724&PO>17725,7" },
+            { "reply": 27858, "next": 23146, "criterion": "Qa=1713&Qo>10696&Qo<10697&Ue!-1713001" },
+            { "reply": 27861, "next": 23148, "criterion": "Qa=1713&Qo>10696&Qo<10697&Ue=-1713001" },
+            { "reply": 27862, "next": 23149, "quest": 1713, "completes": 10699, "params": [[30, 10699]], "criterion": "Qa=1713&Qo>10698&Qo<10699" }
           ]
         },
         {
@@ -161841,6 +161866,50 @@
         },
         {
           "message": 23002,
+          "choices": []
+        },
+        {
+          "message": 23141,
+          "choices": [
+            { "reply": 27852, "next": 23142, "takes": 17567, "takesCount": 2, "criterion": "PO>17567,1" }
+          ]
+        },
+        {
+          "message": 23142,
+          "choices": [
+            { "reply": 27851, "givesAlteration": 92 }
+          ]
+        },
+        {
+          "message": 23143,
+          "choices": []
+        },
+        {
+          "message": 23145,
+          "choices": [
+            { "reply": 27858, "next": 23146 }
+          ]
+        },
+        {
+          "message": 23146,
+          "choices": [
+            { "reply": 27857, "next": 23147 }
+          ]
+        },
+        {
+          "message": 23147,
+          "choices": [
+            { "reply": 27856, "marks": -1713001 }
+          ]
+        },
+        {
+          "message": 23148,
+          "choices": [
+            { "reply": 27860, "quest": 1713, "completes": 10697, "params": [[30, 10697]], "gives": 17726 }
+          ]
+        },
+        {
+          "message": 23149,
           "choices": []
         }
       ],
@@ -171282,6 +171351,67 @@
         }
       ],
       "why": "«La fin... ou le commencement» (2050): the way of the Nordes: the title 264 and the aura 202 with the farewell. Dofus pour les noobs («La fin... ou le commencement»)."
+    },
+    {
+      "npc": 3188,
+      "map": 161222914,
+      "opening": 23144,
+      "lines": [
+        {
+          "message": 23144,
+          "choices": [
+            { "reply": 27855, "criterion": "Qa=1713&Qo>10693&Qo<10694&HA=92" }
+          ]
+        }
+      ],
+      "why": "«Se piquer au jeu» (1713): Grath Mutant at [3,-9], whose only reply opens the fight, not without the parasites («sinon le combat ne sera pas réalisable»). Dofus pour les noobs («Se piquer au jeu»)."
+    },
+    {
+      "npc": 3094,
+      "map": 0,
+      "opening": 22895,
+      "lines": [
+        {
+          "message": 22895,
+          "choices": [
+            { "reply": 35856, "next": 29831, "quest": 1935, "afterObjective": 13430, "beforeObjective": 13431 },
+            { "reply": 27541, "next": 22896 },
+            { "reply": 27539 }
+          ]
+        },
+        {
+          "message": 22896,
+          "choices": [
+            { "reply": 27540, "next": 22897 },
+            { "reply": 27538 }
+          ]
+        },
+        {
+          "message": 22897,
+          "choices": [
+            { "reply": 27538 }
+          ]
+        },
+        {
+          "message": 29831,
+          "choices": [
+            { "reply": 35855, "next": 29832 }
+          ]
+        },
+        {
+          "message": 29832,
+          "choices": [
+            { "reply": 35854, "next": 29833 }
+          ]
+        },
+        {
+          "message": 29833,
+          "choices": [
+            { "reply": 35853, "gives": 17523 }
+          ]
+        }
+      ],
+      "why": "Collector Ikor at the Zurcalia outpost [-1,-6]: his orichor lines, and for «Sombres desseins» (1935) the Weremoggy illusion any collector gives: asked for (35856), whined for (35855), the two dice thrown (35854, «...Twelve!») and the veil 17523 for nothing (35853), as Kyper's. Which reply leads to which line is INFERRED from the client's texts."
     }
   ]
 }

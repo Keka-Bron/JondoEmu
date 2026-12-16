@@ -24268,6 +24268,36 @@
   {"objective": 14687, "quest": 2050, "kind": "order", "afterObjectives": [14686], "anyOrder": true, "why": "The Nordes and the way chosen. Dofus pour les noobs («La fin... ou le commencement»)."},
   {"objective": 14688, "quest": 2050, "kind": "beat", "afterObjectives": [14687], "anyOrder": true, "map": 195301384, "monsters": [5401], "why": "The wrath of the Nordes. Dofus pour les noobs («La fin... ou le commencement»)."},
   {"objective": 14689, "quest": 2050, "kind": "order", "afterObjectives": [14688], "anyOrder": true, "why": "The one whose way was chosen, who gives the title and the aura. Dofus pour les noobs («La fin... ou le commencement»)."},
-  {"objective": 14690, "quest": 2050, "kind": "order", "afterObjectives": [14689], "anyOrder": true, "why": "Ganymed, in the Celestial Temple. Dofus pour les noobs («La fin... ou le commencement»)."}
+  {"objective": 14690, "quest": 2050, "kind": "order", "afterObjectives": [14689], "anyOrder": true, "why": "Ganymed, in the Celestial Temple. Dofus pour les noobs («La fin... ou le commencement»)."},
+  {
+   "objective": 10690,
+   "quest": 1713,
+   "kind": "click",
+   "elements": [{"map": 161485064, "element": 505725}],
+   "gives": [{"item": 17721, "count": 1}],
+   "criterion": "HA=92",
+   "afterObjectives": [10689],
+   "why": "«Récolter une botte de chanvre» at [-10,-21]: the plant ringed on the guide's picture 17, only with the parasites («Pour la récolte il faut absolument avoir les parasites qui vous suivent»); which of the three bundles grows where is INFERRED from their order. Dofus pour les noobs («Se piquer au jeu»)."
+  },
+  {
+   "objective": 10691,
+   "quest": 1713,
+   "kind": "click",
+   "elements": [{"map": 161484036, "element": 505726}],
+   "gives": [{"item": 17722, "count": 1}],
+   "criterion": "HA=92",
+   "afterObjectives": [10689],
+   "why": "«Récolter une botte de chanvre» at [-11,-19]: the plant ringed on the guide's picture 16, only with the parasites («Pour la récolte il faut absolument avoir les parasites qui vous suivent»); which of the three bundles grows where is INFERRED from their order. Dofus pour les noobs («Se piquer au jeu»)."
+  },
+  {
+   "objective": 10692,
+   "quest": 1713,
+   "kind": "click",
+   "elements": [{"map": 161481992, "element": 505727}],
+   "gives": [{"item": 17723, "count": 1}],
+   "criterion": "HA=92",
+   "afterObjectives": [10689],
+   "why": "«Récolter une botte de chanvre» at [-13,-21]: the plant ringed on the guide's picture 18, only with the parasites («Pour la récolte il faut absolument avoir les parasites qui vous suivent»); which of the three bundles grows where is INFERRED from their order. Dofus pour les noobs («Se piquer au jeu»)."
+  }
   ]
 }

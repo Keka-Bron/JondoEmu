@@ -188,6 +188,9 @@
     {"map": 196871172, "npc": 4916, "cell": 300, "orientation": 3, "criterion": "Qa=2076&Qo<14966", "why": "Place the croquant on a walkable cell of its quest objective map. Cell inferred."},
     {"map": 197002246, "npc": 4915, "cell": 299, "orientation": 3, "criterion": "Qa=2076&Qo<14967", "why": "Place the croquant on a walkable cell of its quest objective map. Cell inferred."},
     {"map": 196346372, "npc": 4886, "cell": 307, "orientation": 3, "criterion": "Qa=2071&Qo<14926", "why": "Place the Waddict leader on a walkable cell of the objective map while the encounter is pending. Cell inferred."},
+    { "map": 161218564, "npc": 3109, "cell": 301, "remove": true },
+    { "map": 161218564, "npc": 3093, "cell": 287, "remove": true },
+    { "map": 161218564, "npc": 3137, "cell": 273, "remove": true },
     { "map": 103547392, "npc": 2140, "cell": 371, "remove": true },
     { "map": 145229319, "npc": 2666, "cell": 398, "remove": true },
     { "map": 145229323, "npc": 2694, "cell": 342, "remove": true },
@@ -13776,9 +13779,23 @@
     {
       "map": 161218564,
       "npc": 3093,
-      "cell": 287,
+      "cell": 260,
       "orientation": 1,
-      "why": "Sergeant Bastos at the Zurcalia outpost [-1,-6] (DPLN 1692); cell 287 from the earlier runner's note. Dofus pour les noobs (Ca saute aux oeufs)."
+      "why": "Sergeant Bastos at the Zurcalia outpost [-1,-6], on the steps of the dais: cell read on picture 38 of «Se piquer au jeu» and picture 2 of «Puce de Luxe» (Dofus pour les noobs)."
+    },
+    {
+      "map": 161218564,
+      "npc": 3137,
+      "cell": 255,
+      "orientation": 1,
+      "why": "Agent Léon at the Zurcalia outpost [-1,-6], left of the dais: the purple trousers that show under the talk window on pictures 21, 34 and 38 of «Se piquer au jeu» (Dofus pour les noobs)."
+    },
+    {
+      "map": 161218564,
+      "npc": 3094,
+      "cell": 285,
+      "orientation": 1,
+      "why": "Collector Ikor at the Zurcalia outpost [-1,-6], by the die of the dais: on pictures 21, 34 and 38 of «Se piquer au jeu» (Dofus pour les noobs). His orichor catalogue is not known yet: no source read so far lists it."
     },
     {
       "map": 111150342,
@@ -16754,9 +16771,24 @@
     {
       "map": 161218564,
       "npc": 3095,
-      "cell": 315,
+      "cell": 345,
       "orientation": 1,
-      "why": "Fisico, the goblin technomage of the Zurcalia outpost [-1,-6] (objective 10407 of quest 1691 names this map): the client's quest data places him here but no placement existed. Cell INFERRED: the next one in the column Leon (273), Bastos (287) and Groschinder (301) stand in."
+      "why": "Fisico, the goblin technomage of the Zurcalia outpost [-1,-6] (objective 10407 of quest 1691 names this map): the client's quest data places him here but no placement existed. Cell read on the guide's picture 21. Dofus pour les noobs («Se piquer au jeu»)."
+    },
+    {
+      "map": 161218564,
+      "npc": 3109,
+      "cell": 374,
+      "orientation": 1,
+      "why": "Groschinder, by his crate at the outpost [-1,-6]: cell read on the guide's picture 21, instead of the guessed one. Dofus pour les noobs («Se piquer au jeu»)."
+    },
+    {
+      "map": 161222914,
+      "npc": 3188,
+      "cell": 179,
+      "orientation": 3,
+      "criterion": "Qa=1713&Qo>10693&Qo<10694",
+      "why": "Grath Mutant at [3,-9] (objective 10694 of «Se piquer au jeu», 1713): cell read on the guide's picture 28. Dofus pour les noobs («Se piquer au jeu»)."
     },
     {
       "map": 161350660,

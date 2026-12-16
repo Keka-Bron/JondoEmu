@@ -85,6 +85,12 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public bool BlowOnTheAim { get; init; }
 
+            /// <summary>
+            /// Whom its blow names when it is for the players of the caster's own side alone and the
+            /// caster has no other (<see cref="OwnSideBiters"/>): null for everybody else's spells.
+            /// </summary>
+            public string? OwnSideBlow { get; init; }
+
             /// <summary>Whether its blow also hurts the caster's side inside the zone.</summary>
             public bool HurtsAllies { get; init; }
 
@@ -606,6 +612,8 @@ namespace Jondo.Unity.Server.Managers
         public static Action? Next(Board board, Fighter monster, IReadOnlyList<Spell> spells,
                                    IReadOnlyList<Spell>? locked = null)
         {
+            if (spells.Any(s => s.OwnSideBlow != null)) return OwnSideBite(board, monster, spells);
+
             if (locked is { Count: > 0 })
             {
                 var opener = OpenerBefore(board, monster, spells, locked);
@@ -847,10 +855,44 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// The bite of a creature that only bites its own side (<see cref="OwnSideBiters"/>): the first
+        /// of them it can get to and bite with the points it has left there, by the shortest way; null
+        /// when it reaches nobody.
+        /// </summary>
+        private static Action? OwnSideBite(Board board, Fighter biter, IReadOnlyList<Spell> spells)
+        {
+            var routes = Routes(board, biter);
+            foreach (var prey in OwnSideBiters.Prey(board, biter, spells))
+                foreach (var spell in spells)
+                {
+                    if (spell.OwnSideBlow == null || !EffectEngine.CumpleLaMascara(biter, prey, spell.OwnSideBlow)) continue;
+                    if (spell.PerTurn > 0 && biter.LanzadosEsteTurno.GetValueOrDefault(spell.Id) >= spell.PerTurn) continue;
+                    var way = routes.Where(r => r.Value.ActionPoints >= spell.Cost
+                                                && CanCast(board, spell, biter, r.Key, prey.CellId, prey))
+                                    .OrderBy(r => r.Value.Steps).ThenBy(r => r.Key).Select(r => r.Value).FirstOrDefault();
+                    if (way != null)
+                        return new Action(way.Path, spell, prey, prey.CellId, 1, 1, way.ActionPoints, way.MovementPoints);
+                }
+            return null;
+        }
+
+        /// <summary>Where such a creature ends its turn: as near as it gets to whom it is after.</summary>
+        private static List<int> TowardsItsPrey(Board board, Fighter biter, IReadOnlyList<Spell> spells)
+        {
+            var prey = OwnSideBiters.Prey(board, biter, spells).FirstOrDefault();
+            if (prey == null) return new List<int> { biter.CellId };
+            var walk = WalkingDistances(board, prey.CellId);
+            return Reachable(board, biter).OrderBy(kv => walk.GetValueOrDefault(kv.Key, UnreachableSteps))
+                                          .ThenBy(kv => kv.Value.Count).First().Value;
+        }
+
+        /// <summary>
         /// Where to stand once the casting is done: the path there, or just the monster's own cell.
         /// </summary>
         public static List<int> Reposition(Board board, Fighter monster, IReadOnlyList<Spell> spells)
         {
+            if (spells.Any(s => s.OwnSideBlow != null)) return TowardsItsPrey(board, monster, spells);
+
             var enemies = Foes(board, monster);
             // Where it can get to once the tackles of its way are paid: a monster held in melee
             // does not plan a retreat its MP will not cover.

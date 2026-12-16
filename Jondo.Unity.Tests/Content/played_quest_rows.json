@@ -1,6 +1,25 @@
 {
  "_": ["The content rows each played quest stands on (written by quest_rows.py lock).", "A test checks each is still there: an edit that drops another quest's row fails the suite.", "Remove a row here only when the quest was replayed without it."],
  "quests": {
+  "1713": [
+    {"file":"fights/npc_fights.json","npc":3188,"map":161222914,"reply":27855,"_list":"fights"},
+    {"file":"items/uses.json","item":17727,"_list":"uses"},
+    {"file":"items/uses.json","objective":10698,"item":17726,"_list":"uses"},
+    {"file":"npcs/dialogues.json","npc":3109,"map":161218564,"line":22873,"reply":27846},
+    {"file":"npcs/dialogues.json","npc":3109,"map":161218564,"line":23138,"reply":27843},
+    {"file":"npcs/dialogues.json","npc":3095,"map":161218564,"line":22879,"reply":27853},
+    {"file":"npcs/dialogues.json","npc":3095,"map":161218564,"line":22879,"reply":27854},
+    {"file":"npcs/dialogues.json","npc":3095,"map":161218564,"line":22879,"reply":27859},
+    {"file":"npcs/dialogues.json","npc":3095,"map":161218564,"line":22879,"reply":27858},
+    {"file":"npcs/dialogues.json","npc":3095,"map":161218564,"line":22879,"reply":27861},
+    {"file":"npcs/dialogues.json","npc":3095,"map":161218564,"line":22879,"reply":27862},
+    {"file":"npcs/dialogues.json","npc":3095,"map":161218564,"line":23148,"reply":27860},
+    {"file":"npcs/dialogues.json","npc":3188,"map":161222914,"line":23144,"reply":27855},
+    {"file":"npcs/spawns.json","npc":3188,"map":161222914,"cell":179,"_list":"spawns"},
+    {"file":"quests/objectives.json","objective":10690,"quest":1713,"kind":"click","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":10691,"quest":1713,"kind":"click","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":10692,"quest":1713,"kind":"click","_list":"bindings"}
+  ],
   "1601": [
     {"file":"fights/npc_fights.json","npc":2687,"map":143397377,"reply":23170,"_list":"fights"},
     {"file":"fights/npc_fights.json","npc":2687,"map":143397377,"reply":23174,"_list":"fights"},

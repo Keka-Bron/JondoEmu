@@ -12340,6 +12340,8 @@ namespace Jondo.Unity.Server.Handlers
         internal static List<Managers.MonsterTactics.Spell> TacticsFor(Fighter monster, IEnumerable<(int Spell, int Grade)> suyos)
         {
             var spells = new List<Managers.MonsterTactics.Spell>();
+            suyos = suyos.ToList();
+            bool bitesItsOwn = Managers.OwnSideBiters.Is(suyos);
             foreach (var (spell, grade) in suyos)
             {
                 var data = DatabaseManager.GetSpellCombatData(spell, grade);
@@ -12520,6 +12522,7 @@ namespace Jondo.Unity.Server.Handlers
                     ShieldRelease = shieldRelease,
                     ShieldReleaseMark = shieldReleaseMark,
                     DamageMasks = damageMasks,
+                    OwnSideBlow = bitesItsOwn ? Managers.OwnSideBiters.BlowOf(spell, grade) : null,
                     StripsThroughChild = StrippingRowsThroughChild(spell, grade),
                     Cost = data.APCost,
                     MinRange = data.MinRange,

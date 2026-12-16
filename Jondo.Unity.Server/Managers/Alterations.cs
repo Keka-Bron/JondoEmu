@@ -260,6 +260,9 @@ namespace Jondo.Unity.Server.Managers
             var spells = new List<int>();
             foreach (var active in Of(characterId))
             {
+                // And the ones only the content names: the parasites of «Se piquer au jeu» hatch a flea.
+                foreach (int spell in AlterationSpells.Of(active.Id))
+                    if (!spells.Contains(spell)) spells.Add(spell);
                 var definition = AlterationCatalogue.Of(active.Id);
                 if (definition == null) continue;
                 foreach (var effect in definition.Effects)

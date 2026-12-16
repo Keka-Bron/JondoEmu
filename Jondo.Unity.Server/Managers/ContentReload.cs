@@ -62,6 +62,9 @@ namespace Jondo.Unity.Server.Managers
             Managers.ItemLentSpells.Reload();
             Managers.RecurringCurses.Reload();
             Managers.ItemGains.Reload();
+            Managers.ItemUses.Reload();
+            Managers.AlterationSpells.Reload();
+            Managers.MapPlacements.Reload();
             Managers.MonsterPartyGrades.Reload();
             Managers.Cosmetics.ReloadLostAppearances();
             Managers.Readables.Forget();
