@@ -24492,7 +24492,7 @@
     {"quest":678,"objective":4185,"kind":"order","afterObjectives":[4179],"anyOrder":true,"map":57279745},
     {"quest":678,"objective":4187,"kind":"order","afterObjectives":[4186],"anyOrder":true,"map":57279745},
     {"quest":678,"objective":4188,"kind":"order","afterObjectives":[4179],"anyOrder":true,"map":57279745},
-    {"quest": 678, "objective": 4186, "kind": "beat", "map": 55053312, "monster": 2854, "anyOrder": true, "afterObjectives": [4185], "criterion": "(POE6812|POE13423|POE30856|POE27542|POE17502|POE11850|POE9143|POE8473|POE13737|POE16003)&Pn!0&Pn!1&Pn!2&Pn!4&Pn!5&Pn!6&Pn!7&Pn!8&Pn!15"},
+    {"quest": 678, "objective": 4186, "kind": "beat", "map": 55053312, "monster": 2854, "anyOrder": true, "afterObjectives": [4185], "criterion": "(POE6812|POE13423|POE30856|POE27542|POE17502|POE11850|POE9143|POE8473|POE13737|POE16003|POE14601)&Pn!0&Pn!1&Pn!2&Pn!4&Pn!5&Pn!6&Pn!7&Pn!8&Pn!15", "why": "Chaud du S.L.I.P. (678), objective 4186. The client names item 14601 Slipwaïï, which the guide lists as valid equipped underwear for the fight: https://www.dofuspourlesnoobs.com/chaud-du-slip.html."},
     {"quest": 678, "objective": 4189, "kind": "reply", "map": 99096077, "npc": 57, "replies": [8425], "anyOrder": true, "afterObjectives": [4188], "requires": [{"item": 11339, "count": 5}], "spends": true},
     {"quest": 678, "objective": 4190, "kind": "reply", "map": 99096077, "npc": 57, "replies": [8425], "anyOrder": true, "afterObjectives": [4188], "requires": [{"item": 11880, "count": 5}], "spends": true},
     {"quest": 678, "objective": 4191, "kind": "reply", "map": 99096077, "npc": 57, "replies": [8425], "anyOrder": true, "afterObjectives": [4188], "requires": [{"item": 11882, "count": 1}], "spends": true},
