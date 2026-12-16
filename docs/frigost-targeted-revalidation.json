@@ -8,6 +8,12 @@
       "map": 192414724,
       "checkpoint": "Seeded the test character after Aisling, objective 14277, on an isolated server.",
       "performed": "Clicked both library bookcases in the 3.6 client. The game sent uses for elements 516373 and 516374, and objectives 14278 and 14384 were saved as completed."
+    },
+    {
+      "quest": 2011,
+      "map": 194775300,
+      "checkpoint": "Seeded earlier objectives through 14283 and gave the test character the broken hammer.",
+      "performed": "Used the bucket three times through the connected 3.6 client, including both retry pickups. Selected Brikke replies through the test harness and used the client to dismiss her water prompt. Objective 14284 completed, with one repaired hammer and no broken hammer or quenching water left."
     }
   ],
   "restoredExitRows": [
