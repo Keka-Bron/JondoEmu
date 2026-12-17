@@ -1,7 +1,9 @@
 {
   "source": "Sadida 3.6.10.10: Arbre.pcapng packets 57-58, LarmeDeSadida.pcapng packet 57, ArbreFeuillu.pcapng packet 25. Appearance 1177 changes to bones 3164 at scale 70.",
   "steamerTurrets": "The Steamer's turrets at Evolución II and III: 13851 and 13852 change each turret's look (149) to an appearance the client's AppearanceData (182 entries) does not carry, so the server sends the look. INFERRED from the bones: each turret's template look is the first of three consecutive bones the client ships (bones_assets_bone_N.bundle), the next one for II and the one after for III -- the arponera 5836 is {7754}, 2545 at II, 2546 at III; the guardiana 5835 {7757}, 2541/2542; the tactiquilla 5837 {7725}, 2539/2540; the arrastrero 5832 {7722}, 2537/2538; the batiscafo 5831 {7763}, 2543/2544; the perforadora 5833 {7760}, 2547/2548.",
+  "bonbombe": "The Queen of Thieves' Bonbombe (3725, {2867}) turns blue, and heals, when another explodes on its diagonal (4689's effect 149): the bone before its own, the same bomb with its glow and its blast in blue (the client's bone_2866 against Dofus pour les noobs' pictures of the red and the blue one).",
   "looks": {
+    "1130": "{2866}",
     "1177": "{3164|||70}",
     "2537": "{7723}",
     "2538": "{7724}",

@@ -7424,35 +7424,41 @@ namespace Jondo.Unity.Server.Handlers
         /// it from the centre's right («les monstres éliminés sont réinvoqués à leur droite»)
         /// clockwise as the screen shows it. -1 when none is free.
         /// </summary>
-        internal static int PrimeraDelAnillo(IEnumerable<int> zona, int centro, Func<int, bool> libre)
+        internal static int PrimeraDelAnillo(IEnumerable<int> zona, int centro, Func<int, bool> libre, double from = 0)
         {
             if (!MapGeometry.IsValid(centro)) return -1;
-            foreach (int c in PorPrioridadHoraria(zona, centro))
+            foreach (int c in PorPrioridadHoraria(zona, centro, from))
                 if (libre(c)) return c;
             return -1;
         }
 
         /// <summary>
-        /// Where a monster's summon comes out: on the aimed cell, or in the ring of a row whose zone
-        /// has a hole in the middle. Crocoburio's three Forces (10800, 10801 and 10802, 181 in C63
+        /// Where a summon comes out: on the aimed cell, or in the ring of a row whose zone has a hole
+        /// in the middle. Crocoburio's three Forces (10800, 10801 and 10802, 181 in C63
         /// from 15) appear 15 cells away and walk to him: «elle soigne Crocoburio si elle se retrouve
         /// à son càc» (Dofus pour les noobs). Born beside him they healed him and were gone before the
-        /// player could plant the sword. INFERRED: the order in the ring, the revivals' own.
+        /// player could plant the sword. A character's too when the fight makes him summon: the Queen
+        /// of Thieves' Bonbombes (4691, 181 in C63 from 2) «seront toujours invoqués à 2PO de votre
+        /// personnage», and no class's spell has such a zone. The order is that guide's picture: the
+        /// cell two away up and to the right, then «dans le sens des aiguilles d'une montre».
         /// </summary>
         internal static int OutsideTheHole(FightInstance fight, Fighter summoner, Managers.SpellEffect row, int aimed)
         {
-            if (!summoner.IsMonster || row.TamanoMinimo <= 0 || !Jondo.Unity.World.Maps.Zone.IsKnown(row.Forma)) return aimed;
+            if (row.TamanoMinimo <= 0 || !Jondo.Unity.World.Maps.Zone.IsKnown(row.Forma)) return aimed;
             int centre = aimed >= 0 ? aimed : summoner.CellId;
             int cell = PrimeraDelAnillo(Jondo.Unity.World.Maps.Zone.Casillas(row.Forma, row.Tamano, summoner.CellId, centre, row.TamanoMinimo),
-                                        centre, c => !Occupied(fight, c) && PisableEnCombate(fight, c));
+                                        centre, c => !Occupied(fight, c) && PisableEnCombate(fight, c), UpAndToTheRight);
             return cell >= 0 ? cell : aimed;
         }
 
         /// <summary>The cells of a zone in «priorité horaire»: the nearest band first, each clockwise.</summary>
-        internal static IEnumerable<int> PorPrioridadHoraria(IEnumerable<int> zona, int centro)
+        internal static IEnumerable<int> PorPrioridadHoraria(IEnumerable<int> zona, int centro, double from = 0)
             => zona.Where(MapGeometry.IsValid).Distinct()
                    .OrderBy(c => MapGeometry.Distance(centro, c))
-                   .ThenBy(c => AnguloEnPantalla(centro, c));
+                   .ThenBy(c => (AnguloEnPantalla(centro, c) - from + 2 * Math.PI + 1e-9) % (2 * Math.PI));
+
+        /// <summary>The board's line that goes up and to the right, as <see cref="AnguloEnPantalla"/> measures it.</summary>
+        private static readonly double UpAndToTheRight = 2 * Math.PI - Math.Atan2(1, 2);
 
         /// <summary>
         /// The angle from one cell to another on the screen, from three o'clock clockwise, in
@@ -12053,17 +12059,19 @@ namespace Jondo.Unity.Server.Handlers
                 // it armed never goes off (the Tofu Noroshi's «Chispa», a kill of every enemy
                 // around it two turns on, is stopped by putting the fire out first).
                 bool armadoPorInvocado = muerto.EsInvocado;
-                // Reflets Placides (spell 4521): the delayed execution must vanish when its source
-                // dies, whichever monster casts it -- the Lévitrof, and the counterfeiter (3677) and
-                // Muldor (3680) of the Enutrosor quests, who have his spells. Other delayed spells
-                // keep their existing lifetime; this is not a blanket removal of delayed damage.
-                bool levitrof = muerto.IsMonster && TodosLosCombatientes(fight).Any(f => f != null && f.Buffs.Puestos.Any(
-                    b => b.Pendiente && b.Quien == muerto.Id && b.HechizoOrigen == 4521));
+                // A delayed execution written as a 2 goes with its source: Reflets Placides (4521) of
+                // the Lévitrof, the counterfeiter (3677) and Muldor (3680), and the Queen of Thieves'
+                // Mort en Sursis (4694), «qui vous tuera dans 6 tours ... si vous n'avez pas tué la
+                // Reine d'ici là» (Dofus pour les noobs). Other delayed spells keep their existing
+                // lifetime; this is not a blanket removal of delayed damage.
+                bool ejecucion(Jondo.Unity.World.Fights.Buff fila)
+                    => fila.Pendiente && fila.EffectId == Managers.EffectEngine.MataAlObjetivo
+                       && fila.Dispellable == Jondo.Unity.World.Fights.Buffs.DispellableByDeath;
+                bool aplazaUna = muerto.IsMonster && TodosLosCombatientes(fight).Any(f => f != null && f.Buffs.Puestos.Any(
+                    b => b.Quien == muerto.Id && ejecucion(b)));
                 bool leSobrevive(Jondo.Unity.World.Fights.Buff fila)
                 {
-                    if (levitrof && fila.Pendiente && fila.HechizoOrigen == 4521
-                        && fila.EffectId == Managers.EffectEngine.MataAlObjetivo)
-                        return false;
+                    if (aplazaUna && ejecucion(fila)) return false;
                     if (porSuMuerte is int antes && fila.Numero > antes) return true;
                     if (fila.Pendiente && !armadoPorInvocado) return true;
                     return !(fila.Pendiente && armadoPorInvocado)
@@ -12072,7 +12080,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var otro in TodosLosCombatientes(fight).ToList())
                 {
                     if (otro == null || otro == muerto || !otro.IsAlive) continue;
-                    var quitados = otro.Buffs.QuitarLoDe(muerto.Id, leSobrevive, waitingToo: armadoPorInvocado || levitrof);
+                    var quitados = otro.Buffs.QuitarLoDe(muerto.Id, leSobrevive, waitingToo: armadoPorInvocado || aplazaUna);
                     var refrescos = new List<(int Characteristic, long Base, long Gear, long Buff)>();
                     foreach (var quitado in quitados)
                     {

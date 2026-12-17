@@ -32,5 +32,9 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal("{7755}", Cosmetics.AppearanceLook(2545));
             Assert.Equal("{7756}", Cosmetics.AppearanceLook(2546));
         }
+
+        /// <summary>The Queen of Thieves' Bonbombe (3725, {2867}) turns into the blue one, which heals.</summary>
+        [Fact]
+        public void The_Bonbombe_turns_blue() => Assert.Equal("{2866}", Cosmetics.AppearanceLook(1130));
     }
 }
