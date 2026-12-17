@@ -3279,8 +3279,8 @@
       "toCell": 200,
       "insteadToMap": 160433152,
       "insteadToCell": 214,
-      "insteadWhen": "Qa=1702&Qo>10660&Qo<10661",
-      "why": "Miauvizor's end room: the cat's-mouth door is the dungeon exit (destination from the 2.73 graph, as served before). While quest 1702 has beaten the boss (10660) but not entered the game room (10661), it leads to the room 160433152 instead. Arrival cell 214 (walkable, beside the return door) is INFERRED. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22]): after the dungeon, do not leave at once; enter a new room through the door in place of the big cat's mouth at the back."
+      "insteadWhen": "Qa=1702&Qo>10660&Qo<10663",
+      "why": "After beating the boss, keep the door to Chester open until Ecalice has been told. The normal dungeon exit resumes after the hand-in. Arrival cell 214 is inferred. https://www.dofuspourlesnoobs.com/de-lautre-cocircteacute-du-chaloeil.html"
     },
     {
       "map": 160433152,

@@ -21,6 +21,7 @@ The table reports changes from the checkpoint immediately before the final hand-
 | 1699 [Sanctuaire de famille](https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html) | 2,282,027 | 28,780 | 30 | 5 Poils de Chacrebleu |
 | 1700 [Dimensions absurdes](https://www.dofuspourlesnoobs.com/dimensions-absurdes.html) | 2,624,999 | 43,980 | 50 | 5 Plumes du Cavalier |
 | 1701 [Une parodie de jeustice](https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html) | 2,624,999 | 43,980 | 50 | 5 Sceaux du Roi Joueur |
+| 1702 [De l'autre côté du Chaloeil](https://www.dofuspourlesnoobs.com/de-lautre-cocircteacute-du-chaloeil.html) | 5,249,999 | 87,960 | 50 | 3 Ceintures de la Dame |
 | 1703 [Acides animés](https://www.dofuspourlesnoobs.com/acides-animeacutes.html) | 1,298,594 | 14,280 | 15 | 5 Peaux de Gériatique |
 | 1704 [Faut pas pousser](https://www.dofuspourlesnoobs.com/faut-pas-pousser.html) | 1,298,594 | 14,280 | 15 | 5 × Œil de Morcac |
 | 1705 [Testé et approuvé](https://www.dofuspourlesnoobs.com/testeacute-et-approuveacute.html) | 2,597,190 | 28,560 | 15 | 3 Épines de Grath |
@@ -33,6 +34,8 @@ The table reports changes from the checkpoint immediately before the final hand-
 | 1713 [Se piquer au jeu](https://www.dofuspourlesnoobs.com/se-piquer-au-jeu.html) | 2,624,999 | 43,980 | 50 | 1 Biscuit de chance |
 
 ## What changed
+
+- **Chester's room**. The client entered the [Défi du Chaloeil](https://www.dofuspourlesnoobs.com/defi-du-chaloeil.html) with a QA key. The last wave arrived on turn 21 and the fight ended on turn 38. After the character used the cat's-mouth door and spoke to Chester, Ecalice was missing. Her visibility checked 10664, an objective of Martin Gal's already completed quest. It now checks Chester's answer (10662) and the pending hand-in (10663). The return door and a second entry through the mouth were played on the same save before collecting the reward.
 
 - **Ecalice**. The courtroom lacked an exit after the fight. The character heard the witnesses, confessed, defeated the four guards, fled with Ecalice and recruited her outside. The saved inventory showed one follower (17571) before entering the temple through the door and zero on arrival. The final conversation then paid the reward. QA travel shortened the outdoor escort. The exact escape cell is inferred. A server test covers retrying the fight after the confession. See also [Guide Dofus](https://guidedofus.com/v2/une-parodie-de-jeustice?p=28639).
 

@@ -167464,6 +167464,7 @@
       "map": 161486084,
       "opening": 23007,
       "openings": [
+        { "message": 23011, "criterion": "Qa=1700&Qo>10648&Qo<10649" },
         { "message": 23009, "criterion": "Qa=1700&Qo>10647&Qo<10648" },
         { "message": 23007, "criterion": "Qa=1700&Qo>10643&Qo<10644" }
       ],
@@ -167986,7 +167987,8 @@
           "message": 22655,
           "choices": [
             { "reply": 27246, "next": 22656, "criterion": "Qa=1712&Qo<10459" },
-            { "reply": 27245, "teleport": 163316740, "cell": 297, "criterion": "Qa=1712&Qo<10459", "quest": 1712, "completes": 10458, "params": [[30, 10458]] }
+            { "reply": 27245, "teleport": 163316740, "cell": 297, "criterion": "Qa=1712&Qo<10459", "quest": 1712, "completes": 10458, "params": [[30, 10458]] },
+            { "reply": 27245, "teleport": 163316740, "cell": 297, "criterion": "Qa=1712&Qo>10459&Qo<10462" }
           ]
         },
         {
@@ -168119,7 +168121,8 @@
       "map": 161483012,
       "opening": 22664,
       "openings": [
-        { "message": 22664, "criterion": "Qa=1712&Qo>10473&Qo<10475" }
+        { "message": 22668, "criterion": "Qa=1712&Qo>10474&Qo<10475" },
+        { "message": 22664, "criterion": "Qa=1712&Qo>10473&Qo<10474" }
       ],
       "lines": [
         {
@@ -168149,7 +168152,8 @@
         {
           "message": 22668,
           "choices": [
-            { "reply": 27258, "quest": 1712, "completes": 10474, "params": [[30, 10474]] }
+            { "reply": 27258, "criterion": "Qa=1712&Qo>10473&Qo<10474", "quest": 1712, "completes": 10474, "params": [[30, 10474]] },
+            { "reply": 27258, "criterion": "Qa=1712&Qo>10474&Qo<10475" }
           ]
         }
       ],

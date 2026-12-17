@@ -146,6 +146,85 @@ public sealed class EcaflipusTests
     }
 
     [Fact]
+    public Task Martin_Gals_completed_quest_cannot_hide_Ecalice_at_the_end_of_the_dungeon()
+    {
+        const long room = 160433152;
+        return WithAgent(8_906_810_663, room, async pipe =>
+        {
+            TeleportManager.Initialize();
+            Assert.True(TeleportManager.TryGet(160432128, 502641, out var mouth));
+            (long, int) Go() => TeleportHandler.ResolveDestination(mouth, c => ItemCriteria.Holds(c));
+            var log = QuestEngine.Log!;
+            log.Restore(1706, 0, null, true);
+            Assert.True(log.ObjectiveDone(10664));
+            var run = log.Restore(1702, QuestEngine.Book!.Objective(10663)!.StepId, null, false);
+            run.Done.UnionWith([10422, 10659]);
+            Assert.Equal((183242244L, 200), Go());
+            run.Done.Add(10660);
+            Assert.Equal((room, 214), Go());
+            run.Done.Add(10661);
+            Assert.DoesNotContain(Npcs.OnMap(room), n => n.NpcId == 3183);
+            run.Done.Add(10662);
+            Assert.Equal((room, 214), Go());
+            var ecalice = Assert.Single(Npcs.OnMap(room), n => n.NpcId == 3183);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, room, (int)ecalice.ContextualId));
+            Assert.Contains(27702L, pipe.Session.State.LastNpcReplies);
+            await NpcHandler.ReplyAsync(pipe.Session, new(27702));
+            Assert.True(log.Finished(1702));
+            Assert.Equal((183242244L, 200), Go());
+        });
+    }
+
+    [Fact]
+    public Task Pierre_can_reopen_the_trap_room_until_the_chest_is_searched()
+    {
+        const long outside = 161481988;
+        return WithAgent(8_906_810_459, outside, async pipe =>
+        {
+            var run = QuestEngine.Log!.Restore(1712, QuestEngine.Book!.Objective(10459)!.StepId, null, false);
+            run.Done.UnionWith([10458, 10459]);
+            var pierre = Assert.Single(Npcs.OnMap(outside), n => n.NpcId == 3168);
+            async Task Open() => await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, outside, (int)pierre.ContextualId));
+            await Open();
+            Assert.Contains(27245L, pipe.Session.State.LastNpcReplies);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(10460));
+            run.Done.UnionWith([10460, 10461, 10462]);
+            await Open();
+            Assert.DoesNotContain(27245L, pipe.Session.State.LastNpcReplies);
+        });
+    }
+
+    [Theory]
+    [InlineData(1700, 161486084, 3183, 10648, 27693)]
+    [InlineData(1712, 161483012, 3170, 10474, 27258)]
+    public Task A_lost_fight_can_be_restarted_without_repeating_the_previous_objective(
+        int quest, long map, int npc, int conversation, int retry)
+    {
+        return WithAgent(8_906_830_000L + conversation, map, async pipe =>
+        {
+            var run = QuestEngine.Log!.Restore(quest, QuestEngine.Book!.Objective(conversation)!.StepId, null, false);
+            if (quest == 1712)
+            {
+                Assert.DoesNotContain(Npcs.OnMap(map), n => n.NpcId == 3170 || n.NpcId == 3172);
+                run.Done.Add(10473);
+            }
+            else run.Done.Add(10643);
+            run.Done.Add(conversation);
+            var actor = Assert.Single(Npcs.OnMap(map), n => n.NpcId == npc);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)actor.ContextualId));
+            Assert.Contains((long)retry, pipe.Session.State.LastNpcReplies);
+            Assert.NotNull(NpcFights.For(npc, map, retry));
+            Assert.False(QuestEngine.Log!.ObjectiveDone(conversation + 1));
+            run.Done.Add(conversation + 1);
+            Assert.DoesNotContain(Npcs.OnMap(map), n => n.NpcId == npc);
+            if (quest == 1712) Assert.Single(Npcs.OnMap(map), n => n.NpcId == 3172);
+        });
+    }
+
+    [Fact]
     public Task The_lady_offers_the_guard_fight_again_after_an_interrupted_trial()
     {
         const long court = 163315712;
