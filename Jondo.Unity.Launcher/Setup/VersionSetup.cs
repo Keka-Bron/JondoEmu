@@ -64,6 +64,17 @@ namespace Jondo.Unity.Launcher.Setup
             return new InstallLayout(game == GameVersion.Stable ? root : Path.Combine(root, FolderName(game)));
         }
 
+        /// <summary>
+        /// The folder with the client mod that came with a version played without the emulator's own, and the data that
+        /// mod reads; null when it brought none. The game works without it: only the chat service needs it.
+        /// </summary>
+        public static string? OwnModRoot(GameVersion game, string? emulatorRoot = null)
+        {
+            if (game.UsesClientMods) return null;
+            string root = LayoutOf(game, emulatorRoot).Root;
+            return File.Exists(Path.Combine(root, "JondoFix", ClientModManifest.RequiredClientDll)) ? root : null;
+        }
+
         /// <summary>The usual version's is the emulator itself: that one is always there.</summary>
         public static bool ServerThere(GameVersion game)
             => game == GameVersion.Stable || File.Exists(LayoutOf(game).ServerExecutable);
@@ -142,6 +153,9 @@ namespace Jondo.Unity.Launcher.Setup
             if (client is { } c)
                 Steps.Add(new("client-download", c.There ? UI.SetupTexts.StepClient(language) : UI.SetupTexts.StepClientDownload(language),
                               30, TimeSpan.FromMinutes(c.There ? 10 : 40)));
+            // Where MelonLoader runs by itself; elsewhere the player puts it in, as with the usual version.
+            if (OperatingSystem.IsWindows() && !game.UsesClientMods)
+                Steps.Add(new("version-mod", UI.SetupTexts.StepMods(language), 8, TimeSpan.FromMinutes(5)));
             if (startServer) Steps.Add(new("version-server", UI.SetupTexts.StepServer(language), 2, TimeSpan.FromSeconds(40)));
         }
 
@@ -185,6 +199,7 @@ namespace Jondo.Unity.Launcher.Setup
                     {
                         "version-files" => await FilesAsync(step, cancel),
                         "client-download" => await ClientAsync(step, _client!.Value, cancel),
+                        "version-mod" => await ModAsync(step, cancel),
                         _ => await ServerAsync(step, cancel),
                     };
                     step.Finish(done);
@@ -323,6 +338,41 @@ namespace Jondo.Unity.Launcher.Setup
                                                 Installer.FromCdn(step, _lang), cancel);
             if (!_game.UsesClientMods) new ClientInstallation(Client).Configure();
             return plan.Folder;
+        }
+
+        /// <summary>
+        /// MelonLoader and the version's own mod into its client, with the long first run. The game is played without
+        /// them, so what goes wrong here is said and does not stop the rest.
+        /// </summary>
+        private async Task<string> ModAsync(SetupStep step, CancellationToken cancel)
+        {
+            string client = Client.Length > 0 ? Client : LauncherService.ResolveClient(_game);
+            if (client.Length == 0 || VersionSetup.OwnModRoot(_game) is not { } root) return UI.VersionTexts.NoMod(_lang);
+            string clientRoot = Path.GetDirectoryName(Path.GetFullPath(client))!;
+            string downloads = new InstallLayout(root).DownloadsDirectory;
+            try
+            {
+                if (!MelonLoaderSetup.IsInstalled(clientRoot))
+                {
+                    Directory.CreateDirectory(downloads);
+                    await MelonLoaderSetup.DownloadAsync(downloads, Installer.Scaled(step, 0, 0.15), cancel);
+                    await Task.Run(() => MelonLoaderSetup.Unpack(downloads, clientRoot, Installer.Scaled(step, 0.15, 0.2), cancel), cancel);
+                }
+                BundledClientMods.InstallRequiredClientDll(root, clientRoot);
+                if (!MelonLoaderSetup.IsGenerated(clientRoot))
+                    await MelonLoaderSetup.GenerateAsync(client, root,
+                        (done, stage) => step.Report(0.2 + 0.8 * done, UI.SetupTexts.GenerationStage(_lang, stage)), cancel);
+                return ClientModManifest.RequiredClientDll;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                Console.WriteLine($"[Version] The mod of {_game.Client} could not be installed: {ex.Message}");
+                return UI.VersionTexts.ModFailed(_lang);
+            }
+            finally
+            {
+                if (Directory.Exists(downloads)) Directory.Delete(downloads, recursive: true);
+            }
         }
 
         private async Task<string> ServerAsync(SetupStep step, CancellationToken cancel)

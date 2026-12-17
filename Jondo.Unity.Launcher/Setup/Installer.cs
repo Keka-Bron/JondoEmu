@@ -385,7 +385,7 @@ namespace Jondo.Unity.Launcher.Setup
         }
 
         /// <summary>A part of the step's bar, from <paramref name="from"/> to <paramref name="to"/>.</summary>
-        private static IProgress<Transfer> Scaled(SetupStep step, double from, double to)
+        internal static IProgress<Transfer> Scaled(SetupStep step, double from, double to)
             => new Progress<Transfer>(t => step.Report(from + (to - from) * t.Fraction,
                 $"{Format.Bytes(t.Done)} / {Format.Bytes(t.Total)}" + (t.BytesPerSecond > 0 ? $" · {Format.Speed(t.BytesPerSecond)}" : "")));
 

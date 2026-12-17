@@ -68,6 +68,10 @@ jobs:
 
       - name: Build client mods
         uses: ./.github/actions/build-client-mods
+      - name: Build the experimental client's mod
+        uses: ./.github/actions/build-client-mods
+        with:
+          client: ${{ env.EXPERIMENTAL }}
 
       # The last vX.Y.Z tag in the repository, bumped. With no tag yet, the first one is 0.1.0.
       - name: Compute version
@@ -174,7 +178,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           ./.github/scripts/New-JondoVersion.ps1 -Tag '${{ steps.version.outputs.tag }}' -Platform win-x64 -OutDir release `
             -Key experimental -Client $env:EXPERIMENTAL -Staged "host-artifacts/december-data/$env:EXPERIMENTAL" `
-            -Server "host-artifacts/experimental/publish/Jondo.Unity.Server.protocol-$env:EXPERIMENTAL/release_win-x64/Jondo Server.exe"
+            -Server "host-artifacts/experimental/publish/Jondo.Unity.Server.protocol-$env:EXPERIMENTAL/release_win-x64/Jondo Server.exe" `
+            -ClientMod "JondoFix/Clients/$env:EXPERIMENTAL/JondoFix.dll"
 
       # The Linux package takes the same data.
       - name: Upload the experimental version's data

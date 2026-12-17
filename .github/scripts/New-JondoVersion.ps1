@@ -24,6 +24,8 @@ param(
     # The server built for it, and the data root staged from its client.
     [Parameter(Mandatory)] [string] $Server,
     [Parameter(Mandatory)] [string] $Staged,
+    # Its client's mod (JondoFix built for it); without one that client is played with no mods.
+    [string] $ClientMod = '',
     [string] $Ref = 'HEAD',
     [string[]] $Data = @('.jondo-root', 'datos', 'content')
 )
@@ -62,6 +64,11 @@ foreach ($path in $import.changed) {
 $executable = if ($Platform -eq 'win-x64') { 'Jondo Server.exe' } else { 'Jondo Server' }
 Copy-Item -LiteralPath $Server -Destination (Join-Path $stage $executable)
 $own[$executable] = $true
+if ($ClientMod) {
+    New-Item -ItemType Directory -Force (Join-Path $stage 'JondoFix') | Out-Null
+    Copy-Item -LiteralPath $ClientMod -Destination (Join-Path $stage 'JondoFix/JondoFix.dll')
+    $own['JondoFix/JondoFix.dll'] = $true
+}
 
 $prefix = $stage.TrimEnd([IO.Path]::DirectorySeparatorChar) + [IO.Path]::DirectorySeparatorChar
 $files = foreach ($file in (Get-ChildItem -LiteralPath $stage -Recurse -File -Force | Sort-Object FullName)) {

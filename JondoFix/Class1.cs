@@ -643,7 +643,7 @@ namespace JondoFix
                 {
                     eudType = System.AppDomain.CurrentDomain.GetAssemblies()
                         .SelectMany(a => { try { return a.GetTypes(); } catch { return new Type[0]; } })
-                        .FirstOrDefault(t => t.Name == "eud" || t.Name == "CartographyManager");
+                        .FirstOrDefault(t => t.Name == ClientNames.Cartography || t.Name == "CartographyManager");
                 }
                 catch { }
 
@@ -712,29 +712,15 @@ namespace JondoFix
                     LoggerInstance.Error($"[JondoFix] Failed to dynamically patch SslStream constructors: {ex.Message}");
                 }
 
-                // Dynamically patch SpinProtocol.CheckAuthentication
+                // The check of the chat service's answer, in the clients that have one.
                 try
                 {
-                    LoggerInstance.Msg("[JondoFix] Dynamically patching SpinProtocol.CheckAuthentication...");
-                    var spinProtocolType = typeof(Il2CppAnkama.SpinConnection.SpinProtocol);
-                    var checkAuthMethods = spinProtocolType.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static)
-                        .Where(m => m.Name == "CheckAuthentication").ToList();
-                    
-                    int patchedCount = 0;
-                    foreach (var method in checkAuthMethods)
-                    {
-                        var prefixMethod = typeof(SpinProtocolCheckAuthenticationPatch).GetMethod(nameof(SpinProtocolCheckAuthenticationPatch.Prefix), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-                        if (prefixMethod != null)
-                        {
-                            harmony.Patch(method, prefix: new HarmonyMethod(prefixMethod));
-                            patchedCount++;
-                        }
-                    }
-                    LoggerInstance.Msg($"[JondoFix] Successfully dynamically patched {patchedCount} CheckAuthentication overloads!");
+                    int patchedCount = ClientNames.SkipConnectionCheck(harmony);
+                    LoggerInstance.Msg($"[JondoFix] The chat service's answer is taken as good ({patchedCount} check(s) skipped).");
                 }
                 catch (Exception ex)
                 {
-                    LoggerInstance.Error($"[JondoFix] Failed to dynamically patch SpinProtocol.CheckAuthentication: {ex.Message}");
+                    LoggerInstance.Error($"[JondoFix] Failed to skip the chat service's check: {ex.Message}");
                 }
 
             }
@@ -1252,7 +1238,7 @@ namespace JondoFix
 
     public class EudBcnnPatch
     {
-        public static bool Prefix(Il2Cpp.ku a, bool b)
+        public static bool Prefix(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase a, bool b)
         {
             if (a == null || a.Pointer == IntPtr.Zero)
             {
@@ -1324,18 +1310,6 @@ namespace JondoFix
             return true;
         }
     }
-
-    public class SpinProtocolCheckAuthenticationPatch
-    {
-        public static bool Prefix(out Il2CppAnkama.SpinConnection.SpinProtocol.ConnectionErrors optConnError, ref bool __result)
-        {
-            MelonLogger.Msg("[JondoFix] SpinProtocol.CheckAuthentication Prefix hit! Forcing success.");
-            optConnError = Il2CppAnkama.SpinConnection.SpinProtocol.ConnectionErrors.NoneOrOtherOrUnknown;
-            __result = true;
-            return false; // Skip original validation method
-        }
-    }
-
 
     [HarmonyPatch(typeof(Il2CppSystem.Net.Security.SslStream), "SetAndVerifyValidationCallback")]
     public class SslStreamSetAndVerifyValidationCallbackPatch

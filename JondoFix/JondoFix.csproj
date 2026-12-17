@@ -18,6 +18,20 @@
     <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\DofusClient-3.6.10.10')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\DofusClient-3.6.10.10'))</DofusClientDir>
   </PropertyGroup>
 
+  <!-- The client it is built for: its scrambled names are in Clients/<version>.cs. A folder called after a
+       newer client picks its own file; -p:JondoClientVersion says it outright. -->
+  <PropertyGroup>
+    <JondoClientVersion Condition="'$(JondoClientVersion)' == '' And $(DofusClientDir.Contains('3.8.2.5'))">3.8.2.5</JondoClientVersion>
+    <JondoClientVersion Condition="'$(JondoClientVersion)' == ''">3.6.10.11</JondoClientVersion>
+    <!-- The usual client's DLL stands beside the project; another's, in a folder of its own. -->
+    <StagedDllDir>$(MSBuildProjectDirectory)</StagedDllDir>
+    <StagedDllDir Condition="'$(JondoClientVersion)' != '3.6.10.11'">$(MSBuildProjectDirectory)\Clients\$(JondoClientVersion)</StagedDllDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Clients\*.cs" />
+    <Compile Include="Clients\$(JondoClientVersion).cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The client's admin menu (see StaffConsole.InstallAdminMenuFile). -->
     <EmbeddedResource Include="Admin\menuadmin.fr.xml" LogicalName="menuadmin.fr.xml" WithCulture="false" />
@@ -38,7 +52,7 @@
 
   <!-- Stage the required client DLL for the launcher and release packaging. -->
   <Target Name="StageClientDll" AfterTargets="Build">
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(StagedDllDir)" SkipUnchangedFiles="true" />
   </Target>
 
   <Target Name="DesplegarMod" AfterTargets="Build"

@@ -153,6 +153,20 @@ reports. `DelayedActionFinishedEvent` carries only the character ID on every pro
 start event still carries the action kind. The updated preset bindings distinguish removing
 equipment, creation errors, and missing equipment when applying a preset.
 
+### The client mod
+
+`JondoFix` is one code base too. The classes of the client it touches have scrambled names that change with
+every version, so the mod's code uses normal names and `JondoFix/Clients/<client>.cs` says what each one is
+called in that client: aliases for the classes, constants for the hooked methods and extension methods for the
+members. `JondoFix.csproj` compiles the file of the client in `DofusClientDir` (or of `-p:JondoClientVersion`);
+the others are left out. The DLL of the usual client stands beside the project, another's in
+`JondoFix/Clients/<client>/`. What only one client needs goes in its own file as well, such as the chat
+library's check in 3.6.10.11, which 3.8.2.5 no longer has.
+
+Version 3.8.2.5 is played without the mod, with the address of the emulator in the client's own settings. Only
+the chat service (friends and the launcher's contacts) needs it: that connection is always TLS and the client
+checks the certificate against the machine's.
+
 ### In a release
 
 The Release workflow builds this target too and the launcher installs it beside the emulator

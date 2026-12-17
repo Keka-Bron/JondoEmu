@@ -60,8 +60,8 @@ namespace Jondo.Unity.Launcher
         [STAThread]
         private static int Main(string[] args)
         {
-            if (args is ["--prepare-client-mod-build", var clientDirectory])
-                return Setup.ClientModBuild.PrepareAsync(clientDirectory).GetAwaiter().GetResult();
+            if (args is ["--prepare-client-mod-build", var clientDirectory, .. { Length: <= 1 } modClient])
+                return Setup.ClientModBuild.PrepareAsync(clientDirectory, modClient.FirstOrDefault()).GetAwaiter().GetResult();
             if (args is ["--prepare-client-data", var clientVersion, var dataDirectory])
                 return Setup.ClientDataBuild.PrepareAsync(clientVersion, dataDirectory).GetAwaiter().GetResult();
 

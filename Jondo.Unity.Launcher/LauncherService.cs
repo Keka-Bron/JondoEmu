@@ -361,6 +361,8 @@ namespace Jondo.Unity.Launcher
                         UI.LauncherPreferences.NativeClientModsEnabled, approveMods)
                     : null;
                 bool preloadNativeMods = modPlan != null && !installation.IsWindows;
+                // A version played without the emulator's mods may have come with one of its own.
+                string? ownMod = installation.IsWindows && installation.HasMelonLoader ? Setup.VersionSetup.OwnModRoot(game) : null;
 
                 // The game's language, which may be one the launcher has no texts for: the server
                 // keeps it for the Zaap's "language" setting and answers its own messages in the
@@ -418,6 +420,13 @@ namespace Jondo.Unity.Launcher
                             Console.WriteLine("[Launcher] Server mod contents differ from the installed bundle; session-backed features such as Heroes and Headhunters stay disabled. Install the matching server release kit.");
                     }
 
+                    if (ownMod != null)
+                    {
+                        BundledClientMods.InstallRequiredClientDll(ownMod, installation.Root);
+                        startInfo.Environment["JONDO_EMULATOR_ROOT"] = ownMod;
+                        SetClientAccountEnvironment(startInfo, bundledOnly: true, accountRole, token);
+                    }
+
                     var client = System.Diagnostics.Process.Start(startInfo);
 
                     if (client == null)
@@ -458,9 +467,14 @@ namespace Jondo.Unity.Launcher
 
         internal static void SetClientAccountEnvironment(System.Diagnostics.ProcessStartInfo start,
             ClientModDeployment.Plan modPlan, int accountRole, string token)
+            => SetClientAccountEnvironment(start, modPlan.BundledOnly, accountRole, token);
+
+        /// <param name="bundledOnly">Whether every mod of the client came with the emulator: the player's session is for those alone.</param>
+        internal static void SetClientAccountEnvironment(System.Diagnostics.ProcessStartInfo start,
+            bool bundledOnly, int accountRole, string token)
         {
             start.Environment["JONDO_ACCOUNT_ROLE"] = accountRole.ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (!modPlan.BundledOnly) return;
+            if (!bundledOnly) return;
             if (Roles.AlMenos(accountRole, Roles.Administrador))
                 start.Environment["JONDO_CONTROL_TOKEN"] = token;
             start.Environment["JONDO_PLAYER_TOKEN"] = token;
