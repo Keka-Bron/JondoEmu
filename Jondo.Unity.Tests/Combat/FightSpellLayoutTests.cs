@@ -8,6 +8,20 @@ namespace Jondo.Unity.Tests.Combat
     public class FightSpellLayoutTests
     {
         [Fact]
+        public void A_full_saved_bar_still_has_room_for_both_trap_spells_in_combat()
+        {
+            var layout = new FightSpellLayout.Layout();
+            for (int slot = 0; slot < FightSpellLayout.SlotCount; slot++)
+                layout.Bar.Add((slot, slot));
+            FightSpellLayout.AddOnFreeSlot(layout, 6514, 1);
+            FightSpellLayout.AddOnFreeSlot(layout, 6515, 1);
+            Assert.Contains((40, 6514), layout.Bar);
+            Assert.Contains((41, 6515), layout.Bar);
+            Assert.Equal((39, 39), layout.Bar[39]);
+            Assert.Equal(new[] { (6514, 1), (6515, 1) }, layout.Spells);
+        }
+
+        [Fact]
         public void A_stale_base_shortcut_is_replaced_by_the_available_variant()
         {
             var known = new[] { new SpellTable.KnownSpell(7, 200, 4) };

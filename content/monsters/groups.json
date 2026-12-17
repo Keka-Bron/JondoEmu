@@ -1026,7 +1026,7 @@
    "members": [{"monster": 2822, "grade": 0}],
    "why": "Kordis (2822) on the secret map of the Petrified Forest at [-74,-67], fought for «¿Monstruo o planta?» (603, objective 4146); Dofus pour les noobs («Monstre aux plantes»: he is on the map, up to 8 players may fight). INFERRED cell and grade."
   },
-{"map": 163315714, "group": -1699001, "cell": 312, "orientation": 3, "members": [{"monster": 4343, "grade": 0}], "criterion": "Qa=1699&Qo>10615&Qo<10616", "why": "1699: the guardian of the miausoleo (4343, «Guardián del miausoleo», level 160) that the player attacks on entering the unknown son's miausoleo [1,1] (Dofus pour les noobs «Sanctuaires de famille»: «Entrez dans le miausolée et attaquez le gardien»). Shown only between entering (10615) and beating it (10616). INFERRED cell."},
+{"map": 163315714, "group": -1699001, "cell": 312, "orientation": 3, "members": [{"monster": 4343, "grade": 0}], "criterion": "Qa=1699&Qo>10614&Qo<10616", "why": "1699. The first map snapshot precedes credit for entering (10615). Use the same prerequisite as the entrance so the guardian appears on the first visit and disappears on victory. INFERRED cell. https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html"},
     {
       "map": 54535201,
       "group": -615001,
@@ -1083,7 +1083,7 @@
       "cell": 296,
       "orientation": 1,
       "members": [{"monster": 4320, "grade": 0}],
-      "criterion": "Qa=1698&Qo>10425&Qo<10427",
+      "criterion": "Qa=1698&Qo>10424&Qo<10427",
       "why": "Quest 1698: the Fire Keeper (Gardien de la Flamme, 4320) at [5,-1] (guide: «Affrontez le Gardien de la Flamme. Un combat se lance»). Seen only while the fight is wanted. Cell INFERRED."
     },
     {

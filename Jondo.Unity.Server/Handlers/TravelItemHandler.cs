@@ -63,6 +63,12 @@ namespace Jondo.Unity.Server.Handlers
                 || (e.EffectId == HouseEffect && e.Value is OwnHouse or GuildHouse));
             if (travel == null) return null;
             bool directTravel = travel.EffectId is MapReferenceEffect or OtherMapReferenceEffect;
+            // Croquette Kipu (17650) names itself in effect 192. GoAsync already spends
+            // one on landing. A cost in another item or a mixed exchange needs its own handler.
+            if (directTravel && template > 0 && effects.Count == 2 &&
+                effects.Any(e => e.EffectId == BonusItemHandler.UsedUp && e.DiceNum == template &&
+                                 e.DiceSide == 0 && e.Value == 0))
+                return travel;
             return effects.All(e => ReferenceEquals(e, travel) || Markers.Contains(e.EffectId)
                 || (directTravel && ReturnsSingleItem(e, template))) ? travel : null;
         }
