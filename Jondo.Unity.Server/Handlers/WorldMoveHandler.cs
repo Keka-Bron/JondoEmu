@@ -133,6 +133,9 @@ namespace Jondo.Unity.Server.Handlers
             int cell = (int)(last & 0xFFF);
             int facing = (int)(last >> 12);
 
+            // Where he stood does not count: whoever has just beaten a guard walks away from his side.
+            state.CrossedCells.AddRange(cells[0] == state.CellId ? cells.Skip(1) : cells);
+
             state.PendingMovementMapId = state.MapId;
             state.PendingMovementCellId = cell;
             // Publish the in-flight marker before the destination. A cooperative control
@@ -197,6 +200,10 @@ namespace Jondo.Unity.Server.Handlers
             state.CellId = cell;
             state.PendingMovementMapId = 0;
             state.PendingMovementCellId = -1;
+            // Only what he walked before stopping; it still counts when his next walk ends.
+            int stopped = state.CrossedCells.LastIndexOf(cell);
+            if (stopped >= 0) state.CrossedCells.RemoveRange(stopped + 1, state.CrossedCells.Count - stopped - 1);
+            else state.CrossedCells.Clear();
             DatabaseManager.SaveCurrentCharacter();
         }
 
@@ -234,7 +241,10 @@ namespace Jondo.Unity.Server.Handlers
             // Always answer before changing map. The old branch returned as soon as it found a route
             // on the cell and so deprived edge exits of their jsq. Here a cell without a passage
             // goes on exactly to the usual jqk.
-            if (!TryTakeCompletedMovement(session.State, out long mapId, out int cellId) || stream == null)
+            bool completed = TryTakeCompletedMovement(session.State, out long mapId, out int cellId);
+            int[] crossed = session.State.CrossedCells.ToArray();
+            session.State.CrossedCells.Clear();
+            if (!completed || stream == null)
                 return;
             if (InteractiveTriggers.IsBlocked(mapId, cellId))
             {
@@ -243,6 +253,9 @@ namespace Jondo.Unity.Server.Handlers
             }
             // A quest that only asked to take a few steps here (the tutorial's first objective).
             await Managers.Quests.OnWalkedAsync(session, mapId, cellId);
+            // An NPC on watch the walk came too close to.
+            if (await ScriptedFightHandler.OnWalkedAsync(session, mapId, crossed))
+                return;
             // A plate of a gate that wants characters on all its plates at once.
             await Managers.PlateGates.SteppedAsync(mapId, cellId);
             // A puzzle's cell: the lockpick under the vent, a riddle's numbered tiles.

@@ -35,6 +35,8 @@
       "spell": 5260,
       "grade": 1,
       "why": "«En passant la grille vous et vous seul obtenez un nouveau sort: Sortilège d'Albert Paisse qui servira pour le combat contre la Bête. Il faudra lancer le sort sur La Bête avant de tuer celle-ci sans quoi toute votre team sera OS» (Dofus pour les noobs («Les monologues du vaccin»)). The spell (5260, Sortilegio de Albert Pess, a blessing: «Combat(s) restant(s): 1») is lent for the fight against La Bestia. INFERRED: lent to each character of the fight rather than handed out when the grille is passed."
-    }
+    },
+    {"monster": 5394, "spell": 10820, "grade": 1, "why": "Une douloureuse séparation (Dofus pour les noobs, text and pictures): every player gets two spells for Crocoburio's fight, «Planter Crocobur» (10820) and «Récupérer Crocobur» (10821). Only the planted sword destroys the Force de Crocoburio (5397) that keeps him invulnerable below 7000 HP."},
+    {"monster": 5394, "spell": 10821, "grade": 1, "why": "Une douloureuse séparation (Dofus pour les noobs, text and pictures): every player gets two spells for Crocoburio's fight, «Planter Crocobur» (10820) and «Récupérer Crocobur» (10821). Only the planted sword destroys the Force de Crocoburio (5397) that keeps him invulnerable below 7000 HP."}
   ]
 }

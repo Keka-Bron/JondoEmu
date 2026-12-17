@@ -458,6 +458,13 @@ namespace Jondo.Unity.World.Content
         public int Sulks { get; init; }
 
         /// <summary>
+        /// Whether the NPC walks off instead of sulking in its place: Talok of «La vengeance du
+        /// dernier empereur», answered wrong in his own language, «disparaît et il revient après 5 à
+        /// 10 minutes» (Dofus pour les noobs). For that character only, for <see cref="Sulks"/> minutes.
+        /// </summary>
+        public bool WalksOff { get; init; }
+
+        /// <summary>
         /// A condition on the character, in the client's criterion language, for the reply to be
         /// offered: «PS=1» a woman, «PE=14» who knows the crossed-arms attitude, «Pw>1499» with that
         /// many pods free -- the right answers to the guardian of the bridge of death, which are not
@@ -1758,6 +1765,7 @@ namespace Jondo.Unity.World.Content
                             Document = (int)Number(choice, "document"),
                             Compass = Numbers(choice, "compass").Select(o => (int)o).ToArray(),
                             Sulks = (int)Number(choice, "sulks"),
+                            WalksOff = choice.TryGetProperty("walksOff", out var walksOff) && walksOff.ValueKind == JsonValueKind.True,
                             Criterion = choice.TryGetProperty("criterion", out var crit) && crit.ValueKind == JsonValueKind.String
                                         ? crit.GetString() ?? "" : "",
                             Stagings = Numbers(choice, "stagings").Select(o => (int)o).ToArray(),
@@ -2119,6 +2127,7 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteEndArray();
                             }
                             if (choice.Sulks != 0) writer.WriteNumber("sulks", choice.Sulks);
+                            if (choice.WalksOff) writer.WriteBoolean("walksOff", true);
                             if (choice.Criterion.Length > 0) writer.WriteString("criterion", choice.Criterion);
                             if (choice.Door.Length > 0) writer.WriteString("door", choice.Door);
                             WriteIds(writer, "stagings", choice.Stagings);
@@ -2331,7 +2340,7 @@ namespace Jondo.Unity.World.Content
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings", "walksOff",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
             "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "title", "trade", "tradeCount", "verdict",
             "waited"
@@ -2378,7 +2387,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
         {
             "afterQuest", "dreamFavor", "leaves", "shop", "teleportBack", "duel", "verdict",
-            "endsMutation", "dies", "partial", "restoresLife",
+            "endsMutation", "dies", "partial", "restoresLife", "walksOff",
         };
         private static readonly HashSet<string> ChoiceNullable = new(StringComparer.Ordinal) { "next", "afterObjective" };
 

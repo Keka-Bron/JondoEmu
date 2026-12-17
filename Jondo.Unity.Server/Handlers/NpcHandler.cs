@@ -1074,6 +1074,24 @@ namespace Jondo.Unity.Server.Handlers
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.BuildActorRemoved(actor));
         }
 
+        /// <summary>
+        /// An NPC upset into leaving: off the character's map at once, and back on it when the
+        /// minutes are over, for a character who waited there. Any other finds it on coming in.
+        /// </summary>
+        private static async Task WalksOffAsync(GameSession session, long map, int npcId, int minutes)
+        {
+            foreach (var spawn in Npcs.Of(map).Where(s => s.NpcId == npcId))
+                await session.SendAsync(new Game.ContextRemoveElementEvent(spawn.ContextualId));
+            _ = ComesBackAsync();
+
+            async Task ComesBackAsync()
+            {
+                await Task.Delay(TimeSpan.FromMinutes(minutes) + TimeSpan.FromSeconds(1));
+                if (!session.IsInWorld || !session.HasTransport || session.MapId != map || session.State.IsInFight) return;
+                await ComesInAsync(session, npcId, includeQuestActors: true);
+            }
+        }
+
         /// <summary>An NPC of this map comes in, for this character (jsn), without a word.</summary>
         public static async Task ComesInAsync(GameSession session, int npcId, bool includeQuestActors = false)
         {
@@ -2097,7 +2115,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // A wrong reply the NPC sulks at: Gorco's cauldron.
             if (elegidaAhora != null && elegidaAhora.Sulks > 0)
-                Managers.NpcSulks.Start(SessionContext.State.CharacterId, SessionContext.State.OpenDialogueNpcId, elegidaAhora.Sulks);
+                Managers.NpcSulks.Start(SessionContext.State.CharacterId, SessionContext.State.OpenDialogueNpcId, elegidaAhora.Sulks, elegidaAhora.WalksOff);
+            if (elegidaAhora is { Sulks: > 0, WalksOff: true })
+                await WalksOffAsync(session, talkedOn, SessionContext.State.OpenDialogueNpcId, elegidaAhora.Sulks);
 
             // Somebody who comes in on a reply that does no objective: Vey Gana's «Darle los
             // ingredientes.» draws the country doll out of the barn.

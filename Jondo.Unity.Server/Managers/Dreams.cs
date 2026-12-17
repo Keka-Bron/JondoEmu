@@ -2283,7 +2283,7 @@ namespace Jondo.Unity.Server.Managers
                 || PalierOf(sala.Fila) < 2 || !pending(MageAxFragmentObjective))
                 return 0;
 
-            // The guide specifies the level and tier. Use the existing quest encounter odds.
+            // The guide gives the level and the tier. INFERRED: the odds, those of the other quest encounters.
             return DiceOf(sueno, "mage-ax-fragment", sala.Id).Next(CocoburOneIn) == 0 ? MageAxFragment : 0;
         }
 

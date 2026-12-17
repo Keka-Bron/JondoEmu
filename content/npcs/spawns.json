@@ -7392,14 +7392,7 @@
       "criterion": "Qa=1531&Qo>8736&Qo<8737",
       "why": "Zap Gobdon comes to the messenger's rescue beside Goblío once the letter is handed over (DPLN «Messager clandestin»). INFERRED cell."
     },
-    {
-      "map": 136052736,
-      "npc": 2454,
-      "cell": 296,
-      "orientation": 1,
-      "criterion": "Qa=1530|Qa=1531|Qf=1530|(Qa=2043&Qo>14554&Qo<14560)",
-      "why": "Mundy Smis (Franche Smisse in French), «Dirigez vous en [5,1!] en montant les escaliers des Hauts Ténébreux» (Dofus pour les noobs («La cité de l'indicible mal» / «Messager clandestin»)). No capture lists her: INFERRED cell on open floor; she stays once 1530 is done (1531 starts and ends with her). 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html. Franche also meets the player here during the egg investigation."
-    },
+    {"map": 136052736, "npc": 2454, "cell": 468, "orientation": 1, "criterion": "Qa=1530|Qa=1531|Qf=1530|(Qa=2043&Qo>14554&Qo<14560)", "why": "Mundy Smis (Franche Smisse in French), «Dirigez vous en [5,1!] en montant les escaliers des Hauts Ténébreux» (Dofus pour les noobs («La cité de l'indicible mal» / «Messager clandestin»)). No capture lists her: INFERRED cell on open floor; she stays once 1530 is done (1531 starts and ends with her). 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html. Franche also meets the player here during the egg investigation. Her cell is the one the client bars in roleplay, right of the crate, where Dofus pour les noobs has her («L'œuf de Crocabulia»)."},
     {
       "map": 90708481,
       "npc": 3238,
@@ -9562,14 +9555,7 @@
       "criterion": "Qa=2079&Qo>15003&Qo<15004",
       "why": "2079: a dragoegg barring the entrance of the dragon's lair (Dofus pour les noobs («La mère des Dragoeufs»)). Cell INFERRED."
     },
-    {
-      "map": 183762946,
-      "npc": 42,
-      "cell": 272,
-      "orientation": 3,
-      "criterion": "Qa=2079&Qo>14993&Qo<14995",
-      "why": "2079: Zeurg in the temple of Osamodas once the ambush is over (Dofus pour les noobs («La mère des Dragoeufs»)). Cell INFERRED."
-    },
+    {"map": 183762946, "npc": 42, "cell": 372, "orientation": 3, "criterion": "Qa=2079&Qo>14993&Qo<14995", "why": "2079: Zeurg in the temple of Osamodas once the ambush is over (Dofus pour les noobs («La mère des Dragoeufs»)). Cell INFERRED. On the cell the client bars in roleplay, in the middle of the pool, where Dofus pour les noobs has him («L'œuf de Crocabulia»)."},
     {
       "map": 84411397,
       "npc": 4946,
@@ -20884,30 +20870,9 @@
       "orientation": 1,
       "why": "La machine a demonter le temps (1333, 7419-7420): the guide puts Henual's dial at the entrance for return visits. INFERRED: walkable cell 287 near entrance door 474855, facing into the room. Prior use of both tile-room exits or a previous meeting with Henual establishes access. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"
     },
-    {
-      "map": 195301382,
-      "npc": 4688,
-      "cell": 315,
-      "orientation": 1,
-      "criterion": "Qa=2040&Qo>14487&Ue!-204001",
-      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
-    },
-    {
-      "map": 195301380,
-      "npc": 4689,
-      "cell": 282,
-      "orientation": 1,
-      "criterion": "Qa=2040&Ue=-204001&Ue!-204002",
-      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
-    },
-    {
-      "map": 195301380,
-      "npc": 4690,
-      "cell": 310,
-      "orientation": 1,
-      "criterion": "Qa=2040&Ue=-204002&Qo<14485",
-      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
-    },
+    {"map": 195301380, "npc": 4689, "cell": 283, "orientation": 1, "criterion": "Qa=2040&Ue!-204002", "why": "Une douloureuse séparation (Dofus pour les noobs, text and pictures): the two groups of the right room stand there from the arrival (picture of the room); cell measured on it, with the player's own (249) as a check."},
+    {"npc": 4688, "map": 195301380, "cell": 386, "orientation": 1, "criterion": "Qa=2040&Qo<14485", "why": "Une douloureuse séparation (Dofus pour les noobs, text and pictures): the two groups of the right room stand there from the arrival (picture of the room); cell measured on it, with the player's own (249) as a check."},
+    {"npc": 4690, "map": 195301382, "cell": 315, "orientation": 1, "criterion": "Qa=2040&Ue!-204001", "why": "Une douloureuse séparation (Dofus pour les noobs, text and pictures): the vapour of the left room, whose dialogue the guide shows. INFERRED cell: no picture shows where it stands."},
     {
       "npc": 4691,
       "map": 159649805,
@@ -20948,22 +20913,8 @@
       "criterion": "Qa=2040&Qo>14494&Qo<14495",
       "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
     },
-    {
-      "npc": 2205,
-      "map": 195301382,
-      "cell": 129,
-      "orientation": 1,
-      "criterion": "(Qa=2040&Qo>14498&Qo<14504)|(Qf=2040&Qa!2041&Qf!2041)",
-      "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
-    },
-    {
-      "npc": 4617,
-      "map": 195301382,
-      "cell": 117,
-      "orientation": 1,
-      "criterion": "Qa=2040&Qo>14498&Qo<14503",
-      "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
-    },
+    {"npc": 2205, "map": 195301382, "cell": 104, "orientation": 1, "criterion": "(Qa=2040&Qo>14498&Qo<14504)|(Qf=2040&Qa!2041&Qf!2041)", "why": "Une douloureuse séparation (Dofus pour les noobs, text and pictures): Mériana to the right of the star (two pictures of the ritual), and there she offers the next quest."},
+    {"npc": 4617, "map": 195301382, "cell": 100, "orientation": 1, "criterion": "Qa=2040&Qo>14498&Qo<14503", "why": "Une douloureuse séparation (Dofus pour les noobs, text and pictures): Léane to the left of the star (two pictures of the ritual)."},
     {
       "npc": 4620,
       "map": 195301382,
@@ -20980,70 +20931,63 @@
       "criterion": "Qa=2041&Qo>14506",
       "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
     },
-    {
-      "npc": 4624,
-      "map": 195300352,
-      "cell": 422,
-      "orientation": 1,
-      "criterion": "Qa=2041&Qo>14513&Qo<14514",
-      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
-    },
-    {
-      "npc": 4749,
-      "map": 195429378,
-      "cell": 314,
-      "orientation": 1,
-      "criterion": "Qa=2041&Qo>14515&Qo<14517&PO!20453",
-      "why": "Connect the existing Crocatan walkways and the quest-only Moskito encounter."
-    },
-    {
-      "npc": 4750,
-      "map": 195298304,
-      "cell": 300,
-      "orientation": 1,
-      "criterion": "Qa=2041&Qo>14511&Qo<14512",
-      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
-    },
-    {
-      "npc": 4751,
-      "map": 195298304,
-      "cell": 328,
-      "orientation": 1,
-      "criterion": "Qa=2041&Qo>14514&Qo<14515",
-      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
-    },
-    {
-      "npc": 4752,
-      "map": 195299328,
-      "cell": 357,
-      "orientation": 1,
-      "criterion": "Qa=2041&Qo>14512&Qo<14513",
-      "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
-    },
-    {
-      "npc": 4776,
-      "map": 171706375,
-      "cell": 300,
-      "orientation": 1,
-      "criterion": "Qa=2042&Qo>14538&Qo<14540",
-      "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
-    },
-    {
-      "npc": 4774,
-      "map": 171706375,
-      "cell": 315,
-      "orientation": 1,
-      "criterion": "Qa=2042&Qo>14540&Qo<14541",
-      "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
-    },
-    {
-      "npc": 4630,
-      "map": 167381514,
-      "cell": 315,
-      "orientation": 1,
-      "criterion": "Qa=2042&Qo>14543&Qo<14545",
-      "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
-    },
+    {"npc": 4624, "map": 195300352, "cell": 228, "orientation": 1, "criterion": "(Qa=2041&Qo>14513)|Qf=2041", "why": "Queen Tressa in the tavern (Dofus pour les noobs, «Le dragon noir»). INFERRED: the cell, one of the two the client bars in roleplay, on the dais before the counter."},
+    {"npc": 4750, "map": 195298304, "cell": 247, "orientation": 1, "criterion": "(Qa=2041&Qo>14510)|Qf=2041", "why": "The sentinels of the Vert-de-gris fort, left of its gate (Dofus pour les noobs, «Le dragon noir», pictures; the client bars the cell in roleplay). They stay: their «Te revoilà. J'imagine que tu veux entrer ?» lets in whoever comes back."},
+    {"npc": 4750, "map": 195298304, "cell": 220, "orientation": 1, "criterion": "(Qa=2041&Qo>14510)|Qf=2041", "why": "The other sentinel of the gate (Dofus pour les noobs, «Le dragon noir», the guide's picture shows his hammer to the right of the first). INFERRED: the cell."},
+    {"npc": 4751, "map": 195298304, "cell": 427, "orientation": 1, "criterion": "(Qa=2041&Qo>14514)|Qf=2041", "why": "The guide by his boat (Dofus pour les noobs, «Le dragon noir», picture). He stays, to take across whoever comes back."},
+    {"npc": 4751, "map": 195297282, "cell": 509, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The guide waits by the boat on Crocatan's shore (Dofus pour les noobs, «Le dragon noir», picture; the client bars the cell in roleplay) and takes one back to the fort."},
+    {"npc": 4749, "map": 195297282, "cell": 90, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195297282, "cell": 234, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195297282, "cell": 221, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195297282, "cell": 402, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195298306, "cell": 163, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195298306, "cell": 215, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195298306, "cell": 294, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195298306, "cell": 296, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195298306, "cell": 300, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195298306, "cell": 439, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195299330, "cell": 187, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195299330, "cell": 232, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195299330, "cell": 235, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195299330, "cell": 315, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195299330, "cell": 435, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195299330, "cell": 455, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 131, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 170, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 173, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 256, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 231, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 272, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 295, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 406, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 415, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4749, "map": 195429378, "cell": 445, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The giant moskitos of the Jungle Dévorante (Dofus pour les noobs, «Le dragon noir», pictures of the four maps): talked to, they call their big brothers."},
+    {"npc": 4755, "map": 195297284, "cell": 244, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4756, "map": 195297284, "cell": 221, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4756, "map": 195298308, "cell": 205, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4756, "map": 195298308, "cell": 342, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4755, "map": 195298308, "cell": 430, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4755, "map": 195429380, "cell": 204, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4755, "map": 195429380, "cell": 415, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4756, "map": 195429380, "cell": 227, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4756, "map": 195429380, "cell": 323, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4756, "map": 195429380, "cell": 369, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The crocodailles of Tikoltenak, who must not see the player go by (Dofus pour les noobs, «Le dragon noir», pictures of the three maps)."},
+    {"npc": 4757, "map": 195299332, "cell": 226, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The three guards before the temple's stairs (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4757, "map": 195299332, "cell": 185, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The three guards before the temple's stairs (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4757, "map": 195299332, "cell": 145, "orientation": 1, "criterion": "(Qa=2041&Qo>14515)|Qf=2041", "why": "The three guards before the temple's stairs (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4749, "map": 195299332, "cell": 240, "orientation": 1, "criterion": "Qa=2041&Qo>14517", "why": "The giant moskitos the larva in the bowl has drawn onto the guards (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4749, "map": 195299332, "cell": 255, "orientation": 1, "criterion": "Qa=2041&Qo>14517", "why": "The giant moskitos the larva in the bowl has drawn onto the guards (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4749, "map": 195299332, "cell": 200, "orientation": 1, "criterion": "Qa=2041&Qo>14517", "why": "The giant moskitos the larva in the bowl has drawn onto the guards (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4749, "map": 195299332, "cell": 214, "orientation": 1, "criterion": "Qa=2041&Qo>14517", "why": "The giant moskitos the larva in the bowl has drawn onto the guards (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4749, "map": 195299332, "cell": 159, "orientation": 1, "criterion": "Qa=2041&Qo>14517", "why": "The giant moskitos the larva in the bowl has drawn onto the guards (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4749, "map": 195299332, "cell": 161, "orientation": 1, "criterion": "Qa=2041&Qo>14517", "why": "The giant moskitos the larva in the bowl has drawn onto the guards (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4752, "map": 195299328, "cell": 271, "orientation": 1, "criterion": "(Qa=2041&Qo>14512)|Qf=2041", "why": "The captain in the training ring (Dofus pour les noobs, «Le dragon noir», picture)."},
+    {"npc": 4753, "map": 195299328, "cell": 355, "orientation": 7, "criterion": "(Qa=2041&Qo>14512)|Qf=2041", "why": "The six soldiers drawn up before their captain (Dofus pour les noobs, «Le dragon noir», picture). INFERRED: the facing."},
+    {"npc": 4753, "map": 195299328, "cell": 342, "orientation": 7, "criterion": "(Qa=2041&Qo>14512)|Qf=2041", "why": "The six soldiers drawn up before their captain (Dofus pour les noobs, «Le dragon noir», picture). INFERRED: the facing."},
+    {"npc": 4753, "map": 195299328, "cell": 328, "orientation": 7, "criterion": "(Qa=2041&Qo>14512)|Qf=2041", "why": "The six soldiers drawn up before their captain (Dofus pour les noobs, «Le dragon noir», picture). INFERRED: the facing."},
+    {"npc": 4753, "map": 195299328, "cell": 315, "orientation": 7, "criterion": "(Qa=2041&Qo>14512)|Qf=2041", "why": "The six soldiers drawn up before their captain (Dofus pour les noobs, «Le dragon noir», picture). INFERRED: the facing."},
+    {"npc": 4753, "map": 195299328, "cell": 301, "orientation": 7, "criterion": "(Qa=2041&Qo>14512)|Qf=2041", "why": "The six soldiers drawn up before their captain (Dofus pour les noobs, «Le dragon noir», picture). INFERRED: the facing."},
+    {"npc": 4753, "map": 195299328, "cell": 288, "orientation": 7, "criterion": "(Qa=2041&Qo>14512)|Qf=2041", "why": "The six soldiers drawn up before their captain (Dofus pour les noobs, «Le dragon noir», picture). INFERRED: the facing."},
     {
       "npc": 4708,
       "map": 137367552,
@@ -21235,46 +21179,8 @@
       "criterion": "Qa=2044&Qo>14571&Qo<14572&Ue!-2044002&PO!20681",
       "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: a lost follower can rejoin on the square after a failed challenge."
     },
-    {
-      "map": 195299332,
-      "npc": 4757,
-      "cell": 270,
-      "orientation": 1,
-      "criterion": "Qa=2044&Qo>14570&Qo<14571&PO=20681",
-      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: three sentries in the forecourt. Reply 40814 takes the visitor to the square."
-    },
-    {
-      "map": 195299332,
-      "npc": 4757,
-      "cell": 302,
-      "orientation": 1,
-      "criterion": "Qa=2044&Qo>14570&Qo<14571&PO=20681",
-      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: three sentries in the forecourt. Reply 40814 takes the visitor to the square."
-    },
-    {
-      "map": 195299332,
-      "npc": 4757,
-      "cell": 344,
-      "orientation": 1,
-      "criterion": "Qa=2044&Qo>14570&Qo<14571&PO=20681",
-      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: three sentries in the forecourt. Reply 40814 takes the visitor to the square."
-    },
-    {
-      "map": 195302402,
-      "npc": 4700,
-      "cell": 285,
-      "orientation": 1,
-      "criterion": "Qa=2044&Qo>14571&Qo<14572&(PO=20681|Ue=-2044002)",
-      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the square named by 14572. A victory survives the loss of the follower."
-    },
-    {
-      "map": 195302402,
-      "npc": 4784,
-      "cell": 317,
-      "orientation": 1,
-      "criterion": "Qa=2044&Qo>14572&Qo<14573",
-      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the pedestal is on the square, accessible after the promise is kept."
-    },
+    {"map": 195302402, "npc": 4700, "cell": 314, "orientation": 1, "criterion": "Qa=2044&Qo>14571&Qo<14572&(PO=20681|Ue=-2044002)", "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the square named by 14572. A victory survives the loss of the follower. He stands on the lower circle, behind the plant, as the pictures of Dofus pour les noobs, «Un nouvel héritier» have him."},
+    {"map": 195302402, "npc": 4784, "cell": 219, "orientation": 1, "criterion": "Qa=2044&Qo>14572&Qo<14573", "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the pedestal is on the square, accessible after the promise is kept. On its pedestal up the square, as the picture of Dofus pour les noobs, «Un nouvel héritier» has it."},
     {
       "map": 88081686,
       "npc": 2804,
@@ -21330,6 +21236,19 @@
       "orientation": 1,
       "criterion": "Qa=1614&Qo>9504&Qo<9505",
       "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: the last walkable tile beside the arrival."
-    }
+    },
+    {"npc": 4902, "map": 121637890, "cell": 148, "orientation": 1, "criterion": "Qa=2074&Qo>14950&Qo<14953", "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): the Atelier obscur that takes the ten deposits. INFERRED cell."},
+    {"npc": 4909, "map": 196216842, "cell": 297, "orientation": 3, "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): one of the four spirits of the sanctuary, cell measured on the picture of the room. For everybody: the friends who come along need no quest, and the spirits hold the way back to the World of Twelve."},
+    {"npc": 4911, "map": 196216842, "cell": 246, "orientation": 3, "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): one of the four spirits of the sanctuary, cell measured on the picture of the room. For everybody: the friends who come along need no quest, and the spirits hold the way back to the World of Twelve."},
+    {"npc": 4912, "map": 196216842, "cell": 303, "orientation": 3, "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): one of the four spirits of the sanctuary, cell measured on the picture of the room. For everybody: the friends who come along need no quest, and the spirits hold the way back to the World of Twelve."},
+    {"npc": 4913, "map": 196216842, "cell": 351, "orientation": 3, "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): one of the four spirits of the sanctuary, cell measured on the picture of the room. For everybody: the friends who come along need no quest, and the spirits hold the way back to the World of Twelve."},
+    {"npc": 4903, "map": 196215818, "cell": 247, "orientation": 3, "criterion": "Qa=2074&Qo>14957&Qo<14959", "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): Oshima after the spirits are beaten, cell measured on the picture."},
+    {"npc": 4623, "map": 195298310, "cell": 326, "orientation": 1, "criterion": "Qa=2042&Qo>14525", "why": "«Le fantôme de Crocahualpa fait son apparition» once the sarcophagus is looked at (Dofus pour les noobs, «La vengeance du dernier empereur»). INFERRED: the cell, beside the sarcophagus."},
+    {"npc": 4626, "map": 195300358, "cell": 386, "orientation": 1, "why": "Capacrascar between the front brazier and the rubble, as the picture of Dofus pour les noobs, «La vengeance du dernier empereur» has him."},
+    {"npc": 4776, "map": 171706375, "cell": 327, "orientation": 1, "criterion": "Qa=2042&Qo>14538&Qo<14541", "why": "The shushus on Bulak's trail at [-24,-4] (Dofus pour les noobs, «La vengeance du dernier empereur»): Shushuaïa, the one to talk to. They are there from the arrival to Shushen's last word. INFERRED: the cells, on the road of the guide's picture; its window covers them."},
+    {"npc": 4775, "map": 171706375, "cell": 313, "orientation": 1, "criterion": "Qa=2042&Qo>14538&Qo<14541", "why": "The shushus on Bulak's trail at [-24,-4] (Dofus pour les noobs, «La vengeance du dernier empereur»): the one-eyed one. They are there from the arrival to Shushen's last word. INFERRED: the cells, on the road of the guide's picture; its window covers them."},
+    {"npc": 4774, "map": 171706375, "cell": 342, "orientation": 1, "criterion": "Qa=2042&Qo>14538&Qo<14541", "why": "The shushus on Bulak's trail at [-24,-4] (Dofus pour les noobs, «La vengeance du dernier empereur»): Shushen, who talks after the fight. They are there from the arrival to Shushen's last word. INFERRED: the cells, on the road of the guide's picture; its window covers them."},
+    {"npc": 4629, "map": 167381514, "cell": 359, "orientation": 1, "criterion": "Qa=2042&Qo>14541&Qo<14543", "why": "The feverish Iop between the palms and the dead trunks of [-36,-10], as the picture of Dofus pour les noobs, «La vengeance du dernier empereur» has him; he turns into Bulak'Shub'Tan."},
+    {"npc": 4630, "map": 167381514, "cell": 359, "orientation": 1, "criterion": "Qa=2042&Qo>14543&Qo<14545", "why": "Bulak'Shub'Tan where the Iop stood (Dofus pour les noobs, «La vengeance du dernier empereur», the two pictures)."}
   ]
 }

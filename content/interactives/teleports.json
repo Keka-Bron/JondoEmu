@@ -3334,18 +3334,8 @@
     {"map": 185862146, "element": 511508, "cell": 194, "gfx": 20471, "type": 0, "skill": 114, "toMap": 4456450, "toCell": 403, "why": "Crackler Mountain [-2,-7]: the right entrance (194) into the mine, which the 2.73 graph landed on 380 beside the left door like the left entrance. It lands beside the right door (417). INFERRED landing: 403, the walkable cell next to it."},
     {"map": 185861123, "element": 511464, "cell": 262, "gfx": 3507, "type": -1, "skill": 114, "toMap": 185861123, "toCell": 53, "why": "Crackler Mountain [-4,-6]: the point at the foot of the cliff takes you up to the plateau, beside the rock (the only way up and down, as the player describes it). It used to send you to [-4,-7] (487). INFERRED landing: 53, the plateau cell beside the rock."},
     {"map": 185861123, "element": 511463, "cell": 52, "gfx": 12221, "type": -1, "skill": 114, "toMap": 185861123, "toCell": 276, "why": "Crackler Mountain [-4,-6]: the rock on the plateau (the stairs element 511463, drawn over both maps) takes you down to the cliff foot, beside the point at 262. Nothing declared it, so it was not clickable. INFERRED landing: 276, the walkable cell below 262."},
-    {
-      "map": 97256989,
-      "element": 517224,
-      "cell": 218,
-      "gfx": 6172,
-      "type": 0,
-      "skill": 114,
-      "toMap": 196216842,
-      "toCell": 300,
-      "criterion": "Qa=2074&Qo>14954&Qo<14957",
-      "why": "Rock behind the four-player gate; the carts retain their normal exit."
-    },
+    {"map": 97256989, "element": 517224, "cell": 218, "gfx": 6172, "type": 0, "skill": 114, "toMap": 196216842, "toCell": 300, "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): the rock to the left behind the gate, into the sanctuary. No criterion: the three friends need no quest, and the gate already asks for four people."},
+    {"map": 97256989, "element": 474348, "cell": 262, "gfx": 27531, "type": 0, "skill": 114, "toMap": 97256989, "toCell": 370, "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): «le chariot vous fait sortir», the cart behind the gate. INFERRED landing: before the gate."},
     {
       "map": 159649805,
       "element": 516586,
@@ -3393,30 +3383,8 @@
       "criterion": "(Qa=2041&Qo>14518)|Qf=2041",
       "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
     },
-    {
-      "map": 195299334,
-      "element": 516567,
-      "cell": 530,
-      "gfx": 44035,
-      "type": 0,
-      "skill": 114,
-      "toMap": 195298310,
-      "toCell": 488,
-      "criterion": "Qa=2042",
-      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
-    },
-    {
-      "map": 195298310,
-      "element": 516566,
-      "cell": 512,
-      "gfx": 44035,
-      "type": 0,
-      "skill": 114,
-      "toMap": 195299334,
-      "toCell": 505,
-      "criterion": "Qa=2042",
-      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
-    },
+    {"map": 195299334, "element": 516567, "cell": 530, "gfx": 44035, "type": 0, "skill": 114, "toMap": 195297286, "toCell": 45, "why": "The glow at the foot of the temple's second room leads back down to the first («La vengeance du dernier empereur», Dofus pour les noobs: the sarcophagus lies left of the first room, not here). INFERRED: where it lands."},
+    {"map": 195298310, "element": 516566, "cell": 512, "gfx": 44035, "type": 0, "skill": 114, "toMap": 195297286, "toCell": 225, "why": "The glow of the sarcophagus room leads back right to the temple's first room («depuis la map actuelle, allez à droite», Dofus pour les noobs, «La vengeance du dernier empereur»). INFERRED: where it lands."},
     {
       "map": 195298310,
       "element": 516756,
@@ -3441,17 +3409,6 @@
       "criterion": "Qa=2042&Qo>14532&Qo<14533",
       "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
     },
-    {
-      "map": 195300358,
-      "element": 516568,
-      "cell": 543,
-      "gfx": 39767,
-      "type": 0,
-      "skill": 114,
-      "toMap": 195299334,
-      "toCell": 101,
-      "criterion": "Qa=2042|Qf=2042",
-      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
-    }
+    {"map": 195300358, "element": 516568, "cell": 543, "gfx": 39767, "type": 0, "skill": 114, "toMap": 195299334, "toCell": 29, "why": "The glow of Capacrascar's room leads back down to the temple's second. INFERRED: where it lands, beside the way up."}
   ]
 }

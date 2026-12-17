@@ -72,6 +72,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            if (NpcSulks.Away(Jondo.Unity.Server.Network.SessionContext.State.CharacterId, spawn.NpcId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (spawn.Criterion == RoomBeaten) return !MobSpawnManager.HasGroups(spawn.MapId);
             if (spawn.Criterion.Contains("Rd=", StringComparison.Ordinal))

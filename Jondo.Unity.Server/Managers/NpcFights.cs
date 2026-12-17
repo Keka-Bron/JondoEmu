@@ -239,6 +239,14 @@ namespace Jondo.Unity.Server.Managers
             public bool OnEnter { get; init; }
 
             /// <summary>
+            /// How close a walk may pass to the NPC before he attacks («reach»), for a row with an NPC
+            /// and no reply: the crocodailles on watch in Tikoltenak, «normalement vous êtes agressé à
+            /// 1 case d'eux» (Dofus pour les noobs, «Le dragon noir»). The whole walk counts, not only
+            /// where it ends. Its «marks» says that he has been beaten on this map.
+            /// </summary>
+            public int Reach { get; init; }
+
+            /// <summary>
             /// The fight that starts as soon as this one is won and the character is back on the
             /// map («then», a row of its own without npc, reply or element): the Xelorium chest's
             /// second ambush, right after the first one's waves.
@@ -271,7 +279,7 @@ namespace Jondo.Unity.Server.Managers
             Load();
             foreach (var fight in _fights!)
             {
-                if (fight.ElementId != 0 || fight.OnEnter) continue;
+                if (fight.ElementId != 0 || fight.OnEnter || fight.Reach > 0) continue;
                 if (fight.NpcId != npcId || fight.Reply != reply || (fight.MapId != 0 && fight.MapId != mapId)) continue;
                 if (fight.Criterion.Length > 0 && !PlayerCriteria.Met(fight.Criterion, mapId)) continue;
                 if (!HasActiveSpell(fight.ActiveSpell)) continue;
@@ -320,6 +328,27 @@ namespace Jondo.Unity.Server.Managers
             => fights.FirstOrDefault(f => f.OnEnter && f.MapId == mapId && !f.Done(marked)
                                           && (f.Criterion.Length == 0 || met(f.Criterion))
                                           && (f.ActiveSpell == 0 || hasActiveSpell?.Invoke(f.ActiveSpell) == true));
+
+        /// <summary>
+        /// The fight of the NPC on watch this walk has come too close to, or null: a row with «reach»,
+        /// its criterion met and its chain not yet behind him. <paramref name="crossed"/> are the
+        /// cells walked over; the NPCs are the ones the session's character sees.
+        /// </summary>
+        public static Fight? ForWalk(long mapId, IReadOnlyCollection<int> crossed, Func<int, bool> marked)
+        {
+            if (crossed.Count == 0) return null;
+            Load();
+            return WatchAmong(_fights!, mapId, crossed, marked, criterion => PlayerCriteria.Met(criterion, mapId),
+                npc => Npcs.OnMap(mapId).Where(spawn => spawn.NpcId == npc).Select(spawn => spawn.Cell));
+        }
+
+        /// <summary>The «reach» row of <paramref name="fights"/> this walk sets off, with the NPCs' cells given by <paramref name="cellsOf"/>.</summary>
+        internal static Fight? WatchAmong(IEnumerable<Fight> fights, long mapId, IReadOnlyCollection<int> crossed,
+                                          Func<int, bool> marked, Func<string, bool> met, Func<int, IEnumerable<int>> cellsOf)
+            => fights.FirstOrDefault(f => f.Reach > 0 && f.MapId == mapId && !f.Done(marked)
+                                          && (f.Criterion.Length == 0 || met(f.Criterion))
+                                          && cellsOf(f.NpcId).Any(guard => crossed.Any(cell =>
+                                              Jondo.Unity.World.Maps.MapGeometry.Distance(cell, guard) <= f.Reach)));
 
         private static bool HasActiveSpell(int spell)
         {
@@ -426,6 +455,7 @@ namespace Jondo.Unity.Server.Managers
                 ElementId = (int)Long(row, "element"),
                 ElementType = (int)Long(row, "type"),
                 OnEnter = row.TryGetProperty("enter", out var enter) && enter.ValueKind == JsonValueKind.True,
+                Reach = Math.Clamp((int)Long(row, "reach"), 0, 10),
                 Then = row.TryGetProperty("then", out var then) && then.ValueKind == JsonValueKind.Object ? Parse(then) : null,
             };
         }

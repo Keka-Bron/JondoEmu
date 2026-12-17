@@ -169,9 +169,24 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var ambush = NpcFights.ForEntry(mapId, state.ElementsUsed.Contains);
-            if (ambush == null) return;
+            if (ambush == null || !ambush.BreaksOut(Random.Shared.Next)) return;
             Console.WriteLine($"[ScriptedFight] {state.CharacterName} is ambushed coming onto {mapId}.");
             await StartAsync(session, ambush, mapId);
+        }
+
+        /// <summary>
+        /// The character has finished a walk over <paramref name="crossed"/>: an NPC on watch it came
+        /// too close to attacks (a row with «reach»). Whether a fight started.
+        /// </summary>
+        public static async Task<bool> OnWalkedAsync(GameSession session, long mapId, IReadOnlyCollection<int> crossed)
+        {
+            using var scope = SessionContext.Push(session);
+            var state = SessionContext.State;
+            if (state.IsInFight || state.FightId != 0) return false;
+            var watch = NpcFights.ForWalk(mapId, crossed, state.ElementsUsed.Contains);
+            if (watch == null || !watch.BreaksOut(Random.Shared.Next)) return false;
+            Console.WriteLine($"[ScriptedFight] {state.CharacterName} walks too close to NPC {watch.NpcId} on {mapId}.");
+            return await StartAsync(session, watch, mapId);
         }
 
         /// <summary>Whether a chained fight waits for this character, ready or not; for the tests.</summary>

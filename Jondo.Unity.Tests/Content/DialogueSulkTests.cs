@@ -95,6 +95,34 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void An_npc_that_walks_off_is_back_once_the_minutes_are_over()
+        {
+            var now = new DateTime(2026, 12, 17, 12, 0, 0, DateTimeKind.Utc);
+            var clock = NpcSulks.Clock;
+            NpcSulks.Clock = () => now;
+            try
+            {
+                NpcSulks.Forget();
+                NpcSulks.Start(7, 2239, 5);
+                Assert.False(NpcSulks.Away(7, 2239));          // sulks where it stands
+                NpcSulks.Start(7, 4627, 5, leaves: true);
+                Assert.True(NpcSulks.Away(7, 4627));
+                Assert.False(NpcSulks.Away(8, 4627));
+                now = now.AddMinutes(5);
+                Assert.False(NpcSulks.Away(7, 4627));
+            }
+            finally
+            {
+                NpcSulks.Clock = clock;
+                NpcSulks.Forget();
+            }
+
+            var talok = Read(@"{ ""dialogues"": [ { ""npc"": 4627, ""map"": 136194, ""opening"": 33427, ""lines"": [
+                { ""message"": 33427, ""choices"": [ { ""reply"": 40821, ""sulks"": 5, ""walksOff"": true }, { ""reply"": 40651 } ] } ] } ] }");
+            Assert.Equal(new[] { true, false }, talok.Lines.Single().Choices.Select(c => c.WalksOff));
+        }
+
+        [Fact]
         public void Gorcos_cauldron_sulks_at_every_wrong_step_and_gives_the_pearl_at_the_end()
         {
             var gorco = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile)).Rows
