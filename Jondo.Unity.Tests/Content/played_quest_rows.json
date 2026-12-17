@@ -10,7 +10,7 @@
     {"file":"quests/objectives.json","quest":2042,"objective":14532,"kind":"order","_list":"bindings"},
     {"file":"quests/objectives.json","quest":2042,"objective":14533,"kind":"click","_list":"bindings"},
     {"file":"quests/objectives.json","quest":2042,"objective":14534,"kind":"order","_list":"bindings"},
-    {"file":"quests/objectives.json","quest":2042,"objective":14535,"kind":"enter","_list":"bindings"},
+    {"file":"quests/objectives.json","quest":2042,"objective":14535,"kind":"order","_list":"bindings"},
     {"file":"quests/objectives.json","quest":2042,"objective":14536,"kind":"enter","_list":"bindings"},
     {"file":"quests/objectives.json","quest":2042,"objective":14538,"kind":"enter","_list":"bindings"},
     {"file":"quests/objectives.json","quest":2042,"objective":14539,"kind":"order","_list":"bindings"},

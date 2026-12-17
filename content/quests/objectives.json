@@ -24328,7 +24328,8 @@
      "afterObjectives": [
        14483
      ],
-     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+     "why": "The rope at the crevasse is on 159649805. Its passage lands inside the cave on 195301380, where the vapours appear. See the native route in docs/world-quests-native-validation.md.",
+     "overridesMap": true
    },
    {
      "quest": 2040,
@@ -24547,7 +24548,8 @@
      "afterObjectives": [
        14510
      ],
-     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+     "why": "The swamp gate is on 195301386. Its far side is 195297280, with the path to the sentinels at cell 363. See the native route in docs/world-quests-native-validation.md.",
+     "overridesMap": true
    },
    {
      "quest": 2041,
@@ -24741,12 +24743,11 @@
    {
      "quest": 2042,
      "objective": 14535,
-     "kind": "enter",
-     "map": 172492290,
+     "kind": "order",
      "afterObjectives": [
        14534
      ],
-     "why": "Gisgoul tower and the ritual chamber."
+     "why": "Step 2694 already discovers the tower on map 172492290. Keep the prerequisite on the discovery itself so a visit before the payment does not count."
    },
    {
      "quest": 2042,
@@ -24756,7 +24757,8 @@
      "afterObjectives": [
        14535
      ],
-     "why": "Gisgoul tower and the ritual chamber."
+     "why": "The tower is discovered on 172492290. The Brakmarians are in the separate chamber with NPC 4628 on 195302406. See the native route in docs/world-quests-native-validation.md.",
+     "overridesMap": true
    },
    {
      "quest": 2042,
@@ -24853,6 +24855,49 @@
        14547
      ],
      "why": "Return the urn and report the emperor's story."
+   },
+   {
+     "quest": 2043,
+     "objective": 14548,
+     "kind": "enter",
+     "map": 183762946,
+     "why": "Enter the existing Osamodas temple. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14549,
+     "kind": "order",
+     "afterObjectives": [
+       14548
+     ],
+     "why": "Ask about Crocabulia's egg. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14551,
+     "kind": "order",
+     "afterObjectives": [
+       14549
+     ],
+     "why": "Learn what happened to the egg from the Amakna banker. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14552,
+     "kind": "order",
+     "afterObjectives": [
+       14551
+     ],
+     "why": "Follow the lead to Agent Smisse. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14553,
+     "kind": "order",
+     "afterObjectives": [
+       14552
+     ],
+     "why": "Question Hanniboul Smisse about the stolen egg. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
    }
   ]
 }
