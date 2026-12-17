@@ -4083,8 +4083,14 @@ namespace Jondo.Unity.Server.Managers
                     // without it the players' islets never had a portal.
                     bool onAnEmptyNamedCell = depth > 0 && target == null && efecto.Forma == 'P'
                         && efecto.Tamano <= 1 && EnLaCasilla(combat, aimedCell) == null;
+                    // The Kabombz aim at an empty tile. Their splash can hit a fighter next
+                    // to it, but the point effect that lays the egg has no fighter to select.
+                    // Keep the caster-state checks below, including the limit on laying.
+                    bool laysEgg = spell is 31036 or 31069 or 31072 or 31075
+                        && efecto.DiceNum is >= 31363 and <= 31366
+                        && efecto.Forma == 'P' && aimedCell >= 0 && EnLaCasilla(combat, aimedCell) == null;
                     if (candidatos.Count == 0 && efecto.EffectId == 2960 && aimedCell >= 0
-                        && (ForgelanceCombat.IsActor(combat, caster) || emptiedByTheCast || onAnEmptyNamedCell)
+                        && (ForgelanceCombat.IsActor(combat, caster) || emptiedByTheCast || onAnEmptyNamedCell || laysEgg)
                         && CasterQualifies(caster, efecto.TargetMask, estadosAlEmpezar)
                         && efecto.TargetMask.Split(',').All(t => t is "a" or "A" || t.StartsWith("*")))
                         candidatos.Add(caster);
