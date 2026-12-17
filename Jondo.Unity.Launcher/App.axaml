@@ -126,6 +126,14 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
+    <!-- The flags of the top bar once installed: no letters, each names its language in its tip. -->
+    <Style Selector="Border.segment.solo Button.seg">
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.segment.solo Button.seg TextBlock">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+
     <!-- A little state label: EN JUEGO, EN CURSO, HECHO. -->
     <Style Selector="Border.pill">
       <Setter Property="CornerRadius" Value="20" />
@@ -296,6 +304,10 @@
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="FontSize" Value="13.5" />
       <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- In a window near its minimum the sections stand closer, so that the flags and the status fit beside them. -->
+    <Style Selector="StackPanel.narrow > Button.nav">
+      <Setter Property="Padding" Value="10,0" />
     </Style>
     <Style Selector="Button.nav /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />

@@ -136,10 +136,11 @@ namespace Jondo.Unity.Launcher.UI
         private bool RecolocarInstalador()
         {
             bool normal = _vista == Vista.Normal;
-            // The sections and the status are the installed launcher's; the setup has its language there instead.
+            // The sections and the status are the installed launcher's.
             Secciones.IsVisible = normal;
             PildoraEstado.IsVisible = normal;
-            IdiomaInstalador.IsVisible = _vista == Vista.Instalar;
+            Banderas.IsVisible = _vista != Vista.Progreso;
+            Banderas.Classes.Set("solo", normal);
             PanelInstalar.IsVisible = _vista == Vista.Instalar;
             PanelProgreso.IsVisible = _vista == Vista.Progreso;
             if (normal) return false;
@@ -219,10 +220,10 @@ namespace Jondo.Unity.Launcher.UI
 
         private void AplicarTextosInstalador()
         {
-            InstalarEs.Classes.Set("on", _idioma == Language.Es);
-            InstalarEn.Classes.Set("on", _idioma == Language.En);
-            InstalarFr.Classes.Set("on", _idioma == Language.Fr);
-            InstalarPt.Classes.Set("on", _idioma == Language.Pt);
+            BanderaEs.Classes.Set("on", _idioma == Language.Es);
+            BanderaEn.Classes.Set("on", _idioma == Language.En);
+            BanderaFr.Classes.Set("on", _idioma == Language.Fr);
+            BanderaPt.Classes.Set("on", _idioma == Language.Pt);
 
             TituloInstalar.Text = SetupTexts.InstallTitle(_idioma);
             IntroInstalar.Text = SetupTexts.InstallIntro(_idioma);
