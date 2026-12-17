@@ -17,12 +17,17 @@ The table reports changes from the checkpoint immediately before the final hand-
 | 1693 [Chacun cherche son chacha](https://www.dofuspourlesnoobs.com/chacun-cherche-son-chacha.html) | 2,624,999 | 43,980 | 50 | |
 | 1694 [Question de réputation](https://www.dofuspourlesnoobs.com/question-de-reacuteputation.html) | 2,624,999 | 43,980 | 50 | |
 | 1695 [Matou vu](https://www.dofuspourlesnoobs.com/matou-vu.html) | 2,624,999 | 43,980 | 50 | |
+| 1699 [Sanctuaire de famille](https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html) | 2,282,027 | 28,780 | 30 | 5 Poils de Chacrebleu |
 | 1703 [Acides animés](https://www.dofuspourlesnoobs.com/acides-animeacutes.html) | 1,298,594 | 14,280 | 15 | 5 Peaux de Gériatique |
-| 1704 [Faut pas pousser](https://www.dofuspourlesnoobs.com/faut-pas-pousser.html) | 1,298,594 | 14,280 | 15 | 5 Œils de Morcac |
+| 1704 [Faut pas pousser](https://www.dofuspourlesnoobs.com/faut-pas-pousser.html) | 1,298,594 | 14,280 | 15 | 5 × Œil de Morcac |
 | 1705 [Testé et approuvé](https://www.dofuspourlesnoobs.com/testeacute-et-approuveacute.html) | 2,597,190 | 28,560 | 15 | 3 Épines de Grath |
+| 1706 [La chance aux chanceux](https://www.dofuspourlesnoobs.com/la-chance-aux-chanceux.html) | 2,282,027 | 28,780 | 30 | 5 Queues de Chasquatch |
 | 1713 [Se piquer au jeu](https://www.dofuspourlesnoobs.com/se-piquer-au-jeu.html) | 2,624,999 | 43,980 | 50 | 1 Biscuit de chance |
 
 ## What changed
+
+- **Sanctuary**. After visiting the five locations, the door originally led to an empty room, leaving 10615 pending. The corrected door admitted the character to the guardian's room. The first map snapshot preceded entry credit, so the guardian originally appeared only on re-entry. His visibility now follows the previous objective. The client replay used re-entry. A test covers visibility before and after the entry credit. Victory over 4343 opened the way through the connecting room to Domino and the final hand-in at the outpost. The transition between rooms after victory is inferred from the two versions of the map graph.
+- **Martin Gal**. Nine clovers were picked and thirteen paws dropped in battle. The ingredient dialogue was previously hidden by a later greeting. After showing both items the character chose to give them, fought the disciple (4360) alone and collected from Martin. The catalogue defines two show objectives and both stacks remained in the bag. The other ending, beating Martin (4361) and collecting from the disciple, was checked in the server tests. Each branch requires one victory. See also [Dofusérie](https://www.dofuserie.com/quetes/la-chance-aux-chanceux/).
 
 The [Pounicheur dungeon](https://www.dofuspourlesnoobs.com/miausoleacutee-du-pounicheur.html) was entered with an ordinary key supplied for QA. The fight ended in victory. The server credited 10609 on entering the exit room after defeating the boss. The client map lists only the exit (503204) there. The skeleton inspection in the guide remains represented by arrival. The final reward matched all four amounts.
 

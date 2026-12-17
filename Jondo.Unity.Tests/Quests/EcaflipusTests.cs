@@ -3,6 +3,7 @@ using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
+using Jondo.Unity.World.Content;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using QuestEngine = Jondo.Unity.Server.Managers.Quests;
@@ -113,6 +114,81 @@ public sealed class EcaflipusTests
             Assert.Equal(1, Sandals());
             await NpcHandler.ReplyAsync(pipe.Session, new(27076));
             Assert.Equal(1, Sandals());
+        });
+    }
+
+    [Fact]
+    public Task The_mausoleum_only_routes_to_the_guardian_until_victory()
+    {
+        return WithAgent(8_906_810_616, 160956929, pipe =>
+        {
+            TeleportManager.Initialize();
+            Assert.True(TeleportManager.TryGet(160956929, 502542, out var entrance));
+            Assert.True(TeleportManager.TryGet(163315714, 502544, out var exit));
+            var groups = MobGroupContent.Load(Jondo.Unity.Launcher.Paths.ContentFile(MobGroupContent.AuthoredFile));
+            Assert.True(groups.TryGet(new MobGroupKey(163315714, -1699001), out var guardian));
+            Assert.Equal(4343, Assert.Single(guardian.Value.Members).MonsterId);
+            bool Visible() => ItemCriteria.Holds(guardian.Value.Criterion);
+            static (long, int) Go(InteractiveTeleport door) =>
+                TeleportHandler.ResolveDestination(door, c => ItemCriteria.Holds(c));
+            Assert.Equal((163316738L, 199), Go(entrance));
+            var run = QuestEngine.Log!.Restore(1699, 2333, null, false);
+            Assert.Equal((163316738L, 199), Go(entrance));
+            Assert.False(Visible());
+            run.Done.UnionWith([10419, 10613, 10611, 10612, 10614]);
+            Assert.Equal((163315714L, 213), Go(entrance));
+            Assert.True(Visible());
+            run.Done.Add(10615);
+            Assert.True(Visible());
+            Assert.Equal((163315714L, 213), Go(entrance));
+            Assert.Equal((160956929L, 330), Go(exit));
+            run.Done.Add(10616);
+            Assert.False(Visible());
+            Assert.Equal((163316738L, 199), Go(entrance));
+            Assert.Equal((163316738L, 199), Go(exit));
+            run.Done.Add(10617);
+            Assert.Equal((160956929L, 330), Go(exit));
+            return Task.CompletedTask;
+        });
+    }
+
+    [Theory]
+    [InlineData(3134, 27825, 4361, 10666, 3135, 27830)]
+    [InlineData(3135, 27828, 4360, 10665, 3134, 27827)]
+    public Task Luck_requires_one_victory_then_the_other_npc_pays(
+        int opponent, int attack, int monster, int objective, int patron, int collect)
+    {
+        const long map = 161220622;
+        return WithAgent(8_906_820_000L + objective, map, async pipe =>
+        {
+            var log = QuestEngine.Log!;
+            var run = log.Restore(1706, 2341, null, false);
+            Assert.Null(NpcFights.For(opponent, map, attack));
+            var martin = Assert.Single(Npcs.OnMap(map), n => n.NpcId == 3134);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)martin.ContextualId));
+            Assert.Contains(27816L, pipe.Session.State.LastNpcReplies);
+            Assert.DoesNotContain(27824L, pipe.Session.State.LastNpcReplies);
+            await NpcHandler.ReplyAsync(pipe.Session, new(27816));
+            run.Done.UnionWith([10456, 10664]);
+            var fight = Assert.IsType<NpcFights.Fight>(NpcFights.For(opponent, map, attack));
+            Assert.Equal(monster, Assert.Single(fight.Monsters).Monster);
+            Assert.Equal(monster, QuestEngine.Book!.Objective(objective)!.Parameters[0]);
+            async Task Open()
+            {
+                var npc = Assert.Single(Npcs.OnMap(map), n => n.NpcId == patron);
+                await NpcHandler.InteractAsync(pipe.Session,
+                    new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)npc.ContextualId));
+            }
+            await Open();
+            Assert.DoesNotContain((long)collect, pipe.Session.State.LastNpcReplies);
+            run.Done.Add(objective);
+            Assert.Null(NpcFights.For(3134, map, 27825));
+            Assert.Null(NpcFights.For(3135, map, 27828));
+            await Open();
+            Assert.Contains((long)collect, pipe.Session.State.LastNpcReplies);
+            await NpcHandler.ReplyAsync(pipe.Session, new(collect));
+            Assert.True(log.Finished(1706));
         });
     }
 

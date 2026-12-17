@@ -137832,10 +137832,10 @@
       "map": 0,
       "opening": 23111,
       "openings": [
-        { "quest": 1706, "pending": 10667, "message": 23115 },
-        { "quest": 1706, "pending": 10666, "message": 23115 },
         { "quest": 1706, "pending": 10456, "message": 23113 },
         { "quest": 1706, "pending": 10664, "message": 23113 },
+        { "quest": 1706, "pending": 10667, "message": 23115 },
+        { "quest": 1706, "pending": 10666, "message": 23115 },
         { "quest": 1706, "pending": 10665, "message": 23115 }
       ],
       "lines": [
@@ -137863,9 +137863,9 @@
         {
           "message": 23115,
           "choices": [
-            { "reply": 27820, "next": 23114, "quest": 1706, "afterObjective": 10664, "beforeObjective": 10665 },
-            { "reply": 27821, "next": 23117, "quest": 1706, "afterObjective": 10664, "beforeObjective": 10665 },
-            { "reply": 27827, "next": 23118, "quest": 1706, "afterObjective": 10666, "completes": 10667, "completesAll": [10665, 10667, 10668], "params": [[30, 10667]] }
+            { "reply": 27820, "next": 23114, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" },
+            { "reply": 27821, "next": 23117, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" },
+            { "reply": 27827, "next": 23118, "quest": 1706, "afterObjective": 10665, "completes": 10667, "completesAll": [10666, 10667, 10668], "params": [[30, 10667]] }
           ]
         },
         {
@@ -137883,7 +137883,7 @@
           "choices": [
             { "reply": 27823, "next": 23114 },
             { "reply": 27819 },
-            { "reply": 27825 }
+            { "reply": 27825, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" }
           ]
         },
         {
@@ -137893,7 +137893,7 @@
           ]
         }
       ],
-      "why": "Martin Gala, west of the Pierres de l'élévation [1,-1] (Dofus pour les noobs («La chance aux chanceux»)): «Escuchar lo que tiene que decir» (27815) -> 23112 (the luck potion) -> «Acepto» (27817) starts 1706 -> 23113 (clovers and weremoggy paws; «Mostrarle los ingredientes» 27824, with nine clovers and thirteen paws, ticks the two «show» objectives 10456/10664) -> 23115: «Darle los ingredientes» (27820) -> 23114/23116 (the disciple of Nekineko is after him), «Cambiar de opinión y quedarte con los ingredientes» (27821) -> 23117 (his threat) with «Atacar a Martín Gala» (27825, the fight against monster 4360, objective 10665), «Darle los ingredientes» (27823) or «Negarte a ceder» (27819); after the disciple is beaten «¿Me das mi recompensa?» (27827) pays 28,780 kamas (23118, «Guardarte el dinero e irte» 27826) and closes the remaining objectives. INFERRED: the wiring of the replies to lines and the 28,780 kamas (DPLN reward; the client's step pays the XP). Quest 1706: after the two fights, the pending 10666/10667 greeting opens 23115 so reply 27827 (the payout) is reachable (played 14/12; the bare opening 23111 was shown instead)."
+      "why": "Quest 1706. Show nine clovers and thirteen paws. After beating the disciple, Martin settles the other branch and pays via the quest reward. https://www.dofuspourlesnoobs.com/la-chance-aux-chanceux.html"
     },
     {
       "npc": 3135,
@@ -137903,8 +137903,8 @@
         {
           "message": 23120,
           "choices": [
-            { "reply": 27828, "quest": 1706, "afterObjective": 10664, "beforeObjective": 10666 },
-            { "reply": 27830, "next": 23121, "quest": 1706, "afterObjective": 10664, "completes": 10668, "completesAll": [10666, 10667, 10668], "params": [[30, 10668]] }
+            { "reply": 27828, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" },
+            { "reply": 27830, "next": 23121, "quest": 1706, "afterObjective": 10666, "completes": 10668, "completesAll": [10665, 10667, 10668], "params": [[30, 10668]] }
           ]
         },
         {
@@ -137914,7 +137914,7 @@
           ]
         }
       ],
-      "why": "The Disciple of Nekineko beside Martin Gala (Dofus pour les noobs («La chance aux chanceux»)): «Atacar a la discípula» (27828) fights her alone (monster 4361, objective 10666) once Martin's ingredients are shown; «Bueno, sí, estoy de acuerdo» (27830) is the other ending (23121, she pays and the quest closes without the fight), «Gracias. Adiós» (27829). INFERRED wiring."
+      "why": "Quest 1706. Reply 27830 closes the alternative branch only after beating Martin. https://www.dofuspourlesnoobs.com/la-chance-aux-chanceux.html"
     },
     {
       "npc": 6803,
