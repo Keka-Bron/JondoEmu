@@ -199621,7 +199621,8 @@
           "choices": [
             {
               "reply": 40813,
-              "next": 33552
+              "next": 33552,
+              "criterion": "Qa=2042&Qo<14527"
             },
             {
               "reply": 40873,
@@ -199753,7 +199754,13 @@
           "choices": [
             {
               "reply": 40818,
-              "next": 33561
+              "next": 33561,
+              "criterion": "Qa=2042&Qo<14529"
+            },
+            {
+              "reply": 40869,
+              "next": 33598,
+              "criterion": "Qa=2042&Qo>14545&Qo<14546"
             }
           ]
         },
@@ -199796,16 +199803,8 @@
           "message": 33598,
           "choices": [
             {
-              "reply": 40869,
-              "next": 33599
-            }
-          ]
-        },
-        {
-          "message": 33599,
-          "choices": [
-            {
               "reply": 40868,
+              "next": 33599,
               "quest": 2042,
               "completes": 14546,
               "params": [
@@ -199817,15 +199816,17 @@
               "takes": 20229
             }
           ]
+        },
+        {
+          "message": 33599,
+          "choices": [
+            {
+              "reply": 40867
+            }
+          ]
         }
       ],
-      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives.",
-      "openings": [
-        {
-          "criterion": "Qa=2042&Qo>14545&Qo<14546",
-          "message": 33598
-        }
-      ]
+      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives. He greets the winner with his own opening line (Dofus pour les noobs, «La vengeance du dernier empereur», its picture)."
     },
     {
       "npc": 4627,
