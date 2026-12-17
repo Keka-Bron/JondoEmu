@@ -137,14 +137,26 @@ public sealed class DungeonMapEditorsTests
                 Dispatcher.UIThread.RunJobs();
             }
 
+            // The headless clipboard writes on the thread pool, so a copy may still be on its way when the click returns.
+            async Task<string?> Copied()
+            {
+                string? text = await clipboard.GetTextAsync();
+                for (int i = 0; text == "before" && i < 500; i++)
+                {
+                    await Task.Delay(10);
+                    text = await clipboard.GetTextAsync();
+                }
+                return text;
+            }
+
             await clipboard.SetTextAsync("before");
             ClickControl(single.Description);
-            Assert.Equal("10", await clipboard.GetTextAsync());
+            Assert.Equal("10", await Copied());
 
             var first = multiple.GetLogicalDescendants().OfType<MapChip>().Single(chip => chip.Name == "MapChip_10");
             await clipboard.SetTextAsync("before");
             ClickControl(ChipButton(first, "MapChipCopy"));
-            Assert.Equal("10", await clipboard.GetTextAsync());
+            Assert.Equal("10", await Copied());
             Assert.Equal("", value);
             Assert.Equal(2, multiple.GetLogicalDescendants().OfType<MapChip>().Count());
             ClickControl(ChipButton(first, "MapChipRemove"));
@@ -153,20 +165,20 @@ public sealed class DungeonMapEditorsTests
             var emptyChip = empty.GetLogicalDescendants().OfType<MapChip>().Single();
             await clipboard.SetTextAsync("before");
             ClickControl(ChipButton(emptyChip, "MapChipCopy"));
-            Assert.Equal("20", await clipboard.GetTextAsync());
+            Assert.Equal("20", await Copied());
             Assert.Single(empty.GetLogicalDescendants().OfType<MapChip>());
 
             var readOnlyChip = readOnly.GetLogicalDescendants().OfType<MapChip>().Single();
             Assert.DoesNotContain(readOnlyChip.GetLogicalDescendants().OfType<Button>(), b => b.Name == "MapChipRemove");
             await clipboard.SetTextAsync("before");
             ClickControl(ChipButton(readOnlyChip, "MapChipCopy"));
-            Assert.Equal("20", await clipboard.GetTextAsync());
+            Assert.Equal("20", await Copied());
 
             var showing = standard.GetLogicalDescendants().OfType<TextBlock>()
                 .Single(text => text.Text?.StartsWith("20  ·") == true);
             await clipboard.SetTextAsync("before");
             ClickControl(showing);
-            Assert.Equal("20", await clipboard.GetTextAsync());
+            Assert.Equal("20", await Copied());
         }
         finally { window.Close(); }
     }
