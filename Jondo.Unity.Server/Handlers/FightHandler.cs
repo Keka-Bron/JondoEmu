@@ -67,7 +67,8 @@ namespace Jondo.Unity.Server.Handlers
                                                                Managers.NpcFights.StartCells? startCells = null,
                                                                int loseMarks = 0, int protectedAlly = 0,
                                                                int surviveUntilRound = 0,
-                                                               bool invulnerableEnemies = false, int wagerKamas = 0)
+                                                               bool invulnerableEnemies = false, int wagerKamas = 0,
+                                                               bool allowCompanion = false)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -200,7 +201,7 @@ namespace Jondo.Unity.Server.Handlers
             int redIdx = 0;
 
             // And the companion he wears, played by him too (FightCompanions.cs).
-            if (AddCompanion(fight, playerFighter, monsterSeqId) != null) monsterSeqId--;
+            if (AddCompanion(fight, playerFighter, monsterSeqId, allowCompanion) != null) monsterSeqId--;
 
             // Monsters on the player's side, played by the AI against the other side: the tutorial's
             // Master Darmas, fighter -1 before the chafers in the capture.

@@ -38483,6 +38483,173 @@
      "afterObjectives": [
        18310
      ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14562,
+     "kind": "order",
+     "why": "Complete the full conversation about feeding the sword. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html."
+   },
+   {
+     "quest": 2044,
+     "objective": 14563,
+     "kind": "use",
+     "why": "Drop 20685 requires Qo=14563, fewer than twenty souls and PB=896. Its own use criterion checks twenty. Effect 30 spends the clicked soul, the binding the other nineteen. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "item": 20685,
+     "requires": [
+       {
+         "item": 20685,
+         "count": 19
+       }
+     ],
+     "spends": true,
+     "afterObjectives": [
+       14562
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14574,
+     "kind": "beat",
+     "why": "Solar (5100) in the fifth room of dungeon 109. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 187957512,
+     "monster": 5100,
+     "afterObjectives": [
+       14563
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14575,
+     "kind": "order",
+     "why": "Report back to Volkaragnar and learn where to find Yakasi. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14574
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14564,
+     "kind": "enter",
+     "why": "Find Yakasi by entering the Incarnam library. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 153356296,
+     "afterObjectives": [
+       14575
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14565,
+     "kind": "order",
+     "why": "Finish listening to the elder before visiting the statue. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14564
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14566,
+     "kind": "beat",
+     "why": "INFERRED: the statue steps on the exterior map are element 537530 (369), distinct from the stele of 1640. Fight the grade with 8000 HP alone. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 154011397,
+     "monsters": [
+       5445
+     ],
+     "elements": [
+       {
+         "map": 154011397,
+         "element": 537530
+       }
+     ],
+     "fight": {
+       "arena": 154011397,
+       "solo": true
+     },
+     "skill": 114,
+     "afterObjectives": [
+       14565
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14567,
+     "kind": "click",
+     "why": "The reeds are element 516759 at cell 121 on the hatching map. Commit the egg here, never again on a lost fight. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 154010112,
+     "elements": [
+       {
+         "map": 154010112,
+         "element": 516759
+       }
+     ],
+     "skill": 114,
+     "requires": [
+       {
+         "item": 20205,
+         "count": 1
+       }
+     ],
+     "spends": true,
+     "stayOnMap": true,
+     "afterObjectives": [
+       14566
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14568,
+     "kind": "beat",
+     "why": "Complete the entire wave encounter before the hatchling appears. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 154010112,
+     "monster": 5446,
+     "afterObjectives": [
+       14567
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14569,
+     "kind": "order",
+     "why": "Invite the hatchling to follow you. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14568
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14570,
+     "kind": "order",
+     "why": "Give back the awakened sword with the hatchling present. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14569
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14571,
+     "kind": "order",
+     "why": "Follow one of the three guards at the temple. Keep the follower until the dragon accepts the result. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14570
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14572,
+     "kind": "order",
+     "why": "Only after winning the trial may the player release the hatchling. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14571
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14573,
+     "kind": "order",
+     "why": "Take the Dofus once and leave the item grant to the chain achievement. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14572
+     ]
    }
   ]
 }

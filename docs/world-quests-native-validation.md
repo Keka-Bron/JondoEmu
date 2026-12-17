@@ -140,3 +140,23 @@ The project records played quests in `Jondo.Unity.Tests/Content/played_quest_row
 | 2035 · L'épée du rocher | [d79622c4](https://github.com/Keka-Bron/JondoEmu/commit/d79622c4a08f3f65d69338b75e10a0011d2cd6d9) |
 | 2049 · S'armer contre le destin | [398265d3](https://github.com/Keka-Bron/JondoEmu/commit/398265d3a99d89270323aad3f500ce1279611402) |
 | 2050 · La fin... ou le commencement | [8a5e20dd](https://github.com/Keka-Bron/JondoEmu/commit/8a5e20dd23846df3cf0798b545eb21099acaf4e0) |
+
+### Un nouvel héritier (2044)
+
+The isolated 3.6 client accepted the quest from Mériana after 2043, received the awakened sword, spoke to Volkaragnar and gathered twenty souls in eight outdoor fights. Using the stack consumed all twenty. The original run exposed missing loot credit for revived monsters, addressed separately in a8a59eeb. The quest passed through all five Solar rooms. After losing the boss fight the character used the guardian's resume reply. Three QA characters joined through Heroes for the second attempt. Nécronyx followed by attacks in Nadir won the fight on round four. The journal credited 14574.
+
+After the report, entering the library and questioning Yakasi unlocked the steps at the statue. Clicking them started the solo fight against Crocobur. The reeds consumed the egg once. Two Gloots at a time arrived in four waves, with early reinforcements when a wave was cleared. The hatchling followed the character back to the smith, who took the sword. A guard took them to the square. The player postponed the trial and resumed it via the dragon.
+
+The first version left the racers stationary. The player abandoned it, recovered the follower on the square and tried again. In the corrected fight, the client moved the incarnation by spells, the hatchling traversed the light track, and the egg's state 869 triggered spell 11786. Victory appeared on round 16. The dialogue released the hatchling and the pedestal completed all fourteen objectives.
+
+| Reply 40953 | Before | After | Change |
+|---|---:|---:|---:|
+| XP | 5,919,826,189 | 5,926,126,188 | +6,299,999 |
+| Kamas | 3,997,150 | 4,102,702 | +105,552 |
+| Sang de calciné (19405) | 1 | 4 | +3 |
+
+After the initial win, the test restored a save from before the trial. A turn without moving advanced the dragon. Its eighth step caused defeat through 11801, leaving the quest open. After the central white cells were made to recharge the four counters, the client won again on turn 21 and repeated the hand-in. XP again rose by 6,299,999, kamas went from 3,997,958 to 4,103,510 and item 19405 increased from one to four. World Quests now stands at 144/145.
+
+No item 7114 appeared in the quest payout. Claiming the pending achievements through the client, including Noir d'ébène (1704), added one Dofus Ébène. The guide's displayed XP is one higher. The run used prepared external prerequisites, the dungeon key, the learned spell, enhanced equipment and QA travel between distant maps. An inactive client sometimes required the local test service to end the current turn. No objective or fight result was set by that service. The route checks progression and rewards. Exact inferred placements, alternative dialogue, the full spell recharge matrix and encounter balance remain outside this check.
+
+Sources include the [quest walkthrough](https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html), [Solar](https://www.dofuspourlesnoobs.com/tour-de-solar.html), [Guide Dofus](https://guidedofus.com/v2/un-nouvel-heritier) and the supplied client catalogue.

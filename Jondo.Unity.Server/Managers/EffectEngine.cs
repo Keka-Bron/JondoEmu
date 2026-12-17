@@ -3159,6 +3159,45 @@ namespace Jondo.Unity.Server.Managers
             var fuera = new List<Outcome>();
             bombasYaEstalladas ??= new HashSet<long>();
             if (depth > HondoMaximo) return fuera;
+            if (combat.ArenaMapId == 195303938 && spell == 11655 && caster.MonsterId == 5388
+                && trigger == AlLanzar && combat.Azul.FirstOrDefault(f => f.Id > 0 && f.IsAlive) is { } player)
+            {
+                // The marker on the turn's starting cell can expire before the
+                // dragon checks it. Apply the same penalty as a dark projection.
+                if (!caster.Buffs.TieneEstado(873) && HeirTrial.MissedMove(player, round))
+                    fuera.AddRange(Resolver(combat, caster, 11760, 1, caster, AlLanzar, round, depth + 1, caster.CellId));
+                // A white cell on the central pattern pulls all four counters
+                // towards their pillars. A projection still charges just its own.
+                if (HeirTrial.Recharges(player, round))
+                    foreach (var pillar in combat.Todos.Where(f => f.IsAlive))
+                    {
+                        int pull = HeirTrial.RechargeSpell(pillar.MonsterId);
+                        if (pull > 0)
+                            fuera.AddRange(Resolver(combat, pillar, pull, 1, pillar, AlLanzar, round, depth + 1, pillar.CellId));
+                    }
+            }
+            // These L1 jumps have a direction flag but no heading. The two colour
+            // bands on each track supply it. Let the usual 873 check in 11655
+            // decide who advances, including the penalty for a missed move.
+            if (combat.ArenaMapId == 195303938 && trigger == AlLanzar &&
+                ((spell == 11621 && caster.MonsterId == 5388) || (spell == 11622 && caster.MonsterId == 5519)))
+            {
+                var egg = combat.Todos.FirstOrDefault(x => x.IsAlive && x.MonsterId == 5637);
+                if (egg == null) return fuera;
+                int next = HeirTrial.Next(caster.MonsterId, caster.CellId);
+                if (next == egg.CellId)
+                {
+                    // The last step reaches the occupied pedestal. Its own behaviour
+                    // spell 11796 responds to states 868 and 869.
+                    return Resolver(combat, caster, spell == 11621 ? 11787 : 11809, 1, egg,
+                        AlLanzar, round, depth + 1, egg.CellId);
+                }
+                var jump = effects.FirstOrDefault(e => e.EffectId == Teletransportar);
+                if (next >= 0 && jump != null &&
+                    Aplicar(combat, caster, caster, spell, grade, jump, round, next) is { } move)
+                    fuera.Add(move);
+                return fuera;
+            }
             effects = SelectLunarPhaseRows(caster, spell, grade, effects);
 
             // Forgelance captures announce the child at its aimed cell, even if that cell is empty.
@@ -5720,6 +5759,8 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var sameAura = combate.Glifos.Where(g => !g.Gastado && g.Tipo == GlifoDeAura && g.Dueno == quienLanza.Id
                                                              && g.Hechizo == efecto.DiceNum
+                                                             // The next dark pattern replaces the previous white one.
+                                                             && (hechizo != 11773 || g.Color == efecto.Value)
                                                              && g.Grado == Math.Max(1, efecto.DiceSide)
                                                              && g.Centro == celdaApuntada).ToList();
                     if (sameAura.Count > 0)

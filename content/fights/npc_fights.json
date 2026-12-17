@@ -6675,6 +6675,87 @@
       "playerPassives": [
         21050
       ]
+    },
+    {
+      "npc": 4779,
+      "map": 154010112,
+      "reply": 40939,
+      "criterion": "Qa=2044&Qo>14567&Qo<14568",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 5446,
+          "grade": 0
+        },
+        {
+          "monster": 5446,
+          "grade": 0
+        }
+      ],
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. Four pairs, five turns apart, one player with optional companion.",
+      "allowCompanion": true,
+      "waves": [
+        {
+          "turns": 5,
+          "monsters": [
+            {
+              "monster": 5446,
+              "grade": 0
+            },
+            {
+              "monster": 5446,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "turns": 5,
+          "monsters": [
+            {
+              "monster": 5446,
+              "grade": 0
+            },
+            {
+              "monster": 5446,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "turns": 5,
+          "monsters": [
+            {
+              "monster": 5446,
+              "grade": 0
+            },
+            {
+              "monster": 5446,
+              "grade": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 4700,
+      "map": 195302402,
+      "reply": 40942,
+      "criterion": "Qa=2044&Qo>14571&Qo<14572&Ue=-2044001&Ue!-2044002&PO=20681",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 5388,
+          "grade": 0
+        }
+      ],
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. Tactical fight. Item 20712 effect 197 selects incarnation 5516. Arena 195303938 carries one start per side and the cells used by 11739, 11553, 11686 and 11616. The normal start spells run the trial.",
+      "arena": 195303938,
+      "incarnates": {
+        "monster": 5516,
+        "grade": 1
+      },
+      "marks": -2044002,
+      "defeatFree": true
     }
   ]
 }

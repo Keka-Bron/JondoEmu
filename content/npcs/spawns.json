@@ -21210,6 +21210,70 @@
       "orientation": 1,
       "criterion": "Qa=2420&Qo>18309&Qo<18310",
       "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: she follows the player after the riders fall."
+    },
+    {
+      "map": 154010112,
+      "npc": 4779,
+      "cell": 188,
+      "orientation": 1,
+      "criterion": "Qa=2044&Qo>14567&Qo<14568",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: reachable shore near the reeds. One conversation starts both Gloots."
+    },
+    {
+      "map": 154010112,
+      "npc": 4632,
+      "cell": 188,
+      "orientation": 1,
+      "criterion": "(Qa=2044&Qo>14568&Qo<14569)|(Qa=2044&Qo>14569&Qo<14571&PO!20681)",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the hatchling replaces the Gloots after victory."
+    },
+    {
+      "map": 195302402,
+      "npc": 4632,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2044&Qo>14571&Qo<14572&Ue!-2044002&PO!20681",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: a lost follower can rejoin on the square after a failed challenge."
+    },
+    {
+      "map": 195299332,
+      "npc": 4757,
+      "cell": 270,
+      "orientation": 1,
+      "criterion": "Qa=2044&Qo>14570&Qo<14571&PO=20681",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: three sentries in the forecourt. Reply 40814 takes the visitor to the square."
+    },
+    {
+      "map": 195299332,
+      "npc": 4757,
+      "cell": 302,
+      "orientation": 1,
+      "criterion": "Qa=2044&Qo>14570&Qo<14571&PO=20681",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: three sentries in the forecourt. Reply 40814 takes the visitor to the square."
+    },
+    {
+      "map": 195299332,
+      "npc": 4757,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2044&Qo>14570&Qo<14571&PO=20681",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: three sentries in the forecourt. Reply 40814 takes the visitor to the square."
+    },
+    {
+      "map": 195302402,
+      "npc": 4700,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2044&Qo>14571&Qo<14572&(PO=20681|Ue=-2044002)",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the square named by 14572. A victory survives the loss of the follower."
+    },
+    {
+      "map": 195302402,
+      "npc": 4784,
+      "cell": 317,
+      "orientation": 1,
+      "criterion": "Qa=2044&Qo>14572&Qo<14573",
+      "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the pedestal is on the square, accessible after the promise is kept."
     }
   ]
 }

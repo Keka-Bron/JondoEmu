@@ -22,7 +22,7 @@ namespace Jondo.Unity.Server.Handlers
         /// The companion the character in session wears into the fight he is opening or joining,
         /// on a free cell of his side, with the id given. Null when he wears none, or it has no data.
         /// </summary>
-        internal static Fighter? AddCompanion(FightInstance fight, Fighter master, long id)
+        internal static Fighter? AddCompanion(FightInstance fight, Fighter master, long id, bool allowInSolo = false)
         {
             var companion = Companions.Worn();
             if (companion == null) return null;
@@ -30,7 +30,7 @@ namespace Jondo.Unity.Server.Handlers
             var fighter = BuildCompanionFighter(companion, master, id);
             // Use the same placement as a player joining an existing fight. AddPlayer chooses
             // a cell by team index, which can already be occupied after a placement move.
-            if (!fight.JoinTeam(fighter, master.TeamId, MaxPeoplePerTeam))
+            if (!fight.JoinTeam(fighter, master.TeamId, CompanionCap(fight, allowInSolo)))
             {
                 Program.LogDebug($"[Companions] No free cell for {master.Name}'s companion {companion.Id} in fight #{fight.FightId}.");
                 return null;
@@ -39,6 +39,10 @@ namespace Jondo.Unity.Server.Handlers
                              $"level {fighter.Level}, {fighter.MaxHP} life, {fighter.MaxAP} AP, {fighter.MaxMP} MP.");
             return fighter;
         }
+
+        // The extra slot is for the opener's companion alone. Keep CanJoin at one for other players.
+        internal static int CompanionCap(FightInstance fight, bool allowInSolo)
+            => allowInSolo && fight.PeopleCap == 1 ? 2 : CapOf(fight);
 
         /// <summary>
         /// A companion's fighter at its master's level: its characteristics from their ranges, its

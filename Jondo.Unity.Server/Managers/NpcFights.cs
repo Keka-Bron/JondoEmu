@@ -196,6 +196,9 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public bool? Solo { get; init; }
 
+            /// <summary>A solo fight that lets the opening player bring a companion, but no other player.</summary>
+            public bool AllowCompanion { get; init; }
+
             /// <summary>
             /// Monsters that come in later, each wave so many rounds after the one before
             /// («waves»: [{ "turns", "monsters" }]): Dark Vlad's chafers. An ally with a «wave»
@@ -413,6 +416,7 @@ namespace Jondo.Unity.Server.Managers
                 ActiveSpell = (int)Long(row, "activeSpell"),
                 Solo = row.TryGetProperty("solo", out var solo) && solo.ValueKind is JsonValueKind.True or JsonValueKind.False
                        ? solo.GetBoolean() : null,
+                AllowCompanion = row.TryGetProperty("allowCompanion", out var companion) && companion.ValueKind == JsonValueKind.True,
                 Waves = Waves(row),
                 Rules = RulesOf(row),
                 ElementId = (int)Long(row, "element"),
