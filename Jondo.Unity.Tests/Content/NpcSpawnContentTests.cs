@@ -305,5 +305,27 @@ namespace Jondo.Unity.Tests.Content
                 .Select(r => r.Key.ToString());
             Assert.Empty(left);
         }
+
+        /// <summary>
+        /// A row written for one quest with a criterion takes the place of the NPC everyone saw. The
+        /// other quests he gives or continues on that map must still find him.
+        /// </summary>
+        [Theory]
+        [InlineData(54165815, 1273, 578, 579, 583, 591, 628, 629, 677)]
+        [InlineData(54789135, 3292, 1749)]
+        [InlineData(194905088, 4496, 2011)]
+        [InlineData(207623178, 5622, 2151, 2408)]
+        [InlineData(209192199, 5625, 2155, 2408)]
+        public void An_npc_stands_there_in_every_quest_he_serves(long map, int npc, params int[] quests)
+        {
+            var rows = NpcSpawnContent.Load(Jondo.Unity.Launcher.Paths.WorldNpcsJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.AuthoredFile), null,
+                                            Jondo.Unity.Launcher.Paths.WorldNpcsDerivedJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.OfficialFile)).Rows
+                .Where(r => r.Key.MapId == map && r.Key.NpcId == npc).ToList();
+
+            var row = Assert.Single(rows);
+            foreach (int quest in quests)
+                Assert.True(row.Value.Value.Criterion == "" || System.Text.RegularExpressions.Regex.IsMatch(row.Value.Value.Criterion, $@"Qa={quest}\b"),
+                            $"NPC {npc} on {map} is hidden in quest {quest}: {row.Value.Value.Criterion}");
+        }
     }
 }
