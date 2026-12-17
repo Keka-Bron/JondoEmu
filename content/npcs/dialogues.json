@@ -34011,7 +34011,12 @@
             { "reply": 52912, "quest": 2194, "beforeObjective": 16292, "criterion": "PG=9", "next": 40620 },
             { "reply": 30791, "next": 25655, "quest": 1786, "afterObjective": 11555, "beforeObjective": 11556 },
             { "reply": 36145, "next": 30067, "criterion": "PL>49&Qa!1938&Qf!1938" },
-            { "reply": 36145, "next": 30069, "criterion": "PL<50" }
+            { "reply": 36145, "next": 30069, "criterion": "PL<50" },
+            {
+              "reply": 68217,
+              "next": 50903,
+              "criterion": "Qa=2449&Qo>18524&Qo<18525&Pm=183765004"
+            }
           ]
         },
         {
@@ -34064,9 +34069,137 @@
         {
           "message": 30069,
           "choices": []
+        },
+        {
+          "message": 50903,
+          "choices": [
+            {
+              "reply": 68225,
+              "next": 50904
+            }
+          ]
+        },
+        {
+          "message": 50904,
+          "choices": [
+            {
+              "reply": 68224,
+              "next": 50905
+            }
+          ]
+        },
+        {
+          "message": 50905,
+          "choices": [
+            {
+              "reply": 68223,
+              "next": 50906
+            }
+          ]
+        },
+        {
+          "message": 50906,
+          "choices": [
+            {
+              "reply": 68222,
+              "next": 50907,
+              "criterion": "PG!9"
+            },
+            {
+              "reply": 68222,
+              "next": 50911,
+              "criterion": "PG=9"
+            }
+          ]
+        },
+        {
+          "message": 50907,
+          "choices": [
+            {
+              "reply": 68221,
+              "next": 50908
+            }
+          ]
+        },
+        {
+          "message": 50908,
+          "choices": [
+            {
+              "reply": 68220,
+              "next": 50909
+            }
+          ]
+        },
+        {
+          "message": 50909,
+          "choices": [
+            {
+              "reply": 68219,
+              "next": 50910
+            }
+          ]
+        },
+        {
+          "message": 50910,
+          "choices": [
+            {
+              "reply": 68218,
+              "quest": 2449,
+              "completes": 18525,
+              "params": [
+                [
+                  30,
+                  18525
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 50911,
+          "choices": [
+            {
+              "reply": 68229,
+              "next": 50912
+            }
+          ]
+        },
+        {
+          "message": 50912,
+          "choices": [
+            {
+              "reply": 68228,
+              "next": 50913
+            }
+          ]
+        },
+        {
+          "message": 50913,
+          "choices": [
+            {
+              "reply": 68227,
+              "next": 50914
+            }
+          ]
+        },
+        {
+          "message": 50914,
+          "choices": [
+            {
+              "reply": 68226,
+              "quest": 2449,
+              "completes": 18525,
+              "params": [
+                [
+                  30,
+                  18525
+                ]
+              ]
+            }
+          ]
         }
       ],
-      "why": "Edrige Valling, master of the class-9 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 762, objective 4845). «Protección divina» (2194), for the class-9 temple's own: «Estoy de camino al Bosque Maléfico» (52912), madness to go without protection, train against a dopeul and pray to the statue (40620); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40621); then Trimpize at the forest's edge (40622), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52909) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36145), the towers' lair (30067), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36141) starts the quest and sends the character to pray before the class statue (30068, «Encontrar la estatua»); under level 50 he is told to wait (30069) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
+      "why": "Edrige Valling, master of the class-9 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 762, objective 4845). «Protección divina» (2194), for the class-9 temple's own: «Estoy de camino al Bosque Maléfico» (52912), madness to go without protection, train against a dopeul and pray to the statue (40620); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40621); then Trimpize at the forest's edge (40622), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52909) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36145), the towers' lair (30067), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36141) starts the quest and sends the character to pray before the class statue (30068, «Encontrar la estatua»); under level 50 he is told to wait (30069) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»). 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. The second greeting is for disciples of Cra. Keep the guild and temple services on the normal greeting."
     },
   {
       "npc": 384,
@@ -63418,6 +63551,11 @@
             {
               "reply": 67833,
               "next": 50603
+            },
+            {
+              "reply": 68005,
+              "next": 50731,
+              "criterion": "Qa=2449&Qo>18593&Qo<18594&Qf=2448"
             }
           ]
         },
@@ -63453,6 +63591,11 @@
               "next": 50737,
               "quest": 2451,
               "beforeObjective": 18573
+            },
+            {
+              "reply": 68005,
+              "next": 50731,
+              "criterion": "Qa=2449&Qo>18593&Qo<18594&Qf=2448"
             }
           ]
         },
@@ -63552,9 +63695,19 @@
               "reply": 68018
             }
           ]
+        },
+        {
+          "message": 50731,
+          "choices": [
+            {
+              "reply": 68004,
+              "criterion": "Qa=2449&Qo>18593&Qo<18594&Qf=2448",
+              "teleport": 220729859
+            }
+          ]
         }
       ],
-      "why": "Hell Mina (2217) at the Tertre du long sommeil's entrance [-3,19] (221250562). «Arrête-la si tu peux» (2451) (Dofus pour les noobs, «Arrête-la si tu peux»): with Karnhell brought, «Indiquer que vous avez retrouvé Karnhell et lui rappeler le marché» (68016, 50737: «yo nunca he aceptado»), «Insistir» (68015, 50738), «Permanecer estoico para que Hell Mina no se dé cuenta de que habla demasiado» (68014) -- she lets slip the secret of the amber block (50739: «Hell Mina a la langue bien pendue et sans le vouloir vous avoue que le tumulus renferme une chose précieuse enfermée dans un bloc d'ambre») --, «¿Puedo ver el bloque más de cerca?» (68013, 50740) and «Ir en busca de algo para entrar en el túmulo y tomarle la palabra» (68167) closes the talk (objective 18573). Hell Mina has no key or keyring reply of the kind the server finds by wording, so without this her door took every answer as the way in (and spent the keyring's free entry on a quest reply): her opening 50601 (the guardian who lets nobody in or out) names the doors, «*le enseñas tu manojo de llaves*» (67838, the keyring) and «Demostrar lo contrario utilizando tu llave» (67833, the key). INFERRED: which of her replies is which door. INFERRED: the pairing of replies and lines, and 50707 as her greeting. Each door answers in her own words before the way in, as the template's ids pair them (content_2451a): the keyring «*le enseñas tu manojo de llaves*» (67838) -> «*mira el manojo de llaves con sospecha*» (50604) -> «Aprovecharte de su vacilación y entrar» (67836) or «Cambiar de opinión y renunciar» (67837); the key «Demostrar lo contrario utilizando tu llave» (67833) -> «¡Tú eres el estúpido por usar la llave!» (50603) -> «Eres demasiado estúpida por dejarme pasar teniendo la llave» (67835) or 67834. Her quest line 50740 carries the second set of the same doors (68022 -> 50742 -> 68020 / 68021; 68017 -> 50741 -> 68019 / 68018), each closing 18573 as 68167 does."
+      "why": "Hell Mina (2217) at the Tertre du long sommeil's entrance [-3,19] (221250562). «Arrête-la si tu peux» (2451) (Dofus pour les noobs, «Arrête-la si tu peux»): with Karnhell brought, «Indiquer que vous avez retrouvé Karnhell et lui rappeler le marché» (68016, 50737: «yo nunca he aceptado»), «Insistir» (68015, 50738), «Permanecer estoico para que Hell Mina no se dé cuenta de que habla demasiado» (68014) -- she lets slip the secret of the amber block (50739: «Hell Mina a la langue bien pendue et sans le vouloir vous avoue que le tumulus renferme une chose précieuse enfermée dans un bloc d'ambre») --, «¿Puedo ver el bloque más de cerca?» (68013, 50740) and «Ir en busca de algo para entrar en el túmulo y tomarle la palabra» (68167) closes the talk (objective 18573). Hell Mina has no key or keyring reply of the kind the server finds by wording, so without this her door took every answer as the way in (and spent the keyring's free entry on a quest reply): her opening 50601 (the guardian who lets nobody in or out) names the doors, «*le enseñas tu manojo de llaves*» (67838, the keyring) and «Demostrar lo contrario utilizando tu llave» (67833, the key). INFERRED: which of her replies is which door. INFERRED: the pairing of replies and lines, and 50707 as her greeting. Each door answers in her own words before the way in, as the template's ids pair them (content_2451a): the keyring «*le enseñas tu manojo de llaves*» (67838) -> «*mira el manojo de llaves con sospecha*» (50604) -> «Aprovecharte de su vacilación y entrar» (67836) or «Cambiar de opinión y renunciar» (67837); the key «Demostrar lo contrario utilizando tu llave» (67833) -> «¡Tú eres el estúpido por usar la llave!» (50603) -> «Eres demasiado estúpida por dejarme pasar teniendo la llave» (67835) or 67834. Her quest line 50740 carries the second set of the same doors (68022 -> 50742 -> 68020 / 68021; 68017 -> 50741 -> 68019 / 68018), each closing 18573 as 68167 does. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Return to the chamber from the summit by distracting Hell Mina after Le serment de l’ambre. Keep both dungeon entry choices."
     },
   {
       "npc": 2217,
@@ -71509,11 +71662,51 @@
         {
           "message": 30319,
           "choices": [
-            { "reply": 36520 }
+            { "reply": 36520 },
+            {
+              "reply": 68234,
+              "next": 50915,
+              "criterion": "Qa=2449&Qo>18525&Qo<18526&Pm=183765002&Ue!-2449002"
+            },
+            {
+              "reply": 68235,
+              "criterion": "Qa=2449&Qo>18525&Qo<18526&Pm=183765002&Ue=-2449002"
+            }
+          ]
+        },
+        {
+          "message": 50915,
+          "choices": [
+            {
+              "reply": 68233,
+              "next": 50916
+            }
+          ]
+        },
+        {
+          "message": 50916,
+          "choices": [
+            {
+              "reply": 68232,
+              "next": 50917,
+              "marks": -2449002
+            }
+          ]
+        },
+        {
+          "message": 50917,
+          "choices": [
+            {
+              "reply": 68230,
+              "criterion": "Qa=2449&Qo>18525&Qo<18526"
+            },
+            {
+              "reply": 68231
+            }
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Goblin offers the trial in the courtyard only. Players who deferred it can return.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -96624,7 +96817,15 @@
         { "canStart": 2448, "message": 50775 },
         { "quest": 2448, "objective": 18520, "pending": 18521, "message": 50821 },
         { "quest": 2448, "message": 50776 },
-        { "quest": 2447, "objective": 18518, "pending": 18519, "message": 50774 }
+        { "quest": 2447, "objective": 18518, "pending": 18519, "message": 50774 },
+        {
+          "message": 50778,
+          "criterion": "Qa=2449&Qo>18593&Qo<18594&HA=80"
+        },
+        {
+          "message": 50777,
+          "criterion": "Qa=2449&Qo>18593&Qo<18594&HA!80"
+        }
       ],
       "lines": [
         {
@@ -96656,9 +96857,27 @@
           "choices": [
             { "reply": 68126, "quest": 2448, "afterObjective": 18520, "beforeObjective": 18521 }
           ]
+        },
+        {
+          "message": 50777,
+          "choices": [
+            {
+              "reply": 68077
+            }
+          ]
+        },
+        {
+          "message": 50778,
+          "choices": [
+            {
+              "reply": 68076,
+              "criterion": "Qa=2449&Qo>18593&Qo<18594&HA=80",
+              "teleport": 221251586
+            }
+          ]
         }
       ],
-      "why": "«Cuando se caldean las ánimas» (2447): the seal of Terrakurial, free of the cold flames, begins to regenerate (Dofus pour les noobs, «Parlez alors au Sceau de Terrakourial»). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). «El juramento del ámbar» (2448): the seal of Terrakurial, cracked, sends the character to merge with the amber block through the ring (68072, 68070); once the horned queen has been faced, the breath of Terrakurial is released to repair it (68128, 68126; Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies)."
+      "why": "«Cuando se caldean las ánimas» (2447): the seal of Terrakurial, free of the cold flames, begins to regenerate (Dofus pour les noobs, «Parlez alors au Sceau de Terrakourial»). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). «El juramento del ámbar» (2448): the seal of Terrakurial, cracked, sends the character to merge with the amber block through the ring (68072, 68070); once the horned queen has been faced, the breath of Terrakurial is released to repair it (68128, 68126; Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. The regenerated seal allows repeated visits while the audience is pending. The Enchanterelle alteration 80 is required."
     },
   {
       "npc": 1242,
@@ -96900,7 +97119,15 @@
       "map": 221251586,
       "opening": 50817,
       "openings": [
-        { "quest": 2448, "message": 50817 }
+        { "quest": 2448, "message": 50817 },
+        {
+          "message": 50945,
+          "criterion": "Qa=2449&Qo>18530&Qo<18531"
+        },
+        {
+          "message": 50949,
+          "criterion": "Qa=2449&Qo>18531&Qo<18594"
+        }
       ],
       "lines": [
         {
@@ -96926,9 +97153,65 @@
           "choices": [
             { "reply": 68125, "quest": 2448, "beforeObjective": 18520 }
           ]
+        },
+        {
+          "message": 50945,
+          "choices": [
+            {
+              "reply": 68266,
+              "next": 50946
+            }
+          ]
+        },
+        {
+          "message": 50946,
+          "choices": [
+            {
+              "reply": 68265,
+              "next": 50947
+            }
+          ]
+        },
+        {
+          "message": 50947,
+          "choices": [
+            {
+              "reply": 68264,
+              "next": 50948
+            }
+          ]
+        },
+        {
+          "message": 50948,
+          "choices": [
+            {
+              "reply": 68263,
+              "criterion": "Qa=2449&Qo>18530&Qo<18531&PO=7754",
+              "quest": 2449,
+              "completes": 18531,
+              "params": [
+                [
+                  30,
+                  18531
+                ]
+              ]
+            },
+            {
+              "reply": 68268,
+              "criterion": "PO!7754"
+            }
+          ]
+        },
+        {
+          "message": 50949,
+          "choices": [
+            {
+              "reply": 68269
+            }
+          ]
         }
       ],
-      "why": "«El juramento del ámbar» (2448): the horned queen takes the character for one of Dark Vlad's allies, notices the old breath in him and, enraged by his silence, sends her evil spirits (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies)."
+      "why": "«El juramento del ámbar» (2448): the horned queen takes the character for one of Dark Vlad's allies, notices the old breath in him and, enraged by his silence, sends her evil spirits (Dofus pour les noobs). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. The queen reacts to the presence of the Ocher Dofus before the dragon arrives."
     },
   {
       "npc": 6688,
@@ -109507,7 +109790,12 @@
             { "reply": 31319, "next": 26106, "quest": 1791, "afterObjectives": [11657, 11659, 11661], "beforeObjective": 11662 },
             { "reply": 47520, "next": 35931, "criterion": "Qa=2082&Qo>15052&Qo<15053" },
             { "reply": 47519, "next": 35923, "criterion": "Qa=2082&Qo>15049&Qo<15052", "quest": 2082, "completes": 15052, "params": [[30, 15052]], "takesAll": [21197, 21198, 21199, 21200, 21201], "takesCount": 1 },
-            { "reply": 39893, "next": 32828, "criterion": "Qa=2048&Qo>14629&Qo<14633" }
+            { "reply": 39893, "next": 32828, "criterion": "Qa=2048&Qo>14629&Qo<14633" },
+            {
+              "reply": 68213,
+              "next": 50895,
+              "criterion": "Qa=2449&Qo>18523&Qo<18524"
+            }
           ]
         },
         {
@@ -109674,9 +109962,70 @@
           "choices": [
             { "reply": 39894, "quest": 2048, "criterion": "Qa=2048&Qo>14629&Qo<14633", "completes": 14633, "params": [[30, 14633]] }
           ]
+        },
+        {
+          "message": 50895,
+          "choices": [
+            {
+              "reply": 68212,
+              "next": 50896
+            }
+          ]
+        },
+        {
+          "message": 50896,
+          "choices": [
+            {
+              "reply": 68211,
+              "next": 50897
+            }
+          ]
+        },
+        {
+          "message": 50897,
+          "choices": [
+            {
+              "reply": 68210,
+              "next": 50898
+            }
+          ]
+        },
+        {
+          "message": 50898,
+          "choices": [
+            {
+              "reply": 68209,
+              "next": 50899
+            }
+          ]
+        },
+        {
+          "message": 50899,
+          "choices": [
+            {
+              "reply": 68208,
+              "next": 50900
+            }
+          ]
+        },
+        {
+          "message": 50900,
+          "choices": [
+            {
+              "reply": 68207,
+              "quest": 2449,
+              "completes": 18524,
+              "params": [
+                [
+                  30,
+                  18524
+                ]
+              ]
+            }
+          ]
         }
       ],
-      "why": "«El dragón de los bosques» (1791): Terrakurial's greeting (26101): three roots to plant for his blood (31316, 26102-26105, 11653), and the blood (31319, 26106-26107: 18266, 11662). Dofus pour les noobs («Le dragon des forêts»). «Las razones de la ira» (2082): the reason of the visit (47468, 35897-35899), the five offerings (47519, 35923) and Tyzerion (35924-35930; from 47520, 35931-35936, to whoever left half way). «En las fauces del dragón» (2048): his breath (39893, 32828-32831). INFERRED: which reply belongs to which line, from the order of the client's template."
+      "why": "«El dragón de los bosques» (1791): Terrakurial's greeting (26101): three roots to plant for his blood (31316, 26102-26105, 11653), and the blood (31319, 26106-26107: 18266, 11662). Dofus pour les noobs («Le dragon des forêts»). «Las razones de la ira» (2082): the reason of the visit (47468, 35897-35899), the five offerings (47519, 35923) and Tyzerion (35924-35930; from 47520, 35931-35936, to whoever left half way). «En las fauces del dragón» (2048): his breath (39893, 32828-32831). INFERRED: which reply belongs to which line, from the order of the client's template. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. The memories of the queen lead to the temple. Keep the existing tree for quests 1791, 2048 and 2082."
     },
     {
       "npc": 5006,
@@ -183213,7 +183562,12 @@
         {
           "message": 46101,
           "choices": [
-            { "reply": 61114 }
+            { "reply": 61114 },
+            {
+              "reply": 68206,
+              "next": 50891,
+              "criterion": "Qf=2448&Qf=2420&Qa!2449&Qf!2449&PL>189&OA=1705&PO=737&PO=694&PO=739&PO=7754&PO=7115&PO=7114"
+            }
           ]
         },
         {
@@ -183245,9 +183599,51 @@
           "choices": [
             { "completes": 18057, "criterion": "Qa=2406&Qf=2408&Qf=2407&Qf=2160", "quest": 2406, "reply": 61118 }
           ]
+        },
+        {
+          "message": 50891,
+          "choices": [
+            {
+              "reply": 68205,
+              "next": 50892
+            }
+          ]
+        },
+        {
+          "message": 50892,
+          "choices": [
+            {
+              "reply": 68204,
+              "next": 50893
+            }
+          ]
+        },
+        {
+          "message": 50893,
+          "choices": [
+            {
+              "reply": 68203,
+              "next": 50894
+            }
+          ]
+        },
+        {
+          "message": 50894,
+          "choices": [
+            {
+              "reply": 68202,
+              "startsQuest": 2449,
+              "params": [
+                [
+                  34,
+                  2449
+                ]
+              ]
+            }
+          ]
         }
       ],
-      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client."
+      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Expose the question about the queen alongside the dream services. The handover is 50894."
     },
   {
       "map": 211290112,
@@ -198439,6 +198835,313 @@
         }
       ],
       "why": "2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html The catacombs map [6,7] with the floor grate, crate and bone visible in the guide, cell beside the crate."
+    },
+    {
+      "npc": 6743,
+      "map": 183765002,
+      "opening": 50918,
+      "lines": [
+        {
+          "message": 50918,
+          "choices": [
+            {
+              "reply": 68242,
+              "next": 50919
+            }
+          ]
+        },
+        {
+          "message": 50919,
+          "choices": [
+            {
+              "reply": 68241,
+              "next": 50920
+            }
+          ]
+        },
+        {
+          "message": 50920,
+          "choices": [
+            {
+              "reply": 68240,
+              "next": 50921
+            }
+          ]
+        },
+        {
+          "message": 50921,
+          "choices": [
+            {
+              "reply": 68239,
+              "next": 50922
+            }
+          ]
+        },
+        {
+          "message": 50922,
+          "choices": [
+            {
+              "reply": 68238,
+              "next": 50923
+            }
+          ]
+        },
+        {
+          "message": 50923,
+          "choices": [
+            {
+              "reply": 68237,
+              "next": 50924
+            }
+          ]
+        },
+        {
+          "message": 50924,
+          "choices": [
+            {
+              "reply": 68236,
+              "quest": 2449,
+              "completes": 18527,
+              "params": [
+                [
+                  30,
+                  18527
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html."
+    },
+    {
+      "npc": 6687,
+      "map": 221119494,
+      "opening": 50929,
+      "lines": [
+        {
+          "message": 50929,
+          "choices": [
+            {
+              "reply": 68247,
+              "next": 50930,
+              "criterion": "Qa=2449&Qo>18528&Qo<18529"
+            }
+          ]
+        },
+        {
+          "message": 50930,
+          "choices": [
+            {
+              "reply": 68246,
+              "criterion": "Qa=2449&Qo>18528&Qo<18529"
+            }
+          ]
+        },
+        {
+          "message": 50931,
+          "choices": [
+            {
+              "reply": 68251,
+              "next": 50932
+            }
+          ]
+        },
+        {
+          "message": 50932,
+          "choices": [
+            {
+              "reply": 68250,
+              "next": 50933,
+              "criterion": "Qa=2449&Qo>18529&Qo<18593&PO=16460&Ue!-2449001",
+              "takes": 16460,
+              "marks": -2449001
+            },
+            {
+              "reply": 68248,
+              "criterion": "PO!16460"
+            }
+          ]
+        },
+        {
+          "message": 50933,
+          "choices": [
+            {
+              "reply": 68249
+            }
+          ]
+        },
+        {
+          "message": 50972,
+          "choices": [
+            {
+              "reply": 68302,
+              "next": 50973
+            }
+          ]
+        },
+        {
+          "message": 50973,
+          "choices": [
+            {
+              "reply": 68301,
+              "next": 50974
+            }
+          ]
+        },
+        {
+          "message": 50974,
+          "choices": [
+            {
+              "reply": 68300,
+              "next": 50975
+            }
+          ]
+        },
+        {
+          "message": 50975,
+          "choices": [
+            {
+              "reply": 68299,
+              "next": 50976
+            }
+          ]
+        },
+        {
+          "message": 50976,
+          "choices": [
+            {
+              "reply": 68298,
+              "next": 50977
+            }
+          ]
+        },
+        {
+          "message": 50977,
+          "choices": [
+            {
+              "reply": 68297,
+              "next": 50978
+            }
+          ]
+        },
+        {
+          "message": 50978,
+          "choices": [
+            {
+              "reply": 68296,
+              "next": 50979
+            }
+          ]
+        },
+        {
+          "message": 50979,
+          "choices": [
+            {
+              "reply": 68295,
+              "next": 50980
+            }
+          ]
+        },
+        {
+          "message": 50980,
+          "choices": [
+            {
+              "reply": 68294,
+              "criterion": "Qa=2449&Qo>18529&Qo<18593&Ue=-2449001",
+              "quest": 2449,
+              "completes": 18593,
+              "params": [
+                [
+                  30,
+                  18593
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. One unit of substrate is consumed on the cure. The player can leave before the next conversation without having to bring it again.",
+      "openings": [
+        {
+          "message": 50972,
+          "criterion": "Qa=2449&Qo>18529&Qo<18593&Ue=-2449001"
+        },
+        {
+          "message": 50931,
+          "criterion": "Qa=2449&Qo>18529&Qo<18593&Ue!-2449001"
+        }
+      ]
+    },
+    {
+      "npc": 6742,
+      "map": 221251586,
+      "opening": 50962,
+      "lines": [
+        {
+          "message": 50962,
+          "choices": [
+            {
+              "reply": 68286,
+              "next": 50963
+            }
+          ]
+        },
+        {
+          "message": 50963,
+          "choices": [
+            {
+              "reply": 68285,
+              "next": 50964
+            }
+          ]
+        },
+        {
+          "message": 50964,
+          "choices": [
+            {
+              "reply": 68284,
+              "next": 50965
+            }
+          ]
+        },
+        {
+          "message": 50965,
+          "choices": [
+            {
+              "reply": 68289,
+              "next": 50966
+            }
+          ]
+        },
+        {
+          "message": 50966,
+          "choices": [
+            {
+              "reply": 68288,
+              "next": 50967
+            }
+          ]
+        },
+        {
+          "message": 50967,
+          "choices": [
+            {
+              "reply": 68287,
+              "criterion": "Qa=2449&Qo>18531&Qo<18594",
+              "quest": 2449,
+              "completes": 18594,
+              "params": [
+                [
+                  30,
+                  18594
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Ask about the betrayal after hearing the decision. INFERRED: the first group of farewells follows the first matching block of messages."
     }
   ]
 }

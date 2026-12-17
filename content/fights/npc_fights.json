@@ -6471,6 +6471,48 @@
         }
       ],
       "why": "The guide shows a male and female rogue, Blak (6600 HP) and Sissipie. Client template 5444 carries the egg drop. INFERRED: the two defence replies follow the two decisions in reply ID order. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+    },
+    {
+      "npc": 4298,
+      "map": 183765002,
+      "reply": 68230,
+      "criterion": "Qa=2449&Qo>18525&Qo<18526",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 6927,
+          "grade": 0
+        }
+      ],
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Solo trial. Client template 6927 has 20,000 HP and no movement. Keep its native resistances."
+    },
+    {
+      "npc": 4298,
+      "map": 183765002,
+      "reply": 68235,
+      "criterion": "Qa=2449&Qo>18525&Qo<18526",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 6927,
+          "grade": 0
+        }
+      ],
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Solo trial. Client template 6927 has 20,000 HP and no movement. Keep its native resistances."
+    },
+    {
+      "npc": 6687,
+      "map": 221119494,
+      "reply": 68246,
+      "criterion": "Qa=2449&Qo>18528&Qo<18529",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 6928,
+          "grade": 0
+        }
+      ],
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Vieux moussu is fought alone. The criterion remains true on defeat."
     }
   ]
 }

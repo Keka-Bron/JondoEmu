@@ -76,3 +76,18 @@ The second save completed the same route with Blak first and an uninterrupted ha
 The isolated level 206 Féca had enhanced QA equipment, a companion, prepared prerequisites and a supplied dungeon key. QA travel shortened long journeys without advancing objectives. The native client handled NPCs, passages, fights and the final reply. When the inactive client flagged an end-turn click as AFK, the test harness submitted the standard end-turn request. All spells and movement used the client. Combat balance was outside the scope of this run.
 
 The [quest walkthrough](https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html) and [Dark Court guide](https://www.dofuspourlesnoobs.com/trone-de-la-cour-sombre.html) were checked against the client catalogue. Exact spawn cells and the pairing of the two defence replies are inferred.
+
+### La bête au bois dormant (2449)
+
+The isolated client accepted the quest from Draconiros and completed all 11 objectives on step 3105. The run covered the dream, the Polter guardian, Edrige, deferring the trial and returning after defeat. Winning the solo trial unlocked the Great Huntress. Inspecting the bones on cell 301 revealed the second opponent. After victory the cure was unavailable without substrate, took one unit when supplied, then stayed complete on reopening.
+
+The seal refused entry without alteration 80. The player used an Enchanterelle from the inventory, entered the prison and showed the Ocher Dofus to the queen. Returning from the summit through Hell Mina and the seal exposed a single clickable dragon on cell 284. At the derived position on cell 287 the client repeatedly opened the queen instead. The last reply (68287) closed the quest and removed the dragon.
+
+| Final reply | Before | After | Change |
+|---|---:|---:|---:|
+| XP | 5,898,498,959 | 5,901,648,958 | +3,149,999 |
+| Kamas | 3,921,710 | 3,974,486 | +52,776 |
+
+The [walkthrough](https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html) lists 3,150,000 XP. The server's shared multiplier truncates one point below this. No quest-specific override was applied. Exact placements and the farewell variant were inferred from the client data.
+
+The muted client used a prepared prerequisite save, enhanced equipment, a supplied substrate and mushroom, and checked QA travel between distant maps. The first visit to the chamber used QA travel. The return used both NPCs. Spells and movement ran through the client. On inactive turns the harness resent the normal end-turn request when two UI clicks failed. This run covers progression and rewards on the non-Cra path, with no companion.

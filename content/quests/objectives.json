@@ -38084,6 +38084,119 @@
        7990
      ],
      "why": "The new quest-giver handoff cannot precede the report to the previous guide. 918, client step 1534. https://www.dofuspourlesnoobs.com/guide-de-progression-dofus3-p5.html and https://dofusdb.com/quetes/le-tour-est-joue. INFERRED: the accept/refuse pair linked to message 16433 follows the companion guide's pattern."
+   },
+   {
+     "quest": 2449,
+     "objective": 18523,
+     "kind": "enter",
+     "why": "Tungusa's reply 31272 at 160513 enters the dream on 171181058. The objective names the departure map. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 171181058,
+     "overridesMap": true
+   },
+   {
+     "quest": 2449,
+     "objective": 18524,
+     "kind": "order",
+     "why": "Hear the entire account in the dream after entering through Tungusa. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18523
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18525,
+     "kind": "order",
+     "why": "Edrige directs the player into the shooting range after hearing about the demon. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18524
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18526,
+     "kind": "beat",
+     "why": "Victory against the temple trial unlocks the audience. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 183765002,
+     "monster": 6927,
+     "afterObjectives": [
+       18525
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18527,
+     "kind": "order",
+     "why": "Ask the Great Huntress about the oath and the forest. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18526
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18528,
+     "kind": "click",
+     "why": "INFERRED: the bones at the jaw are the element on cell 301. The other elements are recurring forest scenery and exits. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 221119494,
+     "elements": [
+       {
+         "map": 221119494,
+         "element": 524395
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "afterObjectives": [
+       18527
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18529,
+     "kind": "beat",
+     "why": "Defeat the creature after inspecting the bones. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 221119494,
+     "monster": 6928,
+     "afterObjectives": [
+       18528
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18593,
+     "kind": "order",
+     "why": "Learn the history of the dragon after the cure and the second conversation. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18529
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18530,
+     "kind": "enter",
+     "why": "Enter the prison from the seal. The catalogue points at the barrow chamber outside the block. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 221251586,
+     "overridesMap": true,
+     "afterObjectives": [
+       18593
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18531,
+     "kind": "order",
+     "why": "Reveal the Ocher Dofus to the queen in the prison. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18530
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18594,
+     "kind": "order",
+     "why": "Conclude the audience with the dragon, after his promise to the queen. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18531
+     ]
    }
   ]
 }

@@ -21067,6 +21067,37 @@
       "orientation": 1,
       "criterion": "Qa=2043&Qo>14555&Qo<14556&PO=20689&PO=20690&PO!20716",
       "why": "INFERRED: The catacombs map [6,7] with the floor grate, crate and bone visible in the guide, cell beside the crate. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+    },
+    {
+      "map": 183765002,
+      "npc": 6743,
+      "cell": 273,
+      "orientation": 1,
+      "criterion": "Qa=2449&Qo>18526&Qo<18527",
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. INFERRED: clear floor in the courtyard. Only the victor can see her."
+    },
+    {
+      "map": 221119494,
+      "npc": 6687,
+      "cell": 317,
+      "orientation": 1,
+      "criterion": "Qa=2449&Qo>18528&Qo<18593",
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Derived placement next to the bones. It takes the inspection to reveal the creature."
+    },
+    {
+      "map": 221251586,
+      "npc": 6742,
+      "cell": 287,
+      "remove": true,
+      "why": "Move the derived 2449 placement outside the hit area of the queen."
+    },
+    {
+      "map": 221251586,
+      "npc": 6742,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=2449&Qo>18531&Qo<18594",
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. INFERRED: the queen intercepts clicks at 287. Leave three cells of clearance. The dragon appears only after the exchange with the queen."
     }
   ]
 }
