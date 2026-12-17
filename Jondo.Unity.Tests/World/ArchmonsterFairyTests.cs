@@ -29,6 +29,7 @@ public sealed class ArchmonsterFairyTests
         bool present, bool nearIsFighting, int targetOffset)
     {
         const long map = 2_000_321_800, account = 8_923_000_625;
+        MapManager.Initialize(); // before its own maps go in: the first read, by a test beside it, would drop them
         using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
         {
             db.Open();

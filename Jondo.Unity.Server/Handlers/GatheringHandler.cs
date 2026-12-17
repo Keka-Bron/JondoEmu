@@ -232,10 +232,10 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             using var turn = await session.EnterTurnAsync();
             // Left before it was over (another map, logged out): the others see it whole again once the time is up,
-            // unless someone has taken it since (and the map was told so then).
+            // unless someone has taken it since, still at it or done (and the map was told so then).
             if (session.State.Harvest != harvest)
             {
-                if (Resources.StateOf(resource.MapId, resource.ElementId) != ResourceState.Busy) await TellTheMapAsync(session, resource, instance);
+                if (Resources.StateOf(resource.MapId, resource.ElementId) == ResourceState.Full) await TellTheMapAsync(session, resource, instance);
                 return;
             }
             try

@@ -215,7 +215,7 @@ public sealed class KingNidasErrandsTests
     {
         DatabaseManager.EnsureProgressionTables(); Clean();
         QuestEngine.Load(); QuestEngine.ReloadContent(); MapManager.Initialize(); Npcs.Initialize(); NpcFights.Forget(); NpcDialogues.Reload();
-        if (MobSpawnManager.GetMonsterData(DjoMonster) == null) MobSpawnManager.InitializeAndSpawnAll();
+        MobSpawnManager.EnsureMonsterData();
         try
         {
             await using var p = await ClientPipe.OpenAsync(Character, Character, map);
