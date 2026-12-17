@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game.Wire;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Network
@@ -36,6 +37,7 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         public static byte[] Push(string opcode, byte[]? payload = null)
         {
+            if (RawMessages.Available) return RawMessages.Event(opcode, payload) ?? [];
             var any = Pb.New().Str(1, UriPrefix + opcode);
             if (payload != null && payload.Length > 0) any.Bytes(2, payload);
 
@@ -1009,6 +1011,7 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         public static byte[] Answer(string opcode, byte[]? payload, long requestId)
         {
+            if (RawMessages.Available) return RawMessages.Answer(opcode, payload, requestId) ?? [];
             var any = Pb.New().Str(1, UriPrefix + opcode);
             if (payload != null && payload.Length > 0) any.Bytes(2, payload);
 

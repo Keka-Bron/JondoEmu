@@ -39,6 +39,9 @@ See `../docs/game-protocol.md`. Commands below run from the repository root.
   optional zero values and selected zero-valued oneof branches.
 - Standard protobuf raw decoding retains unknown fields. Stable projection is
   intentionally lossy and must not replace original bytes in raw diagnostics.
+- `Profiles/<version>/raw.json` is the per-version dictionary of the messages still written
+  in the letters of 3.6.10.10, and `RawMessages` its only reader (see `../docs/protocol-targets.md`).
+  Correct a field there, never in a handler. Giving a message a name in the mapping is still better.
 - Server handlers use typed `GameSession.SendAsync` and map-audience sends;
   keep routing, recipient selection and gameplay out of this library.
 
