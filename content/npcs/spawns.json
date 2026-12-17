@@ -11317,7 +11317,7 @@
     {
       "map": 235405569,
       "npc": 7755,
-      "cell": 246,
+      "cell": 303,
       "orientation": 3,
       "criterion": "Qa=2532|Qf=2532",
       "why": "Old bone-reader (7755) at [11,3] beside her divination bowl (Dofus pour les noobs, «Un hôte de marque»)."
@@ -11401,7 +11401,7 @@
       "npc": 7760,
       "cell": 356,
       "orientation": 1,
-      "criterion": "Qa=2518",
+      "criterion": "(Qa=2518)|(Qa=2535&Qo>19466&Qo<19467&PO!31989)",
       "why": "King Lheoden (7760) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
     },
     {
@@ -11415,7 +11415,7 @@
     {
       "map": 235930624,
       "npc": 7762,
-      "cell": 342,
+      "cell": 330,
       "orientation": 3,
       "criterion": "Qa=2518",
       "why": "Shaman Sekismeth (7762) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
@@ -11425,7 +11425,7 @@
       "npc": 7762,
       "cell": 354,
       "orientation": 1,
-      "criterion": "Qa=2518",
+      "criterion": "(Qa=2518)|(Qa=2535&Qo>19466&Qo<19467&PO!31988)",
       "why": "Shaman Sekismeth (7762) in her own hut at [11,3], in a trance (Dofus pour les noobs, «Trois cœurs, un roi»)."
     },
     {
@@ -20934,6 +20934,21 @@
     {"npc": 7821, "map": 234623762, "cell": 414, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32008", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
     {"map": 236980224, "npc": 7669, "cell": 411, "orientation": 1, "criterion": "Qf=2522&Qo>19306|Qf=2516", "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."},
     {"map": 235146499, "npc": 7734, "cell": 330, "orientation": 1, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31643", "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
-    {"map": 235145728, "npc": 7734, "cell": 333, "orientation": 1, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31644", "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."}
+    {"map": 235145728, "npc": 7734, "cell": 333, "orientation": 1, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31644", "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
+    {"npc": 7799, "map": 234623758, "cell": 398, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7804, "map": 235405573, "cell": 313, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7817, "map": 235405573, "cell": 314, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7771, "map": 235405573, "cell": 327, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7803, "map": 235406081, "cell": 272, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"map": 235406081, "npc": 7803, "cell": 246, "orientation": 1, "criterion": "Qa!2535&Qf!2535&PL>179&Qf=2515&Qf=2518", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7801, "cell": 315, "orientation": 1, "criterion": "Qa=2535&Qo>19462&Qo<19463", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7817, "cell": 246, "orientation": 1, "criterion": "Qa=2535&Qo>19463&Qo<19464", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405313, "npc": 7804, "cell": 316, "orientation": 1, "criterion": "Qa=2535&Qo>19464&Qo<19465", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 234623758, "npc": 7799, "cell": 316, "orientation": 1, "criterion": "Qa=2533|(Qa=2535&Qo>19465&Qo<19470)", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links. Hemyt also speaks during L’union sacrée."},
+    {"map": 234623758, "npc": 7771, "cell": 374, "orientation": 1, "criterion": "Qa=2535&Qo>19470&Qo<19471", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7804, "cell": 315, "orientation": 1, "criterion": "Qa=2535&Qo>19472&Qo<19473", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7798, "cell": 370, "orientation": 1, "criterion": "Qa=2535&Qo>19473&Qo<19475", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7699, "cell": 246, "orientation": 1, "criterion": "Qa=2535&Qo>19475&Qo<19476", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7762, "map": 235929600, "cell": 384, "remove": true, "why": "Once Sekismeth offers L’union sacrée the derived giver duplicates the shaman at cell 354. Keep the one facing the two ritual cells."}
   ]
 }

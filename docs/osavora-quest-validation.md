@@ -7,6 +7,7 @@ The [reward checkpoints](osavora-client-checkpoints.csv) compare the character i
 | 2515 [Ça barde là-haut](https://www.dofuspourlesnoobs.com/ca-barde-la-haut.html) | 1,574,999 | 26,388 | 20 | Blessing |
 | 2516 [Le vol des bourdons](https://www.dofuspourlesnoobs.com/le-vol-des-bourdons.html) | 5,654,073 | 77,472 | 35 | 1 each of 31529–31532 |
 | 2517 [La proie des vérités](https://www.dofuspourlesnoobs.com/la-proie-des-verites.html) | 6,299,999 | 105,552 | 50 | 1 each of 31673–31677 |
+| 2518 [Trois cœurs, un roi](https://www.dofuspourlesnoobs.com/trois-coeurs-un-roi.html) | 6,299,999 | 105,552 | 50 | 1 each of 31625, 31626, 31627 |
 | 2520 [Un problème de taille](https://www.dofuspourlesnoobs.com/un-probleme-de-taille.html) | 2,355,863 | 32,280 | 20 | 31494 and 5 of 31584 |
 | 2521 [Des petites bêtes qui font bzzzbz](https://www.dofuspourlesnoobs.com/des-petites-betes-qui-font-bzzzbz.html) | 2,355,863 | 32,280 | 35 | 2 each of 31524–31527 |
 | 2522 [Têtes de ponte](https://www.dofuspourlesnoobs.com/tetes-de-ponte.html) | 4,711,727 | 64,560 | 35 | 2 each of 31524–31527 |
@@ -17,6 +18,7 @@ The [reward checkpoints](osavora-client-checkpoints.csv) compare the character i
 | 2530 [Quand on la cherche, on finit par tomber dessus](https://www.dofuspourlesnoobs.com/quand-on-la-cherche-on-finit-par-tomber-dessus.html) | 2,624,999 | 43,980 | 50 | 2 each of 31673–31677 |
 | 2531 [Devoir de réserve](https://www.dofuspourlesnoobs.com/devoir-de-reserve.html) | 5,249,999 | 87,960 | 50 | 2 each of 31673–31677 |
 | 2532 [Un hôte de marque](https://www.dofuspourlesnoobs.com/un-hote-de-marque.html) | 5,249,999 | 87,960 | 50 | 2 each of 31624, 31629, 31630 |
+| 2533 [L’union sacrée](https://www.dofuspourlesnoobs.com/l-union-sacree.html) | 2,624,999 | 43,980 | 50 | 2 each of 31624, 31629, 31630 |
 | 2534 [Quarante rugissants](https://www.dofuspourlesnoobs.com/quarante-rugissants.html) | 2,624,999 | 43,980 | 50 | 2 each of 31624, 31629, 31630 |
 
 - **2520** and **2521** were already counted. The replay covered the prototype, a fight, the three nests, the four hunting proofs earned during Osavane encounters, the three-Orichor plate purchase and repair. The repaired equipment opened the nest for [Le vol des bourdons](https://www.dofuspourlesnoobs.com/le-vol-des-bourdons.html).
@@ -45,5 +47,9 @@ The [reward checkpoints](osavora-client-checkpoints.csv) compare the character i
 - **2517** included the two stages of 2530, the trip to the barrel in Frigost and the goblin fight. The client received two blue apple cores. The duplicate authored drop was removed. The spirit took one and the prayer bowl removed the extra one on this save. The goblin fight has not been repeated since the correction. After 2531 the goddess appeared, followed by Kroketh. The four hounds were defeated solo. The return to Marlyze and the priestess completed the successful route. The defeat branch remains untested. See also [Dofuserie](https://www.dofuserie.com/quetes/la-proie-des-verites/).
 
 - **2532** followed the hunter route with the sign of Mirh. Three teeth, three clicks on the crate, three on the soup, a four-ingredient marinade, the drummer, three bones and the duel were checked in the village. The two speakers in the duel tent had overlapped. The test character used supplied provisions, sign, keys and boosted equipment with a weaker damage element for five hits on the Voracle. After three defeats, the fourth [Altar](https://www.dofuspourlesnoobs.com/autel-de-la-dechireuse.html) attempt in the birth season put the echo on the boss, removed invulnerability, crossed the 1 HP threshold and reached the last wave on turn 21. All seven marks were in the bag after the final conversation. The alternate cook and companion routes and all permutations of the village visits were not replayed. See also [Dofuserie](https://www.dofuserie.com/quetes/un-hote-de-marque/).
+
+- **2533** started at Sekismeth with all seven marks. Visited the first four spirits out of ID order, won each fight and offered the corresponding marks. In Giant Fang the client clicked the brazier after speaking to Hemyt. Three scales were spent (7 to 4), then the last offering removed the roaster’s mark and the brazier token and credited 19404 in 2518. See also [Dofuserie](https://www.dofuserie.com/quetes/l-union-sacree/).
+
+- **2518** won the guards’ encounter and Grimaslan’s challenge. Completed 2532 before presenting the marks and 2533 between audiences. Moved overlapping NPCs so the shaman and her doorway could be selected, then used the royal guard to return after the duel. The priestess took item 31923 and paid the final rewards. Checked the court sequence against [Dofuthèque](https://www.dofutheque.com/trois-coeurs-un-roi) and [Dofuserie](https://www.dofuserie.com/quetes/trois-coeurs-un-roi/).
 
 The quest catalogue supplies the objective IDs, reward data and starting criteria. The linked guides supply the routes. Cell placement and links between client dialogue IDs are inferred. Combat grades use the server defaults. The prepared character tests progression and payouts. These runs do not measure encounter balance.

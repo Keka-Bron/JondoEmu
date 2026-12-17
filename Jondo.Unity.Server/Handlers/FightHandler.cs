@@ -13535,7 +13535,9 @@ namespace Jondo.Unity.Server.Handlers
             // The Fin du rêve does not end with a wave: the next one comes in.
             if (!skipWaves && alliesAlive && !enemiesAlive && await NextDreamWaveAsync(stream, fight)) return false;
             // Nor a fight whose waves come by the clock: the next one does not wait for its round.
-            if (!skipWaves && alliesAlive && !enemiesAlive && await NextTimedWaveAsync(stream, fight)) return false;
+            // Friendly reinforcements alone cannot delay victory over the last enemy.
+            if (!skipWaves && alliesAlive && !enemiesAlive && fight.TimedWaves.Any(w => w.Monsters.Count > 0)
+                && await NextTimedWaveAsync(stream, fight)) return false;
 
             if (alliesAlive && enemiesAlive) return false;
 

@@ -121406,7 +121406,8 @@
       "map": 235406083,
       "opening": 58864,
       "openings": [
-        { "criterion": "Qa=2518&Qo>19406", "message": 58994 },
+        { "criterion": "Qa=2518&Qo>19406&Qo<19407", "message": 58994 },
+        { "criterion": "(Qa=2518&Qo>19407)|Qf=2518", "message": 58865 },
         { "criterion": "Qa=2518&Qo>19395&Qo<19407", "message": 58865 },
         { "criterion": "Qa=2518&Qo>19394&Qo<19395", "message": 58866 }
       ],
@@ -121455,7 +121456,7 @@
         {
           "message": 58865,
           "choices": [
-            { "reply": 80554, "teleport": 235930624, "criterion": "Qa=2518&Qo>19395&Qo<19406" },
+            { "reply": 80554, "teleport": 235930624, "criterion": "(Qa=2518&Qo>19395&Qo<19406)|(Qa=2518&Qo>19407)|Qf=2518" },
             { "reply": 80756, "teleport": 235538177, "criterion": "Qa=2518&Qo>19405&Qo<19407" },
             { "reply": 80555 }
           ]
@@ -121488,6 +121489,7 @@
       "map": 235929600,
       "opening": 58920,
       "openings": [
+        {"criterion": "Qa=2535&Qo>19466&Qo<19467&PO!31988", "message": 59239},
         { "criterion": "Qf=2533", "message": 58923 },
         { "criterion": "Qa=2533", "message": 58938 },
         { "criterion": "Qa=2518&Qo>19403&Qa!2533&Qf!2533", "message": 58924 },
@@ -121586,15 +121588,21 @@
           "choices": [
             { "reply": 80632 }
           ]
-        }
+        },
+        {"message": 59239, "choices": [{"reply": 81062, "next": 59240}]},
+        {"message": 59240, "choices": [{"reply": 81063, "next": 59241}]},
+        {"message": 59241, "choices": [{"reply": 81061, "next": 59242}]},
+        {"message": 59242, "choices": [{"reply": 81060, "next": 59243}]},
+        {"message": 59243, "choices": [{"reply": 81059, "criterion": "Qa=2535&Qo>19466&Qo<19467&PO!31988", "gives": 31988}]}
       ],
-      "why": "Shaman Sekismeth (7762) in her hut [11,3] (Dofus pour les noobs, «Trois cœurs, un roi»): in a trance until the player stands in front of her and taps her shoulder (80629, closes 19403 «Molesta a la chamana»); she then takes the seven marks of the villagers and hands over the six spiritual marks, starting «La sagrada unión» (2533). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Shaman Sekismeth (7762) in her hut [11,3] (Dofus pour les noobs, «Trois cœurs, un roi»): in a trance until the player stands in front of her and taps her shoulder (80629, closes 19403 «Molesta a la chamana»); she then takes the seven marks of the villagers and hands over the six spiritual marks, starting «La sagrada unión» (2533). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Shaman Sekismeth (7762) in her hut [11,3] (Dofus pour les noobs, «Trois cœurs, un roi»): in a trance until the player stands in front of her and taps her shoulder (80629, closes 19403 «Molesta a la chamana»); she then takes the seven marks of the villagers and hands over the six spiritual marks, starting «La sagrada unión» (2533). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Shaman Sekismeth (7762) in her hut [11,3] (Dofus pour les noobs, «Trois cœurs, un roi»): in a trance until the player stands in front of her and taps her shoulder (80629, closes 19403 «Molesta a la chamana»); she then takes the seven marks of the villagers and hands over the six spiritual marks, starting «La sagrada unión» (2533). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."
     },
     {
       "npc": 7760,
       "map": 235930624,
       "opening": 58900,
       "openings": [
+        {"criterion": "Qa=2535&Qo>19466&Qo<19467&PO!31989", "message": 59225},
         { "criterion": "Qa=2518&Qo>19404&Qo<19448", "message": 59001 },
         { "criterion": "Qa=2518&Qo>19408", "message": 59052 },
         { "criterion": "Qa=2518&Qo>19407&Qo<19408", "message": 58899 },
@@ -121743,9 +121751,17 @@
           "choices": [
             { "reply": 80585 }
           ]
-        }
+        },
+        {"message": 59225, "choices": [{"reply": 81047, "next": 59226}]},
+        {"message": 59226, "choices": [{"reply": 81048, "next": 59227}]},
+        {"message": 59227, "choices": [{"reply": 81053, "next": 59228}]},
+        {"message": 59228, "choices": [{"reply": 81052, "next": 59229}]},
+        {"message": 59229, "choices": [{"reply": 81051, "next": 59230}]},
+        {"message": 59230, "choices": [{"reply": 81050, "next": 59231}]},
+        {"message": 59231, "choices": [{"reply": 81046, "next": 59232}]},
+        {"message": 59232, "choices": [{"reply": 81049, "criterion": "Qa=2535&Qo>19466&Qo<19467&PO!31989", "gives": 31989}]}
       ],
-      "why": "King Lheoden (7760), royal hut [13,2] (Dofus pour les noobs, «Trois cœurs, un roi»): welcomes the player (the bow, 80591, opens the scene with Grimaslan, 19402 closes on 58893); with the six marks given to the spirits he hands the sealing mark and the scene of the challenge follows (19448); after the duel he hears the news, the shaman's view, and hands the last spiritual mark (31923) and takes the Kabombz queen's request (19408). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). King Lheoden (7760), royal hut [13,2] (Dofus pour les noobs, «Trois cœurs, un roi»): welcomes the player (the bow, 80591, opens the scene with Grimaslan, 19402 closes on 58893); with the six marks given to the spirits he hands the sealing mark and the scene of the challenge follows (19448); after the duel he hears the news, the shaman's view, and hands the last spiritual mark (31923) and takes the Kabombz queen's request (19408). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Opening after the six spirits (19404): the king's challenge scene (59001, 19448)."
+      "why": "King Lheoden (7760), royal hut [13,2] (Dofus pour les noobs, «Trois cœurs, un roi»): welcomes the player (the bow, 80591, opens the scene with Grimaslan, 19402 closes on 58893); with the six marks given to the spirits he hands the sealing mark and the scene of the challenge follows (19448); after the duel he hears the news, the shaman's view, and hands the last spiritual mark (31923) and takes the Kabombz queen's request (19408). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). King Lheoden (7760), royal hut [13,2] (Dofus pour les noobs, «Trois cœurs, un roi»): welcomes the player (the bow, 80591, opens the scene with Grimaslan, 19402 closes on 58893); with the six marks given to the spirits he hands the sealing mark and the scene of the challenge follows (19448); after the duel he hears the news, the shaman's view, and hands the last spiritual mark (31923) and takes the Kabombz queen's request (19408). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Opening after the six spirits (19404): the king's challenge scene (59001, 19448). Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."
     },
     {
       "npc": 7761,
@@ -122125,6 +122141,10 @@
       "map": 234623758,
       "opening": 58953,
       "openings": [
+        {"criterion": "Qa=2535&Qo>19465&Qo<19466", "message": 59201},
+        {"criterion": "Qa=2535&Qo>19466&Qo<19470&PO=32075&PO=31988&PO=31989", "message": 59204},
+        {"criterion": "Qa=2535&Qo>19469&Qo<19470", "message": 59205},
+        {"criterion": "Qa=2535&Qo>19466&Qo<19470", "message": 59559},
         { "criterion": "Qa=2533&PO=31874&Qo>19410&Qo>19411&Qo>19412&Qo>19413&Qo<19414", "message": 58955 },
         { "criterion": "Qa=2533&PO=31884", "message": 58957 }
       ],
@@ -122161,9 +122181,34 @@
           "choices": [
             { "reply": 80682 }
           ]
-        }
+        },
+        {"message": 59201, "choices": [{"reply": 81022, "next": 59202}]},
+        {"message": 59202, "choices": [{"reply": 81021, "next": 59203}]},
+        {"message": 59203, "choices": [{"reply": 81020, "next": 59558}]},
+        {"message": 59558, "choices": [{"reply": 81019, "criterion": "Qa=2535&Qo>19465&Qo<19466", "quest": 2535, "completes": 19466, "params": [[30, 19466]], "teleport": 235929600}]},
+        {"message": 59204, "choices": [{"reply": 81024, "next": 59205, "criterion": "Qa=2535&Qo>19466&Qo<19470&PO=32075&PO=31988&PO=31989", "quest": 2535, "completesAll": [19467, 19468, 19469]}]},
+        {"message": 59205, "choices": [{"reply": 81023, "next": 59206}]},
+        {"message": 59206, "choices": [{"reply": 81042, "next": 59207}]},
+        {"message": 59207, "choices": [{"reply": 81041, "next": 59208}]},
+        {"message": 59208, "choices": [{"reply": 81040, "next": 59209}]},
+        {"message": 59209, "choices": [{"reply": 81039, "next": 59210}]},
+        {"message": 59210, "choices": [{"reply": 81038, "next": 59211}]},
+        {"message": 59211, "choices": [{"reply": 81037, "next": 59212}]},
+        {"message": 59212, "choices": [{"reply": 81036, "next": 59213}]},
+        {"message": 59213, "choices": [{"reply": 81035, "next": 59214}]},
+        {"message": 59214, "choices": [{"reply": 81034, "next": 59215}]},
+        {"message": 59215, "choices": [{"reply": 81033, "next": 59216}]},
+        {"message": 59216, "choices": [{"reply": 81032, "next": 59217}]},
+        {"message": 59217, "choices": [{"reply": 81031, "next": 59218}]},
+        {"message": 59218, "choices": [{"reply": 81030, "next": 59219}]},
+        {"message": 59219, "choices": [{"reply": 81029, "next": 59220}]},
+        {"message": 59220, "choices": [{"reply": 81028, "next": 59221}]},
+        {"message": 59221, "choices": [{"reply": 81027, "next": 59222}]},
+        {"message": 59222, "choices": [{"reply": 81026, "next": 59223}]},
+        {"message": 59223, "choices": [{"reply": 81025, "quest": 2535, "completes": 19470, "params": [[30, 19470]]}]},
+        {"message": 59559, "choices": [{"reply": 81431}]}
       ],
-      "why": "Hemit the hermit (7799) in the Giant Fang cave (Dofus pour les noobs, «L'union sacrée»): with the roaster's mark she asks how to rouse the spirit (80683) and answers: three graogarm scales in the brazier (58956); once they are burnt she says the spirit has been called (58957). Reply wiring INFERRED from the client's reply order and the guide (the client holds no dialogue graph). Cell not read from a capture: the centre of the map. Hemit the hermit (7799) in the Giant Fang cave (Dofus pour les noobs, «L'union sacrée»): with the roaster's mark she asks how to rouse the spirit (80683) and answers: three graogarm scales in the brazier (58956); once they are burnt she says the spirit has been called (58957). Reply wiring INFERRED from the client's reply order and the guide (the client holds no dialogue graph). Cell not read from a capture: the centre of the map."
+      "why": "Hemit the hermit (7799) in the Giant Fang cave (Dofus pour les noobs, «L'union sacrée»): with the roaster's mark she asks how to rouse the spirit (80683) and answers: three graogarm scales in the brazier (58956); once they are burnt she says the spirit has been called (58957). Reply wiring INFERRED from the client's reply order and the guide (the client holds no dialogue graph). Cell not read from a capture: the centre of the map. Hemit the hermit (7799) in the Giant Fang cave (Dofus pour les noobs, «L'union sacrée»): with the roaster's mark she asks how to rouse the spirit (80683) and answers: three graogarm scales in the brazier (58956); once they are burnt she says the spirit has been called (58957). Reply wiring INFERRED from the client's reply order and the guide (the client holds no dialogue graph). Cell not read from a capture: the centre of the map. Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."
     },
     {
       "npc": 2684,
@@ -194802,6 +194847,14 @@
     {"npc": 7821, "map": 234623762, "opening": 59460, "lines": [{"message": 59460, "choices": [{"reply": 81309, "next": 59461}]}, {"message": 59461, "choices": [{"reply": 81308}]}], "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
     {"npc": 7669, "map": 236980224, "opening": 58349, "lines": [{"message": 58349, "choices": [{"reply": 79781, "teleport": 235668239, "cell": 440}]}], "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."},
     {"npc": 7734, "map": 235146499, "opening": 58403, "lines": [{"message": 58403, "choices": [{"reply": 79876, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31643", "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526}]}], "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
-    {"npc": 7734, "map": 235145728, "opening": 58403, "lines": [{"message": 58403, "choices": [{"reply": 79876, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31644", "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526}]}], "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."}
+    {"npc": 7734, "map": 235145728, "opening": 58403, "lines": [{"message": 58403, "choices": [{"reply": 79876, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31644", "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526}]}], "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
+    {"npc": 7803, "map": 235406081, "opening": 58976, "lines": [{"message": 58976, "choices": [{"reply": 80913, "next": 59117}]}, {"message": 59117, "choices": [{"reply": 80912, "next": 59118}]}, {"message": 59118, "choices": [{"reply": 80911, "next": 59119}]}, {"message": 59119, "choices": [{"reply": 80910, "next": 59120}]}, {"message": 59120, "choices": [{"reply": 80909, "next": 59121}]}, {"message": 59121, "choices": [{"reply": 80908, "next": 59122}]}, {"message": 59122, "choices": [{"reply": 80907, "criterion": "Qa!2535&Qf!2535&PL>179&Qf=2515&Qf=2518", "startsQuest": 2535, "params": [[34, 2535]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7801, "map": 235405573, "opening": 59184, "lines": [{"message": 59184, "choices": [{"reply": 81009, "next": 59185}]}, {"message": 59185, "choices": [{"reply": 81008, "next": 59186}]}, {"message": 59186, "choices": [{"reply": 81007, "next": 59187}]}, {"message": 59187, "choices": [{"reply": 81006, "next": 59188}]}, {"message": 59188, "choices": [{"reply": 81005, "next": 59189}]}, {"message": 59189, "choices": [{"reply": 81004, "quest": 2535, "completes": 19463, "params": [[30, 19463]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7817, "map": 235405573, "opening": 59183, "lines": [{"message": 59183, "choices": [{"reply": 81003, "next": 59244}]}, {"message": 59244, "choices": [{"reply": 81068, "next": 59245}]}, {"message": 59245, "choices": [{"reply": 81067, "next": 59246}]}, {"message": 59246, "choices": [{"reply": 81066, "next": 59247}]}, {"message": 59247, "choices": [{"reply": 81065, "next": 59248}]}, {"message": 59248, "choices": [{"reply": 81064, "quest": 2535, "completes": 19464, "params": [[30, 19464]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7804, "map": 235405313, "opening": 59193, "lines": [{"message": 59193, "choices": [{"reply": 81011, "next": 59194}]}, {"message": 59194, "choices": [{"reply": 81018, "next": 59195}]}, {"message": 59195, "choices": [{"reply": 81017, "next": 59196}]}, {"message": 59196, "choices": [{"reply": 81016, "next": 59197}]}, {"message": 59197, "choices": [{"reply": 81015, "next": 59198}]}, {"message": 59198, "choices": [{"reply": 81014, "next": 59199}]}, {"message": 59199, "choices": [{"reply": 81013, "next": 59200}]}, {"message": 59200, "choices": [{"reply": 81012, "quest": 2535, "completes": 19465, "params": [[30, 19465]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7771, "map": 234623758, "opening": 59233, "lines": [{"message": 59233, "choices": [{"reply": 81058, "next": 59234}]}, {"message": 59234, "choices": [{"reply": 81057, "next": 59235}]}, {"message": 59235, "choices": [{"reply": 81056, "next": 59236}]}, {"message": 59236, "choices": [{"reply": 81055, "next": 59237}]}, {"message": 59237, "choices": [{"reply": 81054, "next": 59238}]}, {"message": 59238, "choices": [{"reply": 81069, "quest": 2535, "completes": 19471, "params": [[30, 19471]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7804, "map": 235405573, "opening": 59539, "lines": [{"message": 59539, "choices": [{"reply": 81417, "next": 59540}]}, {"message": 59540, "choices": [{"reply": 81416, "next": 59541}]}, {"message": 59541, "choices": [{"reply": 81415, "next": 59553}]}, {"message": 59553, "choices": [{"reply": 81430, "next": 59554}]}, {"message": 59554, "choices": [{"reply": 81429, "next": 59555}]}, {"message": 59555, "choices": [{"reply": 81428, "next": 59556}]}, {"message": 59556, "choices": [{"reply": 81427, "next": 59557}]}, {"message": 59557, "choices": [{"reply": 81426, "quest": 2535, "completes": 19473, "params": [[30, 19473]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7798, "map": 235405573, "opening": 59547, "lines": [{"message": 59547, "choices": [{"reply": 81420, "next": 59548}]}, {"message": 59548, "choices": [{"reply": 81419, "next": 59549}]}, {"message": 59549, "choices": [{"reply": 81423, "next": 59550}]}, {"message": 59550, "choices": [{"reply": 81424, "next": 59551}]}, {"message": 59551, "choices": [{"reply": 81421}, {"reply": 81422}]}, {"message": 59552, "choices": [{"reply": 81436, "next": 59560}]}, {"message": 59560, "choices": [{"reply": 81439, "next": 59561}]}, {"message": 59561, "choices": [{"reply": 81435, "next": 59562}]}, {"message": 59562, "choices": [{"reply": 81434, "next": 59563}]}, {"message": 59563, "choices": [{"reply": 81425, "next": 59564}]}, {"message": 59564, "choices": [{"reply": 81440, "next": 59565}]}, {"message": 59565, "choices": [{"reply": 81437, "next": 59566}]}, {"message": 59566, "choices": [{"reply": 81438, "quest": 2535, "completes": 19475, "params": [[30, 19475]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links.", "openings": [{"criterion": "Qa=2535&Qo>19474&Qo<19475", "message": 59552}]},
+    {"npc": 7699, "map": 235405573, "opening": 59568, "lines": [{"message": 59568, "choices": [{"reply": 81441, "next": 59569}]}, {"message": 59569, "choices": [{"reply": 81443, "next": 59570}]}, {"message": 59570, "choices": [{"reply": 81442, "next": 59571}]}, {"message": 59571, "choices": [{"reply": 81444, "next": 59572}]}, {"message": 59572, "choices": [{"reply": 81451, "next": 59577}]}, {"message": 59577, "choices": [{"reply": 81449, "next": 59578}]}, {"message": 59578, "choices": [{"reply": 81448, "next": 59579}]}, {"message": 59579, "choices": [{"reply": 81450, "next": 59580}]}, {"message": 59580, "choices": [{"reply": 81452, "quest": 2535, "completes": 19476, "params": [[30, 19476]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."}
   ]
 }
