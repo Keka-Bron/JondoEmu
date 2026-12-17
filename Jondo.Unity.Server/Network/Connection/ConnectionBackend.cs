@@ -73,8 +73,7 @@ internal static class ConnectionAccountProjection
     };
 
 #if JONDO_MODERN_PROTOCOL
-    // The November binding leaves the new scalar breed code raw-only.
-    private static CharacterBreed? Breed(int _) => null;
+    private static int Breed(int value) => value;
 #else
     // There is no breed 19: the Forgelance is 20, and the client reads wire value 18 back as 20
     // (gr's constructor; anything past 18 is no breed at all).
