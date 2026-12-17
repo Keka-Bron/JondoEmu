@@ -114,7 +114,8 @@ namespace Jondo.Unity.Server.Managers
                                 $"AND (json_extract(Data, '$.m_flags') & {CapabilityAllowMonsterRespawn}) != 0;",
                                 respawning);
                     }
-                    foreach (long skipped in combatMaps.Where(m => !respawning.Contains(m)))
+                    // A map of a newer client says nothing in an older one, which does not have it.
+                    foreach (long skipped in combatMaps.Where(m => !respawning.Contains(m) && MapManager.GetMapInfo(m) != null))
                         Console.WriteLine($"[MobSpawnManager] {IndoorCombatMapsFile}: map {skipped} does not let monsters respawn; left without groups.");
                     vetados.ExceptWith(respawning);
                     // A few quest interiors (notably the Xelorium outpost) are mislabeled

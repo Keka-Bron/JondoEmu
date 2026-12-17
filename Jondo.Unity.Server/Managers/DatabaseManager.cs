@@ -1091,7 +1091,15 @@ namespace Jondo.Unity.Server
             var checkCmd = connection.CreateCommand();
             checkCmd.CommandText = "SELECT COUNT(*) FROM MapMobs;";
             long count = (long)checkCmd.ExecuteScalar();
-            if (count > 0) return;
+            if (count > 0)
+            {
+                // The subareas a newer client brings have their monsters and not one group yet.
+                var bare = SubareasWithoutGroups(connection);
+                if (bare.Count == 0) return;
+                MapManager.Initialize();
+                PopulateMapMobs(connection, bare);
+                return;
+            }
 
             Console.WriteLine("[DatabaseManager] Auto-seeding Monsters, Subareas, MapSubareas, and MapMobs from JSON...");
 
@@ -1204,7 +1212,23 @@ namespace Jondo.Unity.Server
             PopulateMapMobs(connection);
         }
 
-        private static void PopulateMapMobs(SqliteConnection connection)
+        /// <summary>The subareas with monsters of their own and maps, none of which has a single group.</summary>
+        private static HashSet<int> SubareasWithoutGroups(SqliteConnection connection)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT DISTINCT s.Id FROM Subareas s JOIN MapSubareas m ON m.SubAreaId = s.Id
+                WHERE s.Monsters NOT IN ('[]', '{"Array":[]}')
+                  AND NOT EXISTS (SELECT 1 FROM MapSubareas o JOIN MapMobs g ON g.MapId = o.MapId WHERE o.SubAreaId = s.Id);
+                """;
+            using var reader = command.ExecuteReader();
+            var bare = new HashSet<int>();
+            while (reader.Read()) bare.Add(reader.GetInt32(0));
+            return bare;
+        }
+
+        /// <param name="only">The subareas to fill; every one of them when left out.</param>
+        private static void PopulateMapMobs(SqliteConnection connection, IReadOnlySet<int>? only = null)
         {
             var monsters = new Dictionary<int, Managers.MobSpawnManager.MonsterData>();
             var subareas = new Dictionary<int, List<int>>();
@@ -1278,7 +1302,9 @@ namespace Jondo.Unity.Server
                 while (reader.Read()) mapSubareas[reader.GetInt64(0)] = reader.GetInt32(1);
             }
 
-            long currentMobId = -1000000;
+            using var lowest = connection.CreateCommand();
+            lowest.CommandText = "SELECT COALESCE(MIN(MobId) - 1, -1000000) FROM MapMobs;";
+            long currentMobId = Math.Min(-1000000, Convert.ToInt64(lowest.ExecuteScalar()));
             Random rand = new Random();
 
             using var transaction = connection.BeginTransaction();
@@ -1295,6 +1321,7 @@ namespace Jondo.Unity.Server
             {
                 long mapId = kvp.Key;
                 int subAreaId = kvp.Value;
+                if (only != null && !only.Contains(subAreaId)) continue;
 
                 if (!subareas.TryGetValue(subAreaId, out var allowedMonsters) || allowedMonsters.Count == 0) continue;
                 var validMonsters = MobSpawnManager.RoamingRoster(allowedMonsters, monsters)
