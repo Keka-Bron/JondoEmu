@@ -162,7 +162,7 @@ namespace Jondo.Unity.Launcher.UI
             _clienteElegido = encontrado;
             _descargarCliente = encontrado.Length == 0;
             _servidorRemoto = !LauncherPreferences.ServerIsLocal;
-            CampoServidorInstalar.Text = _servidorRemoto ? LauncherPreferences.ServerHost : "";
+            CampoServidorInstalar.Text = _servidorRemoto ? LauncherPreferences.ServerAddress : "";
             CampoRepositorio.Text = ReleaseFeed.DefaultRepository;
             SelectProvider(SelectorProveedor, ReleaseProvider.GitHub);
             RefrescarInstalador();
@@ -441,6 +441,11 @@ namespace Jondo.Unity.Launcher.UI
             if (repositorio == null) { Avisar(SetupTexts.BadRepository(_idioma)); return; }
             string servidor = (CampoServidorInstalar.Text ?? "").Trim();
             if (_servidorRemoto && servidor.Length == 0) { Avisar(SetupTexts.BadAddress(_idioma)); return; }
+            if (_servidorRemoto)
+            {
+                try { Network.RemoteRelay.RoutesFor(servidor, PublicServerPorts.Default, OperatingSystem.IsWindows()); }
+                catch (ArgumentException ex) { Avisar(SetupTexts.ConnectionSaveFailed(_idioma, ex.Message)); return; }
+            }
             if (!_descargarCliente && !File.Exists(_clienteElegido)) { Avisar(SetupTexts.ClientNotFound(_idioma)); return; }
             if (EspacioParaElCliente() is > 0 and var falta)
             {
@@ -517,8 +522,9 @@ namespace Jondo.Unity.Launcher.UI
                 // A client gone from disk comes back for the platform it was.
                 ClientPlatform = state.Client.Length > 0 && ClientCdn.RunsHere(ClientCdn.PlatformOf(state.Client))
                     ? ClientCdn.PlatformOf(state.Client) : ClientCdn.HostPlatform,
-                ServerHost = LauncherPreferences.ServerIsLocal ? "" : LauncherPreferences.ServerHost,
+                ServerHost = LauncherPreferences.ServerIsLocal ? "" : LauncherPreferences.ServerAddress,
                 ServerIsLocal = LauncherPreferences.ServerIsLocal,
+                ServerPorts = LauncherPreferences.ServerPorts,
                 Shortcuts = false,
             };
             Console.WriteLine($"[Setup] Repairing {layout.Root} ({(automatica ? "it had stopped halfway" : "asked for")}).");
@@ -962,16 +968,9 @@ namespace Jondo.Unity.Launcher.UI
         //  The installation's settings
         // ═══════════════════════════════════════════════════════════════════════
 
-        private bool _ajusteRemoto;
-
         private void RefrescarAjustesDeInstalacion()
         {
-            _ajusteRemoto = !LauncherPreferences.ServerIsLocal;
-            AjusteServidorLocal.Classes.Set("on", !_ajusteRemoto);
-            AjusteServidorRemoto.Classes.Set("on", _ajusteRemoto);
-            CampoServidorAjustes.IsVisible = _ajusteRemoto;
-            if (string.IsNullOrEmpty(CampoServidorAjustes.Text))
-                CampoServidorAjustes.Text = _ajusteRemoto ? LauncherPreferences.ServerHost : "";
+            RefreshServerProfiles();
 
             AjustesInstalacion.IsVisible = Program.Installation != null;
             if (Program.Installation is not { } layout) return;
@@ -982,61 +981,6 @@ namespace Jondo.Unity.Launcher.UI
                 CampoRepositorioAjustes.Text = state.Repository;
                 SelectProvider(SelectorProveedorAjustes, state.Provider);
             }
-        }
-
-        private void AlElegirServidorAjustes(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-        {
-            _ajusteRemoto = (remitente as Button)?.Tag as string == "remoto";
-            AjusteServidorLocal.Classes.Set("on", !_ajusteRemoto);
-            AjusteServidorRemoto.Classes.Set("on", _ajusteRemoto);
-            CampoServidorAjustes.IsVisible = _ajusteRemoto;
-        }
-
-        private async void AlGuardarServidor(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-        {
-            string donde = _ajusteRemoto ? (CampoServidorAjustes.Text ?? "").Trim() : "";
-            if (_ajusteRemoto && donde.Length == 0) { Avisar(SetupTexts.BadAddress(_idioma)); return; }
-            QuitarElAviso();
-            string antes = LauncherPreferences.ServerHost;
-            bool eraLocal = LauncherPreferences.ServerIsLocal, seraLocal = !_ajusteRemoto;
-            string destino = seraLocal ? Contract.LocalIp : donde;
-            if (seraLocal == eraLocal && destino.Equals(antes, StringComparison.OrdinalIgnoreCase))
-            {
-                Avisar(SetupTexts.ConnectionUnchanged(_idioma), bueno: true);
-                return;
-            }
-
-            // Going to another machine: the relay takes the client's ports on this one, which a
-            // server here holds. That server is closed first -- asked, as an update asks.
-            if (eraLocal && Program.NeedsRelay(seraLocal, destino) && await Task.Run(Network.ControlClient.ServidorVivo))
-            {
-                bool seguir = await Dialogs.ConfirmAsync(this, Title ?? "Jondo", SetupTexts.LocalServerStops(_idioma, donde),
-                                                         SetupTexts.Save(_idioma), SetupTexts.Cancel(_idioma),
-                                                         peligro: false);
-                if (!seguir) return;
-                GuardarServidor.IsEnabled = false;
-                await Task.Run(async () =>
-                {
-                    if (Program.Installation is { } layout && Updater.ServersOf(layout.ServerExecutable).Count > 0)
-                        await Updater.StopServerAsync(layout, CancellationToken.None);
-                    else
-                        Contract.RequestStop("JondoEmuServidor");
-                    var tope = DateTime.Now.AddMinutes(1);
-                    while (Network.ControlClient.ServidorVivo() && DateTime.Now < tope) await Task.Delay(300);
-                });
-            }
-            try { LauncherPreferences.SaveServerConnection(seraLocal, donde); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-            {
-                GuardarServidor.IsEnabled = true;
-                Avisar(SetupTexts.ConnectionSaveFailed(_idioma, ex.Message));
-                return;
-            }
-
-            // The relay and the local server are decided on starting: the launcher starts again.
-            await Dialogs.ShowAsync(this, Title ?? "Jondo", SetupTexts.ConnectionSaved(_idioma), _textos.DialogAccept);
-            Program.StartAgain(Environment.ProcessPath!);
-            Close();
         }
 
         private void AlGuardarRepositorio(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)

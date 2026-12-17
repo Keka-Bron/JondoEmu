@@ -70,7 +70,7 @@ public sealed class Emulator : IMcpTestClient, IDisposable
         }
         catch (HttpRequestException ex) when (ex.InnerException is SocketException)
         {
-            throw new McpException("The server is not running (nothing answers on 8888). Start it with server_start.");
+            throw new McpException($"The server is not running (nothing answers on {ServerPorts.Haapi}). Start it with server_start.");
         }
         string text = await response.Content.ReadAsStringAsync(cancellationToken);
         if (response.IsSuccessStatusCode) return text;

@@ -18,14 +18,17 @@ namespace Jondo.Unity.Launcher.UI
     ///   juego=stable|experimental  the version of the game chosen; empty means the usual one
     ///   cliente=C:\...\Dofus.exe   where the client is, if it is not where it is supposed to be
     ///   cliente-3.8.2.5=...  the same for the experimental version's client
-    ///   servidor=host-or-ip  server address; empty means loopback
-    ///   servidorModo=local|externo  whether the launcher starts the server itself
+    ///   serverProfiles=...   saved servers (JSON), including mode, address and public ports
+    ///   activeServerProfile=...  ID of the server selected for the next launcher start
+    ///   servidor=host-or-ip  legacy mirror of the active server address; empty means loopback
+    ///   servidorModo=local|externo  legacy mirror of the active server mode
     ///   web=https://...      the website one logs in on; empty means there is none yet
-    ///   cuentas=...          the stored accounts, ENCRYPTED (see SecretStore)
+    ///   cuentas.id=...       each server's accounts, ENCRYPTED (see SecretStore)
+    ///   cuentas=...          legacy mirror of the active server's encrypted accounts
     ///   packHd=0|1           start the client with --hdReady when the HD pack is installed
     ///   pack4k=0|1           start the client with --4kReady when the 4K pack is installed
     /// </summary>
-    internal static class LauncherPreferences
+    internal static partial class LauncherPreferences
     {
         private const string ClaveIdioma = "idioma";
         private const string ClaveWeb = "web";
@@ -92,11 +95,14 @@ namespace Jondo.Unity.Launcher.UI
             catch { }
         }
 
-        private static void WriteValues(string file, IReadOnlyDictionary<string, string> changes)
+        private static void WriteValues(string file, IReadOnlyDictionary<string, string> changes,
+            IEnumerable<string>? removedKeys = null)
         {
             lock (WriteLock)
             {
                 var valores = Leer(file, strict: true);
+                if (removedKeys != null)
+                    foreach (string key in removedKeys) valores.Remove(key);
                 foreach (var change in changes) valores[change.Key] = change.Value;
 
                 string? carpeta = System.IO.Path.GetDirectoryName(file);
@@ -118,9 +124,12 @@ namespace Jondo.Unity.Launcher.UI
 
         public static Language Language
         {
-            get => Leer().TryGetValue(ClaveIdioma, out string? v) ? LauncherTexts.Parse(v) : DelSistema();
+            get => LanguageIn(Leer());
             set => Escribir(ClaveIdioma, LauncherTexts.Code(value));
         }
+
+        private static Language LanguageIn(System.Collections.Generic.Dictionary<string, string> values)
+            => values.TryGetValue(ClaveIdioma, out string? v) ? LauncherTexts.Parse(v) : DelSistema();
 
         /// <summary>
         /// The first time, before anyone has chosen: the system's language when the launcher speaks
@@ -178,12 +187,18 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>The server's address; empty resolves to loopback.</summary>
         public static string ServerHost
         {
+            get => ServerApiUri.IdnHost;
+            set => SaveServerConnection(ServerIsLocal, value, ports: ServerPorts);
+        }
+
+        public static string ServerAddress => ServerForRun.Host;
+        public static Uri ServerApiUri
+        {
             get
             {
-                string donde = Leer().TryGetValue(ClaveServidor, out string? v) ? v.Trim() : "";
-                return donde.Length == 0 ? Contract.LocalIp : donde;
+                var server = ServerForRun;
+                return server.Ports.HaapiUri(server.Host);
             }
-            set => Escribir(ClaveServidor, (value ?? "").Trim());
         }
 
         public static string TrustedModManifest(string host)
@@ -205,11 +220,36 @@ namespace Jondo.Unity.Launcher.UI
         public static LauncherTexts Textos => LauncherTexts.Get(Language);
 
         /// <summary>Whether the launcher manages the server process, independently of its address.</summary>
-        public static bool ServerIsLocal => ReadServerConnection(Path).IsLocal;
+        public static bool ServerIsLocal => ServerForRun.IsLocal;
+
+        public static PublicServerPorts ServerPorts => ServerForRun.IsLocal ? PublicServerPorts.Default : ServerForRun.Ports;
+
+        internal static PublicServerPorts ReadPublicPorts(string file)
+            => ReadPublicPorts(Leer(file, strict: true));
+
+        private static PublicServerPorts ReadPublicPorts(Dictionary<string, string> values)
+        {
+            int Port(string key, int fallback) => PublicServerPorts.Parse(values.GetValueOrDefault(key), fallback, key);
+            var ports = new PublicServerPorts
+            {
+                Game = Port("serverPortGame", PublicServerPorts.Default.Game),
+                GameNode = Port("serverPortGameNode", PublicServerPorts.Default.GameNode),
+                Chat = Port("serverPortChat", PublicServerPorts.Default.Chat),
+                Haapi = Port("serverPortHaapi", PublicServerPorts.Default.Haapi),
+                Zaap = Port("serverPortZaap", PublicServerPorts.Default.Zaap),
+            };
+            ports.Validate();
+            return ports;
+        }
 
         internal static (bool IsLocal, string Host) ReadServerConnection(string file)
         {
-            var values = Leer(file, strict: true);
+            var active = ReadSavedServers(file).Active;
+            return (active.IsLocal, active.Host);
+        }
+
+        private static (bool IsLocal, string Host) ReadLegacyServerConnection(Dictionary<string, string> values)
+        {
             string host = values.GetValueOrDefault(ClaveServidor, "").Trim();
             if (host.Length == 0) host = Contract.LocalIp;
             bool local = values.TryGetValue(ClaveModoServidor, out string? mode)
@@ -223,16 +263,19 @@ namespace Jondo.Unity.Launcher.UI
             return (local, host);
         }
 
-        internal static void SaveServerConnection(bool isLocal, string host, string? file = null)
+        internal static void SaveServerConnection(bool isLocal, string host, string? file = null,
+            PublicServerPorts? ports = null)
         {
-            ArgumentNullException.ThrowIfNull(host);
-            if (!isLocal && string.IsNullOrWhiteSpace(host))
-                throw new ArgumentException("An externally managed server needs an address.", nameof(host));
-            WriteValues(file ?? Path, new Dictionary<string, string>
+            lock (WriteLock)
             {
-                [ClaveServidor] = isLocal ? "" : host.Trim(),
-                [ClaveModoServidor] = isLocal ? "local" : "externo",
-            });
+                var active = ReadSavedServers(file).Active;
+                SaveServerProfile(active with
+                {
+                    IsLocal = isLocal,
+                    Host = host,
+                    Ports = ports ?? PublicServerPorts.Default,
+                }, file);
+            }
         }
 
         /// <summary>Whether an address is this machine: empty (the default), 127.0.0.1 or localhost.</summary>
@@ -303,12 +346,14 @@ namespace Jondo.Unity.Launcher.UI
         /// </remarks>
         public const int MaxAccounts = 8;
 
-        public static List<SavedAccount> LoadAccounts()
+        public static List<SavedAccount> LoadAccounts() => LoadAccounts(null);
+
+        internal static List<SavedAccount> LoadAccounts(string? file)
         {
             try
             {
-                if (!Leer().TryGetValue(ClaveCuentas, out string? guardado) ||
-                    string.IsNullOrWhiteSpace(guardado)) return new List<SavedAccount>();
+                string guardado = ReadEncryptedAccounts(file);
+                if (string.IsNullOrWhiteSpace(guardado)) return new List<SavedAccount>();
 
                 // The previous version's was plain Base64 —that is, nothing— and it is still read
                 // once so as not to throw out of the launcher whoever already had it. As soon as it is saved,
@@ -324,17 +369,23 @@ namespace Jondo.Unity.Launcher.UI
 
                 if (sinCifrar && validas.Count > 0)
                 {
-                    SaveAccounts(validas);
+                    SaveAccounts(validas, file);
                     Console.WriteLine("[Launcher] The saved accounts were unencrypted; " +
                                       "they have been saved again encrypted.");
                 }
 
                 return validas;
             }
-            catch { return new List<SavedAccount>(); }
+            catch (Exception ex)
+            {
+                Program.LogDebug($"[Launcher] Saved accounts could not be loaded: {ex.Message}");
+                return new List<SavedAccount>();
+            }
         }
 
-        public static void SaveAccounts(IEnumerable<SavedAccount> accounts)
+        public static void SaveAccounts(IEnumerable<SavedAccount> accounts) => SaveAccounts(accounts, null);
+
+        internal static void SaveAccounts(IEnumerable<SavedAccount> accounts, string? file)
         {
             var seguras = new List<SavedAccount>();
             foreach (var account in accounts)
@@ -349,7 +400,7 @@ namespace Jondo.Unity.Launcher.UI
             // If it could not be encrypted, Protect returns empty and here whatever was there is erased. It is not
             // stored in the clear: it is better to ask for the session again than to leave credentials
             // readable in the player's profile.
-            Escribir(ClaveCuentas, Security.SecretStore.Protect(json));
+            SaveEncryptedAccounts(Security.SecretStore.Protect(json), file);
         }
     }
 }

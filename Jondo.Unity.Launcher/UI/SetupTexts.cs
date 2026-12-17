@@ -19,6 +19,35 @@ namespace Jondo.Unity.Launcher.UI
 
         // ─── The steps ─────────────────────────────────────────────────────────
 
+        public static string PublicPorts(Language i) => T(i,
+            "Puertos públicos (vacío = predeterminado). No cambia los puertos internos.",
+            "Public ports (empty = default). Internal ports stay unchanged.",
+            "Ports publics (vide = valeur par défaut). Les ports internes restent inchangés.",
+            "Portas públicas (vazio = padrão). As portas internas não mudam.");
+        public static string GamePort(Language i) => T(i, "Juego / conexión", "Game / connection", "Jeu / connexion", "Jogo / conexão");
+        public static string ChatPort(Language i) => T(i, "Chat", "Chat", "Discussion", "Chat");
+        public static string InvalidPorts(Language i, string reason) => T(i,
+            $"Puertos no válidos: {reason}", $"Invalid ports: {reason}",
+            $"Ports invalides : {reason}", $"Portas inválidas: {reason}");
+
+        public static string LocalServer(Language i) => T(i, "Servidor local", "Local server", "Serveur local", "Servidor local");
+        public static string ServerName(Language i) => T(i, "Nombre del servidor", "Server name", "Nom du serveur", "Nome do servidor");
+        public static string ServerNameRequired(Language i) => T(i, "Escribe un nombre para el servidor.", "Enter a server name.", "Saisis un nom de serveur.", "Digite um nome para o servidor.");
+        public static string AddServer(Language i) => T(i, "Añadir", "Add", "Ajouter", "Adicionar");
+        public static string DeleteServer(Language i) => T(i, "Eliminar", "Delete", "Supprimer", "Excluir");
+        public static string UseServer(Language i) => T(i, "Conectar a este servidor", "Connect to this server", "Se connecter à ce serveur", "Conectar a este servidor");
+        public static string ActiveServer(Language i, string name) => T(i, $"Servidor activo: {name}", $"Active server: {name}", $"Serveur actif : {name}", $"Servidor ativo: {name}");
+        public static string KeepOneServer(Language i) => T(i, "Conserva al menos un servidor.", "Keep at least one server.", "Conserve au moins un serveur.", "Mantenha pelo menos um servidor.");
+        public static string ServerProfileSaved(Language i) => T(i, "Servidor guardado.", "Server saved.", "Serveur enregistré.", "Servidor salvo.");
+        public static string SaveServerFirst(Language i) => T(i, "Guarda los cambios antes de conectar.", "Save your edits before connecting.", "Enregistre les modifications avant de te connecter.", "Salve as alterações antes de conectar.");
+        public static string ServerProfileHint(Language i) => T(i, "Guarda los cambios antes de elegir otro servidor. La conexión cambia sin reiniciar.", "Save edits before choosing another server. Switching does not restart the launcher.", "Enregistre avant de choisir un autre serveur. Le changement se fait sans redémarrage.", "Salve antes de escolher outro servidor. A troca não reinicia o launcher.");
+        public static string ServerSwitchBlocked(Language i) => T(i, "Cierra los clientes de juego abiertos por este launcher antes de cambiar de servidor.", "Close the game clients started by this launcher before changing servers.", "Ferme les clients de jeu lancés par ce launcher avant de changer de serveur.", "Feche os clientes de jogo abertos por este launcher antes de trocar de servidor.");
+        public static string SwitchServerQuestion(Language i, string name) => T(i, $"¿Conectar a {name}? Cada servidor conserva sus propias cuentas.", $"Connect to {name}? Each server keeps its own accounts.", $"Se connecter à {name} ? Chaque serveur conserve ses propres comptes.", $"Conectar a {name}? Cada servidor mantém suas próprias contas.");
+        public static string DeleteServerQuestion(Language i, string name) => T(i, $"¿Eliminar {name} y sus sesiones guardadas del launcher? No se borran cuentas ni personajes del servidor.", $"Delete {name} and its saved launcher sessions? Server accounts and characters are not deleted.", $"Supprimer {name} et ses sessions enregistrées dans le launcher ? Les comptes et personnages du serveur ne sont pas supprimés.", $"Excluir {name} e suas sessões salvas no launcher? Contas e personagens do servidor não são excluídos.");
+        public static string AccountsSaveFailed(Language i, string reason) => T(i, $"No se han podido guardar las sesiones: {reason}", $"Could not save sessions: {reason}", $"Impossible d'enregistrer les sessions : {reason}", $"Não foi possível salvar as sessões: {reason}");
+        public static string AccountsLoadFailed(Language i, string reason) => T(i, $"No se han podido cargar las sesiones: {reason}", $"Could not load sessions: {reason}", $"Impossible de charger les sessions : {reason}", $"Não foi possível carregar as sessões: {reason}");
+        public static string ResetServerSessions(Language i) => T(i, "Cambiar la dirección, el modo o los puertos borra las sesiones guardadas de este servidor. Tendrás que identificarte de nuevo. ¿Continuar?", "Changing the address, mode or ports clears this server's saved sessions. You will need to sign in again. Continue?", "Modifier l'adresse, le mode ou les ports efface les sessions enregistrées de ce serveur. Tu devras te reconnecter. Continuer ?", "Alterar o endereço, o modo ou as portas apaga as sessões salvas deste servidor. Será necessário entrar novamente. Continuar?");
+
         public static string StepRelease(Language i) => T(i, "Buscar la última versión", "Find the latest version", "Chercher la dernière version", "Buscar a versão mais recente");
         public static string StepDotNet(Language i) => T(i, "Descargar .NET 10", "Download .NET 10", "Télécharger .NET 10", "Baixar o .NET 10");
         public static string StepSystem(Language i) => T(i, "Preparar la carpeta y los accesos directos", "Prepare the folder and shortcuts", "Préparer le dossier et les raccourcis", "Preparar a pasta e os atalhos");
@@ -151,7 +180,8 @@ namespace Jondo.Unity.Launcher.UI
         public static string ConnectionLocal(Language i) => T(i, "En este equipo", "On this computer", "Sur cet ordinateur", "Neste computador");
         public static string ConnectionRemote(Language i)
             => T(i, "En otra máquina (VPS, LAN…)", "On another machine (VPS, LAN…)", "Sur une autre machine (VPS, LAN…)", "Em outra máquina (VPS, LAN…)");
-        public static string ConnectionAddress(Language i) => T(i, "IP o nombre del servidor", "Server IP or name", "IP ou nom du serveur", "IP ou nome do servidor");
+        public static string ConnectionAddress(Language i) => T(i, "IP, nombre o URL HTTP(S)", "Server IP, name or HTTP(S) URL", "IP, nom ou URL HTTP(S)", "IP, nome ou URL HTTP(S)");
+        public static string ApiPortSync(Language i) => T(i, "Cambiar este puerto actualiza la URL HTTP(S). Vacío: puerto predeterminado del protocolo.", "Changing this port updates the HTTP(S) URL. Empty: protocol's default port.", "Modifier ce port met à jour l'URL HTTP(S). Vide : port par défaut du protocole.", "Alterar esta porta atualiza a URL HTTP(S). Vazio: porta padrão do protocolo.");
         public static string Repository(Language i) => T(i, "Repositorio de actualizaciones", "Update repository", "Dépôt des mises à jour", "Repositório de atualizações");
         public static string RepositoryNote(Language i)
             => T(i, "GitHub, Gitea o GitLab / Other (API compatible GitLab v4).",
@@ -238,10 +268,10 @@ namespace Jondo.Unity.Launcher.UI
         public static string Uninstall(Language i) => T(i, "Desinstalar", "Uninstall", "Désinstaller", "Desinstalar");
         public static string Save(Language i) => T(i, "Guardar", "Save", "Enregistrer", "Salvar");
         public static string ConnectionSaved(Language i)
-            => T(i, "Guardado. El launcher se reinicia para conectarse al servidor nuevo.",
-                    "Saved. The launcher restarts to connect to the new server.",
-                    "Enregistré. Le lanceur redémarre pour se connecter au nouveau serveur.",
-                    "Salvo. O launcher reinicia para se conectar ao servidor novo.");
+            => T(i, "Guardado. Conectado al servidor nuevo.",
+                    "Saved. Connected to the new server.",
+                    "Enregistré. Connexion au nouveau serveur effectuée.",
+                    "Salvo. Conectado ao servidor novo.");
         public static string LocalServerStops(Language i, string host)
             => T(i, $"El servidor de este equipo se detendrá para conectarte a {host}: los jugadores conectados a él saldrán del juego.",
                     $"This computer's server will stop to connect you to {host}: players in game on it will be disconnected.",
@@ -268,8 +298,8 @@ namespace Jondo.Unity.Launcher.UI
                     "Pour GitHub, saisissez propriétaire/nom ; pour Gitea ou GitLab, l’URL HTTPS du projet.",
                     "Para GitHub, digite dono/nome; para Gitea ou GitLab, o URL HTTPS do projeto.");
         public static string BadAddress(Language i)
-            => T(i, "Escribe la IP o el nombre del servidor.", "Write the server's IP or name.", "Écris l'IP ou le nom du serveur.",
-                    "Escreva o IP ou o nome do servidor.");
+            => T(i, "Escribe la IP, el nombre o la URL HTTP(S) del servidor.", "Enter the server's IP, name or HTTP(S) URL.", "Saisis l'IP, le nom ou l'URL HTTP(S) du serveur.",
+                    "Digite o IP, o nome ou a URL HTTP(S) do servidor.");
 
         public static string UninstallTitle(Language i)
             => T(i, "Desinstalar Jondo Emulator", "Uninstall Jondo Emulator", "Désinstaller Jondo Emulator", "Desinstalar o Jondo Emulator");
