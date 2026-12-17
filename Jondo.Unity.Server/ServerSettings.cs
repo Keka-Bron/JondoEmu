@@ -18,6 +18,14 @@ namespace Jondo.Unity.Server
     /// </remarks>
     public sealed class ServerSettings
     {
+        /// <summary>Server ID used by the world and advertised to the client.</summary>
+        public int ServerId { get; set; } = 290;
+
+        [JsonIgnore]
+        internal int ClientServerId => ServerId > 0
+            ? ServerId
+            : throw new InvalidOperationException("ServerId in server_settings.json must be a positive integer among the valid client server ID defined in docs\\server-ids.md.");
+
         /// <summary>The fewest players a guild raid starts with; 0 keeps the client's data (eight).</summary>
         public int RaidMinPlayers { get; set; }
 
@@ -198,6 +206,11 @@ namespace Jondo.Unity.Server
             }
             catch (Exception ex)
             {
+                if (migrateModFiles)
+                {
+                    Console.WriteLine($"[Settings] {Paths.ServerSettingsFile} could not be read ({ex.Message}); startup cancelled to protect the world.");
+                    throw;
+                }
                 Console.WriteLine($"[Settings] {Paths.ServerSettingsFile} could not be read ({ex.Message}); the defaults stand.");
                 settings = new ServerSettings();
             }

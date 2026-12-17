@@ -19,6 +19,7 @@ namespace Jondo.Unity.Server
 
         public static void Initialize()
         {
+            _ = DefaultServerId;
             Console.WriteLine("[SQLite] Initializing databases...");
 
             // 1. Repair world.db before anything else touches it.
@@ -399,14 +400,12 @@ namespace Jondo.Unity.Server
                     }
                 }
 
-                SeedServers(worldConnection);
-
                 // Migration: which server each character belongs to.
                 try
                 {
                     var addServerCmd = worldConnection.CreateCommand();
                     addServerCmd.CommandText =
-                        $"ALTER TABLE Characters ADD COLUMN ServerId INTEGER NOT NULL DEFAULT {DefaultServerId};";
+                        "ALTER TABLE Characters ADD COLUMN ServerId INTEGER NOT NULL DEFAULT 290;";
                     addServerCmd.ExecuteNonQuery();
                     Console.WriteLine("[SQLite] Migration: Added ServerId column to Characters table.");
                 }
@@ -414,6 +413,8 @@ namespace Jondo.Unity.Server
                 {
                     // Already exists.
                 }
+
+                SeedServers(worldConnection, DefaultServerId);
 
                 // Migration: last connection, shown per server on the character list.
                 try
@@ -751,14 +752,15 @@ namespace Jondo.Unity.Server
                         INSERT INTO Characters (
                             Id, AccountId, Name, Breed, Sex, Level, MapId, CellId, 
                             RemainingPoints, Vitality, Wisdom, Strength, Intelligence, Chance, Agility, Kamas,
-                            Color1, Color2, Color3, Color4, Color5, Color6
+                            Color1, Color2, Color3, Color4, Color5, Color6, ServerId
                         ) VALUES (
                             13825558, 188940901, $name, 9, 1, 40, 154010884, 280, 
                             195, 0, 0, 0, 0, 0, 0, 50000,
-                            0xE6C5A2, 0xBDB2CB, 0x2E70A4, 0x121312, 0x080608, 0x92DBF5
+                            0xE6C5A2, 0xBDB2CB, 0x2E70A4, 0x121312, 0x080608, 0x92DBF5, $serverId
                         );
                     ";
                     seedChar.Parameters.AddWithValue("$name", "[#KEKA-BRON#]");
+                    seedChar.Parameters.AddWithValue("$serverId", DefaultServerId);
                     seedChar.ExecuteNonQuery();
                 }
 
@@ -1843,7 +1845,7 @@ namespace Jondo.Unity.Server
         /// The server the emulated world lives on. The client resolves each server's name and
         /// artwork by id against its own data, so we use one it already knows about.
         /// </summary>
-        public const int DefaultServerId = 290;
+        public static int DefaultServerId => ServerSettings.Current.ClientServerId;
 
         /// <summary>Where a character starts, and where one goes back to if it ends up nowhere.
         /// The same values the Characters table gives a new row.</summary>
@@ -1880,42 +1882,137 @@ namespace Jondo.Unity.Server
         /// exist. The ids and their category come from the real capture; the client resolves
         /// each server's name against its own data.
         /// </summary>
-        private static void SeedServers(SqliteConnection connection)
+        internal static void SeedServers(SqliteConnection connection, int serverId)
         {
-            // (id, category)
-            var closed = new (int Id, int Type)[]
+            if (serverId <= 0) throw new ArgumentOutOfRangeException(nameof(serverId));
+            string language = ServerNames.ServerLanguage;
+            if (!Enum.IsDefined(typeof(ServerId), serverId))
+                Console.WriteLine($"[SQLite] ServerId {serverId} is absent from the known client catalogue; using a generic server name.");
+            using var transaction = connection.BeginTransaction();
+            using var read = connection.CreateCommand();
+            read.Transaction = transaction;
+            read.CommandText = "SELECT Id, Joinable FROM Servers ORDER BY Id;";
+            var servers = new List<(int Id, bool Joinable)>();
+            using (var reader = read.ExecuteReader())
+                while (reader.Read()) servers.Add((reader.GetInt32(0), reader.GetInt32(1) != 0));
+            var active = servers.Where(server => server.Joinable).Select(server => server.Id).ToArray();
+            if (active.Length > 1)
+                throw new InvalidOperationException("More than one server is joinable; resolve the active servers before changing ServerId.");
+
+            int? oldId = active.Length == 1 ? active[0] : servers.Count == 0 ? 290 : null;
+            if (oldId == null)
+                EnsureNoOtherServerData(connection, transaction, serverId);
+
+            var known = new (int Id, int Type)[]
             {
-                (291, 1), (292, 1), (293, 1), (294, 1), (295, 0),
+                (290, 1), (291, 1), (292, 1), (293, 1), (294, 1), (295, 0),
                 (350, 3), (351, 3), (352, 3),
                 (353, 2), (354, 2), (355, 2),
                 (99, 4), (50, 5)
             };
-
-            var open = connection.CreateCommand();
-            open.CommandText =
-                "INSERT OR IGNORE INTO Servers (Id, Name, Type, Status, Joinable, IsDefault) " +
-                "VALUES ($id, $name, 1, $status, 1, 1);";
-            open.Parameters.AddWithValue("$id", DefaultServerId);
-            open.Parameters.AddWithValue("$name", DefaultServerName);
-            open.Parameters.AddWithValue("$status", ServerStatusOnline);
-            open.ExecuteNonQuery();
-
-            foreach (var (id, type) in closed)
+            foreach (var (id, type) in known.Append((serverId, 1)))
             {
-                var cmd = connection.CreateCommand();
+                using var cmd = connection.CreateCommand();
+                cmd.Transaction = transaction;
                 cmd.CommandText =
                     "INSERT OR IGNORE INTO Servers (Id, Name, Type, Status, Joinable, IsDefault) " +
                     "VALUES ($id, $name, $type, $status, 0, 0);";
                 cmd.Parameters.AddWithValue("$id", id);
-                cmd.Parameters.AddWithValue("$name", "Server " + id);
+                cmd.Parameters.AddWithValue("$name", ServerNames.Name(id, language));
                 cmd.Parameters.AddWithValue("$type", type);
                 cmd.Parameters.AddWithValue("$status", ServerStatusNoJoin);
                 cmd.ExecuteNonQuery();
             }
+
+            if (oldId.HasValue && oldId.Value != serverId)
+                MigrateServer(connection, transaction, oldId.Value, serverId);
+
+            using var activate = connection.CreateCommand();
+            activate.Transaction = transaction;
+            activate.CommandText = """
+                UPDATE Servers SET Joinable=0, IsDefault=0, Status=$closed
+                    WHERE Id<>$id AND (Joinable<>0 OR IsDefault<>0);
+                UPDATE Servers SET Joinable=1, IsDefault=1, Status=$open, Name=$name WHERE Id=$id;
+                """;
+            activate.Parameters.AddWithValue("$id", serverId);
+            activate.Parameters.AddWithValue("$closed", ServerStatusNoJoin);
+            activate.Parameters.AddWithValue("$open", ServerStatusOnline);
+            activate.Parameters.AddWithValue("$name", ServerNames.Name(serverId, language));
+            activate.ExecuteNonQuery();
+            transaction.Commit();
+            if (oldId.HasValue && oldId.Value != serverId)
+                Console.WriteLine($"[SQLite] Migrated server {oldId.Value} to {serverId}.");
         }
 
-        /// <summary>Name of the open server. Only used by the emulator's own logs.</summary>
-        public const string DefaultServerName = "Tal Kasha";
+        private static readonly HashSet<string> MigratedServerTables = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Characters", "DeletedCharacterArchives", "BakKamaBuffers", "BakBids", "BakSales", "BakBuyReceipts"
+        };
+
+        private static string QuoteIdentifier(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+
+        private static List<(string Table, string Column)> ServerIdColumns(SqliteConnection connection, SqliteTransaction transaction)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                SELECT m.name, p.name FROM sqlite_master m, pragma_table_info(m.name) p
+                WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'
+                  AND (lower(p.name)='serverid' OR lower(p.name)='server_id');
+                """;
+            using var reader = command.ExecuteReader();
+            var columns = new List<(string, string)>();
+            while (reader.Read()) columns.Add((reader.GetString(0), reader.GetString(1)));
+            return columns;
+        }
+
+        private static void EnsureNoOtherServerData(SqliteConnection connection, SqliteTransaction transaction, int serverId)
+        {
+            foreach (var (table, column) in ServerIdColumns(connection, transaction))
+            {
+                using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = $"SELECT EXISTS(SELECT 1 FROM {QuoteIdentifier(table)} WHERE {QuoteIdentifier(column)}<>$id);";
+                command.Parameters.AddWithValue("$id", serverId);
+                if (Convert.ToInt64(command.ExecuteScalar()) != 0)
+                    throw new InvalidOperationException($"No server is joinable but {table}.{column} contains data for another server; choose the old active server before migrating.");
+            }
+        }
+
+        internal static void MigrateServer(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)
+        {
+            var columns = ServerIdColumns(connection, transaction);
+            foreach (var (table, column) in columns)
+            {
+                using var check = connection.CreateCommand();
+                check.Transaction = transaction;
+                check.CommandText = $"SELECT EXISTS(SELECT 1 FROM {QuoteIdentifier(table)} WHERE {QuoteIdentifier(column)}=$new);";
+                check.Parameters.AddWithValue("$new", newId);
+                if (Convert.ToInt64(check.ExecuteScalar()) != 0)
+                    throw new InvalidOperationException($"Cannot migrate server {oldId} to {newId}: {table}.{column} already contains destination data.");
+                if (MigratedServerTables.Contains(table) && column.Equals("ServerId", StringComparison.OrdinalIgnoreCase)) continue;
+                check.CommandText = $"SELECT EXISTS(SELECT 1 FROM {QuoteIdentifier(table)} WHERE {QuoteIdentifier(column)}=$old);";
+                check.Parameters.AddWithValue("$old", oldId);
+                if (Convert.ToInt64(check.ExecuteScalar()) != 0)
+                    throw new InvalidOperationException($"Cannot migrate server {oldId}: unsupported data in {table}.{column}.");
+            }
+
+            CharacterArchives.MigrateServer(connection, transaction, oldId, newId);
+            BakExchangeStore.MigrateServerReceipts(connection, transaction, oldId, newId);
+            foreach (var (table, column) in columns.Where(c => MigratedServerTables.Contains(c.Table)
+                         && c.Column.Equals("ServerId", StringComparison.OrdinalIgnoreCase)))
+            {
+                using var update = connection.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText = $"UPDATE {QuoteIdentifier(table)} SET {QuoteIdentifier(column)}=$new WHERE {QuoteIdentifier(column)}=$old;";
+                update.Parameters.AddWithValue("$old", oldId);
+                update.Parameters.AddWithValue("$new", newId);
+                update.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Name of the configured server in the server interface's language.</summary>
+        public static string DefaultServerName => ServerNames.Name(DefaultServerId, ServerNames.ServerLanguage);
 
         public static List<DbServer> GetServers()
         {

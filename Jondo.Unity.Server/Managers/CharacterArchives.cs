@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Microsoft.Data.Sqlite;
 
@@ -196,6 +197,71 @@ internal static class CharacterArchives
         command.Transaction = transaction;
         command.CommandText = "SELECT COALESCE(MAX(MaximumItemUid),0) FROM DeletedCharacterArchives;";
         return Convert.ToInt64(command.ExecuteScalar());
+    }
+
+    internal static void MigrateServer(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)
+    {
+        if (!Exists(connection, transaction, "DeletedCharacterArchives")) return;
+        var archives = new List<Archive>();
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = "SELECT CharacterId,AccountId,ServerId,Generation,Name,Level,Breed,Sex,DeletedUtc,Hash,Payload,RestoredUtc "
+                + "FROM DeletedCharacterArchives WHERE ServerId=$old;";
+            read.Parameters.AddWithValue("$old", oldId);
+            using var reader = read.ExecuteReader();
+            while (reader.Read()) archives.Add(Row(reader));
+        }
+
+        bool quotesExist = Exists(connection, transaction, "AccountServiceQuotes");
+        foreach (var archive in archives)
+        {
+            if (Encoding.UTF8.GetByteCount(archive.Payload) > MaximumPayloadBytes || Hash(archive.Payload) != archive.Hash)
+                throw new InvalidDataException($"Cannot migrate character archive {archive.CharacterId}: invalid payload hash.");
+            var snapshot = JsonSerializer.Deserialize<Snapshot>(archive.Payload)
+                ?? throw new InvalidDataException($"Cannot migrate character archive {archive.CharacterId}: empty payload.");
+            if (snapshot.Format != 1 || snapshot.CharacterId != archive.CharacterId || snapshot.AccountId != archive.AccountId
+                || snapshot.ServerId != oldId || snapshot.Tables.Count == 0 || snapshot.Tables[0].Name != "Characters"
+                || snapshot.Tables[0].Rows.Count != 1 || Number(snapshot.Tables[0], "Id") != archive.CharacterId
+                || Number(snapshot.Tables[0], "AccountId") != archive.AccountId || Number(snapshot.Tables[0], "ServerId") != oldId)
+                throw new InvalidDataException($"Cannot migrate character archive {archive.CharacterId}: inconsistent payload.");
+
+            int column = Array.IndexOf(snapshot.Tables[0].Columns, "ServerId");
+            JsonNode payload = JsonNode.Parse(archive.Payload)
+                ?? throw new InvalidDataException($"Cannot migrate character archive {archive.CharacterId}: empty payload.");
+            payload["ServerId"] = newId;
+            payload["Tables"]![0]!["Rows"]![0]![column]!["Text"] = newId.ToString(CultureInfo.InvariantCulture);
+            string migrated = payload.ToJsonString();
+            if (Encoding.UTF8.GetByteCount(migrated) > MaximumPayloadBytes)
+                throw new InvalidDataException($"Cannot migrate character archive {archive.CharacterId}: migrated payload is too large.");
+            string hash = Hash(migrated);
+            using var update = connection.CreateCommand();
+            update.Transaction = transaction;
+            update.CommandText = "UPDATE DeletedCharacterArchives SET Payload=$payload, Hash=$hash WHERE CharacterId=$id AND ServerId=$old;";
+            update.Parameters.AddWithValue("$payload", migrated);
+            update.Parameters.AddWithValue("$hash", hash);
+            update.Parameters.AddWithValue("$id", archive.CharacterId);
+            update.Parameters.AddWithValue("$old", oldId);
+            if (update.ExecuteNonQuery() != 1) throw new InvalidOperationException("Character archive changed during server migration.");
+
+            if (!quotesExist) continue;
+            using var quotes = connection.CreateCommand();
+            quotes.Transaction = transaction;
+            quotes.CommandText = """
+                UPDATE AccountServiceQuotes SET Parameters=json_set(Parameters, '$.ArchiveHash', $newHash)
+                WHERE AccountId=$account AND Kind='restoreCharacter' AND ReceiptId IS NULL
+                  AND json_valid(Parameters)
+                  AND json_extract(Parameters, '$.CharacterId')=$character
+                  AND json_extract(Parameters, '$.Generation')=$generation
+                  AND json_extract(Parameters, '$.ArchiveHash')=$oldHash;
+                """;
+            quotes.Parameters.AddWithValue("$newHash", hash);
+            quotes.Parameters.AddWithValue("$account", archive.AccountId);
+            quotes.Parameters.AddWithValue("$character", archive.CharacterId);
+            quotes.Parameters.AddWithValue("$generation", archive.Generation);
+            quotes.Parameters.AddWithValue("$oldHash", archive.Hash);
+            quotes.ExecuteNonQuery();
+        }
     }
 
     private static Archive Row(SqliteDataReader reader) => new(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt32(2),

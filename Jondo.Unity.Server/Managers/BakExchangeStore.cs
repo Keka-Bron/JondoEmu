@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers;
@@ -25,6 +26,44 @@ internal sealed class BakExchangeStore
     private static readonly Lazy<BakExchangeStore> Current =
         new(() => new BakExchangeStore(DatabaseManager.WorldConnectionString));
     internal static BakExchangeStore Live => Current.Value;
+
+    internal static void MigrateServerReceipts(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)
+    {
+        using var exists = connection.CreateCommand();
+        exists.Transaction = transaction;
+        exists.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name='BakBuyReceipts';";
+        if (exists.ExecuteScalar() is null) return;
+
+        var receipts = new List<(long RowId, string Payload)>();
+        using (var read = connection.CreateCommand())
+        {
+            read.Transaction = transaction;
+            read.CommandText = "SELECT rowid, Receipt FROM BakBuyReceipts WHERE ServerId=$old;";
+            read.Parameters.AddWithValue("$old", oldId);
+            using var reader = read.ExecuteReader();
+            while (reader.Read()) receipts.Add((reader.GetInt64(0), reader.GetString(1)));
+        }
+        foreach (var (rowId, text) in receipts)
+        {
+            var payload = JsonNode.Parse(text) as JsonArray
+                ?? throw new InvalidDataException($"Cannot migrate exchange receipt {rowId}: invalid payload.");
+            foreach (var sale in payload)
+            {
+                var bid = sale?["Bid"]
+                    ?? throw new InvalidDataException($"Cannot migrate exchange receipt {rowId}: missing bid.");
+                if (bid["Server"]?.GetValue<long>() != oldId)
+                    throw new InvalidDataException($"Cannot migrate exchange receipt {rowId}: inconsistent server.");
+                bid["Server"] = newId;
+            }
+            using var update = connection.CreateCommand();
+            update.Transaction = transaction;
+            update.CommandText = "UPDATE BakBuyReceipts SET Receipt=$receipt WHERE rowid=$id AND ServerId=$old;";
+            update.Parameters.AddWithValue("$receipt", payload.ToJsonString());
+            update.Parameters.AddWithValue("$id", rowId);
+            update.Parameters.AddWithValue("$old", oldId);
+            if (update.ExecuteNonQuery() != 1) throw new InvalidOperationException("Exchange receipt changed during server migration.");
+        }
+    }
 
     private readonly string _connectionString;
     private readonly Func<long> _clock;
