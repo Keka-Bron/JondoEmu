@@ -669,16 +669,18 @@ played through.
 | Fleaster Island | `██████████` **100%** | 16/16 |
 | Evil Forest | `██████████` **100%** | 4/4 |
 | Almanax | `██████████` **100%** | 390/390 |
-| Ecaflipus | `██████████` **96%** | 23/24 |
+| Ecaflipus | `██████████` **100%** | 24/24 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **72.7%** | **1436/1976** |
+| **All quests** | **72.7%** | **1437/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
 World Quests: [native runs and rewards](docs/world-quests-native-validation.md).
+
+[Ecaflipus client replays and reward checks](docs/ecaflipus-quest-validation.md) document the 24th entry and the corrected routes.
 
 <!-- quest-status:end -->
 
