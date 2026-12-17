@@ -56,3 +56,16 @@ The Crocatan route used the existing maps. The repeatable Moskito encounter yiel
 ### La vengeance du dernier empereur (2042)
 
 The isolated native client accepted the quest from Grougalorasalar, inspected the sarcophagus, interviewed Crocahualpa and Capacrascar, and bought and read the Paztek dictionary. It spoke to Talok, inspected the marsh stone, paid Bout d'chair 20,000 kamas once, and reached the priestess through the Gisgoul stairs and ritual circle. It won both scripted fights, delivered the urn, and reported to Meriana. The quest rewarded **6,299,999 XP, 105,552 kamas and one andesite (20452)**. QA relocation was used between distant quest locations. The alternate conversation choices and a replay from a second character remain unverified.
+
+### L'œuf de Crocabulia (2043)
+
+The native client completed all 13 objectives of step 2695. The final reply to Mériana awarded **6,299,999 XP, 105,552 kamas and three Têtes de mort (15444)**. The XP and kamas are the difference immediately before and after the hand-in, excluding all three fights. Showing the egg (20205) left it in the inventory.
+
+- The first save already held Zeurg's authorization. The dialogue gave no duplicate. A clean replay obtained one copy from Zeurg. The Amakna banker took it, then Agent Smisse and Hanniboul led to the Srambad portal.
+- Both interview orders were exercised. The clue was unavailable after just one interview. The two hunters (5642) dropped the evidence (20716). Reporting to just one cousin left the objective open. The second report cleared the evidence and the interview markers.
+- A Bonbombe killed the character on the first attempt. No chest was awarded. Chambelle resumed the dungeon without another key. Moving off bomb lines allowed the character to finish the five waves in ten rounds. The fight awarded one chest (20204) and sent the character to the Queen's exit room.
+- Closing Franche's dialogue after giving her the chest allowed another attempt without a second chest. The four rogues (5441–5444) were defeated in one round and dropped the egg. The alternative choice to hold onto the chest is covered by the integration test.
+
+The isolated level 206 Féca had enhanced QA equipment, a companion, prepared prerequisites and a supplied dungeon key. QA travel shortened long journeys without advancing objectives. The native client handled NPCs, passages, fights and the final reply. When the inactive client flagged an end-turn click as AFK, the test harness submitted the standard end-turn request. All spells and movement used the client. Combat balance was outside the scope of this run.
+
+The [quest walkthrough](https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html) and [Dark Court guide](https://www.dofuspourlesnoobs.com/trone-de-la-cour-sombre.html) were checked against the client catalogue. Exact spawn cells and the pairing of the two defence replies are inferred.

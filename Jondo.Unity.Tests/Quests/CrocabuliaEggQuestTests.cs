@@ -76,15 +76,24 @@ public sealed class CrocabuliaEggQuestTests
             Assert.Equal(tavernFirst ? 0 : 1, Equipment.HowMany(20204));
             var ambush = Assert.IsType<NpcFights.Fight>(NpcFights.For(2454, Heights, tavernFirst ? 40904 : 40907));
             Assert.Equal(new[] { 5441, 5442, 5443, 5444 }, ambush.Monsters.Select(m => m.Monster));
+            if (tavernFirst)
+            {
+                // Reopen the conversation after handing over the only chest.
+                await Talk(Heights, 2454, 40909);
+                Assert.Contains(40907L, pipe.Session.State.LastNpcReplies);
+                Assert.DoesNotContain(40905L, pipe.Session.State.LastNpcReplies);
+            }
             await Victory(Heights, 5441, 5442, 5443, 5444);
             Assert.True(log.ObjectiveDone(14560));
             Assert.Equal(1, Equipment.HowMany(20205));
             Assert.Null(NpcFights.For(2454, Heights, 40904));
             var kamas = pipe.Session.State.Kamas;
+            // The Dark Court fight can also drop 15444. Measure only the hand-in.
+            int skulls = Equipment.HowMany(15444);
             await Talk(122421248, 2205, 40878);
             Assert.True(log.Finished(2043));
             Assert.Equal(kamas + 105552, pipe.Session.State.Kamas);
-            Assert.Equal(3, Equipment.HowMany(15444));
+            Assert.Equal(skulls + 3, Equipment.HowMany(15444));
             Assert.Equal(1, Equipment.HowMany(20205));
 
             Task ReportToSissipie() => Talk(Tavern, 4708, 40925, 40924, 40922);
