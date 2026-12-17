@@ -6330,6 +6330,7 @@
       "map": 195297286,
       "enter": true,
       "criterion": "Qa=2041&Qo>14517&Qo<14518",
+      "marks": -2041018,
       "solo": false,
       "monsters": [
         {
@@ -6341,7 +6342,7 @@
           "grade": 4
         }
       ],
-      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+      "why": "Le dragon noir. The two guards ambush the player after the larva inspection. Record the win on map 195297286 so returning cannot restart the fight. A loss still allows a retry."
     },
     {
       "npc": 4749,

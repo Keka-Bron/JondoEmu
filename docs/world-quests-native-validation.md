@@ -66,6 +66,13 @@ The native client completed all 13 objectives of step 2695. The final reply to M
 - A Bonbombe killed the character on the first attempt. No chest was awarded. Chambelle resumed the dungeon without another key. Moving off bomb lines allowed the character to finish the five waves in ten rounds. The fight awarded one chest (20204) and sent the character to the Queen's exit room.
 - Closing Franche's dialogue after giving her the chest allowed another attempt without a second chest. The four rogues (5441–5444) were defeated in one round and dropped the egg. The alternative choice to hold onto the chest is covered by the integration test.
 
+The second save completed the same route with Blak first and an uninterrupted handover to Franche. The winning attempt against the Queen lasted six rounds, followed by two rounds against the rogues. The two runs gave identical quest rewards despite different dungeon loot.
+
+| Save | XP before → after | Kamas before → after | Têtes de mort before → after |
+|---|---:|---:|---:|
+| Existing authorization | 5,892,208,565 → 5,898,508,564 | 3,814,542 → 3,920,094 | 0 → 3 |
+| Fresh authorization | 5,892,198,960 → 5,898,498,959 | 3,813,330 → 3,918,882 | 2 → 5 |
+
 The isolated level 206 Féca had enhanced QA equipment, a companion, prepared prerequisites and a supplied dungeon key. QA travel shortened long journeys without advancing objectives. The native client handled NPCs, passages, fights and the final reply. When the inactive client flagged an end-turn click as AFK, the test harness submitted the standard end-turn request. All spells and movement used the client. Combat balance was outside the scope of this run.
 
 The [quest walkthrough](https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html) and [Dark Court guide](https://www.dofuspourlesnoobs.com/trone-de-la-cour-sombre.html) were checked against the client catalogue. Exact spawn cells and the pairing of the two defence replies are inferred.
