@@ -467,8 +467,10 @@ namespace Jondo.Unity.Server.Managers
             foreach (var wave in list.EnumerateArray())
             {
                 var members = Members(wave, "monsters");
-                if (members.Count > 0)
-                    waves.Add(new Jondo.Unity.World.Fights.FightInstance.TimedWave(Math.Max(1, (int)Long(wave, "turns")), members));
+                var alliesAtTurn = Members(wave, "allies");
+                if (members.Count > 0 || alliesAtTurn.Count > 0)
+                    waves.Add(new Jondo.Unity.World.Fights.FightInstance.TimedWave(Math.Max(1, (int)Long(wave, "turns")), members)
+                        { Allies = alliesAtTurn });
             }
             // The allies that arrive with a wave, on the players' side of it.
             var late = new Dictionary<int, List<(int, int)>>();
@@ -479,7 +481,8 @@ namespace Jondo.Unity.Server.Managers
                 if (!late.TryGetValue(index, out var joining)) late[index] = joining = new List<(int, int)>();
                 joining.Add(ally);
             }
-            foreach (var (index, allies) in late) waves[index] = waves[index] with { Allies = allies };
+            foreach (var (index, allies) in late)
+                waves[index] = waves[index] with { Allies = waves[index].Allies.Concat(allies).ToArray() };
             return waves;
         }
 
@@ -513,7 +516,7 @@ namespace Jondo.Unity.Server.Managers
         private static int WaveCount(JsonElement row)
         {
             if (!row.TryGetProperty("waves", out var list) || list.ValueKind != JsonValueKind.Array) return 0;
-            return list.EnumerateArray().Count(wave => Members(wave, "monsters").Count > 0);
+            return list.EnumerateArray().Count(wave => Members(wave, "monsters").Count > 0 || Members(wave, "allies").Count > 0);
         }
 
         /// <summary>The allies on the board from the start: those with no later wave.</summary>

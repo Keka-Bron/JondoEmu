@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Jondo.Unity.World.Combat;
 using Jondo.Unity.World.Fights;
 
@@ -90,12 +91,33 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// The rows of a spell only the server has, or null for any other: 31553, the season
-        /// states the scene does not carry taken off the caster.
+        /// The altar remains a target between waves. Only after the last creature of the last
+        /// wave has fallen can its own scene cast 30934 (the altar's dismissal).
         /// </summary>
-        public static IReadOnlyList<SpellEffect> ServerRows(FightInstance fight, int spell)
+        internal static bool LastAltar(FightInstance fight, Fighter caster) =>
+            caster is { MonsterId: 8041, IsAlive: true, TeamId: FightInstance.Rojos }
+            && fight.RoleplayMapId == 236717056 && fight.TimedWaves.Count == 0
+            && !fight.Todos.Any(f => f != caster && f.IsAlive && f.TeamId == caster.TeamId);
+
+        /// <summary>
+        /// Server-only links for the season and the Altar of the Hunt.
+        /// </summary>
+        public static IReadOnlyList<SpellEffect> ServerRows(FightInstance fight, int spell, Fighter caster = null)
         {
-            if (spell != KeepTheScenesSeason || fight == null) return null;
+            if (fight == null) return null;
+            // 30933 calls 31390 (a placeholder) at turn start. Grade 3 of Répercussion
+            // casts its grade 1 on the altar: the accumulated 30936 states select which
+            // effects reach the nearest fighter, then 406 clears only those charges.
+            if (spell == 31390 && fight.RoleplayMapId == 236717056 && caster?.MonsterId == 8041)
+            {
+                if (!LastAltar(fight, caster)) return SpellEffects.De(30935, 3);
+                // The scene normally targets the altar. Here the altar itself runs the hook.
+                var dismiss = SpellEffects.De(30934, 1).FirstOrDefault(row => row.EffectId == EffectEngine.MataAlObjetivo)?.Copia();
+                if (dismiss == null) return null;
+                dismiss.TargetMask = "C";
+                return new[] { dismiss };
+            }
+            if (spell != KeepTheScenesSeason) return null;
             var rows = new List<SpellEffect>();
             foreach (int state in SeasonStates)
             {

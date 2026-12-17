@@ -3096,7 +3096,7 @@ namespace Jondo.Unity.Server.Managers
             if (nearestChainBudget < 0)
                 nearestChainBudget = Todos(combate).Count(fighter => fighter != null && fighter.IsAlive);
             // A spell only the server has, which the client's rows call by its number (OsavoraFights).
-            efectosSorteados ??= OsavoraFights.ServerRows(combate, hechizo);
+            efectosSorteados ??= OsavoraFights.ServerRows(combate, hechizo, quienLanza);
             return ResolveEffects(combate, quienLanza, hechizo, grado, objetivo, disparador, ronda,
                                   efectosSorteados ?? EfectosDeLaTirada(hechizo, grado, critico), hondo,
                                   celdaApuntada, critical: critico,
@@ -4143,8 +4143,14 @@ namespace Jondo.Unity.Server.Managers
                     // without it the players' islets never had a portal.
                     bool onAnEmptyNamedCell = depth > 0 && target == null && efecto.Forma == 'P'
                         && efecto.Tamano <= 1 && EnLaCasilla(combat, aimedCell) == null;
+                    // The Kabombz aim at an empty tile. Their splash can hit a fighter next
+                    // to it, but the point effect that lays the egg has no fighter to select.
+                    // Keep the caster-state checks below, including the limit on laying.
+                    bool laysEgg = spell is 31036 or 31069 or 31072 or 31075
+                        && efecto.DiceNum is >= 31363 and <= 31366
+                        && efecto.Forma == 'P' && aimedCell >= 0 && EnLaCasilla(combat, aimedCell) == null;
                     if (candidatos.Count == 0 && efecto.EffectId == 2960 && aimedCell >= 0
-                        && (ForgelanceCombat.IsActor(combat, caster) || emptiedByTheCast || onAnEmptyNamedCell)
+                        && (ForgelanceCombat.IsActor(combat, caster) || emptiedByTheCast || onAnEmptyNamedCell || laysEgg)
                         && CasterQualifies(caster, efecto.TargetMask, estadosAlEmpezar)
                         && efecto.TargetMask.Split(',').All(t => t is "a" or "A" || t.StartsWith("*")))
                         candidatos.Add(caster);
@@ -5880,7 +5886,11 @@ namespace Jondo.Unity.Server.Managers
                 // And a row whose delay is up, on what is left too: Mutación Inestable's 25, 33 and
                 // 50 take a quarter of the maximum each round (75%, 50%, 25%) only that way, and
                 // the kill row closes it; on the maximum the third one already killed.
-                int quita = sobre == quienLanza || efecto.Triggers == Esperando
+                // Lucrane's Pinsecte halves the target's remaining HP. In the Cave
+                // of Toxoliath a second cast otherwise kills even a healthy target.
+                // https://www.dofuspourlesnoobs.com/cave-du-toxoliath.html
+                const int Pinsecte = 4748;
+                int quita = sobre == quienLanza || efecto.Triggers == Esperando || hechizo == Pinsecte
                     ? Math.Max(1, sobre.CurrentHP * porciento / 100)
                     : Math.Max(1, sobre.MaxHP * porciento / 100);
 

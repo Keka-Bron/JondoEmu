@@ -10294,6 +10294,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (quien.Conducta.Spell != 0) await LanzarLaConductaAsync(stream, fight, quien);
             }
 
+            await AdvanceTempleAsync(stream, fight);
+
             // And an anomaly guardian's spell for the players: Qilby's «[!] Gameplay joueur»,
             // which asks him for a portal on the islet each player starts a turn on (AnomalyPlaces).
             await LoDelGuardianParaLosJugadoresAsync(stream, fight);
@@ -13568,6 +13570,8 @@ namespace Jondo.Unity.Server.Handlers
                                                              bool skipWaves = false)
         {
             bool alliesAlive = fight.SigueVivo(FightInstance.Azules);
+            if (!skipWaves && alliesAlive && fight.State == Jondo.Unity.World.Fights.FightState.Ongoing)
+                await AdvanceTempleAsync(stream, fight);
             // A quest's fight may be won without a kill: the five yokais asleep at once.
             bool enemiesAlive = fight.SigueVivo(FightInstance.Rojos)
                                 && !fight.EnemiesAllHoldTheWinState()
@@ -13576,7 +13580,9 @@ namespace Jondo.Unity.Server.Handlers
             // The Fin du rêve does not end with a wave: the next one comes in.
             if (!skipWaves && alliesAlive && !enemiesAlive && await NextDreamWaveAsync(stream, fight)) return false;
             // Nor a fight whose waves come by the clock: the next one does not wait for its round.
-            if (!skipWaves && alliesAlive && !enemiesAlive && await NextTimedWaveAsync(stream, fight)) return false;
+            // Friendly reinforcements alone cannot delay victory over the last enemy.
+            if (!skipWaves && alliesAlive && !enemiesAlive && fight.TimedWaves.Any(w => w.Monsters.Count > 0)
+                && await NextTimedWaveAsync(stream, fight)) return false;
 
             if (alliesAlive && enemiesAlive) return false;
 

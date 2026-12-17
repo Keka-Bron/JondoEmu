@@ -1411,9 +1411,8 @@ namespace Jondo.Unity.Server.Handlers
             // And one of a draw: the Kama Baraka's prize. A zero in it is nothing this time: a Tamiter
             // larva leaves its slime or its jaundice on the hands only now and then, and a curse
             // already carried is not caught twice.
-            if (choice.GivesOneOf.Count > 0)
+            foreach (int drawn in choice.DrawGifts(Random.Shared))
             {
-                int drawn = choice.DrawGift(Random.Shared.Next(choice.GiftRolls));
                 bool cursedAlready = Managers.Forgemagic.TemplateOf(drawn)?.Type == Managers.BonusSlots.CurseType
                                      && Managers.Equipment.HowMany(drawn) > 0;
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));
@@ -2418,6 +2417,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // A conquest role taken (Hal Ylanza): its certificate, or the line that says not yet.
             long next = elegida.Next;
+            if (estado.OpenDialogueNpcId == 7716 && estado.OpenDialogueMapId == 234753031
+                && Managers.Quests.Log?.Run(2536) is { } recipe)
+                next = Managers.OsavoraRecipe.Next(recipe, estado.OpenDialogueMessage, reply, next, elegida.OtherwiseNext);
 
             // A reply that goes one way or the other by luck: the Kama Baraka's lever, won or lost.
             if (elegida.Chance > 0 && Random.Shared.Next(100) >= elegida.Chance)

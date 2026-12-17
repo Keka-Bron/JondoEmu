@@ -545,11 +545,26 @@ namespace Jondo.Unity.World.Content
         public bool Verdict { get; init; }
 
         /// <summary>
-        /// Items of which the reply hands over ONE, drawn at random («givesOneOf»): the Kama Baraka's
+        /// Items of which the reply hands over one by default («givesOneOf»): the Kama Baraka's
         /// prize, a zurcarák's ball, a Kerubim potion or a wabbit's paw.
         /// </summary>
         public IReadOnlyList<int> GivesOneOf { get; init; } = Array.Empty<int>();
         public IReadOnlyList<int> GiftWeights { get; init; } = Array.Empty<int>();
+        /// <summary>For distinct quest markers, sample this many entries without replacement.</summary>
+        public int GiftPicks { get; init; } = 1;
+
+        public IEnumerable<int> DrawGifts(Random random)
+        {
+            if (GivesOneOf.Count == 0) yield break;
+            if (GiftPicks == 1)
+            {
+                yield return DrawGift(random.Next(GiftRolls));
+                yield break;
+            }
+            int[] pool = GivesOneOf.ToArray();
+            random.Shuffle(pool);
+            for (int i = 0; i < GiftPicks; i++) yield return pool[i];
+        }
 
         public int GiftRolls => GiftWeights.Count == 0 ? GivesOneOf.Count : GiftWeights.Sum();
 
@@ -1261,6 +1276,18 @@ namespace Jondo.Unity.World.Content
         /// <summary>The authored file, relative to the content root.</summary>
         public const string AuthoredFile = "npcs/dialogues.json";
 
+        /// <summary>A multi-item draw uses an unweighted pool without duplicate IDs.</summary>
+        private static int ReadGiftPicks(JsonElement choice)
+        {
+            if (!choice.TryGetProperty("giftPicks", out var count)) return 1;
+            var pool = Numbers(choice, "givesOneOf").ToArray();
+            if (!count.TryGetInt32(out int picks) || picks < 1 || picks > pool.Length
+                || picks > 1 && (pool.Any(i => i <= 0) || pool.Distinct().Count() != pool.Length
+                    || choice.TryGetProperty("giftWeights", out _)))
+                throw new InvalidDataException("giftPicks requires enough distinct, positive, unweighted gifts.");
+            return picks;
+        }
+
         /// <summary>A list of numbers on a JSON entry, or an empty one.</summary>
         private static int[] ReadGiftWeights(JsonElement choice)
         {
@@ -1736,6 +1763,7 @@ namespace Jondo.Unity.World.Content
                             Verdict = choice.TryGetProperty("verdict", out var verdict) && verdict.ValueKind == JsonValueKind.True,
                             GivesOneOf = Numbers(choice, "givesOneOf").Select(o => (int)o).ToArray(),
                             GiftWeights = ReadGiftWeights(choice),
+                            GiftPicks = ReadGiftPicks(choice),
                             ExtensionFields = ReadChoiceExtensions(choice),
                             Trades = (int)Number(choice, "trade"),
                             TradeCount = (int)Math.Max(1, Number(choice, "tradeCount")),
@@ -2032,6 +2060,7 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteStartArray("givesOneOf");
                                 foreach (int o in choice.GivesOneOf) writer.WriteNumberValue(o);
                                 writer.WriteEndArray();
+                                if (choice.GiftPicks > 1) writer.WriteNumber("giftPicks", choice.GiftPicks);
                                 if (choice.GiftWeights.Count != 0)
                                 {
                                     writer.WriteStartArray("giftWeights");
@@ -2348,6 +2377,7 @@ namespace Jondo.Unity.World.Content
 
         private static readonly HashSet<string> KnownChoiceFields = new(StringComparer.Ordinal)
         {
+            "giftPicks",
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",

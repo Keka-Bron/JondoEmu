@@ -27,6 +27,21 @@ namespace Jondo.Unity.Tests.Combat
         private const int Steamer = 5150;
         private const int Horde = 186515970;
 
+        [Fact]
+        public void Friendly_reinforcements_can_arrive_without_an_enemy_wave()
+        {
+            using var json = JsonDocument.Parse("""
+                { "npc": 7798, "map": 235405573, "reply": 81421, "monsters": [{"monster":8194}],
+                  "waves": [{"turns":4, "allies":[{"monster":8206},{"monster":8207}]}] }
+                """);
+            var duel = NpcFights.Parse(json.RootElement);
+            Assert.Empty(duel.Allies);
+            var reinforcements = Assert.Single(duel.Waves);
+            Assert.Equal(4, reinforcements.Turns);
+            Assert.Empty(reinforcements.Monsters);
+            Assert.Equal(new[] { 8206, 8207 }, reinforcements.Allies.Select(a => a.Monster));
+        }
+
         private static List<ProtoField> Fields(byte[] message) => ProtoMessage.Parse(message).Fields.ToList();
 
         private static long? Var(List<ProtoField> fields, int number)

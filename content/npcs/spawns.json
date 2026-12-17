@@ -715,7 +715,8 @@
     {
       "map": 235668239,
       "npc": 7669,
-      "cell": 385,
+      "cell": 455,
+      "why": "Gros Balebz at the checkpoint [24,23]. The generated groups obscure 385 and clicking him starts a fight. Front cell inferred from the native map.",
       "orientation": 3
     },
     {
@@ -9294,10 +9295,10 @@
     {
       "map": 234750978,
       "npc": 7731,
-      "cell": 259,
+      "cell": 288,
       "orientation": 3,
-      "criterion": "Qa=2515&Qo>19278&Qo<19279",
-      "why": "Voz de Osamodas (7731) at the Statue of Osamodas, Osavora [2,16!] («Ça barde là-haut», Dofus pour les noobs: face the statue and speak to the Voice): standing on the statue's platform beside the priestess; INFERRED cell. There only while the Voice is the quest's business (2515, objective 19279)."
+      "criterion": "(Qa=2515&Qo>19278&Qo<19279)|(Qa=2519&Qo>19458&Qo<19459)",
+      "why": "Ça barde là-haut (2515, 19279). The Voice floats above its anchor. Cell 288 inferred from the native sprite offset to place it over the statue rather than behind the roaming packs. https://www.dofuspourlesnoobs.com/ca-barde-la-haut.html"
     },
     {
       "map": 208932866,
@@ -11002,7 +11003,7 @@
       "npc": 7671,
       "cell": 354,
       "orientation": 3,
-      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)",
+      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)|(Qf=2519&Ue!99008855&Ue=99008856)",
       "why": "Queen Mzkzronabz in the queens' chamber, present for 2522 objective 19310 and for 2516 objective 19306 (client quest data, Dofus pour les noobs, «Têtes de ponte»). Cell chosen on the walkable cells of the map."
     },
     {
@@ -11010,7 +11011,7 @@
       "npc": 7672,
       "cell": 368,
       "orientation": 3,
-      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)",
+      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)|(Qf=2519&Ue!99008855)",
       "why": "Queen Zzzzmabz in the queens' chamber, present for 2522 objective 19310 and for 2516 objective 19306 (client quest data, Dofus pour les noobs, «Têtes de ponte»). Cell chosen on the walkable cells of the map."
     },
     {
@@ -11018,7 +11019,7 @@
       "npc": 7673,
       "cell": 382,
       "orientation": 3,
-      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)",
+      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)|(Qf=2519&Ue!99008855&Ue=99008857)",
       "why": "Queen Alzkzabz in the queens' chamber, present for 2522 objective 19310 and for 2516 objective 19306 (client quest data, Dofus pour les noobs, «Têtes de ponte»). Cell chosen on the walkable cells of the map."
     },
     {
@@ -11034,7 +11035,7 @@
       "npc": 7698,
       "cell": 314,
       "orientation": 1,
-      "criterion": "HA=762&Qa=2516&Qo>19306&Qo<19313",
+      "criterion": "HA=762&((Qa=2516&Qo>19306&Qo<19313)|(Qa=2527&Qo>19479&Qo<19487))",
       "why": "The corporal's Krosmoglob appears in the probe once the player has used his sign (item 31560 gives the alteration 762) and stays through the blast and the examination of the debris (2516, Dofus pour les noobs, «Le vol des bourdons»). Cell from the client's derived placement."
     },
     {
@@ -11192,6 +11193,10 @@
   {"map": 57279745, "npc": 2029, "cell": 303, "orientation": 1, "criterion": "Qa=1318&Qo>7219&Qo<7221", "why": "The S.L.O.P. (2029) appears after the failed invocation (7219-7220). INFERRED cell."},
   {"map": 54790159, "npc": 2021, "cell": 318, "orientation": 1, "criterion": "Qa=1318&Qo>7216&Qo<7218", "why": "Estefan Dor, the smuggler of the Frigostian Paradise tavern [-77,-38], for 1318 (7217). INFERRED cell."},
   {"map": 60032000, "npc": 2022, "cell": 343, "orientation": 1, "criterion": "Qa=1318&Qo>7231&Qo<7250", "why": "Ed Othnas (Edmond Santo) outside the buried village for 1318 (7232-7249); the cell is the derived one. INFERRED cell."},
+    {"map": 236453888, "npc": 6743, "cell": 300, "remove": true, "why": "Devoir de réserve / La proie des vérités (2531, 2517). https://www.dofuspourlesnoobs.com/devoir-de-reserve.html The default placements covered the Venerable before the confrontation. Reveal the later speakers in story order. Cells inferred."},
+    {"map": 236453888, "npc": 6743, "cell": 219, "orientation": 1, "criterion": "Qa=2517&Qo>19371&Qo<19377", "why": "Devoir de réserve / La proie des vérités (2531, 2517). https://www.dofuspourlesnoobs.com/devoir-de-reserve.html The default placements covered the Venerable before the confrontation. Reveal the later speakers in story order. Cells inferred."},
+    {"map": 236453888, "npc": 7718, "cell": 286, "remove": true, "why": "Devoir de réserve / La proie des vérités (2531, 2517). https://www.dofuspourlesnoobs.com/devoir-de-reserve.html The default placements covered the Venerable before the confrontation. Reveal the later speakers in story order. Cells inferred."},
+    {"map": 236453888, "npc": 7718, "cell": 355, "orientation": 1, "criterion": "Qa=2517&Qo>19373&Qo<19377", "why": "Devoir de réserve / La proie des vérités (2531, 2517). https://www.dofuspourlesnoobs.com/devoir-de-reserve.html The default placements covered the Venerable before the confrontation. Reveal the later speakers in story order. Cells inferred."},
     {
       "map": 145097730,
       "npc": 2682,
@@ -11315,7 +11320,7 @@
       "npc": 7755,
       "cell": 246,
       "orientation": 3,
-      "criterion": "Qa=2532|Qf=2532",
+      "criterion": "Qa=2532",
       "why": "Old bone-reader (7755) at [11,3] beside her divination bowl (Dofus pour les noobs, «Un hôte de marque»)."
     },
     {
@@ -11329,7 +11334,7 @@
     {
       "map": 235929602,
       "npc": 7756,
-      "cell": 310,
+      "cell": 313,
       "orientation": 3,
       "criterion": "Qa=2532|Qf=2532",
       "why": "The vengeful lioness (7756) beside Vhassir inside the tent she leads the player to (Dofus pour les noobs, «Un hôte de marque»)."
@@ -11337,7 +11342,7 @@
     {
       "map": 235929602,
       "npc": 7757,
-      "cell": 324,
+      "cell": 318,
       "orientation": 1,
       "criterion": "Qa=2532|Qf=2532",
       "why": "Vhassir the Brutal (7757) in her tent (Dofus pour les noobs, «Un hôte de marque»)."
@@ -11397,7 +11402,7 @@
       "npc": 7760,
       "cell": 356,
       "orientation": 1,
-      "criterion": "Qa=2518",
+      "criterion": "(Qa=2518)|(Qa=2535&Qo>19466&Qo<19467&PO!31989)",
       "why": "King Lheoden (7760) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
     },
     {
@@ -11411,7 +11416,7 @@
     {
       "map": 235930624,
       "npc": 7762,
-      "cell": 342,
+      "cell": 330,
       "orientation": 3,
       "criterion": "Qa=2518",
       "why": "Shaman Sekismeth (7762) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
@@ -11421,7 +11426,7 @@
       "npc": 7762,
       "cell": 354,
       "orientation": 1,
-      "criterion": "Qa=2518",
+      "criterion": "(Qa=2518)|(Qa=2535&Qo>19466&Qo<19467&PO!31988)",
       "why": "Shaman Sekismeth (7762) in her own hut at [11,3], in a trance (Dofus pour les noobs, «Trois cœurs, un roi»)."
     },
     {
@@ -14126,72 +14131,72 @@
       "npc": 7735,
       "cell": 290,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [4,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31632",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 234619649,
       "npc": 7735,
       "cell": 312,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [5,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31633",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 234620161,
       "npc": 7735,
       "cell": 281,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31634",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 234620162,
       "npc": 7735,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31635",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235146240,
       "npc": 7735,
       "cell": 316,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [5,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31636",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235145985,
       "npc": 7735,
       "cell": 224,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31637",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235146497,
       "npc": 7735,
       "cell": 264,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [5,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31638",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235147009,
       "npc": 7735,
       "cell": 279,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31639",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235147010,
       "npc": 7735,
       "cell": 297,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31640",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235145985,
@@ -14206,8 +14211,8 @@
       "npc": 7734,
       "cell": 333,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo>19386&Qo<19387",
-      "why": "Wary Poacher gone north-west to [4,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). FIXED PICK: the guide's direction (north-west [4,10], north-east [5,9] or south [4,12]) is random per character; the engine has no per-character random pick, so north-west is always taken."
+      "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31642",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html North-west clue."
     },
     {
       "map": 235147526,
@@ -21335,6 +21340,111 @@
     {"npc": 4775, "map": 171706375, "cell": 313, "orientation": 1, "criterion": "Qa=2042&Qo>14538&Qo<14541", "why": "The shushus on Bulak's trail at [-24,-4] (Dofus pour les noobs, «La vengeance du dernier empereur»): the one-eyed one. They are there from the arrival to Shushen's last word. INFERRED: the cells, on the road of the guide's picture; its window covers them."},
     {"npc": 4774, "map": 171706375, "cell": 342, "orientation": 1, "criterion": "Qa=2042&Qo>14538&Qo<14541", "why": "The shushus on Bulak's trail at [-24,-4] (Dofus pour les noobs, «La vengeance du dernier empereur»): Shushen, who talks after the fight. They are there from the arrival to Shushen's last word. INFERRED: the cells, on the road of the guide's picture; its window covers them."},
     {"npc": 4629, "map": 167381514, "cell": 359, "orientation": 1, "criterion": "Qa=2042&Qo>14541&Qo<14543", "why": "The feverish Iop between the palms and the dead trunks of [-36,-10], as the picture of Dofus pour les noobs, «La vengeance du dernier empereur» has him; he turns into Bulak'Shub'Tan."},
-    {"npc": 4630, "map": 167381514, "cell": 359, "orientation": 1, "criterion": "Qa=2042&Qo>14543&Qo<14545", "why": "Bulak'Shub'Tan where the Iop stood (Dofus pour les noobs, «La vengeance du dernier empereur», the two pictures)."}
+    {"npc": 4630, "map": 167381514, "cell": 359, "orientation": 1, "criterion": "Qa=2042&Qo>14543&Qo<14545", "why": "Bulak'Shub'Tan where the Iop stood (Dofus pour les noobs, «La vengeance du dernier empereur», the two pictures)."},
+    {"map": 234751491, "npc": 7770, "cell": 232, "orientation": 1, "criterion": "Qa=2534&Qo<19446", "why": "Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Commandant Rhoarim only during the assault. Cell inferred."},
+    {"map": 234751496, "npc": 7772, "cell": 396, "orientation": 1, "criterion": "Qa=2529&Qo>19420&Qo<19421", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html First flea at the dimensional portal. Cell inferred."},
+    {"map": 234751496, "npc": 7773, "cell": 471, "orientation": 1, "criterion": "Qa=2529&Qo>19420&Qo<19422", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Rift by the portal. The laugh only follows the last wave. Cell inferred."},
+    {"map": 234750464, "npc": 7772, "cell": 313, "orientation": 1, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31802&PO!31809", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"map": 234618881, "npc": 7776, "cell": 313, "orientation": 1, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31803&PO!31809", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"map": 234619649, "npc": 7775, "cell": 313, "orientation": 1, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31804&PO!31810", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"map": 234620416, "npc": 7777, "cell": 313, "orientation": 1, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31805&PO!31810", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"map": 234621698, "npc": 7776, "cell": 313, "orientation": 1, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31806&PO!31811", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"map": 234621188, "npc": 7772, "cell": 315, "orientation": 1, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31807&PO!31811", "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"map": 235799811, "npc": 7666, "cell": 300, "remove": true, "why": "Move the derived spawn clear of the probe."},
+    {"map": 235799811, "npc": 7666, "cell": 344, "orientation": 1, "why": "Quadrabz curieux [23,27], Le vol des bourdons (Dofus pour les noobs). The automatic fallback cell 300 overlaps the probe on the native map. Cell inferred.", "criterion": "Qa=2516|Qf=2516|Qa=2521|Qf=2521|Qa=2522|Qf=2522"},
+    {"npc": 7827, "map": 235799814, "cell": 188, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO!32017", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7827, "map": 235799814, "cell": 220, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO!32018", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7827, "map": 235799814, "cell": 256, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO!32019", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7827, "map": 235799814, "cell": 300, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO!32020", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7828, "map": 235799814, "cell": 188, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO=32017", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7828, "map": 235799814, "cell": 220, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO=32018", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7828, "map": 235799814, "cell": 256, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO=32019", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7828, "map": 235799814, "cell": 300, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19482&PO=32020", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7824, "map": 235669769, "cell": 230, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO!32013", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7824, "map": 235669769, "cell": 286, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO!32014", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7824, "map": 235669769, "cell": 389, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO!32015", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7824, "map": 235669769, "cell": 478, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO!32016", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7826, "map": 235669769, "cell": 230, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO=32013", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7826, "map": 235669769, "cell": 286, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO=32014", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7826, "map": 235669769, "cell": 389, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO=32015", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7826, "map": 235669769, "cell": 478, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19483&PO=32016", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7822, "map": 235669504, "cell": 188, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO!32009", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7822, "map": 235669504, "cell": 230, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO!32010", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7822, "map": 235669504, "cell": 358, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO!32011", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7822, "map": 235669504, "cell": 389, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO!32012", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7823, "map": 235669504, "cell": 188, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO=32009", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7823, "map": 235669504, "cell": 230, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO=32010", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7823, "map": 235669504, "cell": 358, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO=32011", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7823, "map": 235669504, "cell": 389, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19484&PO=32012", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7820, "map": 234623762, "cell": 288, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO!32005", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7820, "map": 234623762, "cell": 358, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO!32006", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7820, "map": 234623762, "cell": 382, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO!32007", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7820, "map": 234623762, "cell": 414, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO!32008", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7821, "map": 234623762, "cell": 288, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32005", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7821, "map": 234623762, "cell": 358, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32006", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7821, "map": 234623762, "cell": 382, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32007", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"npc": 7821, "map": 234623762, "cell": 414, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32008", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
+    {"map": 236980224, "npc": 7669, "cell": 411, "orientation": 1, "criterion": "Qf=2522&Qo>19306|Qf=2516", "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."},
+    {"map": 235146499, "npc": 7734, "cell": 330, "orientation": 1, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31643", "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
+    {"map": 235145728, "npc": 7734, "cell": 333, "orientation": 1, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31644", "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
+    {"npc": 7799, "map": 234623758, "cell": 398, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7804, "map": 235405573, "cell": 313, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7817, "map": 235405573, "cell": 314, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7771, "map": 235405573, "cell": 327, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"npc": 7803, "map": 235406081, "cell": 272, "remove": true, "why": "Replace the default placement with the matching scene for Le roi balafré."},
+    {"map": 235406081, "npc": 7803, "cell": 246, "orientation": 1, "criterion": "Qa!2535&Qf!2535&PL>179&Qf=2515&Qf=2518", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7801, "cell": 315, "orientation": 1, "criterion": "Qa=2535&Qo>19462&Qo<19463", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7817, "cell": 246, "orientation": 1, "criterion": "Qa=2535&Qo>19463&Qo<19464", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405313, "npc": 7804, "cell": 316, "orientation": 1, "criterion": "Qa=2535&Qo>19464&Qo<19465", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 234623758, "npc": 7799, "cell": 316, "orientation": 1, "criterion": "Qa=2533|(Qa=2535&Qo>19465&Qo<19470)", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links. Hemyt also speaks during L’union sacrée."},
+    {"map": 234623758, "npc": 7771, "cell": 374, "orientation": 1, "criterion": "Qa=2535&Qo>19470&Qo<19471", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7804, "cell": 315, "orientation": 1, "criterion": "Qa=2535&Qo>19472&Qo<19473", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7798, "cell": 370, "orientation": 1, "criterion": "Qa=2535&Qo>19473&Qo<19475", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"map": 235405573, "npc": 7699, "cell": 246, "orientation": 1, "criterion": "Qa=2535&Qo>19475&Qo<19476", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7762, "map": 235929600, "cell": 384, "remove": true, "why": "Once Sekismeth offers L’union sacrée the derived giver duplicates the shaman at cell 354. Keep the one facing the two ritual cells."},
+    {"map": 234750978, "npc": 7805, "cell": 311, "orientation": 1, "criterion": "Qa=2519&Qo>19284&Qo<19460", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"map": 237241344, "npc": 7788, "cell": 311, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"map": 237242368, "npc": 7810, "cell": 316, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"map": 237242368, "npc": 7811, "cell": 311, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457&Qo>19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"map": 237242368, "npc": 7812, "cell": 286, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457&Qo>19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"map": 237242368, "npc": 7814, "cell": 298, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457&Qo>19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"map": 235405569, "npc": 7755, "cell": 303, "orientation": 3, "criterion": "Qf=2532", "why": "After the bowl in 2532 the bone-reader steps away from Sekismeth’s door. Cell 246 intercepts clicks on the passage in 2518."},
+    {"map": 235405824, "npc": 7704, "cell": 287, "orientation": 1, "criterion": "(Qa=2528&Qo<19428)|(PL>179&Qf=2515&(WE=229|WE=254)&(DD>7,31745|PO!31745)&Qa!2525)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 235537667, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "(Qa=2528)|(PL>179&Qf=2515&(WE=229|WE=254)&(DD>7,31745|PO!31745)&Qa!2525)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 235146240, "npc": 7791, "cell": 245, "orientation": 1, "criterion": "Qa=2528&Qo<19430&(WE=228|WE=252)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 234621699, "npc": 7802, "cell": 245, "orientation": 1, "criterion": "Qa=2528&Qo<19432&(WE=228|WE=252)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 234622213, "npc": 7802, "cell": 245, "orientation": 1, "criterion": "Qa=2528&Qo<19432&(WE=228|WE=252)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 234620677, "npc": 7790, "cell": 245, "orientation": 1, "criterion": "Qa=2528&Qo<19438&(WE=229|WE=254)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 234621701, "npc": 7790, "cell": 245, "orientation": 1, "criterion": "Qa=2528&Qo<19438&(WE=229|WE=254)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 235669504, "npc": 7789, "cell": 245, "orientation": 1, "criterion": "Qa=2528&Qo<19442&(WE=230|WE=255)", "why": "Le gourmet solitaire (2528). https://www.dofuspourlesnoobs.com/le-gourmet-solitaire.html https://www.dofuserie.com/quetes/le-gourmet-solitaire/ Inferred placements and dialogue links."},
+    {"map": 235537667, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "PL>179&Qf=2515&(WE=229|WE=254)&(DD>7,31745|PO!31745)&Qa!2525&PO=31619", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 234621190, "npc": 7728, "cell": 245, "orientation": 1, "criterion": "Qa=2525&Qo<19341&Qo>19340", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 234621190, "npc": 7729, "cell": 287, "orientation": 1, "criterion": "Qa=2525&Qo<19341&Qo>19340", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 234621190, "npc": 7730, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo<19341&Qo>19340", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147011, "npc": 7719, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147009, "npc": 7720, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235145985, "npc": 7721, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146498, "npc": 7722, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147010, "npc": 7723, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146240, "npc": 7724, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147009, "npc": 7725, "cell": 263, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235145728, "npc": 7726, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146499, "npc": 7727, "cell": 453, "orientation": 1, "criterion": "Qa=2525&Qo>19342&Qo<19343", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147011, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19381&Qo<19417)|(Qa=2525&PO=31594&PO=31596))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147011, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19381&Qo<19417)|(Qa=2525&PO=31594&PO=31596))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147009, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19381&Qo<19418)|(Qa=2525&PO=31594&PO=31597)|(Qa=2525&Qo<19380&Qo<19417)|(Qa=2525&PO=31593&PO=31596))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147009, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19381&Qo<19418)|(Qa=2525&PO=31594&PO=31597)|(Qa=2525&Qo<19380&Qo<19417)|(Qa=2525&PO=31593&PO=31596))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235145985, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19381&Qo<19416)|(Qa=2525&PO=31594&PO=31595))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235145985, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19381&Qo<19416)|(Qa=2525&PO=31594&PO=31595))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146498, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19379&Qo<19417)|(Qa=2525&PO=31592&PO=31596))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146498, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19379&Qo<19417)|(Qa=2525&PO=31592&PO=31596))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147010, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19379&Qo<19418)|(Qa=2525&PO=31592&PO=31597))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235147010, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19379&Qo<19418)|(Qa=2525&PO=31592&PO=31597))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146240, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19379&Qo<19416)|(Qa=2525&PO=31592&PO=31595))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146240, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19379&Qo<19416)|(Qa=2525&PO=31592&PO=31595))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235145728, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19380&Qo<19418)|(Qa=2525&PO=31593&PO=31597))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235145728, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19380&Qo<19418)|(Qa=2525&PO=31593&PO=31597))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146499, "npc": 7705, "cell": 383, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19349&((Qa=2525&Qo<19380&Qo<19416)|(Qa=2525&PO=31593&PO=31595))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."},
+    {"map": 235146499, "npc": 7704, "cell": 425, "orientation": 1, "criterion": "Qa=2525&Qo>19343&Qo<19419&((Qa=2525&Qo<19380&Qo<19416)|(Qa=2525&PO=31593&PO=31595))", "why": "Suivre son instinct (2525). https://www.dofuspourlesnoobs.com/suivre-son-instinct.html https://www.dofuserie.com/quetes/suivre-son-instinct/ Inferred placements and reply links."}
   ]
 }

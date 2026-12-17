@@ -29,6 +29,34 @@ namespace Jondo.Unity.Server.Managers
     {
         public enum Season { Naissance, Chasse, Repos }
 
+        // A prey is one of three families and one of three temperaments. The
+        // catalogue contains all alternatives. Exactly one catalyst, one craft
+        // and its corresponding delivery belong to this character's hunt.
+        internal static bool HuntApplies(int objective, int seed)
+        {
+            int prey = (int)((uint)seed % 9);
+            return objective switch
+            {
+                >= 19379 and <= 19381 => objective - 19379 == prey / 3,
+                >= 19382 and <= 19384 => objective - 19382 == prey % 3,
+                >= 19416 and <= 19418 => objective - 19416 == prey % 3,
+                _ => true,
+            };
+        }
+
+        // Six ingredients to show, then one dish to make, per season. Tasting and
+        // reporting back are shared by all three recipes.
+        internal static bool RecipeApplies(int objective, DateTimeOffset accepted, int savedPick = 0)
+        {
+            int recipe = savedPick is >= 1 and <= 3 ? savedPick - 1 : (int)OfTheWeek(accepted);
+            return objective switch
+            {
+                >= 19428 and <= 19445 => (objective - 19428) / 6 == recipe,
+                >= 19449 and <= 19451 => objective - 19449 == recipe,
+                _ => true,
+            };
+        }
+
         /// <summary>The first Naissance, on Paris's clock: Monday 21 July 2025, 8:00.</summary>
         public static readonly DateTime Anchor = new(2025, 7, 21, 8, 0, 0);
 
