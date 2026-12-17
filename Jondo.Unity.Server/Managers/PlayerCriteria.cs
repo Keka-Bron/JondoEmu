@@ -147,6 +147,8 @@ namespace Jondo.Unity.Server.Managers
                     : Compare(Parties.Of(facts.State.CharacterId) is { } party ? Parties.MembersOf(party).Count : 1, op, value);
                 case "PL": return facts.State == null ? Answer.Unknown : Compare(facts.State.CharacterLevel, op, value);
                 case "Pm": return Compare(facts.MapId, op, value);
+                // The cell he stands on, as the items' own criteria read it (the ritual of quest 2040).
+                case "PC": return facts.State == null ? Answer.Unknown : Compare(facts.State.CellId, op, value);
                 case "PB": return Compare(DatabaseManager.SubAreaOfMap(facts.MapId), op, value);
                 case "Po": return Compare(Interactives.AreaOfSubArea(DatabaseManager.SubAreaOfMap(facts.MapId)), op, value);
 

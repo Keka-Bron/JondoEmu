@@ -48,6 +48,18 @@ public sealed class PlayerCriteriaTests
         Assert.Equal(expected, PlayerCriteria.Resolve(new Condition("PK", op, [value]), facts));
     }
 
+    [Theory]
+    [InlineData(144, '=', Answer.True)]
+    [InlineData(144, '!', Answer.False)]
+    [InlineData(90, '=', Answer.False)]
+    [InlineData(90, '!', Answer.True)]
+    public void PC_is_the_cell_the_player_stands_on(int cell, char op, Answer expected)
+    {
+        var facts = Facts(null, new SessionState { CellId = cell });
+
+        Assert.Equal(expected, PlayerCriteria.Resolve(new Condition("PC", op, ["144"]), facts));
+    }
+
     [Fact]
     public void GP_counts_the_players_of_the_party_and_one_for_who_goes_alone()
     {
