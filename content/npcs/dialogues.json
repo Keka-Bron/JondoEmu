@@ -56371,7 +56371,7 @@
       "map": 0,
       "opening": 7712,
       "openings": [
-        { "criterion": "Qa=676&Qo>4157&Qo<4159", "message": 7712 },
+        { "criterion": "Qa=676&Qo<4159", "message": 7712 },
         { "criterion": "Qa=615&Qo>3724&Qo<3725", "message": 7777 },
         { "quest": 1942, "message": 7712 },
         { "after": 571, "before": 572, "message": 8125 },
@@ -72588,7 +72588,7 @@
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "openings": [
         { "criterion": "Qa=2135&Qo>16148&Qo<16149", "message": 40092 },
-        { "quest": 2078, "message": 35555, "pending": 14986 }
+        { "quest": 2078, "message": 35555, "objective": 14985, "pending": 14986 }
       ],
       "lines": [
         {
@@ -82363,7 +82363,7 @@
                       "reply": 30512,
                       "next": 25434,
                       "quest": 1812,
-                      "criterion": "Qa=1812&Qo>11846&Qo<11849&PO!18374"
+                      "criterion": "Qa=1812&Qo<11849&PO!18374"
                   },
                   {
                       "reply": 30528,
@@ -82491,7 +82491,7 @@
                       "reply": 30513,
                       "next": 25435,
                       "quest": 1812,
-                      "criterion": "Qa=1812&Qo>11846&Qo<11849&PO!18374"
+                      "criterion": "Qa=1812&Qo<11849&PO!18374"
                   }
               ]
           },
@@ -82502,12 +82502,12 @@
                       "reply": 30514,
                       "next": 25441,
                       "quest": 1812,
-                      "criterion": "Qa=1812&Qo>11846&Qo<11849&PO!18374"
+                      "criterion": "Qa=1812&Qo<11849&PO!18374"
                   },
                   {
                       "reply": 30522,
                       "quest": 1812,
-                      "criterion": "Qa=1812&Qo>11846&Qo<11849&PO!18374"
+                      "criterion": "Qa=1812&Qo<11849&PO!18374"
                   }
               ]
           },
@@ -82517,7 +82517,7 @@
                   {
                       "reply": 30524,
                       "quest": 1812,
-                      "criterion": "Qa=1812&Qo>11846&Qo<11849&PO!18374",
+                      "criterion": "Qa=1812&Qo<11849&PO!18374",
                       "gives": 18374
                   }
               ]
@@ -90180,7 +90180,7 @@
             { "reply": 30354, "next": 25298, "quest": 1782, "afterObjectives": [11488, 11489, 11490, 11491, 11492, 11493, 11494, 11495, 11496], "beforeObjective": 11498 },
             { "reply": 40407, "next": 33222, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" },
             { "reply": 3543, "next": 6161 },
-            { "reply": 67325, "next": 50415, "criterion": "Qf=1781&PL>39&Qa=439", "beforeQuest": 2442 },
+            { "reply": 67325, "next": 50415, "criterion": "Qf=1781&PL>39&(Qa=439|Qf=439)", "beforeQuest": 2442 },
             { "reply": 67840, "next": 50605, "criterion": "Qf=2442&PL>39", "beforeQuest": 2443 },
             { "reply": 35986, "next": 29940, "quest": 1937, "afterObjective": 13457, "beforeObjective": 13458, "completes": 13458, "params": [[30, 13458]] },
             { "reply": 35992, "next": 29945, "quest": 1937, "afterObjective": 13458, "beforeObjective": 13459, "completes": 13459, "params": [[30, 13459]] },
@@ -94937,10 +94937,10 @@
       "map": 0,
       "opening": 23933,
       "openings": [
-        { "quest": 1735, "message": 23933 },
-        { "quest": 1735, "objective": 11032, "message": 23934 },
+        { "quest": 1735, "objective": 11034, "message": 23958 },
         { "quest": 1735, "objective": 11033, "message": 23953 },
-        { "quest": 1735, "objective": 11034, "message": 23958 }
+        { "quest": 1735, "objective": 11032, "message": 23934 },
+        { "quest": 1735, "message": 23933 }
       ],
       "lines": [
         {
@@ -98398,7 +98398,7 @@
       "openings": [
         {"criterion": "Qa=2420&Qo>18299&Qo<18300&Pm=203689218", "message": 49421},
         { "criterion": "Qf=2133&Qf!2135&Qa!2135", "message": 39922 },
-        { "criterion": "Qa=2135&Qo>16122&Qo<16124", "message": 39920 },
+        { "criterion": "Qa=2135&Qo<16124", "message": 39920 },
         { "criterion": "Qa=2133&Qo>16080&Qo<16081", "message": 39730 },
         { "quest": 2064, "pending": 14881, "message": 34490 }
       ],
@@ -113819,7 +113819,7 @@
         {
           "message": 18653,
           "choices": [
-            { "reply": 22297, "quest": 1541, "criterion": "Qo>8765&Qo<8767", "completes": 8767, "params": [[30, 8767]], "next": 18659 }
+            { "reply": 22297, "quest": 1541, "criterion": "Qo<8767", "completes": 8767, "params": [[30, 8767]], "next": 18659 }
           ]
         },
         {
@@ -119615,7 +119615,7 @@
       "openings": [
         { "criterion": "Qa=2522&Qo>19308&Qo<19309", "message": 58340 },
         { "criterion": "Qa=2522&Qo>19307&Qo<19308", "message": 58343 },
-        { "criterion": "Qa=2522&Qo>19306&Qo<19307", "message": 58339 }
+        { "criterion": "Qa=2522&Qo<19307", "message": 58339 }
       ],
       "lines": [
         {
@@ -124677,6 +124677,7 @@
       "opening": 42708,
       "openings": [
         { "quest": 2180, "objective": 16900, "pending": 16902, "message": 42723 },
+        { "quest": 2180, "pending": 16866, "message": 42735 },
         { "after": 2179, "before": 2180, "message": 42733 },
         { "quest": 2179, "objective": 16823, "pending": 16824, "message": 42723 }
       ],
@@ -139974,10 +139975,10 @@
       "map": 0,
       "opening": 23111,
       "openings": [
-        { "quest": 1706, "pending": 10667, "message": 23115 },
-        { "quest": 1706, "pending": 10666, "message": 23115 },
         { "quest": 1706, "pending": 10456, "message": 23113 },
         { "quest": 1706, "pending": 10664, "message": 23113 },
+        { "quest": 1706, "pending": 10667, "message": 23115 },
+        { "quest": 1706, "pending": 10666, "message": 23115 },
         { "quest": 1706, "pending": 10665, "message": 23115 }
       ],
       "lines": [
@@ -189614,7 +189615,7 @@
         { "after": 574, "before": 575, "message": 8303 },
         { "message": 8303, "quest": 575 },
         { "after": 575, "message": 8304 },
-        { "criterion": "Qa=676&Qo>4157&Qo<4159", "message": 7712 },
+        { "criterion": "Qa=676&Qo<4159", "message": 7712 },
         { "criterion": "Qa=615&Qo>3724&Qo<3725", "message": 7777 },
         { "message": 7733, "quest": 531 }
       ],
@@ -189624,7 +189625,7 @@
           "choices": [
             { "criterion": "Qa=1324&Qo>7499&Qo<7500", "next": 15172, "quest": 1324, "reply": 17835 },
             { "completes": 7501, "criterion": "Qa=1324&Qo>7500&Qo<7501", "next": 15173, "params": [[30, 7501]], "quest": 1324, "reply": 17837 },
-            { "criterion": "Qa=1319&Qo>7261&Qo<7269&PO>14174,4&PO>14175,0&PO>14176,0", "holds": 14178, "next": 14729, "reply": 17246 },
+            { "criterion": "Qa=1319&Qo>7261&Qo<7270&PO>14174,4&PO>14175,0&PO>14176,0", "holds": 14178, "next": 14729, "reply": 17246 },
             { "criterion": "Qa=593&Qo<3986&Qo>3983", "marks": -59301, "next": 8090, "reply": 8083 },
             { "completes": 4277, "criterion": "Qa=677&Qo<4277", "next": 8456, "params": [[30, 4277]], "quest": 677, "reply": 8472 },
             { "completes": 3936, "criterion": "Qa=634&Qo<3936", "next": 8037, "params": [[30, 3936]], "quest": 634, "reply": 8034 },
@@ -189775,13 +189776,13 @@
         {
           "message": 14729,
           "choices": [
-            { "criterion": "Qa=1319&Qo>7261&Qo<7269&PO>14174,4&PO>14175,0&PO>14176,0", "next": 14730, "reply": 17245 }
+            { "criterion": "Qa=1319&Qo>7261&Qo<7270&PO>14174,4&PO>14175,0&PO>14176,0", "next": 14730, "reply": 17245 }
           ]
         },
         {
           "message": 14730,
           "choices": [
-            { "criterion": "Qa=1319&Qo>7261&Qo<7269&PO>14174,4&PO>14175,0&PO>14176,0", "reply": 17245 }
+            { "criterion": "Qa=1319&Qo>7261&Qo<7270&PO>14174,4&PO>14175,0&PO>14176,0", "reply": 17245 }
           ]
         },
         {
@@ -194166,7 +194167,7 @@
         {
           "message": 7831,
           "choices": [
-            { "completes": 7267, "criterion": "Qa=1319&Qo>7261&Qo<7269&Qo<7267", "gives": 14176, "next": 14723, "params": [[30, 7267]], "quest": 1319, "reply": 17226 },
+            { "completes": 7267, "criterion": "Qa=1319&Qo>7261&Qo<7267", "gives": 14176, "next": 14723, "params": [[30, 7267]], "quest": 1319, "reply": 17226 },
             { "next": 7874, "reply": 7885 },
             { "reply": 7846 },
             { "completes": 4043, "holds": 11542, "next": 8191, "params": [[30, 4043]], "quest": 660, "reply": 8199 },

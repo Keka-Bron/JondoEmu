@@ -1529,8 +1529,8 @@
       "npc": 4443,
       "cell": 370,
       "orientation": 1,
-      "criterion": "Qo>13942&(Qa!1991|Qo<14068)",
-      "why": "Rathrosk in the Council's room, as since «Paseo por el bosque» (13942), except while he follows the character to the cemetery in «Légende d'automne» (14068 until the quest ends)."
+      "criterion": "(Qo>13942|(OA=1378&OA=644&OA=1678&OA=1677))&(Qa!1991|Qo<14068)",
+      "why": "Rathrosk in the Council's room, as since «Paseo por el bosque» (13942) or with the four achievements «De Incarnam a Astrub» (1679) asks for, whose egg he hands over there, except while he follows the character to the cemetery in «Légende d'automne» (14068 until the quest ends)."
     },
     {
       "map": 190843396,
@@ -3012,8 +3012,8 @@
       "npc": 2051,
       "cell": 329,
       "orientation": 1,
-      "criterion": "Qa=1327|(Qf=1327&Qa!1328&Qf!1328)",
-      "why": "Jiva on top of Count Harebourg's tower while «1327» is under way (its last objective, 7468, is to talk to her there) and until she has handed out «1328». The base layer placed her for everyone."
+      "criterion": "Qa=1327|(Qf=1327&Qa!1328&Qf!1329)",
+      "why": "Jiva on top of Count Harebourg's tower while «1327» is under way (its last objective, 7468, is to talk to her there) and until she has handed out «1328»; then again once it is done, for «1329», which the quest data hands over here too. The base layer placed her for everyone."
     },
     {
       "map": 112204547,
@@ -8141,7 +8141,7 @@
       "npc": 3266,
       "cell": 374,
       "orientation": 3,
-      "criterion": "Qa=1743&Qo>11099&Qo<11102",
+      "criterion": "Qa=1743&Qo>11099",
       "why": "Prosper in the hidden room behind the big tank (1743, 11101: «pass the secret passage then show the key to Prosper»); INFERRED cell."
     },
     {
@@ -9091,7 +9091,7 @@
       "npc": 3351,
       "cell": 285,
       "orientation": 3,
-      "criterion": "Qa=1766&Qo>11283&Qo<11285",
+      "criterion": "Qa=1766&Qo<11285",
       "why": "Diver of the Black Star at [27,31] (1766); INFERRED cell."
     },
     {
@@ -9642,7 +9642,7 @@
       "npc": 4956,
       "cell": 272,
       "orientation": 1,
-      "criterion": "Qa=2081&Qo>15029&Qo<15035",
+      "criterion": "Qa=2081&Qo>15029",
       "why": "The devout cocuzkeno gathering algae (Dofus pour les noobs («La Nuit-qui-rugit»)). Cell INFERRED."
     },
     {
@@ -10159,6 +10159,7 @@
       "npc": 2462,
       "cell": 370,
       "orientation": 1,
+      "criterion": "",
       "why": "Cráneo receloso [4,0]: «Carne fresca» (1553) and the start of «La capilla negra» (1556); the derived row was tied to quest 1556 only. INFERRED cell on open floor; Dofus pour les noobs («La chapelle noire»)."
     },
     {
@@ -10708,7 +10709,7 @@
       "npc": 2611,
       "cell": 370,
       "orientation": 1,
-      "criterion": "Qa=1561&Qo>8973&Qo<8975",
+      "criterion": "Qa=1561&Qo>8973",
       "why": "Chiqui Ago at [8,-2] on the derived placement's cell, so one Chiqui Ago stands there; Dofus pour les noobs («La grosse commission»)."
     },
     {
@@ -10780,7 +10781,7 @@
       "npc": 5624,
       "cell": 300,
       "orientation": 1,
-      "criterion": "Qa=2183&Qo>16481&Qo<16485",
+      "criterion": "Qa=2183&Qo>16482&Qo<16485",
       "why": "Nasumara at [24,-27] (Yonkwa 2183); cell INFERRED (DPLN lists none)."
     },
     {
@@ -11137,7 +11138,7 @@
       "npc": 7706,
       "cell": 331,
       "orientation": 1,
-      "criterion": "Qa=2523&Qo>19323&Qo<19325",
+      "criterion": "Qa=2523&Qo>19323",
       "why": "Technomagic idol (7706) at the bottom of the lake [8,11] (2523 19324, Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells."
     },
     {
@@ -11306,7 +11307,7 @@
       "map": 131597312,
       "cell": 327,
       "orientation": 1,
-      "criterion": "Qa=1487&((Qo>8364&Qo<8368&PO!15294)|(Qo>8367&Qo<8369))",
+      "criterion": "Qa=1487&((Qo>8364&Qo<8368&PO!15294)|Qo>8367)",
       "why": "Agent Mable at the outpost [-1,-1]: where she is picked up again if lost, and where she is thanked once the three fights are won (8368; Dofus pour les noobs («Elle va finir par se faire coffrer»)). Cell read on picture 30 of that guide."
     },
     {
@@ -11685,7 +11686,7 @@
       "criterion": "Qa=1597&Qo>9237&Qo<9239",
       "why": "The Vindictive Fugitive (2703) who appears at Doc's side (Dofus pour les noobs, «Futur antérieur»: «un ordre d'Égarés apparaît»). INFERRED cell: open floor."
     },
-  {"map": 209981442, "npc": 5828, "cell": 301, "orientation": 1, "criterion": "(Qa=2179&Qo>16818&Qo<16825)|Qf=2179", "why": "Shogun Tofugawa in Sala 5 of his tomb (2179, 16820 and 16824). INFERRED cell."},
+  {"map": 209981442, "npc": 5828, "cell": 301, "orientation": 1, "criterion": "(Qa=2179&Qo>16818)|Qf=2179", "why": "Shogun Tofugawa in Sala 5 of his tomb (2179, 16820 and 16824). INFERRED cell."},
     {
       "map": 144703488,
       "npc": 2702,
@@ -11723,7 +11724,7 @@
       "npc": 2712,
       "cell": 297,
       "orientation": 1,
-      "criterion": "Qa=1598&Qo>9274&Qo<9277",
+      "criterion": "Qa=1598&Qo>9274",
       "why": "Vintydós extralúcido (2712) at the outpost [1,-6] (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
     },
     {
@@ -12726,7 +12727,7 @@
   {"map": 211814400, "npc": 6035, "cell": 230, "orientation": 1, "criterion": "(Qa=2201&Qo>17043&Qo<17044)|Qa=2203|Qf=2203", "why": "The last yokianzhi, not in the first room (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
   {"map": 210633218, "npc": 6036, "cell": 357, "orientation": 1, "criterion": "Qa=2201&Qo>17037&Qo<17038", "why": "The Wukin yokianzhi beside the Black Fire Well, shown once its thirst is quenched (2201 17037/17038). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
   {"map": 210765058, "npc": 6037, "cell": 273, "orientation": 1, "criterion": "Qa=2201&Qo>17044&Qo<17046", "why": "The Wukang yokianzhi beside the White Fire Well, shown once the offering is made (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
-  {"map": 211290118, "npc": 6017, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17038&Qo<17040", "why": "Orukam 6017 in his cave (2201 17039); he stays only until the three Wukin forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211290118, "npc": 6017, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17038", "why": "Orukam 6017 in his cave (2201 17039); he stays only until the three Wukin forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
   {"map": 211293184, "npc": 6051, "cell": 190, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17045", "why": "Itamawe 6051 in the Forbidden Inn upper room, who sells the Pwimen (24056) for the Offering to the Wukang (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»): 10 Pwimen from Itamawe at the tavern. INFERRED cell."},
   {"map": 211290116, "npc": 6018, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17045&Qo<17047", "why": "Imagiro 6018 in his cave (2201 17046); he stays until the three Wukang forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
   {"map": 173277700, "npc": 3538, "cell": 331, "orientation": 1, "criterion": "PL>59", "why": "Charlot Darvin, Saharach [14,-56] (1797). Dofus pour les noobs («Faune pimentée») INFERRED cell."},
@@ -16838,7 +16839,7 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10633&Qo<10639",
+      "criterion": "Qa=1707&Qo>10633",
       "why": "Quest 1707: the fan at the extra site [4,1] (10633-10638). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -17277,7 +17278,7 @@
       "npc": 3183,
       "cell": 296,
       "orientation": 1,
-      "criterion": "Qa=1702&Qo>10660&Qo<10664",
+      "criterion": "Qa=1702&Qo>10660",
       "why": "Quest 1702: Zurcalicia in the room behind the cat's mouth. Cell INFERRED."
     },
     {
@@ -17285,7 +17286,7 @@
       "npc": 3183,
       "cell": 299,
       "orientation": 1,
-      "criterion": "(Qf=1701&Qa!1702&Qf!1702)|(Qa=1702&Qo<10661)",
+      "criterion": "(Qa=1701&Qo>10657)|(Qf=1701&Qa!1702&Qf!1702)|(Qa=1702&Qo<10661)",
       "why": "Quest 1702 (De l'autre cote du Chaloeil): Zurcalicia stays at [-9,-22] after 1701 and while the quest is under way. Dofus pour les noobs. Cell INFERRED."
     },
     {

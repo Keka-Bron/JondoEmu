@@ -1090,15 +1090,23 @@ namespace Jondo.Unity.World.Content
                                         Func<int, bool>? canStart = null, Func<int, bool>? carries = null,
                                         Func<string, bool>? meets = null, int cell = -1,
                                         Func<int, bool>? used = null)
+            => OpeningsThatHold(breed, active, finished, onStep, objectiveDone, canStart, carries, meets, cell, used)
+                .Select(one => one.Line).FirstOrDefault() ?? First();
+
+        /// <summary>Every opening that holds for this character, the one he is greeted with first.</summary>
+        public IEnumerable<(DialogueOpening Opening, DialogueLine Line)> OpeningsThatHold(int breed, Func<int, bool> active, Func<int, bool> finished,
+                                        Func<int, int, bool> onStep, Func<int, int, bool> objectiveDone,
+                                        Func<int, bool>? canStart = null, Func<int, bool>? carries = null,
+                                        Func<string, bool>? meets = null, int cell = -1,
+                                        Func<int, bool>? used = null)
         {
             foreach (var opening in Openings)
             {
                 if (!opening.Holds(active, finished, onStep, objectiveDone, canStart, carries, meets, cell, used)) continue;
                 long message = opening.MessageFor(breed);
                 if (message == 0) continue;
-                return Line(message) ?? new DialogueLine { Message = message };
+                yield return (opening, Line(message) ?? new DialogueLine { Message = message });
             }
-            return First();
         }
 
         public int NpcId { get; init; }

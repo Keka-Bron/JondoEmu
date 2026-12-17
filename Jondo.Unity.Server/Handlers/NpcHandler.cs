@@ -346,7 +346,8 @@ namespace Jondo.Unity.Server.Handlers
 
             long pregunta = primera?.Message ?? template!.DialogMessageId;
             long[] respuestas = primera != null
-                ? LasQueTocan(primera)
+                ? LasQueTocan(primera, escrito, npc.NpcId)
+                    .Concat(DialogueResume.Elsewhere(escrito!, primera, npc.NpcId).Select(one => one.Choice.Reply)).Distinct().ToArray()
                 : SinArbolEscrito(template!);
 
             // And if this NPC guards a dungeon's door, his fresh entry options up front.
@@ -981,25 +982,31 @@ namespace Jondo.Unity.Server.Handlers
         /// The line a written conversation opens on for this character: by where his quests stand
         /// and by his class (see <see cref="Jondo.Unity.World.Content.DialogueOpening"/>).
         /// </summary>
-        private static DialogueLine? OpeningFor(Jondo.Unity.World.Content.NpcDialogue escrito)
+        internal static DialogueLine? OpeningFor(Jondo.Unity.World.Content.NpcDialogue escrito)
         {
             // An NPC still sulking at a wrong reply says so and nothing more (NpcSulks).
             if (escrito.SulkLine != 0 && Managers.NpcSulks.Sulking(SessionContext.State.CharacterId, escrito.NpcId))
                 return new DialogueLine { Message = escrito.SulkLine };
 
-            var diario = SessionContext.State.Quests;
-            return LineFor(escrito, (breed, active, finished, onStep, objectiveDone) =>
-                escrito.OpeningFor(breed, active, finished, onStep, objectiveDone,
-                                   quest => diario != null && diario.CanStart(quest, out _),
-                                   item => Managers.Equipment.HowMany(item) > 0,
-                                   criterion => Managers.PlayerCriteria.Met(criterion, SessionContext.State.MapId),
-                                   SessionContext.State.CellId,
-                                   element => SessionContext.State.ElementsUsed.Contains(element)));
+            return OpeningsFor(escrito).Select(one => one.Line).FirstOrDefault() ?? escrito.First();
         }
 
-        /// <summary>The line of an opening or a push, for this character, with his journal asked.</summary>
-        private static DialogueLine? LineFor(Jondo.Unity.World.Content.NpcDialogue escrito,
-            Func<int, Func<int, bool>, Func<int, bool>, Func<int, int, bool>, Func<int, int, bool>, DialogueLine?> pick)
+        /// <summary>The openings of a conversation that hold for this character, the one he is greeted with first.</summary>
+        internal static IReadOnlyList<(DialogueOpening Opening, DialogueLine Line)> OpeningsFor(Jondo.Unity.World.Content.NpcDialogue escrito)
+        {
+            var diario = SessionContext.State.Quests;
+            return LineFor(escrito, (breed, active, finished, onStep, objectiveDone) =>
+                escrito.OpeningsThatHold(breed, active, finished, onStep, objectiveDone,
+                                         quest => diario != null && diario.CanStart(quest, out _),
+                                         item => Managers.Equipment.HowMany(item) > 0,
+                                         criterion => Managers.PlayerCriteria.Met(criterion, SessionContext.State.MapId),
+                                         SessionContext.State.CellId,
+                                         element => SessionContext.State.ElementsUsed.Contains(element)).ToList());
+        }
+
+        /// <summary>What an opening or a push comes to for this character, with his journal asked.</summary>
+        private static T LineFor<T>(Jondo.Unity.World.Content.NpcDialogue escrito,
+            Func<int, Func<int, bool>, Func<int, bool>, Func<int, int, bool>, Func<int, int, bool>, T> pick)
         {
             var diario = SessionContext.State.Quests;
             if (diario == null) return pick(SessionContext.State.Breed, _ => false, _ => false, (_, _) => false, (_, _) => false);
@@ -1127,7 +1134,7 @@ namespace Jondo.Unity.Server.Handlers
             SessionContext.State.OpenDialogueNpcId = npcId;
             SessionContext.State.OpenDialogueMapId = mapId;
             SessionContext.State.OpenDialogueMessage = line.Message;
-            await PreguntarAsync(session, line.Message, LasQueTocan(line), Npcs.TemplateOf(npcId), line);
+            await PreguntarAsync(session, line.Message, LasQueTocan(line, escrito, npcId), Npcs.TemplateOf(npcId), line);
             await Managers.Quests.OnTalkingToAsync(session, npcId);
             Console.WriteLine($"[NPC] {npcId} comes in and speaks: question {line.Message}.");
         }
@@ -1230,6 +1237,15 @@ namespace Jondo.Unity.Server.Handlers
             => ServerModHooks.All<IDialogueCurrency>()
                 .Select(currency => (Currency: currency, Cost: currency.Cost(choice.ExtensionFields)))
                 .FirstOrDefault(quote => quote.Cost > 0);
+
+        /// <summary>The replies a line shows, with those already said that are the only way back to what is left of a quest.</summary>
+        private static long[] LasQueTocan(DialogueLine linea, NpcDialogue? conversation, int npcId)
+        {
+            var offered = LasQueTocan(linea);
+            if (conversation == null) return offered;
+            var again = DialogueResume.SaidAgain(conversation, linea, npcId);
+            return again.Count == 0 ? offered : offered.Concat(again.Select(choice => choice.Reply)).Distinct().ToArray();
+        }
 
         private static long[] LasQueTocan(DialogueLine linea)
         {
@@ -1540,6 +1556,32 @@ namespace Jondo.Unity.Server.Handlers
             SessionContext.State.LastNpcReplies = Array.Empty<long>();
         }
 
+        /// <summary>Goes on from a reply of a talk left half way (<see cref="DialogueResume"/>), doing none of what it did the first time.</summary>
+        private static async Task<bool> SayAgainAsync(GameSession session, long reply)
+        {
+            var state = session.State;
+            if (!state.LastNpcReplies.Contains(reply)
+                || NpcDialogues.For(state.OpenDialogueNpcId, state.OpenDialogueMapId) is not { } conversation
+                || conversation.Line(state.OpenDialogueMessage) is not { } line
+                || line.Choice(reply, SeLeOfrece) is not { } chosen || SeLeOfrece(chosen)) return false;
+            var said = DialogueResume.SaidAgain(conversation, line, state.OpenDialogueNpcId).FirstOrDefault(choice => choice.Reply == reply);
+            if (said == null) return false;
+            if (said.Next == 0)
+            {
+                await CloseAsync(session);
+                await ComesInAndSpeaksAsync(session, said.ThenNpc, said.ThenLine);
+                return true;
+            }
+            if (conversation.Line(said.Next) is not { } next) return false;
+
+            state.OpenDialogueMessage = next.Message;
+            await PreguntarAsync(session, next.Message,
+                                 DungeonHandler.WithoutShutDoors(state.OpenDialogueNpcId, state.MapId, LasQueTocan(next, conversation, state.OpenDialogueNpcId)),
+                                 Npcs.TemplateOf(state.OpenDialogueNpcId), next);
+            Console.WriteLine($"[NPC] Reply {reply} said again: the talk goes on at line {next.Message}.");
+            return true;
+        }
+
         /// <summary>
         /// The player has chosen an answer (ioy).
         ///
@@ -1561,6 +1603,12 @@ namespace Jondo.Unity.Server.Handlers
             if (await DimensionPortalHandler.ReplyAsync(session, reply)) return;
             // A statue that is a gate (ContributorStatues): its one reply takes the player where it leads.
             if (await StatueGateAsync(session, reply)) return;
+
+            // A reply of another of his greetings, on screen because another quest needs it: the talk goes on from there.
+            DialogueResume.GoToItsLine(session.State, reply);
+
+            // A reply already said, on screen because the talk was left half way: it only goes on.
+            if (await SayAgainAsync(session, reply)) return;
 
             // A reply that starts a fight (content/fights/npc_fights.json): the tutorial's chafers.
             long talkedOn = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;
@@ -2440,7 +2488,7 @@ namespace Jondo.Unity.Server.Handlers
 
             estado.OpenDialogueMessage = siguiente.Message;
             await PreguntarAsync(SessionContext.Current, siguiente.Message,
-                                 DungeonHandler.WithoutShutDoors(estado.OpenDialogueNpcId, estado.MapId, LasQueTocan(siguiente)),
+                                 DungeonHandler.WithoutShutDoors(estado.OpenDialogueNpcId, estado.MapId, LasQueTocan(siguiente, conversacion, estado.OpenDialogueNpcId)),
                                  Npcs.TemplateOf(estado.OpenDialogueNpcId), siguiente);
 
             Console.WriteLine($"[NPC] Reply {reply} leads to line {siguiente.Message}, " +

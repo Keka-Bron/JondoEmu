@@ -2971,7 +2971,7 @@
      "npc": 894,
      "cell": 300,
      "orientation": 1,
-     "criterion": "(Qf=208)|Qa=209|Qf=209",
+     "criterion": "Qa=208|(Qf=208)|Qa=209|Qf=209",
      "name": "Seth Zerozero",
      "kept": "gives quest [209] here; shown once it can be started (its start criterion), under way or done"
     }
@@ -21123,7 +21123,7 @@
      "cell": 411,
      "orientation": 7,
      "name": "Rathrosk",
-     "criterion": "(Qo>13942&(Qa!1991|Qo<14068))|(Qa=2409&Qo<18081&Ue=-2050011&Pm=192414726)"
+     "criterion": "((Qo>13942|(OA=1378&OA=644&OA=1678&OA=1677))&(Qa!1991|Qo<14068))|(Qa=2409&Qo<18081&Ue=-2050011&Pm=192414726)"
     },
     {
      "npc": 4325,
@@ -25577,7 +25577,7 @@
      "npc": 2978,
      "cell": 344,
      "orientation": 1,
-     "criterion": "((Qa=1656&Qo>9997)|Qf=1656)|Qa=1665|Qf=1665",
+     "criterion": "((Qa=1656&Qo>9996)|Qf=1656)|Qa=1665|Qf=1665|Qa=1905|Qa=1914",
      "name": "Joris Jurgen",
      "kept": "gives quest [1665] here; shown once it can be started (its start criterion), under way or done"
     }
