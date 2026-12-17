@@ -1,0 +1,1082 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Launcher;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.World.Content;
+using Jondo.Unity.World.Fights;
+using Jondo.Unity.World.Quests;
+using QuestEngine = Jondo.Unity.Server.Managers.Quests;
+using QuestObjective = Jondo.Unity.World.Quests.QuestObjective;
+
+namespace Jondo.Unity.Replay.Tests
+{
+    /// <summary>
+    /// Plays a quest from nothing, with no client: a character who has only what the quest asks for
+    /// goes to its giver, takes it, and does each objective through the handlers a client's messages
+    /// reach -- the NPC has to be standing there for that character, the reply has to be offered, the
+    /// element has to answer, the written fight has to start. Fights are won at once: what a monster
+    /// does is another matter.
+    /// </summary>
+    /// <remarks>
+    /// What it cannot do it does not call broken: the objective is ticked by hand and marked so. The
+    /// point is the comparison with the last time (<see cref="QuestReplayTests"/>): an objective that
+    /// was done by playing and is not any more is a quest somebody broke.
+    /// </remarks>
+    internal sealed class QuestReplay
+    {
+        /// <summary>How an objective was done, from worst to best.</summary>
+        public enum How
+        {
+            /// <summary>Nothing the replay knows does it: ticked by hand.</summary>
+            ByHand = 0,
+
+            /// <summary>Its monsters, beaten in a fight made up here: the ones of the open world.</summary>
+            LooseFight = 1,
+
+            /// <summary>Played, once the items it asks for were put in the bag.</summary>
+            WithItems = 2,
+
+            /// <summary>Played with what the quest itself gives.</summary>
+            Played = 3,
+        }
+
+        /// <param name="Leans">
+        /// What it took besides: another quest, or an achievement («a1378»), that its start condition
+        /// does not ask for. A player without it can take the quest and not finish it.
+        /// </param>
+        public sealed record Outcome(int Quest, bool Taken, IReadOnlyDictionary<int, How> Objectives, string Trouble, IReadOnlySet<string> Leans);
+
+        // Its own for each way of running it, so that two runs at once do not share the character.
+        private static readonly long Account = 8_907_171_201 + (Environment.GetEnvironmentVariable("JONDO_REPLAY_LAST") == "1" ? 1 : 0);
+
+        /// <summary>The same moment every time, or a quest of the evening would pass or fail with the hour the suite runs at.</summary>
+        public static readonly DateTime Noon = new(2026, 6, 10, 12, 0, 0), Night = new(2026, 6, 10, 22, 0, 0);
+
+        private sealed class Undo : IDisposable
+        {
+            private readonly Action _undo;
+            public Undo(Action undo) => _undo = undo;
+            public void Dispose() => _undo();
+        }
+
+        private static readonly Lazy<Dictionary<int, long[]>> MapsOfNpc = new(() =>
+            Npcs.Maps.SelectMany(map => Npcs.Of(map).ToArray())
+                .GroupBy(npc => npc.NpcId)
+                .ToDictionary(group => group.Key, group => group.Select(npc => npc.MapId).Distinct().ToArray()));
+
+        /// <summary>Who says the replies that do an objective, and who hands a quest over.</summary>
+        private static readonly Lazy<(ILookup<int, (int Npc, long Map, DialogueChoice Choice)> Does,
+                                      ILookup<int, (int Npc, long Map, DialogueChoice Choice)> Gives,
+                                      ILookup<long, (int Npc, long Map, DialogueChoice Choice)> Says)> Said = new(() =>
+        {
+            var all = Written.Value.SelectMany(row => row.Tree.Lines.SelectMany(line => line.Choices)
+                .Select(choice => (Npc: row.NpcId, Map: row.MapId, Choice: choice))).ToList();
+            return (all.SelectMany(one => one.Choice.Objectives().Select(id => (id, one))).ToLookup(p => p.id, p => p.one),
+                    all.SelectMany(one => one.Choice.QuestsItStarts().Select(id => (id, one))).ToLookup(p => p.id, p => p.one),
+                    all.ToLookup(one => one.Choice.Reply));
+        });
+
+        /// <summary>The replies that do an objective: the ones written with it, and the ones its own row names.</summary>
+        private static List<(int Npc, long Map, DialogueChoice Choice)> RepliesFor(int objective)
+        {
+            var all = Said.Value.Does[objective].ToList();
+            foreach (int reply in QuestEngine.Bindings.Of(objective)?.Replies ?? Array.Empty<int>())
+                all.AddRange(Said.Value.Says[reply].Where(one => QuestEngine.Bindings.Of(objective) is { } row && (row.NpcId <= 0 || row.NpcId == one.Npc)));
+            return all;
+        }
+
+        private readonly GameSession _session;
+        private readonly long _character;
+        private readonly List<string> _trouble = new();
+        private bool _handed;
+        private int _stand;   // the cell a reply wants him on
+        private int _playing;
+        private bool _owed;   // past the quest's own start condition: no other quest is owed from here on
+        private readonly HashSet<string> _leans = new();
+
+        private QuestReplay(GameSession session, long character)
+        {
+            _session = session;
+            _character = character;
+        }
+
+        private SessionState State => _session.State;
+        private static QuestCatalogue Book => QuestEngine.Book!;
+        private QuestLog Log => State.Quests!;
+
+        /// <summary>A character to replay with, his row in the database included; one serves every quest.</summary>
+        public static long NewCharacter()
+        {
+            foreach (var left in DatabaseManager.GetCharactersByAccountId(Account)) DatabaseManager.DeleteCharacter(left.Id, Account);
+            return DatabaseManager.CreateCharacter(Account, 1, "Repite-Todo", 8, 0, 1, new long[] { -1, -1, -1, -1, -1 },
+                                                   191105026, 200, 1_000_000, 0, Array.Empty<(int, int)>());
+        }
+
+        public static void Forget(long character) => DatabaseManager.DeleteCharacter(character, Account);
+
+        /// <summary>The quests each one needs before it, all the way back, by its start condition.</summary>
+        private static readonly Lazy<Dictionary<int, HashSet<int>>> Before = new(() =>
+        {
+            var near = Book.All().ToDictionary(quest => quest.Id, quest => quest.Requires.Concat(Ways(quest.Criterion).SelectMany(way => way)
+                .Where(one => one.Code is "Qf" or "Qa" or "Qo" && one.Operator is '=' or '>')
+                .Select(one => one.Code == "Qo" ? Book.Step(Book.Objective((int)one.Value)?.StepId ?? 0)?.QuestId ?? 0 : (int)one.Value)).ToHashSet());
+            var all = new Dictionary<int, HashSet<int>>();
+            foreach (int quest in near.Keys)
+            {
+                var found = new HashSet<int>();
+                var left = new Stack<int>(near[quest]);
+                while (left.TryPop(out int one)) if (one != 0 && found.Add(one) && near.TryGetValue(one, out var more)) foreach (int next in more) left.Push(next);
+                all[quest] = found;
+            }
+            return all;
+        });
+
+        /// <summary>
+        /// Whoever comes to this quest last of all: every other one finished, but those that only
+        /// open behind it and those its own start condition does not want.
+        /// </summary>
+        private void DoEverythingElse(Quest quest)
+        {
+            var unwanted = Ways(quest.Criterion).SelectMany(way => way).Where(one => one.Code is "Qf" or "Qa" && (one.Operator == '!' || one.Code == "Qa"))
+                                                .Select(one => (int)one.Value).ToHashSet();
+            // Nor those of a side, which nobody does for both.
+            unwanted.UnionWith(Alignments.Index().Levels.Keys);
+            unwanted.UnionWith(Alignments.Index().Ranks.Keys);
+            foreach (var other in Book.All())
+                if (other.Id != quest.Id && !unwanted.Contains(other.Id) && !Before.Value[other.Id].Contains(quest.Id))
+                    Log.Restore(other.Id, other.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
+        }
+
+        public static async Task<Outcome> PlayAsync(int questId, long character, bool last = false)
+        {
+            var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+            session.BindAccount(Account, 1);
+            session.State.CharacterId = character;
+            session.State.CharacterName = "Repite-Todo";
+            session.State.CharacterLevel = 200;
+            session.State.Breed = 8;
+            session.State.Kamas = 1_000_000;
+            session.State.MapId = 191105026;
+            session.EnterWorld();
+            SessionRegistry.Register(session);
+            using var context = SessionContext.Push(session);
+            var replay = new QuestReplay(session, character);
+            try
+            {
+                Wipe(character);
+                Equipment.LoadFrom(character);
+                Achievements.LoadFrom(character);
+                QuestEngine.LoadFrom(character);
+                if (last) replay.DoEverythingElse(Book.Of(questId)!);
+                return await replay.PlayAsync(Book.Of(questId)!);
+            }
+            finally
+            {
+                await replay.LeaveFightAsync();
+                SessionRegistry.Unregister(session);
+            }
+        }
+
+        private static void Wipe(long character)
+        {
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                DELETE FROM CharacterQuests WHERE CharacterId = $c;
+                DELETE FROM CharacterItems WHERE CharacterId = $c;
+                DELETE FROM CharacterAchievements WHERE CharacterId = $c;";
+            command.Parameters.AddWithValue("$c", character);
+            command.ExecuteNonQuery();
+            Alignments.Set(character, Alignments.Neutral, 0);
+        }
+
+        private async Task<Outcome> PlayAsync(Quest quest)
+        {
+            var done = new Dictionary<int, How>();
+            _playing = quest.Id;
+            bool taken = await TakeAsync(quest);
+            if (!taken) Trouble("not taken: " + await WhyNotTakenAsync(quest));
+            if (!taken && Log.Run(quest.Id) is null && !await QuestEngine.StartAsync(_session, quest.Id, ignoreCriteria: true))
+            {
+                Trouble("cannot be started at all");
+                return new Outcome(quest.Id, false, done, string.Join("; ", _trouble), _leans);
+            }
+
+            for (int guard = 0; guard < 400; guard++)
+            {
+                var run = Log.Run(quest.Id);
+                if (run == null || run.Finished) break;
+                var step = Book.Step(run.StepId);
+                if (step == null) break;
+                var pending = step.Objectives.Where(o => !run.Done.Contains(o.Id)).ToList();
+                if (pending.Count == 0) break;
+
+                bool moved = false;
+                // What the journal shows first; then the rest, for a step whose objectives are not done in their order.
+                foreach (var objective in pending.OrderBy(o => QuestEngine.NotYetRevealed(o.Id)))
+                {
+                    if (Done(quest.Id, step.Id, objective.Id)) { moved = true; Note(done, objective.Id, How.Played); continue; }
+                    if (await DoAsync(quest, step, objective) is not { } how) continue;
+                    Note(done, objective.Id, how);
+                    // Several at once, as a hand-over does, or the whole step behind him.
+                    foreach (var along in pending) if (Done(quest.Id, step.Id, along.Id)) Note(done, along.Id, how);
+                    moved = true;
+                    break;
+                }
+                if (moved) continue;
+
+                var stuck = pending.FirstOrDefault(o => !QuestEngine.NotYetRevealed(o.Id)) ?? pending[0];
+                Trouble($"{stuck.Id} by hand ({await WhyNotAsync(stuck)})");
+                done[stuck.Id] = How.ByHand;
+                await QuestEngine.TickAsync(_session, quest.Id, stuck.Id);
+                if (!Done(quest.Id, step.Id, stuck.Id)) Log.Tick(quest.Id, stuck.Id);
+                if (!Done(quest.Id, step.Id, stuck.Id)) { Trouble($"{stuck.Id} cannot even be ticked"); break; }
+            }
+            return new Outcome(quest.Id, taken, done, string.Join("; ", _trouble), _leans);
+        }
+
+        private static void Note(Dictionary<int, How> done, int objective, How how)
+        {
+            if (!done.ContainsKey(objective)) done[objective] = how;
+        }
+
+        private void Trouble(string what) => _trouble.Add(what);
+
+        private bool Done(int quest, int step, int objective)
+        {
+            var run = Log.Run(quest);
+            return run != null && (run.Finished || run.StepId != step || run.Done.Contains(objective));
+        }
+
+        // ---------------------------------------------------------------- taking the quest
+
+        private async Task<bool> TakeAsync(Quest quest)
+        {
+            using var dawn = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+            foreach (int before in quest.Requires) Finish(before);
+            // A guardian hands his quest over with the door he opens: the key to it.
+            foreach (var giver in quest.Givers)
+                foreach (var (key, count) in DungeonManager.AtEntrance(giver.MapId, giver.NpcId)?.Required ?? new())
+                    await CarryAsync(key, count);
+            foreach (var way in Ways(quest.Criterion))
+            {
+                foreach (var one in way) Grant(one, quest.Id);
+                if (QuestEngine.MayTake(quest.Id)) break;
+            }
+            _owed = true;
+            var book = Book;
+            Func<bool> has = () => Log.Run(quest.Id) != null;
+
+            for (int opened = 0; opened < 2; opened++)
+                foreach (var (npc, map, choice) in Said.Value.Gives[quest.Id].Take(6))
+                {
+                    if (opened == 1) await OpenTheWayAsync(npc, map, choice);
+                    else
+                    {
+                        if (choice.AfterQuest && choice.Quest != 0) Finish(choice.Quest);
+                        else if (choice.Quest != 0 && choice.Quest != quest.Id && Log.Run(choice.Quest) == null) UpTo(choice.Quest, choice.Completes, included: false);
+                        foreach (int objective in choice.AfterObjectives.Append(choice.AfterObjective)) if (objective != 0) UpTo(objective);
+                        foreach (var one in Ways(choice.Criterion)[0]) Grant(one, quest.Id);
+                    }
+                    // One drawn among several: until the draw is this one.
+                    for (int draw = 0; draw < 60; draw++)
+                    {
+                        if (await TalkAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, quest.Givers.FirstOrDefault(g => g.NpcId == npc).MapId),
+                                            c => c.QuestsItStarts().Contains(quest.Id), has)) return true;
+                        if (choice.StartsQuestOneOf.Count(other => Log.Forget(other)) == 0) break;
+                    }
+                }
+            foreach (var giver in quest.Givers)
+                if (await TalkAsync(giver.NpcId, MapsFor(giver.NpcId, giver.MapId), c => c.QuestsItStarts().Contains(quest.Id), has)) return true;
+
+            // Handed over by a map, or along with another quest.
+            foreach (var binding in Rows().Where(b => b.Starts == quest.Id && b.MapId != 0))
+            {
+                await GoAsync(binding.MapId);
+                if (has()) return true;
+            }
+            return false;
+        }
+
+        /// <summary>
+        /// What the conversation wants on the way to a reply: the opening that leads to it and every
+        /// reply before it, each with its criterion, its mark and the items it looks for.
+        /// </summary>
+        private async Task OpenTheWayAsync(int npc, long map, DialogueChoice wanted)
+        {
+            if (Trees.Value.GetValueOrDefault((npc, map)) is not { } tree) return;
+            var from = new Queue<(long Line, List<DialogueChoice> Path, DialogueOpening? Opening)>();
+            from.Enqueue((tree.Opening, new(), null));
+            foreach (var opening in tree.Openings) from.Enqueue((opening.Message, new(), opening));
+            var seen = new HashSet<long>();
+            while (from.TryDequeue(out var here))
+            {
+                if (!seen.Add(here.Line) || tree.Line(here.Line) is not { } line) continue;
+                foreach (var choice in line.Choices)
+                {
+                    var path = here.Path.Append(choice).ToList();
+                    if (!ReferenceEquals(choice, wanted)) { if (choice.Next != 0) from.Enqueue((choice.Next, path, here.Opening)); continue; }
+                    _stand = path.SelectMany(step => step.Cells).Concat(here.Opening?.Cells ?? Array.Empty<int>()).FirstOrDefault();
+                    if (here.Opening is { } opening)
+                    {
+                        if (opening.AfterElement != 0) State.ElementsUsed.Add(opening.AfterElement);
+                        await CarryAsync(opening.HoldsItem, 1);
+                        foreach (var one in Ways(opening.Criterion)[0]) Grant(one, _playing);
+                    }
+                    foreach (var step in path)
+                    {
+                        if (step.AfterElement != 0) State.ElementsUsed.Add(step.AfterElement);
+                        if (step.AfterQuest && step.Quest != 0) Finish(step.Quest);
+                        foreach (int objective in step.AfterObjectives.Append(step.AfterObjective)) if (objective != 0) UpTo(objective);
+                        await CarryAsync(step.Holds, step.HoldsCount);
+                        await CarryAsync(step.Takes, step.TakesCount);
+                        foreach (var one in Ways(step.Criterion)[0]) Grant(one, _playing);
+                    }
+                    _handed = true;
+                    return;
+                }
+            }
+        }
+
+        /// <summary>
+        /// The NPCs of an objective who wait for something before they show themselves: an item, a
+        /// mark, a side quest that starts from this one. A place that asks for any other quest, or for
+        /// a later moment of this one, is left shut: nobody playing it would find them there.
+        /// </summary>
+        private bool ShowThem(QuestObjective objective, QuestBinding? binding)
+        {
+            bool shown = false;
+            long where = binding?.MapId > 0 ? binding.MapId : objective.MapId;
+            foreach (var (npc, map) in RepliesFor(objective.Id).Select(one => (one.Npc, one.Map))
+                         .Append((binding?.NpcId > 0 ? binding.NpcId : objective.NpcId, where)).Distinct())
+            {
+                if (npc <= 0) continue;
+                var places = MapsFor(npc, 0).Where(at => map == 0 || at == map).SelectMany(Npcs.Of).Where(spawn => spawn.NpcId == npc).ToList();
+                if (places.Any(Npcs.VisibleNow)) continue;
+                var way = places.SelectMany(spawn => Ways(spawn.Criterion)).FirstOrDefault(one => one.All(c => Holds(c) || CanBeBrought(c)));
+                if (way == null) continue;
+                foreach (var one in way.Where(c => !Holds(c))) Grant(one, _playing);
+                _handed = shown = true;
+            }
+            return shown;
+        }
+
+        private bool Holds(Condition one)
+            => QuestCriterion.Judge(one.Code + one.Operator + string.Join(",", one.Args), Log) is { Broke: false, Met: true };
+
+        private bool CanBeBrought(Condition one) => one.Code switch
+        {
+            "PO" => one.Operator is '=' or '>' or 'E',
+            "Ue" or "HA" or "PT" => one.Operator == '=',
+            "PJ" or "Pj" or "CS" or "CI" or "CC" or "CA" or "CW" or "CV" => one.Operator == '>',
+            "Qf" => one.Operator == '=' && Book.Of((int)one.Value)?.Criterion.Contains($"Qa={_playing}&", StringComparison.Ordinal) == true
+                    || one.Operator == '=' && Book.Of((int)one.Value)?.Criterion.EndsWith($"Qa={_playing}", StringComparison.Ordinal) == true,
+            _ => false,
+        };
+
+        private async Task CarryAsync(int item, int count)
+        {
+            int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(item);
+            if (missing > 0 && await Equipment.GiveAsync(_session, item, missing)) _handed = true;
+        }
+
+        private static readonly Lazy<List<(int NpcId, long MapId, NpcDialogue Tree)>> Written = new(() =>
+            NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile)).Rows
+                .Select(row => (row.Key.NpcId, row.Key.MapId, row.Value.Value)).ToList());
+
+        private static readonly Lazy<Dictionary<(int, long), NpcDialogue>> Trees = new(() =>
+            Written.Value.ToDictionary(row => (row.NpcId, row.MapId), row => row.Tree));
+
+        private static IEnumerable<QuestBinding> Rows()
+            => Book.All().SelectMany(q => q.Steps).SelectMany(s => s.Objectives).Select(o => QuestEngine.Bindings.Of(o.Id)).OfType<QuestBinding>();
+
+        private static long[] MapsFor(int npc, long preferred)
+        {
+            var known = MapsOfNpc.Value.GetValueOrDefault(npc) ?? Array.Empty<long>();
+            return preferred > 0 ? known.OrderBy(map => map == preferred ? 0 : 1).ToArray() : known;
+        }
+
+        // ---------------------------------------------------------------- who is there to say it
+
+        /// <summary>
+        /// The replies nobody is there to say: for each reply something is asked for -- a quest under
+        /// way, a criterion --, a character who has exactly that, and none of the places of its NPC
+        /// showing him. Rathrosk's silver egg was one: his talk asked for four achievements and his
+        /// place for a quest, so whoever had the achievements alone found the spot empty.
+        /// </summary>
+        public static IEnumerable<string> SaidByNobody()
+        {
+            var own = Written.Value;
+            var written = own.Select(o => (o.NpcId, o.MapId)).ToHashSet();
+            foreach (var (npc, treeMap, tree) in own)
+            {
+                var places = MapsFor(npc, 0).Where(map => treeMap != 0 ? map == treeMap : !written.Contains((npc, map))).ToArray();
+                if (places.Length == 0) continue;
+                // Somebody always there says everything he has to say.
+                if (places.Any(map => Npcs.Of(map).Any(n => n.NpcId == npc && string.IsNullOrEmpty(n.Criterion)))) continue;
+                foreach (var choice in tree.Lines.SelectMany(line => line.Choices))
+                {
+                    if (choice.Quest == 0 && choice.Criterion.Length == 0 && !choice.QuestsItStarts().Any()) continue;
+                    foreach (var way in Ways(choice.Criterion).Take(8))
+                    {
+                        if (Contradicts(way)) continue;
+                        if (places.Any(map => StandsThere(npc, map, choice, way))) continue;
+                        yield return $"{npc}@{treeMap} {choice.Reply}" + (way.Count == 0 ? "" : " " + string.Join("&", way));
+                    }
+                }
+            }
+        }
+
+        private static bool Contradicts(List<Condition> way)
+            => way.Any(a => a.Operator == '=' && way.Any(b => b.Operator == '!' && a.Code == b.Code && a.Value == b.Value));
+
+        private static bool StandsThere(int npc, long map, DialogueChoice choice, List<Condition> way)
+        {
+            if (way.Any(one => one.Code == "Pm" && (one.Operator == '=' ? one.Value != map : one.Operator == '!' && one.Value == map))) return false;
+            var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+            using var context = SessionContext.Push(session);
+            var state = session.State;
+            state.CharacterLevel = 200;
+            state.MapId = map;
+            state.Breed = 8;
+            var facts = new Achievements.CharacterFacts();
+            state.Achievements = new Jondo.Unity.World.Achievements.AchievementLog(Achievements.Book!, facts);
+            state.Quests = new QuestLog(Book, () => state.CharacterLevel, () => state.MapId, op => facts.Scalar(op),
+                                        id => state.Achievements?.Has(id) ?? false, (op, key, flag) => facts.Count(op, key, flag));
+            var replay = new QuestReplay(session, 0);
+            using var day = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+            replay.Prepare(choice, way);
+            if (Stands()) return true;
+            if (way.Any(one => one.Code == "SH")) return false;
+            // Some come only at night, or go round the clock from place to place.
+            foreach (int hour in new[] { 22, 4 })
+            {
+                QuestCriterion.ShiftClockTo(Noon.Date.AddHours(hour));
+                if (Stands()) return true;
+            }
+            return false;
+
+            bool Stands() => Npcs.Of(map).Any(spawn => spawn.NpcId == npc && Npcs.VisibleNow(spawn));
+        }
+
+        /// <summary>The character as the reply wants him: its quest at the point it is said, and what its criterion asks.</summary>
+        private void Prepare(DialogueChoice choice, List<Condition> way)
+        {
+            foreach (var one in way) Grant(one, choice.Quest);
+            foreach (int quest in choice.QuestsItStarts().Take(1))
+            {
+                foreach (int before in Book.Of(quest)?.Requires ?? Array.Empty<int>()) Finish(before);
+                foreach (var one in Ways(Book.Of(quest)?.Criterion ?? "").First()) Grant(one, quest);
+            }
+            foreach (int objective in choice.AfterObjectives.Append(choice.AfterObjective)) if (objective != 0) UpTo(objective);
+            if (choice.Quest == 0) return;
+            if (choice.AfterQuest) { Finish(choice.Quest); return; }
+            if (Log.Run(choice.Quest) != null) return;
+            int next = choice.Completes != 0 ? choice.Completes : choice.BeforeObjective;
+            if (next == 0 && choice.Step != 0) next = Book.Step(choice.Step)?.Objectives.FirstOrDefault()?.Id ?? 0;
+            UpTo(choice.Quest, next, included: false);
+        }
+
+        // ---------------------------------------------------------------- what came before
+
+        private void Finish(int questId, int depth = 0)
+        {
+            var quest = Book.Of(questId);
+            if (quest == null || Log.Finished(questId) || depth > 60 || questId == _playing) return;
+            if (_owed && depth == 0) _leans.Add(questId.ToString());
+            Log.Restore(questId, quest.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
+            foreach (int before in quest.Requires) Finish(before, depth + 1);
+            foreach (var one in Ways(quest.Criterion).FirstOrDefault() ?? new List<Condition>())
+                if (one.Code == "Qf" && one.Operator == '=') Finish((int)one.Value, depth + 1);
+        }
+
+        private void UpTo(int objectiveId) => UpTo(Book.Step(Book.Objective(objectiveId)?.StepId ?? 0)?.QuestId ?? 0, objectiveId, included: true);
+
+        /// <summary>The other quest in hand with everything before that objective done, and the objective itself when asked.</summary>
+        private void UpTo(int questId, int objectiveId, bool included)
+        {
+            var quest = Book.Of(questId);
+            if (quest == null || Log.Finished(questId) || (included && Log.ObjectiveDone(objectiveId))) return;
+            if (questId == _playing) return;   // the one being played goes its own way
+            var step = quest.Steps.FirstOrDefault(s => s.Objectives.Any(o => o.Id == objectiveId)) ?? quest.Steps.FirstOrDefault();
+            if (step == null) return;
+            if (_owed) _leans.Add(questId.ToString());
+            foreach (int before in quest.Requires) Finish(before, 1);
+            var done = step.Objectives.TakeWhile(o => o.Id != objectiveId).Select(o => o.Id).ToList();
+            if (!step.Objectives.Any(o => o.Id == objectiveId)) done.Clear();
+            else if (included) done.Add(objectiveId);
+            if (done.Count == step.Objectives.Count && step.Id == quest.Steps[^1].Id) { Finish(questId); return; }
+            Log.Restore(questId, step.Id, string.Join(",", done), finished: false);
+        }
+
+        private void Grant(Condition one, int forQuest)
+        {
+            int value = (int)one.Value;
+            switch (one.Code)
+            {
+                case "Qf" when one.Operator == '=': Finish(value); break;
+                case "Pm" when one.Operator == '=': State.MapId = one.Value; break;
+                case "Qa" when one.Operator == '=' && value != forQuest && Log.Run(value) == null: UpTo(value, 0, included: false); break;
+                case "Qo" when one.Operator == '>': UpTo(value); break;
+                case "Qo" when one.Operator == '=': UpTo(Book.Step(Book.Objective(value)?.StepId ?? 0)?.QuestId ?? 0, value, included: false); break;
+                case "QF" when one.Operator == '>' && int.TryParse(one.Args[0], out int often): Finish(often); break;
+                case "SH" when one.Operator == '>': QuestCriterion.ShiftClockTo(Noon.Date.AddHours(value + 1)); break;
+                case "OA" when one.Operator == '=':
+                    if (_owed && State.Achievements?.Has(value) == false) _leans.Add("a" + value);
+                    State.Achievements?.Restore(value, claimed: true);
+                    break;
+                case "PL" when one.Operator == '<': State.CharacterLevel = Math.Max(1, value - 1); break;
+                case "PG" when one.Operator == '=': State.Breed = value; break;
+                case "PS" when one.Operator == '=': State.Sex = value; break;
+                case "Ue" when one.Operator == '=': State.ElementsUsed.Add(value); break;
+                case "PK" when one.Operator == '>': State.Kamas = Math.Max(State.Kamas, value + 1L); break;
+                case "PO" when one.Operator is '=' or '>' && _character != 0:
+                    int item = one.Args.Count > 1 && int.TryParse(one.Args[0], out int named) ? named : value;
+                    int some = one.Args.Count > 1 && int.TryParse(one.Args[1], out int asked) ? asked + (one.Operator == '>' ? 1 : 0) : 1;
+                    if (some > Equipment.HowMany(item)) Equipment.GiveAsync(_session, item, some - Equipment.HowMany(item)).GetAwaiter().GetResult();
+                    break;
+                case "PO" when one.Operator == 'E' && _character != 0:
+                    int worn = int.TryParse(one.Args[0], out int dressed) ? dressed : value;
+                    Equipment.GiveAsync(_session, worn, 1).GetAwaiter().GetResult();
+                    if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece) piece.Position = 6;
+                    break;
+                case "HA" when one.Operator == '=' && _character != 0: Alterations.Gain(_character, value, DateTime.UtcNow); break;
+                // The jobs: a level above the one asked for.
+                case "PJ" or "Pj" when one.Operator is '=' or '>' && one.Args.Count > 0 && int.TryParse(one.Args[0], out int job):
+                    State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
+                    break;
+                case "CS" when one.Operator == '>': State.ScrolledStrength = value + 1; break;
+                case "CI" when one.Operator == '>': State.ScrolledIntelligence = value + 1; break;
+                case "CC" when one.Operator == '>': State.ScrolledChance = value + 1; break;
+                case "CA" when one.Operator == '>': State.ScrolledAgility = value + 1; break;
+                case "CW" when one.Operator == '>': State.ScrolledWisdom = value + 1; break;
+                case "CV" when one.Operator == '>': State.ScrolledVitality = value + 1; break;
+                case "PT" when one.Operator == '=' && _character != 0: LearnedSpells.Learn(_character, value); break;
+                // A side, and the level or the rank its own quests leave him at.
+                case "Ps" when one.Operator == '=' && _character != 0: Alignments.Set(_character, value + Alignments.Neutral, 0); break;
+                case "Pa" when one.Operator is '=' or '>':
+                    foreach (var (done, at) in Alignments.Index().Levels)
+                        if (done != forQuest && at.Side == Alignments.CriterionSide(_character) && at.Level == (one.Operator == '>' ? Math.Min(100, value + 1) : value)) Sworn(done);
+                    break;
+                case "Pr" when one.Operator == '=':
+                    foreach (var (done, at) in Alignments.Index().Ranks)
+                        if (done != forQuest && at.Side == Alignments.CriterionSide(_character) && at.Rank == value) { Sworn(done); break; }
+                    break;
+            }
+        }
+
+        private void Sworn(int questId)
+            => Log.Restore(questId, Book.Of(questId)?.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
+
+        /// <summary>The ways a criterion can be met, each the conditions it needs together: «A&amp;(B|C)» is A B and A C.</summary>
+        internal static List<List<Condition>> Ways(string criterion)
+        {
+            int at = 0;
+            return string.IsNullOrWhiteSpace(criterion) ? new List<List<Condition>> { new() } : Or();
+
+            List<List<Condition>> Or()
+            {
+                var ways = And();
+                while (at < criterion.Length && criterion[at] == '|') { at++; ways.AddRange(And()); }
+                return ways;
+            }
+
+            List<List<Condition>> And()
+            {
+                var ways = One();
+                while (at < criterion.Length && criterion[at] == '&')
+                {
+                    at++;
+                    var more = One();
+                    ways = ways.SelectMany(_ => more, (a, b) => a.Concat(b).ToList()).Take(64).ToList();
+                }
+                return ways;
+            }
+
+            List<List<Condition>> One()
+            {
+                if (at < criterion.Length && criterion[at] == '(')
+                {
+                    at++;
+                    var inside = Or();
+                    if (at < criterion.Length && criterion[at] == ')') at++;
+                    return inside;
+                }
+                int from = at;
+                while (at < criterion.Length && "&|()".IndexOf(criterion[at]) < 0) at++;
+                string text = criterion[from..at].Trim();
+                return text.Length < 4
+                    ? new List<List<Condition>> { new() }
+                    : new List<List<Condition>> { new() { new Condition(text[..2], text[2], text[3..].Split(',')) } };
+            }
+        }
+
+        private async Task<string> WhyNotTakenAsync(Quest quest)
+        {
+            var said = new List<string>();
+            if (!QuestEngine.MayTake(quest.Id)) said.Add("its condition is not met: " + quest.Criterion + " requires " + string.Join(",", quest.Requires));
+            foreach (var (npc, map, choice) in Said.Value.Gives[quest.Id].Take(3)) said.Add(await HeardAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, 0), choice));
+            if (said.Count == 0) said.Add("no reply hands it over; givers " + string.Join(",", quest.Givers.Select(g => $"{g.NpcId}@{g.MapId}")));
+            return string.Join(", ", said);
+        }
+
+        private async Task<string> HeardAsync(int npc, long[] places, DialogueChoice choice)
+        {
+            long at = places.FirstOrDefault(place => Npcs.OnMap(place).Any(n => n.NpcId == npc));
+            if (at == 0) return $"NPC {npc} is not to be seen on {(places.Length == 0 ? "any map" : string.Join(",", places.Take(3).Select(place => place + " «" + string.Join(" or ", Npcs.Of(place).Where(n => n.NpcId == npc).Select(n => n.Criterion)) + "»")))}";
+            await GoAsync(at);
+            return $"reply {choice.Reply} of NPC {npc} on {at}: {NpcHandler.ChoiceBlocker(choice, npc) ?? "offered, but no way leads to it: " + await HeldUpAsync(npc, at, choice)}";
+        }
+
+        /// <summary>Where the conversation stops on the way to a reply: the line he opens with, and what each reply between them waits for.</summary>
+        private async Task<string> HeldUpAsync(int npc, long map, DialogueChoice wanted)
+        {
+            if (Npcs.OnMap(map).FirstOrDefault(n => n.NpcId == npc) is not { } spawn || NpcDialogues.For(npc, map) is not { } tree) return "no conversation";
+            await NpcHandler.InteractAsync(_session, new NpcGenericActionRequest(Npcs.Talk, map, checked((int)spawn.ContextualId)));
+            long opens = State.LastNpcQuestion;
+            bool talks = State.OpenDialogueNpcId == npc;
+            string heard = string.Join(",", State.LastNpcReplies);
+            await NpcHandler.CloseAsync(_session);
+            if (!talks) return "he says nothing";
+            var from = new Queue<(long Line, string Held)>();
+            from.Enqueue((opens, ""));
+            var seen = new HashSet<long>();
+            while (from.TryDequeue(out var here))
+            {
+                if (!seen.Add(here.Line) || tree.Line(here.Line) is not { } line) continue;
+                foreach (var choice in line.Choices)
+                {
+                    string held = NpcHandler.ChoiceBlocker(choice, npc) is { } why ? $"{here.Held} {here.Line}/{choice.Reply} {why}" : here.Held;
+                    if (choice.Reply == wanted.Reply && choice.Objectives().SequenceEqual(wanted.Objectives())) return $"opens with {opens}{(held.Length > 0 ? " held up by" + held : ", open all the way, on screen " + heard)}";
+                    if (choice.Next != 0) from.Enqueue((choice.Next, held));
+                }
+            }
+            return $"opens with {opens}, which does not lead there";
+        }
+
+        /// <summary>For whoever reads a failure: what the objective is, and what each reply that does it was waiting for.</summary>
+        private async Task<string> WhyNotAsync(QuestObjective objective)
+        {
+            var binding = QuestEngine.Bindings.Of(objective.Id);
+            var said = new List<string> { $"type {objective.TypeId}" };
+            if (binding != null) said.Add(binding.Kind.ToString().ToLowerInvariant() + (binding.MapId != 0 ? $" on {binding.MapId}" : "") + (binding.Elements.Count > 0 ? " element " + binding.Elements[0] : ""));
+            int named = binding?.NpcId > 0 ? binding.NpcId : objective.NpcId;
+            if (named > 0 && !RepliesFor(objective.Id).Any())
+            {
+                var seen = MapsFor(named, 0).Where(map => Npcs.OnMap(map).Any(n => n.NpcId == named)).Take(3).ToList();
+                said.Add($"NPC {named} " + (seen.Count > 0 ? "is on " + string.Join(",", seen) : "is not to be seen, with places on " + string.Join(",", MapsFor(named, 0).Take(3).Select(place => place + " «" + string.Join(" or ", Npcs.Of(place).Where(n => n.NpcId == named).Select(n => n.Criterion)) + "»"))));
+            }
+            foreach (var (npc, map, choice) in RepliesFor(objective.Id).Take(3))
+            {
+                said.Add(await HeardAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, binding?.MapId ?? objective.MapId), choice));
+            }
+            return string.Join(", ", said);
+        }
+
+        // ---------------------------------------------------------------- doing an objective
+
+        private async Task<How?> DoAsync(Quest quest, QuestStep step, QuestObjective objective)
+        {
+            var binding = QuestEngine.Bindings.Of(objective.Id);
+            bool Closed() => Done(quest.Id, step.Id, objective.Id);
+            _handed = false;
+            _stand = 0;
+            AgeWaits();
+
+            // First with what the quest has given; then with what it asks for put in the bag.
+            // And then with the way to each of its replies opened, whatever it looks for.
+            var replies = RepliesFor(objective.Id).Take(4).ToList();
+            for (int round = 0; round < 3 + replies.Count; round++)
+            {
+                // Whoever only comes out after dark: the same again, at night.
+                if (round == 2 + replies.Count) QuestCriterion.ShiftClockTo(Night);
+                using var dawn = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+                if (round == 1 && !await HandOverAsync(objective, binding) & !ShowThem(objective, binding)) continue;
+                if (round > 1 && round < 2 + replies.Count)
+                {
+                    await OpenTheWayAsync(replies[round - 2].Npc, replies[round - 2].Map, replies[round - 2].Choice);
+                    ShowThem(objective, binding);
+                }
+                How good = _handed ? How.WithItems : How.Played;
+                try
+                {
+                    if (await ByTalkingAsync(quest, objective, binding, Closed)) return good;
+                    if (await ByClickingAsync(binding, Closed)) return good;
+                    if (await ByGoingAsync(objective, binding, Closed)) return good;
+                    if (await ByUsingAsync(objective, binding, Closed)) return good;
+                }
+                catch (Exception error)
+                {
+                    Trouble($"{objective.Id}: {error.GetType().Name} {error.Message}");
+                    await LeaveFightAsync();
+                }
+                if (Closed()) return good;
+            }
+            return await ByBeatingAsync(objective, binding, Closed) ? How.LooseFight : null;
+        }
+
+        /// <summary>What had to wait a day has waited a month.</summary>
+        private void AgeWaits()
+        {
+            foreach (var run in Log.Runs.Values)
+                foreach (int objective in run.DoneAt.Keys.ToList())
+                    run.DoneAt[objective] = DateTime.Now.AddDays(-30);
+        }
+
+        private async Task<bool> HandOverAsync(QuestObjective objective, QuestBinding? binding)
+        {
+            var needs = new List<(int Item, int Count)>();
+            if (objective.ItemId > 0) needs.Add((objective.ItemId, Math.Max(1, objective.ItemCount)));
+            if (binding != null)
+            {
+                needs.AddRange(binding.Requires);
+                needs.AddRange(binding.Worn);
+                needs.AddRange(binding.Wears.Select(item => (item, 1)));
+                needs.AddRange(binding.ElementItems.Values.Select(item => (item, 1)));
+                if (binding.ItemId > 0) needs.Add((binding.ItemId, Math.Max(1, binding.GatherCount)));
+            }
+            needs.AddRange(UsedFor.Value[objective.Id].Select(item => (item, 1)));
+            if (binding is { Criterion.Length: > 0 } && !ItemCriteria.Holds(binding.Criterion))
+                foreach (var one in Ways(binding.Criterion)[0]) { Grant(one, binding.QuestId); _handed = true; }
+            // What was done in another quest first, its row says: there is nothing to play for it here.
+            foreach (int before in binding?.AfterObjectives ?? Array.Empty<int>())
+                if (!Log.ObjectiveDone(before) && Book.Step(Book.Objective(before)?.StepId ?? 0)?.QuestId != binding!.QuestId) { UpTo(before); _handed = true; }
+            foreach (var (_, _, choice) in RepliesFor(objective.Id))
+            {
+                // A reply that does several at once hands over what all of them ask for.
+                foreach (int along in choice.Objectives())
+                {
+                    if (Book.Objective(along) is { ItemId: > 0 } other) needs.Add((other.ItemId, Math.Max(1, other.ItemCount)));
+                    if (QuestEngine.Bindings.Of(along) is { } row) needs.AddRange(row.Requires);
+                }
+                if (choice.Takes != 0) needs.Add((choice.Takes, Math.Max(1, choice.TakesCount)));
+                needs.AddRange(choice.TakesAll.Select(item => (item, Math.Max(1, choice.TakesCount))));
+                if (choice.Holds != 0) needs.Add((choice.Holds, Math.Max(1, choice.HoldsCount)));
+            }
+            foreach (var soul in RepliesFor(objective.Id).SelectMany(one => one.Choice.Objectives()).Append(objective.Id).Distinct()
+                         .Select(id => Book.Objective(id)).Where(o => o is { SoulMonster: > 0 }).Take(40))
+            {
+                long carried = Equipment.All.Sum(i => (long)i.Effects.Count(e => SoulCapture.MonsterOf(e) == soul!.SoulMonster));
+                if (carried >= soul!.SoulCount) continue;
+                var souls = Enumerable.Repeat(new SoulCapture.Soul(soul.SoulMonster, 1, 100, false, false), soul.SoulCount).ToList();
+                var stone = new SoulCapture.Stone(SoulCapture.FullStone, souls);
+                if (Equipment.Create(stone.Item, 1, stone.Effects) != null) _handed = true;
+            }
+            foreach (var (item, count) in needs.Distinct())
+            {
+                int missing = count - Equipment.HowMany(item);
+                if (missing <= 0) continue;
+                if (await Equipment.GiveAsync(_session, item, missing)) _handed = true;
+            }
+            foreach (int worn in (binding?.Worn.Select(w => w.Item) ?? Array.Empty<int>()).Concat(binding?.Wears ?? Array.Empty<int>()))
+                if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }
+            return _handed;
+        }
+
+        private async Task<bool> ByTalkingAsync(Quest quest, QuestObjective objective, QuestBinding? binding, Func<bool> closed)
+        {
+            bool Helps(int npc, long map, DialogueChoice choice)
+                => choice.Objectives().Contains(objective.Id)
+                   || binding?.Replies.Contains((int)choice.Reply) == true
+                   || NpcFights.For(npc, map, choice.Reply) is { } fight && Wants(objective, binding, fight);
+
+            var sayers = RepliesFor(objective.Id).Select(one => (one.Npc, one.Map)).Distinct().ToList();
+            int npcId = binding?.NpcId > 0 ? binding.NpcId : objective.NpcId;
+            long where = binding?.MapId > 0 ? binding.MapId : objective.MapId;
+            if (npcId > 0) sayers.Add((npcId, where));
+            foreach (var (npc, map) in sayers.Distinct())
+                if (await TalkAsync(npc, map != 0 && MapsFor(npc, 0).Contains(map) ? new[] { map } : MapsFor(npc, where),
+                                    (at, c) => Helps(npc, at, c), quest.Id, closed)) return true;
+
+            // Whoever passes him the word, when he only speaks in a scene of two.
+            foreach (var (npc, map) in RepliesFor(objective.Id).SelectMany(one => PassesTo.Value[one.Npc]).Distinct().Except(sayers).Take(6))
+                if (await TalkAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, where), (at, c) => Helps(State.OpenDialogueNpcId, at, c), quest.Id, closed)) return true;
+
+            // The NPC whose reply starts the fight, when the objective names only the monster.
+            if (objective.MonsterId == 0 && binding?.Kind != QuestBindingKind.Beat) return false;
+            foreach (var fight in WrittenFights.Value.Where(f => f.NpcId > 0 && Wants(objective, binding, f)).Take(8))
+                if (await TalkAsync(fight.NpcId, fight.MapId != 0 ? new[] { fight.MapId } : MapsFor(fight.NpcId, where),
+                                    (at, c) => Helps(fight.NpcId, at, c), quest.Id, closed)) return true;
+            foreach (var fight in WrittenFights.Value.Where(f => f.NpcId == 0 && f.ElementId > 0 && Wants(objective, binding, f)).Take(4))
+            {
+                await GoAsync(fight.MapId);
+                await ClickAsync(fight.MapId, fight.ElementId);
+                if (closed()) return true;
+            }
+            foreach (var fight in WrittenFights.Value.Where(f => (f.OnEnter || f.Reach > 0) && Wants(objective, binding, f)).Take(4))
+            {
+                await GoAsync(fight.MapId);
+                if (closed()) return true;
+                if (fight.Reach > 0 && Npcs.OnMap(fight.MapId).FirstOrDefault(n => n.NpcId == fight.NpcId) is { } guard)
+                    await ScriptedFightHandler.OnWalkedAsync(_session, fight.MapId, new[] { guard.Cell });
+                await WinFightsAsync(binding?.Lost == true);
+                if (closed()) return true;
+            }
+            return false;
+        }
+
+        /// <summary>For each NPC, the ones one of whose replies brings him in to speak.</summary>
+        private static readonly Lazy<ILookup<int, (int Npc, long Map)>> PassesTo = new(() => Written.Value
+            .SelectMany(row => row.Tree.Lines.SelectMany(line => line.Choices).Where(choice => choice.ThenNpc != 0)
+                .Select(choice => (choice.ThenNpc, Who: (row.NpcId, row.MapId)))).ToLookup(one => one.ThenNpc, one => one.Who));
+
+        private static readonly Lazy<List<NpcFights.Fight>> WrittenFights = new(() =>
+            Npcs.Maps.Concat(Interactives.MapIds).Distinct().SelectMany(NpcFights.OnMap).ToList());
+
+        private static bool Wants(QuestObjective objective, QuestBinding? binding, NpcFights.Fight fight)
+        {
+            if (objective.MonsterId == 0 && binding?.Kind != QuestBindingKind.Beat) return false;
+            var there = fight.Monsters.Concat(fight.MonsterPool).Select(m => m.Monster)
+                .Concat(fight.Waves.SelectMany(w => w.Monsters).Select(m => m.Monster)).ToHashSet();
+            return objective.MonsterId != 0 ? there.Contains(objective.MonsterId) : binding!.NamesOneOf(there.Contains);
+        }
+
+        private Task<bool> TalkAsync(int npcId, long[] maps, Func<DialogueChoice, bool> goal, Func<bool> closed)
+            => TalkAsync(npcId, maps, (_, choice) => goal(choice), 0, closed);
+
+        /// <summary>
+        /// Talks to the NPC where he stands for this character and takes the way to the reply that
+        /// is wanted, only ever choosing among the replies the server has just offered.
+        /// </summary>
+        private async Task<bool> TalkAsync(int npcId, long[] maps, Func<long, DialogueChoice, bool> goal, int quest, Func<bool> closed)
+        {
+            foreach (long map in maps.Take(6))
+            {
+                await GoAsync(map);
+                if (closed()) return true;
+                var spawn = Npcs.OnMap(map).FirstOrDefault(n => n.NpcId == npcId);
+                if (spawn == null) continue;
+                // Twice: what one reply gives can be what the next conversation asks for.
+                for (int talk = 0; talk < 3; talk++)
+                {
+                    if (State.MapId != map) await GoAsync(map);
+                    State.CellId = _stand != 0 ? _stand : spawn.Cell;
+                    await NpcHandler.InteractAsync(_session, new NpcGenericActionRequest(Npcs.Talk, map, checked((int)spawn.ContextualId)));
+                    if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
+                    var visited = new HashSet<(long, long)>();
+                    bool did = false;
+                    for (int turn = 0; turn < 40 && State.OpenDialogueNpcId != 0; turn++)
+                    {
+                        long question = State.LastNpcQuestion;
+                        var offered = State.LastNpcReplies;
+                        var tree = NpcDialogues.For(State.OpenDialogueNpcId, map);
+                        long reply = tree == null ? 0 : Towards(tree, question, offered, c => goal(map, c), visited);
+                        if (reply == 0 && tree != null && quest != 0)
+                            reply = Towards(tree, question, offered, c => c.Quest == quest && (c.Marks != 0 || c.Gives != 0) && !did, visited);
+                        if (reply == 0 && tree == null && offered.Count == 1) reply = offered[0];
+                        // Another quest he insists on first: taken, he goes back to the rest.
+                        if (reply == 0 && tree != null && !did)
+                            reply = Towards(tree, question, offered, c => c.QuestsItStarts().Any(QuestEngine.MayTake), visited);
+                        if (reply == 0 || !visited.Add((question, reply))) break;
+                        did = true;
+                        await NpcHandler.ReplyAsync(_session, new NpcDialogReplyRequest(checked((int)reply)));
+                        await WinFightsAsync(false);
+                        if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
+                        if (State.MapId != map) break;
+                    }
+                    await NpcHandler.CloseAsync(_session);
+                    if (!did) break;
+                }
+            }
+            return closed();
+        }
+
+        private long Towards(NpcDialogue tree, long question, IReadOnlyList<long> offered, Func<DialogueChoice, bool> goal,
+                                    HashSet<(long, long)> visited)
+        {
+            // The shortest way through what is offered, its first reply; a purchase is as good a step as any.
+            var from = new Queue<(NpcDialogue Tree, long Line, long First)>();
+            from.Enqueue((tree, question, 0));
+            if (tree.Line(question) is { } greeting)
+                foreach (var (other, _) in DialogueResume.Elsewhere(tree, greeting, State.OpenDialogueNpcId)) from.Enqueue((tree, other.Message, 0));
+            var seen = new HashSet<long>();
+            while (from.TryDequeue(out var here))
+            {
+                if (!seen.Add(here.Line) || here.Tree.Line(here.Line) is not { } line) continue;
+                foreach (var choice in line.Choices)
+                {
+                    if (here.First == 0 && (!offered.Contains(choice.Reply) || visited.Contains((question, choice.Reply)))) continue;
+                    bool shown = NpcHandler.SeLeOfrece(choice);
+                    if (!shown && !DialogueResume.Said(choice, Log)) continue;
+                    long first = here.First != 0 ? here.First : choice.Reply;
+                    if (shown && goal(choice)) return first;
+                    if (choice.Next != 0) from.Enqueue((here.Tree, choice.Next, first));
+                    else if (choice.ThenNpc != 0 && NpcDialogues.For(choice.ThenNpc, State.MapId) is { } other)
+                        from.Enqueue((other, choice.ThenLine != 0 ? choice.ThenLine : NpcHandler.OpeningFor(other)?.Message ?? 0, first));
+                }
+            }
+            return 0;
+        }
+
+        private async Task<bool> ByClickingAsync(QuestBinding? binding, Func<bool> closed)
+        {
+            if (binding == null || binding.Elements.Count == 0) return false;
+            foreach (var (map, element) in binding.Props) { await GoAsync(map); await ClickAsync(map, element); }
+            for (int press = 0; press < Math.Max(2, Math.Min(12, binding.Times)); press++)
+                foreach (var (map, element) in binding.Elements.Take(60))
+                {
+                    if (closed()) return true;
+                    if (State.MapId != map) await GoAsync(map);
+                    await ClickAsync(map, element, binding.Lost);
+                }
+            return closed();
+        }
+
+        private async Task ClickAsync(long map, int element, bool lose = false)
+        {
+            var skill = InteractiveRegistry.TryResolveUse(map, element, 0, out _, out _) ? 0 : Interactives.SkillInstanceOf(element);
+            await InteractiveActionHandler.UseAsync(_session, new InteractiveUseRequest(skill, element, null));
+            if (State.OpenDialogueNpcId == 0) State.CloseDocument();
+            await WinFightsAsync(lose);
+        }
+
+        private async Task<bool> ByGoingAsync(QuestObjective objective, QuestBinding? binding, Func<bool> closed)
+        {
+            var maps = new List<long>();
+            if (objective.DiscoverMapId != 0) maps.Add(objective.DiscoverMapId);
+            if (binding?.Kind is QuestBindingKind.Enter or QuestBindingKind.Walk or QuestBindingKind.Objectives or QuestBindingKind.Quests)
+            {
+                if (binding.MapId != 0) maps.Add(binding.MapId);
+                maps.AddRange(binding.PickMaps);
+            }
+            if (objective.DiscoverAreaId != 0) await QuestEngine.OnMapEnteredAsync(_session, State.MapId, objective.DiscoverAreaId);
+            if (binding?.Kind == QuestBindingKind.Objectives && maps.Count == 0) maps.Add(State.MapId);
+            foreach (long map in maps.Take(24))
+            {
+                await GoAsync(map);
+                if (closed()) return true;
+                if (binding?.Kind != QuestBindingKind.Walk) continue;
+                foreach (int cell in binding.Cells.DefaultIfEmpty(300).Take(6))
+                {
+                    State.CellId = cell;
+                    await QuestEngine.OnWalkedAsync(_session, map, cell);
+                    if (closed()) return true;
+                }
+            }
+            return closed();
+        }
+
+        private static readonly Lazy<ILookup<int, int>> UsedFor = new(() =>
+        {
+            var found = new List<(int Objective, int Item)>();
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Id FROM ItemTemplates;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                int item = reader.GetInt32(0);
+                foreach (var effect in DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item)))
+                    if (effect.EffectId == ItemUseHandler.QuestObjectiveEffect && effect.Value > 0) found.Add(((int)effect.Value, item));
+            }
+            return found.ToLookup(one => one.Objective, one => one.Item);
+        });
+
+        private async Task<bool> ByUsingAsync(QuestObjective objective, QuestBinding? binding, Func<bool> closed)
+        {
+            if (objective.TypeId == QuestCatalogue.CraftItem && objective.ItemId > 0)
+                await QuestEngine.OnCraftedAsync(_session, new Dictionary<int, int> { [objective.ItemId] = Math.Max(1, objective.ItemCount) });
+            // An item whose use is the objective: the urn filled, the recipe read.
+            foreach (int item in UsedFor.Value[objective.Id])
+            {
+                if (closed()) return true;
+                if (Equipment.All.FirstOrDefault(i => i.Template == item) is not { } held) continue;
+                if (binding?.MapId > 0 && State.MapId != binding.MapId) await GoAsync(binding.MapId);
+                await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)held.Uid)));
+                State.CloseDocument();
+                await WinFightsAsync(false);
+            }
+            if (binding == null || closed()) return closed();
+            if (binding.MapId != 0 && State.MapId != binding.MapId) await GoAsync(binding.MapId);
+            if (binding.Kind == QuestBindingKind.Emote)
+            {
+                if (binding.Cells.Count > 0) State.CellId = binding.Cells[0];
+                foreach (int emote in binding.Emotes) await QuestEngine.OnEmoteAsync(_session, binding.MapId, emote);
+            }
+            if (binding.ItemId <= 0 || Equipment.HowMany(binding.ItemId) == 0) return closed();
+            if (binding.Kind == QuestBindingKind.Read) await QuestEngine.OnItemReadAsync(_session, binding.ItemId);
+            if (binding.Kind == QuestBindingKind.Use) await QuestEngine.OnItemUsedAsync(_session, binding.ItemId);
+            if (binding.Kind == QuestBindingKind.Gather)
+                for (int i = 0; i < Math.Max(1, binding.GatherCount) && !closed(); i++)
+                    await QuestEngine.OnGatheredAsync(_session, binding.ItemId, binding.MapId != 0 ? binding.MapId : State.MapId, 1);
+            return closed();
+        }
+
+        private static readonly Lazy<long> AnyRoom = new(() => Interactives.MapIds.Concat(Npcs.Maps).First(DungeonManager.IsRoom));
+
+        /// <summary>The monsters of the open world: beaten in a fight told to the quests as any other that ends.</summary>
+        private async Task<bool> ByBeatingAsync(QuestObjective objective, QuestBinding? binding, Func<bool> closed)
+        {
+            var beasts = new List<int>();
+            if (objective.MonsterId != 0) beasts.Add(objective.MonsterId);
+            if (binding?.MonsterId > 0) beasts.Add(binding.MonsterId);
+            if (binding != null) beasts.AddRange(binding.AllMonsters ? binding.AnyOfMonsters : binding.AnyOfMonsters.Take(1));
+            if (beasts.Count == 0) return false;
+            long map = objective.OnMap != 0 ? objective.OnMap : binding?.MapId > 0 ? binding.MapId
+                     : binding?.FightMaps.Count > 0 ? binding.FightMaps[0] : State.MapId;
+            if (objective.DungeonOnly && !DungeonManager.IsRoom(map)) map = AnyRoom.Value;
+            if (objective.UnderAlteration != 0) Alterations.Gain(_character, objective.UnderAlteration, DateTime.UtcNow);
+            int each = Math.Max(1, Math.Max(objective.Needed, binding?.Times ?? 1));
+            for (int fought = 0; fought < Math.Min(each, 30) && !closed(); fought++)
+            {
+                bool lose = binding?.Lost == true;
+                var fight = new FightInstance(8_907_000_000 + objective.Id, map);
+                fight.AddPlayer(new Fighter { Id = _character, TeamId = 0, MaxHP = 500, CurrentHP = lose ? 0 : 500 });
+                long id = -1;
+                foreach (int beast in beasts.Distinct())
+                    for (int i = 0; i < Math.Min(each, 30); i++)
+                        fight.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = beast, MaxHP = 100, CurrentHP = lose ? 100 : 0 });
+                await QuestWatcher.FightEndedAsync(_session, fight, won: !lose);
+            }
+            if (objective.UnderAlteration != 0) Alterations.Lose(_character, objective.UnderAlteration);
+            return closed();
+        }
+
+        // ---------------------------------------------------------------- moving and fighting
+
+        private async Task GoAsync(long map)
+        {
+            if (map <= 0) return;
+            await LeaveFightAsync();
+            State.MapId = map;
+            await QuestEngine.OnMapEnteredAsync(_session, map, DatabaseManager.SubAreaOfMap(map));
+            await ScriptedFightHandler.OnMapLoadedAsync(_session);
+            await WinFightsAsync(false);
+            State.MapId = map;
+        }
+
+        /// <summary>Wins the fight the server has started, and the ones it chains to.</summary>
+        private async Task WinFightsAsync(bool lose)
+        {
+            for (int chained = 0; chained < 6 && State.FightId != 0; chained++)
+            {
+                var fight = FightHandler.FightById(State.FightId);
+                if (fight == null) { State.FightId = 0; State.IsInFight = false; return; }
+                long id = -900;
+                foreach (var wave in fight.TimedWaves.ToList())
+                    foreach (var (monster, _) in wave.Monsters)
+                        fight.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = monster, MaxHP = 1, CurrentHP = 0 });
+                fight.TimedWaves.Clear();
+                foreach (var loser in fight.Todos.Where(f => lose ? f.TeamId == 0 : f.TeamId != 0).ToList()) loser.CurrentHP = 0;
+                await FightHandler.CheckFightOverAsync(null!, fight, skipWaves: true);
+                if (State.FightId == fight.FightId) { State.FightId = 0; State.IsInFight = false; }
+                await ScriptedFightHandler.OnMapLoadedAsync(_session);
+            }
+        }
+
+        private async Task LeaveFightAsync()
+        {
+            if (State.FightId != 0) await WinFightsAsync(false);
+            State.IsInFight = false;
+            State.FightId = 0;
+        }
+    }
+}
