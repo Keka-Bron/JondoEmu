@@ -46,6 +46,11 @@ launcher plays both. Each has a client and a server of its own:
   small zip in the release. Its `bases/accounts.path` names the emulator's account database, so the
   accounts are the same and the characters are not. An emulator update leaves it to be updated too.
 
+- **Mod.** The experimental client is played without the emulator's mods. On Windows the installer also
+  puts MelonLoader and a `JondoFix` built for that client (`JondoFix/` in the version's folder), which is
+  what the friends' chat needs; if it cannot, the game is played without it. The launcher keeps that DLL up
+  to date and gives it the version's own data folder. The Linux package brings none.
+
 Both servers use the same ports, so one runs at a time: choosing a version, or pressing play, closes
 the other's, after asking when somebody is playing. With an external server there is nothing to choose:
 the launcher takes the version that server says it speaks (`protocolo` in the control API's status).

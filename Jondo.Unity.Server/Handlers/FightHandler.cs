@@ -5185,7 +5185,11 @@ namespace Jondo.Unity.Server.Handlers
                              $"glyph {glifo.Id} of {glifo.Dueno}: casts spell " +
                              $"{glifo.Hechizo} grade {glifo.Grado}.");
 
-            await ATodosAsync(fight, new Game.SequenceStartEvent(Game.SequenceType.GlyphTrap));
+            // A rune laid and stepped on by one spell (13723, which lays it under its target and then
+            // changes places with it) goes off inside that spell's sequence. In one of its own, with
+            // nothing to play for a mark it does not know yet, client 3.8 waits for ever.
+            bool ownSequence = !fight.LaidInThisSequence(glifo);
+            if (ownSequence) await ATodosAsync(fight, new Game.SequenceStartEvent(Game.SequenceType.GlyphTrap));
 
             // A trap the other side never saw: shown to it now, where it goes off, before it does
             // -- told to go off unseen, the client "tries to trigger an unknown mark" and to remove
@@ -5274,7 +5278,7 @@ namespace Jondo.Unity.Server.Handlers
                 fight.CurrentGlyphType = tipoAntes;
             }
 
-            await ATodosAsync(fight, new Game.SequenceEndEvent(fight.SiguienteAccion(), quien.Id));
+            if (ownSequence) await ATodosAsync(fight, new Game.SequenceEndEvent(fight.SiguienteAccion(), quien.Id));
             if (!quien.IsAlive) return;
 
             if (glifo.SeGastaAlDispararse) glifo.Gastado = true;
@@ -7770,6 +7774,9 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task ATodosAsync(FightInstance fight, Game.GameEvent message)
         {
             await SendToFightAsync(fight, session => session.SendAsync(message));
+            if (message is Game.SequenceStartEvent) fight.SequenceOpened();
+            else if (message is Game.SequenceEndEvent) fight.SequenceClosed();
+            else if (message is Game.FightTurnEvent) fight.SequencesOver();
             // The native party sidebar is a separate model from the combat
             // portraits. Its HP must be updated for every player who belongs
             // to a party, after the combat action (including heals and death)

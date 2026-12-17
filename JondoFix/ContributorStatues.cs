@@ -235,20 +235,23 @@ namespace JondoFix
         /// <summary>
         /// The decoration of the map the statues stand on, while they do. Where a cell is on the scene and how
         /// deep it is drawn are read off the statues' own actors there: the grid's columns and rows go straight
-        /// along x and y (a row half a column to the right every other one), and an actor's render queue is a base
-        /// plus its cell. Nothing is drawn with fewer than two rows and two columns to measure.
+        /// along x and y (a row half a column to the right every other one), and an actor's render queue (the 3.6
+        /// client) or its order in the layer (the 3.8 one) is a base plus so much a cell. Nothing is drawn with fewer
+        /// than two rows and two columns to measure.
         /// </summary>
         private static void Decorate()
         {
             long map = 0;
-            var points = new List<(float U, float V, Vector3 Pos, int Queue, int Cell)>();
+            int layer = 0;
+            var points = new List<(float U, float V, Vector3 Pos, int Queue, int Order, int Cell)>();
             foreach (var d in Shown.Values)
             {
                 if (d.Entity == null || d.Queue < 0) continue;
                 if (map == 0) map = d.Map;
                 if (d.Map != map) continue;
                 int row = d.Cell / 14, col = d.Cell % 14;
-                points.Add((col + (row & 1) / 2f, row, d.Entity.transform.position, d.Queue, d.Cell));
+                points.Add((col + (row & 1) / 2f, row, d.Entity.transform.position, d.Queue, d.Statue.sortingOrder, d.Cell));
+                layer = d.Statue.sortingLayerID;
             }
             foreach (var piece in _decor)
                 if (piece.Holder != null && piece.Map != map) { UnityEngine.Object.Destroy(piece.Holder); piece.Holder = null; }
@@ -257,7 +260,9 @@ namespace JondoFix
             if (!Line(points.Select(p => (p.V, p.Pos.y)), out float y0, out float yv)) return;
             // The client orders a map's pictures by their cells, an actor among them: a cell's place in that order is
             // read between the statues standing before and after it.
-            var order = points.Select(p => (p.Cell, p.Queue)).Distinct().OrderBy(p => p.Cell).ToList();
+            var queues = points.Select(p => (p.Cell, p.Queue)).Distinct().OrderBy(p => p.Cell).ToList();
+            var orders = points.Select(p => (p.Cell, p.Order)).Distinct().OrderBy(p => p.Cell).ToList();
+            bool ordered = orders.Any(p => p.Order != orders[0].Order);
             float z = points[0].Pos.z;
             // Placed again every time: the statues' actors are put on their cells a moment after they appear, so the
             // first fit, from a few of them, may be off; the more stand where they should, the truer it gets.
@@ -283,7 +288,10 @@ namespace JondoFix
                 float lift = piece.Lift ?? (rect.height / 2f - rect.width / 4f);
                 if (piece.Lift.HasValue) lift += rect.height / 2f;
                 piece.Holder.transform.position = new Vector3(x0 + xu * (col + (row & 1) / 2f), y0 + yv * row + lift * piece.Scale, z);
-                int queue = QueueAt(order, piece.Cell) + piece.Layer;
+                int order = DepthAt(orders, piece.Cell) + (ordered ? piece.Layer : 0);
+                if (piece.Renderer.sortingLayerID != layer) piece.Renderer.sortingLayerID = layer;
+                if (piece.Renderer.sortingOrder != order) piece.Renderer.sortingOrder = order;
+                int queue = DepthAt(queues, piece.Cell) + piece.Layer;
                 try { if (piece.Renderer.material.renderQueue != queue) piece.Renderer.material.renderQueue = queue; } catch (Exception) { }
             }
             ReportDecor(map, points.Count);
@@ -309,14 +317,16 @@ namespace JondoFix
         private static long _decorReported;
 
         /// <summary>
-        /// A cell's render queue: between those of the statues on the cells around it, in proportion; before the first
-        /// or after the last, one a cell from it.
+        /// A cell's depth: between those of the statues on the cells around it, in proportion; before the first or
+        /// after the last, as much a cell from it as between those two.
         /// </summary>
-        private static int QueueAt(List<(int Cell, int Queue)> order, int cell)
+        private static int DepthAt(List<(int Cell, int Depth)> order, int cell)
         {
-            if (cell <= order[0].Cell) return order[0].Queue - (order[0].Cell - cell);
+            var first = order[0];
             var last = order[order.Count - 1];
-            if (cell >= last.Cell) return last.Queue + (cell - last.Cell);
+            double step = last.Cell == first.Cell ? 0 : (last.Depth - first.Depth) / (double)(last.Cell - first.Cell);
+            if (cell <= first.Cell) return first.Depth - (int)Math.Round(step * (first.Cell - cell));
+            if (cell >= last.Cell) return last.Depth + (int)Math.Round(step * (cell - last.Cell));
             for (int i = 1; i < order.Count; i++)
             {
                 if (order[i].Cell < cell) continue;
@@ -324,7 +334,7 @@ namespace JondoFix
                 var (c1, q1) = order[i];
                 return c1 == c0 ? q0 : q0 + (int)Math.Round((q1 - q0) * (cell - c0) / (double)(c1 - c0));
             }
-            return last.Queue;
+            return last.Depth;
         }
 
         /// <summary>The straight line through the points by least squares (y = a + b·x); false when x does not vary.</summary>
@@ -340,7 +350,7 @@ namespace JondoFix
             return true;
         }
 
-        /// <summary>The statues' actors among the scene's entities («entity_npc_…», named by their id).</summary>
+        /// <summary>The statues' actors among the scene's entities, named by their id.</summary>
         private static void Find()
         {
             var entities = GameObject.Find("entities");
@@ -349,8 +359,8 @@ namespace JondoFix
             for (int i = 0; i < t.childCount; i++)
             {
                 var c = t.GetChild(i);
-                if (!c.name.StartsWith("entity_", StringComparison.Ordinal)) continue;
-                int cut = c.name.LastIndexOf('_');
+                if (!c.name.StartsWith(ClientNames.ActorPrefix, StringComparison.Ordinal)) continue;
+                int cut = c.name.LastIndexOf(ClientNames.BeforeActorId);
                 if (cut < 0 || !long.TryParse(c.name.Substring(cut + 1), out long id)) continue;
                 if (id > 0) id = -id;
                 if (!_rows.TryGetValue(id, out var row) || Shown.ContainsKey(id)) continue;
@@ -553,20 +563,20 @@ namespace JondoFix
 
     /// <summary>
     /// The statues' sign. The server asks a statue's question with its NPC message and the sign, in the
-    /// player's language, as the question's first parameter (cjk: fjju the message, fjjv the parameters);
+    /// player's language, as the question's first parameter;
     /// the message's own words have no place for it, so the bubble shows the sign instead of them.
     /// </summary>
     [HarmonyPatch(typeof(Il2CppCore.UILogic.NpcDialog.NpcDialog), "OnNpcDialogQuestion")]
     internal static class SignQuestionPatch
     {
-        private static void Prefix(Il2Cpp.cjk param)
+        private static void Prefix(NpcQuestion param)
         {
             ContributorStatues.PendingSign = null;
             ContributorStatues.PendingReply = null;
             try
             {
-                if (param == null || !ContributorStatues.SignMessages.Contains(param.fjju)) return;
-                var words = param.fjjv;
+                if (param == null || !ContributorStatues.SignMessages.Contains(param.MessageId())) return;
+                var words = param.Words();
                 if (words != null && words.Count > 0) ContributorStatues.PendingSign = words[0];
                 if (words != null && words.Count > 1 && !string.IsNullOrEmpty(words[1]))
                 {

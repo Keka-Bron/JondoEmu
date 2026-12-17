@@ -21,6 +21,9 @@
               AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)game-$(GameProfile).pb;--include_imports" />
     <Compile Include="$(IntermediateOutputPath)GameBindings-$(GameProfile).g.cs" />
   </ItemGroup>
+  <ItemGroup Condition="'$(JondoProtocolTarget)' != '' and Exists('Profiles/$(JondoProtocolTarget)/raw.json')">
+    <EmbeddedResource Include="Profiles/$(JondoProtocolTarget)/raw.json" LogicalName="raw.json" />
+  </ItemGroup>
   <ItemGroup Condition="'$(JondoProtocolTarget)' != ''">
     <Protobuf Include="Storage/shortcut.proto" GrpcServices="None"
               AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)shortcut-storage.pb" />

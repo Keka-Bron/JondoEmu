@@ -27,7 +27,7 @@ namespace Jondo.Unity.Launcher.UI
             ("en", "English"),
             ("fr", "Français"),
             ("de", "Deutsch"),
-            ("pt", "Português"),
+            ("pt", "Português (Brasil)"),
         };
 
         /// <summary>The name a language has in itself; the code in capitals if it is not known.</summary>

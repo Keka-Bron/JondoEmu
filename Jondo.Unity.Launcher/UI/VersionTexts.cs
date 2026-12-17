@@ -17,6 +17,15 @@ namespace Jondo.Unity.Launcher.UI
             ? T(i, "Estable", "Stable", "Stable", "Estável")
             : T(i, "Experimental", "Experimental", "Expérimentale", "Experimental");
 
+        /// <summary>What it is in two words, beside its number.</summary>
+        public static string Tagline(Language i, GameVersion game) => game == GameVersion.Stable
+            ? T(i, "la más completa", "the most complete", "la plus complète", "a mais completa")
+            : T(i, "nueva raza y mapas", "new class and maps", "nouvelle classe et cartes", "nova classe e mapas");
+
+        /// <summary>The call beside the dropdown while the newer version has never been set up.</summary>
+        public static string Novelty(Language i, GameVersion game)
+            => T(i, $"NUEVO: prueba la {game.Client}", $"NEW: try {game.Client}", $"NOUVEAU : essaie la {game.Client}", $"NOVO: teste a {game.Client}");
+
         /// <summary>What to know before choosing it; empty for the usual one.</summary>
         public static string Note(Language i, GameVersion game) => game == GameVersion.Stable ? "" :
             T(i, "En pruebas: algunas cosas pueden fallar. Tus cuentas son las mismas; los personajes van aparte.",
@@ -92,6 +101,12 @@ namespace Jondo.Unity.Launcher.UI
             => T(i, $"Servidor y datos de la {version}", $"Server and data of {version}", $"Serveur et données de la {version}", $"Servidor e dados da {version}");
         public static string Prepared(Language i, string version)
             => T(i, $"La {version} está lista", $"{version} is ready", $"La {version} est prête", $"A {version} está pronta");
+
+        public static string NoMod(Language i)
+            => T(i, "No hace falta en esta versión", "Not needed in this version", "Pas nécessaire dans cette version", "Não é necessário nesta versão");
+        public static string ModFailed(Language i)
+            => T(i, "No se pudo instalar: se juega igual, sin el chat de amigos", "It could not be installed: you can still play, without the friends' chat",
+                    "Installation impossible : tu peux jouer quand même, sans le chat des amis", "Não foi possível instalar: dá para jogar mesmo assim, sem o chat de amigos");
 
         public static string NotInRelease(Language i, string tag, string version)
             => T(i, $"La versión {tag} del emulador no trae la {version} para este sistema.",

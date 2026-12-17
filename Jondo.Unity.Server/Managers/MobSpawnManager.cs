@@ -114,7 +114,8 @@ namespace Jondo.Unity.Server.Managers
                                 $"AND (json_extract(Data, '$.m_flags') & {CapabilityAllowMonsterRespawn}) != 0;",
                                 respawning);
                     }
-                    foreach (long skipped in combatMaps.Where(m => !respawning.Contains(m)))
+                    // A map of a newer client says nothing in an older one, which does not have it.
+                    foreach (long skipped in combatMaps.Where(m => !respawning.Contains(m) && MapManager.GetMapInfo(m) != null))
                         Console.WriteLine($"[MobSpawnManager] {IndoorCombatMapsFile}: map {skipped} does not let monsters respawn; left without groups.");
                     vetados.ExceptWith(respawning);
                     // A few quest interiors (notably the Xelorium outpost) are mislabeled
@@ -286,7 +287,7 @@ namespace Jondo.Unity.Server.Managers
             using (SessionContext.Push(session)) return PlayerCriteria.Met(group.Criterion, mapId);
         }
 
-        private static Dictionary<int, MonsterData> _monsters = new Dictionary<int, MonsterData>();
+        private static volatile Dictionary<int, MonsterData> _monsters = new Dictionary<int, MonsterData>();
 
         /// <summary>Every monster the server knows, with its grades: what the admin window lists levels from.</summary>
         public static IReadOnlyCollection<MonsterData> AllMonsters => _monsters.Values;
@@ -320,9 +321,10 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>How many maps are vetoed. Zero before the world is loaded.</summary>
         public static int VetoedCount => _vetados.Count;
 
-        /// <summary>The monsters and their grades, from the Monsters table.</summary>
+        /// <summary>The monsters and their grades, from the Monsters table. Published whole: whoever asks meanwhile never sees half of them.</summary>
         private static void LoadMonsterData(SqliteConnection connection)
         {
+            var monsters = new Dictionary<int, MonsterData>();
             var cmdMonsters = connection.CreateCommand();
             cmdMonsters.CommandText = "SELECT Id, NameId, Look, Grades FROM Monsters;";
             using (var reader = cmdMonsters.ExecuteReader())
@@ -351,9 +353,10 @@ namespace Jondo.Unity.Server.Managers
                             }
                         }
                     } catch {}
-                    _monsters[id] = data;
+                    monsters[id] = data;
                 }
             }
+            _monsters = monsters;
         }
 
         /// <summary>

@@ -53,14 +53,14 @@ namespace JondoFix
         internal static bool GuideAccountService(ShopUi ui)
         {
             if (!JondoFixMod.UseLocalRedirect || ui == null || !NeedsAccountConfiguration(ui.m_displayedArticle)) return false;
-            ui.fktz.bdgu(new Il2Cpp.bfv(AccountServiceGuidance));
+            ui.Bus().Notify(new NoticeAction(AccountServiceGuidance));
             return true;
         }
 
         internal static bool GuideAccountService(ShopArticle tile)
         {
             if (!JondoFixMod.UseLocalRedirect || tile == null || !NeedsAccountConfiguration(tile.data)) return false;
-            tile.m_bus.bdgu(new Il2Cpp.bfv(AccountServiceGuidance));
+            tile.m_bus.Notify(new NoticeAction(AccountServiceGuidance));
             return true;
         }
 
@@ -69,7 +69,7 @@ namespace JondoFix
 
         private static void OpenCoinConfirmation(Action nativeOgrineButton)
         {
-            // Let the game allocate and dispatch its own cqs message. Its receiver may defer
+            // Let the game allocate and dispatch its own confirmation. Its receiver may defer
             // popup creation while assets load, so rewrite the message before that handoff.
             bool previous = _openingCoinConfirmation;
             _openingCoinConfirmation = true;
@@ -77,18 +77,18 @@ namespace JondoFix
             finally { _openingCoinConfirmation = previous; }
         }
 
-        internal static void RewriteNativeConfirmation(Il2Cpp.cqs message)
+        internal static void RewriteNativeConfirmation(ShopConfirmation message)
         {
             if (!JondoFixMod.UseLocalRedirect || message == null) return;
             if (_openingCoinConfirmation)
             {
-                message.dxkx = CoinBalance;
-                message.dxkz = false;
+                message.SetBalance(CoinBalance);
+                message.SetInOgrines(false);
             }
-            else if (message.dxkz && _ogrines.HasValue)
+            else if (message.InOgrines() && _ogrines.HasValue)
             {
                 // The authenticated local wallet is also authoritative for the native OG popup.
-                message.dxkx = (uint)Math.Clamp(_ogrines.Value, 0, uint.MaxValue);
+                message.SetBalance((uint)Math.Clamp(_ogrines.Value, 0, uint.MaxValue));
             }
         }
 
@@ -232,7 +232,7 @@ namespace JondoFix
             // UpdateContent when the generated binding is not initialized.
             // Avoid re-running the native button lifecycle: only change the
             // existing visible price label when it is actually present.
-            var coinButton = FindNode(ui.fktr, "btn_nonVirtualPrice", 0);
+            var coinButton = FindNode(ui.Root(), "btn_nonVirtualPrice", 0);
             if (GetPrice(article, false) is { } coins)
             {
                 var priceLabel = FindDescendantCurrencyLabel(coinButton, "JC", 0);
@@ -277,7 +277,7 @@ namespace JondoFix
         {
             // Address the actual named UI node. The generated value-type binding can expose
             // shifted cached fields in this client build; normal labels stay entirely native.
-            var price = FindNode(ui.fktr, "lbl_price", 0)?.TryCast<TextElement>();
+            var price = FindNode(ui.Root(), "lbl_price", 0)?.TryCast<TextElement>();
             if (price == null) return false;
             price.text = Amount(attempt.Amount) + (attempt.Mode == "OG" ? " Ogrines" : " JC");
             return true;
@@ -328,8 +328,8 @@ namespace JondoFix
             if (receipt == null || receipt.AccountId != _accountId) return;
             // The success screen must describe the committed receipt, including a recovered
             // order whose catalogue entry was changed after payment.
-            var price = FindNode(ui.fktr, "lbl_price", 0)?.TryCast<TextElement>();
-            var name = FindNode(ui.fktr, "lbl_itemName", 0)?.TryCast<TextElement>();
+            var price = FindNode(ui.Root(), "lbl_price", 0)?.TryCast<TextElement>();
+            var name = FindNode(ui.Root(), "lbl_itemName", 0)?.TryCast<TextElement>();
             if (price != null) price.text = Amount(receipt.Amount) + (receipt.Mode == "OG" ? " Ogrines" : " JC");
             if (name != null) name.text = receipt.Name;
         }
@@ -346,11 +346,11 @@ namespace JondoFix
 
         internal static void EndConfirmedDispatch() => _confirmedDispatch = null;
 
-        internal static bool Purchase(WebShopiHandler handler, Il2Cpp.djg message)
+        internal static bool Purchase(WebShopiHandler handler, ShopPurchase message)
         {
             if (!JondoFixMod.UseLocalRedirect) return false;
-            if (handler == null || message?.dibw == null) return true;
-            var article = message.dibw;
+            if (handler == null || message?.Article() == null) return true;
+            var article = message.Article();
             // djg's boolean selects the original web-payment path; it is NOT the tender.
             // Bind the payment to the actual final confirmation callback and its saved quote.
             var attempt = _confirmedDispatch;
@@ -420,7 +420,7 @@ namespace JondoFix
             return document;
         }
 
-        private static async Task SubmitAsync(Attempt attempt, WebShopiHandler handler, Il2Cpp.djg message)
+        private static async Task SubmitAsync(Attempt attempt, WebShopiHandler handler, ShopPurchase message)
         {
             try
             {
@@ -517,7 +517,7 @@ namespace JondoFix
                         if (handler == null) return;
                         // Linked lots do not update the total. Ask the native HAAPI handler to
                         // refresh its shared OG balance and the visible shop header as well.
-                        handler.m_bus.bdgr(new Il2Cpp.djp());
+                        handler.m_bus.Send(new RefreshOgrinesAction());
                     });
                 }
                 catch
@@ -534,7 +534,7 @@ namespace JondoFix
         // The shop error callback discards ApiException.Message and displays a timeout.
         // Use the same native generic popup action with the actual local cashier explanation.
         private static void ShowError(WebShopiHandler handler, string message)
-            => handler.m_bus.bdgu(new Il2Cpp.bfv(message));
+            => handler.m_bus.Notify(new NoticeAction(message));
 
         private static string Explain(string code) => code switch
         {
@@ -605,16 +605,20 @@ namespace JondoFix
         private static void Postfix(ShopUi __instance, ShopArticleData __0) => NativeShop.DetailPrices(__instance, __0);
     }
 
-    [HarmonyPatch(typeof(Il2Cpp.fxw), "biza", new[] { typeof(Il2Cpp.cqs) })]
+    /// <summary>The client has the receiver of a confirmation more than once, as it does with many methods: all are hooked.</summary>
+    [HarmonyPatch]
     internal static class ShopCoinConfirmationReceiver
     {
-        private static void Prefix(Il2Cpp.cqs __0) => NativeShop.RewriteNativeConfirmation(__0);
-    }
+        private static IEnumerable<System.Reflection.MethodBase> TargetMethods()
+        {
+            foreach (var method in AccessTools.GetDeclaredMethods(typeof(ShopConfirmationReceiver)))
+            {
+                var takes = method.GetParameters();
+                if (takes.Length == 1 && takes[0].ParameterType == typeof(ShopConfirmation)) yield return method;
+            }
+        }
 
-    [HarmonyPatch(typeof(Il2Cpp.fxw), "gnk", new[] { typeof(Il2Cpp.cqs) })]
-    internal static class ShopCoinConfirmationReceiverAlias
-    {
-        private static void Prefix(Il2Cpp.cqs __0) => NativeShop.RewriteNativeConfirmation(__0);
+        private static void Prefix(ShopConfirmation __0) => NativeShop.RewriteNativeConfirmation(__0);
     }
 
     [HarmonyPatch(typeof(ShopArticleConfirmPurchaseUi), nameof(ShopArticleConfirmPurchaseUi.SetupUi))]
@@ -686,7 +690,7 @@ namespace JondoFix
     [HarmonyPatch(typeof(WebShopiHandler), "OnShopArticleCreateCartRequestAction")]
     internal static class ShopLocalCheckout
     {
-        private static bool Prefix(WebShopiHandler __instance, Il2Cpp.djg __0, ref bool __result)
+        private static bool Prefix(WebShopiHandler __instance, ShopPurchase __0, ref bool __result)
         {
             if (!NativeShop.Purchase(__instance, __0)) return true;
             __result = true;

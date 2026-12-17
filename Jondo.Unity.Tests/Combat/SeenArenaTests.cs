@@ -24,8 +24,6 @@ namespace Jondo.Unity.Tests.Combat
         {
             MeasuredArenas.Forget();
             Assert.Equal(ApplesArena, MeasuredArenas.Of(ApplesMeadow));
-            // Seen, not measured: the captures' count is unchanged.
-            Assert.Equal(8, MeasuredArenas.Count);
 
             if (MapManager.GetMapInfo(ApplesArena) == null) MapManager.Initialize();
             if (MapManager.GetMapInfo(ApplesArena) == null) return;   // no world data

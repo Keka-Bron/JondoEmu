@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
 
 namespace Jondo.Unity.Server
 {
@@ -148,6 +149,15 @@ namespace Jondo.Unity.Server
             }
         }
 
+        /// <summary>How long a snapshot waits for whoever is writing to its database.</summary>
+        private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+        private static bool IsBusy(SqliteException problem)
+            => problem.SqliteErrorCode == SqliteBusy || problem.SqliteErrorCode == SqliteLocked;
+
+        private const int SqliteBusy = 5;
+        private const int SqliteLocked = 6;
+
         private static void BackupOne(string source, string destination)
         {
             var sourceBuilder = new SqliteConnectionStringBuilder
@@ -167,7 +177,12 @@ namespace Jondo.Unity.Server
             using var to = new SqliteConnection(destinationBuilder.ToString());
             from.Open();
             to.Open();
-            from.BackupDatabase(to);
+            // Unlike a command, the copy does not wait for a write in progress: it gives up at once.
+            for (long until = Environment.TickCount64 + (long)Patience.TotalMilliseconds; ; Thread.Sleep(20))
+            {
+                try { from.BackupDatabase(to); return; }
+                catch (SqliteException busy) when (IsBusy(busy) && Environment.TickCount64 < until) { }
+            }
         }
 
         private static string UniqueDirectory(string root, string stem)

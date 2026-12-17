@@ -166,8 +166,8 @@ namespace Jondo.Unity.Server
         /// <summary>Require characters to visit ordinary zaaps before travelling to them. Set in the file.</summary>
         public bool RequireZaapDiscovery { get; set; } = true;
 
-        /// <summary>The server window's language: es, en or fr.</summary>
-        public string WindowLanguage { get; set; } = "es";
+        /// <summary>The server window's language: es, en, fr or pt. Empty until one is chosen: the system's.</summary>
+        public string WindowLanguage { get; set; } = "";
 
         /// <summary>How much bigger Hardcore makes monsters, and how much stronger.</summary>
         public const int HardcoreScale = 200;

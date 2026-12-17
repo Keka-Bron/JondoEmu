@@ -77,6 +77,31 @@ used for the initial import was `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e25596
 December has 1030 typed Game message bindings plus four envelope roles, 112 Game enums, and 37 Connection
 messages and eight enums. Unprojected wire fields remain available for raw inspection.
 
+### Messages without a name yet: `raw.json`
+
+Hundreds of messages are still written and read by the handlers in the letters and field numbers of
+3.6.10.10 (`Op.Jiv`, `Pb.New().Var(3, ...)`). They work on 3.8.2.5 through one more per-version file,
+`Profiles/3.8.2.5/raw.json`: for each message of 3.6.10.10, its letters in this client and the new
+number of every field. `RawMessages` is its only reader. `ConnectionProtocol.Push`/`Answer` and
+`NetworkEnvelope.BuildGameNodePacket` translate what goes out, and `GameNodeProxy` translates a request no
+typed handler took before the raw handlers see it. No handler knows about it, and a version without the
+file (3.6.10.10 itself) goes through untouched.
+
+```json
+"kfz": {"to": "kgu", "fields": {"1": 2, "2": 1, "4": "4 14=13,16=15,18=17,19=18,22=21"}}
+```
+
+A field is told as its new number, followed when needed by the letters (3.6.10.10) of the message it
+carries, `map` before them when it is a map of them, or the values of an enum that moved. A message the file
+lacks is not sent, and a field it lacks is dropped; the log says each of them once, as `[Game Node]
+Dictionary: ...`, which is the list of what is left to find.
+
+The table was read out of the two clients, not out of traffic: both register the messages they listen
+to in one method and in the same order, which pairs 812 events by position, and their classes and real methods
+keep the source's order, so the methods that use a message pair the requests and, by the order they touch
+them in, the fields. Where both named dictionaries already speak, theirs is the word:
+`RawMessagesTests.It_agrees_with_the_named_messages` compares the three files.
+
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
 to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
 
@@ -111,7 +136,8 @@ the advertised copy's instance ID and 64-bit price. These notifications are even
 
 August `ChoiceSelectedRequest` carries a position. Both modern profiles instead submit a selection ID and selected option IDs (`ChoiceSelectedByIdRequest`), or send `ChoiceSelectionCancelRequest`. Preset reset replies carry success and the request UID,
 but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
-is raw-only: its price, quantity and listing ID are unresolved, so it cannot dispatch a price change.
+carries a list of lots in 3.8.2.5, each with its listing ID, quantity and new price
+(`ExchangeObjectsModifyPricedRequest`); earlier clients send one lot per request.
 
 ### Game chat and status
 
@@ -126,6 +152,20 @@ The modern paddock response and choice selection/cancel bindings now come direct
 reports. `DelayedActionFinishedEvent` carries only the character ID on every profile; the
 start event still carries the action kind. The updated preset bindings distinguish removing
 equipment, creation errors, and missing equipment when applying a preset.
+
+### The client mod
+
+`JondoFix` is one code base too. The classes of the client it touches have scrambled names that change with
+every version, so the mod's code uses normal names and `JondoFix/Clients/<client>.cs` says what each one is
+called in that client: aliases for the classes, constants for the hooked methods and extension methods for the
+members. `JondoFix.csproj` compiles the file of the client in `DofusClientDir` (or of `-p:JondoClientVersion`);
+the others are left out. The DLL of the usual client stands beside the project, another's in
+`JondoFix/Clients/<client>/`. What only one client needs goes in its own file as well, such as the chat
+library's check in 3.6.10.11, which 3.8.2.5 no longer has.
+
+Version 3.8.2.5 is played without the mod, with the address of the emulator in the client's own settings. Only
+the chat service (friends and the launcher's contacts) needs it: that connection is always TLS and the client
+checks the certificate against the machine's.
 
 ### In a release
 
@@ -286,7 +326,8 @@ Remaining producer work is distinct from those bindings:
 - Quest prop and inventory puzzle clicks send mapped deletion and remainder events through
   `Equipment.TakeAsync`; `BonusItemHandler.PlaceAsync` sends the mapped item in its bonus slot.
 - Dream doors, fountains, property, storage and special-service clicks use the same dispatcher
-  on both profiles. Remaining raw output from these handlers is sent as-is on beta.
+  on both profiles. Remaining raw output from these handlers goes through `raw.json` on 3.8.2.5 and is
+  sent as-is on 3.8.1.2, which has no such file.
 
 ### Inventory and shortcuts
 

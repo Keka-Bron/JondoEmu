@@ -1,6 +1,5 @@
 using System;
 using HarmonyLib;
-using Il2Cpp;
 using Il2CppInterop.Runtime;
 using Il2CppCore.Messages.Actions;
 using Il2CppCore.Services.UI.MainMenu;
@@ -20,7 +19,7 @@ namespace JondoFix
         internal const int CatalogueCategory = 962;
         internal const int OgrinesCategory = 966;
         internal const int SubscriptionCategory = 964;
-        private const BannerMenu.fmp ShopMenuEntry = (BannerMenu.fmp)10;
+        private const MenuEntry ShopMenuEntry = (MenuEntry)ClientNames.ShopEntry;
         private static readonly Il2CppSystem.Func<bool> LocalShopAvailable =
             DelegateSupport.ConvertDelegate<Il2CppSystem.Func<bool>>(new Func<bool>(() => true));
         private static BannerMenu _menu;
@@ -52,15 +51,14 @@ namespace JondoFix
             _menu = menu;
             try
             {
-                // The native bgtp callback looks up menu entry 10. Its icon lives in a
+                // The native callback looks the shop's menu entry up. Its icon lives in a
                 // SlotGrid, not in an element called btn_shop. Keep the existing entry,
                 // tooltip, icon and user layout while enabling the local implementation.
-                var entry = menu.bgvc(ShopMenuEntry);
+                var entry = menu.Entry(ShopMenuEntry);
                 if (entry == null) return;
-                entry.dcqy = LocalShopAvailable;
-                entry.fgun = true;
-                menu.bgve(ShopMenuEntry);
-                var slot = menu.bgvd(ShopMenuEntry);
+                entry.Enable(LocalShopAvailable);
+                menu.RefreshEntry(ShopMenuEntry);
+                var slot = menu.EntrySlot(ShopMenuEntry);
                 if (slot != null)
                 {
                     slot.SetEnabled(true);
@@ -81,10 +79,10 @@ namespace JondoFix
         internal static bool OpenShop(int? category = null)
         {
             if (!JondoFixMod.UseLocalRedirect || _menu == null) return false;
-            return OpenShop(_menu.fktz, category);
+            return OpenShop(_menu.Bus(), category);
         }
 
-        internal static bool OpenShop(ezp bus, int? category = null)
+        internal static bool OpenShop(MessageBus bus, int? category = null)
         {
             if (!JondoFixMod.UseLocalRedirect || bus == null) return false;
             try
@@ -92,7 +90,7 @@ namespace JondoFix
                 // The native service enum is BAK=0, Shop=1, Gifts=2. Never rely on its
                 // remembered/default tab, which can reopen the unrelated kamas exchange.
                 var target = new ShopObjectToOpen(ShopObjectType.Category, category ?? CatalogueCategory);
-                bus.bdgr(new OpenWebServiceAction((dwe)1, target));
+                bus.Send(new OpenWebServiceAction((WebService)1, target));
                 return true;
             }
             catch (Exception ex)
@@ -118,7 +116,7 @@ namespace JondoFix
         private static void Postfix(BannerMenu __instance) => NativeShopNavigation.RememberMenu(__instance);
     }
 
-    [HarmonyPatch(typeof(BannerMenu), nameof(BannerMenu.bgrt))]
+    [HarmonyPatch(typeof(BannerMenu), ClientNames.MenuBuilt)]
     internal static class ShopRebindNativeMenu
     {
         private static void Postfix(BannerMenu __instance) => NativeShopNavigation.RememberMenu(__instance);
@@ -130,13 +128,13 @@ namespace JondoFix
         private static void Prefix(BannerMenu __instance) => NativeShopNavigation.ForgetMenu(__instance);
     }
 
-    [HarmonyPatch(typeof(BannerMenu), nameof(BannerMenu.bgtp))]
+    [HarmonyPatch(typeof(BannerMenu), ClientNames.MenuShopPressed)]
     internal static class ShopNativeMenuEntry
     {
         private static bool Prefix(BannerMenu __instance)
         {
             if (!JondoFixMod.UseLocalRedirect) return true;
-            NativeShopNavigation.OpenShop(__instance.fktz);
+            NativeShopNavigation.OpenShop(__instance.Bus());
             return false;
         }
     }
@@ -147,7 +145,7 @@ namespace JondoFix
         private static bool Prefix(WebBaseUi __instance)
         {
             if (!JondoFixMod.UseLocalRedirect) return true;
-            NativeShopNavigation.OpenShop(__instance.fktz, NativeShopNavigation.OgrinesCategory);
+            NativeShopNavigation.OpenShop(__instance.Bus(), NativeShopNavigation.OgrinesCategory);
             return false;
         }
     }
@@ -158,7 +156,7 @@ namespace JondoFix
         private static bool Prefix(WebBaseUi __instance)
         {
             if (!JondoFixMod.UseLocalRedirect) return true;
-            NativeShopNavigation.OpenShop(__instance.fktz, NativeShopNavigation.SubscriptionCategory);
+            NativeShopNavigation.OpenShop(__instance.Bus(), NativeShopNavigation.SubscriptionCategory);
             return false;
         }
     }
@@ -172,8 +170,8 @@ namespace JondoFix
             var popup = __instance.__4__this;
             if (popup != null)
             {
-                NativeShopNavigation.OpenShop(popup.fktz, NativeShopNavigation.OgrinesCategory);
-                popup.bjny();
+                NativeShopNavigation.OpenShop(popup.Bus(), NativeShopNavigation.OgrinesCategory);
+                popup.CloseWindow();
             }
             return false;
         }
