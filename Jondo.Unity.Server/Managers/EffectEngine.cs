@@ -3089,7 +3089,7 @@ namespace Jondo.Unity.Server.Managers
             if (nearestChainBudget < 0)
                 nearestChainBudget = Todos(combate).Count(fighter => fighter != null && fighter.IsAlive);
             // A spell only the server has, which the client's rows call by its number (OsavoraFights).
-            efectosSorteados ??= OsavoraFights.ServerRows(combate, hechizo);
+            efectosSorteados ??= OsavoraFights.ServerRows(combate, hechizo, quienLanza);
             return ResolveEffects(combate, quienLanza, hechizo, grado, objetivo, disparador, ronda,
                                   efectosSorteados ?? EfectosDeLaTirada(hechizo, grado, critico), hondo,
                                   celdaApuntada, critical: critico,
