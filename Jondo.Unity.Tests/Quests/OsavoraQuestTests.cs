@@ -3,6 +3,7 @@ using System.Linq;
 using System.Text.Json;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.World.Content;
 using Jondo.Unity.World.Quests;
 using Xunit;
 
@@ -17,6 +18,24 @@ public class OsavoraQuestTests
             r.TryGetProperty("npc", out var n) && n.GetInt32() == npc &&
             r.TryGetProperty("reply", out var a) && a.GetInt32() == reply);
         return NpcFights.Parse(row);
+    }
+
+    [Fact]
+    public void The_upper_lift_reaches_the_checkpoint_and_returns_to_the_lower_lift()
+    {
+        var book = TeleportContent.Load(Path.Combine(Paths.ContentDir, "interactives", "teleports.json"));
+        Assert.True(book.TryGet(new PassageKey(235668233, 539016), out var up));
+        Assert.True(book.TryGet(new PassageKey(235668239, 539018), out var down));
+        Assert.Equal(down.Value.SourceMapId, up.Value.DestinationMapId);
+        Assert.Equal(up.Value.SourceMapId, down.Value.DestinationMapId);
+    }
+
+    [Fact]
+    public void Identifying_the_sect_precedes_stopping_it()
+    {
+        var book = QuestBindingContent.Load(Path.Combine(Paths.ContentDir, "quests", "objectives.json"));
+        Assert.Equal(19318, Assert.Single(book.Of(19313)!.AfterObjectives));
+        Assert.Equal(19324, Assert.Single(book.Of(19325)!.AfterObjectives));
     }
 
     [Fact]

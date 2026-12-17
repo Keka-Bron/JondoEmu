@@ -715,7 +715,8 @@
     {
       "map": 235668239,
       "npc": 7669,
-      "cell": 385,
+      "cell": 455,
+      "why": "Gros Balebz at the checkpoint [24,23]. The generated groups obscure 385 and clicking him starts a fight. Front cell inferred from the native map.",
       "orientation": 3
     },
     {
