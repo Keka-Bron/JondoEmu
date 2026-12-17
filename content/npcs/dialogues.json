@@ -120369,7 +120369,7 @@
         {
           "message": 58679,
           "choices": [
-            { "reply": 80295, "gives": 31722 }
+            {"reply": 80295, "criterion": "(Qa=2532|Qf=2532)&Qa=2518&Qo<19395&Qo>19396&PO!31722", "gives": 31722}
           ]
         }
       ],
@@ -120511,7 +120511,7 @@
           "message": 58700,
           "choices": [
             { "reply": 80332, "next": 58701 },
-            { "reply": 80337, "next": 58708, "criterion": "PO>31706,0" }
+            {"reply": 80337, "next": 58708, "criterion": "Qa=2532&Qo<19397&PO>31706,0"}
           ]
         },
         {
@@ -120542,13 +120542,15 @@
         {
           "message": 58705,
           "choices": [
-            { "reply": 80334 }
+            {"reply": 80333, "criterion": "PJ>41,19&Qa=2532&Qo<19397&PO!31706"},
+            {"reply": 80334, "criterion": "PJ<41,20&Qa=2532&Qo<19397&PO!31706"}
           ]
         },
         {
           "message": 58707,
           "choices": [
-            { "reply": 80334 }
+            {"reply": 80326, "criterion": "PJ>41,19&Qa=2532&Qo<19397&PO!31706"},
+            {"reply": 80334, "criterion": "PJ<41,20&Qa=2532&Qo<19397&PO!31706"}
           ]
         },
         {
@@ -120572,7 +120574,7 @@
         {
           "message": 58794,
           "choices": [
-            { "reply": 80476, "next": 58799 }
+            {"reply": 80476, "next": 58799, "criterion": "Qa=2532&Qo<19398"}
           ]
         },
         {
@@ -120685,7 +120687,7 @@
         {
           "message": 58729,
           "choices": [
-            { "reply": 80386, "next": 58730 }
+            {"reply": 80386, "next": 58730, "criterion": "Qa=2532&Qo<19399"}
           ]
         },
         {
@@ -120838,7 +120840,7 @@
         {
           "message": 58843,
           "choices": [
-            { "reply": 80518 },
+            {"reply": 80518, "criterion": "Qa=2532&Qo<19400&PO!31846"},
             { "reply": 80519 }
           ]
         }
@@ -120880,7 +120882,7 @@
         {
           "message": 58450,
           "choices": [
-            { "reply": 80538, "next": 58853 },
+            {"reply": 80538, "next": 58853, "criterion": "Qa=2532&Qo<19401"},
             { "reply": 79939 }
           ]
         },

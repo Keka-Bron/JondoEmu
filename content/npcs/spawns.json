@@ -11333,7 +11333,7 @@
     {
       "map": 235929602,
       "npc": 7756,
-      "cell": 310,
+      "cell": 313,
       "orientation": 3,
       "criterion": "Qa=2532|Qf=2532",
       "why": "The vengeful lioness (7756) beside Vhassir inside the tent she leads the player to (Dofus pour les noobs, «Un hôte de marque»)."
@@ -11341,7 +11341,7 @@
     {
       "map": 235929602,
       "npc": 7757,
-      "cell": 324,
+      "cell": 318,
       "orientation": 1,
       "criterion": "Qa=2532|Qf=2532",
       "why": "Vhassir the Brutal (7757) in her tent (Dofus pour les noobs, «Un hôte de marque»)."
