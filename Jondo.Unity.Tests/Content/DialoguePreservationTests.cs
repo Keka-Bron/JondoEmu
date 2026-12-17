@@ -89,6 +89,7 @@ namespace Jondo.Unity.Tests.Content
         [Theory]
         [InlineData("teachesEmotes", "[9,10]")]
         [InlineData("hidesNpcs", "[12,13]")]
+        [InlineData("title", "259")]
         [InlineData("restoresLife", "true")]
         public void Upstream_reply_effects_pass_strict_loading_and_preserve_the_original_document(string field, string value)
         {

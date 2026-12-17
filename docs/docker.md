@@ -46,10 +46,10 @@ The launcher, the Dofus client and the mods stay on Windows as usual
    ```sh
    dotnet publish Jondo.Unity.Launcher/Jondo.Unity.Launcher.csproj -c Release -r win-x64
    ```
-4. Leave `servidor=` empty or absent in `%APPDATA%\Jondo\lanzador.cfg`.
-5. Double-click `Jondo Emulator Launcher.exe`. It finds the server already answering on
-   `127.0.0.1:8888` and uses it ("There is a server running; attaching to it.") instead of
-   starting `Jondo Server.exe`.
+4. In the launcher settings, select **On another machine**, enter `127.0.0.1` and save.
+   The choice is saved as `servidorModo=externo` in `%APPDATA%\Jondo\lanzador.cfg`.
+5. Start `Jondo Emulator Launcher.exe`. It connects directly to the Docker server on
+   `127.0.0.1:8888` and never starts `Jondo Server.exe`, even when Docker is offline.
 6. Sign in (`keka` / `test` on a fresh volume), tick a profile and press **Launch selected**.
 
 Closing the launcher leaves the server running; `docker compose stop` ends it.
@@ -71,7 +71,7 @@ the other.
 
 ### Back to the native server
 
-`docker compose stop`, then start the launcher as before: no server answers, so it starts
+`docker compose stop`, select **On this computer** in the launcher settings, then restart it: no server answers, so it starts
 `Jondo Server.exe` itself with the native `bases/`. Never run both at once; they need the same ports.
 
 ### If the launcher shows the server offline

@@ -1,6 +1,8 @@
 using System.Linq;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.World.Quests;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -58,6 +60,15 @@ namespace Jondo.Unity.Tests.World
             Assert.All(MobSpawnManager.RecomposeDungeonRoom(Bestial)!.Members, m => Assert.Equal(2883, m.Monster.Id));
             Assert.All(MobSpawnManager.RecomposeDungeonRoom(Pyrotechnic)!.Members, m => Assert.Equal(2965, m.Monster.Id));
             Assert.Contains(MobSpawnManager.RecomposeDungeonRoom(Fifth)!.Members, m => m.Monster.Id == 2986);
+        }
+
+        [Fact]
+        public void The_alignment_discovery_names_the_map_reached_on_victory()
+        {
+            Load();
+            var objective = new QuestCatalogue().Objective(4544);
+            Assert.NotNull(objective);
+            Assert.Equal(DungeonHandler.AfterAWinIn(Fifth).Map, objective.DiscoverMapId);
         }
 
         [Fact]

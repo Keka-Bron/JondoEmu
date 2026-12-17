@@ -73,7 +73,10 @@ namespace Jondo.Unity.Tests.Content
             if (IntOrNull(b.Root, "opening") is int o) yield return o;
             if (IntOrNull(b.Root, "sulkLine") is int s) yield return s;
             foreach (var entry in Array(b.Root, "openings"))
+            {
                 if (IntOrNull(entry, "message") is int m) yield return m;
+                foreach (var line in Array(entry, "oneOf")) yield return line.GetInt32();
+            }
         }
 
         /// <summary>
@@ -119,7 +122,8 @@ namespace Jondo.Unity.Tests.Content
             foreach (var key in QuestKeys)
                 if (IntOrNull(choice, key) is int q) tokens.Add("quest " + q);
             // A reply that draws one of several quests serves each of them (Darwin Chester's hunts).
-            foreach (var q in Array(choice, "startsQuestOneOf"))
+            // And one that hands over several at once (Rosal's four dragons).
+            foreach (var q in Array(choice, "startsQuestOneOf").Concat(Array(choice, "alsoStartsQuests")))
                 if (q.ValueKind == JsonValueKind.Number && q.TryGetInt32(out var drawn)) tokens.Add("quest " + drawn);
             foreach (var key in ObjectiveKeys)
                 if (IntOrNull(choice, key) is int o) tokens.Add("objective " + o);

@@ -32,23 +32,28 @@ namespace Jondo.Unity.Server.Handlers
             int role = DatabaseManager.GetAccountRole(SessionContext.Current.AccountId);
             if (!Roles.AlMenos(role, Roles.Moderador))
             {
-                await AnswerAsync(stream, id, line, "Not allowed.", 1);
+                await AnswerAsync(stream, id, line, CommandTexts.Get(SessionContext.State.Language, "console.denied"), 1);
                 return;
             }
 
             if (line.Length == 0 || line.Equals("help", StringComparison.OrdinalIgnoreCase))
             {
-                await AnswerAsync(stream, id, line, "Commands (the chat's, without the dot): " +
-                                  string.Join(", ", CommandHandler.Names.Select(n => n.TrimStart('.'))), 0);
+                await AnswerAsync(stream, id, line, HelpText(SessionContext.State.Language), 0);
                 return;
             }
 
             // The chat's administrator commands, typed without their dot. What they say back still
             // goes to the chat, where they have always answered.
             bool handled = await CommandHandler.TryHandleAsync(SessionContext.Current, "." + line);
-            await AnswerAsync(stream, id, line, handled ? $"Done: .{line} (see the chat)" : $"Unknown command: {line}. Type help.",
+            await AnswerAsync(stream, id, line, CommandTexts.Get(SessionContext.State.Language,
+                                  handled ? "console.done" : "console.unknown", line),
                               handled ? 0 : 1);
         }
+
+        internal static string HelpText(string language)
+            => CommandTexts.Get(language, "commands.console_header") + "\n"
+               + string.Join("\n", CommandHandler.CommandGroups(language)
+                   .Select(group => CommandHandler.FormatCommandGroup(group, withDots: false)));
 
         private static async Task AnswerAsync(NetworkStream stream, long requestId, string line, string text, int kind)
         {

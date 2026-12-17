@@ -157,6 +157,53 @@ public class OpenWorldViewTests : System.IDisposable
     }
 
     [Fact]
+    public async Task Shared_quest_harvests_update_every_neighbour_view_on_depletion_and_regrowth()
+    {
+        const int from = 88084749, map = 88084237, element = 484019;
+        if (MapManager.GetMapInfo(map) == null) MapManager.Initialize();
+        Jondo.Unity.Server.Managers.Quests.Load();
+        Jondo.Unity.Server.Managers.Quests.ReloadContent();
+        Interactives.Initialize();
+        Resources.Initialize();
+        InteractiveRegistry.Initialize();
+        var (viewer, told) = Viewer(9_300_141, from);
+        var (peer, heard) = Viewer(9_300_142, from);
+        try
+        {
+            Assert.True(await OpenWorldView.RequestAsync(viewer, map));
+            Assert.True(await OpenWorldView.RequestAsync(peer, map));
+            await OpenWorldView.ShownAsync(viewer);
+            await OpenWorldView.ShownAsync(peer);
+            told.Clear();
+            heard.Clear();
+            var held = Resources.TryHold(new Resources.Resource { MapId = map, ElementId = element }, viewer.CharacterId);
+            Assert.NotNull(held);
+            Assert.True(Resources.Spend(held!, Resources.Regrowth));
+            var at = Assert.IsType<System.DateTime>(Resources.RegrowsAt(map, element));
+            await QuestHarvests.PublishAsync(map, element);
+            foreach (var messages in new[] { told, heard })
+            {
+                var states = Assert.IsType<StatedMapUpdateEvent>(Assert.Single(messages)).StatedElements;
+                Assert.Equal(OpenWorldView.MapHeader(map), states[0]);
+                Assert.Equal(element, states[1].ElementId);
+                Assert.Equal(1, states[1].State);
+            }
+            told.Clear();
+            heard.Clear();
+            Assert.True(await QuestHarvests.RegrowAsync(map, element, at, at));
+            foreach (var messages in new[] { told, heard })
+                Assert.Equal(0, Assert.IsType<StatedMapUpdateEvent>(Assert.Single(messages)).StatedElements[1].State);
+        }
+        finally
+        {
+            SessionRegistry.Unregister(viewer);
+            SessionRegistry.Unregister(peer);
+            OpenWorldView.Forget(viewer);
+            OpenWorldView.Forget(peer);
+        }
+    }
+
+    [Fact]
     public async Task A_viewer_in_a_fight_or_on_another_map_is_told_nothing()
     {
         if (!World()) return;   // no world data

@@ -491,6 +491,15 @@ namespace Jondo.Unity.Server
             // underground ones (994851xx), and the hash below put a fight at (-1,14) in a cave.
             var sameBlock = arenas.Where(id => id >> 16 == roleplayMapId >> 16).ToList();
             if (sameBlock.Count > 0) arenas = sameBlock;
+            else
+            {
+                // None in its block: the family drawn most like this map, when the maps' scenery
+                // tells one (datos/open_world_arenas.json, «maps»). The Rocky Roads (525) have four
+                // boards of their open air and five of a mine, and the hash fought the ruffians'
+                // camp of [-30,-19] underground; the Cania Fields' (68) only one is a house's hall.
+                var drawnLikeIt = ArenasDrawnLike(roleplayMapId).Where(maps.ContainsKey).OrderBy(id => id).ToList();
+                if (drawnLikeIt.Count > 0) return drawnLikeIt[(int)(Math.Abs(roleplayMapId) % drawnLikeIt.Count)];
+            }
 
             // Pairing by a fixed id offset. There is no single rule for the whole game, but within
             // a given zone the arena id is the roleplay map id plus a small, constant offset.
@@ -519,6 +528,7 @@ namespace Jondo.Unity.Server
         public const string OpenWorldArenasFile = "open_world_arenas.json";
 
         private static Dictionary<int, long[]>? _openWorldArenas;
+        private static Dictionary<long, long[]> _arenasByMap = new();
         private static readonly object _openWorldLock = new object();
 
         /// <summary>
@@ -535,9 +545,24 @@ namespace Jondo.Unity.Server
             }
         }
 
+        /// <summary>
+        /// The family of arenas one map in particular fights on, in a subarea whose own arenas are of
+        /// several places or of another; empty when the subarea's rule needs no help.
+        /// </summary>
+        public static IReadOnlyList<long> ArenasDrawnLike(long roleplayMapId)
+        {
+            lock (_openWorldLock)
+            {
+                _openWorldArenas ??= ReadOpenWorldArenas();
+                return _arenasByMap.TryGetValue(roleplayMapId, out var family) ? family : Array.Empty<long>();
+            }
+        }
+
         private static Dictionary<int, long[]> ReadOpenWorldArenas()
         {
             var pools = new Dictionary<int, long[]>();
+            var byMap = new Dictionary<long, long[]>();
+            _arenasByMap = byMap;
             try
             {
                 string path = Paths.Resolve(OpenWorldArenasFile);
@@ -549,6 +574,13 @@ namespace Jondo.Unity.Server
                     long[] arenas = entry.GetProperty("arenas").EnumerateArray().Select(a => a.GetInt64()).Where(a => a > 0).ToArray();
                     if (arenas.Length > 0) pools[subArea] = arenas;
                 }
+                if (doc.RootElement.TryGetProperty("maps", out var families))
+                    foreach (var entry in families.EnumerateArray())
+                    {
+                        long[] arenas = entry.GetProperty("arenas").EnumerateArray().Select(a => a.GetInt64()).Where(a => a > 0).ToArray();
+                        if (arenas.Length == 0) continue;
+                        foreach (var map in entry.GetProperty("maps").EnumerateArray()) byMap[map.GetInt64()] = arenas;
+                    }
             }
             catch (Exception ex)
             {

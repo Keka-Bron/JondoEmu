@@ -41,6 +41,7 @@ namespace Jondo.Unity.Studio.Ui
         private readonly bool _editable;
         private readonly Action<string> _changed;
         private readonly List<string> _selected;
+        private readonly TextBlock _copyError = MapCopy.Error();
         private List<long> _rooms;
 
         public DungeonEmptyRoomsEditor(string value, string rooms, bool editable, MapCatalogue maps, Action<string> changed)
@@ -66,22 +67,18 @@ namespace Jondo.Unity.Studio.Ui
             {
                 int index = i;
                 string id = _selected[i];
-                var tag = new Button
-                {
-                    Content = id + (_editable ? "  ×" : ""),
-                    Margin = new Thickness(0, 0, 4, 4),
-                    Padding = new Thickness(8, 3),
-                    IsEnabled = _editable,
-                };
+                string tooltip = id;
+                bool invalid = true;
                 if (long.TryParse(id, out long map))
                 {
-                    ToolTip.SetTip(tag, DungeonRooms.Label(_maps, map));
-                    if (!_rooms.Contains(map)) tag.Foreground = Skin.WrongBrush;
+                    tooltip = DungeonRooms.Label(_maps, map);
+                    invalid = !_rooms.Contains(map);
                 }
-                tag.Click += (_, _) => { _selected.RemoveAt(index); Update(); };
-                tags.Children.Add(tag);
+                tags.Children.Add(new MapChip(id, tooltip, _editable, _copyError,
+                    () => { _selected.RemoveAt(index); Update(); }, invalid));
             }
             Children.Add(tags);
+            Children.Add(_copyError);
             if (_selected.Any(text => !long.TryParse(text, out long id) || !_rooms.Contains(id)))
                 Children.Add(new TextBlock { Text = Words.T("dungeon.rosterNotRoom"), Foreground = Skin.WrongBrush, TextWrapping = TextWrapping.Wrap });
             if (!_editable) return;

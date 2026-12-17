@@ -74,6 +74,7 @@
       ],
       "why": "Peltifera (buy action 11), koliseo [-13,-29]: the four pebbles for Counterfeit Kolichas (31434), the reward of her quest 2514. Dofus pour les noobs, «Les Âmes du Kolizéum»: «1 x Galet cramoisi contre 3 x Kolizéton contrefait», rutilant 6, rayonnant 12, brasillant 24, from level 20, 50, 100 and 150; «Il ne sera possible d'acheter que des galets avec les Kolizétons contrefaits»."
     },
+  {"npc": 7094, "items": [{"gid": 28340, "price": 120}, {"gid": 28342, "price": 1000, "criterion": "PO>27604,0|PO>27891,0"}], "why": "Neucky, below the Sidekick Inn [0,6] (map 229900548). Dofus pour les noobs, «Cultures et turpitudes»: a picture of his shop, the first at 120 kamas and the fermented cawwot juice at 1000, the juice only for whoever has recruited Karotz -- his line 52739 says the same --: here, whoever carries Karotz's sign or his marker."},
   {"npc": 7092, "items": [{"gid": 28331, "price": 80}, {"gid": 28332, "price": 40}], "why": "Gobswallop (en.bin 996798), the bartender of the Sidekick Inn at [0,6] (map 229900288, client map name 997301): his template has the trade action (1) and his written lines (997105) say he sells sidekick beer and the non-alcoholic half pint; the client's quest text 998915 names both as bought at the bar. Prices are the template prices of the two items. The special beers he keeps behind the counter (997108, 998019: 'special conditions') are not sold: their conditions are unknown."},
     {
       "npc": 606,
@@ -295,6 +296,14 @@
         {"gid": 27974, "price": 5000},
         {"gid": 27987, "price": 5000}
       ]
+    },
+    {
+      "npc": 1992,
+      "currency": 11196,
+      "items": [
+        {"gid": 20214, "price": 30, "criterion": "Qa=2049&Qo=14648&(PJ>2,199|PJ>24,199|PJ>26,199|PJ>28,199|PJ>36,199)"}
+      ],
+      "why": "Papy Propre, the grocery of Frigost [-77,-45]: the cursed snowflake of «S'armer contre le destin» (2049) for 30 ice kamas, to whoever has a gathering job at level 200 (Dofus pour les noobs). INFERRED: only while the quest asks for it. The rest of his goods is not known."
     },
     {
       "npc": 2002,
@@ -1663,7 +1672,7 @@
         {"gid": 19962, "price": 100},
         {"gid": 19961, "price": 200},
         {"gid": 20020, "price": 500},
-        {"gid": 19954, "price": 1000}
+        {"gid": 19954, "price": 1000, "criterion": "Qf=2014"}
       ],
       "why": "Lambik: catalogue and kama prices transcribed from https://dofuswiki.fandom.com/wiki/Lambik. Community wiki source; current official stock has not been verified."
     },
@@ -1832,7 +1841,7 @@
       "source": "https://dofuswiki.fandom.com/wiki/Glad_Yator",
       "why": "Gladis Hadora, the koliseo's token seller (buy action 11 in the client's data), in the back room of the koliseo amphitheatre [-13,-29]: the whole of her stock for Kolichas (12736), the koliseo's victory token, with the wiki's prices and conditions of sale. «League > X» in 1v1, 2v2 or 3v3 is KL (the highest league this season, by its id in datos/koliseo_ligas: Silver III 18, Gold IV 30, Platinum I 36, Platinum III 38, Platinum V 40); «or Level > N» is PL. The Big Wave scroll is 20384, the account-linked one the wiki lists, not 14872."
     },
-  {"npc": 5854, "items": [{"gid": 23595, "price": 2000}, {"gid": 23731, "price": 80}], "why": "Namabiru sells the beer «Dernière pour la route» for 2000 kamas (Dofus pour les noobs, «Jusqu'à leur dernier soupir», Récupérer 1 x Dernière pour la route). INFERRED: which of the two Cemetery Inn maps."},
+  {"npc": 5854, "items": [{"gid": 23595, "price": 2000}, {"gid": 23731, "price": 80}, {"gid": 23806, "price": 160}], "why": "Namabiru sells the beer «Dernière pour la route» for 2000 kamas (Dofus pour les noobs, «Jusqu'à leur dernier soupir», Récupérer 1 x Dernière pour la route). INFERRED: which of the two Cemetery Inn maps."},
   {"npc": 6051, "items": [{"gid": 24056, "price": 100}], "why": "Itamawe sells the Pwimen (24056) needed for the Offering to the Wukang (2201 17045); Dofus pour les noobs («Deux souffles, une inspiration») names him as the seller, no price source: INFERRED 100 kamas."},
     {
       "npc": 6851,
@@ -1843,6 +1852,56 @@
         }
       ],
       "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Preserve other wares; ten beers cost5000 kamas, no free grant."
+    },
+    {
+      "currency": 0,
+      "items": [
+        {
+          "criterion": "Qf=2159",
+          "gid": 24145,
+          "price": 2000
+        }
+      ],
+      "npc": 5765,
+      "why": "Tuff Debiayr sells the Kirim beer (24145) for 2000 kamas to whoever has finished «La voix de la soif» (2159). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html)."
+    },
+    {
+      "currency": 0,
+      "items": [
+        {
+          "criterion": "Qa=2160&Qo>18183&Qo<18108",
+          "gid": 25097,
+          "price": 200
+        }
+      ],
+      "npc": 5678,
+      "why": "«Une bien étrange prophétie» (2160): Sakwaba in [20,-20] sells the Sirop de Yuzuzu (25097) for 200 kamas. Dofus pour les noobs («Une bien étrange prophétie», https://www.dofuspourlesnoobs.com/une-bien-etrange-prophetie.html)."
+    },
+    {
+      "items": [
+        {
+          "criterion": "Qf=646",
+          "gid": 11994,
+          "price": 50
+        },
+        {
+          "criterion": "Qf=646",
+          "gid": 11995,
+          "price": 50
+        },
+        {
+          "criterion": "Qf=646",
+          "gid": 11996,
+          "price": 50
+        },
+        {
+          "criterion": "Qf=646",
+          "gid": 11997,
+          "price": 50
+        }
+      ],
+      "npc": 1396,
+      "why": "The ski seller, there once quest 646 is done: each pair of skis for 50 kamas (Dofus pour les noobs, the page of quest 646, last paragraph)."
     }
   ]
 }

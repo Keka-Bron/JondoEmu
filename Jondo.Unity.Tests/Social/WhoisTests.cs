@@ -10,6 +10,7 @@ using Xunit;
 namespace Jondo.Unity.Tests.Social
 {
     /// <summary>«Informaciones» on a player's menu: lqw answered lqq and lqe, as the friends capture's frames 59-61.</summary>
+    [Collection("live character registry")]
     public sealed class WhoisTests
     {
         private const long AskerAccount = 8_900_000_073, TargetAccount = 8_900_000_074;

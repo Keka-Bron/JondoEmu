@@ -109,6 +109,13 @@ namespace Jondo.Unity.Server.Handlers
             // the bag until it is handed over.
             if (await TryStartQuestAsync(session, item)) return;
 
+            // A quest item the client's catalogue gives no effect: what it does is the quest's (ItemUses).
+            if (Managers.ItemUses.Of(item.Template) is { } use)
+            {
+                await UseForQuestAsync(session, item, use);
+                return;
+            }
+
             // A quest item whose use is an objective (effect 30): the signalling fairy of «Aquí
             // huele a gas» makes its noise in the mine (13995) and is gone.
             var itemEffects = DatabaseManager.GetItemEffectsData(
@@ -133,6 +140,8 @@ namespace Jondo.Unity.Server.Handlers
                     any |= await Quests.CompleteByReplyAsync(session, 0, effect.Value);
                 if (any)
                 {
+                    await BonusItemHandler.SayAsync(session, itemEffects);
+
                     // And what it turns into, «Gana x#2 #3»: the next spirit's holy water, the sacred
                     // urn filled (209, the item in its third number), the sample of «Muestra de
                     // mejunje de test» (193, in its first). One that names the item itself keeps it:
@@ -420,6 +429,40 @@ namespace Jondo.Unity.Server.Handlers
                 && StartCriterionHolds(criterion, questId, PlayerCriteria.ResolverFor(SessionContext.State.MapId))))
                 Console.WriteLine($"[Items] {SessionContext.State.CharacterName} cannot start quest {questId} with item {item.Template}.");
             return true;
+        }
+
+        /// <summary>
+        /// A quest item whose use is written in content/items/uses.json: under its own criterion it starts
+        /// its quest or completes its objective, is spent, and leaves or takes its alteration. Nothing
+        /// happens, and nothing is spent, when the quest cannot be started or the objective is not pending.
+        /// </summary>
+        private static async Task UseForQuestAsync(GameSession session, Equipment.Item item, Managers.ItemUses.Use use)
+        {
+            var stream = session.Stream!;
+            if (session.State.IsInFight || session.State.FightId != 0) return;
+            if (use.StartsQuest != 0)
+            {
+                string criterion = DatabaseManager.GetItemTemplateCriterion(item.Template);
+                bool Open() => Equipment.HowMany(item.Template) > 0
+                    && StartCriterionHolds(criterion, use.StartsQuest, PlayerCriteria.ResolverFor(SessionContext.State.MapId));
+                if (!Open() || !await Quests.StartSharedAsync(session, use.StartsQuest, Open))
+                {
+                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
+                        ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                    return;
+                }
+            }
+            else
+            {
+                if (!await CriterionHoldsAsync(session, item)) return;
+                if (!await Quests.CompleteByReplyAsync(session, 0, use.Objective)) return;
+            }
+
+            await SpendOneAsync(session, item.Uid);
+            if (use.Says != 0)
+                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(use.Says)));
+            if (use.TakesAlteration != 0) await AlterationHandler.LoseAsync(stream, use.TakesAlteration);
+            if (use.GivesAlteration != 0) await AlterationHandler.GainAsync(stream, use.GivesAlteration);
         }
 
         /// <summary>

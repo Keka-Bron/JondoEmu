@@ -19,6 +19,34 @@ public sealed class QuestStateFlowTests
     /// </summary>
     private const long Map = 990_100_184;
 
+    [Fact]
+    public async Task Admin_force_starts_and_finishes_quests_without_their_start_criteria()
+    {
+        QuestEngine.Load();
+        var codec = new RecordingCodec();
+        await using var own = await ClientPipe.OpenAsync(Character, Character, Map);
+        var session = new GameSession(own.ToClient, codec);
+        session.State.MapId = Map;
+        var log = Log(session);
+        session.State.CharacterLevel = 1;
+        using var context = SessionContext.Push(session);
+
+        Assert.False(await QuestEngine.StartAsync(session, 1463));
+        Assert.True(await QuestEngine.StartAsync(session, 1463, ignoreCriteria: true));
+        Assert.True(log.Active(1463));
+        Assert.Contains(codec.Frames, f => f.Content is QuestStartedEvent e && e.QuestId == 1463);
+        Assert.False(await QuestEngine.StartAsync(session, 1463, ignoreCriteria: true));
+
+        Assert.False(await QuestAdmin.FinishAsync(own.ToClient, 1462));
+        Assert.False(log.Active(1462));
+        Assert.False(log.Finished(1462));
+        Assert.True(await QuestAdmin.FinishAsync(own.ToClient, 1462, ignoreCriteria: true));
+        Assert.True(log.Finished(1462));
+        Assert.Contains(codec.Frames, f => f.Content is QuestStartedEvent e && e.QuestId == 1462);
+        Assert.Contains(codec.Frames, f => f.Content is QuestValidatedEvent e && e.QuestId == 1462);
+        Assert.False(log.Finished(2195));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -74,6 +74,8 @@ namespace Jondo.Unity.Server.Managers
             if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (spawn.Criterion == RoomBeaten) return !MobSpawnManager.HasGroups(spawn.MapId);
+            if (spawn.Criterion.Contains("Rd=", StringComparison.Ordinal))
+                return PlayerCriteria.Met(spawn.Criterion, spawn.MapId);
             if (KeepsItsDoor(spawn)) return true;
             var log = Managers.Quests.Log;
             if (log == null) return false;
@@ -98,6 +100,12 @@ namespace Jondo.Unity.Server.Managers
             public long[] Skins = Array.Empty<long>();
             public long[] Colors = Array.Empty<long>();
             public long[] Scales = Array.Empty<long>();
+
+            /// <summary>
+            /// What hangs from this look, the fifth slot («1@0={266|||80}»): the pet at its feet (1), the
+            /// rider on its back (2), by the hook's category and index. Simple's Arbabra is one.
+            /// </summary>
+            public List<(int Category, int Index, LookVariant Look)> Attached = new();
 
             /// <summary>Empty in the default one, which is the one whoever meets no other gets.</summary>
             public string Criterion = "";
@@ -803,14 +811,41 @@ namespace Jondo.Unity.Server.Managers
             }
 
             string[] parts = contenido.Split('|');
+            long bones = parts.Length > 0 ? First(parts[0]) : 0;
+            long[] skins = parts.Length > 1 ? Numbers(parts[1]) : Array.Empty<long>();
             return new LookVariant
             {
-                Bones = parts.Length > 0 ? First(parts[0]) : 0,
-                Skins = parts.Length > 1 ? Numbers(parts[1]) : Array.Empty<long>(),
-                Colors = parts.Length > 2 ? Colores(parts[2]) : Array.Empty<long>(),
+                Bones = bones,
+                Skins = skins,
+                Colors = WithBreedColors(bones, skins, parts.Length > 2 ? Colores(parts[2]) : Array.Empty<long>()),
                 Scales = parts.Length > 3 ? Numbers(parts[3]) : Array.Empty<long>(),
+                Attached = parts.Length > 4 ? Attachments(string.Join('|', parts.Skip(4))) : new(),
                 Criterion = criterio,
             };
+        }
+
+        /// <summary>The fifth slot of a look: «category@index={look}», as many as it carries.</summary>
+        private static List<(int Category, int Index, LookVariant Look)> Attachments(string slot)
+        {
+            var found = new List<(int, int, LookVariant)>();
+            for (int at = 0; at < slot.Length;)
+            {
+                int open = slot.IndexOf('{', at);
+                if (open < 0) break;
+                int close = open, depth = 0;
+                for (; close < slot.Length; close++)
+                {
+                    if (slot[close] == '{') depth++;
+                    else if (slot[close] == '}' && --depth == 0) break;
+                }
+                if (close == slot.Length) break;
+
+                string[] hook = slot[at..open].Trim(',', '=', ' ').Split('@');
+                if (hook.Length == 2 && int.TryParse(hook[0], out int category) && int.TryParse(hook[1], out int index))
+                    found.Add((category, index, Variante(slot[(open + 1)..close])));
+                at = close + 1;
+            }
+            return found;
         }
 
         /// <summary>
@@ -835,6 +870,25 @@ namespace Jondo.Unity.Server.Managers
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The colours of a look that wears a breed's body, with the breed's own where it names none.
+        /// </summary>
+        /// <remarks>
+        /// Half of the NPCs with a breed's body name only the colours that set them apart: Jennifer has
+        /// her dark hair (2) and nothing for skin, belt or trousers. The client paints a slot that does
+        /// not arrive grey; the breed's defaults of its own data are the colours she is drawn with.
+        /// </remarks>
+        internal static long[] WithBreedColors(long bones, long[] skins, long[] colors)
+        {
+            if (bones != 1) return colors;
+            var body = BreedLookCatalog.BodyColors(skins);
+            if (body == null) return colors;
+
+            var named = new HashSet<long>(colors.Select(color => color >> 24));
+            return colors.Concat(body.Select((rgb, at) => (at + 1L) << 24 | rgb).Where(color => !named.Contains(color >> 24)))
+                         .OrderBy(color => color >> 24).ToArray();
         }
 
         private static long First(string part)

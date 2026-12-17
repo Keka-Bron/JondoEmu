@@ -9,7 +9,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 0
     },
     {
       "map": 205521409,
@@ -20,7 +21,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 0
     },
     {
       "map": 205521923,
@@ -31,7 +33,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 0
     },
     {
       "map": 205521413,
@@ -42,7 +45,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 0
     },
     {
       "map": 205521927,
@@ -53,7 +57,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 0
     },
     {
       "map": 205260545,
@@ -64,7 +69,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 1
     },
     {
       "map": 205259264,
@@ -75,7 +81,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 1
     },
     {
       "map": 205259778,
@@ -86,7 +93,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 1
     },
     {
       "map": 205260291,
@@ -97,7 +105,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 1
     },
     {
       "map": 207619084,
@@ -108,7 +117,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 1
     },
     {
       "map": 204999680,
@@ -119,7 +129,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 2
     },
     {
       "map": 204999681,
@@ -130,7 +141,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 2
     },
     {
       "map": 204998146,
@@ -141,7 +153,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 2
     },
     {
       "map": 204997633,
@@ -152,7 +165,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 2
     },
     {
       "map": 204998913,
@@ -163,7 +177,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 2
     },
     {
       "map": 206045702,
@@ -174,7 +189,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 3
     },
     {
       "map": 206045191,
@@ -185,7 +201,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 3
     },
     {
       "map": 206177796,
@@ -196,7 +213,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 3
     },
     {
       "map": 206176770,
@@ -207,7 +225,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 3
     },
     {
       "map": 206045697,
@@ -218,7 +237,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 3
     },
     {
       "map": 209191683,
@@ -229,7 +249,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 4
     },
     {
       "map": 209191424,
@@ -240,7 +261,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 4
     },
     {
       "map": 209192194,
@@ -251,7 +273,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 4
     },
     {
       "map": 209192709,
@@ -262,7 +285,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 4
     },
     {
       "map": 209193220,
@@ -273,7 +297,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
       "alteration": 0,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 4
     },
     {
       "map": 206832132,
@@ -284,7 +309,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
       "alteration": 88,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 5
     },
     {
       "map": 206832643,
@@ -295,7 +321,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
       "alteration": 88,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 5
     },
     {
       "map": 206833154,
@@ -306,7 +333,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
       "alteration": 88,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 5
     },
     {
       "map": 207094274,
@@ -317,7 +345,8 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
       "alteration": 88,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 5
     },
     {
       "map": 207094273,
@@ -328,7 +357,58 @@
       "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
       "alteration": 88,
       "cooldownMinutes": 20,
-      "fightPercent": 50
+      "fightPercent": 50,
+      "grade": 5
+    }
+  ],
+  "pacts": [
+    {
+      "map": 205522438,
+      "npc": 7148,
+      "reply": 72601,
+      "item": 28437,
+      "empty": 1610,
+      "alteration": 0
+    },
+    {
+      "map": 205260289,
+      "npc": 7149,
+      "reply": 72602,
+      "item": 28438,
+      "empty": 1611,
+      "alteration": 0
+    },
+    {
+      "map": 204997889,
+      "npc": 7150,
+      "reply": 72603,
+      "item": 28439,
+      "empty": 1612,
+      "alteration": 0
+    },
+    {
+      "map": 206176773,
+      "npc": 7151,
+      "reply": 72604,
+      "item": 28440,
+      "empty": 1613,
+      "alteration": 0
+    },
+    {
+      "map": 209192198,
+      "npc": 7152,
+      "reply": 72605,
+      "item": 28441,
+      "empty": 1614,
+      "alteration": 0
+    },
+    {
+      "map": 206832642,
+      "npc": 5879,
+      "reply": 72606,
+      "item": 28442,
+      "empty": 1615,
+      "alteration": 88
     }
   ]
 }

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Jondo.Unity.Launcher;
+using System.Text.Json;
 using Jondo.Unity.World.Quests;
 using Jondo.Unity.World.Content;
 using Xunit;
@@ -13,6 +14,27 @@ namespace Jondo.Unity.Tests.Quests
     /// </summary>
     public class QuestBindingTests
     {
+        [Fact]
+        public void An_arrival_can_name_both_celestial_realms()
+        {
+            string path = Path.Combine(Path.GetTempPath(), Path.GetRandomFileName() + ".json");
+            try
+            {
+                File.WriteAllText(path, """
+                    {"bindings":[{"quest":2191,"objective":17182,"kind":"enter","entrySubAreas":[956,957]}]}
+                    """);
+                var arrival = QuestBindingContent.Load(path).Of(17182);
+
+                Assert.NotNull(arrival);
+                Assert.Equal(QuestBindingKind.Enter, arrival.Kind);
+                Assert.Equal(new[] { 956, 957 }, arrival.EntrySubAreas);
+                Assert.Equal(0, arrival.MapId);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
         private static QuestObjective Objective(int type, params int[] parameters)
             => new QuestObjective { Id = 1, StepId = 1, TypeId = type, Parameters = parameters };
 
@@ -434,6 +456,14 @@ namespace Jondo.Unity.Tests.Quests
 
             var bindings = QuestBindingContent.Load(path);
             var dialogues = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile));
+            using var dungeons = JsonDocument.Parse(File.ReadAllText(Paths.DungeonsJson));
+            var admissionDungeons = dungeons.RootElement.EnumerateObject()
+                .Select(dungeon => dungeon.Value)
+                .Where(dungeon => dungeon.ValueKind == JsonValueKind.Object
+                    && dungeon.TryGetProperty("admissionQuest", out _)
+                    && dungeon.TryGetProperty("rooms", out _)
+                    && dungeon.TryGetProperty("bosses", out _))
+                .ToLookup(dungeon => dungeon.GetProperty("admissionQuest").GetInt32());
             var wrong = new List<string>();
 
             foreach (var quest in book.All())
@@ -494,6 +524,14 @@ namespace Jondo.Unity.Tests.Quests
                             ?? Enumerable.Empty<long>();
                         bringsOut |= PreservesNativeNpcObjective(objective, binding, replies);
                         bringsOut |= PreservesNativeDiscovery(objective, binding);
+                        // A repeat accepted at the dungeon door is credited by the actual boss
+                        // room win. Its catalogue's discovery label does not describe that event.
+                        bringsOut |= objective.TypeId == QuestCatalogue.DiscoverMap
+                            && binding.Kind == QuestBindingKind.Beat && binding.FightMaps.Count > 0
+                            && binding.FightMaps.All(map =>
+                                admissionDungeons[quest.Id].Any(dungeon =>
+                                    dungeon.GetProperty("rooms").EnumerateArray().Any(room => room.GetInt64() == map)
+                                    && dungeon.GetProperty("bosses").EnumerateArray().Any(boss => boss.GetInt32() == binding.MonsterId)));
                         if (objective.TypeId != QuestCatalogue.FreeText && objective.TypeId != QuestCatalogue.Escort
                             && !namelessMap && !bringsOut
                             && binding.Kind != QuestBindingKind.Order)
@@ -512,7 +550,7 @@ namespace Jondo.Unity.Tests.Quests
                             QuestBindingKind.Reply when binding.Replies.Count == 0
                                 && !HasAuthoredCompletion(binding, dialogues.Rows.SelectMany(row =>
                                     row.Value.Value.Lines.SelectMany(line => line.Choices))) => "no reply nor authored completion",
-                            QuestBindingKind.Enter when binding.MapId == 0 => "no map",
+                            QuestBindingKind.Enter when binding.MapId == 0 && binding.PickMaps.Count == 0 => "no map",
                             QuestBindingKind.Walk when binding.MapId == 0 => "no map",
                             QuestBindingKind.Objectives when binding.AfterObjectives.Count == 0 && binding.Criterion.Length == 0 => "no objectives nor criterion",
                             QuestBindingKind.Gather when binding.ItemId == 0 => "no item",

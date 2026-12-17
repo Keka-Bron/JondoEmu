@@ -522,7 +522,9 @@
    "ways": [
     {
      "name": 104,
-     "criterion": "Qa=2194&Qo>16294&Qo<16295"
+     "criterion": "(Qa=2194&Qo>16294&Qo<16295)|(Qa=2202&Qo>17061&Qo<17062)|(Qa=2202&Qo>17063&Qo<17064&HA!91)",
+     "alterationCriterion": "Qa=2202&Qo>17063&Qo<17064&HA!91",
+     "givesAlteration": 91
     },
     {
      "name": 47,
@@ -739,6 +741,11 @@
     }
    ],
    "why": "the Arch of Vili's zaap in the Astrub Depths [15,-20] (gfx 301199): besides the zaap window it offers «Viajar en el tiempo» (SkillNamesDataRoot 85, nameId 822957) to the Sanctuary of Last Hope of the Eliocalypse (subarea 929). Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps » et ainsi être téléporté dans le Sanctuaire du dernier espoir de l'Eliocalypse. Allez sur la droite deux fois.»; right twice from 203685888 is 203687170 then 203688196, where Martalo waits. The way back is the graph's element 517985 of 203685888, to the arch's cell 344. INFERRED: the landing cell (356, the walkable cell next to the way back's 370) and the condition (quest 2120 in hand or done)."
-  }
+  },
+  {"map": 54170933, "element": 511075, "cell": 201, "gfx": 16506, "type": 455, "skill": 184, "ways": [{"name": 77, "toMap": 54170933, "toCell": 353}], "why": "The ladder of the cliff of [-74,-53] down to Galaethiel's raft (Dofus pour les noobs, «Nordalie»: «Descendez l'échelle vers le radeau»); landing read on the guide's picture."},
+  {"map": 54170933, "element": 511076, "cell": 367, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 38, "toMap": 183242249, "toCell": 345, "criterion": "Qo>13081|Qf=1909"}, {"name": 37, "toMap": 54170933, "toCell": 202}], "why": "Galaethiel's mansot on the raft: its two ways read on the guide's picture («Partir vers le large», «Remonter par l'échelle»). It puts out to sea once it has had its ghost fish (1909, 13081). Dofus pour les noobs («Nordalie», «S'armer contre le destin»)."},
+  {"map": 183242249, "element": 511293, "cell": 346, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 43, "toMap": 54170933, "toCell": 353}, {"name": 42, "toMap": 183241225, "toCell": 465}, {"name": 41, "toMap": 183242246, "toCell": 326}], "why": "The raft out at sea: its three ways read on the guide's picture («Repartir vers la côte», «Naviguer vers l'ouest», «Naviguer vers le nord»). Dofus pour les noobs («S'armer contre le destin»)."},
+  {"map": 183241225, "element": 511292, "cell": 494, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 40, "toMap": 183242249, "toCell": 345}], "why": "The raft at the gulls' reef: back to the open sea. INFERRED name, the way there the other way round."},
+  {"map": 183242246, "element": 511291, "cell": 353, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 39, "toMap": 183242249, "toCell": 345}], "why": "The raft to the north: back to the open sea. INFERRED name, the way there the other way round."}
  ]
 }

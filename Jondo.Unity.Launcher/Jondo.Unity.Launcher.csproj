@@ -49,7 +49,7 @@
   <ItemGroup>
     <AssemblyMetadata Include="JondoRepository" Value="$(JondoRepository)" />
     <!-- The background and the theme inside the executable: the setup is downloaded alone. -->
-    <EmbeddedResource Include="../launcher_assets/bg.jpg" LogicalName="JondoAssets.bg.jpg" />
+    <EmbeddedResource Include="../launcher_assets/dofus_bg_upscaled.jpg" LogicalName="JondoAssets.dofus_bg_upscaled.jpg" />
     <EmbeddedResource Include="../launcher_assets/theme.mp3" LogicalName="JondoAssets.theme.mp3" />
   </ItemGroup>
 

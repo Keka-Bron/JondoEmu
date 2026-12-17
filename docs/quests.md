@@ -215,6 +215,10 @@ in «Oración en los tiempos de cólera» (1663) each take a totem. Such a row m
 with the row that closes it (the conch, 10070). The objective belongs to the closing row, and the
 element finds its own row.
 
+For a `givesEach` row, `"depleteOnGather": true` makes the element a shared resource: it is
+unavailable to everyone after gathering, and regrows after five minutes. Its state is held in server
+memory and resets on restart. Placements on different maps are tracked separately.
+
 ---
 
 ## 5. What is stored

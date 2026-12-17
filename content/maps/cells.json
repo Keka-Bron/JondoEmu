@@ -20,6 +20,10 @@
     { "map": 209456128, "cell": 532, "walk": true, "why": "Same starting island of the Lenald maze (see cell 505); INFERRED to be where the door lands: it is the island beside slab 1 in the guide's picture." },
     { "map": 212599811, "cells": [496, 511, 524, 539], "walk": true, "why": "Bonta [-32,-56]: walkable in roleplay. Part of the path from the captured stair landing on cell 539 to the street." },
     { "map": 223346956, "cell": 362, "walk": true, "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted (362)" },
-    { "map": 223346956, "cell": 376, "walk": true, "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted (376)" }
+    { "map": 223346956, "cell": 376, "walk": true, "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted (376)" },
+    {"cell": 281, "map": 64229376, "walk": true, "why": "The native slab numbered 1 sits beside the other seven."},
+    {"cell": 211, "map": 64230400, "walk": true, "why": "A marked artisan plate on the native cave floor."},
+    {"cell": 238, "map": 64230400, "walk": true, "why": "A marked artisan plate on the native cave floor."},
+    {"cell": 267, "map": 64230400, "walk": true, "why": "A marked artisan plate on the native cave floor."}
   ]
 }

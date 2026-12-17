@@ -72,6 +72,40 @@ namespace Jondo.Unity.Tests.Combat
             Assert.True(MapManager.GetFightWalkable(arena)?.Count >= 40, $"{arena} has no floor to fight on");
         }
 
+        /// <summary>
+        /// A subarea's arenas can be of several places: the ruffians' camp (164102668, [-28,-22]) has
+        /// its open air's boards and a mine's, and was fought on the mine's. And its only one can be
+        /// another place's: the Cania Fields' (68) is the hall of a house, the Artisans' Outskirts'
+        /// (973) was not used in the capture.
+        /// </summary>
+        [Theory]
+        [InlineData(164102668, new long[] { 164498954, 164498956, 164498960, 164498962 })]
+        [InlineData(142087181, new long[] { 139593217, 139593219, 139593221, 139593223, 139593225 })]
+        [InlineData(212602887, new long[] { 212736000, 212736002, 212736258, 212736260, 212736262 })]
+        public void A_map_fights_on_the_family_drawn_like_it(long map, long[] family)
+        {
+            if (MapManager.GetMapInfo(map) == null) MapManager.Initialize();
+            if (MapManager.GetMapInfo(map) == null) return;   // no world data
+
+            Assert.Equal(family, MapManager.ArenasDrawnLike(map));
+            Assert.Contains(MapManager.ResolveArenaMapId(map), family);
+        }
+
+        /// <summary>The arenas of a map's own id block stay its first choice.</summary>
+        [Fact]
+        public void No_map_with_arenas_of_its_own_block_is_sent_elsewhere()
+        {
+            if (MapManager.GetMapInfo(IngalssesFieldsMap) == null) MapManager.Initialize();
+            if (MapManager.GetMapInfo(IngalssesFieldsMap) == null) return;   // no world data
+
+            var arenas = MapManager.Maps.Values.Where(m => MapManager.IsArena(m.MapId) && m.Flags == MapManager.ArenaFlags
+                                                               && m.Outdoor == true && string.IsNullOrEmpty(m.Name)).ToLookup(m => (m.SubAreaId, m.MapId >> 16));
+            var placed = MapManager.Maps.Values.Where(m => MapManager.ArenasDrawnLike(m.MapId).Count > 0).ToList();
+            Assert.True(placed.Count > 3000, $"only {placed.Count} maps have a family");
+            Assert.Empty(placed.Where(m => arenas[(m.SubAreaId, m.MapId >> 16)].Any(a => MapManager.GetFightWalkable(a.MapId)?.Count >= 40)).Select(m => m.MapId));
+            Assert.Empty(placed.SelectMany(m => MapManager.ArenasDrawnLike(m.MapId)).Distinct().Where(a => !MapManager.IsArena(a)));
+        }
+
         [Fact]
         public void Every_map_of_every_borrowing_subarea_fights_on_an_arena()
         {

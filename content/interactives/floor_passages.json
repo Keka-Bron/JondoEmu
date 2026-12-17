@@ -286,6 +286,14 @@
       "toCell": 342
     },
     {
+      "map": 207619080,
+      "cell": 356,
+      "toMap": 207621128,
+      "toCell": 356,
+      "criterion": "Qa=1784&Qo>11519",
+      "why": "«Alma máster» (1784): the statue lights up while the character meditates on the Dofus of the floor: the copy of the room with the four lights, on the same cell. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
       "map": 188484108,
       "cell": 188,
       "toMap": 188482060,
@@ -655,6 +663,28 @@
       "toMap": 150214662,
       "toCell": 283,
       "why": "Right border cell of Lyeno's clearing (150214660), leading to the goblins' clearing (150214662) of «Lyeno, Abraknyde Despite Himself» (79): the world data has no border between them, and borders.json (read once at start) is not live until a restart. INFERRED: the right side."
+    },
+    {
+      "cell": 546,
+      "map": 194905088,
+      "toCell": 275,
+      "toMap": 60038146,
+      "why": "The two marked southwestern exit cells at Coldiron Gate lead back onto the Petrified Forest approach."
+    },
+    {
+      "cell": 108,
+      "map": 60038146,
+      "toCell": 547,
+      "toMap": 194905088,
+      "why": "The northeastern cave mouth on the Petrified Forest approach leads to Coldiron Gate. The roleplay walk stops on cell 108."
+    },
+    {
+      "cell": 221,
+      "criterion": "Qa=610|Qf=610",
+      "map": 60032001,
+      "toCell": 226,
+      "toMap": 64229376,
+      "why": "The native floor entrance beside the existing exit landing, replayed with the quest active."
     },
     { "map": 70778880, "cell": 442, "toMap": 185863682, "toCell": 39, "why": "Crackler Mountain [1,-8] to [1,-7]: the graph's cell (Dofus 2) sent it to 280, which is not standable in [1,-7] and fell back to the left side." },
     { "map": 70778880, "cell": 443, "toMap": 185863682, "toCell": 39, "why": "Crackler Mountain [1,-8] to [1,-7]: the graph's cell (Dofus 2) sent it to 280, which is not standable in [1,-7] and fell back to the left side." },

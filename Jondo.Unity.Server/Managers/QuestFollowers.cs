@@ -83,6 +83,8 @@ namespace Jondo.Unity.Server.Managers
                 {
                     await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, walking);
                     await SlotLookHandler.RedrawAsync(SessionContext.Current);
+                    // And the sheet: a blessing or a curse taken back takes what it gave with it.
+                    await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
                     return true;
                 }
             }

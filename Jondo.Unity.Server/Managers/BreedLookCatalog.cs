@@ -19,6 +19,16 @@ public static class BreedLookCatalog
         return bySex.TryGetValue(sex == 1 ? 1 : 0, out var look) ? look : bySex.Values.FirstOrDefault();
     }
 
+    /// <summary>The default colours of the breed whose body is among those skins, or null.</summary>
+    public static IReadOnlyList<long>? BodyColors(IEnumerable<long> skins)
+    {
+        foreach (long skin in skins)
+            foreach (var bySex in Looks.Value.Values)
+                foreach (var look in bySex.Values)
+                    if (look.Skins.Count > 0 && look.Skins[0] == skin) return look.Colors;
+        return null;
+    }
+
     private static IReadOnlyDictionary<int, IReadOnlyDictionary<int, BreedLook>> Load()
     {
         try

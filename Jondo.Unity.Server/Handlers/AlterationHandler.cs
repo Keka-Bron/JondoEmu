@@ -179,13 +179,19 @@ namespace Jondo.Unity.Server.Handlers
             if (ItemLifetimes.Any)
             {
                 var worn = Equipment.All.Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
+                var changedTemplates = new HashSet<int>();
                 foreach (var item in worn)
                 {
                     if (!TakeSlotItem(session, item)) continue;
+                    changedTemplates.Add(item.Template);
                     await WriteAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
+                    if (ItemLifetimes.RenewalOf(item.Template) is not { } renewal || !ItemCriteria.Holds(renewal.Criterion))
+                        continue;
+                    int drawn = renewal.GivesOneOf[Random.Shared.Next(renewal.GivesOneOf.Length)];
+                    if (await Equipment.GiveAsync(stream, drawn, 1)) changedTemplates.Add(drawn);
                 }
-                if (worn.Count > 0)
-                    await CriterionActors.RefreshAsync(session, worn.Select(i => i.Template).ToHashSet());
+                if (changedTemplates.Count > 0)
+                    await CriterionActors.RefreshAsync(session, changedTemplates);
             }
 
             if (expired.Count == 0 && ended.Count == 0) return;
@@ -250,10 +256,16 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A bonus slot's item gone: out of the base, the bag, the sheet's cache, and the client (ium).</summary>
+        /// <remarks>
+        /// With the bag's weight behind it, as a mutation taken away has it: the client takes the item
+        /// out of its list on the ium, but only draws the row of icons up top again on the iun. Without
+        /// it a curse worn off or a disguise handed back stayed drawn there until the next weight.
+        /// </remarks>
         internal static async Task RemoveSlotItemAsync(GameSession session, Equipment.Item item)
         {
             if (!TakeSlotItem(session, item)) return;
             await session.SendAsync(InventoryMessages.StackRemaining(item.Uid, 0));
+            await InventoryMessages.WeighAsync(session);
         }
 
         /// <summary>A bonus slot's item out of the base, the bag and the sheet's cache, without telling the client.</summary>
