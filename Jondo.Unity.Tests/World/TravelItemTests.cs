@@ -104,6 +104,20 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void The_Kipu_biscuit_spends_only_itself_and_points_back_to_Ecaflipus()
+        {
+            const int biscuit = 17650;
+            var travel = Effect(826, 682);
+            var spend = new DatabaseManager.ItemEffectData { EffectId = 192, DiceNum = biscuit };
+            Assert.Same(travel, TravelItemHandler.TravelOf([travel, spend], biscuit));
+            Assert.Null(TravelItemHandler.TravelOf([travel, spend], biscuit + 1));
+            Assert.Null(TravelItemHandler.TravelOf([travel, spend, Effect(193, 10911)], biscuit));
+            Assert.Null(TravelItemHandler.TravelOf([Effect(600, 1), spend], biscuit));
+            Assert.True(TravelData.TryMapReference(682, out long map, out int cell));
+            Assert.Equal((160956931L, 441), (map, cell));
+        }
+
+        [Fact]
         public void A_direct_travel_item_can_return_one_copy_of_itself()
         {
             const int hand = 24101;

@@ -177,6 +177,12 @@
     "client's dungeon data gives as the lair's entrance cell, which this client's map does not walk."
   ],
   "passages": [
+    {"map": 160956929, "element": 502542, "cell": 345, "gfx": 51027, "type": 0, "skill": 114, "toMap": 163316738, "toCell": 199,
+     "insteadWhen": "Qa=1699&Qo>10614&Qo=10616", "insteadToMap": 163315714, "insteadToCell": 213,
+     "why": "Sanctuaire de famille. The [1,1] door has two measured destinations. Retain WorldGraph 2.73 normally and use the exact Giny 2.68 match while the guardian is pending. https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html"},
+    {"map": 163315714, "element": 502544, "cell": 199, "gfx": 51028, "type": 0, "skill": 114, "toMap": 160956929, "toCell": 330,
+     "insteadWhen": "Qa=1699&Qo>10616&Qo=10617", "insteadToMap": 163316738, "insteadToCell": 199,
+     "why": "Sanctuaire de famille. INFERRED transition after victory to the matching room with the native door to Domino (502546). The Giny 2.68 exit still leads outside before victory. https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html"},
     {"map": 121637892, "element": 521353, "cell": 277, "gfx": 68677, "type": -1, "skill": 184, "toMap": 121637890, "toCell": 282, "why": "Dimension Obscure [3,7] level 180: the portal gfx 68677 in the ritual area is missing an interactive transition. Paired with the matching portal gfx 68677 at [3,4], element 521354; arrival 282 is a measured walkable cell. Reconstructed from the two visible portal elements and area sequence; destination inferred, needs official visual comparison."},
     {"map": 121637890, "element": 521354, "cell": 133, "gfx": 68677, "type": -1, "skill": 184, "toMap": 121637892, "toCell": 282, "why": "Dimension Obscure [3,4] level 180: return portal counterpart to element 521353 at [3,7]. Both elements exist in this client's map assets but neither had an enabled route; walkable landing cell 282. Pairing inferred from matching graphics/area path."},
     {"map": 198181888, "element": 517271, "cell": 132, "gfx": 51819, "type": -1, "skill": 184, "toMap": 84411392, "toCell": 217, "why": "Sanctuaire des Dragoeufs [-4,24] level 110: visible ladder gfx 51819 element 517271 previously offered no action. It climbs to the other layer at the same [-4,24] coordinate (subarea 315), whose 217 cell is walkable. Destination inferred from the overlapping map layers and the matching 51819 ladder routes elsewhere; validate against official traversal."},
@@ -3273,8 +3279,8 @@
       "toCell": 200,
       "insteadToMap": 160433152,
       "insteadToCell": 214,
-      "insteadWhen": "Qa=1702&Qo>10660&Qo<10661",
-      "why": "Miauvizor's end room: the cat's-mouth door is the dungeon exit (destination from the 2.73 graph, as served before). While quest 1702 has beaten the boss (10660) but not entered the game room (10661), it leads to the room 160433152 instead. Arrival cell 214 (walkable, beside the return door) is INFERRED. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22]): after the dungeon, do not leave at once; enter a new room through the door in place of the big cat's mouth at the back."
+      "insteadWhen": "Qa=1702&Qo>10660&Qo<10663",
+      "why": "After beating the boss, keep the door to Chester open until Ecalice has been told. The normal dungeon exit resumes after the hand-in. Arrival cell 214 is inferred. https://www.dofuspourlesnoobs.com/de-lautre-cocircteacute-du-chaloeil.html"
     },
     {
       "map": 160433152,

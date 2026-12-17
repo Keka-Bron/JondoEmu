@@ -63,6 +63,22 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    { "npc": 3156, "map": 160957954, "opening": 22500,
+      "lines": [
+        { "message": 22500, "choices": [
+          { "reply": 27102, "next": 22501, "quest": 1690, "completes": 10399, "params": [[30, 10399]], "criterion": "Qa=1690&Qo>10398&Qo<10399" }
+        ] },
+        { "message": 22501, "choices": [ { "reply": 27101 } ] }
+      ],
+      "why": "Ask Channen Beverly about the alleged thief on [3,2]. Client NPC 3156, replies 27102 and 27101. https://www.dofuspourlesnoobs.com/le-jeu-du-chaminou.html" },
+    { "npc": 3159, "map": 161220618, "opening": 22477,
+      "lines": [
+        { "message": 22477, "choices": [
+          { "reply": 27076, "next": 22478, "quest": 1689, "completes": 10391, "params": [[30, 10391]], "gives": 17600, "criterion": "Qa=1689&Qo>10390&Qo<10391&PO!17600" }
+        ] },
+        { "message": 22478, "choices": [] }
+      ],
+      "why": "Puce de Luxe. Gériatique guards the discarded sandals. The client text for 22478 confirms the search succeeds. https://www.dofuspourlesnoobs.com/puce-de-luxe.html" },
     {
       "npc": 2346,
       "map": 128452097,
@@ -140073,9 +140089,9 @@
         {
           "message": 23115,
           "choices": [
-            { "reply": 27820, "next": 23114, "quest": 1706, "afterObjective": 10664, "beforeObjective": 10665 },
-            { "reply": 27821, "next": 23117, "quest": 1706, "afterObjective": 10664, "beforeObjective": 10665 },
-            { "reply": 27827, "next": 23118, "quest": 1706, "afterObjective": 10666, "completes": 10667, "completesAll": [10665, 10667, 10668], "params": [[30, 10667]] }
+            { "reply": 27820, "next": 23114, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" },
+            { "reply": 27821, "next": 23117, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" },
+            { "reply": 27827, "next": 23118, "quest": 1706, "afterObjective": 10665, "completes": 10667, "completesAll": [10666, 10667, 10668], "params": [[30, 10667]] }
           ]
         },
         {
@@ -140093,7 +140109,7 @@
           "choices": [
             { "reply": 27823, "next": 23114 },
             { "reply": 27819 },
-            { "reply": 27825 }
+            { "reply": 27825, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" }
           ]
         },
         {
@@ -140103,7 +140119,7 @@
           ]
         }
       ],
-      "why": "Martin Gala, west of the Pierres de l'élévation [1,-1] (Dofus pour les noobs («La chance aux chanceux»)): «Escuchar lo que tiene que decir» (27815) -> 23112 (the luck potion) -> «Acepto» (27817) starts 1706 -> 23113 (clovers and weremoggy paws; «Mostrarle los ingredientes» 27824, with nine clovers and thirteen paws, ticks the two «show» objectives 10456/10664) -> 23115: «Darle los ingredientes» (27820) -> 23114/23116 (the disciple of Nekineko is after him), «Cambiar de opinión y quedarte con los ingredientes» (27821) -> 23117 (his threat) with «Atacar a Martín Gala» (27825, the fight against monster 4360, objective 10665), «Darle los ingredientes» (27823) or «Negarte a ceder» (27819); after the disciple is beaten «¿Me das mi recompensa?» (27827) pays 28,780 kamas (23118, «Guardarte el dinero e irte» 27826) and closes the remaining objectives. INFERRED: the wiring of the replies to lines and the 28,780 kamas (DPLN reward; the client's step pays the XP). Quest 1706: after the two fights, the pending 10666/10667 greeting opens 23115 so reply 27827 (the payout) is reachable (played 14/12; the bare opening 23111 was shown instead)."
+      "why": "Quest 1706. Show nine clovers and thirteen paws. After beating the disciple, Martin settles the other branch and pays via the quest reward. https://www.dofuspourlesnoobs.com/la-chance-aux-chanceux.html"
     },
     {
       "npc": 3135,
@@ -140113,8 +140129,8 @@
         {
           "message": 23120,
           "choices": [
-            { "reply": 27828, "quest": 1706, "afterObjective": 10664, "beforeObjective": 10666 },
-            { "reply": 27830, "next": 23121, "quest": 1706, "afterObjective": 10664, "completes": 10668, "completesAll": [10666, 10667, 10668], "params": [[30, 10668]] }
+            { "reply": 27828, "quest": 1706, "criterion": "Qa=1706&Qo>10664&Qo=10665&Qo=10666" },
+            { "reply": 27830, "next": 23121, "quest": 1706, "afterObjective": 10666, "completes": 10668, "completesAll": [10665, 10667, 10668], "params": [[30, 10668]] }
           ]
         },
         {
@@ -140124,7 +140140,7 @@
           ]
         }
       ],
-      "why": "The Disciple of Nekineko beside Martin Gala (Dofus pour les noobs («La chance aux chanceux»)): «Atacar a la discípula» (27828) fights her alone (monster 4361, objective 10666) once Martin's ingredients are shown; «Bueno, sí, estoy de acuerdo» (27830) is the other ending (23121, she pays and the quest closes without the fight), «Gracias. Adiós» (27829). INFERRED wiring."
+      "why": "Quest 1706. Reply 27830 closes the alternative branch only after beating Martin. https://www.dofuspourlesnoobs.com/la-chance-aux-chanceux.html"
     },
     {
       "npc": 6803,
@@ -141028,7 +141044,14 @@
       "npc": 3092,
       "map": 163317762,
       "opening": 22935,
+      "openings": [
+        { "message": 22937, "criterion": "Qa=1711&Qo=10672&(Qf=1699|Qo>10618)" }
+      ],
       "lines": [
+        { "message": 23165, "choices": [
+          { "reply": 27882, "next": 23166, "quest": 1711, "completes": 10672, "params": [[30, 10672]], "criterion": "Qa=1711&Qo=10672&(Qf=1699|Qo>10618)" }
+        ] },
+        { "message": 23166, "choices": [] },
         {
           "message": 22935,
           "choices": [
@@ -141068,19 +141091,20 @@
         {
           "message": 22937,
           "choices": [
-            { "reply": 27616, "next": 22944 }
+            { "reply": 27616, "next": 22944 },
+            { "reply": 27883, "next": 23165, "criterion": "Qa=1711&Qo=10672&(Qf=1699|Qo>10618)" }
           ]
         },
         {
           "message": 22944,
           "choices": [
-            { "reply": 27883, "next": 22942 }
+            { "reply": 27610, "next": 22942 }
           ]
         },
         {
           "message": 22942,
           "choices": [
-            { "reply": 27882, "next": 22943 }
+            { "reply": 27617, "next": 22943 }
           ]
         },
         {
@@ -141126,7 +141150,7 @@
           ]
         }
       ],
-      "why": "«Sanctuaires de famille» (1699; Dofus pour les noobs «Sanctuaires de famille»): Domine, the unknown son (really a daughter), in the annex room after the guardian: she offers a drink and tells the secret (22935-22950). The reply order is INFERRED from the message order; the talk objective 10618 closes on greeting her. «Sanctuaires de famille» (1699; Dofus pour les noobs «Sanctuaires de famille»): Domine, the unknown son (really a daughter), in the annex room after the guardian: she offers a drink and tells the secret (22935-22950). The reply order is INFERRED from the message order; the talk objective 10618 closes on greeting her."
+      "why": "1699 introduces Domino in the annex. 1711 uses her Chagun replies (27883, 27882) and messages 23165 and 23166 after the introduction. INFERRED transitions. https://www.dofuspourlesnoobs.com/tu-peux-te-brosser.html"
     },
     {
       "npc": 2632,
@@ -166400,10 +166424,10 @@
       "opening": 22486,
       "openings": [
         { "quest": 1690, "pending": 10395, "message": 22486 },
-        { "quest": 1690, "pending": 10396, "message": 22486 },
+        { "quest": 1690, "pending": 10396, "message": 22487 },
         { "quest": 1690, "pending": 10397, "message": 22489 },
         { "quest": 1690, "pending": 10398, "message": 22496 },
-        { "quest": 1690, "pending": 10399, "message": 22496 },
+        { "quest": 1690, "pending": 10399, "message": 22497 },
         { "quest": 1690, "pending": 10400, "message": 22499 }
       ],
       "lines": [
@@ -166425,8 +166449,8 @@
         {
           "message": 22487,
           "choices": [
-            { "reply": 27083, "quest": 1690, "criterion": "Qa=1690&Qo=10396" },
-            { "reply": 27084, "quest": 1690, "criterion": "Qa=1690&Qo=10396" }
+            { "reply": 27083, "quest": 1690, "criterion": "Qa=1690&Qo>10395&Qo<10396" },
+            { "reply": 27084, "quest": 1690, "criterion": "Qa=1690&Qo>10395&Qo<10396" }
           ]
         },
         {
@@ -166448,7 +166472,7 @@
         {
           "message": 22496,
           "choices": [
-            { "reply": 27100, "next": 22498, "quest": 1690, "completes": 10398, "params": [[30, 10398]], "criterion": "Qa=1690&Qo=10398" }
+            { "reply": 27100, "next": 22498, "quest": 1690, "completes": 10398, "params": [[30, 10398]], "criterion": "Qa=1690&Qo>10397&Qo<10398" }
           ]
         },
         {
@@ -166460,13 +166484,13 @@
         {
           "message": 22497,
           "choices": [
-            { "reply": 27097, "next": 22499, "quest": 1690 }
+            { "reply": 27097, "next": 22499, "criterion": "Qa=1690&Qo>10398&Qo<10399" }
           ]
         },
         {
           "message": 22499,
           "choices": [
-            { "reply": 27107, "next": 22502, "quest": 1690, "criterion": "Qa=1690&Qo=10400" }
+            { "reply": 27107, "next": 22502, "quest": 1690, "criterion": "Qa=1690&Qo>10399&Qo<10400" }
           ]
         },
         {
@@ -166490,7 +166514,7 @@
         {
           "message": 22505,
           "choices": [
-            { "reply": 27103, "quest": 1690, "completes": 10400, "params": [[30, 10400]], "gives": 17604, "criterion": "Qa=1690&Qo=10400" }
+            { "reply": 27103, "quest": 1690, "completes": 10400, "params": [[30, 10400]], "gives": 17604, "criterion": "Qa=1690&Qo>10399&Qo<10400" }
           ]
         },
         {
@@ -166518,7 +166542,7 @@
           "choices": []
         }
       ],
-      "why": "Quest 1690: Agent Tay (4318 is his fighting form): 27086 asks for the report, 27085 ends his story and 27083/27084 (take the cats on / fetch reinforcements) start the fight; 22489 sends the player to Chanus; 22496 once the first part is shown, 27097 the thief question; 27107 the statue, 27103 takes the second part (17604). Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1690: Agent Tay (4318 is his fighting form): 27086 asks for the report, 27085 ends his story and 27083/27084 (take the cats on / fetch reinforcements) start the fight; 22489 sends the player to Chanus; 22496 once the first part is shown, 27097 the thief question; 27107 the statue, 27103 takes the second part (17604). Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1709: Tai shown the whistle 27315 -> 22712 (the catbus strike) -> 27314 -> 22713 (ask Catvanna) closes 10501; later 27318 -> 22717 (flying bow meows are hard to study; they love space feed) closes 10504. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order). Quest 1711: Tay 27888 -> 23170 -> 27887 -> 23171 (fish Miautunes at Kerubim's temple, only the biggest) closes 10676. Dofus pour les noobs (Tu peux te brosser, Ush's Plateau [7,-3] .. Hairy Moor). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order)."
+      "why": "Quest 1690. Only 27083 starts combat. Fetching reinforcements leaves 22487 available. Taï describes the thief, Channen exposes the excuse, then 27107 confronts Taï. https://www.dofuspourlesnoobs.com/le-jeu-du-chaminou.html"
     },
     {
       "npc": 3138,
@@ -166547,7 +166571,7 @@
         {
           "message": 22495,
           "choices": [
-            { "reply": 27093, "quest": 1690, "completes": 10397, "params": [[30, 10397]], "gives": 17603, "criterion": "Qa=1690&Qo=10397" }
+            { "reply": 27093, "quest": 1690, "completes": 10397, "params": [[30, 10397]], "gives": 17603, "criterion": "Qa=1690&Qo>10396&Qo<10397" }
           ]
         },
         {
@@ -166600,7 +166624,7 @@
           "choices": []
         }
       ],
-      "why": "Quest 1691: Kull [-10,-22]: 27120 (surrender) shows the Great Game spirits (22510); 27115/27116 start the fight, he fights on the player's side and must live; afterwards 27114 -> 22511 -> 22512 -> 22513 -> 27117/27121 arrests him (22514) and hands him over as a follower (17606). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1691: Kull [-10,-22]: 27120 (surrender) shows the Great Game spirits (22510); 27115/27116 start the fight, he fights on the player's side and must live; afterwards 27114 -> 22511 -> 22512 -> 22513 -> 27117/27121 arrests him (22514) and hands him over as a follower (17606). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
+      "why": "Quest 1691. Kull at [-10,-22]. Defend him with 27115 or fetch reinforcements with 27116. After victory, 27114 leads to his arrest and the follower (17606). https://www.dofuspourlesnoobs.com/le-conqueacuterant.html"
     },
     {
       "npc": 3109,
@@ -166927,7 +166951,7 @@
         {
           "message": 22996,
           "choices": [
-            { "reply": 27558, "quest": 1708, "completes": 10492, "params": [[30, 10492]] }
+            { "reply": 27679, "quest": 1708, "completes": 10492, "params": [[30, 10492]] }
           ]
         },
         {
@@ -167270,14 +167294,14 @@
       "map": 160958465,
       "opening": 22965,
       "openings": [
-        { "quest": 1707, "pending": 10634, "message": 22965 },
+        { "quest": 1707, "pending": 10637, "message": 22965 },
         { "quest": 1707, "pending": 10638, "message": 22967 }
       ],
       "lines": [
         {
           "message": 22965,
           "choices": [
-            { "reply": 27632, "next": 22966, "criterion": "Qa=1707&Qo>10633&Qo<10634" }
+            { "reply": 27632, "next": 22966, "criterion": "Qa=1707&Qo>10633&Qo<10637" }
           ]
         },
         {
@@ -169511,14 +169535,12 @@
         {
           "message": 22706,
           "choices": [
-            { "reply": 27305, "next": 22707 }
+            { "reply": 27305, "next": 22707, "quest": 1709, "completes": 10499, "params": [[30, 10499]] }
           ]
         },
         {
           "message": 22707,
-          "choices": [
-            { "reply": 27558, "quest": 1709, "completes": 10499, "params": [[30, 10499]] }
-          ]
+          "choices": []
         },
         {
           "message": 22718,
@@ -170331,6 +170353,7 @@
       "map": 161486084,
       "opening": 23007,
       "openings": [
+        { "message": 23011, "criterion": "Qa=1700&Qo>10648&Qo<10649" },
         { "message": 23009, "criterion": "Qa=1700&Qo>10647&Qo<10648" },
         { "message": 23007, "criterion": "Qa=1700&Qo>10643&Qo<10644" }
       ],
@@ -170513,7 +170536,7 @@
           "message": 23088,
           "choices": [
             { "reply": 27784, "startsQuest": 1701, "params": [[34, 1701]], "teleport": 163315712, "cell": 300, "criterion": "Qf=1700&Qa!1701&Qf!1701" },
-            { "reply": 27785, "teleport": 163315712, "cell": 300, "criterion": "Qa=1701&Qo<10651" }
+            { "reply": 27785, "teleport": 163315712, "cell": 300, "criterion": "Qa=1701&Qo<10656" }
           ]
         }
       ],
@@ -170542,7 +170565,8 @@
       "map": 163315712,
       "opening": 23091,
       "openings": [
-        { "message": 23094, "criterion": "Qa=1701&Qo>10653&Qo<10654" }
+        { "message": 23094, "criterion": "Qa=1701&Qo>10653&Qo<10654" },
+        { "message": 23099, "criterion": "Qa=1701&Qo>10654&Qo<10655" }
       ],
       "lines": [
         {
@@ -170617,15 +170641,21 @@
         {
           "message": 23012,
           "choices": [
-            { "reply": 27698, "next": 23013, "criterion": "Qa=1701&Qo>10655&Qo<10656", "quest": 1701, "completes": 10656, "params": [[30, 10656]] }
+            { "reply": 27698, "teleport": 161481986, "cell": 301, "criterion": "Qa=1701&Qo>10655&Qo<10656", "quest": 1701, "completes": 10656, "params": [[30, 10656]] },
+            { "reply": 27698, "teleport": 161481986, "cell": 301, "criterion": "Qa=1701&Qo>10656&Qo<10657" }
           ]
-        },
-        {
-          "message": 23013,
-          "choices": []
         }
       ],
-      "why": "Quest 1701: Zurcalicia 23012 -> 27698 'Flee with her' -> 23013 closes 10656. Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22]). INFERRED: the order of the lines, the reply ids, the cells and the guards' monsters (the client holds sentences, not their order)."
+      "why": "Quest 1701. Flee the courtroom with Ecalice after the guards. The return cell on the guard's map is inferred. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html"
+    },
+    {
+      "npc": 3183, "map": 161481986, "opening": 23013,
+      "lines": [
+        { "message": 23013, "choices": [
+          { "reply": 27699, "quest": 1701, "gives": 17571, "criterion": "Qa=1701&Qo>10656&Qo=10657&PO!17571" }
+        ] }
+      ],
+      "why": "Quest 1701. Talk to Ecalice again outside to take her to safety. Client follower 17571. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html"
     },
     {
       "npc": 3183,
@@ -170654,7 +170684,7 @@
           ]
         }
       ],
-      "why": "Quest 1701: Zurcalicia at [-9,-22] 23014 -> 27703 -> 23019 -> 27701 closes 10658 (she is not a follower here: INFERRED). Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22]). INFERRED: the order of the lines, the reply ids, the cells and the guards' monsters (the client holds sentences, not their order). Quest 1701: Zurcalicia at [-9,-22] 23014 -> 27703 -> 23019 -> 27701 closes 10658 (she is not a follower here: INFERRED). Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22]). INFERRED: the order of the lines, the reply ids, the cells and the guards' monsters (the client holds sentences, not their order). Quest 1702 (Del otro lado de Miauvizor): Zurcalicia 23016 -> 27700 'I will look for a solution' -> 23014 (the step line: she wants to go home) starts it. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order)."
+      "why": "Ecalice at the refuge. Entry with her as a follower closes 10657. The next conversation ends 1701 and a new greeting starts 1702. INFERRED transitions. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html"
     },
     {
       "npc": 3105,
@@ -170846,7 +170876,8 @@
           "message": 22655,
           "choices": [
             { "reply": 27246, "next": 22656, "criterion": "Qa=1712&Qo<10459" },
-            { "reply": 27245, "teleport": 163316740, "cell": 297, "criterion": "Qa=1712&Qo<10459", "quest": 1712, "completes": 10458, "params": [[30, 10458]] }
+            { "reply": 27245, "teleport": 163316740, "cell": 297, "criterion": "Qa=1712&Qo<10459", "quest": 1712, "completes": 10458, "params": [[30, 10458]] },
+            { "reply": 27245, "teleport": 163316740, "cell": 297, "criterion": "Qa=1712&Qo>10459&Qo<10462" }
           ]
         },
         {
@@ -170979,7 +171010,8 @@
       "map": 161483012,
       "opening": 22664,
       "openings": [
-        { "message": 22664, "criterion": "Qa=1712&Qo>10473&Qo<10475" }
+        { "message": 22668, "criterion": "Qa=1712&Qo>10474&Qo<10475" },
+        { "message": 22664, "criterion": "Qa=1712&Qo>10473&Qo<10474" }
       ],
       "lines": [
         {
@@ -171009,7 +171041,8 @@
         {
           "message": 22668,
           "choices": [
-            { "reply": 27258, "quest": 1712, "completes": 10474, "params": [[30, 10474]] }
+            { "reply": 27258, "criterion": "Qa=1712&Qo>10473&Qo<10474", "quest": 1712, "completes": 10474, "params": [[30, 10474]] },
+            { "reply": 27258, "criterion": "Qa=1712&Qo>10474&Qo<10475" }
           ]
         }
       ],

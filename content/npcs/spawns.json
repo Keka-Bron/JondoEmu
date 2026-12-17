@@ -54,6 +54,11 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    { "map": 161483012, "npc": 3170, "cell": 272, "orientation": 1, "criterion": "Qa=1712&Qo>10473&Qo<10475", "why": "The powder reveals Larry Slim. He can be challenged again until victory. Derived cell. https://www.dofuspourlesnoobs.com/il-sen-est-fallu-dun-poil.html" },
+    { "map": 161483012, "npc": 3172, "cell": 287, "orientation": 1, "criterion": "Qa=1712&Qo>10475&Qo<10477", "why": "Phuan speaks after helping defeat Charcaroth. Derived cell. https://www.dofuspourlesnoobs.com/il-sen-est-fallu-dun-poil.html" },
+    { "map": 161481986, "npc": 3183, "cell": 304, "orientation": 1, "criterion": "Qa=1701&Qo>10656&Qo=10657", "why": "Meet Ecalice outside the court to begin the escort. INFERRED cell. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html" },
+    { "map": 160957954, "npc": 3156, "cell": 259, "orientation": 1, "criterion": "Qa=1690&Qo>10398&Qo<10399", "why": "Channen Beverly on [3,2] for Le jeu du Chaminou. INFERRED: walkable cell. https://www.dofuspourlesnoobs.com/le-jeu-du-chaminou.html" },
+    { "map": 161220618, "npc": 3159, "cell": 216, "orientation": 3, "criterion": "Qa=1689&Qo>10390&Qo<10391", "why": "Puce de Luxe. Gériatique guards the discarded sandals on [1,-3]. INFERRED: walkable cell just below the shoes on the client map. https://www.dofuspourlesnoobs.com/puce-de-luxe.html" },
     {
       "map": 128452097,
       "npc": 2346,
@@ -16796,7 +16801,7 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10457&Qo<10620",
+      "criterion": "Qa=1707&Qo>10457&Qo<10621",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10457/10620, line 22957). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -16804,23 +16809,23 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10621&Qo<10622",
+      "criterion": "Qa=1707&Qo>10621&Qo<10623",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10621/10622, line 22958). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
       "map": 161355012,
       "npc": 3121,
-      "cell": 298,
+      "cell": 299,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10623&Qo<10624",
+      "criterion": "Qa=1707&Qo>10623&Qo<10625",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10623/10624, line 22959). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
       "map": 161356038,
       "npc": 3121,
-      "cell": 298,
+      "cell": 473,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10625&Qo<10626",
+      "criterion": "Qa=1707&Qo>10625&Qo<10627",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10625/10626, line 22961). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -16828,7 +16833,7 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10627&Qo<10628",
+      "criterion": "Qa=1707&Qo>10627&Qo<10629",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10627/10628, line 22962). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -16836,7 +16841,7 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10629&Qo<10630",
+      "criterion": "Qa=1707&Qo>10629&Qo<10631",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10629/10630, line 22963). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -17283,7 +17288,7 @@
       "npc": 3183,
       "cell": 296,
       "orientation": 1,
-      "criterion": "Qa=1702&Qo>10660",
+      "criterion": "Qa=1702&Qo>10662&Qo<10663",
       "why": "Quest 1702: Zurcalicia in the room behind the cat's mouth. Cell INFERRED."
     },
     {
@@ -17291,7 +17296,7 @@
       "npc": 3183,
       "cell": 299,
       "orientation": 1,
-      "criterion": "(Qa=1701&Qo>10657)|(Qf=1701&Qa!1702&Qf!1702)|(Qa=1702&Qo<10661)",
+      "criterion": "(Qa=1701&Qo>10656&Qo<10658)|(Qf=1701&Qa!1702&Qf!1702)|(Qa=1702&Qo<10661)",
       "why": "Quest 1702 (De l'autre cote du Chaloeil): Zurcalicia stays at [-9,-22] after 1701 and while the quest is under way. Dofus pour les noobs. Cell INFERRED."
     },
     {
