@@ -6,6 +6,7 @@ numbers. What is written by hand beside them -- dungeon rooms in walking order, 
 comments of a catalogue -- is kept, and so is a row the client dropped, since saves and content may name it.
 """
 import json
+import re
 from collections import defaultdict
 
 from november_assets import read_table
@@ -49,6 +50,10 @@ class Tables:
     def pointed(self, name):
         self(name)
         return self.read[name][1]
+
+    def optional(self, name):
+        """A table only the newer clients have; none of its rows for the others."""
+        return self(name) if (self.directory / f'data_assets_{name}dataroot.asset.bundle').is_file() else {}
 
 
 def compact(value):
@@ -336,12 +341,49 @@ def dungeon_list(tables, old, text):
     return {str(key): {**old.get(str(key), {}), **entry(row)} for key, row in sorted(tables('dungeons').items())}
 
 
+def spell_halos(tables, old, text):
+    """The zones a fighter carries around with him (3.8): their shapes, and the spell each one casts on whoever
+    comes in and on whoever goes out."""
+    levels, shapes = tables.optional('spelllevels'), defaultdict(list)
+    for row in sorted(tables.optional('haloshape').values(), key=lambda row: row['shapeOrder']):
+        shapes[row['haloId']].append(row['effectShape'])
+
+    def cast(row, side):
+        level = levels.get(row[f'{side}SpellDefaultGrade'])
+        return [level['spellId'], level['grade']] if level else []
+    return {str(key): trim(dict(enter=cast(row, 'entry'), leave=cast(row, 'exit'), shapes=shapes[key]))
+            for key, row in sorted(tables.optional('spellhalo').items())}
+
+
+def lineage_experience(formula, levels):
+    """What each level asks for. The client keeps it as a script: a factor times (level - 1) to a power."""
+    factor, power = re.search(r'BASE_FACTOR = ([\d.]+)', formula), re.search(r'\(lvl - 1\) \^ (\d+)', formula)
+    return [int(float(factor[1]) * (level - 1) ** int(power[1]) + 0.5) for level in range(1, levels + 1)]
+
+
+def breed_lineages(tables, old, text):
+    """The lineages a Beliade picks from (3.8): the dragon beside them, what each level asks for and gives."""
+    levels = tables('spelllevels')
+
+    def spell(row):
+        level = levels[row['spellLevelId']]
+        return dict(level=row['lineageLevel'], spell=level['spellId'], grade=level['grade'],
+                    kept=int(row['keptForHigherLevels']), starting=int(row['isStartingSpell']))
+    return {str(key): dict(
+        breed=row['breedId'], name=text.get(int(row['nameId']), ''), maxLevel=row['maxLevel'],
+        look=row['subEntityLook'], colors=row['indexedColors'],
+        experience=lineage_experience(tables('luaformulas')[row['xpFormulaId']]['formula'], row['maxLevel']),
+        spells=[spell(one) for one in row['lineageSpells']])
+        for key, row in sorted(tables.optional('breedlineages').items())}
+
+
 CATALOGUES = {
     'item_sets.json': item_sets, 'item_types_3.6.10.11.json': item_types, 'weapon_zones.json': weapon_zones,
     'alterations_3.6.10.11.json': alterations, 'random_drop_groups_3.6.10.11.json': random_drops,
     'emotes_3.6.10.10.json': emotes, 'titles_ornaments.json': titles, 'npc_dialogos_3.6.10.10.json': npc_messages,
     'effect_weights.json': effect_weights, 'spell_states.json': spell_states, 'spell_variants.json': spell_variants,
     'achievements_3.6.10.10.json': achievements, 'quests_3.6.10.10.json': quests, 'dungeons.json': dungeon_list,
+    'spell_halos.json': spell_halos, 'breed_lineages.json': breed_lineages,
 }
 
 

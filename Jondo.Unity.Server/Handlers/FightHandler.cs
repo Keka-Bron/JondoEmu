@@ -972,6 +972,11 @@ namespace Jondo.Unity.Server.Handlers
                 // character fought with his first passive.
                 if (pasivo != 0)
                     playerFighter.Buffs.PonerActitud(pasivo, Managers.SpellTable.PassiveGrade(pasivo, GameState.CharacterLevel));
+
+                // And a Beliade's belaura, of the lineage he follows: after the passive that opens its counters.
+                if (Managers.Lineages.For(GameState.CharacterId, GameState.Breed) is { } lineage)
+                    foreach (var (hechizo, grado) in Managers.Lineages.StartingAt(lineage.Current, lineage.Level))
+                        playerFighter.Buffs.PonerActitud(hechizo, grado);
             }
 
             // And the dream's passives, cast on him the same way (see Dreams.PassiveEffect).
@@ -2343,6 +2348,7 @@ namespace Jondo.Unity.Server.Handlers
                         if (!quien.IsAlive) break;
                         await DispararAsync(stream, fight, quien, "X" + clase);
                     }
+                if (quien.IsAlive) await DyingInAHaloAsync(stream, fight, quien);
             }
             finally
             {
@@ -3818,6 +3824,9 @@ namespace Jondo.Unity.Server.Handlers
                         await DispararAsync(stream, fight, deUno.Key, vuelve);
             }
 
+            // A halo switched off for a round is on again, a size gone back.
+            await SyncHalosAsync(stream, fight);
+
             // A row of vitality that ran out may have taken more life than was left.
             await PendingDeathsAsync(stream, fight);
             if (await CheckFightOverAsync(stream, fight)) return;
@@ -3903,6 +3912,7 @@ namespace Jondo.Unity.Server.Handlers
             await EngancheAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
             fighter.LeHanPegado = false;
             await NonPlayingSummonsAnswerAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
+            await DispararAsync(stream, fight, fighter, Managers.EffectEngine.AfterTheTurnBegan);
 
             // A poison can kill here, at the start of its victim's turn -- a JondoBot Sram's
             // Arsénico does. Nothing looked: the dead player was handed his turn and the fight
@@ -4689,6 +4699,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             await ReconciliarLosMurosAsync(stream, fight);
+            await WalkThroughTheHalosAsync(stream, fight, walker, camino);
             await DispararLosGlifosAsync(stream, fight, walker, alPisar: true, skipWalls: true);
             if (await EffectEndedTheFightAsync(stream, fight)) return;
             // Not only his own death: the trap he walked into hits its whole area, and a Sram
@@ -4881,7 +4892,11 @@ namespace Jondo.Unity.Server.Handlers
                                                          bool byDisplacement = false,
                                                          bool skipWalls = false)
         {
-            if (alPisar) await SyncForgelanceProximityAsync(stream, fight);
+            if (alPisar)
+            {
+                await SyncForgelanceProximityAsync(stream, fight);
+                await SyncHalosAsync(stream, fight);
+            }
             if (quien == null || !quien.IsAlive || fight.Glifos.Count == 0) return;
 
             // A monster's aura gives while one stands in it: whoever has walked, been pushed or
@@ -8728,9 +8743,14 @@ namespace Jondo.Unity.Server.Handlers
                                                       bool orderedForgelance = false,
                                                       List<Managers.Outcome> preparedEffects = null)
         {
-            await AplicarEfectosSinMuertesAsync(stream, fight, quienLanza, hechizo, grado, objetivo, disparador,
-                                                celdaApuntada, critico, tirada, rondaDelEnganche, armar, soloAlObjetivo,
-                                                conducta, delayHoldsBackOnly, orderedForgelance, preparedEffects);
+            fight.CastsUnderWay++;
+            try
+            {
+                await AplicarEfectosSinMuertesAsync(stream, fight, quienLanza, hechizo, grado, objetivo, disparador,
+                                                    celdaApuntada, critico, tirada, rondaDelEnganche, armar, soloAlObjetivo,
+                                                    conducta, delayHoldsBackOnly, orderedForgelance, preparedEffects);
+            }
+            finally { fight.CastsUnderWay--; }
             // And whoever a row of vitality left with no life -- a dispel, a cut duration, a 406 --
             // falls now, his death's own doings first.
             await PendingDeathsAsync(stream, fight);
@@ -8738,6 +8758,8 @@ namespace Jondo.Unity.Server.Handlers
             // cutting its rounds short sent the 1075 and nothing more --, shows again.
             foreach (var shown in fight.Todos.Where(f => f.ToldInvisible && f.IsAlive && !Managers.MonsterTactics.IsInvisible(f)).ToList())
                 await VisibleOtraVezAsync(fight, quienLanza, shown);
+            // And who is in whose halo now, once the last of the casts one set off inside another is done.
+            await SyncHalosAsync(stream, fight);
         }
 
         /// <summary>
@@ -9852,6 +9874,9 @@ namespace Jondo.Unity.Server.Handlers
                     await DanoDeColisionAsync(stream, fight, quienLanza, c);
                     continue;
                 }
+
+                if (c.CounterChanged is { } moved)
+                    Disparo(c.Sobre, Managers.SpellHalos.CounterTrigger(moved.Counter, moved.Value), quienLanza);
 
                 // A state being removed, or effect 406 ("removes the spell's effects"). This is what
                 // brings Rage back down cleanly, and what takes the beast form off at once with
@@ -12146,6 +12171,9 @@ namespace Jondo.Unity.Server.Handlers
                 await SyncForgelanceProximityAsync(stream, fight);
             }
 
+            // The halos he put go out with him, and he is in nobody's.
+            await SyncHalosAsync(stream, fight);
+
             // The last of the Reina's jail monsters opens her jails.
             await Managers.GuildRaidReina.OnDeathAsync(stream, fight, muerto);
             // Monsters bound to the one that fell take their row (the Sectarians' resistance).
@@ -12970,6 +12998,7 @@ namespace Jondo.Unity.Server.Handlers
             // over either. Measured in the log: "-2 pisa el glifo 3 [...] 170 de dano
             // [...] -2 se queda sin vida" at 00:12:30.960, and not one packet after it.
             await WalkThroughTheWallsAsync(stream, fight, monster, walked);
+            if (monster.IsAlive) await WalkThroughTheHalosAsync(stream, fight, monster, walked);
             if (!monster.IsAlive)
             {
                 await EndMonsterTurnAsync(stream, fight);
@@ -13938,6 +13967,9 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (kamas > 0) GameState.Kamas += kamas;
             if (xpGained > 0 || kamas > 0 || loot.Count > 0) DatabaseManager.SaveCurrentCharacter();
+            // And as much for the lineage a Beliade follows: "c'est la lignée active au moment du combat
+            // remporté qui obtient de l'expérience" (Dofus pour les noobs).
+            var lineage = won ? await LineageHandler.EarnAsync(session, xpGained) : null;
 
             var spoils = new Network.FightProtocol.Spoils { Kamas = kamas };
             foreach (var kv in loot) spoils.Items.Add((kv.Value, kv.Key));
@@ -13954,6 +13986,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (f.EsInvocado || f.EsIlusion) continue;
                 results.Add(FinDe(f, azulGana, f.Id == yo, xpGained, spoils, gane, RewardOf(fight, f.Id)));
+                if (f.Id == yo) results[^1].Lineage = lineage;
             }
             int lastWave = fight.Rojo.Count == 0 ? 0 : fight.Rojo.Max(f => f.Wave);
             // A monster of the group brought back by another is still one of the group: Sylargh

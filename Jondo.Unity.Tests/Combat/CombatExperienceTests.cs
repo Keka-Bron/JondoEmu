@@ -222,5 +222,19 @@ namespace Jondo.Unity.Tests.Combat
                 SessionRegistry.Unregister(b);
             }
         }
+
+        [Fact]
+        public void A_worn_experience_multiplier_adds_what_is_over_a_hundred()
+        {
+            var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => System.Threading.Tasks.Task.CompletedTask);
+            var item = new Equipment.Item { Uid = 1, Template = 34577, Position = 9 };
+            item.Effects.Add(new Equipment.ItemEffect(CombatExperience.ExperienceMultiplierEffect, 105, 0, 0));
+            session.State.EquipmentItems[1] = item;
+            using var context = SessionContext.Push(session);
+
+            Assert.Equal(5, CombatExperience.ItemBonusPercent());
+            item.Position = Equipment.Bag;
+            Assert.Equal(0, CombatExperience.ItemBonusPercent());
+        }
     }
 }

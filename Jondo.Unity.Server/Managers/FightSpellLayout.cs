@@ -41,6 +41,10 @@ namespace Jondo.Unity.Server.Managers
                 SpellTable.KnownFor(breed, level, SpellChoices.Chosen,
                                     LearnedSpells.For(Network.SessionContext.State.CharacterId, accountId)));
 
+            // And the spell the lineage a Beliade follows gives at its level.
+            foreach (var (spell, grade) in Lineages.CastableBy(Network.SessionContext.State.CharacterId, breed))
+                knownSpells.Add(new SpellTable.KnownSpell(-spell, spell, grade));
+
             if (AdminSpells.Para(accountId))
             {
                 foreach (var (spell, grade) in AdminSpells.Granted)

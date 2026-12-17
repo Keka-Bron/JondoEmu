@@ -528,7 +528,10 @@ namespace Jondo.Unity.World.Achievements
             public bool Active(int questId) => _inner.Active(questId);
             public bool ObjectiveDone(int objectiveId) => _inner.ObjectiveDone(objectiveId);
             public bool ObjectivePending(int objectiveId) => _inner.ObjectivePending(objectiveId);
-            public bool AchievementDone(int achievementId) => _log.Has(achievementId);
+            // OA is the owner's own: «Jalamute» (806) is the three Royal Gobball ones (OA=718, 719,
+            // 523), and read off the account's list a new character of an account that has them
+            // earned it on its first login, its reward his to take.
+            public bool AchievementDone(int achievementId) => _log.Has(achievementId) && !_log.ByAnother(achievementId);
 
             // Oa is "achievement points", and the log is the one that knows those.
             public long? Scalar(string op) => op == "Oa" ? _log.Points : _inner.Scalar(op);

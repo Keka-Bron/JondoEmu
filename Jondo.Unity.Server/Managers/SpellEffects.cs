@@ -25,13 +25,16 @@ namespace Jondo.Unity.Server.Managers
         /// The same row under another effect number, everything else kept: a share of a blow
         /// goes out as the one of its family in the blow's element (1223 as 1227).
         /// </summary>
-        internal SpellEffect ComoEfecto(int effectId) => new SpellEffect
+        internal SpellEffect ComoEfecto(int effectId) => ComoEfecto(effectId, DiceNum, DiceSide, Value);
+
+        /// <summary>The same row under another effect number and with numbers of its own.</summary>
+        internal SpellEffect ComoEfecto(int effectId, int diceNum, int diceSide, int value) => new SpellEffect
         {
             EffectId = effectId,
             EffectUid = EffectUid,
-            Value = Value,
-            DiceNum = DiceNum,
-            DiceSide = DiceSide,
+            Value = value,
+            DiceNum = diceNum,
+            DiceSide = diceSide,
             Duration = Duration,
             TriggerDuration = TriggerDuration,
             Delay = Delay,
@@ -224,7 +227,8 @@ namespace Jondo.Unity.Server.Managers
             bool toca = false;
             foreach (var d in Disparadores())
             {
-                if (string.Equals(d, disparador, StringComparison.OrdinalIgnoreCase)) toca = true;
+                if (string.Equals(d, disparador, StringComparison.OrdinalIgnoreCase)
+                    || SpellHalos.AnswersTheCounter(d, disparador)) toca = true;
                 else if (ya != null && ya.Contains(d)) return false;
             }
             return toca;

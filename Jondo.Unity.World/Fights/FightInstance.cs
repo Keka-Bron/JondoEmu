@@ -1624,6 +1624,27 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public IReadOnlyDictionary<Fighter, int> CellsTheCastFound { get; set; }
 
+        /// <summary>
+        /// Whether a halo or a counter has been put on anybody in this fight (<see cref="Halos"/>,
+        /// <see cref="Counters"/>): nothing of theirs is looked for before.
+        /// </summary>
+        public bool HasHalosOrCounters { get; set; }
+
+        /// <summary>
+        /// The halos and counters as the cast being resolved found them, which is what its masks are
+        /// judged against, as they are against the states of that moment. Null outside a cast.
+        /// </summary>
+        public HalosFound HalosTheCastFound { get; set; }
+
+        /// <summary>
+        /// Who stands in each halo: the halo, who put it and the one inside, with the cell its bearer
+        /// had when he came in. What a halo gives lasts while its line is here (FightHalos.cs).
+        /// </summary>
+        public HashSet<(int Halo, long Caster, long Inside)> InsideHalos { get; } = new();
+
+        /// <summary>How many casts are being applied one inside another: the halos wait for the last.</summary>
+        public int CastsUnderWay { get; set; }
+
         /// <summary>The portals of this fight (effect 1181): see <see cref="PortalNetwork"/>.</summary>
         public PortalNetwork Portales { get; } = new PortalNetwork();
 

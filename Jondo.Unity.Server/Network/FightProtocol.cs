@@ -1740,6 +1740,9 @@ namespace Jondo.Unity.Server.Network
             public long Xp { get; set; }
             public long XpGained { get; set; }
 
+            /// <summary>What the lineage he follows took from the fight (a Beliade's), or null.</summary>
+            public Jondo.Unity.Protocol.Game.FightLineageExperienceData Lineage { get; set; }
+
             public Spoils Spoils { get; set; }
 
             /// <summary>His honour after an aggression between the cities, or null for any other fight.</summary>

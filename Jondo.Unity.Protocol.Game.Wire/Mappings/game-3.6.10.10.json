@@ -4860,7 +4860,9 @@
         "gbwm": "ShowExperienceFightDelta"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "Lineage"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },
@@ -5420,7 +5422,9 @@
         "gcma": "BreedId"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "LineageId"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },

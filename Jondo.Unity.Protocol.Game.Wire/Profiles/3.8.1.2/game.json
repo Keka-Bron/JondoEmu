@@ -4845,7 +4845,9 @@
         "gedk": "ShowExperienceFightDelta"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "Lineage"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },
@@ -5405,7 +5407,9 @@
         "gebq": "BreedId"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "LineageId"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },

@@ -90,6 +90,7 @@ namespace Jondo.Unity.Server.Managers
 
                 JuntarVendedores();
                 ApplyAuthored(Paths.ContentFile(AuthoredFile));
+                KeepKnown(KnownItems());
 
                 var distinct = new HashSet<int>();
                 foreach (var gids in _byNpc.Values) distinct.UnionWith(gids);
@@ -227,6 +228,8 @@ namespace Jondo.Unity.Server.Managers
         /// lost on the next pass without a word; ours lives in content/npcs/shops.json
         /// and is laid on top at start. If a catalogue declares a currency (0 means kamas),
         /// prices are specific to that seller. Older catalogues keep global item prices.
+        /// One with "extends": true goes after the seller's measured catalogue instead of in its
+        /// place: the Dofus seller's 54 measured items and, after them, the Dofus of client 3.8.
         /// </remarks>
         internal static void ApplyAuthored(string path)
         {
@@ -248,6 +251,7 @@ namespace Jondo.Unity.Server.Managers
                         ? new() { TokenGid = currency.GetInt32() }
                         : null;
                     if (local is { TokenGid: < 0 }) continue;
+                    bool extends = shop.TryGetProperty("extends", out var after) && after.ValueKind == JsonValueKind.True;
                     foreach (var item in items.EnumerateArray())
                     {
                         if (!item.TryGetProperty("gid", out var gid)) continue;
@@ -273,7 +277,13 @@ namespace Jondo.Unity.Server.Managers
                     if (gids.Count == 0) continue;
                     void Register(int seller)
                     {
-                        _byNpc[seller] = gids.ToArray();
+                        if (extends && _byNpc.TryGetValue(seller, out var measured))
+                        {
+                            _byNpc[seller] = measured.Concat(gids.Where(gid => !measured.Contains(gid))).ToArray();
+                            if (_rules.TryGetValue(seller, out var had))
+                                foreach (var (gid, rule) in had) rules.TryAdd(gid, rule);
+                        }
+                        else _byNpc[seller] = gids.ToArray();
                         _rules[seller] = rules;
                         if (local == null) _pricedCatalogues.Remove(seller);
                         else _pricedCatalogues[seller] = local;
@@ -300,6 +310,32 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>For the tests: an in-memory catalogue without going through the file.</summary>
+        /// <summary>
+        /// Takes out of every catalogue what the running client's items do not have: the content is
+        /// the same for every version, and the Dofus of client 3.8 is no item of client 3.6.
+        /// </summary>
+        internal static void KeepKnown(IReadOnlySet<int> known)
+        {
+            if (known.Count == 0) return;
+            foreach (var (seller, gids) in _byNpc.ToList())
+            {
+                var kept = gids.Where(known.Contains).ToArray();
+                if (kept.Length != gids.Length) _byNpc[seller] = kept;
+            }
+        }
+
+        private static HashSet<int> KnownItems()
+        {
+            var known = new HashSet<int>();
+            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Id FROM ItemTemplates;";
+            using var rows = command.ExecuteReader();
+            while (rows.Read()) known.Add(rows.GetInt32(0));
+            return known;
+        }
+
         internal static void Forget()
         {
             _byNpc.Clear();

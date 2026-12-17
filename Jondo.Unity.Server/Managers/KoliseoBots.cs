@@ -389,6 +389,19 @@ namespace Jondo.Unity.Server.Managers
             // At the grade its level gives it, as a character's (SpellTable.PassiveGrade): put at
             // grade 1, a level-200 Pandawa carried for +10 power instead of his +50.
             if (passive != 0) fighter.Buffs.PonerActitud(passive, SpellTable.PassiveGrade(passive, fighter.Level));
+
+            // A Beliade bot follows a lineage of its own, at its last level: its belaura and its spell.
+            var lineages = Lineages.OfBreed(spec.Breed);
+            if (lineages.Count > 0)
+            {
+                var lineage = lineages[Random.Shared.Next(lineages.Count)];
+                foreach (var (spell, grade) in Lineages.StartingAt(lineage, lineage.MaxLevel)) fighter.Buffs.PonerActitud(spell, grade);
+                foreach (var (spell, grade) in Lineages.CastableAt(lineage, lineage.MaxLevel))
+                {
+                    fighter.SpellIds.Add(spell);
+                    fighter.SpellGrades[spell] = grade;
+                }
+            }
             return fighter;
         }
     }

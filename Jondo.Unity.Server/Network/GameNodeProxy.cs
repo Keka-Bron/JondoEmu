@@ -1003,6 +1003,7 @@ namespace Jondo.Unity.Server.Network
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await BreedingDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)
             {

@@ -172,6 +172,9 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // A Beliade is made in the lineage picked on the creation screen.
+            if (modeling.LineageId is int lineage) Lineages.Follow(id, modeling.BreedId, lineage);
+
             await SendResultAsync(session, CharacterCreationResult.CreateOk);
 
             // The whole list again, and WITH THE FRESHLY CREATED ONE FIRST.

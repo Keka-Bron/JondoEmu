@@ -351,6 +351,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Buffs removed by an effect 406 or by a state being removed.</summary>
         public IReadOnlyList<Buff> BuffsQuitados { get; init; } = Array.Empty<Buff>();
 
+        /// <summary>A counter of the bearer's that has changed, and what it stands at (<see cref="Counters"/>).</summary>
+        public (int Counter, int Value)? CounterChanged { get; init; }
+
         /// <summary>
         /// For a 950: the bearer held no row of the state when it was put. Read at the put, not after
         /// the spell: a 951 behind it in the same spell -- the telefrag's 13265 puts 6130 and takes it
@@ -1274,6 +1277,7 @@ namespace Jondo.Unity.Server.Managers
                 string t = trozo.Trim();
                 if (t.Length == 0 || t[0] == '*' || t == "O" || t == "T" || t == "W" || t == "U") continue;
                 if (t == "o" || t == "u" || t == "PB" || t == "pb" || t == "R" || t == "r") continue;
+                if (SpellHalos.IsPartOfACondition(t)) continue;
                 if (t.Length > 1 && "EeVv".IndexOf(t[0]) >= 0 && char.IsDigit(t[1])) continue;
                 quedan.Add(t);
             }
@@ -2807,6 +2811,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The "right now" trigger.</summary>
         public const string AlLanzar = "I";
         public const string AlEmpezarElTurno = "TB";
+        /// <summary>The turn has begun, behind everything its start sets off: a belaura goes back to its size.</summary>
+        public const string AfterTheTurnBegan = "ATB";
         public const string AlAcabarElTurno = "TE";
         public const string CuandoMePegan = "DBE";
 
@@ -3283,6 +3289,8 @@ namespace Jondo.Unity.Server.Managers
             }
             var foundOutside = combat.CellsTheCastFound;
             combat.CellsTheCastFound = celdasAlEmpezar;
+            var halosOutside = combat.HalosTheCastFound;
+            combat.HalosTheCastFound = combat.HasHalosOrCounters ? SpellHalos.Now(combat) : null;
 
             // Every state condition of one spell is judged against the SAME snapshot, and Rage is
             // why that matters: grade 1 of spell 13745 carries all three branches -- 0->I, I->II
@@ -3469,6 +3477,9 @@ namespace Jondo.Unity.Server.Managers
                 }
 
                 if (!leToca) continue;
+
+                // The caster's halos and counters a row asks about ("*Ct33276=2", "*HCH11").
+                if (!SpellHalos.CasterMeets(combat, caster, efecto.TargetMask)) continue;
 
                 // A hooked row with a delay waits: Furor's 28604 carries its "1160 under TE" with
                 // a delay of one, and in the capture that row goes out with the round after the
@@ -4464,6 +4475,7 @@ namespace Jondo.Unity.Server.Managers
             combat.TeleportsFallidos = fallidosDeFuera;
             combat.CarriedAtCast = cargadoDeFuera;
             combat.CellsTheCastFound = foundOutside;
+            combat.HalosTheCastFound = halosOutside;
             return fuera;
         }
 
@@ -4921,6 +4933,7 @@ namespace Jondo.Unity.Server.Managers
             if (theDefenders || theAttackers) aLosMios = aLosDeEnfrente = false;
 
             if (!CasterQualifies(quienLanza, mascara, estados)) yield break;
+            if (!SpellHalos.CasterMeets(combate, quienLanza, mascara)) yield break;
             if (soloLoInvocado && !soloAlObjetivo) yield break;
             if (throughPortal && !combate.CastThroughPortal) yield break;
             if (notThroughPortal && combate.CastThroughPortal) yield break;
@@ -5123,7 +5136,7 @@ namespace Jondo.Unity.Server.Managers
                 if (soloTelefragueados && !combate.Telefrags.ContainsKey(quien.Id)) vale = false;
                 if (soloEncerrados && !GuildRaidReina.Jailed(quien)) vale = false;
                 if (soloTeleportFallido && !combate.TeleportsFallidos.Contains(quien.Id)) vale = false;
-                if (vale) yield return quien;
+                if (vale && SpellHalos.TargetMeets(combate, quienLanza, quien, mascara)) yield return quien;
             }
         }
 
@@ -5493,6 +5506,9 @@ namespace Jondo.Unity.Server.Managers
             // jxm 666 in any capture, while the panel path sent one that the client had to
             // draw as a row of nothing.
             if (efecto.EffectId == SinEfectoAdicional) return null;
+
+            if (Halos.IsRow(efecto.EffectId) && efecto.Delay <= 0) return HaloRow(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);
+            if (Counters.IsRow(efecto.EffectId) && efecto.Delay <= 0) return CounterRow(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);
 
             // The portals: laid on the cell (1181), switched off in the zone (1183), gone through
             // by the one standing on one (1182). What each does to the network is the fight's to
@@ -7129,6 +7145,96 @@ namespace Jondo.Unity.Server.Managers
                 SoloParaElPanel = soloPanel,
                 PuntosEsquivados = esquivados,
                 EfectoEnElCable = efectoEnElCable,
+            };
+        }
+
+        /// <summary>A halo's row on its bearer, with the numbers both ends read it by (<see cref="Halos"/>).</summary>
+        private static Outcome HaloRow(FightInstance combate, Fighter quienLanza, Fighter sobre,
+                                       int hechizo, int grado, SpellEffect efecto, int ronda)
+        {
+            // "403 of halo 0" is the sheet's own (Discordia): the halo that changes hands comes from 33268.
+            if (sobre == null || efecto.DiceNum <= 0) return null;
+            bool setsTheShape = efecto.EffectId == Halos.SetShape;
+            var replaced = new List<Buff>();
+            if (setsTheShape)
+            {
+                // The refresh of a belaura's size names every halo there is. Only the one he carries
+                // is put, and only when the size is another; the one before goes.
+                var his = sobre.Buffs.Puestos.Where(b => b.Dado == efecto.DiceNum && b.Quien == quienLanza.Id).ToList();
+                var shape = his.LastOrDefault(b => b.EffectId == Halos.Shape);
+                if (shape == null) return null;
+                replaced = his.Where(b => b.EffectId == Halos.SetShape).ToList();
+                if ((replaced.LastOrDefault() ?? shape).Cara == efecto.DiceSide) return null;
+                foreach (var row in replaced) sobre.Buffs.QuitarFila(row);
+            }
+            combate.HasHalosOrCounters = true;
+            var puesta = sobre.Buffs.Poner(new Buff
+            {
+                EffectId = efecto.EffectId,
+                EffectUid = efecto.EffectUid,
+                MaxStacks = efecto.MaxStack,
+                HechizoOrigen = hechizo,
+                NivelOrigen = grado,
+                Quien = quienLanza.Id,
+                Disparador = AlLanzar,
+                Dispellable = efecto.Dispellable,
+                // The size holds until it changes: its row, written with no duration, is not the round's.
+                CaducaEnRonda = setsTheShape ? -1 : Caduca(efecto, ronda),
+                EmpiezaEnRonda = Empieza(efecto, ronda),
+                Dado = efecto.DiceNum, Cara = efecto.DiceSide, Valor = efecto.Value,
+            }, combate.SiguienteEmbrujo);
+            sobre.Buffs.Relevados.AddRange(replaced);
+            return new Outcome { Sobre = sobre, Efecto = efecto, Buff = puesta, HechizoOrigen = hechizo, NivelOrigen = grado };
+        }
+
+        /// <summary>
+        /// A counter opened on its bearer, or moved: the row with what has been added so far gives way
+        /// to one with the new sum (<see cref="Counters"/>).
+        /// </summary>
+        private static Outcome CounterRow(FightInstance combate, Fighter quienLanza, Fighter sobre,
+                                          int hechizo, int grado, SpellEffect efecto, int ronda)
+        {
+            if (sobre == null) return null;
+            bool opens = efecto.EffectId == Counters.Open;
+            int counter = opens ? hechizo : efecto.DiceNum;
+            var opened = Counters.Opened(sobre.Buffs, counter, ronda);
+            if (opened == null && !opens) return null;
+
+            int was = Counters.Of(sobre.Buffs, counter, ronda) ?? 0;
+            int now = opens ? efecto.DiceNum : Counters.After(opened, was, efecto.EffectId, efecto.DiceSide, efecto.Value);
+            if (!opens && now == was) return null;
+
+            var replaced = sobre.Buffs.Puestos.Where(b => Counters.IsTheSum(b, counter) || (opens && b == opened)).ToList();
+            foreach (var row in replaced) sobre.Buffs.QuitarFila(row);
+            combate.HasHalosOrCounters = true;
+
+            int sum = opens ? 0 : now - opened.Dado;
+            var shown = opens ? efecto
+                : efecto.ComoEfecto(sum > 0 ? Counters.Add : Counters.Take, counter, 0, Math.Abs(sum));
+            Buff puesta = null;
+            if (opens || sum != 0)
+            {
+                puesta = sobre.Buffs.Poner(new Buff
+                {
+                    EffectId = shown.EffectId,
+                    EffectUid = shown.EffectUid,
+                    MaxStacks = -1,
+                    HechizoOrigen = hechizo,
+                    NivelOrigen = grado,
+                    Quien = quienLanza.Id,
+                    Disparador = AlLanzar,
+                    Dispellable = opens ? efecto.Dispellable : opened.Dispellable,
+                    CaducaEnRonda = opens ? Caduca(efecto, ronda) : opened.CaducaEnRonda,
+                    EmpiezaEnRonda = Empieza(efecto, ronda),
+                    Dado = shown.DiceNum, Cara = shown.DiceSide, Valor = shown.Value,
+                }, combate.SiguienteEmbrujo);
+            }
+            else sobre.Buffs.Relevados.Clear();
+            sobre.Buffs.Relevados.AddRange(replaced);
+            return new Outcome
+            {
+                Sobre = sobre, Efecto = shown, Buff = puesta, HechizoOrigen = hechizo, NivelOrigen = grado,
+                CounterChanged = opens ? null : (counter, now),
             };
         }
 

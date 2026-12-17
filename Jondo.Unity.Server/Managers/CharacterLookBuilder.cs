@@ -141,9 +141,27 @@ public static class CharacterLookBuilder
         int auraLevel = owner == character.Id ? character.Level : SessionContext.State.CharacterLevel;
         int auraBones = policy.Aura ? Cosmetics.AuraBones(Wardrobe.ShownBy(owner), auraLevel) : 0;
         bool includePets = policy.Pets && (mount == null || policy.MountedPets);
-        return new(body, mount, AttachmentsFor(
-            includePets ? EffectivePetGarments(equipment, garments) : [], colors, auraBones));
+        var attachments = AttachmentsFor(includePets ? EffectivePetGarments(equipment, garments) : [], colors, auraBones);
+        // A Beliade's dragon, of the lineage he follows: beside him wherever his pet would be.
+        if (policy.Pets && Lineages.For(owner, character.Breed) is { Current: { Bones: > 0 } lineage })
+            attachments = [.. attachments, Attachment(new(lineage.Colors, LookType, lineage.Bones, [], lineage.Skin > 0 ? [lineage.Skin] : [], []), DragonHook)];
+        return new(body, mount, attachments);
     }
+
+    /// <summary>
+    /// Where a Beliade's dragon hangs: the lineage's look is "15@0={...}", and the client's creation
+    /// screen (CharacterCreation.AddDragon) hangs it on the character's hook 15 with the lineage's
+    /// colour 15.
+    /// </summary>
+    private const int DragonHook = 15;
+
+    /// <summary>A look hung on a numbered hook the named categories do not cover.</summary>
+    private static SubEntityInformation Attachment(EntityLook look, int hook)
+#if JONDO_MODERN_PROTOCOL
+        => new(look, 0, HookOf(hook), hook);
+#else
+        => new(look, 0, HookOf(hook) ?? SubEntityBindingPointCategory.HookPointCategoryUnused);
+#endif
 
     private static EntityLook? ReplacementFor(DbCharacter character, CharacterLookPurpose purpose)
     {

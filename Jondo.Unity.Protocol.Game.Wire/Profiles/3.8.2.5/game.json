@@ -4,6 +4,54 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "kwe": {
+      "name": "CharacterLineagesEvent",
+      "kind": "event",
+      "fields": {
+        "gdmq": "Lineages",
+        "gdmr": "CurrentLineageId"
+      }
+    },
+    "kwc": {
+      "name": "CharacterLineage",
+      "fields": {
+        "gdmj": "Experience",
+        "gdmk": "ExperienceBonus",
+        "gdmm": "Level"
+      }
+    },
+    "kvz": {
+      "name": "CharacterLineageExperienceEvent",
+      "kind": "event",
+      "fields": {
+        "gdlp": "Experience",
+        "gdlq": "ExperienceBonuses",
+        "gdlr": "Level"
+      }
+    },
+    "lzi": {
+      "name": "LineageSelectRequest",
+      "kind": "request",
+      "fields": {
+        "ghyn": "LineageId"
+      }
+    },
+    "lzo": {
+      "name": "LineageSelectResponse",
+      "kind": "response",
+      "fields": {
+        "ghzc": "Result"
+      }
+    },
+    "llv": {
+      "name": "FightLineageExperienceData",
+      "fields": {
+        "gfqx": "LineageId",
+        "gfqu": "Level",
+        "gfqv": "PreviousExperience",
+        "gfqw": "Experience"
+      }
+    },
     "kev": {
       "name": "ExchangeKamaModifiedEvent",
       "kind": "event",
@@ -4844,7 +4892,8 @@
         "gfre": "ShowExperience",
         "gfrb": "Experience",
         "gfri": "ExperienceLevelFloor",
-        "gfrg": "ShowExperienceFightDelta"
+        "gfrg": "ShowExperienceFightDelta",
+        "gfrj": "Lineage"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -5403,6 +5452,7 @@
         "gfow": "Colors",
         "gfoo": "CharacterToRemodelInformation",
         "gfoy": "BodyId",
+        "gfop": "LineageId",
         "gfox": "Gender",
         "gfoz": "BreedId"
       },
@@ -11830,6 +11880,17 @@
     }
   },
   "enums": {
+    "lzm": {
+      "name": "LineageSelectResult",
+      "values": {
+        "fgyz": "Success",
+        "fgza": "Unknown1",
+        "fgzb": "Unknown2",
+        "fgzc": "Unknown3",
+        "fgzd": "Unknown4",
+        "fgze": "Unknown5"
+      }
+    },
     "ihk": {
       "name": "PresetUseResultEnum",
       "values": {

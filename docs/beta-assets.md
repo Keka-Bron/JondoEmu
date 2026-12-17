@@ -51,7 +51,12 @@ roleplay/fight walkability and haven-bag cells from fight walkability.
   dungeons the seed does not have;
 - in `datos/`: item sets and types, weapon zones, alterations, drop groups,
   emotes, titles and ornaments, NPC lines, effect weights, spell states and
-  pairs, achievements, quests and dungeons. They keep their file names.
+  pairs, achievements, quests and dungeons. They keep their file names;
+- from client 3.8 on, also the Beliade's: `spell_halos.json` (each belaura with
+  the spells cast on entering and leaving it and its shapes, smallest first) and
+  `breed_lineages.json` (the six lineages, their dragon's look and colours,
+  the experience each of their six levels starts at and the spell each level
+  gives). A client without those tables gives `{}`, and so does the shipped file.
 
 Run against client 3.6.10.11, the same code gives back the shipped files. Some
 fields have another name in 3.8 (an effect's `actionId`, a monster's
