@@ -6,6 +6,7 @@ The [reward checkpoints](osavora-client-checkpoints.csv) compare the character i
 | --- | ---: | ---: | ---: | --- |
 | 2515 [Ça barde là-haut](https://www.dofuspourlesnoobs.com/ca-barde-la-haut.html) | 1,574,999 | 26,388 | 20 | Blessing |
 | 2516 [Le vol des bourdons](https://www.dofuspourlesnoobs.com/le-vol-des-bourdons.html) | 5,654,073 | 77,472 | 35 | 1 each of 31529–31532 |
+| 2517 [La proie des vérités](https://www.dofuspourlesnoobs.com/la-proie-des-verites.html) | 6,299,999 | 105,552 | 50 | 1 each of 31673–31677 |
 | 2520 [Un problème de taille](https://www.dofuspourlesnoobs.com/un-probleme-de-taille.html) | 2,355,863 | 32,280 | 20 | 31494 and 5 of 31584 |
 | 2521 [Des petites bêtes qui font bzzzbz](https://www.dofuspourlesnoobs.com/des-petites-betes-qui-font-bzzzbz.html) | 2,355,863 | 32,280 | 35 | 2 each of 31524–31527 |
 | 2522 [Têtes de ponte](https://www.dofuspourlesnoobs.com/tetes-de-ponte.html) | 4,711,727 | 64,560 | 35 | 2 each of 31524–31527 |
@@ -13,6 +14,7 @@ The [reward checkpoints](osavora-client-checkpoints.csv) compare the character i
 | 2526 [Que la chasse commence !](https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html) | 1,049,999 | 0 | 30 | Naissance marker 31746 |
 | 2527 [Un divin nectar](https://www.dofuspourlesnoobs.com/un-divin-nectar.html) | 1,049,999 | 0 | 30 | Repos marker 32026 |
 | 2529 [Une petite démangeaison](https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html) | 1,049,999 | 0 | 20 | Chasse marker 31581 |
+| 2530 [Quand on la cherche, on finit par tomber dessus](https://www.dofuspourlesnoobs.com/quand-on-la-cherche-on-finit-par-tomber-dessus.html) | 2,624,999 | 43,980 | 50 | 2 each of 31673–31677 |
 | 2531 [Devoir de réserve](https://www.dofuspourlesnoobs.com/devoir-de-reserve.html) | 5,249,999 | 87,960 | 50 | 2 each of 31673–31677 |
 | 2534 [Quarante rugissants](https://www.dofuspourlesnoobs.com/quarante-rugissants.html) | 2,624,999 | 43,980 | 50 | 2 each of 31624, 31629, 31630 |
 
@@ -36,5 +38,9 @@ The [reward checkpoints](osavora-client-checkpoints.csv) compare the character i
 - **2526** was played during Naissance on the private test calendar. The client visited nine trap sites and dismantled five traps. The poacher pointed north-east, appeared at [5,9] and led the character into the camp. Victory over the three poachers yielded their contract. Freeing the fourth captive returned the character to the entrance. Marlyze took the contract and the weekly offer disappeared. The exact cells and exit are inferred. The other directions are covered by content tests only. See also [Dofuserie](https://www.dofuserie.com/quetes/que-la-chasse-commence/).
 
 - **2531** started with the animal spirit after the prayer. Arctalante took a supplied key. The first group and four waves in [Breuil du Vénérable](https://www.dofuspourlesnoobs.com/breuil-du-venerable.html) ended in round 14. In the clearing, the click on the Venerable originally opened the goddess's dialogue. The first attempt at the apple conversation also closed when the Venerable tried to deliver Arctalante’s lines. After gating the later speakers and handing the conversation to Arctalante, her reply triggered the three hunters, and reporting back to Arctalante credited 19371 of 2517. See also [Dofuserie](https://www.dofuserie.com/quetes/devoir-de-reserve/).
+
+- **2530** required three kills for each of five species. Four group victories in the reserve satisfied the five counters. Each of the five samples was collected separately and handed to Marlyze. The analysis remained pending until the judgement in 2517. The final discussion paid the reward and advanced 2517. See also [Dofuserie](https://www.dofuserie.com/quetes/quand-on-la-cherche-on-finit-par-tomber-dessus/).
+
+- **2517** included the two stages of 2530, the trip to the barrel in Frigost and the goblin fight. The client received two blue apple cores. The duplicate authored drop was removed. The spirit took one and the prayer bowl removed the extra one on this save. The goblin fight has not been repeated since the correction. After 2531 the goddess appeared, followed by Kroketh. The four hounds were defeated solo. The return to Marlyze and the priestess completed the successful route. The defeat branch remains untested. See also [Dofuserie](https://www.dofuserie.com/quetes/la-proie-des-verites/).
 
 The quest catalogue supplies the objective IDs, reward data and starting criteria. The linked guides supply the routes. Cell placement and links between client dialogue IDs are inferred. Combat grades use the server defaults. The prepared character tests progression and payouts. These runs do not measure encounter balance.
