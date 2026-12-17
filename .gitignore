@@ -53,6 +53,7 @@ DofusClient/
 # run the emulator.
 tools/
 *.py
+!AssetImport/catalogue.py
 !AssetImport/import-beta.py
 !AssetImport/november_assets.py
 !AssetImport/test_november_assets.py
