@@ -115,6 +115,46 @@ namespace Jondo.Unity.Replay.Tests
         }
 
         /// <summary>
+        /// The rest are played as one class: an objective written for another ("PG=15", "Consejo de
+        /// clase") is played here as that one.
+        /// </summary>
+        [Fact]
+        public async Task Each_class_does_the_objective_written_for_it()
+        {
+            if (!File.Exists(Paths.WorldDb) || !File.Exists(Paths.QuestsJson)) return;
+            var console = Console.Out;
+            Console.SetOut(TextWriter.Null);
+            var shift = Jondo.Unity.World.Quests.QuestCriterion.ClockShift;
+            Jondo.Unity.World.Quests.QuestCriterion.ShiftClockTo(QuestReplay.Noon);
+            var left = new List<string>();
+            long character = 0;
+            int played = 0;
+            try
+            {
+                LoadTheWorld();
+                character = QuestReplay.NewCharacter();
+                foreach (var quest in QuestEngine.Book!.All())
+                    foreach (var objective in quest.Steps.SelectMany(step => step.Objectives))
+                    {
+                        string whose = Jondo.Unity.World.Quests.QuestCriteria.OfObjective(objective.Id) ?? "";
+                        if (!whose.StartsWith("PG=") || !int.TryParse(whose[3..], out int breed)) continue;
+                        var one = await QuestReplay.PlayAsync(quest.Id, character, breed: breed);
+                        played++;
+                        if (one.Objectives.GetValueOrDefault(objective.Id) < QuestReplay.How.WithItems)
+                            left.Add($"{quest.Id}, {objective.Id} as class {breed}: {one.Trouble}");
+                    }
+            }
+            finally
+            {
+                Console.SetOut(console);
+                Jondo.Unity.World.Quests.QuestCriterion.ClockShift = shift;
+                if (character > 0) QuestReplay.Forget(character);
+            }
+            _output.WriteLine($"{played} class objectives played.");
+            Assert.True(left.Count == 0, string.Join("\n", left));
+        }
+
+        /// <summary>
         /// Whoever a reply is written for finds the NPC standing there. nobody_there.txt holds the
         /// replies that had nobody to say them when this was first asked; the list only gets shorter.
         /// </summary>

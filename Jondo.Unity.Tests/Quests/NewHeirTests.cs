@@ -99,6 +99,31 @@ public sealed class NewHeirTests
             Assert.Contains(fight.Todos, f => f.MonsterId == pillar);
     }
 
+    [Fact]
+    public void A_white_glyph_over_a_pillar_gives_its_spell_a_use_back()
+    {
+        MapManager.Initialize();
+        var fight = new FightInstance(103, Square, 195303938);
+        int id = -1;
+        Fighter Stand(int monster, int cell)
+        {
+            var one = new Fighter { Id = id--, MonsterId = monster, TeamId = 1, CellId = cell,
+                IsMonster = true, CurrentHP = 10000, MaxHP = 10000 };
+            fight.Rojo.Add(one);
+            return one;
+        }
+        var dragon = Stand(5388, 530);
+        Stand(5637, 498);
+        Stand(5508, 395); Stand(5510, 397); Stand(5512, 400); Stand(5514, 402);
+        var counters = new[] { Stand(5509, 462), Stand(5511, 451), Stand(5513, 472), Stand(5515, 474) };
+        // The first pattern is black on the four cells beside and white on the four corners.
+        var player = new Fighter { Id = Character, TeamId = 0, CellId = 246, CasillaAlEmpezarTurno = 188, MaxHP = 100, CurrentHP = 100 };
+        fight.Azul.Add(player);
+        Stand(5506, 218); Stand(5506, 274); Stand(5507, 245); Stand(5504, 300);
+        EffectEngine.Resolver(fight, dragon, 11655, 1, dragon, "I", 2, celdaApuntada: dragon.CellId);
+        Assert.Equal(new[] { 462, 451, 443, 460 }, counters.Select(c => c.CellId));
+    }
+
     [Theory]
     [InlineData(1, false, 1)]
     [InlineData(1, true, 2)]

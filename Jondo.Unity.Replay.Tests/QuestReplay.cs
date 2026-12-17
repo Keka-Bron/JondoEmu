@@ -153,14 +153,14 @@ namespace Jondo.Unity.Replay.Tests
                     Log.Restore(other.Id, other.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
         }
 
-        public static async Task<Outcome> PlayAsync(int questId, long character, bool last = false)
+        public static async Task<Outcome> PlayAsync(int questId, long character, bool last = false, int breed = 8)
         {
             var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
             session.BindAccount(Account, 1);
             session.State.CharacterId = character;
             session.State.CharacterName = "Repite-Todo";
             session.State.CharacterLevel = 200;
-            session.State.Breed = 8;
+            session.State.Breed = breed;
             session.State.Kamas = 1_000_000;
             session.State.MapId = 191105026;
             session.EnterWorld();

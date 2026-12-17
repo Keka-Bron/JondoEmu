@@ -3183,15 +3183,20 @@ namespace Jondo.Unity.Server.Managers
                 if (!caster.Buffs.TieneEstado(873) && HeirTrial.MissedMove(player, round))
                     fuera.AddRange(Resolver(combat, caster, 11760, 1, caster, AlLanzar, round, depth + 1, caster.CellId));
                 // A white cell on the central pattern pulls all four counters
-                // towards their pillars. A projection still charges just its own.
-                if (HeirTrial.Recharges(player, round))
-                    foreach (var pillar in combat.Todos.Where(f => f.IsAlive))
-                    {
-                        int pull = HeirTrial.RechargeSpell(pillar.MonsterId);
-                        if (pull > 0)
-                            fuera.AddRange(Resolver(combat, pillar, pull, 1, pillar, AlLanzar, round, depth + 1, pillar.CellId));
-                    }
+                // towards their pillars. A projection charges just its own.
+                bool all = HeirTrial.Recharges(player, round);
+                var projected = HeirTrial.Projected(combat, player, round);
+                foreach (var pillar in combat.Todos.Where(f => f.IsAlive))
+                {
+                    int pull = HeirTrial.RechargeSpell(pillar.MonsterId);
+                    if (pull == 0) continue;
+                    for (int n = projected.Count(p => HeirTrial.Tall(p) == pillar.MonsterId) + (all ? 1 : 0); n > 0; n--)
+                        fuera.AddRange(Resolver(combat, pillar, pull, 1, pillar, AlLanzar, round, depth + 1, pillar.CellId));
+                }
             }
+            // The projection has been read where the turn ended (HeirTrial.Projected).
+            if (combat.ArenaMapId == 195303938 && spell == 11742)
+                effects = effects.Where(row => !HeirTrial.IsProjection(row)).ToArray();
             // These L1 jumps have a direction flag but no heading. The two colour
             // bands on each track supply it. Let the usual 873 check in 11655
             // decide who advances, including the penalty for a missed move.

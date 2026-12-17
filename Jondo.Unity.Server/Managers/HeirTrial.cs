@@ -18,13 +18,32 @@ namespace Jondo.Unity.Server.Managers
         internal static bool Recharges(Fighter player, int round) =>
             player.CasillaAlEmpezarTurno != player.CellId && OnPattern(player, round, 0xF6EAB6);
 
-        private static bool OnPattern(Fighter player, int round, int color)
+        // The first pattern stays up during the opening delay. From then on
+        // 11741 rotates the four grades of 11773 at the dragon's turn.
+        private static int Pattern(int round) => 1 + Math.Max(0, round - 2) % 4;
+
+        private static bool OnPattern(Fighter player, int round, int color) =>
+            SpellEffects.De(11773, Pattern(round)).Any(e => e.Value == color && e.CeldasFijas.Contains(player.CellId));
+
+        /// <summary>
+        /// The four pillars' kinds under the white glyphs read round the player, one entry each: "si vous
+        /// terminez votre tour en projetant un glyphe blanc sur un pilier ... vous rechargez le sort du
+        /// pilier" (Dofus pour les noobs, "Un nouvel heritier"). The zones are 11742's own, a grade after
+        /// the pattern's. Its rows are on the player and due at his next turn, when the dragon has already
+        /// drawn the pillars again, so they are read here, before he does.
+        /// </summary>
+        internal static int[] Projected(FightInstance fight, Fighter player, int round)
         {
-            // The first pattern stays up during the opening delay. From then on
-            // 11741 rotates the four grades of 11773 at the dragon's turn.
-            int pattern = 1 + Math.Max(0, round - 2) % 4;
-            return SpellEffects.De(11773, pattern).Any(e => e.Value == color && e.CeldasFijas.Contains(player.CellId));
+            var zone = SpellEffects.De(11742, Pattern(round) + 1).FirstOrDefault(IsProjection);
+            return zone == null ? Array.Empty<int>()
+                : EffectEngine.ReachOf(fight, player, zone, player.CellId, player.CellId)
+                    .Select(f => f.MonsterId).Where(id => id is >= 5504 and <= 5507).ToArray();
         }
+
+        internal static bool IsProjection(SpellEffect row) => row.EffectId == 792 && row.DiceNum == 11707;
+
+        // The small pillars' kinds and the tall ones that hold each spell's counter.
+        internal static int Tall(int small) => small switch { 5504 => 5508, 5505 => 5510, 5506 => 5512, 5507 => 5514, _ => 0 };
 
         internal static int RechargeSpell(int pillar) => pillar switch
         {
