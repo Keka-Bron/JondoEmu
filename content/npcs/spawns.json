@@ -9294,10 +9294,10 @@
     {
       "map": 234750978,
       "npc": 7731,
-      "cell": 259,
+      "cell": 288,
       "orientation": 3,
       "criterion": "Qa=2515&Qo>19278&Qo<19279",
-      "why": "Voz de Osamodas (7731) at the Statue of Osamodas, Osavora [2,16!] («Ça barde là-haut», Dofus pour les noobs: face the statue and speak to the Voice): standing on the statue's platform beside the priestess; INFERRED cell. There only while the Voice is the quest's business (2515, objective 19279)."
+      "why": "Ça barde là-haut (2515, 19279). The Voice floats above its anchor. Cell 288 inferred from the native sprite offset to place it over the statue rather than behind the roaming packs. https://www.dofuspourlesnoobs.com/ca-barde-la-haut.html"
     },
     {
       "map": 208932866,
@@ -20883,6 +20883,7 @@
       "npc": 7842,
       "orientation": 1,
       "why": "La machine a demonter le temps (1333, 7419-7420): the guide puts Henual's dial at the entrance for return visits. INFERRED: walkable cell 287 near entrance door 474855, facing into the room. Prior use of both tile-room exits or a previous meeting with Henual establishes access. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"
-    }
+    },
+    {"map": 234751491, "npc": 7770, "cell": 232, "orientation": 1, "criterion": "Qa=2534&Qo<19446", "why": "Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Commandant Rhoarim only during the assault. Cell inferred."}
   ]
 }

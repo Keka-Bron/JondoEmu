@@ -37224,6 +37224,7 @@
     "objective": 4179,
     "quest": 678,
     "why": "Chaud du S.L.I.P. (678). Client 3.6 step 1260, objective 4179 (TALK TO): 1379 «Lulu Cotte»."
-  }
+  },
+    {"quest": 2534, "objective": 19446, "kind": "beat", "why": "Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Require victory over the five Rhoarim types including the commander.", "map": 234751491, "monsters": [8192, 8189, 8191, 8188, 8190], "allMonsters": true}
   ]
 }

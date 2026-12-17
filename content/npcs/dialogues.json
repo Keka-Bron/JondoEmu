@@ -105805,11 +105805,16 @@
       "npc": 7640,
       "map": 234751491,
       "opening": 57870,
+      "openings": [
+        {"criterion": "Qa=2534&Qo>19446&Qo<19447", "message": 58989},
+        {"criterion": "Qa=2534&Qo<19446", "message": 58979}
+      ],
       "lines": [
         {
           "message": 57870,
           "choices": [
-            { "reply": 79107, "next": 57874, "startsQuest": 2515, "criterion": "PL>149&Qf=1484&Qa!2515&Qf!2515", "params": [[34, 2515]] }
+            { "reply": 79107, "next": 57874, "startsQuest": 2515, "criterion": "PL>149&Qf=1484&Qa!2515&Qf!2515", "params": [[34, 2515]] },
+            {"reply": 79106, "next": 57871, "criterion": "PL>179&Qf=2515&Qa!2534&Qf!2534"}
           ]
         },
         {
@@ -105873,9 +105878,19 @@
           "choices": [
             { "reply": 79117, "quest": 2515, "completes": 19274, "params": [[30, 19274]] }
           ]
-        }
+        },
+        {"message": 57871, "choices": [{"reply": 79105, "next": 57872}]},
+        {"message": 57872, "choices": [{"reply": 79104, "next": 57873}]},
+        {"message": 57873, "choices": [{"reply": 80714, "next": 58977, "criterion": "PL>179&Qf=2515&Qa!2534&Qf!2534"}, {"reply": 79103}]},
+        {"message": 58977, "choices": [{"reply": 80719, "next": 58978, "criterion": "PL>179&Qf=2515&Qa!2534&Qf!2534", "startsQuest": 2534, "params": [[34, 2534]]}, {"reply": 80715}]},
+        {"message": 58978, "choices": [{"reply": 80718, "next": 58979, "criterion": "Qa=2534&Qo<19446"}, {"reply": 80716}]},
+        {"message": 58979, "choices": [{"reply": 80717}]},
+        {"message": 58989, "choices": [{"reply": 80736, "next": 58990, "criterion": "Qa=2534&Qo>19446&Qo<19447", "quest": 2534, "completes": 19447, "params": [[30, 19447]]}]},
+        {"message": 58990, "choices": [{"reply": 80733, "next": 58991, "criterion": "Qf=2518"}, {"reply": 80735, "next": 58992, "criterion": "Qf!2518"}]},
+        {"message": 58991, "choices": [{"reply": 80732}]},
+        {"message": 58992, "choices": [{"reply": 80734}]}
       ],
-      "why": "Capitán Blair (7640), Osavora outpost [1,17!]: «Ça barde là-haut» (2515, Dofus pour les noobs, «Ça barde là-haut»). 79107 «Soy un agente de los viajeros» starts the quest (57870 greets); 57874 asks the specialty and the three answers 79111/79112/79113 «don't matter» (DPLN) each lead to its sermon (57875/57878/57879, then 57876/57880/57882 and 57877/57881/57883) ending on «Ir a ver a la sacerdotisa» (79108/79114/79117), which closes 19274. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Capitán Blair (7640), Osavora outpost [1,17!]: «Ça barde là-haut» (2515, Dofus pour les noobs, «Ça barde là-haut»). 79107 «Soy un agente de los viajeros» starts the quest (57870 greets); 57874 asks the specialty and the three answers 79111/79112/79113 «don't matter» (DPLN) each lead to its sermon (57875/57878/57879, then 57876/57880/57882 and 57877/57881/57883) ending on «Ir a ver a la sacerdotisa» (79108/79114/79117), which closes 19274. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Capitán Blair (7640), Osavora outpost [1,17!]: «Ça barde là-haut» (2515, Dofus pour les noobs, «Ça barde là-haut»). 79107 «Soy un agente de los viajeros» starts the quest (57870 greets); 57874 asks the specialty and the three answers 79111/79112/79113 «don't matter» (DPLN) each lead to its sermon (57875/57878/57879, then 57876/57880/57882 and 57877/57881/57883) ending on «Ir a ver a la sacerdotisa» (79108/79114/79117), which closes 19274. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Client step 3215 starts on 58978. Reply links inferred from the French client and guide."
     },
     {
       "npc": 7641,
@@ -194747,6 +194762,7 @@
         }
       ],
       "why": "La machine a demonter le temps (1333, 7419-7420): client NPC 7842 has one line (59617), touch (81523) and decline (81524). DPLN sends a returning visitor to Henual, whose client objective 7419 is on 99094027. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"
-    }
+    },
+    {"npc": 7770, "map": 234751491, "opening": 58874, "lines": [{"message": 58874, "choices": [{"reply": 80567, "criterion": "Qa=2534&Qo<19446"}, {"reply": 80568}]}], "why": "Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Commandant Rhoarim only during the assault. Cell inferred."}
   ]
 }
