@@ -1477,12 +1477,7 @@ namespace Jondo.Unity.Server.Managers
             // And what is required is spent, if the row says so. After handing out and before marking,
             // for the same reason: spending the lemonade and then having the rest fail would be the worst of all.
             if (binding.SpendsRequired) await SpendAsync(session, binding);
-            foreach (int item in binding.Takes)
-            {
-                int held = Equipment.HowMany(item);
-                if (held > 0 && await QuestFollowers.TakeAsync(stream, item, held))
-                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, held, item));
-            }
+            await TakeHeldItemsAsync(session, binding);
 
             if (!talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
 
@@ -3090,11 +3085,23 @@ namespace Jondo.Unity.Server.Managers
                 // What it hands over is taken, when the row says so: the fat tofu's egg and the
                 // fattening potion left with Vil Smis («Tomber sur un bec»).
                 if (binding.SpendsRequired) await SpendAsync(session, binding);
+                if (binding.Kind == QuestBindingKind.Beat && move.TickedObjective == objectiveId)
+                    await TakeHeldItemsAsync(session, binding);
                 foreach (var (item, count) in binding.Gives)
                 {
                     if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 }
+            }
+        }
+
+        private static async Task TakeHeldItemsAsync(GameSession session, QuestBinding binding)
+        {
+            foreach (int item in binding.Takes)
+            {
+                int held = Equipment.HowMany(item);
+                if (held > 0 && await QuestFollowers.TakeAsync(session.Stream, item, held))
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, held, item));
             }
         }
 

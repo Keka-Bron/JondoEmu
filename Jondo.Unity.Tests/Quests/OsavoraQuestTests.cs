@@ -83,6 +83,27 @@ public class OsavoraQuestTests
     }
 
     [Fact]
+    public void The_nectar_investigation_uses_four_independent_sets_of_positions()
+    {
+        var book = QuestBindingContent.Load(Path.Combine(Paths.ContentDir, "quests", "objectives.json"));
+        var locations = new[] { (7828, 81326, 8201), (7826, 81292, 8202), (7823, 81320, 8200), (7821, 81308, 8209) };
+        for (int i = 0; i < locations.Length; i++)
+        {
+            var (npc, reply, monster) = locations[i];
+            var fight = Fight(npc, reply);
+            var objective = book.Of(19482 + i)!;
+            Assert.Equal(2527, objective.QuestId);
+            Assert.True(objective.AnyOrder);
+            Assert.Equal(19481, Assert.Single(objective.AfterObjectives));
+            Assert.Equal(Enumerable.Range(32017 - 4 * i, 4), objective.Takes);
+            Assert.Equal(objective.MapId, fight.MapId);
+            Assert.Equal(monster, Assert.Single(fight.Monsters).Monster);
+            Assert.Equal(32022 + i, Assert.Single(fight.WinItems));
+            Assert.True(objective.NamesOneOf(id => id == monster));
+        }
+    }
+
+    [Fact]
     public void The_portal_waves_are_separate_from_the_three_later_groups()
     {
         var portal = Fight(7772, 80424);
