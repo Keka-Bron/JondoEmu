@@ -229,6 +229,26 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
+        /// <summary>
+        /// Takes each requested { uid, quantity } stack out of the open bank and into the character's bag,
+        /// the same way a kcr with a negative quantity does. A stack holding fewer units than requested
+        /// moves whole, and a uid that is not in the bank is skipped. Returns false when the bank is not
+        /// open, so the next storage window in line can handle the request.
+        /// </summary>
+        internal static async Task<bool> TakeStacksAsync(GameSession session, IReadOnlyList<Game.ObjectUidWithQuantity> stacks)
+        {
+            if (!IsOpenFor(session)) return false;
+            int moved = 0;
+            foreach (var stack in stacks)
+            {
+                if (stack.ObjectUid <= 0 || stack.Quantity <= 0) continue;
+                if (await MoveOneAsync(session, stack.ObjectUid, -(long)stack.Quantity)) moved++;
+            }
+            await AfterMovingAsync(session);
+            Console.WriteLine($"[Bank] {session.State.CharacterName}: {moved} of {stacks.Count} stack(s) fetched for a recipe.");
+            return true;
+        }
+
         /// <summary>The bag's weight, and the same bank for another character of the account at a counter.</summary>
         private static async Task AfterMovingAsync(GameSession session)
         {

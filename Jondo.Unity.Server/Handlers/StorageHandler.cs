@@ -167,6 +167,35 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// Takes each requested { uid, quantity } stack out of the open storage (house chest, bin, guild
+        /// chest or haven bag) and into the character's bag, the same way a kcr with a negative quantity
+        /// does. The guild chest's rights are checked for each stack and each move is logged there. Returns
+        /// false when no storage is open.
+        /// </summary>
+        internal static async Task<bool> TakeStacksAsync(GameSession session, IReadOnlyList<Game.ObjectUidWithQuantity> stacks)
+        {
+            using var context = SessionContext.Push(session);
+            var window = CurrentFor(session);
+            bool havenBag = window == null && session.State.IsChestOpen;
+            if (window == null && !havenBag) return false;
+            var place = window?.Place ?? StorageStacks.HavenBag(session.CharacterId);
+
+            int moved = 0;
+            foreach (var stack in stacks)
+            {
+                if (stack.ObjectUid <= 0 || stack.Quantity <= 0) continue;
+                if (window?.Kind == Kind.GuildChest && !await GuildChestHandler.MayMoveAsync(session, window, false, stack.ObjectUid))
+                    continue;
+                var logged = window?.Kind == Kind.GuildChest ? GuildChestHandler.ItemOfMove(window, -stack.Quantity, stack.ObjectUid) : null;
+                if (!await MoveAsync(session, place, -stack.Quantity, stack.ObjectUid, goneFirst: havenBag)) continue;
+                moved++;
+                if (logged != null) GuildChestHandler.LogMove(window!, -stack.Quantity, stack.ObjectUid, logged.Value);
+            }
+            Console.WriteLine($"[Storage] {session.State.CharacterName}: {moved} of {stacks.Count} stack(s) fetched for a recipe in {place}.");
+            return true;
+        }
+
+        /// <summary>
         /// Moves <paramref name="quantity"/> units -- positive into the storage, negative out of
         /// it -- and tells the client, in the order its storage uses. False when nothing moved.
         /// </summary>

@@ -305,6 +305,7 @@ public sealed record ExchangeObjectMoveFromBagRequest(int Quantity, int ObjectUi
 public sealed record ExchangeObjectMovePricedRequest(long Price, int ObjectUid, int Quantity) : GameRequest;
 public sealed record ExchangeObjectMoveRequest(int Quantity, int ObjectUid) : GameRequest;
 public sealed record ExchangeObjectMoveToTabRequest(int ObjectUid, int TabNumber, int Quantity) : GameRequest;
+public sealed record ExchangeObjectsMoveRequest(IReadOnlyList<ObjectUidWithQuantity> Objects) : GameRequest;
 public sealed record ExchangeObjectTransferAllFromInventoryRequest() : GameRequest;
 public sealed record ExchangeObjectTransferAllToInventoryRequest() : GameRequest;
 public sealed record ExchangeObjectTransferExistingFromInventoryRequest() : GameRequest;
