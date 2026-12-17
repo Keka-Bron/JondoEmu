@@ -200,7 +200,7 @@ internal sealed class EventsPage : UserControl, IServerPage
         _building = true;
         var settings = _current();
         DateTime now = _clock();
-        var culture = System.Globalization.CultureInfo.GetCultureInfo(_language switch { Language.En => "en-GB", Language.Fr => "fr-FR", _ => "es-ES" });
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(_language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", _ => "es-ES" });
         foreach (var card in _cards)
         {
             var mode = settings.ModeOf(card.Id);

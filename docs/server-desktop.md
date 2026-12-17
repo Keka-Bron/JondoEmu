@@ -102,7 +102,8 @@ confirmation and announces the restart to players. The countdown is 60 seconds w
 players in the world and 3 seconds when empty. Restart preserves headless mode and
 works with both an apphost and `dotnet "Jondo Server.dll"` deployment.
 
-Spanish, English and French are supported. The window language is saved immediately
+Spanish, English, French and Brazilian Portuguese are supported; until one is chosen, the
+window follows the system's. The window language is saved immediately
 and does not require a restart. Clear only clears the displayed log, preserving disk
 logs and the read cursor. The log retains up to 4,000 rendered rows and virtualizes
 offscreen rows. Right-clicking a packet row opens the existing name-binding picker.

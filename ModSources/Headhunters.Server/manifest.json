@@ -9,7 +9,8 @@
     "title": {
       "es": "Cazacabezas",
       "en": "Headhunters",
-      "fr": "Chasseurs de têtes"
+      "fr": "Chasseurs de têtes",
+      "pt": "Caçadores de cabeças"
     },
     "fields": [
       {
@@ -19,12 +20,14 @@
         "label": {
           "es": "Órdenes de caza",
           "en": "Hunt orders",
-          "fr": "Ordres de traque"
+          "fr": "Ordres de traque",
+          "pt": "Ordens de caça"
         },
         "hint": {
           "es": "Órdenes de caza contra la otra ciudad (F7).",
           "en": "Hunt orders on the other city (F7).",
-          "fr": "Des ordres de traque contre l’autre cité (F7)."
+          "fr": "Des ordres de traque contre l’autre cité (F7).",
+          "pt": "Ordens de caça contra a outra cidade (F7)."
         }
       },
       {
@@ -38,7 +41,8 @@
         "label": {
           "es": "Minutos de una caza",
           "en": "Minutes of a hunt",
-          "fr": "Minutes d’une traque"
+          "fr": "Minutes d’une traque",
+          "pt": "Minutos de uma caça"
         }
       },
       {
@@ -52,7 +56,8 @@
         "label": {
           "es": "Minutos de descanso entre cazas",
           "en": "Minutes of respite between hunts",
-          "fr": "Minutes de répit entre traques"
+          "fr": "Minutes de répit entre traques",
+          "pt": "Minutos de descanso entre caças"
         }
       }
     ]

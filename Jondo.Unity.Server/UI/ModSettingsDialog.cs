@@ -26,6 +26,7 @@ internal sealed class ModSettingsDialog : Window
     {
         Language.En => text?.En ?? text?.Es,
         Language.Fr => text?.Fr ?? text?.En ?? text?.Es,
+        Language.Pt => text?.Pt ?? text?.En ?? text?.Es,
         _ => text?.Es ?? text?.En,
     };
 
@@ -50,7 +51,7 @@ internal sealed class ModSettingsDialog : Window
         _language = language;
         _live = live ?? (() => null);
         _schema = schema;
-        _culture = CultureInfo.GetCultureInfo(language switch { Language.En => "en-GB", Language.Fr => "fr-FR", _ => "es-ES" });
+        _culture = CultureInfo.GetCultureInfo(language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", _ => "es-ES" });
         _values = ServerModConfiguration.Editable(edited, schema);
         var original = _values.DeepClone();
         bool tabbed = schema.Tabs is { Length: > 0 };
@@ -126,7 +127,7 @@ internal sealed class ModSettingsDialog : Window
     }
 
     private string T(string key) => ServerSettingsTexts.Get(_language, key);
-    private string LanguageCode => _language switch { Language.En => "en", Language.Fr => "fr", _ => "es" };
+    private string LanguageCode => LauncherTexts.Code(_language);
     private string? L(LocalizedModText? text) => Localize(text, _language);
 
     private static bool IsEditable(ServerModConfiguration schema, ServerModSetting field) =>

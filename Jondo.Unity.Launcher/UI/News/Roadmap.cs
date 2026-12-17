@@ -37,9 +37,9 @@ namespace Jondo.Unity.Launcher.UI.News
             Language.Pt => new[]
             {
                 new RoadmapStep(RoadmapState.Done, "Novembro 2026", "Eventos sazonais",
-                    "A janela do servidor abre e fecha a Ilha de Natal, Halouine, Vulkania e os outros eventos: seus barcos, masmorras e monstros acompanham."),
-                new RoadmapStep(RoadmapState.Now, "Agora", "Revisão das masmorras",
-                    "Cada masmorra jogada no cliente real, chefe por chefe, do nível 200 para baixo."),
+                    "A janela do servidor abre e fecha a Ilha de Nataw, Relouin, Vulkânia e os outros eventos: os barcos, calabouços e monstros deles acompanham."),
+                new RoadmapStep(RoadmapState.Now, "Agora", "Revisão dos calabouços",
+                    "Cada calabouço jogado no cliente real, chefe por chefe, do nível 200 para baixo."),
                 new RoadmapStep(RoadmapState.Next, "Janeiro 2027", "Dofus 3.8",
                     "O emulador passa para o cliente 3.8, com a sua nova classe: o Bellephone."),
             },
