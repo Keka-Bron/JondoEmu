@@ -119512,20 +119512,6 @@
           "choices": [
             { "reply": 80007, "quest": 2531, "completes": 19365, "params": [[30, 19365]] }
           ]
-        }
-      ],
-      "why": "Arctalante (7699) in the Venerable's clearing (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): after the fight she is amazed to find the player alive; the player answers that Osamodas sent them to restore the balance, the wind of the Hunt rises (the Arquilon, Ocra's presence) and 80007 closes 19365. 79923 leaves the dungeon (content/world/dungeon_exits.json). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Arctalante (7699) in the Venerable's clearing (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): after the fight she is amazed to find the player alive; the player answers that Osamodas sent them to restore the balance, the wind of the Hunt rises (the Arquilon, Ocra's presence) and 80007 closes 19365. 79923 leaves the dungeon (content/world/dungeon_exits.json). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
-    },
-    {
-      "npc": 7700,
-      "map": 236453888,
-      "opening": 58481,
-      "lines": [
-        {
-          "message": 58481,
-          "choices": [
-            { "reply": 79978, "next": 58484, "quest": 2531, "criterion": "Qa=2531&Qo>19362&Qo<19364" }
-          ]
         },
         {
           "message": 58484,
@@ -119545,6 +119531,20 @@
             { "reply": 79986 },
             { "reply": 79991 },
             { "reply": 79987 }
+          ]
+        }
+      ],
+      "why": "Arctalante (7699) in the Venerable's clearing (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): after the fight she is amazed to find the player alive; the player answers that Osamodas sent them to restore the balance, the wind of the Hunt rises (the Arquilon, Ocra's presence) and 80007 closes 19365. 79923 leaves the dungeon (content/world/dungeon_exits.json). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Arctalante (7699) in the Venerable's clearing (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): after the fight she is amazed to find the player alive; the player answers that Osamodas sent them to restore the balance, the wind of the Hunt rises (the Arquilon, Ocra's presence) and 80007 closes 19365. 79923 leaves the dungeon (content/world/dungeon_exits.json). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7700,
+      "map": 236453888,
+      "opening": 58481,
+      "lines": [
+        {
+          "message": 58481,
+          "choices": [
+            { "reply": 79978, "thenNpc": 7699, "thenLine": 58484, "quest": 2531, "criterion": "Qa=2531&Qo>19362&Qo<19364" }
           ]
         }
       ],

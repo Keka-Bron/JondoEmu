@@ -12,6 +12,26 @@ namespace Jondo.Unity.Tests.Quests;
 public class OsavoraQuestTests
 {
     [Fact]
+    public void Arctalante_interrupts_the_apple_conversation_and_starts_the_hunt()
+    {
+        const long clearing = 236453888;
+        var store = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile));
+        var sleeper = NpcDialogueContent.For(store, 7700, clearing)!;
+        var guard = NpcDialogueContent.For(store, 7699, clearing)!;
+        var apple = Assert.Single(sleeper.Lines.SelectMany(l => l.Choices), r => r.Reply == 79978);
+        Assert.Equal(7699, apple.ThenNpc);
+        Assert.Equal(58484, apple.ThenLine);
+        Assert.Contains(guard.Lines, l => l.Message == apple.ThenLine);
+        foreach (var reply in new[] { 79986, 79991 })
+        {
+            Assert.Contains(guard.Lines.SelectMany(l => l.Choices), c => c.Reply == reply);
+            var fight = Fight(7699, reply);
+            Assert.Equal(clearing, fight.MapId);
+            Assert.Equal(new[] { 8152, 8152, 8152 }, fight.Monsters.Select(m => m.Monster));
+        }
+    }
+
+    [Fact]
     public void The_goblin_has_one_source_for_the_core_and_the_bowl_clears_legacy_duplicates()
     {
         var book = QuestBindingContent.Load(Path.Combine(Paths.ContentDir, "quests", "objectives.json"));
