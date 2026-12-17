@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import sqlite3
 import struct
@@ -276,10 +277,16 @@ def stage(client, output, profile=VERSION):
         with zipfile.ZipFile(data / 'world.zip', 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(work / 'world.db', 'world.db')
         (target / 'bases').mkdir()
+        # What this client changes of datos/: all a package of the version has to carry besides its server.
+        # The copies above keep their times, so anything with another one was written here.
+        changed = [path.relative_to(target).as_posix() for path in sorted(data.rglob('*')) if path.is_file()
+                   and path.stat().st_mtime_ns != (ROOT / path.relative_to(target)).stat().st_mtime_ns]
         write_json(target / f'{prefix}-assets.json', dict(target=profile, version=profile,
-                   build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts))
+                   build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts, changed=changed))
         # Reserve the name before moving the staged input. Never replace a beta save.
-        output.mkdir()
+        # Windows refuses to rename over a folder, even an empty one: the rename is the reservation.
+        if os.name != 'nt':
+            output.mkdir()
         target.rename(output)
         print(f'Staged {output}: {compact(counts)}')
 

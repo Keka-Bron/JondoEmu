@@ -67,7 +67,30 @@ namespace Jondo.Unity.Launcher
         // The databases create themselves the first time, so they go through ResolveWritable: if they do not
         // exist yet, the path that comes out is that of bases\ and not that of the root.
         public static string WorldDb => ResolveWritable("world.db", DatabaseFolder);
-        public static string AuthDb => ResolveWritable("auth.db", DatabaseFolder);
+        public static string AuthDb => SharedAccounts ?? ResolveWritable("auth.db", DatabaseFolder);
+
+        /// <summary>
+        /// The name of the file, beside the databases, that says where another installation's accounts are.
+        /// </summary>
+        /// <remarks>
+        /// The launcher writes it for a second version of the game: each keeps its own world -- the characters of
+        /// one client mean nothing to the other -- and both know the same accounts. A path from the root.
+        /// </remarks>
+        public const string SharedAccountsFile = "accounts.path";
+
+        private static string SharedAccounts { get; } = ReadSharedAccounts(Root);
+
+        internal static string ReadSharedAccounts(string root)
+        {
+            string link = Path.Combine(root, DatabaseFolder, SharedAccountsFile);
+            if (!File.Exists(link)) return null;
+            string named = File.ReadAllText(link).Trim();
+            if (named.Length == 0) return null;
+            string accounts = Path.GetFullPath(Path.Combine(root, named));
+            if (Directory.Exists(Path.GetDirectoryName(accounts))) return accounts;
+            Console.WriteLine($"[Paths][WARNING] {link} names accounts in a folder that is gone ({accounts}); using this folder's own.");
+            return null;
+        }
         public static string WorldZip => Resolve("world.zip");
         public static string DatabaseBackupsDir => Path.Combine(Root, DatabaseFolder, "backups");
 

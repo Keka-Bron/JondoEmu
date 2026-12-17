@@ -107,7 +107,8 @@ internal sealed class ServerWindow : Window
         _services = services;
         _language = initialLanguage;
         try { _started = Process.GetCurrentProcess().StartTime; } catch { _started = DateTime.Now; }
-        Title = "Jondo Server";
+        var game = Jondo.Unity.Launcher.GameVersion.Compiled;
+        Title = game == Jondo.Unity.Launcher.GameVersion.Stable ? "Jondo Server" : $"Jondo Server · {game.Client}";
         Width = 1280; Height = 760; MinWidth = 980; MinHeight = 600;
         WindowState = WindowState.Maximized;
         ServerTheme.Window(this);

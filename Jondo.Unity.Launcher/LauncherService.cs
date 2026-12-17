@@ -46,6 +46,9 @@ namespace Jondo.Unity.Launcher
             public bool DatabaseOk { get; set; }
             public bool ServicesListening { get; set; }
             public string Version { get; set; } = LauncherService.Version;
+
+            /// <summary>The protocol it speaks; a server from before it said so speaks the usual one.</summary>
+            public string Protocol { get; set; } = GameVersion.Stable.Protocol;
         }
 
         // ─── Operations ─────────────────────────────────────────────────────────
@@ -331,7 +334,10 @@ namespace Jondo.Unity.Launcher
                     };
                 }
                 var installation = new ClientInstallation(clientPath);
-                if (OperatingSystem.IsLinux()) installation.ValidateNativeLaunch();
+                var game = UI.LauncherPreferences.GameVersion;
+                // Without mods to send it here, the client's own settings do.
+                if (!game.UsesClientMods && installation.Setting("ConfigUrl") != ClientInstallation.ConfigUrl) installation.Configure();
+                if (OperatingSystem.IsLinux()) installation.ValidateNativeLaunch(game);
 
                 // BEFORE anything, that the server is really answering.
                 //
@@ -350,8 +356,10 @@ namespace Jondo.Unity.Launcher
                     };
                 }
 
-                var modPlan = ClientModSync.Prepare(UI.LauncherPreferences.ServerHost, installation,
-                    UI.LauncherPreferences.NativeClientModsEnabled, approveMods);
+                var modPlan = game.UsesClientMods
+                    ? ClientModSync.Prepare(UI.LauncherPreferences.ServerHost, installation,
+                        UI.LauncherPreferences.NativeClientModsEnabled, approveMods)
+                    : null;
                 bool preloadNativeMods = modPlan != null && !installation.IsWindows;
 
                 // The game's language, which may be one the launcher has no texts for: the server
@@ -553,9 +561,10 @@ namespace Jondo.Unity.Launcher
         /// emulator: whoever has it on another disk points to it once and that is it. If nothing is
         /// chosen —or what was chosen no longer exists— it is looked for where it has always been looked for, alongside.
         /// </summary>
-        public static string ResolveClient()
+        /// <param name="game">The version of the game; the one chosen in the launcher when not given.</param>
+        public static string ResolveClient(GameVersion? game = null)
         {
-            return ClientInstallation.Find()?.Executable ?? "";
+            return ClientInstallation.Find(game ?? UI.LauncherPreferences.GameVersion)?.Executable ?? "";
         }
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -714,6 +723,7 @@ namespace Jondo.Unity.Launcher
                 DatabaseOk = cuerpo.Value.GetProperty("base_").GetBoolean(),
                 ServicesListening = cuerpo.Value.GetProperty("servicios").GetBoolean(),
                 Version = cuerpo.Value.TryGetProperty("version", out var v) ? (v.GetString() ?? Version) : Version,
+                Protocol = cuerpo.Value.TryGetProperty("protocolo", out var p) ? (p.GetString() ?? "") : GameVersion.Stable.Protocol,
             };
         }
 

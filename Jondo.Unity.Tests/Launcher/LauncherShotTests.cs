@@ -400,7 +400,7 @@ namespace Jondo.Unity.Tests.Launcher
             }
         }
 
-        private static string RaizDeLaSolucion()
+        internal static string RaizDeLaSolucion()
         {
             var carpeta = new DirectoryInfo(AppContext.BaseDirectory);
             while (carpeta != null && !File.Exists(Path.Combine(carpeta.FullName, "Jondo.Unity.sln")))

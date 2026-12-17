@@ -13,7 +13,7 @@ namespace Jondo.Unity.Launcher.Setup
     internal static class ClientDownload
     {
         /// <summary>The client version the emulator speaks to, the one the README links.</summary>
-        public const string Version = "3.6.10.11";
+        public static string Version => GameVersion.Stable.Client;
 
         /// <summary>
         /// Room the download needs: the archive and what it unpacks to side by side, until the

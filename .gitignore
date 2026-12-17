@@ -25,6 +25,10 @@ runtimes/
 /Jondo Studio
 /Jondo Emulator Launcher
 
+# ─── Other versions of the game ─────────────────────────────────────────────
+# What the launcher installs beside the emulator to play them: a whole server, with its own saves.
+/Experimental */
+
 # ─── Server settings ────────────────────────────────────────────────────────
 # What each server sets in its Settings window: its own, not the repository's.
 config/

@@ -62,6 +62,8 @@ namespace Jondo.Unity.Launcher
         {
             if (args is ["--prepare-client-mod-build", var clientDirectory])
                 return Setup.ClientModBuild.PrepareAsync(clientDirectory).GetAwaiter().GetResult();
+            if (args is ["--prepare-client-data", var clientVersion, var dataDirectory])
+                return Setup.ClientDataBuild.PrepareAsync(clientVersion, dataDirectory).GetAwaiter().GetResult();
 
             // The part of the setup that needs an administrator: a process of its own, no window.
             if (Array.IndexOf(args, "--elevated-setup") >= 0) return Setup.SystemIntegration.ElevatedMain(args);
@@ -170,6 +172,21 @@ namespace Jondo.Unity.Launcher
                 return;
             }
 
+            // The version chosen last time, when its server is there to be started; else the usual one, so that the
+            // accounts are not left waiting while the window says what the other lacks.
+            var game = UI.LauncherPreferences.GameVersion;
+            if (game != GameVersion.Stable && Setup.VersionSetup.ServerReady(game))
+            {
+                var own = Setup.VersionSetup.LayoutOf(game);
+                Console.WriteLine($"[Launcher] No server listening; starting the {game.Client} one.");
+                try
+                {
+                    if (!await StartServerAsync(own.ServerExecutable, own.Root, ownRoot: true)) Console.WriteLine("[Launcher] The server never answered.");
+                }
+                catch (Exception ex) { Console.WriteLine($"[Launcher] Could not start the server: {ex.Message}"); }
+                return;
+            }
+
             string? aquí = Path.GetDirectoryName(Environment.ProcessPath ?? "");
             string servidor = Path.Combine(aquí ?? "", EjecutableDelServidor);
             if (!File.Exists(servidor)) servidor = Path.Combine(Paths.Root, EjecutableDelServidor);
@@ -197,16 +214,25 @@ namespace Jondo.Unity.Launcher
         /// Starts a server and waits for it to answer: false when it never does. The setup's last
         /// step uses it too, so the launcher it opens finds the server already there.
         /// </summary>
-        internal static async Task<bool> StartServerAsync(string executable, string workingDirectory)
+        /// <param name="ownRoot">Whether it is a version with a folder of its own, not the one this launcher was told to use.</param>
+        internal static async Task<bool> StartServerAsync(string executable, string workingDirectory, bool ownRoot = false)
         {
+            const string rootVariable = "JONDO_EMULATOR_ROOT";
+            string? told = Environment.GetEnvironmentVariable(rootVariable);
+            // The shell hands this process's environment down: without it, the server finds its data beside itself.
+            if (ownRoot) Environment.SetEnvironmentVariable(rootVariable, null);
             // Truly detached: the system starts it, without inheriting the launcher's console nor
             // descriptors, so closing the launcher afterwards does not take it down with it.
-            Process.Start(new ProcessStartInfo
+            try
             {
-                FileName = executable,
-                WorkingDirectory = workingDirectory,
-                UseShellExecute = true,
-            });
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = executable,
+                    WorkingDirectory = workingDirectory,
+                    UseShellExecute = true,
+                });
+            }
+            finally { if (ownRoot) Environment.SetEnvironmentVariable(rootVariable, told); }
 
             // With patience: the server reads the base, the managers and the maps before opening a
             // single port, and that is several seconds from cold.

@@ -126,6 +126,17 @@ reports. `DelayedActionFinishedEvent` carries only the character ID on every pro
 start event still carries the action kind. The updated preset bindings distinguish removing
 equipment, creation errors, and missing equipment when applying a preset.
 
+### In a release
+
+The Release workflow builds this target too and the launcher installs it beside the emulator
+([Choosing the version of the game](launcher.md#choosing-the-version-of-the-game)). It fetches the
+client's tables, maps and texts from Ankama's CDN with the launcher's `--prepare-client-data 3.8.2.5 <dir>`,
+stages the data as above and packs both with `.github/scripts/New-JondoVersion.ps1`. The report's
+`changed` list names the files of `datos/` that differ from the emulator's: only those and the server go in
+the zip, and `manifest-experimental-<platform>.json` has the hash of every file.
+
+To offer another version, add its row to `GameVersion` and package it under its key in the workflow.
+
 ## Verification and publish
 
 ```sh

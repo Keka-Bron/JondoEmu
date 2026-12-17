@@ -3,19 +3,11 @@ namespace Jondo.Unity.Launcher;
 /// <summary>The client location shared by the launcher, editor and sprite reader.</summary>
 public sealed record ClientInstallation(string Executable)
 {
-    // Newest first: discovery and native-launch validation use the same supported versions.
-#if JONDO_PROTOCOL_DECEMBER
-    private static readonly string[] SupportedVersions = { "3.8.2.5" };
-#elif JONDO_PROTOCOL_3_8_1_2
-    private static readonly string[] SupportedVersions = { "3.8.1.2" };
-#else
-    private static readonly string[] SupportedVersions = { "3.6.10.11", "3.6.10.10" };
-#endif
-
     public const string ConfigUrl = "http://127.0.0.1:8888/config/dofus3.json";
     public static string ExecutableName => OperatingSystem.IsWindows() ? "Dofus.exe" : "Dofus.x64";
-    public static string PreferencesFile => Path.Combine(
-        UserDirectories.Configuration, "Jondo", "lanzador.cfg");
+    /// <summary>The launcher's settings; JONDO_PREFERENCES stands in for them in tests, so that a trial leaves the player's alone.</summary>
+    public static string PreferencesFile => Environment.GetEnvironmentVariable("JONDO_PREFERENCES") is { Length: > 0 } file
+        ? file : Path.Combine(UserDirectories.Configuration, "Jondo", "lanzador.cfg");
     public static string DefaultDirectory => OperatingSystem.IsWindows()
         ? Path.Combine(@"C:\Jondo", "DofusClient") : Path.Combine(Paths.Root, "client");
     public static StringComparison PathComparison => OperatingSystem.IsWindows()
@@ -74,7 +66,11 @@ public sealed record ClientInstallation(string Executable)
         return "";
     }
 
-    public void ValidateNativeLaunch()
+    /// <summary>Checks the client against the version this build speaks.</summary>
+    public void ValidateNativeLaunch() => ValidateNativeLaunch(GameVersion.Compiled);
+
+    /// <param name="game">The version of the game it is started for.</param>
+    public void ValidateNativeLaunch(GameVersion game)
     {
         if (!File.Exists(Executable)) throw new FileNotFoundException("Client executable not found", Executable);
         // The Windows client on Linux runs through Wine, for the mods the native one cannot load.
@@ -83,8 +79,8 @@ public sealed record ClientInstallation(string Executable)
             (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) == 0)
             throw new InvalidOperationException($"The client is not executable. Run chmod +x \"{Executable}\".");
         string version = Setting("Version");
-        if (!SupportedVersions.Contains(version))
-            throw new InvalidOperationException($"Unsupported client version {version}; expected {string.Join(" or ", SupportedVersions)}.");
+        if (!game.Supports(version))
+            throw new InvalidOperationException($"Unsupported client version {version}; expected {string.Join(" or ", game.Clients)}.");
         if (Setting("ConfigUrl") != ConfigUrl)
             throw new InvalidOperationException($"Set ConfigUrl={ConfigUrl} in {VersionFile}, using Settings → Configure client.");
     }
@@ -113,16 +109,20 @@ public sealed record ClientInstallation(string Executable)
         return null;
     }
 
-    public static ClientInstallation? Find()
+    /// <param name="game">The version of the game whose client is wanted; the one this build speaks when not given.</param>
+    public static ClientInstallation? Find(GameVersion? game = null)
     {
-        string? configured = Environment.GetEnvironmentVariable("JONDO_CLIENT_EXECUTABLE");
+        game ??= GameVersion.Compiled;
+        bool own = game == GameVersion.Compiled;
+        // The variable and the old fixed folder name one client, the one of the version this was built for.
+        string? configured = own ? Environment.GetEnvironmentVariable("JONDO_CLIENT_EXECUTABLE") : null;
         if (string.IsNullOrWhiteSpace(configured))
         {
             try
             {
                 if (File.Exists(PreferencesFile))
                     configured = File.ReadLines(PreferencesFile)
-                        .Where(line => line.Split('=', 2)[0].Trim().Equals("cliente", StringComparison.OrdinalIgnoreCase))
+                        .Where(line => line.Split('=', 2)[0].Trim().Equals(game.ClientPreference, StringComparison.OrdinalIgnoreCase))
                         .Select(line => line.Split('=', 2).ElementAtOrDefault(1)?.Trim()).LastOrDefault();
             }
             catch (IOException) { }
@@ -130,15 +130,17 @@ public sealed record ClientInstallation(string Executable)
         }
         var parents = new List<string> { Path.GetFullPath(Path.Combine(Paths.Root, "..")) };
         if (OperatingSystem.IsWindows()) parents.Add(Paths.LegacyRoot);
-        return Find(configured, parents, DefaultDirectory);
+        return Find(configured, parents, own ? DefaultDirectory : "", game);
     }
 
-    internal static ClientInstallation? Find(string? configured, IEnumerable<string> parents, string fallbackDirectory)
+    internal static ClientInstallation? Find(string? configured, IEnumerable<string> parents, string fallbackDirectory,
+                                             GameVersion? game = null)
     {
+        game ??= GameVersion.Compiled;
         if (!string.IsNullOrWhiteSpace(configured) && File.Exists(configured))
             return new(Path.GetFullPath(configured));
         foreach (string parent in parents)
-            foreach (string version in SupportedVersions)
+            foreach (string version in game.Clients)
             {
                 // The launcher downloads the Linux client beside the Windows one, under a name of
                 // its own; on Linux it is the one preferred.
@@ -146,6 +148,6 @@ public sealed record ClientInstallation(string Executable)
                     return native;
                 if (InDirectory(Path.Combine(parent, "Cliente " + version)) is { } installation) return installation;
             }
-        return InDirectory(fallbackDirectory);
+        return fallbackDirectory.Length > 0 ? InDirectory(fallbackDirectory) : null;
     }
 }

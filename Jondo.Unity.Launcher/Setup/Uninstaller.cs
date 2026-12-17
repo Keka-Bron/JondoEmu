@@ -91,9 +91,10 @@ namespace Jondo.Unity.Launcher.Setup
             if (!File.Exists(layout.StateFile)) throw new InvalidOperationException($"{root} is not an installation.");
             var state = layout.Load();
 
-            // What runs from it: the server, the launcher, Studio.
-            foreach (string exe in new[] { layout.ServerExecutable, layout.LauncherExecutable,
-                                           Path.Combine(root, OperatingSystem.IsWindows() ? "Jondo Studio.exe" : "Jondo Studio") })
+            // What runs from it: the server of each version, the launcher, Studio.
+            foreach (string exe in GameVersion.Offered.Select(game => VersionSetup.LayoutOf(game, root).ServerExecutable)
+                         .Append(layout.LauncherExecutable)
+                         .Append(Path.Combine(root, OperatingSystem.IsWindows() ? "Jondo Studio.exe" : "Jondo Studio")))
                 foreach (var process in Updater.ServersOf(exe))
                     using (process)
                     {
