@@ -142,7 +142,7 @@
       "npc": 1581,
       "map": 0,
       "opening": 11541,
-      "why": "Dungeon progression from native quest catalogue and NPC messages/replies; Dofus pour les noobs Premiere edition de donjons, Donjons avances, Donjons trois point cinq, Siege and Tornade. Reply pairing inferred, exact IDs from client.",
+      "why": "Dungeon progression from native quest catalogue and NPC messages/replies; Dofus pour les noobs Premiere edition de donjons, Donjons avances, Donjons trois point cinq, Siege and Tornade. Reply pairing inferred, exact IDs from client. 918, client step 1534. https://www.dofuspourlesnoobs.com/guide-de-progression-dofus3-p5.html and https://dofusdb.com/quetes/le-tour-est-joue. INFERRED: the accept/refuse pair linked to message 16433 follows the companion guide's pattern.",
       "lines": [
         {
           "message": 11541,
@@ -243,6 +243,21 @@
                 ]
               ],
               "next": 16432
+            },
+            {
+              "reply": 19573,
+              "quest": 918,
+              "completes": 7990,
+              "afterObjectives": [
+                7989
+              ],
+              "params": [
+                [
+                  30,
+                  7990
+                ]
+              ],
+              "next": 16437
             }
           ]
         },
@@ -359,6 +374,28 @@
         {
           "message": 16432,
           "choices": []
+        },
+        {
+          "message": 16433,
+          "choices": [
+            {
+              "reply": 19566,
+              "startsQuest": 918,
+              "params": [
+                [
+                  34,
+                  918
+                ]
+              ]
+            },
+            {
+              "reply": 19567
+            }
+          ]
+        },
+        {
+          "message": 16437,
+          "choices": []
         }
       ],
       "openings": [
@@ -381,6 +418,10 @@
         {
           "canStart": 917,
           "message": 16427
+        },
+        {
+          "canStart": 918,
+          "message": 16433
         }
       ]
     },
@@ -66655,6 +66696,22 @@
               ]
             ],
             "next": 11461
+          },
+          {
+            "reply": 19556,
+            "quest": 918,
+            "completes": 7991,
+            "afterObjectives": [
+              7989,
+              7990
+            ],
+            "params": [
+              [
+                30,
+                7991
+              ]
+            ],
+            "next": 16424
           }
         ]
       },
@@ -66826,9 +66883,13 @@
       {
         "message": 11461,
         "choices": []
+      },
+      {
+        "message": 16424,
+        "choices": []
       }
     ],
-    "why": "As the official server says it, with no quest under way. Penelop Ulgar (896 «Mazmorra veraniega»), from the NPC's own lines and replies: after the Sandy Castle is beaten and left, «Informarle sobre el Castillo de Arena» (12718) hands in (11446). Dofus pour les noobs, «Donjon en mousse»."
+    "why": "As the official server says it, with no quest under way. Penelop Ulgar (896 «Mazmorra veraniega»), from the NPC's own lines and replies: after the Sandy Castle is beaten and left, «Informarle sobre el Castillo de Arena» (12718) hands in (11446). Dofus pour les noobs, «Donjon en mousse». 918, client step 1534. https://www.dofuspourlesnoobs.com/guide-de-progression-dofus3-p5.html and https://dofusdb.com/quetes/le-tour-est-joue. INFERRED: the accept/refuse pair linked to message 16433 follows the companion guide's pattern."
   },
   {
       "npc": 540,

@@ -24975,6 +24975,16 @@
        14560
      ],
      "why": "Show item 20205 to Meriana. The catalogue type is Show, so the egg stays with its owner. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "objective": 7991,
+     "quest": 918,
+     "kind": "order",
+     "afterObjectives": [
+       7989,
+       7990
+     ],
+     "why": "The new quest-giver handoff cannot precede the report to the previous guide. 918, client step 1534. https://www.dofuspourlesnoobs.com/guide-de-progression-dofus3-p5.html and https://dofusdb.com/quetes/le-tour-est-joue. INFERRED: the accept/refuse pair linked to message 16433 follows the companion guide's pattern."
    }
   ]
 }
