@@ -10255,6 +10255,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (quien.Conducta.Spell != 0) await LanzarLaConductaAsync(stream, fight, quien);
             }
 
+            await AdvanceTempleAsync(stream, fight);
+
             // And an anomaly guardian's spell for the players: Qilby's «[!] Gameplay joueur»,
             // which asks him for a portal on the islet each player starts a turn on (AnomalyPlaces).
             await LoDelGuardianParaLosJugadoresAsync(stream, fight);
@@ -13527,6 +13529,8 @@ namespace Jondo.Unity.Server.Handlers
                                                              bool skipWaves = false)
         {
             bool alliesAlive = fight.SigueVivo(FightInstance.Azules);
+            if (!skipWaves && alliesAlive && fight.State == Jondo.Unity.World.Fights.FightState.Ongoing)
+                await AdvanceTempleAsync(stream, fight);
             // A quest's fight may be won without a kill: the five yokais asleep at once.
             bool enemiesAlive = fight.SigueVivo(FightInstance.Rojos)
                                 && !fight.EnemiesAllHoldTheWinState()

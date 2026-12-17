@@ -662,7 +662,7 @@ played through.
 | Brakmar Alignment | `█░░░░░░░░░` **8%** | 10/120 |
 | Eliocalypse | `███░░░░░░░` **30%** | 9/30 |
 | Koalak Mountain | `██████████` **100%** | 7/7 |
-| Osavora | `████████░░` **81%** | 17/21 |
+| Osavora | `█████████░` **86%** | 18/21 |
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
@@ -674,7 +674,7 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **73.2%** | **1447/1976** |
+| **All quests** | **73.3%** | **1448/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.

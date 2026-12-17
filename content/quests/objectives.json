@@ -37264,6 +37264,7 @@
     {"quest": 2532, "objective": 19398, "kind": "order", "why": "Un hôte de marque (2532). Six independent village customs. https://www.dofuspourlesnoobs.com/un-hote-de-marque.html", "anyOrder": true},
     {"quest": 2532, "objective": 19399, "kind": "order", "why": "Un hôte de marque (2532). Six independent village customs. https://www.dofuspourlesnoobs.com/un-hote-de-marque.html", "anyOrder": true},
     {"quest": 2532, "objective": 19400, "kind": "order", "why": "Un hôte de marque (2532). Six independent village customs. https://www.dofuspourlesnoobs.com/un-hote-de-marque.html", "anyOrder": true},
-    {"quest": 2532, "objective": 19401, "kind": "order", "why": "Un hôte de marque (2532). Six independent village customs. https://www.dofuspourlesnoobs.com/un-hote-de-marque.html", "anyOrder": true}
+    {"quest": 2532, "objective": 19401, "kind": "order", "why": "Un hôte de marque (2532). Six independent village customs. https://www.dofuspourlesnoobs.com/un-hote-de-marque.html", "anyOrder": true},
+    {"quest": 2519, "objective": 19456, "kind": "beat", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/", "map": 237241344, "monster": 8062, "afterObjectives": [19455]}
   ]
 }

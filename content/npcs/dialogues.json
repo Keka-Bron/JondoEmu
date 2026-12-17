@@ -105929,6 +105929,11 @@
       "map": 234750978,
       "opening": 57904,
       "openings": [
+        {"criterion": "PL>179&Qf=2518&Qa!2519&Qf!2519", "message": 59050},
+        {"criterion": "Qa=2519&Qo<19284", "message": 59062},
+        {"criterion": "Qa=2519&Qo>19284&Qo<19460", "message": 59061},
+        {"criterion": "Qa=2519&Qo>19460&Qo<19454", "message": 59060},
+        {"criterion": "Qa=2519&Qo>19457&Qo<19458", "message": 59150},
         { "criterion": "Qa=2518&Qo>19408&Qo<19409", "message": 58605 },
         { "criterion": "Qa=2518&Qo<19283", "message": 58605 },
         { "criterion": "PL>179&Qf=2517&Qa!2518&Qf!2518", "afterElement": -2517002, "message": 58603 },
@@ -106142,138 +106147,60 @@
         {
           "message": 59050,
           "choices": [
-            { "reply": 80825, "quest": 2518, "completes": 19409, "params": [[30, 19409]] }
+            {"reply": 80825, "criterion": "Qa=2518&Qo>19408&Qo<19409", "quest": 2518, "completes": 19409, "params": [[30, 19409]]},
+            {"reply": 80838, "next": 59062, "criterion": "PL>179&Qf=2518&Qa!2519&Qf!2519", "startsQuest": 2519, "params": [[34, 2519]]}
           ]
-        }
+        },
+        {"message": 59062, "choices": [{"reply": 80845, "next": 59063}]},
+        {"message": 59063, "choices": [{"reply": 80844, "next": 59064}]},
+        {"message": 59064, "choices": [{"reply": 80847, "next": 59069}]},
+        {"message": 59069, "choices": [{"reply": 80846, "next": 59067}]},
+        {"message": 59067, "choices": [{"reply": 80840, "next": 59068}]},
+        {"message": 59068, "choices": [{"reply": 80839, "quest": 2519, "completes": 19284, "params": [[30, 19284]]}]},
+        {"message": 59061, "choices": []},
+        {"message": 59060, "choices": [{"reply": 80837}]},
+        {"message": 59150, "choices": [{"reply": 80957, "next": 59151}]},
+        {"message": 59151, "choices": [{"reply": 80958, "quest": 2519, "completes": 19458, "params": [[30, 19458]]}]}
       ],
-      "why": "Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The intro (57904 to 57905) ends by closing 19275 (the talk objective) so that it is not ticked on the greeting and the later visits open on the season's request. Sacerdotisa de Osamodas (7641), Osavora [2,16!]: «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»). Once 2515 is finished she greets with the quest's own step line 57885 and 79158 «Ya puedo iniciar la misión que me ha encomendado Osamodas» starts it (criterion of the quest: level 150, 2515 done); 57911 repeats the advice while it is under way. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the player shows the technomage's symbol (79161); she has seen it in a ruined temple of Sufokia (57912) and calls the Oktaugur (57913) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641) closes «El Cielo sobre nosotros»-line quest 2516: the player reports the idol destroyed (79166), she says the travellers are warned and order is restored a little (57914), and asks what Osamodas expects next (79167) (57915, the first message of 2517) (Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the last reply of her briefing (79168, «Ir al puesto avanzado a ver a la viajera») starts «Presa de las verdades» (2517), whose first objective is the traveller Marletta Cataloghini at the outpost (Dofus pour les noobs, «Presa de las verdades»). Wiring INFERRED from the client's message order. Priestess of Osamodas (7641) closing «Presa de las verdades» (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): the player sums up the ordeal won against Kroketh (80172), she says Osamodas valued it and may be magnanimous with Erenid, and asking what Erenid did (80166) ends the quest. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): after the tablet (58609, closing 2517) the hypothesis replies 80165 / 80169 («Émettre l'hypothèse qu'une autre divinité est responsable du désordre», Dofus pour les noobs, «Trois cœurs, un roi») start «Tres corazones, un rey» (2518); she warns about the Rhoarims (58611/58613) and the step dialog 58605 repeats the advice. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641) (Dofus pour les noobs, «Trois cœurs, un roi»): the Rhoarims' offering (80828), the spiritual mark handed over (80827, taken), closing 2518. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The intro (57904 to 57905) ends by closing 19275 (the talk objective) so that it is not ticked on the greeting and the later visits open on the season's request. Sacerdotisa de Osamodas (7641), Osavora [2,16!]: «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»). Once 2515 is finished she greets with the quest's own step line 57885 and 79158 «Ya puedo iniciar la misión que me ha encomendado Osamodas» starts it (criterion of the quest: level 150, 2515 done); 57911 repeats the advice while it is under way. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the player shows the technomage's symbol (79161); she has seen it in a ruined temple of Sufokia (57912) and calls the Oktaugur (57913) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641) closes «El Cielo sobre nosotros»-line quest 2516: the player reports the idol destroyed (79166), she says the travellers are warned and order is restored a little (57914), and asks what Osamodas expects next (79167) (57915, the first message of 2517) (Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the last reply of her briefing (79168, «Ir al puesto avanzado a ver a la viajera») starts «Presa de las verdades» (2517), whose first objective is the traveller Marletta Cataloghini at the outpost (Dofus pour les noobs, «Presa de las verdades»). Wiring INFERRED from the client's message order. Priestess of Osamodas (7641) closing «Presa de las verdades» (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): the player sums up the ordeal won against Kroketh (80172), she says Osamodas valued it and may be magnanimous with Erenid, and asking what Erenid did (80166) ends the quest. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): after the tablet (58609, closing 2517) the hypothesis replies 80165 / 80169 («Émettre l'hypothèse qu'une autre divinité est responsable du désordre», Dofus pour les noobs, «Trois cœurs, un roi») start «Tres corazones, un rey» (2518); she warns about the Rhoarims (58611/58613) and the step dialog 58605 repeats the advice. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641) (Dofus pour les noobs, «Trois cœurs, un roi»): the Rhoarims' offering (80828), the spiritual mark handed over (80827, taken), closing 2518. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"
     },
     {
       "npc": 7731,
       "map": 234750978,
       "opening": 57918,
       "lines": [
-        {
-          "message": 57918,
-          "choices": [
-            { "reply": 79175, "next": 57919 },
-            { "reply": 79190, "next": 57928 }
-          ]
-        },
-        {
-          "message": 57919,
-          "choices": [
-            { "reply": 79174, "next": 57920 }
-          ]
-        },
-        {
-          "message": 57920,
-          "choices": [
-            { "reply": 79173, "next": 57921 }
-          ]
-        },
-        {
-          "message": 57921,
-          "choices": [
-            { "reply": 79172, "next": 57922 }
-          ]
-        },
-        {
-          "message": 57922,
-          "choices": [
-            { "reply": 79171, "next": 57923 }
-          ]
-        },
-        {
-          "message": 57923,
-          "choices": [
-            { "reply": 79170, "next": 57924 }
-          ]
-        },
-        {
-          "message": 57924,
-          "choices": [
-            { "reply": 79169, "next": 57925 }
-          ]
-        },
-        {
-          "message": 57925,
-          "names": true,
-          "choices": [
-            { "reply": 79177, "next": 57926 },
-            { "reply": 79179, "next": 57927 }
-          ]
-        },
-        {
-          "message": 57926,
-          "choices": [
-            { "reply": 79176, "quest": 2515, "completes": 19279, "params": [[30, 19279]] }
-          ]
-        },
-        {
-          "message": 57927,
-          "choices": [
-            { "reply": 79178, "quest": 2515, "completes": 19279, "params": [[30, 19279]] }
-          ]
-        },
-        {
-          "message": 57928,
-          "choices": [
-            { "reply": 79189, "next": 57929 }
-          ]
-        },
-        {
-          "message": 57929,
-          "choices": [
-            { "reply": 79188, "next": 57930 }
-          ]
-        },
-        {
-          "message": 57930,
-          "choices": [
-            { "reply": 79187, "next": 57931 }
-          ]
-        },
-        {
-          "message": 57931,
-          "choices": [
-            { "reply": 79186, "next": 57932 }
-          ]
-        },
-        {
-          "message": 57932,
-          "choices": [
-            { "reply": 79185, "next": 57933 }
-          ]
-        },
-        {
-          "message": 57933,
-          "choices": [
-            { "reply": 79184, "next": 57934 }
-          ]
-        },
-        {
-          "message": 57934,
-          "names": true,
-          "choices": [
-            { "reply": 79181, "next": 57935 },
-            { "reply": 79183, "next": 57936 }
-          ]
-        },
-        {
-          "message": 57935,
-          "choices": [
-            { "reply": 79180, "quest": 2515, "completes": 19279, "params": [[30, 19279]] }
-          ]
-        },
-        {
-          "message": 57936,
-          "choices": [
-            { "reply": 79182, "quest": 2515, "completes": 19279, "params": [[30, 19279]] }
-          ]
-        }
+        {"message": 57918, "choices": [{"reply": 79175, "next": 57919}, {"reply": 79190, "next": 57928}]},
+        {"message": 57919, "choices": [{"reply": 79174, "next": 57920}]},
+        {"message": 57920, "choices": [{"reply": 79173, "next": 57921}]},
+        {"message": 57921, "choices": [{"reply": 79172, "next": 57922}]},
+        {"message": 57922, "choices": [{"reply": 79171, "next": 57923}]},
+        {"message": 57923, "choices": [{"reply": 79170, "next": 57924}]},
+        {"message": 57924, "choices": [{"reply": 79169, "next": 57925}]},
+        {"message": 57925, "names": true, "choices": [{"reply": 79177, "next": 57926}, {"reply": 79179, "next": 57927}]},
+        {"message": 57926, "choices": [{"reply": 79176, "quest": 2515, "completes": 19279, "params": [[30, 19279]]}]},
+        {"message": 57927, "choices": [{"reply": 79178, "quest": 2515, "completes": 19279, "params": [[30, 19279]]}]},
+        {"message": 57928, "choices": [{"reply": 79189, "next": 57929}]},
+        {"message": 57929, "choices": [{"reply": 79188, "next": 57930}]},
+        {"message": 57930, "choices": [{"reply": 79187, "next": 57931}]},
+        {"message": 57931, "choices": [{"reply": 79186, "next": 57932}]},
+        {"message": 57932, "choices": [{"reply": 79185, "next": 57933}]},
+        {"message": 57933, "choices": [{"reply": 79184, "next": 57934}]},
+        {"message": 57934, "names": true, "choices": [{"reply": 79181, "next": 57935}, {"reply": 79183, "next": 57936}]},
+        {"message": 57935, "choices": [{"reply": 79180, "quest": 2515, "completes": 19279, "params": [[30, 19279]]}]},
+        {"message": 57936, "choices": [{"reply": 79182, "quest": 2515, "completes": 19279, "params": [[30, 19279]]}]},
+        {"message": 59159, "choices": [{"reply": 80975, "next": 59160}]},
+        {"message": 59160, "choices": [{"reply": 80983, "next": 59161}]},
+        {"message": 59161, "choices": [{"reply": 80981, "next": 59162}]},
+        {"message": 59162, "choices": [{"reply": 80980, "next": 59163}]},
+        {"message": 59163, "choices": [{"reply": 80979, "next": 59164}]},
+        {"message": 59164, "choices": [{"reply": 80978, "next": 59165}]},
+        {"message": 59165, "choices": [{"reply": 80977, "next": 59166}]},
+        {"message": 59166, "choices": [{"reply": 80976, "quest": 2519, "completes": 19459, "params": [[30, 19459]]}]}
       ],
-      "why": "Voz de Osamodas (7731), the statue's voice at Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»): 57918 is silent; «Se prosterner» (79175 or 79190, both work) starts one of the two parallel monologues (57919 to 57925 / 57928 to 57934), the affirmative answer (79177/79181 «Así es» or the hesitant 79179/79183, both work) leads to 57926/57927 or 57935/57936 and the last reply closes 19279. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Voz de Osamodas (7731), the statue's voice at Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»): 57918 is silent; «Se prosterner» (79175 or 79190, both work) starts one of the two parallel monologues (57919 to 57925 / 57928 to 57934), the affirmative answer (79177/79181 «Así es» or the hesitant 79179/79183, both work) leads to 57926/57927 or 57935/57936 and the last reply closes 19279. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/",
+      "openings": [
+        {"criterion": "Qa=2519&Qo>19458&Qo<19459", "message": 59159}
+      ]
     },
     {
       "npc": 5638,
@@ -194855,6 +194782,13 @@
     {"npc": 7771, "map": 234623758, "opening": 59233, "lines": [{"message": 59233, "choices": [{"reply": 81058, "next": 59234}]}, {"message": 59234, "choices": [{"reply": 81057, "next": 59235}]}, {"message": 59235, "choices": [{"reply": 81056, "next": 59236}]}, {"message": 59236, "choices": [{"reply": 81055, "next": 59237}]}, {"message": 59237, "choices": [{"reply": 81054, "next": 59238}]}, {"message": 59238, "choices": [{"reply": 81069, "quest": 2535, "completes": 19471, "params": [[30, 19471]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
     {"npc": 7804, "map": 235405573, "opening": 59539, "lines": [{"message": 59539, "choices": [{"reply": 81417, "next": 59540}]}, {"message": 59540, "choices": [{"reply": 81416, "next": 59541}]}, {"message": 59541, "choices": [{"reply": 81415, "next": 59553}]}, {"message": 59553, "choices": [{"reply": 81430, "next": 59554}]}, {"message": 59554, "choices": [{"reply": 81429, "next": 59555}]}, {"message": 59555, "choices": [{"reply": 81428, "next": 59556}]}, {"message": 59556, "choices": [{"reply": 81427, "next": 59557}]}, {"message": 59557, "choices": [{"reply": 81426, "quest": 2535, "completes": 19473, "params": [[30, 19473]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
     {"npc": 7798, "map": 235405573, "opening": 59547, "lines": [{"message": 59547, "choices": [{"reply": 81420, "next": 59548}]}, {"message": 59548, "choices": [{"reply": 81419, "next": 59549}]}, {"message": 59549, "choices": [{"reply": 81423, "next": 59550}]}, {"message": 59550, "choices": [{"reply": 81424, "next": 59551}]}, {"message": 59551, "choices": [{"reply": 81421}, {"reply": 81422}]}, {"message": 59552, "choices": [{"reply": 81436, "next": 59560}]}, {"message": 59560, "choices": [{"reply": 81439, "next": 59561}]}, {"message": 59561, "choices": [{"reply": 81435, "next": 59562}]}, {"message": 59562, "choices": [{"reply": 81434, "next": 59563}]}, {"message": 59563, "choices": [{"reply": 81425, "next": 59564}]}, {"message": 59564, "choices": [{"reply": 81440, "next": 59565}]}, {"message": 59565, "choices": [{"reply": 81437, "next": 59566}]}, {"message": 59566, "choices": [{"reply": 81438, "quest": 2535, "completes": 19475, "params": [[30, 19475]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links.", "openings": [{"criterion": "Qa=2535&Qo>19474&Qo<19475", "message": 59552}]},
-    {"npc": 7699, "map": 235405573, "opening": 59568, "lines": [{"message": 59568, "choices": [{"reply": 81441, "next": 59569}]}, {"message": 59569, "choices": [{"reply": 81443, "next": 59570}]}, {"message": 59570, "choices": [{"reply": 81442, "next": 59571}]}, {"message": 59571, "choices": [{"reply": 81444, "next": 59572}]}, {"message": 59572, "choices": [{"reply": 81451, "next": 59577}]}, {"message": 59577, "choices": [{"reply": 81449, "next": 59578}]}, {"message": 59578, "choices": [{"reply": 81448, "next": 59579}]}, {"message": 59579, "choices": [{"reply": 81450, "next": 59580}]}, {"message": 59580, "choices": [{"reply": 81452, "quest": 2535, "completes": 19476, "params": [[30, 19476]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."}
+    {"npc": 7699, "map": 235405573, "opening": 59568, "lines": [{"message": 59568, "choices": [{"reply": 81441, "next": 59569}]}, {"message": 59569, "choices": [{"reply": 81443, "next": 59570}]}, {"message": 59570, "choices": [{"reply": 81442, "next": 59571}]}, {"message": 59571, "choices": [{"reply": 81444, "next": 59572}]}, {"message": 59572, "choices": [{"reply": 81451, "next": 59577}]}, {"message": 59577, "choices": [{"reply": 81449, "next": 59578}]}, {"message": 59578, "choices": [{"reply": 81448, "next": 59579}]}, {"message": 59579, "choices": [{"reply": 81450, "next": 59580}]}, {"message": 59580, "choices": [{"reply": 81452, "quest": 2535, "completes": 19476, "params": [[30, 19476]]}]}], "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
+    {"npc": 7805, "map": 234750978, "opening": 59094, "lines": [{"message": 59094, "choices": [{"reply": 80886, "next": 59095}]}, {"message": 59095, "choices": [{"reply": 80885, "next": 59096}]}, {"message": 59096, "choices": [{"reply": 80884, "next": 59097}]}, {"message": 59097, "choices": [{"reply": 80883, "next": 59098}]}, {"message": 59098, "choices": [{"reply": 80882, "next": 59099}]}, {"message": 59099, "choices": [{"reply": 80881, "next": 59100}]}, {"message": 59100, "choices": [{"reply": 80880, "next": 59101}]}, {"message": 59101, "choices": [{"reply": 80879, "next": 59102}]}, {"message": 59102, "choices": [{"reply": 80878, "next": 59103}]}, {"message": 59103, "choices": [{"reply": 80877, "quest": 2519, "completes": 19460, "params": [[30, 19460]]}]}], "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"npc": 7701, "map": 237240320, "opening": 59105, "lines": [{"message": 59105, "choices": [{"reply": 80887, "next": 59106}, {"reply": 80888}]}, {"message": 59106, "choices": [{"reply": 80904, "next": 59116, "criterion": "Qa=2519&Qo>19454&Qo<19455"}, {"reply": 80901, "next": 59115}, {"reply": 80905}]}, {"message": 59115, "choices": [{"reply": 80903, "next": 59106}]}, {"message": 59116, "choices": [{"reply": 80902, "quest": 2519, "completes": 19455, "params": [[30, 19455]]}]}], "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"npc": 7788, "map": 237241344, "opening": 59123, "lines": [{"message": 59123, "choices": [{"reply": 80920, "next": 59124}]}, {"message": 59124, "choices": [{"reply": 80930, "next": 59125}]}, {"message": 59125, "choices": [{"reply": 80929, "next": 59127}]}, {"message": 59127, "choices": [{"reply": 80928, "next": 59130}]}, {"message": 59130, "choices": [{"reply": 80927, "next": 59131}]}, {"message": 59131, "choices": [{"reply": 80924, "criterion": "Qa=2519&Qo>19456&Qo<19457", "teleport": 237242368}]}], "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"npc": 7810, "map": 237242368, "opening": 59132, "lines": [{"message": 59132, "choices": [{"reply": 80941, "next": 59133}]}, {"message": 59133, "choices": [{"reply": 80940, "next": 59134}]}, {"message": 59134, "choices": [{"reply": 80939, "next": 59135}]}, {"message": 59135, "choices": [{"reply": 80937, "next": 59136}]}, {"message": 59136, "choices": [{"reply": 80938, "next": 59137}]}, {"message": 59137, "choices": [{"reply": 80936, "thenNpc": 7811, "thenLine": 59141}]}, {"message": 59144, "choices": [{"reply": 80953, "next": 59145}]}, {"message": 59145, "choices": [{"reply": 80952, "next": 59146}]}, {"message": 59146, "choices": [{"reply": 80951, "next": 59147}]}, {"message": 59147, "choices": [{"reply": 80950, "next": 59148}]}, {"message": 59148, "choices": [{"reply": 80949, "criterion": "Qa=2519&Qo>19456&Qo<19457", "quest": 2519, "completes": 19457, "params": [[30, 19457]], "teleport": 234623747}]}], "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"npc": 7811, "map": 237242368, "opening": 59141, "lines": [{"message": 59141, "choices": [{"reply": 80946, "criterion": "Qa=2519&Qo>19456&Qo<19457", "thenNpc": 7812, "thenLine": 59142}]}], "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"npc": 7812, "map": 237242368, "opening": 59142, "lines": [{"message": 59142, "choices": [{"reply": 80947, "criterion": "Qa=2519&Qo>19456&Qo<19457", "thenNpc": 7814, "thenLine": 59143}]}], "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"npc": 7814, "map": 237242368, "opening": 59143, "lines": [{"message": 59143, "choices": [{"reply": 80948, "criterion": "Qa=2519&Qo>19456&Qo<19457", "thenNpc": 7810, "thenLine": 59144}]}], "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."}
   ]
 }

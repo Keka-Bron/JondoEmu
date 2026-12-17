@@ -9297,7 +9297,7 @@
       "npc": 7731,
       "cell": 288,
       "orientation": 3,
-      "criterion": "Qa=2515&Qo>19278&Qo<19279",
+      "criterion": "(Qa=2515&Qo>19278&Qo<19279)|(Qa=2519&Qo>19458&Qo<19459)",
       "why": "Ça barde là-haut (2515, 19279). The Voice floats above its anchor. Cell 288 inferred from the native sprite offset to place it over the statue rather than behind the roaming packs. https://www.dofuspourlesnoobs.com/ca-barde-la-haut.html"
     },
     {
@@ -11317,9 +11317,9 @@
     {
       "map": 235405569,
       "npc": 7755,
-      "cell": 303,
+      "cell": 246,
       "orientation": 3,
-      "criterion": "Qa=2532|Qf=2532",
+      "criterion": "Qa=2532",
       "why": "Old bone-reader (7755) at [11,3] beside her divination bowl (Dofus pour les noobs, «Un hôte de marque»)."
     },
     {
@@ -20949,6 +20949,13 @@
     {"map": 235405573, "npc": 7804, "cell": 315, "orientation": 1, "criterion": "Qa=2535&Qo>19472&Qo<19473", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
     {"map": 235405573, "npc": 7798, "cell": 370, "orientation": 1, "criterion": "Qa=2535&Qo>19473&Qo<19475", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
     {"map": 235405573, "npc": 7699, "cell": 246, "orientation": 1, "criterion": "Qa=2535&Qo>19475&Qo<19476", "why": "Le roi balafré (2535). https://www.dofuspourlesnoobs.com/le-roi-balafre.html Inferred cells and reply links."},
-    {"npc": 7762, "map": 235929600, "cell": 384, "remove": true, "why": "Once Sekismeth offers L’union sacrée the derived giver duplicates the shaman at cell 354. Keep the one facing the two ritual cells."}
+    {"npc": 7762, "map": 235929600, "cell": 384, "remove": true, "why": "Once Sekismeth offers L’union sacrée the derived giver duplicates the shaman at cell 354. Keep the one facing the two ritual cells."},
+    {"map": 234750978, "npc": 7805, "cell": 311, "orientation": 1, "criterion": "Qa=2519&Qo>19284&Qo<19460", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"map": 237241344, "npc": 7788, "cell": 311, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"map": 237242368, "npc": 7810, "cell": 316, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/"},
+    {"map": 237242368, "npc": 7811, "cell": 311, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457&Qo>19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"map": 237242368, "npc": 7812, "cell": 286, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457&Qo>19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"map": 237242368, "npc": 7814, "cell": 298, "orientation": 1, "criterion": "Qa=2519&Qo>19456&Qo<19457&Qo>19457", "why": "Destructeur de mondes (2519). Inferred dialogue links and placement. https://www.dofuspourlesnoobs.com/destructeur-de-mondes.html https://www.dofuserie.com/quetes/destructeur-de-mondes/ Appears only on a thenNpc handoff."},
+    {"map": 235405569, "npc": 7755, "cell": 303, "orientation": 3, "criterion": "Qf=2532", "why": "After the bowl in 2532 the bone-reader steps away from Sekismeth’s door. Cell 246 intercepts clicks on the passage in 2518."}
   ]
 }

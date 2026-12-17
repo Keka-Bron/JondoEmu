@@ -65,6 +65,10 @@ namespace Jondo.Unity.Server.Handlers
                 beaten[monster.MonsterId] = already + 1;
             }
 
+            // The freed titan is fighting on blue by the time the final group falls.
+            if (fight.RoleplayMapId == Gargandias.GraogarmRoom && fight.WaveNumber == 5 &&
+                fight.Azul.Any(f => f.MonsterId == Gargandias.Titan))
+                beaten[Gargandias.Titan] = 1;
             if (beaten.Count == 0) return;
 
             // The map the fight was ABOUT, not the arena it was fought in. Type 16 ("on this map")
