@@ -566,7 +566,7 @@ namespace Jondo.Unity.Server.Network
         /// <summary>The ops a harness may send in the character's name, and the handler each goes to.</summary>
         private static readonly HashSet<string> FightOps = new()
         {
-            Op.Jwh, Op.Jwn, "jxy",
+            Op.Jwh, Op.Jwn, Op.Kay, "jxy",
         };
 
         private static List<string> RunTypedRequest(GameSession session, Jondo.Unity.Protocol.Game.GameRequest request)

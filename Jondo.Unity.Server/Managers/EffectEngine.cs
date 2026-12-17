@@ -180,6 +180,13 @@ namespace Jondo.Unity.Server.Managers
         public int HeldSpell { get; init; }
         public int HeldGrade { get; init; }
         public int HeldCell { get; init; } = -1;
+        /// <summary>
+        /// Whom the held child is aimed at, when it is a fighter and not a cell of the ground: it is cast
+        /// where he stands by then. Grougalorasalar's trial (11740) summons, takes the dragon to his end
+        /// of the track (11658) and casts 11552 on him, which sets the pillars; aimed at the cell he had
+        /// left, it reached nobody and the board had none.
+        /// </summary>
+        public Fighter HeldAim { get; init; }
         public bool HeldCritical { get; init; }
 
         /// <summary>
@@ -4254,6 +4261,7 @@ namespace Jondo.Unity.Server.Managers
                                 Sobre = aQuien ?? candidato, Caster = lanzaElHijo, Efecto = efecto, HeldChild = true,
                                 HeldCaster = lanzaElHijo, HeldSpell = efecto.DiceNum,
                                 HeldGrade = Math.Max(1, efecto.DiceSide), HeldCell = aQueCasilla, HeldCritical = critical,
+                                HeldAim = comoVa.Apunta == Apunta.ALaCasillaDelPadre ? null : aQuien,
                                 HechizoOrigen = spell, NivelOrigen = grade,
                             });
                             continue;
@@ -4392,6 +4400,12 @@ namespace Jondo.Unity.Server.Managers
                                 Sobre = sobre, Caster = lanzaElHijo, Efecto = efecto, HeldChild = true,
                                 HeldCaster = lanzaElHijo, HeldSpell = hecho.HechizoEncadenado,
                                 HeldGrade = hecho.GradoEncadenado, HeldCell = casillaDelHijo, HeldCritical = critical,
+                                HeldAim = comoEncadena.Apunta switch
+                                {
+                                    Apunta.AlLanzadorPadre => caster,
+                                    Apunta.ALaCasillaDelPadre => null,
+                                    _ => sobre,
+                                },
                                 HechizoOrigen = spell, NivelOrigen = grade,
                             });
                             continue;

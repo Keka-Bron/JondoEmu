@@ -77,6 +77,28 @@ public sealed class NewHeirTests
         Assert.True(HeirTrial.MissedMove(player, 3));
     }
 
+    [Fact]
+    public async Task The_trial_opens_with_the_pillars_on_the_board()
+    {
+        MapManager.Initialize();
+        var fight = new FightInstance(102, Square, 195303938);
+        var player = new Fighter { Id = Character, Level = 200, MaxHP = 5500, CurrentHP = 5500 };
+        var dragon = new Fighter { Id = -1, MonsterId = 5388, IsMonster = true, MaxHP = 11000, CurrentHP = 11000 };
+        fight.AddPlayer(player);
+        fight.AddMonster(dragon);
+        player.CellId = 246;
+        dragon.CellId = 300;
+        fight.StartFight();
+        dragon.Conducta = (11739, 1);
+        await FightHandler.LanzarLaConductaAsync(null, fight, dragon);
+
+        Assert.Equal(530, dragon.CellId);
+        Assert.Equal(188, player.CellId);
+        // 11552 is cast on the dragon once he is at his end of the track, and draws the four corners.
+        foreach (int pillar in new[] { 5504, 5505, 5506, 5507 })
+            Assert.Contains(fight.Todos, f => f.MonsterId == pillar);
+    }
+
     [Theory]
     [InlineData(1, false, 1)]
     [InlineData(1, true, 2)]

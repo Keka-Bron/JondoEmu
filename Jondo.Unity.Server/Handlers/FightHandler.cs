@@ -8925,10 +8925,11 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (c.HeldCaster is { IsAlive: true })
                     {
+                        int heldCell = c.HeldAim?.CellId ?? c.HeldCell;
                         await AnunciarElEncadenadoAsync(fight, c.HeldCaster, c.Sobre ?? c.HeldCaster,
-                                                        c.HeldSpell, c.HeldGrade, c.HeldCell);
+                                                        c.HeldSpell, c.HeldGrade, heldCell);
                         await AplicarEfectosAsync(stream, fight, c.HeldCaster, c.HeldSpell, c.HeldGrade,
-                                                  c.Sobre, Managers.EffectEngine.AlLanzar, c.HeldCell,
+                                                  c.Sobre, Managers.EffectEngine.AlLanzar, heldCell,
                                                   c.HeldCritical, conducta: conducta);
                     }
                     foreach (var espera in loQueEspera.Where(e => e.Hijo == c).ToList())
