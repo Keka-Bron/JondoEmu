@@ -116,3 +116,27 @@ The second conversation exchanged item 25276 for 26070. The client fought all fo
 | Medallion 26069 | 1 | 0 | −1 |
 
 All fourteen objectives completed. The [walkthrough](https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html) lists 3,150,000 XP. The one-point difference is consistent with the earlier runs. The test used prepared external prerequisites, supplied amber and mask, enhanced equipment and QA travel between distant rooms. The spirit is available by the pedestal without a separate eye click. Exact dialogue variants and positions are inferred. The run did not validate the temporary giant appearance, every double mechanic or combat balance.
+
+## Reconciliation with upstream on 17 December 2026
+
+The project records played quests in `Jondo.Unity.Tests/Content/played_quest_rows.json`. Matching its distinct quest IDs against category 4 of the client catalogue gives 134 on upstream 1f60a86c. The nine additional playthroughs documented above bring this branch to 143 of 145 before quests 1614 and 2044. The following fifteen are historical count corrections. They do not represent fifteen new playthroughs by this contributor.
+
+- The README changed from 80 to 79 between [78bda363](https://github.com/Keka-Bron/JondoEmu/commit/78bda3639e953b7adc4b9c9093e7b8bfe4c2ebbe) and [44626f48](https://github.com/Keka-Bron/JondoEmu/commit/44626f48e5761e93cc2bd4fba0ba0a551b4c8401) when Enurado was merged. The same 80 World Quests remained recorded on both sides.
+- From c6e95196 to 1f60a86c the project added fifteen World Quests to its played register. The README went from 118 to 119 for [b24dd226](https://github.com/Keka-Bron/JondoEmu/commit/b24dd226d042431e3698933791dfc1102b218354) (439). The other fourteen entries are listed below. This reconciliation relies on the upstream played designation. Individual session logs for those runs were not independently reviewed.
+
+| Quest | Upstream record |
+|---|---|
+| 918 · Le tour est joué | [74ff784b](https://github.com/Keka-Bron/JondoEmu/commit/74ff784b2bfbd74d84577bbb811d69bfcb7385bd) |
+| 1782 · La dernière pierre | [9d2bfaaf](https://github.com/Keka-Bron/JondoEmu/commit/9d2bfaaf7ff8583f11a24276fc9b1c10cca28bf6) |
+| 1784 · Les coûts du sort | [653238f2](https://github.com/Keka-Bron/JondoEmu/commit/653238f25732f9f38eade79b34963de0e49ce4d8) |
+| 1785 · Une ombre au tableau | [d9236dbd](https://github.com/Keka-Bron/JondoEmu/commit/d9236dbda5c1840296a6791f33262eedb863edd5) |
+| 1786 · Un remède draconien | [a30240e9](https://github.com/Keka-Bron/JondoEmu/commit/a30240e99387e80a959a242ad4df3259b07d8c9c) |
+| 1787 · Le dragon des eaux | [15279550](https://github.com/Keka-Bron/JondoEmu/commit/15279550929e9b16b060ade6c41724286f3b8f88) |
+| 1788 · Le dragon des vents | [01aa4144](https://github.com/Keka-Bron/JondoEmu/commit/01aa4144cfd95f5387eccc10f85299b67db58d08) |
+| 1789 · Le dragon des flammes | [feb52f5a](https://github.com/Keka-Bron/JondoEmu/commit/feb52f5ae9e02548495091882f2f6f7a2891ba7b) |
+| 1791 · Le dragon des forêts | [6a0f22ef](https://github.com/Keka-Bron/JondoEmu/commit/6a0f22ef69dbdd35a76fddb4775f861f575cd22c) |
+| 1792 · Mississitudes | [667f04ba](https://github.com/Keka-Bron/JondoEmu/commit/667f04ba02642d61632bac4b621df2a9a9899cbd) |
+| 1793 · Le destin de Kalisthe | [5bd470ba](https://github.com/Keka-Bron/JondoEmu/commit/5bd470baba1266064617bf3f6fa83f5b238f3cc9) |
+| 2035 · L'épée du rocher | [d79622c4](https://github.com/Keka-Bron/JondoEmu/commit/d79622c4a08f3f65d69338b75e10a0011d2cd6d9) |
+| 2049 · S'armer contre le destin | [398265d3](https://github.com/Keka-Bron/JondoEmu/commit/398265d3a99d89270323aad3f500ce1279611402) |
+| 2050 · La fin... ou le commencement | [8a5e20dd](https://github.com/Keka-Bron/JondoEmu/commit/8a5e20dd23846df3cf0798b545eb21099acaf4e0) |
