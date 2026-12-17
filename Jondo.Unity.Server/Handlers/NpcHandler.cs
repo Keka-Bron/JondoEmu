@@ -2348,6 +2348,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // A conquest role taken (Hal Ylanza): its certificate, or the line that says not yet.
             long next = elegida.Next;
+            if (estado.OpenDialogueNpcId == 7716 && estado.OpenDialogueMapId == 234753031
+                && Managers.Quests.Log?.Run(2536) is { } recipe)
+                next = Managers.OsavoraRecipe.Next(recipe, estado.OpenDialogueMessage, reply, next);
 
             // A reply that goes one way or the other by luck: the Kama Baraka's lever, won or lost.
             if (elegida.Chance > 0 && Random.Shared.Next(100) >= elegida.Chance)
