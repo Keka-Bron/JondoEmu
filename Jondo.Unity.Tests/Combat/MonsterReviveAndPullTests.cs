@@ -46,6 +46,29 @@ namespace Jondo.Unity.Tests.Combat
         };
 
         [Fact]
+        public void Calcines_revived_in_the_Magmatic_Steps_still_roll_their_soul_once_each()
+        {
+            var fight = new FightInstance(1, 182977028);
+            var original = Monster(-1, 300, 9354);
+            var returned = Monster(-2, 301, 9354);
+            var summon = Monster(-3, 302, 9354);
+            var illusion = Monster(-4, 303, 9354);
+            foreach (var m in new[] { original, returned, summon, illusion })
+            {
+                m.MonsterId = 5103;
+                fight.AddMonster(m);
+            }
+            returned.Invocador = summon.Invocador = original.Id;
+            returned.RevivedGroupMember = true;
+            illusion.EsIlusion = true;
+
+            var paying = FightHandler.PayingMonsters(fight).ToList();
+            Assert.Equal(2, paying.Count);
+            Assert.Contains(original, paying);
+            Assert.Contains(returned, paying);
+        }
+
+        [Fact]
         public void A_monster_brings_back_its_fallen_ally()
         {
             if (SpellEffects.De(ZombiePlants, 1).Count == 0) return;   // no spell data

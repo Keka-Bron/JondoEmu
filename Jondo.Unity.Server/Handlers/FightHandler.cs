@@ -67,7 +67,8 @@ namespace Jondo.Unity.Server.Handlers
                                                                Managers.NpcFights.StartCells? startCells = null,
                                                                int loseMarks = 0, int protectedAlly = 0,
                                                                int surviveUntilRound = 0,
-                                                               bool invulnerableEnemies = false, int wagerKamas = 0)
+                                                               bool invulnerableEnemies = false, int wagerKamas = 0,
+                                                               bool allowCompanion = false, int peopleCap = 0)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -179,6 +180,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // A temporal anomaly's guardian is fought by four at most.
             if (Managers.AnomalyPlaces.ByRoom(mapId) != null) fight.PeopleCap = Managers.AnomalyPlaces.PeopleCap;
+            if (peopleCap > 0) fight.PeopleCap = Math.Min(peopleCap, CapOf(fight));
             // A quest's fight played alone has one place per side.
             if (PlayedAlone(solo, namedArena ? arenaMapId : mapId)) fight.PeopleCap = 1;
             var policy = FightParticipants.Policy;
@@ -200,7 +202,7 @@ namespace Jondo.Unity.Server.Handlers
             int redIdx = 0;
 
             // And the companion he wears, played by him too (FightCompanions.cs).
-            if (AddCompanion(fight, playerFighter, monsterSeqId) != null) monsterSeqId--;
+            if (AddCompanion(fight, playerFighter, monsterSeqId, allowCompanion) != null) monsterSeqId--;
 
             // Monsters on the player's side, played by the AI against the other side: the tutorial's
             // Master Darmas, fighter -1 before the chafers in the capture.
@@ -14702,11 +14704,8 @@ namespace Jondo.Unity.Server.Handlers
             var (inAnomalyRoom, inAnomalyZone) = Managers.AnomalyLoot.WhereFought(fight.RoleplayMapId);
             int sideElixir = inAnomalyRoom || inAnomalyZone ? Managers.AnomalyLoot.SideElixir(fight, GameState.CharacterId) : 0;
 
-            // SUMMONS do not pay. They go into their summoner's side with IsMonster set, so a
-            // monster that summons would put its creature into this loop: it would take its own
-            // loot table and, with the coin, it would be a money factory that opens by itself.
-            // They are told apart by the Invocador, which only they have.
-            foreach (var monster in fight.Rojo.Where(m => m.IsMonster && !m.EsInvocado))
+            // Loot and experience must count the same original group after a revival.
+            foreach (var monster in PayingMonsters(fight))
             {
                 // The server's coin. It ALWAYS drops, without rolling the die: it is not an item of
                 // the monster's table, it is what the fight pays. The quantity comes from the level, in

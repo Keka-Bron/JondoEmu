@@ -738,7 +738,7 @@ namespace Jondo.Unity.World.Quests
     /// </summary>
     public sealed record QuestBindingFight(long ArenaMapId, int Incarnates, int IncarnationGrade,
                                            bool DefeatFree, long WinMapId, int WinCellId,
-                                           long LoseMapId = 0, int LoseCellId = 0);
+                                           long LoseMapId = 0, int LoseCellId = 0, bool? Solo = null);
 
     /// <summary>
     /// A row's «lots»: the token handed over <paramref name="Count"/> at a time on a first click
@@ -1272,7 +1272,9 @@ namespace Jondo.Unity.World.Quests
                         Long(fight, "winMap"),
                         Int(fight, "winCell"),
                         Long(fight, "loseMap"),
-                        Int(fight, "loseCell"))
+                        Int(fight, "loseCell"),
+                        fight.TryGetProperty("solo", out var solo) && solo.ValueKind is JsonValueKind.True or JsonValueKind.False
+                            ? solo.GetBoolean() : null)
                     : null,
 
                 // Not `Int(...) == 0 ? default : value`, because -1 IS the default and 0 is a

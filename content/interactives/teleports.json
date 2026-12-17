@@ -3333,6 +3333,125 @@
     {"map": 4456450, "element": 503279, "cell": 417, "gfx": 3507, "type": -1, "skill": 114, "toMap": 185862146, "toCell": 221, "why": "Crackler Mountain mine [-2,-7]: the right door (417). The 2.73 graph sent both doors to cell 300, the outdoor map's left entrance (511507), so the right door came out on the left. It leads out by the right entrance (511508, cell 194). INFERRED landing: 221, the walkable cell nearest to it."},
     {"map": 185862146, "element": 511508, "cell": 194, "gfx": 20471, "type": 0, "skill": 114, "toMap": 4456450, "toCell": 403, "why": "Crackler Mountain [-2,-7]: the right entrance (194) into the mine, which the 2.73 graph landed on 380 beside the left door like the left entrance. It lands beside the right door (417). INFERRED landing: 403, the walkable cell next to it."},
     {"map": 185861123, "element": 511464, "cell": 262, "gfx": 3507, "type": -1, "skill": 114, "toMap": 185861123, "toCell": 53, "why": "Crackler Mountain [-4,-6]: the point at the foot of the cliff takes you up to the plateau, beside the rock (the only way up and down, as the player describes it). It used to send you to [-4,-7] (487). INFERRED landing: 53, the plateau cell beside the rock."},
-    {"map": 185861123, "element": 511463, "cell": 52, "gfx": 12221, "type": -1, "skill": 114, "toMap": 185861123, "toCell": 276, "why": "Crackler Mountain [-4,-6]: the rock on the plateau (the stairs element 511463, drawn over both maps) takes you down to the cliff foot, beside the point at 262. Nothing declared it, so it was not clickable. INFERRED landing: 276, the walkable cell below 262."}
+    {"map": 185861123, "element": 511463, "cell": 52, "gfx": 12221, "type": -1, "skill": 114, "toMap": 185861123, "toCell": 276, "why": "Crackler Mountain [-4,-6]: the rock on the plateau (the stairs element 511463, drawn over both maps) takes you down to the cliff foot, beside the point at 262. Nothing declared it, so it was not clickable. INFERRED landing: 276, the walkable cell below 262."},
+    {
+      "map": 97256989,
+      "element": 517224,
+      "cell": 218,
+      "gfx": 6172,
+      "type": 0,
+      "skill": 114,
+      "toMap": 196216842,
+      "toCell": 300,
+      "criterion": "Qa=2074&Qo>14954&Qo<14957",
+      "why": "Rock behind the four-player gate; the carts retain their normal exit."
+    },
+    {
+      "map": 159649805,
+      "element": 516586,
+      "cell": 464,
+      "gfx": 53047,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195301380,
+      "toCell": 250,
+      "criterion": "PO=9935&(Qa=2040|Qf=2040)",
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195301382,
+      "element": 516626,
+      "cell": 487,
+      "gfx": 44035,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195301380,
+      "toCell": 155,
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195299332,
+      "element": 516609,
+      "cell": 142,
+      "gfx": 300583,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195297286,
+      "toCell": 350,
+      "criterion": "(Qa=2041&Qo>14517)|Qf=2041",
+      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+    },
+    {
+      "map": 195299334,
+      "element": 516606,
+      "cell": 212,
+      "gfx": 300580,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195297288,
+      "toCell": 399,
+      "criterion": "(Qa=2041&Qo>14518)|Qf=2041",
+      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+    },
+    {
+      "map": 195299334,
+      "element": 516567,
+      "cell": 530,
+      "gfx": 44035,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195298310,
+      "toCell": 488,
+      "criterion": "Qa=2042",
+      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+    },
+    {
+      "map": 195298310,
+      "element": 516566,
+      "cell": 512,
+      "gfx": 44035,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195299334,
+      "toCell": 505,
+      "criterion": "Qa=2042",
+      "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+    },
+    {
+      "map": 195298310,
+      "element": 516756,
+      "cell": 296,
+      "gfx": 55112,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195298310,
+      "toCell": 296,
+      "criterion": "Qa=2042&Qo<14525",
+      "why": "Declare the existing sarcophagus for a quest inspection. The pending objective keeps the character in the room."
+    },
+    {
+      "map": 195301386,
+      "element": 516758,
+      "cell": 401,
+      "gfx": 14166,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195301386,
+      "toCell": 401,
+      "criterion": "Qa=2042&Qo>14532&Qo<14533",
+      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+    },
+    {
+      "map": 195300358,
+      "element": 516568,
+      "cell": 543,
+      "gfx": 39767,
+      "type": 0,
+      "skill": 114,
+      "toMap": 195299334,
+      "toCell": 101,
+      "criterion": "Qa=2042|Qf=2042",
+      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+    }
   ]
 }

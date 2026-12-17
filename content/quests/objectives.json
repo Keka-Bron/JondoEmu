@@ -37224,6 +37224,1494 @@
     "objective": 4179,
     "quest": 678,
     "why": "Chaud du S.L.I.P. (678). Client 3.6 step 1260, objective 4179 (TALK TO): 1379 «Lulu Cotte»."
-  }
+  },
+   {
+     "quest": 2074,
+     "objective": 14941,
+     "kind": "click",
+     "elements": [
+       {
+         "map": 168821776,
+         "element": 517149
+       },
+       {
+         "map": 169083920,
+         "element": 517150
+       },
+       {
+         "map": 168560652,
+         "element": 517151
+       }
+     ],
+     "onlyGives": true,
+     "givesEach": true,
+     "allElements": true,
+     "gives": [
+       {
+         "item": 21003,
+         "count": 2
+       }
+     ],
+     "why": "One of three Abyssal algae gives the two samples specified by the native objective. Handover is handled by Helene Meyer.",
+     "anyOrder": true,
+     "afterObjectives": [
+       14940
+     ],
+     "stayOnMap": true,
+     "eachCount": 2
+   },
+   {
+     "quest": 2074,
+     "objective": 14942,
+     "kind": "order",
+     "anyOrder": true
+   },
+   {
+     "quest": 2074,
+     "objective": 14943,
+     "kind": "order",
+     "anyOrder": true
+   },
+   {
+     "quest": 2074,
+     "objective": 14944,
+     "kind": "order",
+     "anyOrder": true
+   },
+   {
+     "quest": 2074,
+     "objective": 14945,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14944
+     ]
+   },
+   {
+     "quest": 2074,
+     "objective": 14946,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14945
+     ]
+   },
+   {
+     "quest": 2074,
+     "objective": 14947,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14946
+     ]
+   },
+   {
+     "quest": 2074,
+     "objective": 14948,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14947
+     ]
+   },
+   {
+     "quest": 2074,
+     "objective": 14949,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14948
+     ]
+   },
+   {
+     "quest": 2074,
+     "objective": 14951,
+     "kind": "click",
+     "anyOrder": true,
+     "afterObjectives": [
+       14950
+     ],
+     "elements": [
+       {
+         "map": 111674368,
+         "element": 517154
+       }
+     ],
+     "requires": [
+       {
+         "item": 21004,
+         "count": 1
+       }
+     ],
+     "spends": true,
+     "stayOnMap": true,
+     "why": "Waldos leads to the glacial trial cave; native element 517154 belongs to the same quest batch as the three abyssal algae."
+   },
+   {
+     "quest": 2074,
+     "objective": 14952,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14950
+     ]
+   },
+   {
+     "quest": 2074,
+     "objective": 14953,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14950
+     ]
+   },
+   {
+     "quest": 2075,
+     "objective": 14961,
+     "kind": "order",
+     "anyOrder": true
+   },
+   {
+     "quest": 2075,
+     "objective": 14962,
+     "kind": "order",
+     "anyOrder": true
+   },
+   {
+     "quest": 2075,
+     "objective": 14963,
+     "kind": "order",
+     "anyOrder": true
+   },
+   {
+     "quest": 2074,
+     "objective": 14957,
+     "kind": "beat",
+     "map": 196216842,
+     "monsters": [
+       5773,
+       5774,
+       5775,
+       5776,
+       5777,
+       5778,
+       5779,
+       5780
+     ],
+     "allMonsters": true,
+     "afterObjectives": [
+       14955,
+       14956
+     ],
+     "why": "Victory over the complete group of eight native sanctuary spirits."
+   },
+   {
+     "quest": 2040,
+     "objective": 14483,
+     "kind": "walk",
+     "map": 159649805,
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph.",
+     "cells": [
+       479,
+       480,
+       466,
+       453,
+       425
+     ]
+   },
+   {
+     "quest": 2040,
+     "objective": 14484,
+     "kind": "enter",
+     "map": 195301380,
+     "afterObjectives": [
+       14483
+     ],
+     "why": "The rope at the crevasse is on 159649805. Its passage lands inside the cave on 195301380, where the vapours appear. See the native route in docs/world-quests-native-validation.md.",
+     "overridesMap": true
+   },
+   {
+     "quest": 2040,
+     "objective": 14487,
+     "kind": "enter",
+     "map": 195301382,
+     "afterObjectives": [
+       14484
+     ],
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+   },
+   {
+     "quest": 2040,
+     "objective": 14485,
+     "kind": "beat",
+     "map": 195301380,
+     "monster": 5431,
+     "criterion": "Ue=-204001&Ue=-204002",
+     "afterObjectives": [
+       14487
+     ],
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+   },
+   {
+     "quest": 2040,
+     "objective": 14486,
+     "kind": "enter",
+     "map": 159649805,
+     "afterObjectives": [
+       14485
+     ],
+     "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+   },
+   {
+     "quest": 2040,
+     "objective": 14491,
+     "kind": "click",
+     "map": 195429384,
+     "skill": 114,
+     "afterObjectives": [
+       14490
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue.",
+     "elements": [
+       {
+         "map": 195429384,
+         "element": 523601
+       }
+     ]
+   },
+   {
+     "quest": 2040,
+     "objective": 14494,
+     "kind": "beat",
+     "map": 195429382,
+     "monster": 5433,
+     "afterObjectives": [
+       14493
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14496,
+     "kind": "enter",
+     "map": 219152384,
+     "afterObjectives": [
+       14495
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14497,
+     "kind": "order",
+     "afterObjectives": [
+       14496
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14498,
+     "kind": "enter",
+     "map": 195301382,
+     "afterObjectives": [
+       14497
+     ],
+     "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
+   },
+   {
+     "quest": 2040,
+     "objective": 14502,
+     "kind": "beat",
+     "map": 195301382,
+     "monster": 5394,
+     "afterObjectives": [
+       14500
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2040,
+     "objective": 14499,
+     "kind": "order",
+     "afterObjectives": [
+       14498
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2040,
+     "objective": 14503,
+     "kind": "order",
+     "afterObjectives": [
+       14502
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2040,
+     "objective": 14504,
+     "kind": "order",
+     "afterObjectives": [
+       14503
+     ],
+     "why": "Une douloureuse separation: dialogue on the star and beside Meriana before the soul fight."
+   },
+   {
+     "quest": 2041,
+     "objective": 14505,
+     "kind": "enter",
+     "map": 194772992,
+     "why": "Entering the kingdom through the Coldiron Gate."
+   },
+   {
+     "quest": 2041,
+     "objective": 14507,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14506
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14520,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14506
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14522,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14520
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14523,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14520
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14524,
+     "kind": "order",
+     "anyOrder": true,
+     "afterObjectives": [
+       14520
+     ],
+     "why": "Le dragon noir: native Ludrune and Graillevent replies and quantities."
+   },
+   {
+     "quest": 2041,
+     "objective": 14509,
+     "kind": "walk",
+     "map": 195301388,
+     "cells": [
+       231
+     ],
+     "afterObjectives": [
+       14507,
+       14522,
+       14523,
+       14524
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14510,
+     "kind": "order",
+     "afterObjectives": [
+       14509
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14511,
+     "kind": "enter",
+     "map": 195297280,
+     "afterObjectives": [
+       14510
+     ],
+     "why": "The swamp gate is on 195301386. Its far side is 195297280, with the path to the sentinels at cell 363. See the native route in docs/world-quests-native-validation.md.",
+     "overridesMap": true
+   },
+   {
+     "quest": 2041,
+     "objective": 14512,
+     "kind": "enter",
+     "map": 195299328,
+     "afterObjectives": [
+       14511
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14513,
+     "kind": "order",
+     "afterObjectives": [
+       14512
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14514,
+     "kind": "order",
+     "afterObjectives": [
+       14513
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14515,
+     "kind": "order",
+     "afterObjectives": [
+       14514
+     ],
+     "why": "Le dragon noir: native swamp coordinates, fort dialogue replies and Crocatan route."
+   },
+   {
+     "quest": 2041,
+     "objective": 14516,
+     "kind": "enter",
+     "map": 195297284,
+     "afterObjectives": [
+       14515
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2041,
+     "objective": 14789,
+     "kind": "enter",
+     "map": 195299332,
+     "afterObjectives": [
+       14516
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2041,
+     "objective": 14517,
+     "kind": "click",
+     "elements": [
+       {
+         "map": 195299332,
+         "element": 516737
+       }
+     ],
+     "requires": [
+       {
+         "item": 20453,
+         "count": 1
+       }
+     ],
+     "spends": true,
+     "stayOnMap": true,
+     "afterObjectives": [
+       14789
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue.",
+     "map": 195299332,
+     "skill": 114
+   },
+   {
+     "quest": 2041,
+     "objective": 14518,
+     "kind": "beat",
+     "map": 195297286,
+     "monster": 5437,
+     "afterObjectives": [
+       14517
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2041,
+     "objective": 14519,
+     "kind": "order",
+     "afterObjectives": [
+       14518
+     ],
+     "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
+   },
+   {
+     "quest": 2042,
+     "objective": 14525,
+     "kind": "click",
+     "map": 195298310,
+     "elements": [
+       {
+         "map": 195298310,
+         "element": 516756
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+   },
+   {
+     "quest": 2042,
+     "objective": 14527,
+     "kind": "order",
+     "afterObjectives": [
+       14525
+     ],
+     "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+   },
+   {
+     "quest": 2042,
+     "objective": 14529,
+     "kind": "order",
+     "afterObjectives": [
+       14527
+     ],
+     "why": "Connect the existing Tikoltenak rooms and the emperor's native quest objectives."
+   },
+   {
+     "quest": 2042,
+     "objective": 14530,
+     "kind": "order",
+     "afterObjectives": [
+       14529
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14531,
+     "kind": "order",
+     "afterObjectives": [
+       14530
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14532,
+     "kind": "order",
+     "afterObjectives": [
+       14531
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14533,
+     "kind": "click",
+     "map": 195301386,
+     "skill": 114,
+     "elements": [
+       {
+         "map": 195301386,
+         "element": 516758
+       }
+     ],
+     "stayOnMap": true,
+     "afterObjectives": [
+       14532
+     ],
+     "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
+   },
+   {
+     "quest": 2042,
+     "objective": 14534,
+     "kind": "order",
+     "afterObjectives": [
+       14533
+     ],
+     "why": "Bout d'chair explains the arrest after his 20,000-kama fee."
+   },
+   {
+     "quest": 2042,
+     "objective": 14535,
+     "kind": "order",
+     "afterObjectives": [
+       14534
+     ],
+     "why": "Step 2694 already discovers the tower on map 172492290. Keep the prerequisite on the discovery itself so a visit before the payment does not count."
+   },
+   {
+     "quest": 2042,
+     "objective": 14536,
+     "kind": "enter",
+     "map": 195302406,
+     "afterObjectives": [
+       14535
+     ],
+     "why": "The tower is discovered on 172492290. The Brakmarians are in the separate chamber with NPC 4628 on 195302406. See the native route in docs/world-quests-native-validation.md.",
+     "overridesMap": true
+   },
+   {
+     "quest": 2042,
+     "objective": 14538,
+     "kind": "enter",
+     "afterObjectives": [
+       14537
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 171706375
+   },
+   {
+     "quest": 2042,
+     "objective": 14539,
+     "kind": "order",
+     "afterObjectives": [
+       14538
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+   },
+   {
+     "quest": 2042,
+     "objective": 14540,
+     "kind": "beat",
+     "afterObjectives": [
+       14539
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 171706375,
+     "monster": 5391
+   },
+   {
+     "quest": 2042,
+     "objective": 14541,
+     "kind": "order",
+     "afterObjectives": [
+       14540
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+   },
+   {
+     "quest": 2042,
+     "objective": 14542,
+     "kind": "enter",
+     "afterObjectives": [
+       14541
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 167381514
+   },
+   {
+     "quest": 2042,
+     "objective": 14543,
+     "kind": "order",
+     "afterObjectives": [
+       14542
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+   },
+   {
+     "quest": 2042,
+     "objective": 14545,
+     "kind": "beat",
+     "afterObjectives": [
+       14543
+     ],
+     "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation.",
+     "map": 167381514,
+     "monster": 5383
+   },
+   {
+     "quest": 2042,
+     "objective": 14546,
+     "kind": "order",
+     "afterObjectives": [
+       14545
+     ],
+     "why": "Return the urn and report the emperor's story."
+   },
+   {
+     "quest": 2042,
+     "objective": 14547,
+     "kind": "order",
+     "afterObjectives": [
+       14546
+     ],
+     "why": "Return the urn and report the emperor's story."
+   },
+   {
+     "quest": 2042,
+     "objective": 14785,
+     "kind": "order",
+     "afterObjectives": [
+       14547
+     ],
+     "why": "Return the urn and report the emperor's story."
+   },
+   {
+     "quest": 2043,
+     "objective": 14548,
+     "kind": "enter",
+     "map": 183762946,
+     "why": "Enter the existing Osamodas temple. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14549,
+     "kind": "order",
+     "afterObjectives": [
+       14548
+     ],
+     "why": "Ask about Crocabulia's egg. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14551,
+     "kind": "order",
+     "afterObjectives": [
+       14549
+     ],
+     "why": "Learn what happened to the egg from the Amakna banker. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14552,
+     "kind": "order",
+     "afterObjectives": [
+       14551
+     ],
+     "why": "Follow the lead to Agent Smisse. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14553,
+     "kind": "order",
+     "afterObjectives": [
+       14552
+     ],
+     "why": "Question Hanniboul Smisse about the stolen egg. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14554,
+     "kind": "enter",
+     "afterObjectives": [
+       14553
+     ],
+     "why": "TravelersTower.Dimensions: the Srambad portal arrives at cell 372. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html",
+     "map": 134351108
+   },
+   {
+     "quest": 2043,
+     "objective": 14555,
+     "kind": "order",
+     "afterObjectives": [
+       14554
+     ],
+     "why": "Franche refers the player to Blak and Sissipie on message 33622. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14556,
+     "kind": "order",
+     "afterObjectives": [
+       14555
+     ],
+     "why": "The two interviews unlock the native drop on monster 5642. Both cousins must hear the result. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14557,
+     "kind": "order",
+     "afterObjectives": [
+       14556
+     ],
+     "why": "Accept the deal with Franche in the Hauts Tenebreux. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14558,
+     "kind": "beat",
+     "afterObjectives": [
+       14557
+     ],
+     "why": "Win against the Queen in dungeon 83. Monster 3726 already drops 20204 at 100% with Qo=14558&PO!20204&Mt=1. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html",
+     "map": 137101312,
+     "monster": 3726
+   },
+   {
+     "quest": 2043,
+     "objective": 14559,
+     "kind": "order",
+     "afterObjectives": [
+       14558
+     ],
+     "why": "Show the chest before choosing whether to surrender it or ask to see the egg. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14560,
+     "kind": "beat",
+     "afterObjectives": [
+       14559
+     ],
+     "why": "Defeat the Smisse party. The egg comes from Sissipie (5444), drop 20205 at 100% with Qo=14560&PO!20205. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html",
+     "map": 136052736,
+     "monster": 5444
+   },
+   {
+     "quest": 2043,
+     "objective": 14561,
+     "kind": "order",
+     "afterObjectives": [
+       14560
+     ],
+     "why": "Show item 20205 to Meriana. The catalogue type is Show, so the egg stays with its owner. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "objective": 7991,
+     "quest": 918,
+     "kind": "order",
+     "afterObjectives": [
+       7989,
+       7990
+     ],
+     "why": "The new quest-giver handoff cannot precede the report to the previous guide. 918, client step 1534. https://www.dofuspourlesnoobs.com/guide-de-progression-dofus3-p5.html and https://dofusdb.com/quetes/le-tour-est-joue. INFERRED: the accept/refuse pair linked to message 16433 follows the companion guide's pattern."
+   },
+   {
+     "quest": 2449,
+     "objective": 18523,
+     "kind": "enter",
+     "why": "Tungusa's reply 31272 at 160513 enters the dream on 171181058. The objective names the departure map. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 171181058,
+     "overridesMap": true
+   },
+   {
+     "quest": 2449,
+     "objective": 18524,
+     "kind": "order",
+     "why": "Hear the entire account in the dream after entering through Tungusa. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18523
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18525,
+     "kind": "order",
+     "why": "Edrige directs the player into the shooting range after hearing about the demon. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18524
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18526,
+     "kind": "beat",
+     "why": "Victory against the temple trial unlocks the audience. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 183765002,
+     "monster": 6927,
+     "afterObjectives": [
+       18525
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18527,
+     "kind": "order",
+     "why": "Ask the Great Huntress about the oath and the forest. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18526
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18528,
+     "kind": "click",
+     "why": "INFERRED: the bones at the jaw are the element on cell 301. The other elements are recurring forest scenery and exits. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 221119494,
+     "elements": [
+       {
+         "map": 221119494,
+         "element": 524395
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "afterObjectives": [
+       18527
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18529,
+     "kind": "beat",
+     "why": "Defeat the creature after inspecting the bones. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 221119494,
+     "monster": 6928,
+     "afterObjectives": [
+       18528
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18593,
+     "kind": "order",
+     "why": "Learn the history of the dragon after the cure and the second conversation. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18529
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18530,
+     "kind": "enter",
+     "why": "Enter the prison from the seal. The catalogue points at the barrow chamber outside the block. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "map": 221251586,
+     "overridesMap": true,
+     "afterObjectives": [
+       18593
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18531,
+     "kind": "order",
+     "why": "Reveal the Ocher Dofus to the queen in the prison. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18530
+     ]
+   },
+   {
+     "quest": 2449,
+     "objective": 18594,
+     "kind": "order",
+     "why": "Conclude the audience with the dragon, after his promise to the queen. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html.",
+     "afterObjectives": [
+       18531
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18081,
+     "kind": "order",
+     "why": "Speak with the guide of the saved path and receive the mysterious box. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
+   },
+   {
+     "quest": 2409,
+     "objective": 18082,
+     "kind": "enter",
+     "why": "Item 25276 has travel effect 826, reference 402 and returns itself for re-entry. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 215222272,
+     "afterObjectives": [
+       18081
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18083,
+     "kind": "click",
+     "why": "Inspect the wall in the upper left corner. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 215222272,
+     "elements": [
+       {
+         "map": 215222272,
+         "element": 521342
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "afterObjectives": [
+       18082
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18085,
+     "kind": "beat",
+     "why": "Victory with the help of two Onigori. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 215222272,
+     "monster": 6669,
+     "afterObjectives": [
+       18083
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18086,
+     "kind": "order",
+     "why": "Thank the spirit. Keep the box for the later reunion in quest 2420. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18085
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18087,
+     "kind": "order",
+     "why": "Report what happened in the ruins. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18086
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18088,
+     "kind": "click",
+     "why": "Pray at the class statue following the interview. Travel options do not count. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 183767048,
+     "elements": [
+       {
+         "map": 183767048,
+         "element": 515179
+       }
+     ],
+     "skillName": 104,
+     "criterion": "Qa=2409&Qo>18087&Qo<18088&Ue=-2409001&POE737&POE694&POE739&POE7754&POE7115&POE7114",
+     "stayOnMap": true,
+     "showsNpc": 6207,
+     "afterObjectives": [
+       18087
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18089,
+     "kind": "beat",
+     "why": "Survive all four waves of the summit fight. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 209453064,
+     "monster": 6671,
+     "npc": 6205,
+     "afterObjectives": [
+       18088
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18090,
+     "kind": "order",
+     "why": "Provoke the defeated guardian before his shadow appears. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18089
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18091,
+     "kind": "order",
+     "why": "Listen to the warning about the Mother of the Ravagers. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18090
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18092,
+     "kind": "order",
+     "why": "Report both encounters to Draconiros. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18091
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18298,
+     "kind": "order",
+     "why": "Ask the spirit to identify the voice. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html."
+   },
+   {
+     "quest": 2420,
+     "objective": 18299,
+     "kind": "click",
+     "why": "INFERRED: Vili’s arch leads to the sanctuary. Inspect the book at the right of the library table. The catalogue names the departure map. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 203689218,
+     "overridesMap": true,
+     "elements": [
+       {
+         "map": 203689218,
+         "element": 522836
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "showsNpc": 4821,
+     "afterObjectives": [
+       18298
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18300,
+     "kind": "order",
+     "why": "Communicate with the chronomorph in the library rather than at the departure arch. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 203689218,
+     "overridesMap": true,
+     "afterObjectives": [
+       18299
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18301,
+     "kind": "order",
+     "why": "Discuss the medallion at the Council Hall. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18300
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18302,
+     "kind": "enter",
+     "why": "Discover the royal chapel after meeting Fallanster. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 95687171,
+     "afterObjectives": [
+       18301
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18303,
+     "kind": "click",
+     "why": "Check the box on the altar. Element 523700 is the measured exit, leaving 523753. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 95687171,
+     "elements": [
+       {
+         "map": 95687171,
+         "element": 523753
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "showsNpc": 6528,
+     "afterObjectives": [
+       18302
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18304,
+     "kind": "beat",
+     "why": "Win the fight with the guardian of the altar. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 95687171,
+     "monster": 6780,
+     "showsNpc": 6531,
+     "afterObjectives": [
+       18303
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18305,
+     "kind": "order",
+     "why": "Receive the medallion only after the audience. Reply 66220 belongs to the chapel appearance. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "npc": 6531,
+     "afterObjectives": [
+       18304
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18306,
+     "kind": "enter",
+     "why": "Use the existing mask-gated portal in the last room. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 185074176,
+     "worn": [
+       {
+         "item": 19165,
+         "count": 1
+       }
+     ],
+     "afterObjectives": [
+       18305
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18307,
+     "kind": "order",
+     "why": "Use the medallion. Item 26069 carries effect 30 for this objective, a message and effect 209 to retain it. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 185074176,
+     "showsNpc": 6400,
+     "afterObjectives": [
+       18306
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18308,
+     "kind": "order",
+     "why": "Learn the truth at the gates and combine the two relics. The new box retains travel effect 826, reference 425, for retries. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18307
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18309,
+     "kind": "beat",
+     "why": "Defeat the four riders in the long Descendre with the chronomorph. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 219938824,
+     "monster": 6785,
+     "npc": 6512,
+     "showsNpc": 6400,
+     "afterObjectives": [
+       18308
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18310,
+     "kind": "order",
+     "why": "Accept the last request before leaving. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18309
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18311,
+     "kind": "order",
+     "why": "Give the medallion to Allisteria and reassure her. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18310
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14562,
+     "kind": "order",
+     "why": "Complete the full conversation about feeding the sword. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html."
+   },
+   {
+     "quest": 2044,
+     "objective": 14563,
+     "kind": "use",
+     "why": "Drop 20685 requires Qo=14563, fewer than twenty souls and PB=896. Its own use criterion checks twenty. Effect 30 spends the clicked soul, the binding the other nineteen. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "item": 20685,
+     "requires": [
+       {
+         "item": 20685,
+         "count": 19
+       }
+     ],
+     "spends": true,
+     "afterObjectives": [
+       14562
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14574,
+     "kind": "beat",
+     "why": "Solar (5100) in the fifth room of dungeon 109. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 187957512,
+     "monster": 5100,
+     "afterObjectives": [
+       14563
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14575,
+     "kind": "order",
+     "why": "Report back to Volkaragnar and learn where to find Yakasi. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14574
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14564,
+     "kind": "enter",
+     "why": "Find Yakasi by entering the Incarnam library. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 153356296,
+     "afterObjectives": [
+       14575
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14565,
+     "kind": "order",
+     "why": "Finish listening to the elder before visiting the statue. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14564
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14566,
+     "kind": "beat",
+     "why": "INFERRED: the statue steps on the exterior map are element 537530 (369), distinct from the stele of 1640. Fight the grade with 8000 HP alone. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 154011397,
+     "monsters": [
+       5445
+     ],
+     "elements": [
+       {
+         "map": 154011397,
+         "element": 537530
+       }
+     ],
+     "fight": {
+       "arena": 154011397,
+       "solo": true
+     },
+     "skill": 114,
+     "afterObjectives": [
+       14565
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14567,
+     "kind": "click",
+     "why": "The reeds are element 516759 at cell 121 on the hatching map. Commit the egg here, never again on a lost fight. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 154010112,
+     "elements": [
+       {
+         "map": 154010112,
+         "element": 516759
+       }
+     ],
+     "skill": 114,
+     "requires": [
+       {
+         "item": 20205,
+         "count": 1
+       }
+     ],
+     "spends": true,
+     "stayOnMap": true,
+     "afterObjectives": [
+       14566
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14568,
+     "kind": "beat",
+     "why": "Complete the entire wave encounter before the hatchling appears. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "map": 154010112,
+     "monster": 5446,
+     "afterObjectives": [
+       14567
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14569,
+     "kind": "order",
+     "why": "Invite the hatchling to follow you. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14568
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14570,
+     "kind": "order",
+     "why": "Give back the awakened sword with the hatchling present. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14569
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14571,
+     "kind": "order",
+     "why": "Follow one of the three guards at the temple. Keep the follower until the dragon accepts the result. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14570
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14572,
+     "kind": "order",
+     "why": "Only after winning the trial may the player release the hatchling. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14571
+     ]
+   },
+   {
+     "quest": 2044,
+     "objective": 14573,
+     "kind": "order",
+     "why": "Take the Dofus once and leave the item grant to the chain achievement. 2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html.",
+     "afterObjectives": [
+       14572
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9499,
+     "kind": "order",
+     "why": "The Dofus des Veilleurs is shown, never handed over. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html."
+   },
+   {
+     "quest": 1614,
+     "objective": 9500,
+     "kind": "order",
+     "why": "Find Khelebragon under the spell after passing the dial. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9499
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9501,
+     "kind": "beat",
+     "why": "Win the encounter before speaking to Methea. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "map": 148898305,
+     "monster": 3970,
+     "afterObjectives": [
+       9500
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9502,
+     "kind": "order",
+     "why": "Hear the full explanation before returning to Khelebragon. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9501
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9503,
+     "kind": "order",
+     "why": "Leave the Megalith with follower 16139. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9502
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9504,
+     "kind": "order",
+     "why": "Introduce Khelebragon to Xelor and hear the explanation. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9503
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9505,
+     "kind": "order",
+     "why": "Leave the Well with the blessing of the dragon. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9504
+     ]
+   }
   ]
 }

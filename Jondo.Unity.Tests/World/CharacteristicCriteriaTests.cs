@@ -32,6 +32,21 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void Ludrunes_Barbarbe_requires_the_portal_cell()
+        {
+            var session = Session();
+            session.State.MapId = 195301388;
+            using var context = SessionContext.Push(session);
+
+            session.State.CellId = 230;
+            Assert.False(ItemCriteria.Holds("Pm=195301388&PC=231"));
+            session.State.CellId = 231;
+            Assert.True(ItemCriteria.Holds("Pm=195301388&PC=231"));
+            session.State.MapId = Map;
+            Assert.False(ItemCriteria.Holds("Pm=195301388&PC=231"));
+        }
+
+        [Fact]
         public void A_dialogue_reply_asks_the_whole_characteristic()
         {
             using var context = SessionContext.Push(Session());

@@ -442,8 +442,9 @@ namespace Jondo.Unity.Server.Handlers
             int cocobur = Dreams.CocoburDreamOf(sueno, sala, session.State.CharacterLevel, pending);
             if (cocobur != 0) return cocobur;
             // Or Oyukipoca's prey, for whoever has Draconiros' key to follow it (quest 2080).
-            return Dreams.OyukipocaPreyOf(sueno, sala, pending,
-                                          objective => Jondo.Unity.World.Content.Criterion.Met($"Qo>{objective}", resolver));
+            int prey = Dreams.OyukipocaPreyOf(sueno, sala, pending,
+                                            objective => Jondo.Unity.World.Content.Criterion.Met($"Qo>{objective}", resolver));
+            return prey != 0 ? prey : Dreams.MageAxFragmentOf(sueno, sala, pending);
         }
 
         /// <summary>Whether the dreamer has yet to brandish the sword before a Cocobur dream.</summary>

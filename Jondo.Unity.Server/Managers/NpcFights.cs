@@ -196,6 +196,12 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public bool? Solo { get; init; }
 
+            /// <summary>A solo fight that lets the opening player bring a companion, but no other player.</summary>
+            public bool AllowCompanion { get; init; }
+
+            /// <summary>Maximum opening players and companions for a group encounter, or zero for the map default.</summary>
+            public int PeopleCap { get; init; }
+
             /// <summary>
             /// Monsters that come in later, each wave so many rounds after the one before
             /// («waves»: [{ "turns", "monsters" }]): Dark Vlad's chafers. An ally with a «wave»
@@ -413,6 +419,8 @@ namespace Jondo.Unity.Server.Managers
                 ActiveSpell = (int)Long(row, "activeSpell"),
                 Solo = row.TryGetProperty("solo", out var solo) && solo.ValueKind is JsonValueKind.True or JsonValueKind.False
                        ? solo.GetBoolean() : null,
+                PeopleCap = (int)Math.Clamp(Long(row, "peopleCap"), 0L, 8L),
+                AllowCompanion = row.TryGetProperty("allowCompanion", out var companion) && companion.ValueKind == JsonValueKind.True,
                 Waves = Waves(row),
                 Rules = RulesOf(row),
                 ElementId = (int)Long(row, "element"),
@@ -494,7 +502,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// A row's quest rules: «grants» [spell...], «passives» [{ monster, spell }], «states»
+        /// A row's quest rules: «grants» and «playerPassives» [spell...], «passives» [{ monster, spell }], «states»
         /// [{ monster, state }], «winState», «sacrifice» { ally, message }, «winMessage» and
         /// «allyProof» [monster...], «antidotes» [{ item, spells }] and «winOnFall» monster.
         /// </summary>
@@ -504,6 +512,11 @@ namespace Jondo.Unity.Server.Managers
             if (row.TryGetProperty("grants", out var list) && list.ValueKind == JsonValueKind.Array)
                 foreach (var spell in list.EnumerateArray())
                     if (spell.ValueKind == JsonValueKind.Number && spell.GetInt32() > 0) grants.Add(spell.GetInt32());
+            var playerPassives = new List<int>();
+            if (row.TryGetProperty("playerPassives", out var passives) && passives.ValueKind == JsonValueKind.Array)
+                foreach (var spell in passives.EnumerateArray())
+                    if (spell.ValueKind == JsonValueKind.Number && spell.TryGetInt32(out int id) && id > 0 && !playerPassives.Contains(id))
+                        playerPassives.Add(id);
             var allyProof = new List<int>();
             if (row.TryGetProperty("allyProof", out var proof) && proof.ValueKind == JsonValueKind.Array)
                 foreach (var monster in proof.EnumerateArray())
@@ -523,6 +536,7 @@ namespace Jondo.Unity.Server.Managers
             var rules = new Jondo.Unity.World.Fights.FightInstance.QuestRules(
                 grants, Pairs(row, "passives", "spell"), Pairs(row, "states", "state"), (int)Long(row, "winState"))
             {
+                PlayerPassives = playerPassives,
                 SacrificeAlly = sacrifice ? (int)Long(sacrificed, "ally") : 0,
                 SacrificeMessage = sacrifice ? (int)Long(sacrificed, "message") : 0,
                 SacrificeTakes = sacrifice ? (int)Long(sacrificed, "takes") : 0,
