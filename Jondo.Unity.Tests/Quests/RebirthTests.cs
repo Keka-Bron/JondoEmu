@@ -17,24 +17,65 @@ namespace Jondo.Unity.Tests.Quests;
 public sealed class RebirthTests
 {
     private const long Character = 8_900_172_420;
-    private const long Chapel = 95687171, Gates = 185074176, Descendre = 219938824;
+    private const long Chapel = 95687171, Gates = 185074176, Descendre = 219938824, RidersBoard = 219941896;
 
+    /// <summary>
+    /// The Riders' fight as its board and its guide have it: each side on the cells 219941896 flags for
+    /// it, and an Entropix whose own starting spell brings the relic, nothing given by hand.
+    /// </summary>
     [Fact]
-    public void The_relic_is_a_fight_passive_and_never_a_learned_spell()
+    public async Task The_riders_stand_on_their_boards_cells_and_Entropix_brings_the_relic()
     {
-        using var doc = System.Text.Json.JsonDocument.Parse(
-            """{"playerPassives":[21050,21050,-1,0]}""");
-        var rules = NpcFights.RulesOf(doc.RootElement);
-        Assert.False(rules.IsEmpty);
-        Assert.Equal(new[] { 21050 }, rules.PlayerPassives);
-        var fight = new FightInstance(Character, Descendre, 0);
-        var player = new Fighter { Id = Character, Level = 200, MaxHP = 1000, CurrentHP = 1000 };
-        fight.AddPlayer(player);
-        FightHandler.ApplyRules(fight, player, rules);
-        Assert.Contains(21050, player.Buffs.Actitudes);
-        Assert.Empty(player.GrantedSpells);
-        Assert.True(FightInstance.QuestRules.None.IsEmpty);
-        Assert.Empty(new Fighter().Buffs.Actitudes);
+        DatabaseManager.EnsureProgressionTables();
+        Clean();
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        NpcFights.Forget();
+        MapManager.Initialize();
+        MobSpawnManager.EnsureMonsterData();
+        if (MapPlacements.Of(RidersBoard) is not { } board) return;   // no data
+        Assert.Equal(new[] { 272, 325, 342, 381, 428, 439, 469, 479 }, board.Blue.Order());
+        Assert.Equal(new[] { 92, 148, 180, 216, 237, 248, 289, 292 }, board.Red.Order());
+        long fightId = 0;
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, Descendre);
+            using var scope = SessionContext.Push(pipe.Session);
+            pipe.Session.State.CharacterLevel = 200;
+            QuestEngine.LoadFrom(Character);
+            QuestEngine.Log!.Restore(2420, 3077, "18298,18299,18300,18301,18302,18303,18304,18305,18306,18307,18308", false);
+            Equipment.Add(DatabaseManager.NextItemUid(), 26070, 1, Equipment.Bag, "");
+            var riders = Assert.IsType<NpcFights.Fight>(NpcFights.For(6512, Descendre, 66183));
+            Assert.True(await ScriptedFightHandler.StartAsync(pipe.Session, riders, Descendre));
+            fightId = pipe.Session.State.FightId;
+            var fight = FightHandler.FightById(fightId)!;
+            Assert.Equal(RidersBoard, fight.MapId);
+            Assert.Equal(2, fight.Azul.Count);
+            Assert.All(fight.Azul, f => Assert.Contains(f.CellId, board.Blue));
+            Assert.Equal(4, fight.Rojo.Count);
+            Assert.All(fight.Rojo, f => Assert.Contains(f.CellId, board.Red));
+            Assert.Equal((21042, 3), fight.Azul.Single(f => f.IsMonster).Conducta);
+            Assert.DoesNotContain(21050, fight.Azul.Single(f => !f.IsMonster).Buffs.Actitudes);
+        }
+        finally
+        {
+            var active = (System.Collections.Concurrent.ConcurrentDictionary<long, FightInstance>)typeof(FightHandler)
+                .GetField("_activeFights", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+            if (active.TryRemove(fightId, out var left)) { left.CancelPlacementTimer(); left.CancelTurnTimer(); }
+            Clean();
+        }
+    }
+
+    /// <summary>The giant of a story is one on its map alone, and never the size written down.</summary>
+    [Fact]
+    public void A_storys_size_goes_with_its_map()
+    {
+        const long other = 8_900_172_421;
+        CharacterSize.SetOnMap(other, 450, Gates);
+        CharacterSize.OnMapLoading(other, Gates);
+        Assert.Equal(450, CharacterSize.Of(other));
+        CharacterSize.OnMapLoading(other, Chapel);
+        Assert.Equal(CharacterSize.Normal, CharacterSize.Of(other));
     }
 
     [Fact]
@@ -80,6 +121,7 @@ public sealed class RebirthTests
             Assert.True(log.ObjectiveDone(18307));
             Assert.Equal(1, Equipment.HowMany(26069));
             await Talk(Gates, 6400, 66250, 66249, 66248, 66247, 66246, 66245, 66255, 66254, 66253, 66252, 66251);
+            Assert.Equal(450, CharacterSize.Of(Character));
             Assert.False(log.ObjectiveDone(18308));
             await Talk(Gates, 6400, 66243, 66242, 66241, 66240, 66239);
             Assert.True(log.ObjectiveDone(18308));
@@ -90,7 +132,6 @@ public sealed class RebirthTests
             Assert.True(encounter.Solo);
             Assert.Equal(new[] { 6783, 6784, 6785, 6786 }, encounter.Monsters.Select(m => m.Monster));
             Assert.Equal(6782, Assert.Single(encounter.Allies).Monster);
-            Assert.Equal(21050, Assert.Single(encounter.Rules.PlayerPassives));
             await Victory(Descendre, 6783, 6784, 6785, 6786);
             Assert.True(log.ObjectiveDone(18309));
             await Talk(Descendre, 6400, 66227, 66226, 66225, 66224);

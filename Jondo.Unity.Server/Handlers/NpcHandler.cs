@@ -2122,6 +2122,8 @@ namespace Jondo.Unity.Server.Handlers
             // The alteration the reply puts on: Max Ymillán's «Supercaptura» for a medium soul stone.
             if (elegidaAhora != null && elegidaAhora.GivesAlteration != 0 && !sinPagar)
                 await AlterationHandler.GainAsync(stream, elegidaAhora.GivesAlteration);
+            if (elegidaAhora != null && elegidaAhora.SizeOnMap != 0 && !sinPagar)
+                await WardrobeHandler.ShowSizeAsync(session, elegidaAhora.SizeOnMap);
             if (elegidaAhora != null && !sinPagar
                 && elegidaAhora.ExtensionFields.TryGetValue("givesTitle", out var titleReward)
                 && titleReward.ValueKind == System.Text.Json.JsonValueKind.Number

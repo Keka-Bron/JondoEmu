@@ -117,5 +117,15 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>Everything one has, sent once on entering the world.</summary>
         public static Task SendOwnedAsync(GameSession owner) => WardrobeStateService.Live.SendOwnedAsync(owner);
+
+        /// <summary>The size a story gives the character until he leaves the map, shown to him and to his neighbours.</summary>
+        public static async Task ShowSizeAsync(GameSession session, int percent)
+        {
+            CharacterSize.SetOnMap(session.CharacterId, percent, session.MapId);
+            var character = DatabaseManager.GetCharacterById(session.CharacterId);
+            if (character == null) return;
+            await MapPresenceService.Live.RefreshAsync(session, character, includeMap: false);
+            await session.SendAsync(WardrobeMessages.LookChanged(character));
+        }
     }
 }

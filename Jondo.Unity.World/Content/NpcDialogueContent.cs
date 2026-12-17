@@ -376,6 +376,12 @@ namespace Jondo.Unity.World.Content
         public int GivesAlteration { get; init; }
 
         /// <summary>
+        /// How big the reply leaves the character until he leaves the map, as a percentage of his own
+        /// size, or zero: Allisterina sees a giant in «Mientras tanto, un renacimiento» (2420).
+        /// </summary>
+        public int SizeOnMap { get; init; }
+
+        /// <summary>
         /// The alterations this reply takes off the player: Goblasto collecting the four captured
         /// Kabombz looks (758 to 761) of «Un problema de envergadura» (2520).
         /// </summary>
@@ -1769,6 +1775,7 @@ namespace Jondo.Unity.World.Content
                             TradeCount = (int)Math.Max(1, Number(choice, "tradeCount")),
                             GivesMutation = (int)Number(choice, "mutation"),
                             GivesAlteration = (int)Number(choice, "givesAlteration"),
+                            SizeOnMap = (int)Number(choice, "sizeOnMap"),
                             TakesAlterations = Numbers(choice, "takesAlterations").Select(o => (int)o).ToArray(),
                             TeachesSpell = (int)Number(choice, "teaches"),
                             ThenNpc = (int)Number(choice, "thenNpc"),
@@ -2081,6 +2088,7 @@ namespace Jondo.Unity.World.Content
                             }
                             if (choice.GivesMutation != 0) writer.WriteNumber("mutation", choice.GivesMutation);
                             if (choice.GivesAlteration != 0) writer.WriteNumber("givesAlteration", choice.GivesAlteration);
+                            if (choice.SizeOnMap != 0) writer.WriteNumber("sizeOnMap", choice.SizeOnMap);
                             if (choice.TakesAlterations.Count > 0)
                             {
                                 writer.WriteStartArray("takesAlterations");
@@ -2384,7 +2392,7 @@ namespace Jondo.Unity.World.Content
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings", "walksOff",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "sizeOnMap", "stagings", "walksOff",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
             "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "title", "trade", "tradeCount", "verdict",
             "waited"

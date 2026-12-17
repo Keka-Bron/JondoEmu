@@ -68,7 +68,8 @@ namespace Jondo.Unity.Server.Handlers
                                                                int loseMarks = 0, int protectedAlly = 0,
                                                                int surviveUntilRound = 0,
                                                                bool invulnerableEnemies = false, int wagerKamas = 0,
-                                                               bool allowCompanion = false, int peopleCap = 0)
+                                                               bool allowCompanion = false, int peopleCap = 0,
+                                                               bool questFight = false)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -164,7 +165,10 @@ namespace Jondo.Unity.Server.Handlers
             // both sides fit (MapPlacements): the Laberinto de las almas puts the soulless mummy on
             // the maze's one way in and the age-old minogolem in its corner. Drawn like any other
             // map, the mummy stood halfway along the maze and the minogolem beside its only path.
-            else if (namedArena && Managers.MapPlacements.Fitting(arenaMapId, 1 + (allies?.Count ?? 0),
+            // Named by its row or the room's own, the board is placed the same: the four Riders of
+            // «Entretemps, une renaissance» (2420) and the Balista of the Cra temple (2449) stand on
+            // the very cells their boards flag (Dofus pour les noobs' pictures).
+            else if ((namedArena || questFight) && Managers.MapPlacements.Fitting(arenaMapId, 1 + (allies?.Count ?? 0),
                                                                   mobGroup.Members.Count) is { } own)
             {
                 fight.SetPlacementCells(own.Blue, own.Red);

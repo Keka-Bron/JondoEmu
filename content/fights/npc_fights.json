@@ -6447,18 +6447,15 @@
           "grade": 0
         }
       ],
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Use the four quest templates and Entropix (6782, behaviour 21042). The player bears the relic at grade 1 of 21050. Its cascade calls the double, so no extra ally is needed.",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The four quest templates and Entropix (6782) at grade 2: from that grade his starting spell (21042 at grade 3) has the character call his double, shield him and bear the relic himself (21047, 21048 and 21050 at grade 2), as the guide tells of this fight. At grade 1 it is the double who bears it: the same fight in «Un héritage tourmenté».",
       "allies": [
         {
           "monster": 6782,
-          "grade": 0
+          "grade": 1
         }
-      ],
-      "playerPassives": [
-        21050
       ]
     },
-    {"npc": 6512, "map": 219938824, "reply": 66192, "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070&Ue=-2420003", "solo": true, "monsters": [{"monster": 6783, "grade": 0}, {"monster": 6784, "grade": 0}, {"monster": 6785, "grade": 0}, {"monster": 6786, "grade": 0}], "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The same fight again after a defeat.", "allies": [{"monster": 6782, "grade": 0}], "playerPassives": [21050]},
+    {"npc": 6512, "map": 219938824, "reply": 66192, "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070&Ue=-2420003", "solo": true, "monsters": [{"monster": 6783, "grade": 0}, {"monster": 6784, "grade": 0}, {"monster": 6785, "grade": 0}, {"monster": 6786, "grade": 0}], "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The same fight again after a defeat.", "allies": [{"monster": 6782, "grade": 1}]},
     {
       "npc": 4779,
       "map": 154010112,

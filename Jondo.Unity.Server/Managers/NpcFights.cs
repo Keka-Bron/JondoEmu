@@ -535,7 +535,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// A row's quest rules: «grants» and «playerPassives» [spell...], «passives» [{ monster, spell }], «states»
+        /// A row's quest rules: «grants» [spell...], «passives» [{ monster, spell }], «states»
         /// [{ monster, state }], «winState», «sacrifice» { ally, message }, «winMessage» and
         /// «allyProof» [monster...], «antidotes» [{ item, spells }] and «winOnFall» monster.
         /// </summary>
@@ -545,11 +545,6 @@ namespace Jondo.Unity.Server.Managers
             if (row.TryGetProperty("grants", out var list) && list.ValueKind == JsonValueKind.Array)
                 foreach (var spell in list.EnumerateArray())
                     if (spell.ValueKind == JsonValueKind.Number && spell.GetInt32() > 0) grants.Add(spell.GetInt32());
-            var playerPassives = new List<int>();
-            if (row.TryGetProperty("playerPassives", out var passives) && passives.ValueKind == JsonValueKind.Array)
-                foreach (var spell in passives.EnumerateArray())
-                    if (spell.ValueKind == JsonValueKind.Number && spell.TryGetInt32(out int id) && id > 0 && !playerPassives.Contains(id))
-                        playerPassives.Add(id);
             var allyProof = new List<int>();
             if (row.TryGetProperty("allyProof", out var proof) && proof.ValueKind == JsonValueKind.Array)
                 foreach (var monster in proof.EnumerateArray())
@@ -569,7 +564,6 @@ namespace Jondo.Unity.Server.Managers
             var rules = new Jondo.Unity.World.Fights.FightInstance.QuestRules(
                 grants, Pairs(row, "passives", "spell"), Pairs(row, "states", "state"), (int)Long(row, "winState"))
             {
-                PlayerPassives = playerPassives,
                 SacrificeAlly = sacrifice ? (int)Long(sacrificed, "ally") : 0,
                 SacrificeMessage = sacrifice ? (int)Long(sacrificed, "message") : 0,
                 SacrificeTakes = sacrifice ? (int)Long(sacrificed, "takes") : 0,

@@ -37,6 +37,27 @@ namespace Jondo.Unity.Server.Managers
         private static readonly Dictionary<long, int> _cache = new Dictionary<long, int>();
         private static readonly object _lock = new object();
 
+        /// <summary>The sizes a story puts on for one map, over the one written down. Never saved.</summary>
+        private static readonly Dictionary<long, (int Percent, long Map)> _onThisMap = new();
+
+        /// <summary>
+        /// The size a story gives the character until he leaves the map: the giant who speaks to
+        /// Allisterina in «Mientras tanto, un renacimiento» (2420).
+        /// </summary>
+        public static void SetOnMap(long characterId, int percent, long mapId)
+        {
+            if (characterId <= 0) return;
+            lock (_lock) _onThisMap[characterId] = (Math.Clamp(percent, Minimum, Maximum), mapId);
+        }
+
+        /// <summary>Back to his own size, once he stands on another map than the story's.</summary>
+        public static void OnMapLoading(long characterId, long mapId)
+        {
+            lock (_lock)
+                if (_onThisMap.TryGetValue(characterId, out var story) && story.Map != mapId)
+                    _onThisMap.Remove(characterId);
+        }
+
         /// <summary>A character's size. One who has never touched it is normal size.</summary>
         public static int Of(long characterId)
         {
@@ -44,6 +65,7 @@ namespace Jondo.Unity.Server.Managers
 
             lock (_lock)
             {
+                if (_onThisMap.TryGetValue(characterId, out var story)) return story.Percent;
                 if (_cache.TryGetValue(characterId, out int cached)) return cached;
             }
 

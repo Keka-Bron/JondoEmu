@@ -184863,8 +184863,8 @@
               "criterion": "Qa=2409&Qo>18091&Qo<18092"
             },
             {
-              "reply": 65653,
-              "next": 49162,
+              "reply": 65669,
+              "next": 49171,
               "criterion": "Qa!2420&Qf!2420&PL>189&OA=1705&Qf=2409&Qf=2138&((Qa=2422&Qo>18280)|Qf=2422)&PO=737&PO=694&PO=739&PO=7754&PO=7115&PO=7114"
             }
           ]
@@ -185126,19 +185126,19 @@
         {"message": 46536, "choices": [{"reply": 61672, "criterion": "Qa=2409&Qo>18091&Qo<18092", "quest": 2409, "completes": 18092, "params": [[30, 18092]]}]},
         {"message": 46538, "choices": [{"reply": 61674, "criterion": "Qa=2409&Qo>18091&Qo<18092", "quest": 2409, "completes": 18092, "params": [[30, 18092]]}]},
         {
-          "message": 49162,
+          "message": 49171,
           "choices": [
             {
-              "reply": 65652,
-              "next": 49163
+              "reply": 65668,
+              "next": 49176
             }
           ]
         },
         {
-          "message": 49163,
+          "message": 49176,
           "choices": [
             {
-              "reply": 65651,
+              "reply": 65667,
               "startsQuest": 2420,
               "params": [
                 [
@@ -185146,14 +185146,11 @@
                   2420
                 ]
               ]
-            },
-            {
-              "reply": 65654
             }
           ]
         }
       ],
-      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Expose the question about the queen alongside the dream services. The handover is 50894. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Follow the saved outcome of the encounter with the Nordes (quest 2050). Two guides share each answer. The ordering of reply variants is inferred. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Return after hearing the shadow. Both attitudes lead to the same reward. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Follow the call that the whale heard. The handover belongs to 49163. 2409: Pairing corrected by the template's own order of lines and replies and by the pictures of Dofus pour les noobs, «Au détour d'un rêve perdu». Left out: 46528 and 46529, the same advice without the Mother, for no source says who hears it."
+      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Expose the question about the queen alongside the dream services. The handover is 50894. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Follow the saved outcome of the encounter with the Nordes (quest 2050). Two guides share each answer. The ordering of reply variants is inferred. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Return after hearing the shadow. Both attitudes lead to the same reward. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Follow the call that the whale heard: 65669, the reply of the guide's picture, then 49171, 65668, 49176 and 65667 (the copy of those lines the template files with it; 49162 and 49163 close the talk of 2422). 2409: Pairing corrected by the template's own order of lines and replies and by the pictures of Dofus pour les noobs, «Au détour d'un rêve perdu». Left out: 46528 and 46529, the same advice without the Mother, for no source says who hears it."
     },
   {
       "map": 211290112,
@@ -200955,7 +200952,8 @@
           "choices": [
             {
               "reply": 66251,
-              "marks": -2420001
+              "marks": -2420001,
+              "sizeOnMap": 450
             }
           ]
         },

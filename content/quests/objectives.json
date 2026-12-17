@@ -38340,8 +38340,8 @@
    {
      "quest": 2420,
      "objective": 18299,
-     "kind": "click",
-     "why": "INFERRED: Vili’s arch leads to the sanctuary. Inspect the book at the right of the library table. The catalogue names the departure map. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "kind": "read",
+     "why": "INFERRED: Vili’s arch leads to the sanctuary. Read the book (readables.json) at the right of the library table. The catalogue names the departure map. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
      "map": 203689218,
      "overridesMap": true,
      "elements": [
@@ -38350,8 +38350,6 @@
          "element": 522836
        }
      ],
-     "skill": 114,
-     "stayOnMap": true,
      "showsNpc": 4821,
      "afterObjectives": [
        18298

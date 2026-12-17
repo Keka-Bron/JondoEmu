@@ -1548,7 +1548,7 @@ namespace Jondo.Unity.Server.Managers
             // of «Cien por cien natural» is a fight, not a group left standing to be clicked.
             // «alone»: the playful puceronde is fought by whoever sampled its egg, nobody else.
             if (spawn.Attacks)
-                await Handlers.FightHandler.InitiateFightFromMobCollision(stream, grupo, mapId, solo: spawn.Alone);
+                await Handlers.FightHandler.InitiateFightFromMobCollision(stream, grupo, mapId, solo: spawn.Alone, questFight: true);
         }
 
         /// <summary>
