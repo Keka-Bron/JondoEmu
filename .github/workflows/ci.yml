@@ -69,7 +69,8 @@ jobs:
         run: dotnet build Jondo.Unity.sln --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test Jondo.Unity.Tests/Jondo.Unity.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=tests.trx" --results-directory TestResults
+        shell: pwsh
+        run: ./.github/scripts/Test-General.ps1
 
       - name: Test connection protocol
         run: dotnet test Jondo.Unity.Protocol.Connection.Tests/Jondo.Unity.Protocol.Connection.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=connection-protocol.trx" --results-directory TestResults
@@ -131,7 +132,8 @@ jobs:
       - name: Build solution on Linux
         run: dotnet build Jondo.Unity.sln --configuration Release --artifacts-path host-artifacts --nologo
       - name: Test general suite
-        run: dotnet test Jondo.Unity.Tests/Jondo.Unity.Tests.csproj --configuration Release --no-build --artifacts-path host-artifacts --nologo --logger "trx;LogFileName=tests.trx" --results-directory TestResults
+        shell: pwsh
+        run: ./.github/scripts/Test-General.ps1 -ArtifactsPath host-artifacts
       - name: Test generated protocol and mappings
         run: dotnet test Jondo.Unity.Protocol.Connection.Tests/Jondo.Unity.Protocol.Connection.Tests.csproj --configuration Release --no-build --artifacts-path host-artifacts --nologo --logger "trx;LogFileName=connection-protocol.trx" --results-directory TestResults
       - name: Test game protocol
