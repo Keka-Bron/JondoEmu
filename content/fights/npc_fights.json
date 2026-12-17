@@ -6612,6 +6612,69 @@
           ]
         }
       ]
+    },
+    {
+      "npc": 6528,
+      "map": 95687171,
+      "reply": 66206,
+      "criterion": "Qa=2420&Qo>18303&Qo<18304",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 6780,
+          "grade": 0
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Solo encounter. The guardian has its own summon."
+    },
+    {
+      "npc": 6528,
+      "map": 95687171,
+      "reply": 66208,
+      "criterion": "Qa=2420&Qo>18303&Qo<18304",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 6780,
+          "grade": 0
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Solo encounter. The guardian has its own summon."
+    },
+    {
+      "npc": 6512,
+      "map": 219938824,
+      "reply": 66183,
+      "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 6783,
+          "grade": 0
+        },
+        {
+          "monster": 6784,
+          "grade": 0
+        },
+        {
+          "monster": 6785,
+          "grade": 0
+        },
+        {
+          "monster": 6786,
+          "grade": 0
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Use the four quest templates and Entropix (6782, behaviour 21042). The player bears the relic at grade 1 of 21050. Its cascade calls the double, so no extra ally is needed.",
+      "allies": [
+        {
+          "monster": 6782,
+          "grade": 0
+        }
+      ],
+      "playerPassives": [
+        21050
+      ]
     }
   ]
 }

@@ -1267,6 +1267,9 @@ namespace Jondo.Unity.World.Fights
             /// <summary>No rules at all.</summary>
             public static readonly QuestRules None = new(Array.Empty<int>(), Array.Empty<(int, int)>(), Array.Empty<(int, int)>(), 0);
 
+            /// <summary>Starting effects applied to the quest owner for this battle only.</summary>
+            public IReadOnlyList<int> PlayerPassives { get; init; } = Array.Empty<int>();
+
             /// <summary>
             /// The ally that dies in the player's place («sacrifice»: { ally, message }): the blow
             /// that would kill him kills that ally instead and the fight is won. The bodyguard of
@@ -1305,7 +1308,7 @@ namespace Jondo.Unity.World.Fights
             public UniformStateWin? UniformWin { get; init; }
 
             /// <summary>Whether there is nothing to apply.</summary>
-            public bool IsEmpty => Grants.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0
+            public bool IsEmpty => Grants.Count == 0 && PlayerPassives.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0
                                    && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0
                                    && WinOnFall == 0 && UniformWin == null;
         }

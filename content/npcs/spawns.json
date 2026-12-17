@@ -21154,6 +21154,62 @@
       "orientation": 1,
       "criterion": "Qa=2409&Qo>18090&Qo<18091",
       "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: the shadow takes over after the provocation."
+    },
+    {
+      "map": 215220226,
+      "npc": 6222,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=2420&Qo<18298",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The spirit at the derived position is waiting for this visit."
+    },
+    {
+      "map": 203689218,
+      "npc": 4821,
+      "cell": 291,
+      "orientation": 1,
+      "criterion": "Qa=2420&Qo>18299&Qo<18300",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: by the table after inspecting the notes."
+    },
+    {
+      "map": 95687171,
+      "npc": 6528,
+      "cell": 263,
+      "orientation": 1,
+      "criterion": "Qa=2420&Qo>18303&Qo<18304",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: the guardian appears near the altar."
+    },
+    {
+      "map": 95687171,
+      "npc": 6531,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2420&Qo>18304&Qo<18305",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: the speaker with the medallion lines is 6531. The quest catalogue lists her other appearance, 4209."
+    },
+    {
+      "map": 185074176,
+      "npc": 6400,
+      "cell": 354,
+      "orientation": 1,
+      "criterion": "Qa=2420&Qo>18307&Qo<18308",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: a clear cell near the entrance. The medallion calls her to the gates."
+    },
+    {
+      "map": 219938824,
+      "npc": 6512,
+      "cell": 341,
+      "orientation": 1,
+      "criterion": "Qa=2420&Qo>18308&Qo<18309",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: the transformed chronomorph in the long Descendre."
+    },
+    {
+      "map": 219938824,
+      "npc": 6400,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2420&Qo>18309&Qo<18310",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: she follows the player after the riders fall."
     }
   ]
 }

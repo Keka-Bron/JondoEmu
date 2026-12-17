@@ -38319,6 +38319,170 @@
      "afterObjectives": [
        18091
      ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18298,
+     "kind": "order",
+     "why": "Ask the spirit to identify the voice. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html."
+   },
+   {
+     "quest": 2420,
+     "objective": 18299,
+     "kind": "click",
+     "why": "INFERRED: Vili’s arch leads to the sanctuary. Inspect the book at the right of the library table. The catalogue names the departure map. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 203689218,
+     "overridesMap": true,
+     "elements": [
+       {
+         "map": 203689218,
+         "element": 522836
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "showsNpc": 4821,
+     "afterObjectives": [
+       18298
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18300,
+     "kind": "order",
+     "why": "Communicate with the chronomorph in the library rather than at the departure arch. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 203689218,
+     "overridesMap": true,
+     "afterObjectives": [
+       18299
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18301,
+     "kind": "order",
+     "why": "Discuss the medallion at the Council Hall. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18300
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18302,
+     "kind": "enter",
+     "why": "Discover the royal chapel after meeting Fallanster. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 95687171,
+     "afterObjectives": [
+       18301
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18303,
+     "kind": "click",
+     "why": "Check the box on the altar. Element 523700 is the measured exit, leaving 523753. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 95687171,
+     "elements": [
+       {
+         "map": 95687171,
+         "element": 523753
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "showsNpc": 6528,
+     "afterObjectives": [
+       18302
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18304,
+     "kind": "beat",
+     "why": "Win the fight with the guardian of the altar. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 95687171,
+     "monster": 6780,
+     "showsNpc": 6531,
+     "afterObjectives": [
+       18303
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18305,
+     "kind": "order",
+     "why": "Receive the medallion only after the audience. Reply 66220 belongs to the chapel appearance. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "npc": 6531,
+     "afterObjectives": [
+       18304
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18306,
+     "kind": "enter",
+     "why": "Use the existing mask-gated portal in the last room. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 185074176,
+     "worn": [
+       {
+         "item": 19165,
+         "count": 1
+       }
+     ],
+     "afterObjectives": [
+       18305
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18307,
+     "kind": "order",
+     "why": "Use the medallion. Item 26069 carries effect 30 for this objective, a message and effect 209 to retain it. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 185074176,
+     "showsNpc": 6400,
+     "afterObjectives": [
+       18306
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18308,
+     "kind": "order",
+     "why": "Learn the truth at the gates and combine the two relics. The new box retains travel effect 826, reference 425, for retries. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18307
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18309,
+     "kind": "beat",
+     "why": "Defeat the four riders in the long Descendre with the chronomorph. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "map": 219938824,
+     "monster": 6785,
+     "npc": 6512,
+     "showsNpc": 6400,
+     "afterObjectives": [
+       18308
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18310,
+     "kind": "order",
+     "why": "Accept the last request before leaving. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18309
+     ]
+   },
+   {
+     "quest": 2420,
+     "objective": 18311,
+     "kind": "order",
+     "why": "Give the medallion to Allisteria and reassure her. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html.",
+     "afterObjectives": [
+       18310
+     ]
    }
   ]
 }

@@ -124,6 +124,10 @@ namespace Jondo.Unity.Server.Handlers
             if (rules == null || rules.IsEmpty) return;
             fight.WinState = rules.WinState;
             fight.UniformWin = rules.UniformWin;
+            // Use the ordinary start-of-fight cascade, including triggered rows. The
+            // passive belongs to this fighter and never enters the learned spell list.
+            foreach (int spell in rules.PlayerPassives)
+                player.Buffs.PonerActitud(spell);
             fight.SacrificeAlly = rules.SacrificeAlly;
             fight.SacrificeMessage = rules.SacrificeMessage;
             fight.SacrificeTakes = rules.SacrificeTakes;

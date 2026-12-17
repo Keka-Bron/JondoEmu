@@ -4778,7 +4778,12 @@
           "choices": [
             { "reply": 37285, "next": 30880, "completes": 13880, "params": [[30, 13880]] },
             { "reply": 37288, "next": 31530, "beforeQuest": 1963 },
-            { "reply": 38099, "quest": 1963, "completes": 14161, "params": [[30, 14161]], "next": 31533 }
+            { "reply": 38099, "quest": 1963, "completes": 14161, "params": [[30, 14161]], "next": 31533 },
+            {
+              "reply": 66259,
+              "next": 49640,
+              "criterion": "Qa=2420&Qo>18310&Qo<18311&Pm=188745223&PO=26069"
+            }
           ]
         },
         {
@@ -4817,9 +4822,81 @@
         {
           "message": 31533,
           "choices": []
+        },
+        {
+          "message": 49640,
+          "choices": [
+            {
+              "reply": 66258,
+              "next": 49641
+            }
+          ]
+        },
+        {
+          "message": 49641,
+          "choices": [
+            {
+              "reply": 66257,
+              "next": 49642
+            }
+          ]
+        },
+        {
+          "message": 49642,
+          "choices": [
+            {
+              "reply": 66256,
+              "next": 49643
+            }
+          ]
+        },
+        {
+          "message": 49643,
+          "choices": [
+            {
+              "reply": 66263,
+              "next": 49644
+            }
+          ]
+        },
+        {
+          "message": 49644,
+          "choices": [
+            {
+              "reply": 66262,
+              "next": 49645
+            }
+          ]
+        },
+        {
+          "message": 49645,
+          "choices": [
+            {
+              "reply": 66261,
+              "next": 49646
+            }
+          ]
+        },
+        {
+          "message": 49646,
+          "choices": [
+            {
+              "reply": 66260,
+              "criterion": "Qa=2420&Qo>18310&Qo<18311&PO=26069",
+              "quest": 2420,
+              "completes": 18311,
+              "params": [
+                [
+                  30,
+                  18311
+                ]
+              ],
+              "takes": 26069
+            }
+          ]
         }
       ],
-      "why": "«Consejo de clase» (2009): «Presentarte.» (37285) is this class's objective (13880, effect 30), and leads to his greeting, 30880, «La consejera Archi me ha hablado de ti», then to his class quest. «Aquí huele a gas» (1960): once his class quest (1963) is done, he greets the character with Archi's summons (30877) and «Ir a la Torre del Consejo» hands it over. «Tournée d'inspection» of Dofus pour les noobs: news (37288), Archi praised the character's rectitude (31530), some mangy mercenaries (31531), «Proposer de faire une inspection surprise»: the places they guard (31532, the line the step declares); the round's results (14161, 31533). «Tournée d'inspection» of Dofus pour les noobs: news (37288), Archi praised the character's rectitude (31530), some mangy mercenaries (31531), «Proposer de faire une inspection surprise»: the places they guard (31532, the line the step declares); the round's results (14161, 31533)."
+      "why": "«Consejo de clase» (2009): «Presentarte.» (37285) is this class's objective (13880, effect 30), and leads to his greeting, 30880, «La consejera Archi me ha hablado de ti», then to his class quest. «Aquí huele a gas» (1960): once his class quest (1963) is done, he greets the character with Archi's summons (30877) and «Ir a la Torre del Consejo» hands it over. «Tournée d'inspection» of Dofus pour les noobs: news (37288), Archi praised the character's rectitude (31530), some mangy mercenaries (31531), «Proposer de faire une inspection surprise»: the places they guard (31532, the line the step declares); the round's results (14161, 31533). «Tournée d'inspection» of Dofus pour les noobs: news (37288), Archi praised the character's rectitude (31530), some mangy mercenaries (31531), «Proposer de faire une inspection surprise»: the places they guard (31532, the line the step declares); the round's results (14161, 31533). 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Bring the medallion from the chapel to Astrub. Guard the final handover against a second delivery."
     },
   {
       "npc": 4339,
@@ -11544,6 +11621,11 @@
         "message": 30709,
         "choices": [
           {
+            "reply": 66205,
+            "next": 49590,
+            "criterion": "Qa=2420&Qo>18300&Qo<18301&Pm=192414726"
+          },
+          {
             "reply": 37077,
             "next": 30710,
             "quest": 1960,
@@ -11921,9 +12003,88 @@
             "takes": 27798
           }
         ]
+      },
+      {
+        "message": 49590,
+        "choices": [
+          {
+            "reply": 66204,
+            "next": 49591
+          }
+        ]
+      },
+      {
+        "message": 49591,
+        "choices": [
+          {
+            "reply": 66203,
+            "next": 49592
+          }
+        ]
+      },
+      {
+        "message": 49592,
+        "choices": [
+          {
+            "reply": 66202,
+            "next": 49593
+          }
+        ]
+      },
+      {
+        "message": 49593,
+        "choices": [
+          {
+            "reply": 66201,
+            "next": 49594
+          }
+        ]
+      },
+      {
+        "message": 49594,
+        "choices": [
+          {
+            "reply": 66200,
+            "next": 49595
+          }
+        ]
+      },
+      {
+        "message": 49595,
+        "choices": [
+          {
+            "reply": 66199,
+            "next": 49596
+          }
+        ]
+      },
+      {
+        "message": 49596,
+        "choices": [
+          {
+            "reply": 66198,
+            "next": 49597
+          }
+        ]
+      },
+      {
+        "message": 49597,
+        "choices": [
+          {
+            "reply": 66197,
+            "quest": 2420,
+            "completes": 18301,
+            "params": [
+              [
+                30,
+                18301
+              ]
+            ]
+          }
+        ]
       }
     ],
-    "why": "Fallanster, head of the Council of Astrub, in the council chamber upstairs (Dofus pour les noobs: «Empruntez donc les escaliers situés derrière Archie»). «Ça sent le gaz»: his welcome (30710), a neutral envoy for the Strubian rats (30957), the toxic fumes in the mines (30959), and «Estoy dispuesto a parlamentar con el jefe de las ratas.» (13901, 30960). Back with Rathrosk: «Te presento a Rathrosk.» (13943) shows him a squirrel (30961), «pedirle que se transforme» (13944) a dragon (30953); the summary (30954), the legend (30955) and Aisling at the library (30956). «Balade en forêt»: «Hablarle de la emboscada de los pandikazes» (13950); the support of the daimyo Hikomi (31066), the sacred place on Pandala (31067), the sealed message (31068, 31069, the line «Le réceptacle des Dofus» names). Put off for later, «Mencionar un viaje a la isla de Pandala» takes it up again (31075). «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs) (1424), once the six signers are questioned and «Paseo por el bosque» (1962) is over («Pour continuer la quête, vous devez avoir terminé la quête Balade en forêt»): «¿Qué puedes contarme del edicto de Vhelika?» (37082) gets why Astrub refused (30711), «¿Qué sabes sobre el debate entre los dirigentes?» (37081) the speakers reciting like actors and the symbols (30712), «¿Puedes describir esos símbolos?» (37080) a sun or an eye (30713), «Pues podría ser el caso.» (37079) is 7913 and hands his seal (14571) for Hal Ylanza (30714), «Gracias. Hasta luego.» (37078)."
+    "why": "Fallanster, head of the Council of Astrub, in the council chamber upstairs (Dofus pour les noobs: «Empruntez donc les escaliers situés derrière Archie»). «Ça sent le gaz»: his welcome (30710), a neutral envoy for the Strubian rats (30957), the toxic fumes in the mines (30959), and «Estoy dispuesto a parlamentar con el jefe de las ratas.» (13901, 30960). Back with Rathrosk: «Te presento a Rathrosk.» (13943) shows him a squirrel (30961), «pedirle que se transforme» (13944) a dragon (30953); the summary (30954), the legend (30955) and Aisling at the library (30956). «Balade en forêt»: «Hablarle de la emboscada de los pandikazes» (13950); the support of the daimyo Hikomi (31066), the sacred place on Pandala (31067), the sealed message (31068, 31069, the line «Le réceptacle des Dofus» names). Put off for later, «Mencionar un viaje a la isla de Pandala» takes it up again (31075). «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs) (1424), once the six signers are questioned and «Paseo por el bosque» (1962) is over («Pour continuer la quête, vous devez avoir terminé la quête Balade en forêt»): «¿Qué puedes contarme del edicto de Vhelika?» (37082) gets why Astrub refused (30711), «¿Qué sabes sobre el debate entre los dirigentes?» (37081) the speakers reciting like actors and the symbols (30712), «¿Puedes describir esos símbolos?» (37080) a sun or an eye (30713), «Pues podría ser el caso.» (37079) is 7913 and hands his seal (14571) for Hal Ylanza (30714), «Gracias. Hasta luego.» (37078). 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Keep the existing council business available while asking about the family medallion."
   },
   {
       "npc": 4415,
@@ -65949,7 +66110,12 @@
             { "reply": 35037, "quest": 1915, "afterObjective": 13184, "beforeObjective": 13185, "teleport": 184685313 },
             { "reply": 36106, "next": 30046, "quest": 1952, "afterObjective": 13686, "beforeObjective": 13688, "completes": 13688, "params": [[30, 13688]] },
             { "reply": 35037, "quest": 2480, "afterObjective": 18841, "beforeObjective": 18846, "teleport": 184685313 },
-            { "reply": 40170, "next": 33049, "quest": 2051, "criterion": "Qa=2051&Qo>14718&Qo<14719" }
+            { "reply": 40170, "next": 33049, "quest": 2051, "criterion": "Qa=2051&Qo>14718&Qo<14719" },
+            {
+              "reply": 40170,
+              "next": 33049,
+              "criterion": "Qa=2420&Qo>18305&Qo<18306&PO=26069"
+            }
           ]
         },
         {
@@ -65979,11 +66145,16 @@
         {
           "message": 33049,
           "choices": [
-            { "reply": 40169, "quest": 2051, "criterion": "Qa=2051&Qo>14718&Qo<14719", "teleport": 184685313 }
+            { "reply": 40169, "quest": 2051, "criterion": "Qa=2051&Qo>14718&Qo<14719", "teleport": 184685313 },
+            {
+              "reply": 40169,
+              "criterion": "Qa=2420&Qo>18305&Qo<18306&PO=26069",
+              "teleport": 184685313
+            }
           ]
         }
       ],
-      "why": "The Endless Day guard at the gate of Ilyzaelle's Lookout [-73,-76]: give him the key (34507) or use the keyring (34510) to go in, as at every keeper's door. «Examen de paso» (1906): Dofus pour les noobs, «Direction l'entrée du donjon d'Ilyzaelle en [-73,-76!]. Parlez au Gardien du Jour sans fin \"Dire que vous avez l'appui du roi Beldarion\". Vous êtes téléporté devant Ilyzaelle» -- the king had promised the guard would let you by (28741). The map in front of her, «Herida de Nas Orazal», is 13047. «Es hora de morir» (1915): the guard's «Dire que vous avez l'appui du roi Beldarion» (35037) before Agonía is found (13174) and on the way back to the queen (13184). (1915 «Es hora de morir», Dofus pour les noobs «Il est temps de mourir») 1952: «Darle el fetiche de Jauel Indio y explicarle sus expectativas» (36106) hands the fetish (13688), then he crystallises a fragment of white fire (30046-30048, replies 36105 / 36104 / 36103 hand the white fire pearl 19494). Dofus pour les noobs («Le héros de Plantes contre Trépamorts»). INFERRED: reply order (the guide gives the story, not the replies). Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 40170 («Debo llegar a Externam cuanto antes») -> 33049 («Te reconozco... voy a guiarte hasta la Herida») and 40169 («Seguir al guardián») teleports to 184685313 where the Externam portal stands (14719). Pairing INFERRED."
+      "why": "The Endless Day guard at the gate of Ilyzaelle's Lookout [-73,-76]: give him the key (34507) or use the keyring (34510) to go in, as at every keeper's door. «Examen de paso» (1906): Dofus pour les noobs, «Direction l'entrée du donjon d'Ilyzaelle en [-73,-76!]. Parlez au Gardien du Jour sans fin \"Dire que vous avez l'appui du roi Beldarion\". Vous êtes téléporté devant Ilyzaelle» -- the king had promised the guard would let you by (28741). The map in front of her, «Herida de Nas Orazal», is 13047. «Es hora de morir» (1915): the guard's «Dire que vous avez l'appui du roi Beldarion» (35037) before Agonía is found (13174) and on the way back to the queen (13184). (1915 «Es hora de morir», Dofus pour les noobs «Il est temps de mourir») 1952: «Darle el fetiche de Jauel Indio y explicarle sus expectativas» (36106) hands the fetish (13688), then he crystallises a fragment of white fire (30046-30048, replies 36105 / 36104 / 36103 hand the white fire pearl 19494). Dofus pour les noobs («Le héros de Plantes contre Trépamorts»). INFERRED: reply order (the guide gives the story, not the replies). Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 40170 («Debo llegar a Externam cuanto antes») -> 33049 («Te reconozco... voy a guiarte hasta la Herida») and 40169 («Seguir al guardián») teleports to 184685313 where the Externam portal stands (14719). Pairing INFERRED. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Reuse the existing request for passage to the last room. The portal there checks the worn mask."
     },
   {
     "npc": 4057,
@@ -98109,7 +98280,12 @@
             { "reply": 43341, "next": 34407 },
             { "reply": 45194, "next": 34411, "quest": 2064, "completes": 14893, "params": [[30, 14893]], "criterion": "Qa=2064&Qo>14892&Qo<14893" },
             { "reply": 45194, "next": 34411, "teleport": 196215814, "quest": 2064, "completes": 14894, "params": [[30, 14894]], "criterion": "Qa=2064&Qo>14893&Qo<14894&POE21009,1&POE21010,1" },
-            { "reply": 45194, "next": 34411, "teleport": 196216844, "quest": 2078, "completes": 14980, "params": [[30, 14980]], "criterion": "Qa=2078&Qo<14980" }
+            { "reply": 45194, "next": 34411, "teleport": 196216844, "quest": 2078, "completes": 14980, "params": [[30, 14980]], "criterion": "Qa=2078&Qo<14980" },
+            {
+              "reply": 66004,
+              "next": 49421,
+              "criterion": "Qa=2420&Qo>18299&Qo<18300&Pm=203689218"
+            }
           ]
         },
         {
@@ -98194,9 +98370,88 @@
           "choices": [
             { "reply": 51944 }
           ]
+        },
+        {
+          "message": 49421,
+          "choices": [
+            {
+              "reply": 66003,
+              "next": 49422
+            }
+          ]
+        },
+        {
+          "message": 49422,
+          "choices": [
+            {
+              "reply": 66002,
+              "next": 49423
+            }
+          ]
+        },
+        {
+          "message": 49423,
+          "choices": [
+            {
+              "reply": 66001,
+              "next": 49424
+            }
+          ]
+        },
+        {
+          "message": 49424,
+          "choices": [
+            {
+              "reply": 66000,
+              "next": 49425
+            }
+          ]
+        },
+        {
+          "message": 49425,
+          "choices": [
+            {
+              "reply": 65999,
+              "next": 49426
+            }
+          ]
+        },
+        {
+          "message": 49426,
+          "choices": [
+            {
+              "reply": 65998,
+              "next": 49427
+            }
+          ]
+        },
+        {
+          "message": 49427,
+          "choices": [
+            {
+              "reply": 65997,
+              "next": 49428
+            }
+          ]
+        },
+        {
+          "message": 49428,
+          "choices": [
+            {
+              "reply": 65996,
+              "quest": 2420,
+              "completes": 18300,
+              "params": [
+                [
+                  30,
+                  18300
+                ]
+              ]
+            }
+          ]
         }
       ],
-      "why": "2062 (Cada cosa a su tiempo): Entropix learns the player's name and agrees to follow to Doctor Braun (the follower itself is not modelled: it stands at each destination). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): Entropix writes the player's name and 'zaaps dia maldito' (34490-34491); 43448 (turn to the Envoyee) closes 14881. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): 45194 'can you follow me?' (stands in for the follower the engine lacks: closes 14893 in Amakna); in Tainela the same reply, with the cronoxygen bottle and the chronomantic diving suit WORN, enters the anomaly of the past (closes 14894). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the zaap of the Scarafeuilles plain offers «Entrar en la anomalía invisible con Entropix» (803574), which the engine does not model; Entropix beside it stands in and 45194 enters the anomaly village (14980). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2133: «Thank Entropix» (51684) closes 16081; he shakes his head (39731) because Jullier has not arrived yet."
+      "why": "2062 (Cada cosa a su tiempo): Entropix learns the player's name and agrees to follow to Doctor Braun (the follower itself is not modelled: it stands at each destination). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): Entropix writes the player's name and 'zaaps dia maldito' (34490-34491); 43448 (turn to the Envoyee) closes 14881. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): 45194 'can you follow me?' (stands in for the follower the engine lacks: closes 14893 in Amakna); in Tainela the same reply, with the cronoxygen bottle and the chronomantic diving suit WORN, enters the anomaly of the past (closes 14894). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the zaap of the Scarafeuilles plain offers «Entrar en la anomalía invisible con Entropix» (803574), which the engine does not model; Entropix beside it stands in and 45194 enters the anomaly village (14980). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2133: «Thank Entropix» (51684) closes 16081; he shakes his head (39731) because Jullier has not arrived yet. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Recognise the chronomorph in the library after studying the notes."
     },
   {
       "npc": 3265,
@@ -184337,6 +184592,11 @@
               "reply": 61667,
               "next": 46530,
               "criterion": "Qa=2409&Qo>18091&Qo<18092"
+            },
+            {
+              "reply": 65653,
+              "next": 49162,
+              "criterion": "Qa!2420&Qf!2420&PL>189&OA=1705&Qf=2409&Qf=2138&((Qa=2422&Qo>18280)|Qf=2422)&PO=737&PO=694&PO=739&PO=7754&PO=7115&PO=7114"
             }
           ]
         },
@@ -184611,9 +184871,36 @@
               ]
             }
           ]
+        },
+        {
+          "message": 49162,
+          "choices": [
+            {
+              "reply": 65652,
+              "next": 49163
+            }
+          ]
+        },
+        {
+          "message": 49163,
+          "choices": [
+            {
+              "reply": 65651,
+              "startsQuest": 2420,
+              "params": [
+                [
+                  34,
+                  2420
+                ]
+              ]
+            },
+            {
+              "reply": 65654
+            }
+          ]
         }
       ],
-      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Expose the question about the queen alongside the dream services. The handover is 50894. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Follow the saved outcome of the encounter with the Nordes (quest 2050). Two guides share each answer. The ordering of reply variants is inferred. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Return after hearing the shadow. Both attitudes lead to the same reward."
+      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Expose the question about the queen alongside the dream services. The handover is 50894. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Follow the saved outcome of the encounter with the Nordes (quest 2050). Two guides share each answer. The ordering of reply variants is inferred. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Return after hearing the shadow. Both attitudes lead to the same reward. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Follow the call that the whale heard. The handover belongs to 49163."
     },
   {
       "map": 211290112,
@@ -200542,6 +200829,513 @@
         }
       ],
       "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
+    },
+    {
+      "npc": 6222,
+      "map": 215220226,
+      "opening": 49337,
+      "lines": [
+        {
+          "message": 49337,
+          "choices": [
+            {
+              "reply": 65882,
+              "next": 49338
+            }
+          ]
+        },
+        {
+          "message": 49338,
+          "choices": [
+            {
+              "reply": 65880,
+              "next": 49339
+            }
+          ]
+        },
+        {
+          "message": 49339,
+          "choices": [
+            {
+              "reply": 65879,
+              "next": 49340
+            }
+          ]
+        },
+        {
+          "message": 49340,
+          "choices": [
+            {
+              "reply": 65878,
+              "next": 49341
+            }
+          ]
+        },
+        {
+          "message": 49341,
+          "choices": [
+            {
+              "reply": 65877,
+              "next": 49342
+            }
+          ]
+        },
+        {
+          "message": 49342,
+          "choices": [
+            {
+              "reply": 65876,
+              "quest": 2420,
+              "completes": 18298,
+              "params": [
+                [
+                  30,
+                  18298
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html."
+    },
+    {
+      "npc": 6528,
+      "map": 95687171,
+      "opening": 49598,
+      "lines": [
+        {
+          "message": 49598,
+          "choices": [
+            {
+              "reply": 66206,
+              "criterion": "Qa=2420&Qo>18303&Qo<18304"
+            },
+            {
+              "reply": 66209,
+              "next": 49599
+            },
+            {
+              "reply": 66210
+            }
+          ]
+        },
+        {
+          "message": 49599,
+          "choices": [
+            {
+              "reply": 66208,
+              "criterion": "Qa=2420&Qo>18303&Qo<18304"
+            },
+            {
+              "reply": 66207
+            }
+          ]
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html."
+    },
+    {
+      "npc": 6531,
+      "map": 95687171,
+      "opening": 49600,
+      "lines": [
+        {
+          "message": 49600,
+          "choices": [
+            {
+              "reply": 66217,
+              "next": 49601
+            }
+          ]
+        },
+        {
+          "message": 49601,
+          "choices": [
+            {
+              "reply": 66216,
+              "next": 49602
+            }
+          ]
+        },
+        {
+          "message": 49602,
+          "choices": [
+            {
+              "reply": 66215,
+              "next": 49603
+            }
+          ]
+        },
+        {
+          "message": 49603,
+          "choices": [
+            {
+              "reply": 66214,
+              "next": 49604
+            }
+          ]
+        },
+        {
+          "message": 49604,
+          "choices": [
+            {
+              "reply": 66213,
+              "next": 49605
+            }
+          ]
+        },
+        {
+          "message": 49605,
+          "choices": [
+            {
+              "reply": 66212,
+              "next": 49606
+            }
+          ]
+        },
+        {
+          "message": 49606,
+          "choices": [
+            {
+              "reply": 66211,
+              "next": 49607
+            }
+          ]
+        },
+        {
+          "message": 49607,
+          "choices": [
+            {
+              "reply": 66222,
+              "next": 49608
+            }
+          ]
+        },
+        {
+          "message": 49608,
+          "choices": [
+            {
+              "reply": 66221,
+              "next": 49609
+            }
+          ]
+        },
+        {
+          "message": 49609,
+          "choices": [
+            {
+              "reply": 66220,
+              "next": 49610,
+              "criterion": "Qa=2420&Qo>18304&Qo<18305&PO!26069",
+              "quest": 2420,
+              "completes": 18305,
+              "params": [
+                [
+                  30,
+                  18305
+                ]
+              ],
+              "gives": 26069
+            }
+          ]
+        },
+        {
+          "message": 49610,
+          "choices": [
+            {
+              "reply": 66219
+            }
+          ]
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: pair the chapel-only messages with the replies for this appearance."
+    },
+    {
+      "npc": 6400,
+      "map": 185074176,
+      "opening": 49628,
+      "lines": [
+        {
+          "message": 49628,
+          "choices": [
+            {
+              "reply": 66250,
+              "next": 49629
+            }
+          ]
+        },
+        {
+          "message": 49629,
+          "choices": [
+            {
+              "reply": 66249,
+              "next": 49630
+            }
+          ]
+        },
+        {
+          "message": 49630,
+          "choices": [
+            {
+              "reply": 66248,
+              "next": 49631
+            }
+          ]
+        },
+        {
+          "message": 49631,
+          "choices": [
+            {
+              "reply": 66247,
+              "next": 49632
+            }
+          ]
+        },
+        {
+          "message": 49632,
+          "choices": [
+            {
+              "reply": 66246,
+              "next": 49633
+            }
+          ]
+        },
+        {
+          "message": 49633,
+          "choices": [
+            {
+              "reply": 66245,
+              "next": 49634
+            }
+          ]
+        },
+        {
+          "message": 49634,
+          "choices": [
+            {
+              "reply": 66255,
+              "next": 49636
+            }
+          ]
+        },
+        {
+          "message": 49636,
+          "choices": [
+            {
+              "reply": 66254,
+              "next": 49637
+            }
+          ]
+        },
+        {
+          "message": 49637,
+          "choices": [
+            {
+              "reply": 66253,
+              "next": 49638
+            }
+          ]
+        },
+        {
+          "message": 49638,
+          "choices": [
+            {
+              "reply": 66252,
+              "next": 49639
+            }
+          ]
+        },
+        {
+          "message": 49639,
+          "choices": [
+            {
+              "reply": 66251,
+              "marks": -2420001
+            }
+          ]
+        },
+        {
+          "message": 49622,
+          "choices": [
+            {
+              "reply": 66243,
+              "next": 49623
+            }
+          ]
+        },
+        {
+          "message": 49623,
+          "choices": [
+            {
+              "reply": 66242,
+              "next": 49624
+            }
+          ]
+        },
+        {
+          "message": 49624,
+          "choices": [
+            {
+              "reply": 66244,
+              "next": 49625
+            }
+          ]
+        },
+        {
+          "message": 49625,
+          "choices": [
+            {
+              "reply": 66241,
+              "next": 49626
+            }
+          ]
+        },
+        {
+          "message": 49626,
+          "choices": [
+            {
+              "reply": 66240,
+              "next": 49627
+            }
+          ]
+        },
+        {
+          "message": 49627,
+          "choices": [
+            {
+              "reply": 66239,
+              "criterion": "Qa=2420&Qo>18307&Qo<18308&PO=25276&PO!26070",
+              "quest": 2420,
+              "completes": 18308,
+              "params": [
+                [
+                  30,
+                  18308
+                ]
+              ],
+              "takes": 25276,
+              "gives": 26070,
+              "teleport": 219938824
+            }
+          ]
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The mysterious box comes from 2409. Keep the medallion until the final delivery. INFERRED: order of the variants of the revelation.",
+      "openings": [
+        {
+          "message": 49622,
+          "criterion": "Qa=2420&Qo>18307&Qo<18308&Ue=-2420001"
+        }
+      ]
+    },
+    {
+      "npc": 6512,
+      "map": 219938824,
+      "opening": 49571,
+      "lines": [
+        {
+          "message": 49571,
+          "choices": [
+            {
+              "reply": 66187,
+              "next": 49577
+            },
+            {
+              "reply": 66193
+            }
+          ]
+        },
+        {
+          "message": 49577,
+          "choices": [
+            {
+              "reply": 66186,
+              "next": 49578
+            }
+          ]
+        },
+        {
+          "message": 49578,
+          "choices": [
+            {
+              "reply": 66185,
+              "next": 49579
+            }
+          ]
+        },
+        {
+          "message": 49579,
+          "choices": [
+            {
+              "reply": 66184,
+              "next": 49580
+            }
+          ]
+        },
+        {
+          "message": 49580,
+          "choices": [
+            {
+              "reply": 66183,
+              "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070"
+            }
+          ]
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The player bears the relic in this version of the encounter. The later variant belongs to the opposite perspective."
+    },
+    {
+      "npc": 6400,
+      "map": 219938824,
+      "opening": 49611,
+      "lines": [
+        {
+          "message": 49611,
+          "choices": [
+            {
+              "reply": 66227,
+              "next": 49612
+            }
+          ]
+        },
+        {
+          "message": 49612,
+          "choices": [
+            {
+              "reply": 66226,
+              "next": 49613
+            }
+          ]
+        },
+        {
+          "message": 49613,
+          "choices": [
+            {
+              "reply": 66225,
+              "next": 49614
+            }
+          ]
+        },
+        {
+          "message": 49614,
+          "choices": [
+            {
+              "reply": 66224,
+              "criterion": "Qa=2420&Qo>18309&Qo<18310",
+              "quest": 2420,
+              "completes": 18310,
+              "params": [
+                [
+                  30,
+                  18310
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html."
     }
   ]
 }

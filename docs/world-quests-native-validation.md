@@ -102,3 +102,17 @@ The isolated client followed Mériana's path from Draconiros to the reward. A do
 | Kamas | 3,932,012 | 3,984,788 | +52,776 |
 
 All eleven objectives completed in order. The [walkthrough](https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html) lists 3,150,000 XP. The same one-point truncation occurs here as on 2449. Six server tests cover the saved paths of 2050, the wishes and the corresponding guides. A negative prayer test keeps the Dofus in the bag. Only Mériana's route was played in the client. The QA save included prerequisite quests, achievement 1705, the saved path, the six Dofus and enhanced equipment. Long-distance travel and inactive turn handling followed the same procedure as 2449. Exact NPC cells and dialogue variants without recorded pairings were inferred. The run did not measure charm expiry or verify every combat phase.
+
+### Entretemps, une renaissance (2420)
+
+The same character continued from 2409 with the mysterious box still in the bag. The isolated client used the spiritual amber, spoke to Bakujikera, travelled through Vili's arch, inspected the book, and consulted Entropix and Fallanster. The chapel door, altar, guardian fight and audience produced one medallion. This encounter uses the chapel speaker 6531 for objective 18305, which lists 4209 in the catalogue. The guardian of the Endless Day sent the character to the last room. Equipping the death mask enabled the portal. Using the medallion at the Gates of Onekros revealed Allisterine and preserved the medallion.
+
+The second conversation exchanged item 25276 for 26070. The client fought all four quest riders (6783–6786) with Entropix. The fight-specific passive 21050 triggered the double. The inactive client marked the double's end-turn requests as AFK. After resending the normal end-turn request the harness reattached to the same fight, by then down to three opponents. The sixth round ended in victory. The client completed the last two conversations in order, giving the medallion to Allisteria and keeping the relic box.
+
+| Final reply 66260 | Before | After | Change |
+|---|---:|---:|---:|
+| XP | 5,901,648,958 | 5,904,798,957 | +3,149,999 |
+| Kamas | 3,991,046 | 4,043,822 | +52,776 |
+| Medallion 26069 | 1 | 0 | −1 |
+
+All fourteen objectives completed. The [walkthrough](https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html) lists 3,150,000 XP. The one-point difference is consistent with the earlier runs. The test used prepared external prerequisites, supplied amber and mask, enhanced equipment and QA travel between distant rooms. The spirit is available by the pedestal without a separate eye click. Exact dialogue variants and positions are inferred. The run did not validate the temporary giant appearance, every double mechanic or combat balance.
