@@ -38,6 +38,9 @@ namespace Jondo.Unity.Tests.World
             Assert.True(OsavoraSeasons.RecipeApplies(19452, accepted));
             Assert.True(OsavoraSeasons.RecipeApplies(19453, accepted));
             Assert.False(OsavoraSeasons.RecipeApplies(dish, accepted.AddDays(7)));
+            int savedPick = dish - 19449 + 1;
+            Assert.True(OsavoraSeasons.RecipeApplies(dish, accepted.AddDays(7), savedPick));
+            Assert.True(OsavoraSeasons.RecipeApplies(first, accepted.AddDays(14), savedPick));
         }
 
         [Fact]

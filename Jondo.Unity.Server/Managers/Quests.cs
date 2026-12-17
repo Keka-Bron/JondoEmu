@@ -2423,8 +2423,12 @@ namespace Jondo.Unity.Server.Managers
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
-            if (questId is SnowmanContestQuest or 2528)
+            if (questId == SnowmanContestQuest)
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+            // 2528's only pick is the recipe. Keep the actual choice, including an
+            // operator's season override. Zero is reserved for old saves.
+            if (questId == 2528)
+                run.Seed = 1 + (int)OsavoraSeasons.At(new DateTimeOffset(QuestLog.Clock()));
 
             // A quest taken again gathers afresh: the fresh carrots of a daily are there for the
             // picking the next day too, and were remembered as taken for the whole session.
@@ -2501,7 +2505,7 @@ namespace Jondo.Unity.Server.Managers
                 var accepted = gourmet.AttemptStartedAt > 0
                     ? DateTimeOffset.FromUnixTimeSeconds(gourmet.AttemptStartedAt)
                     : new DateTimeOffset(QuestLog.Clock());
-                return OsavoraSeasons.RecipeApplies(objectiveId, accepted);
+                return OsavoraSeasons.RecipeApplies(objectiveId, accepted, gourmet.Seed);
             }
             string criterion = QuestCriteria.OfObjective(objectiveId);
             return criterion.Length == 0 || QuestCriterion.Judge(criterion, log).Met;

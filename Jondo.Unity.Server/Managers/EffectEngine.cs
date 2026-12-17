@@ -5817,7 +5817,11 @@ namespace Jondo.Unity.Server.Managers
                 // And a row whose delay is up, on what is left too: Mutación Inestable's 25, 33 and
                 // 50 take a quarter of the maximum each round (75%, 50%, 25%) only that way, and
                 // the kill row closes it; on the maximum the third one already killed.
-                int quita = sobre == quienLanza || efecto.Triggers == Esperando
+                // Lucrane's Pinsecte halves the target's remaining HP. In the Cave
+                // of Toxoliath a second cast otherwise kills even a healthy target.
+                // https://www.dofuspourlesnoobs.com/cave-du-toxoliath.html
+                const int Pinsecte = 4748;
+                int quita = sobre == quienLanza || efecto.Triggers == Esperando || hechizo == Pinsecte
                     ? Math.Max(1, sobre.CurrentHP * porciento / 100)
                     : Math.Max(1, sobre.MaxHP * porciento / 100);
 

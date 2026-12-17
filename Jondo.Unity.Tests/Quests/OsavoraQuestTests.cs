@@ -12,6 +12,32 @@ namespace Jondo.Unity.Tests.Quests;
 public class OsavoraQuestTests
 {
     [Fact]
+    public void The_chef_collects_the_full_list_before_the_five_questions()
+    {
+        var store = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile));
+        var chef = NpcDialogueContent.For(store, 7716, 234753031)!;
+        var delivery = Assert.Single(chef.Line(58480)!.Choices, c => c.Reply == 81269);
+        Assert.Equal(Enumerable.Range(19491, 15), delivery.CompletesAll);
+        var start = Assert.Single(chef.Line(58480)!.Choices, c => c.Reply == 81221);
+        long message = start.Next;
+        foreach (int first in new[] { 81222, 81215, 81212, 81209, 81225 })
+        {
+            var choices = chef.Line(message)!.Choices;
+            Assert.Equal(Enumerable.Range(first, 3).Select(i => (long)i), choices.Select(c => c.Reply));
+            Assert.All(choices, c => Assert.Equal(message - 1, c.Next));
+            message--;
+        }
+        var tasting = chef.Line(Assert.Single(chef.Line(message)!.Choices).Next)!;
+        var result = Assert.Single(tasting.Choices);
+        Assert.Equal(59396, result.Next);
+        Assert.Equal(59397, result.OtherwiseNext);
+        for (int errors = 1; errors <= 5; errors++)
+            Assert.Equal(start.Next, Assert.Single(chef.Line(59403 - errors)!.Choices).Next);
+        var success = Assert.Single(chef.Line(result.Next)!.Choices);
+        Assert.Equal(19506, Assert.Single(chef.Line(success.Next)!.Choices).Completes);
+    }
+
+    [Fact]
     public void Each_prey_uses_the_matching_tool_form_and_one_solo_opponent()
     {
         var store = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile));

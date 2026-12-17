@@ -46,9 +46,9 @@ namespace Jondo.Unity.Server.Managers
 
         // Six ingredients to show, then one dish to make, per season. Tasting and
         // reporting back are shared by all three recipes.
-        internal static bool RecipeApplies(int objective, DateTimeOffset accepted)
+        internal static bool RecipeApplies(int objective, DateTimeOffset accepted, int savedPick = 0)
         {
-            int recipe = At(accepted) switch { Season.Naissance => 0, Season.Chasse => 1, _ => 2 };
+            int recipe = savedPick is >= 1 and <= 3 ? savedPick - 1 : (int)OfTheWeek(accepted);
             return objective switch
             {
                 >= 19428 and <= 19445 => (objective - 19428) / 6 == recipe,

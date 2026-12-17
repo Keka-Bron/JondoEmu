@@ -14,7 +14,7 @@ internal sealed class OsavoraRecipe
     private int index;
     private int errors;
 
-    internal static long Next(QuestRun run, long question, long reply, long next)
+    internal static long Next(QuestRun run, long question, long reply, long next, long otherwise = 0)
     {
         if (question < 59389 || question > 59397 || run.Finished ||
             run.QuestId != 2536 || !run.Done.Contains(19505) || run.Done.Contains(19506))
@@ -40,10 +40,9 @@ internal sealed class OsavoraRecipe
             return guess.index == 5 && guess.errors > 0 ? 59403 - guess.errors : 59394;
         }
         if (question != 59395) return next;
-        if (guess.index == 5 && guess.errors != 0) return 59397;
+        if (guess.index == 5 && guess.errors != 0) return otherwise != 0 ? otherwise : 59394;
         Attempts.Remove(run);
         if (guess.index != 5) return 59394;
-        return 59396;
+        return next;
     }
-
 }

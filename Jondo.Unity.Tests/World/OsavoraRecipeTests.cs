@@ -23,7 +23,7 @@ public class OsavoraRecipeTests
             seed /= 3;
         }
         OsavoraRecipe.Next(run, 59389, 81231, 59395);
-        return OsavoraRecipe.Next(run, 59395, 81230, 59397);
+        return OsavoraRecipe.Next(run, 59395, 81230, 59396, 59397);
     }
 
     [Fact]
@@ -51,7 +51,7 @@ public class OsavoraRecipeTests
         Assert.Equal(59397, Try(first, 0));
         Assert.Equal(59396, Try(Start(243), 0));
         Assert.Equal(59398, OsavoraRecipe.Next(first, 59397, 81229, 59398));
-        Assert.Equal(59394, OsavoraRecipe.Next(Start(242), 59395, 81230, 59397));
+        Assert.Equal(59394, OsavoraRecipe.Next(Start(242), 59395, 81230, 59396, 59397));
         Assert.Equal(59396, Try(Start(242), 242));
     }
 }
