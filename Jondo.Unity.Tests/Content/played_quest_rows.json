@@ -3712,10 +3712,11 @@
     {"file":"npcs/dialogues.json","npc":3137,"map":0,"line":22475,"reply":27075},
     {"file":"npcs/dialogues.json","npc":3137,"map":0,"line":22475,"reply":27078},
     {"file":"npcs/dialogues.json","npc":3137,"map":0,"line":22479,"reply":27077},
-    {"file":"quests/fight_drops.json","item":17600,"_list":"drops"},
+    {"file":"npcs/spawns.json","npc":3159,"map":161220618,"cell":216,"_list":"spawns"},
+    {"file":"npcs/dialogues.json","npc":3159,"map":161220618,"line":22477,"reply":27076},
     {"file":"quests/objectives.json","map":161353986,"objective":10389,"quest":1689,"kind":"beat","_list":"bindings"},
     {"file":"quests/objectives.json","objective":10392,"quest":1689,"kind":"reply","_list":"bindings"},
-    {"file":"quests/objectives.json","map":161220618,"objective":10391,"quest":1689,"kind":"beat","_list":"bindings"}
+    {"file":"quests/objectives.json","objective":10391,"quest":1689,"kind":"reply","_list":"bindings"}
   ],
   "1690": [
     {"file":"fights/npc_fights.json","npc":3129,"map":160958466,"reply":27083,"_list":"fights"},

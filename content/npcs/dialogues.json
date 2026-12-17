@@ -58,6 +58,14 @@
     "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico)."
   ],
   "dialogues": [
+    { "npc": 3159, "map": 161220618, "opening": 22477,
+      "lines": [
+        { "message": 22477, "choices": [
+          { "reply": 27076, "next": 22478, "quest": 1689, "completes": 10391, "params": [[30, 10391]], "gives": 17600, "criterion": "Qa=1689&Qo>10390&Qo<10391&PO!17600" }
+        ] },
+        { "message": 22478, "choices": [] }
+      ],
+      "why": "Puce de Luxe. Gériatique guards the discarded sandals. The client text for 22478 confirms the search succeeds. https://www.dofuspourlesnoobs.com/puce-de-luxe.html" },
     {
       "npc": 2346,
       "map": 128452097,

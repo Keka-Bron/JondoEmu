@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    { "map": 161220618, "npc": 3159, "cell": 216, "orientation": 3, "criterion": "Qa=1689&Qo>10390&Qo<10391", "why": "Puce de Luxe. Gériatique guards the discarded sandals on [1,-3]. INFERRED: walkable cell just below the shoes on the client map. https://www.dofuspourlesnoobs.com/puce-de-luxe.html" },
     {
       "map": 128452097,
       "npc": 2346,

@@ -22567,11 +22567,10 @@
   {
    "objective": 10391,
    "quest": 1689,
-   "kind": "beat",
-   "map": 161220618,
-   "monsters": [4294],
+   "kind": "reply",
+   "replies": [27076],
    "afterObjectives": [10390],
-   "why": "«Busca las sandalias de la agente Gélica» (885041): the sandals lie on [1,-3] guarded by a geriatric flea (guide: «bien gardées par une gériatique, insistez»); done by beating a zone group there holding monster 4294. INFERRED: the guard's monster id (the group holding 4364 there kills the character outright, so it is not used). Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation)."
+   "why": "Search the pile of shoes on [1,-3]. Client NPC 3159, messages 22477 and 22478, reply 27076. https://www.dofuspourlesnoobs.com/puce-de-luxe.html"
   },
   {
    "objective": 10396,
