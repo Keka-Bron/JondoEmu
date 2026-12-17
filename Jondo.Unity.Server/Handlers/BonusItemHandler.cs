@@ -80,7 +80,7 @@ namespace Jondo.Unity.Server.Handlers
         /// The item used up (192), with the item in its first number. Naming the item itself, it is
         /// what spending it already does: the shard gone as the next one comes.
         /// </summary>
-        private const int UsedUp = 192;
+        internal const int UsedUp = 192;
 
         /// <summary>
         /// «Subir/Bajar de una montura»: the potions that change the look, the Trool fair's «Pócima
