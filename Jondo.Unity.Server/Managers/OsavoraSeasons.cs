@@ -59,8 +59,11 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The week a moment falls in, counted from the first Naissance.</summary>
         public static long WeekOf(DateTimeOffset moment) => (long)Math.Round((WeekStart(moment) - Anchor).TotalDays / 7);
 
-        /// <summary>The season at a moment.</summary>
-        public static Season At(DateTimeOffset moment)
+        /// <summary>The season at a moment: the one the operator holds (EventSettings), or the week's.</summary>
+        public static Season At(DateTimeOffset moment) => EventSettings.Current.Osavora ?? OfTheWeek(moment);
+
+        /// <summary>The season the week of that moment has.</summary>
+        public static Season OfTheWeek(DateTimeOffset moment)
         {
             long weeks = WeekOf(moment);
             return (Season)(int)(((weeks % 3) + 3) % 3);

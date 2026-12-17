@@ -19,18 +19,26 @@ namespace Jondo.Unity.Server.Handlers
         private static int _ticking;
         private static OsavoraSeasons.Season _season = OsavoraSeasons.At(DateTimeOffset.UtcNow);
 
-        /// <summary>The clock that turns the seasons, looked at every minute. At the server's start.</summary>
+        /// <summary>
+        /// The clock that turns the seasons, looked at every minute, and at once when the operator
+        /// changes the one held. At the server's start.
+        /// </summary>
         public static void Start()
         {
             _season = OsavoraSeasons.At(DateTimeOffset.UtcNow);
-            Console.WriteLine($"[Osavora] It is the season of {_season}, until {OsavoraSeasons.NextChange(DateTimeOffset.UtcNow):yyyy-MM-dd HH:mm zzz}.");
-            _clock ??= new Timer(_ =>
-            {
-                if (Interlocked.Exchange(ref _ticking, 1) != 0) return;
-                try { TickAsync().GetAwaiter().GetResult(); }
-                catch (Exception ex) { Console.WriteLine($"[Osavora] The seasons' clock failed: {ex.Message}"); }
-                finally { Interlocked.Exchange(ref _ticking, 0); }
-            }, null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+            string until = EventSettings.Current.Osavora.HasValue ? "held by the operator" : $"until {OsavoraSeasons.NextChange(DateTimeOffset.UtcNow):yyyy-MM-dd HH:mm zzz}";
+            Console.WriteLine($"[Osavora] It is the season of {_season}, {until}.");
+            if (_clock != null) return;
+            _clock = new Timer(_ => Look(), null, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(1));
+            EventSettings.Changed += _ => Task.Run(Look);
+        }
+
+        private static void Look()
+        {
+            if (Interlocked.Exchange(ref _ticking, 1) != 0) return;
+            try { TickAsync().GetAwaiter().GetResult(); }
+            catch (Exception ex) { Console.WriteLine($"[Osavora] The seasons' clock failed: {ex.Message}"); }
+            finally { Interlocked.Exchange(ref _ticking, 0); }
         }
 
         /// <summary>A season over: the next one played to whoever is in the dimension.</summary>
