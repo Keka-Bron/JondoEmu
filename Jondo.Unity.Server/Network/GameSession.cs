@@ -105,6 +105,7 @@ namespace Jondo.Unity.Server.Network
         public bool IsAuthenticated => AccountId > 0;
         public bool HasCharacter => CharacterId > 0;
         public bool IsInWorld { get; private set; }
+        internal bool WatchingLobbyBoard { get; set; }
 
         string ICharacterSession.CharacterName => State.CharacterName ?? "";
         bool ICharacterSession.IsInFight => State.IsInFight;
@@ -175,6 +176,7 @@ namespace Jondo.Unity.Server.Network
 
         public void LeaveWorld()
         {
+            WatchingLobbyBoard = false;
             QuestStateService.ClearProgress(this);
             State.LeaveMap();
             IsInWorld = false;

@@ -118,6 +118,20 @@ The two newer profiles also support `LobbyWriteResult.FullWithPartyMembers` and 
 Slice numbers identify choices, not level limits. Verify the seven 3.8.2.5 ranges before adapting
 the server's ten-band dungeon filter. The codec rejects unsupported choices rather than clamping them.
 
+The [lobby handler](../Jondo.Unity.Server/Handlers/LobbyHandler.cs) subscribes the session when
+it requests the board. Closing the board or leaving the world ends the subscription. On
+3.6.10.10 `fgk.gkq` sends `jop` and returns; no gameplay consumer was found for the empty
+`jns` used by the legacy writer. No profile maps a close response, so close sends no reply.
+Members and applicants still hear changes to their own listing after closing the board.
+
+**Server policy:** posting with pending applications requires `ClearApplications`. On modern
+profiles, `AddGroupMembers` lets the party leader include current members in join order, after
+the owner. Offline players, players below the minimum level and players already committed to
+another listing or application are reported in `ExcludedMemberIds`. Pending invitations do not
+count. If the eligible party fills the listing, creation fails with `FullWithPartyMembers`
+before any applications are cleared. These eligibility rules are local policy; the canonical
+client predates the party option.
+
 All three profiles use the [typed ladder handler](../Jondo.Unity.Server/Handlers/LadderHandler.cs).
 On 3.6.10.10, the client (`egd.xkq`, `egd.xkr`) substitutes a name search for the list
 and always asks for the player's rank separately. Thus achievements use `irj` → `irc`

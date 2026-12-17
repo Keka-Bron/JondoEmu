@@ -1,4 +1,5 @@
 using System;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Bots;
 using Jondo.Unity.Server.Managers;
 using Xunit;
@@ -63,23 +64,23 @@ public sealed class LobbyBotPolicyTests : IDisposable
             "Hero", 1, 200, 0, DateTime.UtcNow);
         var spec = new Lobbies.Spec(1, 35, groupSize, true, [], [], 150, "");
         var (created, lobby) = Lobbies.Create(owner, spec);
-        Assert.Equal(Lobbies.CreateCode.Ok, created);
+        Assert.Equal(LobbyWriteResult.Success, created);
         Assert.NotNull(lobby);
 
         var low = new Lobbies.Player(99_000 + groupSize, "low-" + groupSize,
             "TooLow", 1, 149, 0, DateTime.UtcNow);
-        Assert.Equal(Lobbies.ApplyCode.CriteriaForPlayer, Lobbies.Apply(low, lobby!.Uid).Code);
+        Assert.Equal(LobbyApplyResult.CriteriaNotMet, Lobbies.Apply(low, lobby!.Uid).Code);
 
         for (int i = 1; i < groupSize; i++)
         {
             var player = new Lobbies.Player(100_000 + groupSize * 10 + i,
                 "bot-" + groupSize + "-" + i, "Companion", 2, i % 2 == 0 ? 200 : 150,
                 1, DateTime.UtcNow);
-            Assert.Equal(Lobbies.ApplyCode.Joined, Lobbies.Apply(player, lobby.Uid).Code);
+            Assert.Equal(LobbyApplyResult.Joined, Lobbies.Apply(player, lobby.Uid).Code);
         }
         Assert.Equal(groupSize, lobby.Members.Count);
         Assert.True(lobby.IsFull);
-        Assert.Equal(Lobbies.ApplyCode.LobbyFullMember,
+        Assert.Equal(LobbyApplyResult.MembersFull,
             Lobbies.Apply(new Lobbies.Player(200_000 + groupSize, "extra", "Extra", 1, 200, 0,
                 DateTime.UtcNow), lobby.Uid).Code);
     }
@@ -90,12 +91,12 @@ public sealed class LobbyBotPolicyTests : IDisposable
         var owner = new Lobbies.Player(401, "uid-owner", "Owner", 1, 200, 0, DateTime.UtcNow);
         var bot = new Lobbies.Player(402, "uid-bot", "Bot", 2, 200, 0, DateTime.UtcNow);
         var (_, room) = Lobbies.Create(owner, new Lobbies.Spec(1, 1, 2, false, [], [], 200, ""));
-        Assert.Equal(Lobbies.ApplyCode.Applied, Lobbies.Apply(bot, room!.Uid).Code);
-        Assert.Equal(Lobbies.AnswerCode.Accepted, Lobbies.Answer(owner.CharacterId, bot.Uid, true).Code);
+        Assert.Equal(LobbyApplyResult.Pending, Lobbies.Apply(bot, room!.Uid).Code);
+        Assert.Equal(LobbyAnswerApplicationResult.Accepted, Lobbies.Answer(owner.CharacterId, bot.Uid, true).Code);
         Assert.Equal(2, room.Members.Count);
-        Assert.Equal(Lobbies.LeaveCode.Ok, Lobbies.Leave(bot.CharacterId, room.Uid).Code);
+        Assert.Equal(LobbyLeaveResult.Success, Lobbies.Leave(bot.CharacterId, room.Uid).Code);
         Assert.Single(room.Members);
-        Assert.Equal(Lobbies.DeleteCode.Ok, Lobbies.Delete(owner.CharacterId, room.Uid).Code);
+        Assert.Equal(LobbyDeleteResult.Success, Lobbies.Delete(owner.CharacterId, room.Uid).Code);
     }
 
     [Fact]

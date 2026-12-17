@@ -30,6 +30,22 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Lobby applications
+
+**Code (3.6.10.10):** The old lobby writer populated three extra identifiers. Native
+inspection found no gameplay use of these properties, but caller coverage was incomplete.
+They are indeterminate and omitted on all three profiles under the outbound construction policy.
+
+| Message | Formerly populated value | Typed delivery |
+|---|---|---|
+| `LobbyAnswerApplicationResponse` (`jpe.fuls`, tag 2) | Applicant UID echoed from the request | Result and original signed request UID to the owner |
+| `LobbyApplicationReceivedEvent` (`jpq.fumx`, tag 2) | Lobby UID | Applicant information to the owner |
+| `LobbyClearApplicantResult` (`jpb.jpa.joz.fuld`, tag 1) | Cleared character ID | Cleared flag and player UID |
+
+On 3.6.10.10 the `jpb` response selects tag 2 for the cleared collection, including
+an empty success. Tag 1 is the error enum, used for `NotOwned` when the requester
+has no listing. The old writer put the collection in the error field.
+
 ## Infinite Dreams ladder
 
 **Code (3.6.10.10):** The former `LadderProtocol.DreamLine` wrote `iqn.fqsi` (tag 1)
