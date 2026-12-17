@@ -5148,20 +5148,6 @@
 "why": "gives quest 1938"
 },
 {
-"map": 148898305,
-"npc": 2807,
-"cell": 300,
-"orientation": 1,
-"why": "wanted by quest 1612"
-},
-{
-"map": 148898305,
-"npc": 2793,
-"cell": 315,
-"orientation": 1,
-"why": "wanted by quest 1612"
-},
-{
 "map": 149159936,
 "npc": 2845,
 "cell": 356,

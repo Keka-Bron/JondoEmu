@@ -97,7 +97,7 @@ public sealed class TimeBirdTests
             var battle = Assert.IsType<NpcFights.Fight>(NpcFights.For(2821, Stone, 24460));
             Assert.Equal(4, battle.PeopleCap);
             Assert.False(battle.Solo);
-            await Talk(Stone, 2821, 24150, 24461, 24459);
+            await Talk(Stone, 2821, 24150, 24461);
             Assert.False(log.ObjectiveDone(9501));
             await Victory(Stone, 3852);
             Assert.False(log.ObjectiveDone(9501));
@@ -106,7 +106,7 @@ public sealed class TimeBirdTests
             Assert.Null(NpcFights.For(2821, Stone, 24460));
             await Talk(Stone, 2807, 24155, 24154, 24153, 24152, 24151, 24149);
             Assert.True(log.ObjectiveDone(9502));
-            await Talk(Stone, 2804, 24186, 24194, 24193, 24192, 24191);
+            await Talk(Stone, 2804, 24194, 24193, 24192, 24191);
             Assert.True(log.ObjectiveDone(9503));
             Assert.Equal(1, Equipment.HowMany(16139));
             Assert.DoesNotContain(Npcs.OnMap(Well), n => n.NpcId == 2657);

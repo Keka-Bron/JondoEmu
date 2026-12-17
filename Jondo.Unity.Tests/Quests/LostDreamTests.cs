@@ -24,7 +24,7 @@ public sealed class LostDreamTests
     [InlineData(-2050011, 61134, 61132, 4443, 192414726, 61634, 61633, 61632, 61631, 61630)]
     [InlineData(-2050012, 61123, 61121, 2205, 122421248, 61639, 61638, 61637, 61636, 61635)]
     [InlineData(-2050013, 61123, 61122, 3428, 163054594, 61644, 61643, 61642, 61641)]
-    [InlineData(-2050014, 61129, 61127, 3229, 215744780, 61596, 61595, 61594, 61603, 61601, 61600, 61599, 61602)]
+    [InlineData(-2050014, 61129, 61127, 3229, 215744780, 61596, 61595, 61594, 61603, 61602, 61601, 61600, 61599, 61598)]
     [InlineData(-2050015, 61134, 61133, 2802, 88081174, 61619, 61618, 61617)]
     [InlineData(-2050016, 61129, 61128, 2019, 111673344, 61620, 61621, 61625, 61624, 61623, 61622)]
     public async Task The_previous_path_selects_one_wish_and_one_guide(
@@ -71,22 +71,26 @@ public sealed class LostDreamTests
             Assert.Equal(1, Equipment.HowMany(25276));
             pipe.Session.State.MapId = Ruins;
             Assert.DoesNotContain(Npcs.OnMap(Ruins), n => n.NpcId == 6204);
-            Assert.Null(NpcFights.For(6204, Ruins, 61651));
+            Assert.Null(NpcFights.For(6204, Ruins, 61646));
             log.Restore(2409, 3065, "18081,18082", false);
             await InteractiveActionHandler.UseAsync(pipe.Session, new Game.InteractiveUseRequest(
                 Interactives.SkillInstanceOf(521342), 521342, null));
             Assert.True(log.ObjectiveDone(18083));
-            var battle = Assert.IsType<NpcFights.Fight>(NpcFights.For(6204, Ruins, 61651));
+            // 61651 goes straight to the fight, only for who has already been through the talk.
+            Assert.Null(NpcFights.For(6204, Ruins, 61651));
+            await Talk(Ruins, 6204, 61650, 61648, 61647);
+            Assert.NotNull(NpcFights.For(6204, Ruins, 61651));
+            var battle = Assert.IsType<NpcFights.Fight>(NpcFights.For(6204, Ruins, 61646));
             Assert.True(battle.Solo);
             Assert.Equal(new[] { 6668, 6668 }, battle.Allies.Select(x => x.Monster));
             await Victory(Ruins, 6669);
             await Talk(Ruins, 6196, 61654, 61653, 61652);
             Assert.True(log.ObjectiveDone(18086));
             Assert.Equal(1, Equipment.HowMany(25276));
-            await Talk(Cave, 6167, 61657, 61656, 61655, 61661, 61660, 61658);
+            await Talk(Cave, 6167, 61657, 61656, 61655, 61661, 61660, 61659, 61658);
             Assert.True(log.ObjectiveDone(18087));
             if (npc != 2205) return;
-            await Talk(183767052, 384, 61680, 61678, 61677);
+            await Talk(183767052, 384, 61680, 61679, 61677);
             const long temple = 183767048;
             pipe.Session.State.MapId = temple;
             var statue = Assert.Single(InteractiveRegistry.OnMap(temple), x => x.Element.Id == 515179);
@@ -100,7 +104,7 @@ public sealed class LostDreamTests
                 Equipment.Add(DatabaseManager.NextItemUid(), Six[i], 1, 9 + i, "");
             await Pray();
             Assert.True(log.ObjectiveDone(18088));
-            await Talk(temple, 6207, 61687, 61686, 61685, 61684, 61692, 61691, 61690);
+            await Talk(temple, 6207, 61687, 61686, 61685, 61684, 61683, 61681);
             Assert.Null(NpcFights.For(6205, Summit, 61699));
             await Talk(209453058, 5841, 56008, 56007);
             pipe.Session.State.MapId = Summit;
@@ -112,9 +116,9 @@ public sealed class LostDreamTests
             await Victory(Summit, 6671, 6670, 6670);
             Assert.True(log.ObjectiveDone(18089));
             await Talk(Summit, 6205, 61703, 61702);
-            await Talk(Summit, 6206, 61709, 61707, 61708, 61706, 61710, 61704);
+            await Talk(Summit, 6206, 61709, 61708, 61707, 61706, 61705, 61704);
             var kamas = pipe.Session.State.Kamas;
-            await Talk(Cave, 6167, 61667, 61666, 61665);
+            await Talk(Cave, 6167, 61667, 61666, 61664, 61665, 61671);
             Assert.True(log.Finished(2409));
             Assert.Equal(kamas + 52776, pipe.Session.State.Kamas);
 

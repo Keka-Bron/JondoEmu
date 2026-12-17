@@ -48,6 +48,25 @@ public sealed class PlayerCriteriaTests
         Assert.Equal(expected, PlayerCriteria.Resolve(new Condition("PK", op, [value]), facts));
     }
 
+    [Fact]
+    public void GP_counts_the_players_of_the_party_and_one_for_who_goes_alone()
+    {
+        const long leader = 9_100_000_001, guest = 9_100_000_002;
+        var alone = Facts(null, new SessionState { CharacterId = leader });
+        Assert.Equal(Answer.True, PlayerCriteria.Resolve(new Condition("GP", '<', ["2"]), alone));
+
+        var party = Parties.Create(leader);
+        try
+        {
+            Parties.Invite(party, guest, leader);
+            Assert.Equal(Answer.True, PlayerCriteria.Resolve(new Condition("GP", '<', ["2"]), alone));
+            Parties.Accept(party, guest);
+            Assert.Equal(Answer.False, PlayerCriteria.Resolve(new Condition("GP", '<', ["2"]), alone));
+            Assert.Equal(Answer.True, PlayerCriteria.Resolve(new Condition("GP", '>', ["1"]), alone));
+        }
+        finally { Parties.Leave(party, guest); Parties.Leave(party, leader); }
+    }
+
     [Theory]
     [InlineData(true, 86340, Answer.False)]
     [InlineData(true, 86460, Answer.True)]

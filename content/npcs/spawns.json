@@ -21085,10 +21085,10 @@
     {
       "map": 183765002,
       "npc": 6743,
-      "cell": 273,
+      "cell": 298,
       "orientation": 1,
       "criterion": "Qa=2449&Qo>18526&Qo<18527",
-      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. INFERRED: clear floor in the courtyard. Only the victor can see her."
+      "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Cell measured on the guide's picture, beside the ballista. Only the victor can see her."
     },
     {
       "map": 221119494,
@@ -21174,16 +21174,16 @@
       "npc": 6222,
       "cell": 329,
       "orientation": 1,
-      "criterion": "Qa=2420&Qo<18298",
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The spirit at the derived position is waiting for this visit."
+      "criterion": "Qa=2420&Qo<18298&Ue=-2420002",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. She shows herself once the eye on the pedestal is clicked. The spirit at the derived position."
     },
     {
       "map": 203689218,
       "npc": 4821,
-      "cell": 291,
+      "cell": 276,
       "orientation": 1,
       "criterion": "Qa=2420&Qo>18299&Qo<18300",
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: by the table after inspecting the notes."
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Cell measured on the guide's picture, by the table, after inspecting the notes."
     },
     {
       "map": 95687171,
@@ -21204,26 +21204,26 @@
     {
       "map": 185074176,
       "npc": 6400,
-      "cell": 354,
+      "cell": 295,
       "orientation": 1,
       "criterion": "Qa=2420&Qo>18307&Qo<18308",
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: a clear cell near the entrance. The medallion calls her to the gates."
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Cell measured on the guide's picture, behind the fountain. The medallion calls her to the gates."
     },
     {
       "map": 219938824,
       "npc": 6512,
-      "cell": 341,
+      "cell": 437,
       "orientation": 1,
       "criterion": "Qa=2420&Qo>18308&Qo<18309",
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: the transformed chronomorph in the long Descendre."
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Cell measured on the guide's picture: the transformed chronomorph in the long Descendre."
     },
     {
       "map": 219938824,
       "npc": 6400,
-      "cell": 328,
+      "cell": 505,
       "orientation": 1,
       "criterion": "Qa=2420&Qo>18309&Qo<18310",
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. INFERRED: she follows the player after the riders fall."
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Cell measured on the guide's picture: she follows the player after the riders fall."
     },
     {
       "map": 154010112,
@@ -21268,34 +21268,35 @@
     {
       "map": 88081686,
       "npc": 2804,
-      "cell": 285,
+      "cell": 478,
       "orientation": 1,
       "criterion": "(Qf=1613&OA=1077&OA=1107&OA=1147&PL>179&Qa!1614&Qf!1614)|(Qa=1614&Qo<9499)",
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: near the temple. The client supplies the start requirements and map."
+      "why": "1614, step 2234: before the temple of Xelor, cell measured on the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html (he stands behind the dialogue panel). The start requirements are the quest's own."
     },
     {
       "map": 148898305,
       "npc": 2804,
-      "cell": 270,
+      "cell": 275,
       "orientation": 1,
       "criterion": "Qa=1614&Qo>9499&Qo<9504",
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: at the stone, before the bird and when the spell is broken."
+      "why": "1614, step 2234: between II and III of the dial, cell measured on the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html."
     },
     {
       "map": 148898305,
       "npc": 2821,
-      "cell": 304,
+      "cell": 399,
       "orientation": 1,
-      "criterion": "Qa=1614&Qo>9500&Qo<9501",
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: above the stone, opposite Khelebragon."
+      "why": "The bird of time and the stone under it, one look: 399 is one of the two cells the client closes in this room for its NPCs, and the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html show the stone there before and after the fight. Always there: its own replies let the player stay or leave (20090)."
     },
+    {"map": 148898305, "npc": 2793, "cell": 315, "orientation": 1, "criterion": "Qa=1612&Qo<9482", "why": "Olivia Frinch in the stone room, only until 9482 leads her outside (her row on 144969990 takes over): who comes back for 1614 does not find her. INFERRED cell."},
+    {"map": 148898305, "npc": 2807, "cell": 412, "orientation": 1, "why": "Methea chained to the stone: 412 is the other cell the client closes in this room for its NPCs, and the one measured on the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html."},
     {
       "map": 144703488,
       "npc": 2663,
-      "cell": 285,
+      "cell": 299,
       "orientation": 1,
       "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139",
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: by the Museum. The herald admits the escort to the Well."
+      "why": "1614, step 2234: beside the dead stump before the Museum, the only cell the client closes on this map for an NPC and the one the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html show. The herald admits the escort to the Well."
     },
     {
       "map": 143396353,
@@ -21316,10 +21317,10 @@
     {
       "map": 143396353,
       "npc": 2804,
-      "cell": 479,
+      "cell": 407,
       "orientation": 1,
       "criterion": "Qa=1614&Qo>9504&Qo<9505",
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: the last walkable tile beside the arrival."
+      "why": "1614, step 2234: on the ring of the dial, cell measured on the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html."
     },
     {"npc": 4902, "map": 121637890, "cell": 148, "orientation": 1, "criterion": "Qa=2074&Qo>14950&Qo<14953", "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): the Atelier obscur that takes the ten deposits. INFERRED cell."},
     {"npc": 4909, "map": 196216842, "cell": 297, "orientation": 3, "why": "Les animaux fantastiques (Dofus pour les noobs, text and pictures): one of the four spirits of the sanctuary, cell measured on the picture of the room. For everybody: the friends who come along need no quest, and the spirits hold the way back to the World of Twelve."},

@@ -81,7 +81,7 @@ public sealed class RebirthTests
             Assert.Equal(1, Equipment.HowMany(26069));
             await Talk(Gates, 6400, 66250, 66249, 66248, 66247, 66246, 66245, 66255, 66254, 66253, 66252, 66251);
             Assert.False(log.ObjectiveDone(18308));
-            await Talk(Gates, 6400, 66243, 66242, 66244, 66241, 66240, 66239);
+            await Talk(Gates, 6400, 66243, 66242, 66241, 66240, 66239);
             Assert.True(log.ObjectiveDone(18308));
             Assert.Equal(0, Equipment.HowMany(25276));
             Assert.Equal(1, Equipment.HowMany(26070));

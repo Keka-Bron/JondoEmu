@@ -141,6 +141,10 @@ namespace Jondo.Unity.Server.Managers
                 case "FP": return facts.State == null ? Answer.Unknown : Truth(PuzzleMarks.Has(facts.State.CharacterId, "fleaster-letter-6", DateTimeOffset.Now), op);
                 case "FM": return facts.State == null ? Answer.Unknown : Compare(FleasterCacao.Pose(facts.State), op, value);
                 case "FD": return facts.State == null ? Answer.Unknown : Truth(FleasterCacao.Disguised, op);
+                // How many players his party has, one for whoever goes alone («GP<2»): the bird of time tells
+                // apart who challenges it on his own. The server's own code, as the ones above.
+                case "GP": return facts.State == null ? Answer.Unknown
+                    : Compare(Parties.Of(facts.State.CharacterId) is { } party ? Parties.MembersOf(party).Count : 1, op, value);
                 case "PL": return facts.State == null ? Answer.Unknown : Compare(facts.State.CharacterLevel, op, value);
                 case "Pm": return Compare(facts.MapId, op, value);
                 case "PB": return Compare(DatabaseManager.SubAreaOfMap(facts.MapId), op, value);

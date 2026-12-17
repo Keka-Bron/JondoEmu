@@ -55,7 +55,11 @@
     "  endsMutation  the reply takes the player's mutation away after its teleport.",
     "  givesAlteration  the reply puts this alteration on the player (Max Ymillán's «Supercaptura»).",
     "  teaches       the reply teaches this spell for good (the Sadida priestess's Nécronyx).",
-    "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico)."
+    "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico).",
+    "  sulks         minutes the NPC will not speak to the player again after this reply.",
+    "  walksOff      with «sulks»: he is not seen either for those minutes, and comes back on his own.",
+    "  criterion     the reply is offered only to who meets it. «GP<2» is the server's own code: the",
+    "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
     {
@@ -75914,7 +75918,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. 2075: he speaks of the Aziz feathers (Rencontres d'un soir (2075), Dofus pour les noobs: he sells them to who has reached the third rank of an order).",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76626,7 +76630,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. 2075: he speaks of the Aziz feathers (Rencontres d'un soir (2075), Dofus pour les noobs: he sells them to who has reached the third rank of an order).",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -79302,7 +79306,7 @@
           14961
         ]
       ]
-    }]}, {"message": 23890, "choices": [{"reply": 28720, "next": 23891}, {"reply": 28893, "quest": 1740, "next": 24016, "beforeObjective": 11063, "completes": 11063, "params": [[30, 11063]]}]}, {"message": 23891, "choices": [{"reply": 28719}]}, {"message": 24451, "choices": [{"reply": 29368, "quest": 1750, "completes": 11176, "params": [[30, 11176]], "gives": 18120, "next": 24452}]}, {"message": 24452, "choices": []}, {"message": 23903, "choices": [{"reply": 28739, "next": 23904}]}, {"message": 23904, "choices": [{"reply": 28738, "next": 23905}]}, {"message": 23905, "choices": [{"reply": 28737}]}, {"message": 24016, "choices": [{"reply": 28892, "next": 24017}]}, {"message": 24017, "choices": []}, {"message": 23892, "choices": [{"reply": 28725, "quest": 1745, "next": 23893}]}, {"message": 23893, "choices": [{"reply": 28729, "quest": 1745, "takes": 17863, "takesCount": 20, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28734, "quest": 1745, "takes": 17988, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28724, "quest": 1745, "criterion": "PO=17967&PO!17988", "completes": 11117, "params": [[30, 11117]]}]}, {"message": 24487, "choices": [{"reply": 29417, "quest": 1756, "next": 24488}]}, {"message": 24488, "choices": [{"reply": 29416, "quest": 1756, "next": 24489}]}, {"message": 24489, "choices": [{"reply": 29415, "quest": 1756, "next": 24490}]}, {"message": 24490, "choices": [{"reply": 29414, "quest": 1756, "gives": 17870, "criterion": "PO!17870&PO!17968"}]}, {
+    }, {"reply": 46800, "next": 35395, "criterion": "Qf=2075|(Qa=2075&Qo>14961)"}]}, {"message": 23890, "choices": [{"reply": 28720, "next": 23891}, {"reply": 28893, "quest": 1740, "next": 24016, "beforeObjective": 11063, "completes": 11063, "params": [[30, 11063]]}]}, {"message": 23891, "choices": [{"reply": 28719}]}, {"message": 24451, "choices": [{"reply": 29368, "quest": 1750, "completes": 11176, "params": [[30, 11176]], "gives": 18120, "next": 24452}]}, {"message": 24452, "choices": []}, {"message": 23903, "choices": [{"reply": 28739, "next": 23904}]}, {"message": 23904, "choices": [{"reply": 28738, "next": 23905}]}, {"message": 23905, "choices": [{"reply": 28737}]}, {"message": 24016, "choices": [{"reply": 28892, "next": 24017}]}, {"message": 24017, "choices": []}, {"message": 23892, "choices": [{"reply": 28725, "quest": 1745, "next": 23893}]}, {"message": 23893, "choices": [{"reply": 28729, "quest": 1745, "takes": 17863, "takesCount": 20, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28734, "quest": 1745, "takes": 17988, "gives": 17869, "completes": 11117, "params": [[30, 11117]]}, {"reply": 28724, "quest": 1745, "criterion": "PO=17967&PO!17988", "completes": 11117, "params": [[30, 11117]]}]}, {"message": 24487, "choices": [{"reply": 29417, "quest": 1756, "next": 24488}]}, {"message": 24488, "choices": [{"reply": 29416, "quest": 1756, "next": 24489}]}, {"message": 24489, "choices": [{"reply": 29415, "quest": 1756, "next": 24490}]}, {"message": 24490, "choices": [{"reply": 29414, "quest": 1756, "gives": 17870, "criterion": "PO!17870&PO!17968"}]}, {
       "message": 35392,
       "choices": [
         {
@@ -79321,7 +79325,7 @@
     }, {
       "message": 35394,
       "choices": []
-    }], "why": "As the official server says it, with no quest under way. 2075: Pinke Tada's client template pairs the question about pearls (46792) with her explanation of the barter terms (35394).", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"quest": 1740, "objective": 11062, "message": 23890}]},
+    }, {"message": 35395, "choices": [{"reply": 46795, "holds": 16926, "takes": 16926, "gives": 20959}, {"reply": 46796, "holds": 11499, "takes": 11499, "gives": 20959}, {"reply": 46797, "holds": 11501, "takes": 11501, "gives": 20959}, {"reply": 46798, "holds": 11500, "takes": 11500, "gives": 20959}, {"reply": 46799}]}], "why": "As the official server says it, with no quest under way. 2075: Pinke Tada's client template pairs the question about pearls (46792) with her explanation of the barter terms (35394). 2075: she tells of the golden scales (35392 to 35394) and from then on trades one (20959) for a Trembling Sap, a puffed Frostiz, a Snow Star or a frosted Poisskaille, one for one (Rencontres d'un soir (2075), Dofus pour les noobs: «vous pouvez maintenant revenir voir Pinke Tada»).", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"quest": 1740, "objective": 11062, "message": 23890}]},
   {"npc": 3249, "map": 0, "opening": 23885, "lines": [{"message": 23885, "choices": [{"reply": 28716, "next": 23886}, {"reply": 28718, "quest": 1731, "next": 23888, "beforeObjective": 10973, "completes": 10973, "params": [[30, 10973]]}]}, {"message": 23886, "choices": [{"reply": 28715, "next": 23887}]}, {"message": 23887, "choices": []}, {"message": 23888, "choices": [{"reply": 28717}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21"},
   {
       "npc": 7642,
@@ -98387,6 +98391,7 @@
       "map": 0,
       "opening": 34406,
       "openings": [
+        {"criterion": "Qa=2420&Qo>18299&Qo<18300&Pm=203689218", "message": 49421},
         { "criterion": "Qf=2133&Qf!2135&Qa!2135", "message": 39922 },
         { "criterion": "Qa=2135&Qo>16122&Qo<16124", "message": 39920 },
         { "criterion": "Qa=2133&Qo>16080&Qo<16081", "message": 39730 },
@@ -98399,12 +98404,7 @@
             { "reply": 43341, "next": 34407 },
             { "reply": 45194, "next": 34411, "quest": 2064, "completes": 14893, "params": [[30, 14893]], "criterion": "Qa=2064&Qo>14892&Qo<14893" },
             { "reply": 45194, "next": 34411, "teleport": 196215814, "quest": 2064, "completes": 14894, "params": [[30, 14894]], "criterion": "Qa=2064&Qo>14893&Qo<14894&POE21009,1&POE21010,1" },
-            { "reply": 45194, "next": 34411, "teleport": 196216844, "quest": 2078, "completes": 14980, "params": [[30, 14980]], "criterion": "Qa=2078&Qo<14980" },
-            {
-              "reply": 66004,
-              "next": 49421,
-              "criterion": "Qa=2420&Qo>18299&Qo<18300&Pm=203689218"
-            }
+            { "reply": 45194, "next": 34411, "teleport": 196216844, "quest": 2078, "completes": 14980, "params": [[30, 14980]], "criterion": "Qa=2078&Qo<14980" }
           ]
         },
         {
@@ -98494,34 +98494,17 @@
           "message": 49421,
           "choices": [
             {
-              "reply": 66003,
-              "next": 49422
-            }
-          ]
-        },
-        {
-          "message": 49422,
-          "choices": [
-            {
-              "reply": 66002,
-              "next": 49423
-            }
-          ]
-        },
-        {
-          "message": 49423,
-          "choices": [
-            {
-              "reply": 66001,
+              "reply": 66004,
               "next": 49424
             }
-          ]
+          ],
+          "names": true
         },
         {
           "message": 49424,
           "choices": [
             {
-              "reply": 66000,
+              "reply": 66003,
               "next": 49425
             }
           ]
@@ -98530,7 +98513,7 @@
           "message": 49425,
           "choices": [
             {
-              "reply": 65999,
+              "reply": 66002,
               "next": 49426
             }
           ]
@@ -98539,7 +98522,7 @@
           "message": 49426,
           "choices": [
             {
-              "reply": 65998,
+              "reply": 66001,
               "next": 49427
             }
           ]
@@ -98548,7 +98531,7 @@
           "message": 49427,
           "choices": [
             {
-              "reply": 65997,
+              "reply": 66000,
               "next": 49428
             }
           ]
@@ -98557,20 +98540,15 @@
           "message": 49428,
           "choices": [
             {
-              "reply": 65996,
+              "reply": 65999,
               "quest": 2420,
               "completes": 18300,
-              "params": [
-                [
-                  30,
-                  18300
-                ]
-              ]
+              "params": [[30, 18300]]
             }
           ]
         }
       ],
-      "why": "2062 (Cada cosa a su tiempo): Entropix learns the player's name and agrees to follow to Doctor Braun (the follower itself is not modelled: it stands at each destination). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): Entropix writes the player's name and 'zaaps dia maldito' (34490-34491); 43448 (turn to the Envoyee) closes 14881. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): 45194 'can you follow me?' (stands in for the follower the engine lacks: closes 14893 in Amakna); in Tainela the same reply, with the cronoxygen bottle and the chronomantic diving suit WORN, enters the anomaly of the past (closes 14894). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the zaap of the Scarafeuilles plain offers «Entrar en la anomalía invisible con Entropix» (803574), which the engine does not model; Entropix beside it stands in and 45194 enters the anomaly village (14980). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2133: «Thank Entropix» (51684) closes 16081; he shakes his head (39731) because Jullier has not arrived yet. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. Recognise the chronomorph in the library after studying the notes."
+      "why": "2062 (Cada cosa a su tiempo): Entropix learns the player's name and agrees to follow to Doctor Braun (the follower itself is not modelled: it stands at each destination). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): Entropix writes the player's name and 'zaaps dia maldito' (34490-34491); 43448 (turn to the Envoyee) closes 14881. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): 45194 'can you follow me?' (stands in for the follower the engine lacks: closes 14893 in Amakna); in Tainela the same reply, with the cronoxygen bottle and the chronomantic diving suit WORN, enters the anomaly of the past (closes 14894). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the zaap of the Scarafeuilles plain offers «Entrar en la anomalía invisible con Entropix» (803574), which the engine does not model; Entropix beside it stands in and 45194 enters the anomaly village (14980). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2133: «Thank Entropix» (51684) closes 16081; he shakes his head (39731) because Jullier has not arrived yet. 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. He greets with the player's name in the library (49421, the guide's picture) and the replies follow the client's order; 49422 and 49423 with 65996 to 65998 are another scene, his change before the riders."
     },
   {
       "npc": 3265,
@@ -111118,20 +111096,7 @@
           "message": 14382,
           "choices": [
             { "reply": 16809, "next": 14383 },
-            { "reply": 17368, "next": 14825, "quest": 1335, "afterObjective": 7346, "beforeObjective": 7347, "completes": 7347, "params": [[30, 7347]] },
-            {
-              "reply": 46807,
-              "criterion": "Qa=2075&Qo<14963",
-              "next": 35398,
-              "quest": 2075,
-              "completes": 14963,
-              "params": [
-                [
-                  30,
-                  14963
-                ]
-              ]
-            }
+            { "reply": 17368, "next": 14825, "quest": 1335, "afterObjective": 7346, "beforeObjective": 7347, "completes": 7347, "params": [[30, 7347]] }
           ]
         },
         {
@@ -111141,23 +111106,6 @@
         {
           "message": 14825,
           "choices": []
-        },
-        {
-          "message": 35398,
-          "choices": [
-            {
-              "reply": 46806,
-              "next": 35399
-            }
-          ]
-        },
-        {
-          "message": 35399,
-          "choices": [
-            {
-              "reply": 46805
-            }
-          ]
         }
       ],
       "why": "Cehesege at the castle zaap (1335, 7347): 17368 hands her the messenger's satchel and she starts defusing it (14825); 16809 asks about her mission (14383). Her later quests (1321, 1324, 2075) are not written yet. Dofus pour les noobs («La vie de château», «Le tour de guet», «Guerre froide», «Les desseins de Sylargh», «Vous avez demandé la peau lisse ?», «La dernière carte»)."
@@ -194080,7 +194028,8 @@
             { "completes": 7505, "criterion": "Qa=1324&Qo>7504&Qo<7505", "next": 15180, "params": [[30, 7505]], "quest": 1324, "reply": 17843 },
             { "completes": 7349, "criterion": "Qa=1321&Qo<7349", "next": 14860, "params": [[30, 7349]], "quest": 1321, "reply": 17420 },
             { "next": 14383, "reply": 16809 },
-            { "afterObjective": 7346, "beforeObjective": 7347, "completes": 7347, "next": 14825, "params": [[30, 7347]], "quest": 1335, "reply": 17368 }
+            { "afterObjective": 7346, "beforeObjective": 7347, "completes": 7347, "next": 14825, "params": [[30, 7347]], "quest": 1335, "reply": 17368 },
+            {"reply": 46807, "criterion": "Qa=2075&Qo<14963", "next": 35398, "quest": 2075, "completes": 14963, "params": [[30, 14963]]}
           ]
         },
         {
@@ -194098,9 +194047,11 @@
         {
           "message": 15180,
           "choices": []
-        }
+        },
+        {"message": 35398, "choices": [{"reply": 46806, "next": 35399}]},
+        {"message": 35399, "choices": [{"reply": 46805}]}
       ],
-      "why": "Cehesege at the castle zaap (1335, 7347): 17368 hands her the messenger's satchel and she starts defusing it (14825); 16809 asks about her mission (14383). Her later quests (1321, 1324, 2075) are not written yet. Dofus pour les noobs («La vie de château», «Le tour de guet», «Guerre froide», «Les desseins de Sylargh», «Vous avez demandé la peau lisse ?», «La dernière carte»)."
+      "why": "Cehesege at the castle zaap (1335, 7347): 17368 hands her the messenger's satchel and she starts defusing it (14825); 16809 asks about her mission (14383). 1321, 1324 and 2075 (46807, the frozen plasmogrines she sells) are asked of her here too. Dofus pour les noobs («La vie de château», «Le tour de guet», «Guerre froide», «Les desseins de Sylargh», «Vous avez demandé la peau lisse ?», «La dernière carte»)."
     },
   {
       "map": 108925440,
@@ -200992,17 +200943,18 @@
     {
       "npc": 6222,
       "map": 215220226,
-      "opening": 49337,
+      "opening": 46738,
       "lines": [
         {
-          "message": 49337,
+          "message": 46738,
           "choices": [
             {
               "reply": 65882,
-              "next": 49338
+              "next": 49337
             }
           ]
         },
+        {"message": 49337, "choices": [{"reply": 65881, "next": 49338}]},
         {
           "message": 49338,
           "choices": [
@@ -201056,7 +201008,7 @@
           ]
         }
       ],
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html."
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. She greets with 46738 (the guide's picture) and the replies follow the client's order. Her other reply there, 65883 to Externam, belongs to quest 2422."
     },
     {
       "npc": 6528,
@@ -201105,7 +201057,8 @@
             {
               "reply": 66217,
               "next": 49601
-            }
+            },
+            {"reply": 66223}
           ]
         },
         {
@@ -201168,7 +201121,8 @@
             {
               "reply": 66222,
               "next": 49608
-            }
+            },
+            {"reply": 66218}
           ]
         },
         {
@@ -201336,7 +201290,7 @@
           "message": 49624,
           "choices": [
             {
-              "reply": 66244,
+              "reply": 66241,
               "next": 49625
             }
           ]
@@ -201345,7 +201299,7 @@
           "message": 49625,
           "choices": [
             {
-              "reply": 66241,
+              "reply": 66240,
               "next": 49626
             }
           ]
@@ -201354,8 +201308,14 @@
           "message": 49626,
           "choices": [
             {
-              "reply": 66240,
-              "next": 49627
+              "reply": 66239,
+              "criterion": "Qa=2420&Qo>18307&Qo<18308&PO=25276&PO!26070",
+              "quest": 2420,
+              "completes": 18308,
+              "params": [[30, 18308]],
+              "takes": 25276,
+              "gives": 26070,
+              "teleport": 219938824
             }
           ]
         },
@@ -201363,29 +201323,18 @@
           "message": 49627,
           "choices": [
             {
-              "reply": 66239,
-              "criterion": "Qa=2420&Qo>18307&Qo<18308&PO=25276&PO!26070",
-              "quest": 2420,
-              "completes": 18308,
-              "params": [
-                [
-                  30,
-                  18308
-                ]
-              ],
-              "takes": 25276,
-              "gives": 26070,
-              "teleport": 219938824
+              "reply": 66244
             }
           ]
         }
       ],
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The mysterious box comes from 2409. Keep the medallion until the final delivery. INFERRED: order of the variants of the revelation.",
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The mysterious box comes from 2409. Keep the medallion until the final delivery. The replies follow the client's order. INFERRED: 49627, the relic shown, is her line when the box is not in the bag.",
       "openings": [
         {
           "message": 49622,
-          "criterion": "Qa=2420&Qo>18307&Qo<18308&Ue=-2420001"
-        }
+          "criterion": "Qa=2420&Qo>18307&Qo<18308&Ue=-2420001&PO=25276"
+        },
+        {"message": 49627, "criterion": "Qa=2420&Qo>18307&Qo<18308&Ue=-2420001&PO!25276"}
       ]
     },
     {
@@ -201398,8 +201347,10 @@
           "choices": [
             {
               "reply": 66187,
-              "next": 49577
+              "next": 49577,
+              "criterion": "Ue!-2420003"
             },
+            {"reply": 66192, "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070&Ue=-2420003"},
             {
               "reply": 66193
             }
@@ -201421,7 +201372,8 @@
               "reply": 66185,
               "next": 49579
             }
-          ]
+          ],
+          "names": true
         },
         {
           "message": 49579,
@@ -201437,12 +201389,13 @@
           "choices": [
             {
               "reply": 66183,
-              "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070"
+              "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070",
+              "marks": -2420003
             }
           ]
         }
       ],
-      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The player bears the relic in this version of the encounter. The later variant belongs to the opposite perspective."
+      "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The player bears the relic in this version of the encounter. The later variant belongs to the opposite perspective. 66192 is the way back into the fight after a defeat, which the guide says the box allows."
     },
     {
       "npc": 6400,
@@ -201753,8 +201706,10 @@
           "choices": [
             {
               "reply": 24185,
-              "next": 20214
-            }
+              "next": 20214,
+              "criterion": "Qa!1614"
+            },
+            {"reply": 24188, "next": 20220, "criterion": "Qa=1614&Qo<9499&PO=16061"}
           ]
         },
         {
@@ -201782,8 +201737,9 @@
           "message": 20216,
           "choices": [
             {
-              "reply": 24181,
+              "reply": 24180,
               "next": 20217,
+              "criterion": "PO=16061",
               "startsQuest": 1614,
               "params": [
                 [
@@ -201791,7 +201747,8 @@
                   1614
                 ]
               ]
-            }
+            },
+            {"reply": 24181, "criterion": "PO!16061", "startsQuest": 1614, "params": [[34, 1614]]}
           ]
         },
         {
@@ -201810,30 +201767,18 @@
             {
               "reply": 24178,
               "next": 20219,
-              "criterion": "Qa=1614&Qo<9499&PO=16061",
-              "quest": 1614,
-              "completes": 9499,
-              "params": [
-                [
-                  30,
-                  9499
-                ]
-              ]
+              "criterion": "Qa=1614&Qo<9499&PO=16061"
             }
           ]
         },
         {
           "message": 20219,
-          "choices": []
-        }
+          "choices": [{"reply": 24177, "criterion": "Qa=1614&Qo<9499&PO=16061", "quest": 1614, "completes": 9499, "params": [[30, 9499]]}]
+        },
+        {"message": 20220, "choices": [{"reply": 24187, "next": 20221, "criterion": "Qa=1614&Qo<9499&PO=16061"}]},
+        {"message": 20221, "choices": [{"reply": 24186, "criterion": "Qa=1614&Qo<9499&PO=16061", "quest": 1614, "completes": 9499, "params": [[30, 9499]]}]}
       ],
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Offer the quest on 20216. Reopen on 20217 until the Dofus is shown. End with the guide's decision to leave on 20219.",
-      "openings": [
-        {
-          "message": 20217,
-          "criterion": "Qa=1614&Qo<9499"
-        }
-      ]
+      "why": "1614, step 2234: messages and replies in the order of the client's template, as the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html show them (he greets with 20213; 20215 offers 24182 and 24183). He leaves for the megalith once the egg has been touched (24177, 24186). INFERRED: 24180 for who carries the Dofus of the Vigils and goes straight on, 24181, «telling yourself that it might help», for who has to fetch it and comes back to 24188."
     },
     {
       "npc": 2804,
@@ -201850,6 +201795,8 @@
             }
           ]
         },
+        {"message": 20224, "choices": []},
+        {"message": 20225, "choices": [{"reply": 24194, "next": 20226, "criterion": "Qa=1614&Qo>9502&Qo<9503"}, {"reply": 24196, "next": 20229, "criterion": "Qa=1614&Qo>9503&Qo<9504&PO!16139"}]},
         {
           "message": 20223,
           "choices": [
@@ -201868,62 +201815,11 @@
           ]
         },
         {
-          "message": 20224,
-          "choices": [
-            {
-              "reply": 24186,
-              "next": 20225
-            }
-          ]
-        },
-        {
-          "message": 20225,
-          "choices": [
-            {
-              "reply": 24194,
-              "next": 20226
-            }
-          ]
-        },
-        {
           "message": 20226,
           "choices": [
             {
               "reply": 24193,
               "next": 20227
-            }
-          ]
-        },
-        {
-          "message": 20227,
-          "choices": [
-            {
-              "reply": 24192,
-              "next": 20228
-            },
-            {
-              "reply": 24196,
-              "next": 20229,
-              "criterion": "Qa=1614&Qo>9503&Qo<9504&PO!16139"
-            }
-          ]
-        },
-        {
-          "message": 20228,
-          "choices": [
-            {
-              "reply": 24191,
-              "criterion": "Qa=1614&Qo>9502&Qo<9503",
-              "quest": 1614,
-              "completes": 9503,
-              "params": [
-                [
-                  30,
-                  9503
-                ]
-              ],
-              "gives": 16139,
-              "teleport": 144969990
             }
           ]
         },
@@ -201937,17 +201833,19 @@
               "teleport": 144969990
             }
           ]
-        }
+        },
+        {"message": 20227, "choices": [{"reply": 24192, "next": 20228}]},
+        {"message": 20228, "choices": [{"reply": 24191, "criterion": "Qa=1614&Qo>9502&Qo<9503", "gives": 16139, "teleport": 144969990, "quest": 1614, "completes": 9503, "params": [[30, 9503]]}]}
       ],
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Use the silent greeting until the bird is challenged. The player can pick up the guide again if the follower is lost.",
+      "why": "1614, step 2234: the order of the client's template and the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Under the bird's spell he stays silent (20222, 20223); freed, he comes to his senses (20224) while Methea is spoken to, then remembers (20225). INFERRED: 24196 and 20229 give the guide back to who lost him.",
       "openings": [
         {
           "message": 20224,
-          "criterion": "Qa=1614&Qo>9502&Qo<9503"
+          "criterion": "Qa=1614&Qo>9501&Qo<9502"
         },
         {
-          "message": 20227,
-          "criterion": "Qa=1614&Qo>9503&Qo<9504&PO!16139"
+          "message": 20225,
+          "criterion": "(Qa=1614&Qo>9502&Qo<9503)|(Qa=1614&Qo>9503&Qo<9504&PO!16139)"
         }
       ]
     },
@@ -201959,39 +201857,32 @@
         {
           "message": 20090,
           "choices": [
+            {"reply": 24051},
+            {"reply": 24052, "teleport": 143139847, "cell": 343},
             {
               "reply": 24150,
               "next": 20447,
               "criterion": "Qa=1614&Qo>9500&Qo<9501"
-            },
-            {
-              "reply": 24051
             }
           ]
         },
         {
           "message": 20447,
           "choices": [
+            {"reply": 24461, "criterion": "Qa=1614&Qo>9500&Qo<9501&GP<2"},
+            {"reply": 24459, "next": 20448},
             {
               "reply": 24460,
               "criterion": "Qa=1614&Qo>9500&Qo<9501"
-            },
-            {
-              "reply": 24461,
-              "next": 20448
             }
           ]
         },
         {
           "message": 20448,
-          "choices": [
-            {
-              "reply": 24459
-            }
-          ]
+          "choices": []
         }
       ],
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Challenge, warning, then either attack or retreat."
+      "why": "1614, step 2234: replies in the order of the client's template and of the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html (stay, leave, defy; after its cry, give up or attack). The template puts 24461, «understanding that you could not beat it alone», before those two and the pictures of a party lack it: INFERRED, only who goes alone sees it. The room has no other way out: 24052 goes back to the dial, on the cell the client's travel data gives for that map. INFERRED: that landing."
     },
     {
       "npc": 2663,
@@ -202038,7 +201929,8 @@
             {
               "reply": 23428,
               "next": 19590
-            }
+            },
+            {"reply": 23431}
           ]
         },
         {
@@ -202047,7 +201939,9 @@
             {
               "reply": 24202,
               "next": 20232
-            }
+            },
+            {"reply": 23442},
+            {"reply": 23443, "teleport": 144703488}
           ]
         },
         {
@@ -202086,7 +201980,7 @@
           ]
         }
       ],
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. The dragon and the box are addressed in 20232 through 20234."
+      "why": "1614, step 2234: replies as the pictures of https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html show them (bow or insult; present Khelebragon, stay a while or go back before the Museum). The dragon and the box are told of in 20232 to 20234."
     },
     {
       "npc": 2804,

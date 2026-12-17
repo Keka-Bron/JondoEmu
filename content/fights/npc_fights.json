@@ -41,7 +41,15 @@
     "these items the character holds, whether it ends in a fight or not.",
     "",
     "THE LEADER. «winOnFall»: a monster whose fall wins the fight at once, whoever still stands; every",
-    "one of the group counts as beaten. Djo Lyndien of «Por unos kamas más» (1493)."
+    "one of the group counts as beaten. Djo Lyndien of «Por unos kamas más» (1493).",
+    "",
+    "ON THE WAY. «enter»: the fight starts as the character comes into the map, every time or, with",
+    "«chance», only some of them. «reach»: an NPC on watch attacks whoever walks within that many",
+    "cells of him, wherever the walk ends. Neither has a reply; both stop once their «marks» are held.",
+    "",
+    "WHO COMES ALONG. «peopleCap»: how many may stand on the players' side, companions included.",
+    "«allowCompanion»: a «solo» fight that still lets the character bring a companion.",
+    "«playerPassives»: spells cast on the player as the fight starts, as «passives» are on a monster."
   ],
   "fights": [
     {"npc": 4801, "map": 197264388, "reply": 43371, "criterion": "Qa=2059&Qo>14925&Qo<14828", "solo": true, "monsters": [{"monster": 5725, "grade": 4}, {"monster": 5725, "grade": 4}]},
@@ -6450,6 +6458,7 @@
         21050
       ]
     },
+    {"npc": 6512, "map": 219938824, "reply": 66192, "criterion": "Qa=2420&Qo>18308&Qo<18309&PO=26070&Ue=-2420003", "solo": true, "monsters": [{"monster": 6783, "grade": 0}, {"monster": 6784, "grade": 0}, {"monster": 6785, "grade": 0}, {"monster": 6786, "grade": 0}], "why": "2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The same fight again after a defeat.", "allies": [{"monster": 6782, "grade": 0}], "playerPassives": [21050]},
     {
       "npc": 4779,
       "map": 154010112,
