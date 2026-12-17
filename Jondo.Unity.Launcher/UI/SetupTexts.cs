@@ -19,6 +19,17 @@ namespace Jondo.Unity.Launcher.UI
 
         // ─── The steps ─────────────────────────────────────────────────────────
 
+        public static string PublicPorts(Language i) => T(i,
+            "Puertos públicos (vacío = predeterminado). No cambia los puertos internos.",
+            "Public ports (empty = default). Internal ports stay unchanged.",
+            "Ports publics (vide = valeur par défaut). Les ports internes restent inchangés.",
+            "Portas públicas (vazio = padrão). As portas internas não mudam.");
+        public static string GamePort(Language i) => T(i, "Juego / conexión", "Game / connection", "Jeu / connexion", "Jogo / conexão");
+        public static string ChatPort(Language i) => T(i, "Chat", "Chat", "Discussion", "Chat");
+        public static string InvalidPorts(Language i, string reason) => T(i,
+            $"Puertos no válidos: {reason}", $"Invalid ports: {reason}",
+            $"Ports invalides : {reason}", $"Portas inválidas: {reason}");
+
         public static string StepRelease(Language i) => T(i, "Buscar la última versión", "Find the latest version", "Chercher la dernière version", "Buscar a versão mais recente");
         public static string StepDotNet(Language i) => T(i, "Descargar .NET 10", "Download .NET 10", "Télécharger .NET 10", "Baixar o .NET 10");
         public static string StepSystem(Language i) => T(i, "Preparar la carpeta y los accesos directos", "Prepare the folder and shortcuts", "Préparer le dossier et les raccourcis", "Preparar a pasta e os atalhos");

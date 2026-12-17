@@ -429,33 +429,35 @@ namespace Jondo.Unity.Server.Network
         /// that in every real capture carries character records and nothing else. The real account
         /// holds ten characters across six servers with the button ACTIVE.
         /// </remarks>
-        private static string Dofus3ConfigResponse() => @"{
-            ""gameAppId"": 1,
-            ""connectionHosts"": [
-                ""JMBouftou:127.0.0.1:5555""
+        internal static string Dofus3ConfigResponse() => $$"""
+        {
+            "gameAppId": 1,
+            "connectionHosts": [
+                "JMBouftou:127.0.0.1:{{Launcher.ClientPorts.Game}}"
             ],
-            ""buildType"": ""release"",
-            ""chatAppId"": 99,
-            ""chatServerHost"": ""127.0.0.1"",
-            ""chatServerPort"": 6337,
-            ""versionFileUrl"": """",
-            ""haapiAnkamaUrl"": ""http://127.0.0.1:8888/json/Ankama/v5/"",
-            ""haapiDofusUrl"": ""http://127.0.0.1:8888/json/Dofus/v3/"",
-            ""shopiDofusUrl"": ""http://127.0.0.1:8888/json/Shop/v1"",
-            ""webShopDofusUrl"": ""https://store.ankama.com/"",
-            ""gamesActivityDescriptorUrl"": ""https://launcher.cdn.ankama.com/configs/useractivities.json"",
-            ""avatarUrlFormat"": ""https://avatar.ankama.lan/users/{0}.png"",
-            ""dofusWebsiteUrl"": ""https://www.dofus.com"",
-            ""local"": {
-                ""build_override"": ""3.6.4"",
-                ""cdn_override"": ""https://dofus2.cdn.ankama.com"",
-                ""client_override"": ""es""
+            "buildType": "release",
+            "chatAppId": 99,
+            "chatServerHost": "127.0.0.1",
+            "chatServerPort": {{Launcher.ClientPorts.Chat}},
+            "versionFileUrl": "",
+            "haapiAnkamaUrl": "{{Launcher.ClientPorts.HaapiUrl}}/json/Ankama/v5/",
+            "haapiDofusUrl": "{{Launcher.ClientPorts.HaapiUrl}}/json/Dofus/v3/",
+            "shopiDofusUrl": "{{Launcher.ClientPorts.HaapiUrl}}/json/Shop/v1",
+            "webShopDofusUrl": "https://store.ankama.com/",
+            "gamesActivityDescriptorUrl": "https://launcher.cdn.ankama.com/configs/useractivities.json",
+            "avatarUrlFormat": "https://avatar.ankama.lan/users/{0}.png",
+            "dofusWebsiteUrl": "https://www.dofus.com",
+            "local": {
+                "build_override": "3.6.4",
+                "cdn_override": "https://dofus2.cdn.ankama.com",
+                "client_override": "es"
             },
-            ""login"": {
-                ""ports"": [5555],
-                ""hosts"": [""127.0.0.1""]
+            "login": {
+                "ports": [{{Launcher.ClientPorts.Game}}],
+                "hosts": ["127.0.0.1"]
             }
-        }";
+        }
+        """;
 
         private static string TokenResponse(long accountId)
         {
@@ -543,7 +545,7 @@ namespace Jondo.Unity.Server.Network
             return System.Text.Json.JsonSerializer.Serialize(new
             {
                 token = token,
-                server = new { host = "127.0.0.1", port = 5555 }
+                server = new { host = "127.0.0.1", port = Launcher.ClientPorts.Game }
             });
         }
 
@@ -582,7 +584,7 @@ namespace Jondo.Unity.Server.Network
             return System.Text.Json.JsonSerializer.Serialize(new
             {
                 token,
-                server = new { host = "127.0.0.1", port = 5555 }
+                server = new { host = "127.0.0.1", port = Launcher.ClientPorts.Game }
             });
         }
 

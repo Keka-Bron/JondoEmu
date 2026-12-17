@@ -207,6 +207,26 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>Whether the launcher manages the server process, independently of its address.</summary>
         public static bool ServerIsLocal => ReadServerConnection(Path).IsLocal;
 
+        public static PublicServerPorts ServerPorts => ServerIsLocal ? PublicServerPorts.Default : ReadPublicPorts(Path);
+
+        internal static Dictionary<string, string> ReadPublicPortValues() => Leer(Path, strict: true);
+
+        internal static PublicServerPorts ReadPublicPorts(string file)
+        {
+            var values = Leer(file, strict: true);
+            int Port(string key, int fallback) => PublicServerPorts.Parse(values.GetValueOrDefault(key), fallback, key);
+            var ports = new PublicServerPorts
+            {
+                Game = Port("serverPortGame", PublicServerPorts.Default.Game),
+                GameNode = Port("serverPortGameNode", PublicServerPorts.Default.GameNode),
+                Chat = Port("serverPortChat", PublicServerPorts.Default.Chat),
+                Haapi = Port("serverPortHaapi", PublicServerPorts.Default.Haapi),
+                Zaap = Port("serverPortZaap", PublicServerPorts.Default.Zaap),
+            };
+            ports.Validate();
+            return ports;
+        }
+
         internal static (bool IsLocal, string Host) ReadServerConnection(string file)
         {
             var values = Leer(file, strict: true);
@@ -223,15 +243,24 @@ namespace Jondo.Unity.Launcher.UI
             return (local, host);
         }
 
-        internal static void SaveServerConnection(bool isLocal, string host, string? file = null)
+        internal static void SaveServerConnection(bool isLocal, string host, string? file = null,
+            PublicServerPorts? ports = null)
         {
             ArgumentNullException.ThrowIfNull(host);
             if (!isLocal && string.IsNullOrWhiteSpace(host))
                 throw new ArgumentException("An externally managed server needs an address.", nameof(host));
+            ports ??= PublicServerPorts.Default;
+            ports.Validate();
+            if (!isLocal) Network.RemoteRelay.RoutesFor(host, ports, OperatingSystem.IsWindows());
             WriteValues(file ?? Path, new Dictionary<string, string>
             {
                 [ClaveServidor] = isLocal ? "" : host.Trim(),
                 [ClaveModoServidor] = isLocal ? "local" : "externo",
+                ["serverPortGame"] = ports.Game.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["serverPortGameNode"] = ports.GameNode.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["serverPortChat"] = ports.Chat.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["serverPortHaapi"] = ports.Haapi.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["serverPortZaap"] = ports.Zaap.ToString(System.Globalization.CultureInfo.InvariantCulture),
             });
         }
 

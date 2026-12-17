@@ -29,6 +29,7 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>Whether the launcher manages the server process.</summary>
         public bool ServerIsLocal { get; set; } = true;
+        public PublicServerPorts ServerPorts { get; set; } = PublicServerPorts.Default;
 
         public bool Shortcuts { get; set; } = true;
     }
@@ -254,7 +255,8 @@ namespace Jondo.Unity.Launcher.Setup
             state.Client = client;
             layout.Save(state);
             UI.LauncherPreferences.SetClientExecutable(client, GameVersion.Stable);
-            UI.LauncherPreferences.SaveServerConnection(_options.ServerIsLocal, _options.ServerHost);
+            UI.LauncherPreferences.SaveServerConnection(_options.ServerIsLocal, _options.ServerHost,
+                ports: _options.ServerPorts);
 
             // 7-9. MelonLoader, the mods and its first run, on Windows.
             if (OperatingSystem.IsWindows())

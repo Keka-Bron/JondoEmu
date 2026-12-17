@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Net.Sockets;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -11,47 +12,62 @@ namespace Jondo.Unity.Launcher.Network
     /// Relays the client's loopback endpoints to a server on another machine.
     ///
     /// Dofus still talks to 127.0.0.1, through JondoFix on Windows or the native Linux configuration.
-    /// In remote mode five Windows listeners or four Linux listeners bridge those connections to the host
-    /// stored in the launcher preferences. This is ordinary in-process TCP forwarding; it needs
+    /// Up to five Windows listeners or four Linux listeners bridge those connections to the host and
+    /// public ports in the preferences. Unchanged loopback endpoints need no relay. This forwarding needs
     /// neither administrator rights nor persistent netsh port-proxy rules.
     /// </summary>
     internal static class RemoteRelay
     {
-        private static readonly int[] Ports = OperatingSystem.IsWindows()
-            ? new[] { 5555, 5556, 6337, 8888, 15881 } : new[] { 5555, 5556, 8888, 15881 };
         private static readonly object Gate = new object();
         private static readonly List<TcpListener> Listeners = new List<TcpListener>();
         private static CancellationTokenSource? _stop;
         private static string _host = "";
+        private static PublicServerPorts? _ports;
+
+        internal static (int LocalPort, int PublicPort)[] RoutesFor(string host, PublicServerPorts ports,
+            bool includeChat)
+        {
+            ports.Validate();
+            var routes = ports.Routes(includeChat);
+            bool loopback = UI.LauncherPreferences.IsThisMachine(host)
+                || (IPAddress.TryParse(host, out var address) && address.Equals(IPAddress.Loopback));
+            if (!loopback) return routes;
+            routes = routes.Where(r => r.LocalPort != r.PublicPort).ToArray();
+            if (routes.Any(r => routes.Any(other => other.LocalPort == r.PublicPort)))
+                throw new ArgumentException("Public loopback ports overlap the local relay ports.");
+            return routes;
+        }
 
         public static bool IsRunning
         {
             get { lock (Gate) return _stop != null; }
         }
 
-        public static void Start(string host)
+        public static void Start(string host, PublicServerPorts ports)
         {
             if (string.IsNullOrWhiteSpace(host))
                 throw new ArgumentException("A remote server host is required.", nameof(host));
 
+            var routes = RoutesFor(host, ports, OperatingSystem.IsWindows());
             lock (Gate)
             {
                 if (_stop != null)
                 {
-                    if (string.Equals(_host, host.Trim(), StringComparison.OrdinalIgnoreCase)) return;
+                    if (string.Equals(_host, host.Trim(), StringComparison.OrdinalIgnoreCase) && _ports == ports) return;
                     throw new InvalidOperationException("The remote relay is already running for another host.");
                 }
 
                 _host = host.Trim();
+                _ports = ports;
                 _stop = new CancellationTokenSource();
                 try
                 {
-                    foreach (int port in Ports)
+                    foreach (var route in routes)
                     {
-                        var listener = new TcpListener(IPAddress.Loopback, port);
+                        var listener = new TcpListener(IPAddress.Loopback, route.LocalPort);
                         listener.Start();
                         Listeners.Add(listener);
-                        _ = AcceptAsync(listener, _host, port, _stop.Token);
+                        _ = AcceptAsync(listener, _host, route.PublicPort, _stop.Token);
                     }
                 }
                 catch
@@ -78,6 +94,7 @@ namespace Jondo.Unity.Launcher.Network
             _stop?.Dispose();
             _stop = null;
             _host = "";
+            _ports = null;
         }
 
         private static async Task AcceptAsync(TcpListener listener, string host, int port,
@@ -105,7 +122,7 @@ namespace Jondo.Unity.Launcher.Network
             }
         }
 
-        private static async Task ForwardAsync(TcpClient local, string host, int port,
+        internal static async Task ForwardAsync(TcpClient local, string host, int port,
                                                CancellationToken stop)
         {
             using (local)

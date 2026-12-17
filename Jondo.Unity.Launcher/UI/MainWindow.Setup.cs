@@ -518,6 +518,7 @@ namespace Jondo.Unity.Launcher.UI
                     ? ClientCdn.PlatformOf(state.Client) : ClientCdn.HostPlatform,
                 ServerHost = LauncherPreferences.ServerIsLocal ? "" : LauncherPreferences.ServerHost,
                 ServerIsLocal = LauncherPreferences.ServerIsLocal,
+                ServerPorts = LauncherPreferences.ServerPorts,
                 Shortcuts = false,
             };
             Console.WriteLine($"[Setup] Repairing {layout.Root} ({(automatica ? "it had stopped halfway" : "asked for")}).");
@@ -962,6 +963,7 @@ namespace Jondo.Unity.Launcher.UI
         // ═══════════════════════════════════════════════════════════════════════
 
         private bool _ajusteRemoto;
+        private bool _publicPortsLoaded;
 
         private void RefrescarAjustesDeInstalacion()
         {
@@ -969,6 +971,26 @@ namespace Jondo.Unity.Launcher.UI
             AjusteServidorLocal.Classes.Set("on", !_ajusteRemoto);
             AjusteServidorRemoto.Classes.Set("on", _ajusteRemoto);
             CampoServidorAjustes.IsVisible = _ajusteRemoto;
+            PublicPortSettings.IsVisible = _ajusteRemoto;
+            PublicPortsLabel.Text = SetupTexts.PublicPorts(_idioma);
+            GamePortLabel.Text = SetupTexts.GamePort(_idioma);
+            ChatPortLabel.Text = SetupTexts.ChatPort(_idioma);
+            var defaults = PublicServerPorts.Default;
+            GamePortField.Watermark = defaults.Game.ToString();
+            GameNodePortField.Watermark = defaults.GameNode.ToString();
+            ChatPortField.Watermark = defaults.Chat.ToString();
+            HaapiPortField.Watermark = defaults.Haapi.ToString();
+            ZaapPortField.Watermark = defaults.Zaap.ToString();
+            if (!_publicPortsLoaded)
+            {
+                var ports = LauncherPreferences.ReadPublicPortValues();
+                GamePortField.Text = ports.GetValueOrDefault("serverPortGame", "");
+                GameNodePortField.Text = ports.GetValueOrDefault("serverPortGameNode", "");
+                ChatPortField.Text = ports.GetValueOrDefault("serverPortChat", "");
+                HaapiPortField.Text = ports.GetValueOrDefault("serverPortHaapi", "");
+                ZaapPortField.Text = ports.GetValueOrDefault("serverPortZaap", "");
+                _publicPortsLoaded = true;
+            }
             if (string.IsNullOrEmpty(CampoServidorAjustes.Text))
                 CampoServidorAjustes.Text = _ajusteRemoto ? LauncherPreferences.ServerHost : "";
 
@@ -989,17 +1011,37 @@ namespace Jondo.Unity.Launcher.UI
             AjusteServidorLocal.Classes.Set("on", !_ajusteRemoto);
             AjusteServidorRemoto.Classes.Set("on", _ajusteRemoto);
             CampoServidorAjustes.IsVisible = _ajusteRemoto;
+            PublicPortSettings.IsVisible = _ajusteRemoto;
         }
 
         private async void AlGuardarServidor(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
         {
             string donde = _ajusteRemoto ? (CampoServidorAjustes.Text ?? "").Trim() : "";
             if (_ajusteRemoto && donde.Length == 0) { Avisar(SetupTexts.BadAddress(_idioma)); return; }
+            PublicServerPorts ports;
+            try
+            {
+                var defaults = PublicServerPorts.Default;
+                ports = !_ajusteRemoto ? defaults : new PublicServerPorts
+                {
+                    Game = PublicServerPorts.Parse(GamePortField.Text, defaults.Game, SetupTexts.GamePort(_idioma)),
+                    GameNode = PublicServerPorts.Parse(GameNodePortField.Text, defaults.GameNode, "Game node"),
+                    Chat = PublicServerPorts.Parse(ChatPortField.Text, defaults.Chat, SetupTexts.ChatPort(_idioma)),
+                    Haapi = PublicServerPorts.Parse(HaapiPortField.Text, defaults.Haapi, "HAAPI"),
+                    Zaap = PublicServerPorts.Parse(ZaapPortField.Text, defaults.Zaap, "Zaap"),
+                };
+                ports.Validate();
+                if (_ajusteRemoto) Network.RemoteRelay.RoutesFor(donde, ports, OperatingSystem.IsWindows());
+            }
+            catch (ArgumentException ex) { Avisar(SetupTexts.InvalidPorts(_idioma, ex.Message)); return; }
             QuitarElAviso();
             string antes = LauncherPreferences.ServerHost;
             bool eraLocal = LauncherPreferences.ServerIsLocal, seraLocal = !_ajusteRemoto;
             string destino = seraLocal ? Contract.LocalIp : donde;
-            if (seraLocal == eraLocal && destino.Equals(antes, StringComparison.OrdinalIgnoreCase))
+            bool samePorts;
+            try { samePorts = LauncherPreferences.ServerPorts == ports; }
+            catch (ArgumentException) { samePorts = false; }
+            if (seraLocal == eraLocal && destino.Equals(antes, StringComparison.OrdinalIgnoreCase) && samePorts)
             {
                 Avisar(SetupTexts.ConnectionUnchanged(_idioma), bueno: true);
                 return;
@@ -1007,7 +1049,7 @@ namespace Jondo.Unity.Launcher.UI
 
             // Going to another machine: the relay takes the client's ports on this one, which a
             // server here holds. That server is closed first -- asked, as an update asks.
-            if (eraLocal && Program.NeedsRelay(seraLocal, destino) && await Task.Run(Network.ControlClient.ServidorVivo))
+            if (eraLocal && Program.NeedsRelay(seraLocal, destino, ports) && await Task.Run(Network.ControlClient.ServidorVivo))
             {
                 bool seguir = await Dialogs.ConfirmAsync(this, Title ?? "Jondo", SetupTexts.LocalServerStops(_idioma, donde),
                                                          SetupTexts.Save(_idioma), SetupTexts.Cancel(_idioma),
@@ -1024,7 +1066,7 @@ namespace Jondo.Unity.Launcher.UI
                     while (Network.ControlClient.ServidorVivo() && DateTime.Now < tope) await Task.Delay(300);
                 });
             }
-            try { LauncherPreferences.SaveServerConnection(seraLocal, donde); }
+            try { LauncherPreferences.SaveServerConnection(seraLocal, donde, ports: ports); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 GuardarServidor.IsEnabled = true;

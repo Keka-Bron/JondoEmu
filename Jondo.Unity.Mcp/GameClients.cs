@@ -66,7 +66,7 @@ public sealed class GameClients : IDisposable
         int port = FreePort();
 
         var start = new ProcessStartInfo(installation.Executable) { WorkingDirectory = installation.Root, UseShellExecute = false };
-        start.Environment["ZAAP_PORT"] = "15881";
+        start.Environment["ZAAP_PORT"] = ClientPorts.Zaap.ToString();
         start.Environment["ZAAP_HASH"] = hash;
         start.Environment["ZAAP_GAME"] = "dofus";
         start.Environment["ZAAP_RELEASE"] = "dofus3";
@@ -84,9 +84,9 @@ public sealed class GameClients : IDisposable
                      "-screen-width", width.ToString(CultureInfo.InvariantCulture),
                      "-screen-height", height.ToString(CultureInfo.InvariantCulture),
                      "--melonloader.hideconsole", "--melonloader.disablestartscreen",
-                     "--port", "15881", "--gameName", "dofus", "--gameRelease", "dofus3",
+                     "--port", ClientPorts.Zaap.ToString(), "--gameName", "dofus", "--gameRelease", "dofus3",
                      "--instanceId", instance.ToString(CultureInfo.InvariantCulture), "--hash", hash,
-                     "--canLogin", "true", "--langCode", language, "--autoConnectType", "1", "--connectionPort", "5555",
+                     "--canLogin", "true", "--langCode", language, "--autoConnectType", "1", "--connectionPort", ClientPorts.Game.ToString(),
                  })
             start.ArgumentList.Add(argument);
 

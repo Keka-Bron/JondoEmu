@@ -322,6 +322,13 @@ namespace Jondo.Unity.Launcher
         {
             if (string.IsNullOrWhiteSpace(token))
                 return new Result { Success = false, Message = UI.LauncherPreferences.Textos.SessionExpiredError };
+            if (Program.RelayError.Length != 0)
+                return new Result
+                {
+                    Success = false,
+                    Message = UI.SetupTexts.RelayFailed(UI.LauncherPreferences.Language,
+                        UI.LauncherPreferences.ServerHost, Program.RelayError),
+                };
             try
             {
                 string clientPath = ResolveClient();
@@ -478,7 +485,7 @@ namespace Jondo.Unity.Launcher
                 WorkingDirectory = installation.Root,
                 UseShellExecute = false,
             };
-            start.Environment["ZAAP_PORT"] = "15881";
+            start.Environment["ZAAP_PORT"] = ClientPorts.Zaap.ToString();
             start.Environment["ZAAP_HASH"] = hash;
             start.Environment["ZAAP_GAME"] = "dofus";
             start.Environment["ZAAP_RELEASE"] = "dofus3";
@@ -508,9 +515,9 @@ namespace Jondo.Unity.Launcher
                 string preloaded = start.Environment.TryGetValue("LD_PRELOAD", out string? other) ? other ?? "" : "";
                 start.Environment["LD_PRELOAD"] = ("./" + ClientInstallation.LinuxMelonLoader + " " + preloaded).Trim();
             }
-            foreach (string argument in new[] { "--port", "15881", "--gameName", "dofus", "--gameRelease", "dofus3",
+            foreach (string argument in new[] { "--port", ClientPorts.Zaap.ToString(), "--gameName", "dofus", "--gameRelease", "dofus3",
                 "--instanceId", instanceId.ToString(System.Globalization.CultureInfo.InvariantCulture), "--hash", hash,
-                "--canLogin", "true", "--langCode", language, "--autoConnectType", "1", "--connectionPort", "5555" })
+                "--canLogin", "true", "--langCode", language, "--autoConnectType", "1", "--connectionPort", ClientPorts.Game.ToString() })
                 start.ArgumentList.Add(argument);
             foreach (string flag in packFlags.Split(' ', StringSplitOptions.RemoveEmptyEntries)) start.ArgumentList.Add(flag);
             if (WineClient.Runs(installation))

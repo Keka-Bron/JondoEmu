@@ -114,22 +114,19 @@ namespace Jondo.Unity.Launcher
                     return 0;
                 }
 
-                if (NeedsRelay(UI.LauncherPreferences.ServerIsLocal, UI.LauncherPreferences.ServerHost))
+                try
                 {
-                    try
+                    if (NeedsRelay(UI.LauncherPreferences.ServerIsLocal, UI.LauncherPreferences.ServerHost,
+                        UI.LauncherPreferences.ServerPorts))
                     {
-                        Network.RemoteRelay.Start(UI.LauncherPreferences.ServerHost);
+                        Network.RemoteRelay.Start(UI.LauncherPreferences.ServerHost, UI.LauncherPreferences.ServerPorts);
+                        Console.WriteLine($"[Launcher] Local relay active to {UI.LauncherPreferences.ServerHost}.");
                     }
-                    catch (Exception ex)
-                    {
-                        // The window still opens and says why -- ports held by a server on this
-                        // machine, most often. Closing without a word left the player with nothing.
-                        Console.WriteLine($"[Launcher] Could not set up the relay to " +
-                                          $"{UI.LauncherPreferences.ServerHost}: {ex.Message}");
-                        RelayError = ex.Message;
-                    }
-                    Console.WriteLine($"[Launcher] Local relay active to " +
-                                      $"{UI.LauncherPreferences.ServerHost}.");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Launcher] Could not set up the relay: {ex.Message}");
+                    RelayError = ex.Message;
                 }
 
                 // Only start a server when the launcher manages it. An external loopback server
@@ -153,8 +150,9 @@ namespace Jondo.Unity.Launcher
 
                 .LogToTrace();
 
-        internal static bool NeedsRelay(bool serverIsLocal, string host)
-            => !serverIsLocal && !UI.LauncherPreferences.IsThisMachine(host);
+        internal static bool NeedsRelay(bool serverIsLocal, string host, PublicServerPorts? ports = null)
+            => !serverIsLocal && Network.RemoteRelay.RoutesFor(host, ports ?? PublicServerPorts.Default,
+                OperatingSystem.IsWindows()).Length > 0;
 
         /// <summary>
         /// If no server is listening, starts the one alongside and waits for it to answer.

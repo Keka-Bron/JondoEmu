@@ -34,8 +34,8 @@ internal sealed class ConnectionBackend : IConnectionBackend
         string language = ClientLaunchRegistry.TryGetByAccount(accountId, out var launch) && launch != null
             ? launch.Language : "es";
         var ticket = SessionRegistry.Issue(accountId, serverId, language);
-        Console.WriteLine($"[Connection Server] Account {accountId} is joining server {serverId}; reconnect to port {Program.gamePort}.");
-        return new SelectServerSuccess(ticket.Value, "127.0.0.1", new[] { Program.gamePort, Program.gamePort });
+        Console.WriteLine($"[Connection Server] Account {accountId} is joining server {serverId}; reconnect to client port {Launcher.ClientPorts.Game}.");
+        return new SelectServerSuccess(ticket.Value, "127.0.0.1", new[] { Launcher.ClientPorts.Game, Launcher.ClientPorts.Game });
     }
 }
 

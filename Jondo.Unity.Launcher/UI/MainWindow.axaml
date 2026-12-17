@@ -438,6 +438,21 @@
                         </Grid>
                       </Border>
                       <TextBox x:Name="CampoServidorAjustes" Classes="field" />
+                      <StackPanel x:Name="PublicPortSettings" Spacing="6">
+                        <TextBlock x:Name="PublicPortsLabel" Classes="label" TextWrapping="Wrap" />
+                        <Grid ColumnDefinitions="*,100" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+                          <TextBlock x:Name="GamePortLabel" VerticalAlignment="Center" />
+                          <TextBox x:Name="GamePortField" Grid.Column="1" Classes="field" />
+                          <TextBlock x:Name="ChatPortLabel" Grid.Row="1" VerticalAlignment="Center" />
+                          <TextBox x:Name="ChatPortField" Grid.Row="1" Grid.Column="1" Classes="field" />
+                          <TextBlock Text="HAAPI / API" Grid.Row="2" VerticalAlignment="Center" />
+                          <TextBox x:Name="HaapiPortField" Grid.Row="2" Grid.Column="1" Classes="field" />
+                          <TextBlock Text="Zaap" Grid.Row="3" VerticalAlignment="Center" />
+                          <TextBox x:Name="ZaapPortField" Grid.Row="3" Grid.Column="1" Classes="field" />
+                          <TextBlock Text="Game node" Grid.Row="4" VerticalAlignment="Center" />
+                          <TextBox x:Name="GameNodePortField" Grid.Row="4" Grid.Column="1" Classes="field" />
+                        </Grid>
+                      </StackPanel>
                       <Button x:Name="GuardarServidor" Classes="secondary" HorizontalAlignment="Right" MinWidth="110"
                               Click="AlGuardarServidor" />
                     </StackPanel>

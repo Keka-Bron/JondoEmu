@@ -83,7 +83,8 @@ namespace Jondo.Unity.Launcher.Network
         /// locally— and if not, the address put in the drop-down, which can be that of
         /// another computer over Hamachi or that of a VPS.
         /// </summary>
-        public static string Base => $"http://{UI.LauncherPreferences.ServerHost}:{Contract.Puerto}";
+        public static string Base => UI.LauncherPreferences.ServerPorts.HaapiUri(UI.LauncherPreferences.ServerHost)
+            .GetLeftPart(UriPartial.Authority);
 
         /// <summary>What the server answered, or silence if nobody was there.</summary>
         public readonly struct Respuesta
