@@ -1,11 +1,18 @@
 """Synthetic Unity type trees; these tests do not require a client install."""
-import runpy
+import json
+import sqlite3
 import unittest
-from pathlib import Path
 
-from november_assets import map_geometry, normalized, table_rows
+import catalogue
+from november_assets import map_geometry, table_rows
 
-importer = runpy.run_path(str(Path(__file__).with_name('import-beta.py')))
+
+class Tables(catalogue.Tables):
+    """Tables written in the test instead of read from a client."""
+
+    def __init__(self, **tables):
+        self.read = {name: (catalogue.renamed(rows, catalogue.RENAMED.get(name, {})), refs)
+                     for name, (rows, refs) in tables.items()}
 
 
 class NovemberAssetsTests(unittest.TestCase):
@@ -13,6 +20,8 @@ class NovemberAssetsTests(unittest.TestCase):
         root = {'objectsById': {'m_keys': [21, 2], 'm_values': [{'rid': 8}, {'rid': 6}]},
                 'references': {'RefIds': [{'rid': 6, 'data': 'second'}, {'rid': 8, 'data': 'first'}]}}
         self.assertEqual(table_rows(root), {'21': 'first', '2': 'second'})
+        root['references']['RefIds'].append({'rid': 9, 'data': 'an effect of the first'})
+        self.assertEqual(table_rows(root, pointed=True)[1], {9: 'an effect of the first'})
 
     def test_cell_eligibility_and_border_destination_order(self):
         def cell(number, **fields):
@@ -28,19 +37,35 @@ class NovemberAssetsTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'duplicate cell'):
             map_geometry(row)
 
-    def test_nested_effect_uses_serialized_action_id(self):
-        source = dict(m_flags=79, baseEffectId=22, actionId=138, diceNum=7,
-                      zoneDescr=dict(cellIds=[10], forcedDirection=-1))
-        self.assertEqual(importer['spell_effect'](normalized(source)), dict(m_flags=79, baseEffectId=22,
-                         effectId=138, diceNum=7, zoneDescr=dict(cellIds=[10], forcedDirection=-1)))
+    def test_rows_keep_the_dump_s_arrays_and_numbers(self):
+        self.assertEqual(catalogue.unity(dict(m_flags=1, colorable=True, scripts=[dict(id=17, levels=[])])),
+                         dict(m_flags=1, colorable=1, scripts={'Array': [dict(id=17, levels={'Array': []})]}))
 
-    def test_spell_template_matches_nested_seed_arrays_and_field_names(self):
-        source = dict(m_flags=1, boundScriptUsageData=[dict(scriptId=17, spellLevels=[])],
-                      basePreviewZoneDescr=dict(cellIds=[3, 4]))
-        self.assertEqual(importer['spell_template'](normalized(source)), {
-            'm_flags': 1,
-            'boundScriptUsageData': {'Array': [{'scriptId': 17, 'spellLevels': {'Array': []}}]},
-            'basePreviewZoneDescr': {'cellIds': {'Array': [3, 4]}}})
+    def test_renamed_fields_come_under_the_name_the_server_reads(self):
+        grade = dict(xp=2112, reductionFire=6, paLostDodge=7, bonusCharacteristics=dict(airDamageBonus=3), initiativeBonus=4)
+        tables = Tables(monsters=({31: dict(nameId=5, look='{1}', grades=[grade])}, {}))
+        self.assertEqual(tables('monsters')[31]['grades'], [dict(
+            gradeXp=2112, fireResistance=6, paDodge=7, bonusCharacteristics=dict(bonusAirDamage=3), initiativeBonus=4)])
+
+    def test_an_item_s_effects_replace_the_ones_it_had(self):
+        db = sqlite3.connect(':memory:')
+        db.executescript("""CREATE TABLE ItemTemplates (Id INTEGER PRIMARY KEY, NameId, Type, Data);
+            CREATE TABLE ItemEffects (Rid INTEGER PRIMARY KEY, EffectId, DiceNum, DiceSide, Value);
+            INSERT INTO ItemEffects VALUES (1, 100, 2, 3, 0), (2, 101, 5, 0, 0);""")
+        for item, rid in ((44, 1), (45, 2)):
+            db.execute('INSERT INTO ItemTemplates VALUES (?, 0, 6, ?)',
+                       (item, json.dumps(dict(possibleEffects=dict(Array=[dict(rid=rid)])))))
+        tables = Tables(items=({44: dict(nameId='9', typeId=6, possibleEffects=[dict(rid=7)])},
+                               {7: dict(effectId=138, diceNum=10, diceSide=20, value=0), 8: dict(itemId=3)}))
+        self.assertEqual(catalogue.items(db, tables), 1)
+        # 45 is not in this client: it stays, and so does its effect.
+        self.assertEqual(db.execute('SELECT * FROM ItemEffects ORDER BY Rid').fetchall(), [(2, 101, 5, 0, 0), (7, 138, 10, 20, 0)])
+        self.assertEqual(db.execute('SELECT Id, NameId FROM ItemTemplates ORDER BY Id').fetchall(), [(44, 9), (45, 0)])
+
+    def test_a_set_pays_by_the_pieces_worn(self):
+        tables = Tables(itemsets=({9: dict(items=[1, 2], effects=[dict(values=[]), dict(values=[dict(rid=4), dict(rid=5)])])},
+                                  {4: dict(effectId=118, diceNum=25, value=0), 5: dict(effectId=125, diceNum=0, value=0)}))
+        self.assertEqual(catalogue.item_sets(tables, {}, {}), {'9': dict(items=[1, 2], bonuses={'2': [[118, 25]]})})
 
 
 if __name__ == '__main__':

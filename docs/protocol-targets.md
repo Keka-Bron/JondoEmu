@@ -52,7 +52,8 @@ host-artifacts/asset-venv/bin/python AssetImport/import-beta.py --profile 3.8.2.
 ```
 
 The importer checks the client version, build date, map coverage and SQLite integrity. It stages
-December maps, character appearances, breed 21 spells and Spanish translations on the shipped world seed.
+December maps, items, sets, recipes, monsters, spells, quests, achievements, character appearances and Spanish
+translations on the shipped world seed; see [what it covers](beta-assets.md#coverage).
 The report is `host-artifacts/december-data/3.8.2.5/december-assets.json`. To refresh without replacing
 existing saves, stage to a new `--output` directory and set `JONDO_EMULATOR_ROOT` to that directory.
 

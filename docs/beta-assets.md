@@ -40,13 +40,26 @@ installs the default client.
 ## Coverage
 
 This refresh stages breed looks and characteristic costs, heads and bodies,
-breed 21's spell pairs and ranks, Spanish translations, and the November map
-metadata, border destinations, walkability, sight and team placements. The
-import excludes farm cells from roleplay/fight walkability and haven-bag cells
-from fight walkability. Imported spell effects use the source `actionId`.
+Spanish translations, and the client's map metadata, border destinations,
+walkability, sight and team placements. The import excludes farm cells from
+roleplay/fight walkability and haven-bag cells from fight walkability.
+
+`AssetImport/catalogue.py` brings the rest of the client's own tables:
+
+- in the world: items and their effects, recipes and skills, monsters, NPCs,
+  every class's and monster's spells and ranks, subareas, effects and the
+  dungeons the seed does not have;
+- in `datos/`: item sets and types, weapon zones, alterations, drop groups,
+  emotes, titles and ornaments, NPC lines, effect weights, spell states and
+  pairs, achievements, quests and dungeons. They keep their file names.
+
+Run against client 3.6.10.11, the same code gives back the shipped files. Some
+fields have another name in 3.8 (an effect's `actionId`, a monster's
+`reductionFire`): `RENAMED` at the top of the file gives them the one the server
+reads, so nothing else has to know. How an item looks when worn is not in the
+client: new equipment has no skin until it is seen on the official servers.
 
 The staged SQLite seed starts from the shipped `datos/world.zip`. Authored
-`content/`, existing map names/classifications, and old routes with no new
-destination are carried forward. Items, monsters, interactives, and older
-classes' spell ranks still come from the shipped seed; importing those is a
-separate catalogue update. The asset report is `beta-assets.json` at the root.
+`content/`, existing map names/classifications, the rooms of known dungeons, old
+routes with no new destination, and rows the client dropped are carried forward.
+Interactives still come from the shipped seed. The asset report is `beta-assets.json` at the root.
