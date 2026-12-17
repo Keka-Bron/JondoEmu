@@ -111,6 +111,7 @@ namespace Jondo.Unity.Launcher.UI
             _textos = LauncherTexts.Get(_idioma);
 
             InitializeComponent();
+            SizeChanged += (_, e) => Secciones.Classes.Set("narrow", e.NewSize.Width < 1200);
             NativeClientSettings.IsVisible = OperatingSystem.IsLinux();
             ClientConfigPath.Text = LauncherPreferences.ClientConfigDirectory;
             NativeClientMods.IsChecked = LauncherPreferences.NativeClientModsEnabled;
