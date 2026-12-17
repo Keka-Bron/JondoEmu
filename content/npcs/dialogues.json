@@ -194747,6 +194747,31 @@
         }
       ],
       "why": "La machine a demonter le temps (1333, 7419-7420): client NPC 7842 has one line (59617), touch (81523) and decline (81524). DPLN sends a returning visitor to Henual, whose client objective 7419 is on 99094027. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"
-    }
+    },
+  {
+    "npc": 754,
+    "map": 139784,
+    "opening": 3161,
+    "openings": [
+      {
+        "message": 3119,
+        "cells": [
+          95,
+          96
+        ]
+      }
+    ],
+    "lines": [
+      {
+        "message": 3161,
+        "choices": []
+      },
+      {
+        "message": 3119,
+        "choices": [{"reply":6607, "door": "keyring" },{"reply":74148, "door": "key" }]
+      }
+    ],
+    "why": "Npc : Gardien koalak, keeper of Cueva del Trankitronko, must be on cells 95 or 96 ( directly next to him) to allow dungeon entrance" 
+  }
   ]
 }
