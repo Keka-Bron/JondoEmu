@@ -33135,6 +33135,7 @@
         {
           "message": 60,
           "choices": [
+            { "reply": 8240, "next": 8233, "quest": 632, "criterion": "Qa=632&Qo<4094&Qo>4093", "completes": 4094, "params": [[30, 4094]] },
             { "reply": 10136, "quest": 768, "afterObjective": 4868, "completes": 4869, "params": [[30, 4869]], "next": 9657 },
             { "reply": 52977, "quest": 2194, "beforeObjective": 16292, "criterion": "PG=2", "next": 40673 },
             { "reply": 34437, "next": 28716, "quest": 1905, "afterObjective": 13011, "beforeObjective": 13012 },
@@ -33152,6 +33153,10 @@
               "criterion": "Qa=2043&Qo>14548&Qo<14549&Pm=183762946"
             }
           ]
+        },
+        {
+          "message": 8233,
+          "choices": []
         },
         {
           "message": 9657,
@@ -109447,7 +109452,15 @@
       "openings": [
         { "canStart": 2080, "message": 35630 },
         { "canStart": 2081, "message": 35694 },
-        { "criterion": "Qa=2081&Qo>15040&Qo<15041", "message": 35879 }
+        { "criterion": "Qa=2081&Qo>15040&Qo<15041", "message": 35879 },
+        { "criterion": "Qa=2081&Qo>15038&Qo<15039", "message": 35845 },
+        { "criterion": "Qf=2081&Qa!2082&Qf!2082", "message": 35880 },
+        { "criterion": "Qa=2082&Qo<15046", "message": 35883 },
+        { "criterion": "Qa=2082&Qo>15045&Qo<15050", "message": 35917 },
+        { "criterion": "Qa=2082&Qo>15049&Qo<15053", "message": 35883 },
+        { "criterion": "Qa=2082&Qo>15053&Qo<15054", "message": 35937 },
+        { "canStart": 2083, "message": 35943 },
+        { "criterion": "Qa=2083&Qo>15068&Qo<15069", "message": 35943 }
       ],
       "lines": [
         {
@@ -109506,11 +109519,158 @@
         {
           "message": 35879,
           "choices": [
-            { "reply": 47449, "quest": 2081, "completes": 15041, "params": [[30, 15041]] }
+            { "reply": 47449, "quest": 2081, "completes": 15041, "params": [[30, 15041]], "next": 35880 }
+          ]
+        },
+        {
+          "message": 35845,
+          "choices": [
+            { "reply": 47410, "next": 35843 }
+          ]
+        },
+        {
+          "message": 35843,
+          "choices": [
+            { "reply": 47411, "next": 35844 }
+          ]
+        },
+        {
+          "message": 35844,
+          "choices": [
+            { "reply": 47409 }
+          ]
+        },
+        {
+          "message": 35880,
+          "choices": [
+            { "reply": 47448, "next": 35881 }
+          ]
+        },
+        {
+          "message": 35881,
+          "choices": [
+            { "reply": 47447, "next": 35883 },
+            { "reply": 47444, "next": 35882 }
+          ]
+        },
+        {
+          "message": 35882,
+          "choices": [
+            { "reply": 47443, "startsQuest": 2082, "params": [[34, 2082]] }
+          ]
+        },
+        {
+          "message": 35883,
+          "choices": [
+            { "reply": 47445, "startsQuest": 2082, "params": [[34, 2082]] }
+          ]
+        },
+        {
+          "message": 35917,
+          "choices": [
+            { "reply": 47507, "next": 35918 }
+          ]
+        },
+        {
+          "message": 35918,
+          "choices": [
+            { "reply": 47506, "next": 35919 }
+          ]
+        },
+        {
+          "message": 35919,
+          "choices": [
+            { "reply": 47505, "next": 35920 }
+          ]
+        },
+        {
+          "message": 35920,
+          "choices": [
+            { "reply": 47504, "next": 35921 }
+          ]
+        },
+        {
+          "message": 35921,
+          "choices": [
+            { "reply": 47503, "quest": 2082, "completes": 15050, "params": [[30, 15050]], "gives": 21200 }
+          ]
+        },
+        {
+          "message": 35937,
+          "choices": [
+            { "reply": 47534, "next": 35938 }
+          ]
+        },
+        {
+          "message": 35938,
+          "choices": [
+            { "reply": 47532, "next": 35939, "quest": 2082, "completes": 15054, "params": [[30, 15054]] },
+            { "reply": 47531, "next": 35939, "quest": 2082, "completes": 15054, "params": [[30, 15054]] }
+          ]
+        },
+        {
+          "message": 35939,
+          "choices": [
+            { "reply": 47530, "next": 35940 }
+          ]
+        },
+        {
+          "message": 35940,
+          "choices": [
+            { "reply": 47529, "next": 35941 }
+          ]
+        },
+        {
+          "message": 35941,
+          "choices": [
+            { "reply": 47528, "next": 35942 }
+          ]
+        },
+        {
+          "message": 35942,
+          "choices": [
+            { "reply": 47527, "startsQuest": 2083, "params": [[34, 2083]] }
+          ]
+        },
+        {
+          "message": 35943,
+          "choices": [
+            { "reply": 47538, "next": 35944, "criterion": "Qa!2083" },
+            { "reply": 47582, "next": 35997, "criterion": "Qa=2083&Qo>15068&Qo<15069" }
+          ]
+        },
+        {
+          "message": 35944,
+          "choices": [
+            { "reply": 47537, "next": 35945 }
+          ]
+        },
+        {
+          "message": 35945,
+          "choices": [
+            { "reply": 47536, "next": 35942 }
+          ]
+        },
+        {
+          "message": 35997,
+          "choices": [
+            { "reply": 47581, "next": 35998 }
+          ]
+        },
+        {
+          "message": 35998,
+          "choices": [
+            { "reply": 47580, "next": 35999 }
+          ]
+        },
+        {
+          "message": 35999,
+          "choices": [
+            { "reply": 47579, "quest": 2083, "completes": 15069, "params": [[30, 15069]], "teleport": 200280064 }
           ]
         }
       ],
-      "why": "2079: Tylezia in human form; the player introduces himself (47096 closes the quest) and may ask about her adoptive father. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079: the line closing Tylezia's answer on her adoptive father; the rest of her story belongs to the next quest. 2080 (Pesadilla Infinita): after 2079 Tylezia tells of her recurring dream (35630-35631); proposing Draconiros (47097) starts the quest (Dofus pour les noobs («Cauchemar infini»)). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2080 end: back from the temple, «Hablar de tu encuentro con Oyukipoca» (47171) closes 15018 and leads through 35692-35694 to «Buscar la manera de ver a Ixchelonia» (47166), which starts «La Noche Rugiente» (2081, whose first step is message 35694 in the catalogue). The other answer of that talk, «Ya le he prestado servicio a Ixchelonia» (47169, 35695, 47168), has no known criterion and is not written. Reply order INFERRED from the message ids. 2081: after Osamodas leaves, Tylezia worries about her father's attack; 47449 closes the quest. Dofus pour les noobs («La Nuit-qui-rugit»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
+      "why": "2079: Tylezia in human form; the player introduces himself (47096 closes the quest) and may ask about her adoptive father. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079: the line closing Tylezia's answer on her adoptive father; the rest of her story belongs to the next quest. 2080 (Pesadilla Infinita): after 2079 Tylezia tells of her recurring dream (35630-35631); proposing Draconiros (47097) starts the quest (Dofus pour les noobs («Cauchemar infini»)). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2080 end: back from the temple, «Hablar de tu encuentro con Oyukipoca» (47171) closes 15018 and leads through 35692-35694 to «Buscar la manera de ver a Ixchelonia» (47166), which starts «La Noche Rugiente» (2081, whose first step is message 35694 in the catalogue). The other answer of that talk, «Ya le he prestado servicio a Ixchelonia» (47169, 35695, 47168), has no known criterion and is not written. Reply order INFERRED from the message ids. 2081: after Osamodas leaves, Tylezia worries about her father's attack; 47449 closes the quest. Dofus pour les noobs («La Nuit-qui-rugit»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2081: Tylezia remembers the nightmare with Oyukipoca; 47409 (the wind) brings Osamodas. Dofus pour les noobs («La Nuit-qui-rugit»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2081: after Osamodas leaves, Tylezia worries about her father's attack; 47449 closes the quest (Dofus pour les noobs («La Nuit-qui-rugit»)). 2082: Tylezia asks the player to reach her father, gives her ruby (35917-35921) and, at the end, learns of her child (35937-35942). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2082 hand-over, read from the texts: «Puedo comunicarme con el dragón acudiendo a su sueño» (47447) leads to 35883, the line its step names, and «Ir al sueño de Terrakurial...» (47445) hands it over; asking Draconiros first (47444, 35882) hands it over on «Retomar el camino de los Sueños Infinitos» (47443). The end: the veil of sadness (47532) or comforting her (47531) closes 15054, and the talk goes on at 35939, the line where 2083 is handed over, through the envoy of Xelor to «Ir al pueblo de Amakna» (47527). Whoever left before that is asked again from 35943 (35943-35945, the same talk without the grief). 2083: Tylezia asks for the player's help against the invocation. Dofus pour les noobs («Le temps des secrets»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
     },
     {
       "npc": 4246,
@@ -110255,177 +110415,6 @@
         }
       ],
       "why": "2081: Osamodas thanks the player and takes Oyukipoca to Ingloriom (35852-35878). Dofus pour les noobs («La Nuit-qui-rugit»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
-    },
-    {
-      "npc": 4948,
-      "map": 197921026,
-      "opening": 35845,
-      "openings": [
-        { "criterion": "Qa=2081&Qo>15040&Qo<15041", "message": 35879 },
-        { "criterion": "Qf=2081&Qa!2082&Qf!2082", "message": 35880 },
-        { "criterion": "Qa=2082&Qo<15046", "message": 35883 },
-        { "criterion": "Qa=2082&Qo>15045&Qo<15050", "message": 35917 },
-        { "criterion": "Qa=2082&Qo>15049&Qo<15053", "message": 35883 },
-        { "criterion": "Qa=2082&Qo>15053&Qo<15054", "message": 35937 },
-        { "canStart": 2083, "message": 35943 },
-        { "criterion": "Qa=2083&Qo>15068&Qo<15069", "message": 35943 }
-      ],
-      "lines": [
-        {
-          "message": 35845,
-          "choices": [
-            { "reply": 47410, "next": 35843 }
-          ]
-        },
-        {
-          "message": 35843,
-          "choices": [
-            { "reply": 47411, "next": 35844 }
-          ]
-        },
-        {
-          "message": 35844,
-          "choices": [
-            { "reply": 47409 }
-          ]
-        },
-        {
-          "message": 35879,
-          "choices": [
-            { "reply": 47449, "quest": 2081, "completes": 15041, "params": [[30, 15041]], "next": 35880 }
-          ]
-        },
-        {
-          "message": 35880,
-          "choices": [
-            { "reply": 47448, "next": 35881 }
-          ]
-        },
-        {
-          "message": 35881,
-          "choices": [
-            { "reply": 47447, "next": 35883 },
-            { "reply": 47444, "next": 35882 }
-          ]
-        },
-        {
-          "message": 35882,
-          "choices": [
-            { "reply": 47443, "startsQuest": 2082, "params": [[34, 2082]] }
-          ]
-        },
-        {
-          "message": 35883,
-          "choices": [
-            { "reply": 47445, "startsQuest": 2082, "params": [[34, 2082]] }
-          ]
-        },
-        {
-          "message": 35917,
-          "choices": [
-            { "reply": 47507, "next": 35918 }
-          ]
-        },
-        {
-          "message": 35918,
-          "choices": [
-            { "reply": 47506, "next": 35919 }
-          ]
-        },
-        {
-          "message": 35919,
-          "choices": [
-            { "reply": 47505, "next": 35920 }
-          ]
-        },
-        {
-          "message": 35920,
-          "choices": [
-            { "reply": 47504, "next": 35921 }
-          ]
-        },
-        {
-          "message": 35921,
-          "choices": [
-            { "reply": 47503, "quest": 2082, "completes": 15050, "params": [[30, 15050]], "gives": 21200 }
-          ]
-        },
-        {
-          "message": 35937,
-          "choices": [
-            { "reply": 47534, "next": 35938 }
-          ]
-        },
-        {
-          "message": 35938,
-          "choices": [
-            { "reply": 47532, "next": 35939, "quest": 2082, "completes": 15054, "params": [[30, 15054]] },
-            { "reply": 47531, "next": 35939, "quest": 2082, "completes": 15054, "params": [[30, 15054]] }
-          ]
-        },
-        {
-          "message": 35939,
-          "choices": [
-            { "reply": 47530, "next": 35940 }
-          ]
-        },
-        {
-          "message": 35940,
-          "choices": [
-            { "reply": 47529, "next": 35941 }
-          ]
-        },
-        {
-          "message": 35941,
-          "choices": [
-            { "reply": 47528, "next": 35942 }
-          ]
-        },
-        {
-          "message": 35942,
-          "choices": [
-            { "reply": 47527, "startsQuest": 2083, "params": [[34, 2083]] }
-          ]
-        },
-        {
-          "message": 35943,
-          "choices": [
-            { "reply": 47538, "next": 35944, "criterion": "Qa!2083" },
-            { "reply": 47582, "next": 35997, "criterion": "Qa=2083&Qo>15068&Qo<15069" }
-          ]
-        },
-        {
-          "message": 35944,
-          "choices": [
-            { "reply": 47537, "next": 35945 }
-          ]
-        },
-        {
-          "message": 35945,
-          "choices": [
-            { "reply": 47536, "next": 35942 }
-          ]
-        },
-        {
-          "message": 35997,
-          "choices": [
-            { "reply": 47581, "next": 35998 }
-          ]
-        },
-        {
-          "message": 35998,
-          "choices": [
-            { "reply": 47580, "next": 35999 }
-          ]
-        },
-        {
-          "message": 35999,
-          "choices": [
-            { "reply": 47579, "quest": 2083, "completes": 15069, "params": [[30, 15069]], "teleport": 200280064 }
-          ]
-        }
-      ],
-      "why": "2081: Tylezia remembers the nightmare with Oyukipoca; 47409 (the wind) brings Osamodas. Dofus pour les noobs («La Nuit-qui-rugit»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2081: after Osamodas leaves, Tylezia worries about her father's attack; 47449 closes the quest (Dofus pour les noobs («La Nuit-qui-rugit»)). 2082: Tylezia asks the player to reach her father, gives her ruby (35917-35921) and, at the end, learns of her child (35937-35942). Dofus pour les noobs («La Colère de Terrakurial»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2082 hand-over, read from the texts: «Puedo comunicarme con el dragón acudiendo a su sueño» (47447) leads to 35883, the line its step names, and «Ir al sueño de Terrakurial...» (47445) hands it over; asking Draconiros first (47444, 35882) hands it over on «Retomar el camino de los Sueños Infinitos» (47443). The end: the veil of sadness (47532) or comforting her (47531) closes 15054, and the talk goes on at 35939, the line where 2083 is handed over, through the envoy of Xelor to «Ir al pueblo de Amakna» (47527). Whoever left before that is asked again from 35943 (35943-35945, the same talk without the grief). 2083: Tylezia asks for the player's help against the invocation. Dofus pour les noobs («Le temps des secrets»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
     },
     {
       "npc": 2004,
@@ -140086,6 +140075,18 @@
         {
           "criterion": "Qa=2463&Qo>18624",
           "message": 51247
+        },
+        {
+          "quest": 2474,
+          "message": 51223,
+          "objective": 18747,
+          "pending": 18749
+        },
+        {
+          "quest": 2471,
+          "message": 51223,
+          "objective": 18705,
+          "pending": 18706
         }
       ],
       "lines": [
@@ -140096,7 +140097,9 @@
               "reply": 68777,
               "next": 51224,
               "criterion": "Qa!2463&Qf!2463"
-            }
+            },
+            { "reply": 69115, "quest": 2471, "next": 51507, "afterObjective": 18705, "beforeObjective": 18706 },
+            { "reply": 69390, "quest": 2474, "next": 51695, "afterObjective": 18747, "beforeObjective": 18749, "completes": 18749, "params": [[30, 18749]], "criterion": "PO>27620,19" }
           ]
         },
         {
@@ -140212,9 +140215,50 @@
               "reply": 69203
             }
           ]
+        },
+        {
+          "message": 51507,
+          "choices": [
+            {
+              "reply": 69114,
+              "quest": 2471,
+              "next": 51508,
+              "afterObjective": 18705,
+              "beforeObjective": 18706
+            }
+          ]
+        },
+        {
+          "message": 51508,
+          "choices": [
+            {
+              "reply": 69113,
+              "quest": 2471,
+              "afterObjective": 18705,
+              "beforeObjective": 18706,
+              "completes": 18706,
+              "params": [
+                [
+                  30,
+                  18706
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 51695,
+          "choices": [
+            {
+              "reply": 69389,
+              "quest": 2474,
+              "afterObjective": 18749,
+              "beforeObjective": 18750
+            }
+          ]
         }
       ],
-      "why": "Quest 2463 (Aserrin, aserrin). Dofus pour les noobs (Dis, scierie ?). 68776 'Tiquer avant dacquiescer' starts it; 68811 reports back (18625) and 51248 introduces Thorbjarn. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quest 2463 (Aserrin, aserrin). Dofus pour les noobs (Dis, scierie ?). 68776 'Tiquer avant dacquiescer' starts it; 68811 reports back (18625) and 51248 introduces Thorbjarn. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order)."
+      "why": "Quest 2463 (Aserrin, aserrin). Dofus pour les noobs (Dis, scierie ?). 68776 'Tiquer avant dacquiescer' starts it; 68811 reports back (18625) and 51248 introduces Thorbjarn. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quest 2463 (Aserrin, aserrin). Dofus pour les noobs (Dis, scierie ?). 68776 'Tiquer avant dacquiescer' starts it; 68811 reports back (18625) and 51248 introduces Thorbjarn. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions."
     },
     {
       "npc": 6804,
@@ -153206,96 +153250,6 @@
       "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim."
     },
     {
-      "npc": 6803,
-      "map": 223348994,
-      "opening": 51223,
-      "openings": [
-        {
-          "quest": 2474,
-          "message": 51223,
-          "objective": 18747,
-          "pending": 18749
-        },
-        {
-          "quest": 2471,
-          "message": 51223,
-          "objective": 18705,
-          "pending": 18706
-        }
-      ],
-      "lines": [
-        {
-          "message": 51223,
-          "choices": [
-            {
-              "reply": 69115,
-              "quest": 2471,
-              "next": 51507,
-              "afterObjective": 18705,
-              "beforeObjective": 18706
-            },
-            {
-              "reply": 69390,
-              "quest": 2474,
-              "next": 51695,
-              "afterObjective": 18747,
-              "beforeObjective": 18749,
-              "completes": 18749,
-              "params": [
-                [
-                  30,
-                  18749
-                ]
-              ],
-              "criterion": "PO>27620,19"
-            }
-          ]
-        },
-        {
-          "message": 51507,
-          "choices": [
-            {
-              "reply": 69114,
-              "quest": 2471,
-              "next": 51508,
-              "afterObjective": 18705,
-              "beforeObjective": 18706
-            }
-          ]
-        },
-        {
-          "message": 51508,
-          "choices": [
-            {
-              "reply": 69113,
-              "quest": 2471,
-              "afterObjective": 18705,
-              "beforeObjective": 18706,
-              "completes": 18706,
-              "params": [
-                [
-                  30,
-                  18706
-                ]
-              ]
-            }
-          ]
-        },
-        {
-          "message": 51695,
-          "choices": [
-            {
-              "reply": 69389,
-              "quest": 2474,
-              "afterObjective": 18749,
-              "beforeObjective": 18750
-            }
-          ]
-        }
-      ],
-      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions."
-    },
-    {
       "npc": 6843,
       "map": 226493185,
       "opening": 51524,
@@ -165999,9 +165953,19 @@
     {
       "npc": 4621,
       "map": 0,
-      "opening": 32838,
+      "opening": 32837,
       "openings": [
-        { "criterion": "Qa=2048&Qo>14629&Qo<14634", "message": 32838 }
+        { "criterion": "Qa=2048&Qo>14629&Qo<14634", "message": 32838 },
+        {
+          "quest": 2041,
+          "objective": 14518,
+          "pending": 14519,
+          "message": 32837
+        },
+        {
+          "canStart": 2042,
+          "message": 33549
+        }
       ],
       "lines": [
         {
@@ -166032,9 +165996,104 @@
         {
           "message": 32842,
           "choices": []
+        },
+        {"message": 32837, "choices": [{"reply": 40801, "next": 33541}]},
+        {
+          "message": 33541,
+          "choices": [
+            {
+              "reply": 40800,
+              "next": 33542
+            }
+          ]
+        },
+        {
+          "message": 33542,
+          "choices": [
+            {
+              "reply": 40799,
+              "next": 33543
+            }
+          ]
+        },
+        {
+          "message": 33543,
+          "choices": [
+            {
+              "reply": 40798,
+              "next": 33544
+            }
+          ]
+        },
+        {
+          "message": 33544,
+          "choices": [
+            {
+              "reply": 40797,
+              "next": 33545
+            }
+          ]
+        },
+        {
+          "message": 33545,
+          "choices": [
+            {
+              "reply": 40796,
+              "next": 33546
+            }
+          ]
+        },
+        {
+          "message": 33546,
+          "choices": [
+            {
+              "reply": 40795,
+              "next": 33547
+            }
+          ]
+        },
+        {
+          "message": 33547,
+          "choices": [
+            {
+              "reply": 40794,
+              "next": 33548
+            }
+          ]
+        },
+        {
+          "message": 33548,
+          "choices": [
+            {
+              "reply": 40793,
+              "quest": 2041,
+              "completes": 14519,
+              "params": [
+                [
+                  30,
+                  14519
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 33549,
+          "choices": [
+            {
+              "reply": 40802,
+              "startsQuest": 2042,
+              "params": [
+                [
+                  34,
+                  2042
+                ]
+              ]
+            }
+          ]
         }
       ],
-      "why": "Grugalorasalar's breath (14634). INFERRED chain."
+      "why": "Grugalorasalar's breath (14634). INFERRED chain. Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
     },
     {
       "npc": 4639,
@@ -175742,9 +175801,16 @@
         {
           "message": 15001,
           "choices": [
+            { "reply": 17650, "next": 15039, "quest": 1327, "criterion": "Qa=1327&Qo>7466&Qo<7488&Ps=2" },
             { "reply": 17602, "next": 15002 },
             { "reply": 17603, "next": 15004 },
             { "reply": 40189, "next": 33061, "quest": 2049, "afterObjective": 14666, "beforeObjective": 14667 }
+          ]
+        },
+        {
+          "message": 15039,
+          "choices": [
+            { "reply": 17649, "quest": 1327, "criterion": "Qa=1327&Qo>7466&Qo<7488", "completes": 7488, "gives": 14242, "params": [[30, 7488]] }
           ]
         },
         {
@@ -175951,7 +176017,7 @@
           ]
         }
       ],
-      "why": "«S'armer contre le destin» (2049): his offer to whoever holds the six Dofus (40189: 14667), refused or put off. The guide's picture shows his opening with who he is and the curse beside it; INFERRED: the order of those two conversations, from what they say and the numbers of the replies. Dofus pour les noobs («S'armer contre le destin»)."
+      "why": "«S'armer contre le destin» (2049): his offer to whoever holds the six Dofus (40189: 14667), refused or put off. The guide's picture shows his opening with who he is and the curse beside it; INFERRED: the order of those two conversations, from what they say and the numbers of the replies. Dofus pour les noobs («S'armer contre le destin»). Le givre des révélations (1327). Client 3.6 NPC 2052 «Djaul», message 15001 (text 640735), other matching messages 15004, 15005, 15007, 15009, 15010, 15011, 15012, 15013, 15014, 15015, 15016, 15017, 15021, 15024, 15030, 15039, matching replies 17603, 17606, 17607, 17610, 17611, 17612, 17613, 17614, 17615, 17616, 17617, 17618, 17619, 17620, 17625, 17628, 17630, 17631, 17638, 17639, 17649, 17650. INFERRED: message and reply lists are separate in the client."
     },
     {
       "npc": 4723,
@@ -190477,181 +190543,6 @@
       "why": "«Envío» (666): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8205 (4049) and his thanks (8197) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» «Get Your Fresh Snapper Here!» (579): «Toma las inverluzas.» (7877) hands over the third pingwobble (11265, taken), 3793; her thanks 7862 (7863, wrong delivery, is not reachable). INFERRED pairing. «La fonte des glaces» (582): suggest speaking of the ice village to her customers (7910), her agreement (7892), the favour for later (7893). «Tiene hambre, Dessangre» (532): «¿Es difícil pescar?» (7728) -> his plea (7735), «Aceptar.» (7729) starts it, «Toma las inverluzas frescas.» (7730) hands in 10 (13109) for 7736. Reply-to-line order INFERRED from the client's lines; Dofus pour les noobs («La bourgade»)."
     },
   {
-      "map": 183762946,
-      "npc": 42,
-      "opening": 60,
-      "lines": [
-        {
-          "message": 60,
-          "choices": [
-            { "completes": 4094, "criterion": "Qa=632&Qo<4094&Qo>4093", "next": 8233, "params": [[30, 4094]], "quest": 632, "reply": 8240 },
-            { "afterObjective": 4868, "completes": 4869, "next": 9657, "params": [[30, 4869]], "quest": 768, "reply": 10136 },
-            { "beforeObjective": 16292, "criterion": "PG=2", "next": 40673, "quest": 2194, "reply": 52977 },
-            { "afterObjective": 13011, "beforeObjective": 13012, "next": 28716, "quest": 1905, "reply": 34437 },
-            { "next": 248, "reply": 198 },
-            { "criterion": "PL>49&Qa!1938&Qf!1938", "next": 30106, "reply": 36223 },
-            { "criterion": "PL<50", "next": 30108, "reply": 36223 },
-            { "afterObjective": 11230, "beforeObjective": 11231, "next": 24481, "quest": 1756, "reply": 29413 },
-            { "criterion": "Qa=2079&Qo>14993&Qo<14994", "next": 35579, "quest": 2079, "reply": 47024 }
-          ]
-        },
-        {
-          "message": 9657,
-          "choices": []
-        },
-        {
-          "message": 40673,
-          "choices": [
-            { "next": 40674, "quest": 2194, "reply": 52976 }
-          ]
-        },
-        {
-          "message": 40674,
-          "choices": [
-            { "next": 40675, "quest": 2194, "reply": 52975 }
-          ]
-        },
-        {
-          "message": 40675,
-          "choices": [
-            { "completes": 16292, "params": [[30, 16292]], "quest": 2194, "reply": 52974 }
-          ]
-        },
-        {
-          "message": 28716,
-          "choices": [
-            { "next": 28717, "reply": 34436 }
-          ]
-        },
-        {
-          "message": 28717,
-          "choices": [
-            { "next": 28718, "reply": 34435 },
-            { "next": 28719, "reply": 34434 },
-            { "beforeObjective": 13012, "completes": 13012, "params": [[30, 13012]], "quest": 1905, "reply": 34433 }
-          ]
-        },
-        {
-          "message": 28718,
-          "choices": [
-            { "next": 28719, "reply": 34434 },
-            { "beforeObjective": 13012, "completes": 13012, "params": [[30, 13012]], "quest": 1905, "reply": 34433 }
-          ]
-        },
-        {
-          "message": 28719,
-          "choices": [
-            { "next": 28718, "reply": 34435 },
-            { "beforeObjective": 13012, "completes": 13012, "params": [[30, 13012]], "quest": 1905, "reply": 34433 }
-          ]
-        },
-        {
-          "message": 248,
-          "choices": []
-        },
-        {
-          "message": 30106,
-          "choices": [
-            { "next": 30107, "params": [[34, 1938]], "reply": 36219, "startsQuest": 1938 },
-            { "reply": 36222 }
-          ]
-        },
-        {
-          "message": 30107,
-          "choices": [
-            { "reply": 36218 }
-          ]
-        },
-        {
-          "message": 30108,
-          "choices": []
-        },
-        {
-          "message": 24481,
-          "choices": [
-            { "next": 24482, "quest": 1756, "reply": 29412 }
-          ]
-        },
-        {
-          "message": 24482,
-          "choices": [
-            { "next": 24483, "quest": 1756, "reply": 29411 }
-          ]
-        },
-        {
-          "message": 24483,
-          "choices": [
-            { "next": 24484, "quest": 1756, "reply": 29410 }
-          ]
-        },
-        {
-          "message": 24484,
-          "choices": [
-            { "next": 24485, "quest": 1756, "reply": 29409 }
-          ]
-        },
-        {
-          "message": 24485,
-          "choices": [
-            { "next": 24486, "quest": 1756, "reply": 29408 }
-          ]
-        },
-        {
-          "message": 24486,
-          "choices": [
-            { "completes": 11231, "params": [[30, 11231]], "quest": 1756, "reply": 29407 }
-          ]
-        },
-        {
-          "message": 35579,
-          "choices": [
-            { "next": 35580, "reply": 47023 }
-          ]
-        },
-        {
-          "message": 35580,
-          "choices": [
-            { "next": 35581, "reply": 47022 }
-          ]
-        },
-        {
-          "message": 35581,
-          "choices": [
-            { "next": 35582, "reply": 47021 }
-          ]
-        },
-        {
-          "message": 35582,
-          "choices": [
-            { "next": 35583, "reply": 47020 }
-          ]
-        },
-        {
-          "message": 35583,
-          "choices": [
-            { "next": 35584, "reply": 47019 }
-          ]
-        },
-        {
-          "message": 35584,
-          "choices": [
-            { "next": 35585, "reply": 47018 }
-          ]
-        },
-        {
-          "message": 35585,
-          "choices": [
-            { "completes": 14994, "params": [[30, 14994]], "quest": 2079, "reply": 47017 }
-          ]
-        },
-        {
-          "message": 8233,
-          "choices": []
-        }
-      ],
-      "why": "Zeurg, master of the class-2 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 768, objective 4869). «Protección divina» (2194), for the class-2 temple's own: «Estoy de camino al Bosque Maléfico» (52977), madness to go without protection, train against a dopeul and pray to the statue (40673); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40674); then Trimpize at the forest's edge (40675), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52974) is 16292 (Dofus pour les noobs, «Protection divine»). «El dragón blanco» (1905), objective 13012: «Il faudra vous rendre au temple Osamodas en [8,2] pour questionner Zeurg sur les bougies draconiques « Le questionner à propos des bougies draconiques et de leur utilité »» (Dofus pour les noobs): «¿Qué sabes de las velas dracónicas?, ¿para qué sirven?» (34437) -> the Osamodas light one to call the three great serpents (28716) -> «¿Dónde consigo una vela dracónica?» (34436) -> carve it yourself from wax and a wick, in Astrub's alchemists' workshop (28717) -> «¿Qué materiales hacen falta para fabricar la cera?» (34435) -> 28718, «¿Cómo elaboro la mecha?» (34434) -> 28719, «Partir en busca de los ingredientes» (34433) does 13012. INFERRED: the links between the three. «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36223), the towers' lair (30106), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36219) starts the quest and sends the character to pray before the class statue (30107, «Encontrar la estatua»); under level 50 he is told to wait (30108) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»). Zeurg (42), «Quand les astres seront propices» (1756, Dofus pour les noobs): Bethel Akarna's exile and his return to Sufokia (24481-24486); the order of the replies is inferred. 2079: Zeurg after the ambush tells of the slavery of the dragoeggs and sends the player to Osamodas' statue with a paragon (35579-35585). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies)."
-    },
-  {
       "map": 188744199,
       "npc": 4326,
       "opening": 30864,
@@ -197269,121 +197160,6 @@
     },
   {
       "map": 112204547,
-      "npc": 2052,
-      "opening": 15001,
-      "lines": [
-        {
-          "message": 15001,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7466&Qo<7488&Ps=2", "next": 15039, "quest": 1327, "reply": 17650 },
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15009, "quest": 1327, "reply": 17620 },
-            { "criterion": "Qa=1327&Qo>7467&Qo<7490", "next": 15004, "quest": 1327, "reply": 17603 }
-          ]
-        },
-        {
-          "message": 15039,
-          "choices": [
-            { "completes": 7488, "criterion": "Qa=1327&Qo>7466&Qo<7488", "gives": 14242, "params": [[30, 7488]], "quest": 1327, "reply": 17649 }
-          ]
-        },
-        {
-          "message": 15009,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15010, "quest": 1327, "reply": 17619 }
-          ]
-        },
-        {
-          "message": 15010,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15011, "quest": 1327, "reply": 17618 }
-          ]
-        },
-        {
-          "message": 15011,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15012, "quest": 1327, "reply": 17617 }
-          ]
-        },
-        {
-          "message": 15012,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15013, "quest": 1327, "reply": 17616 }
-          ]
-        },
-        {
-          "message": 15013,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15014, "quest": 1327, "reply": 17615 }
-          ]
-        },
-        {
-          "message": 15014,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15015, "quest": 1327, "reply": 17614 }
-          ]
-        },
-        {
-          "message": 15015,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15016, "quest": 1327, "reply": 17613 }
-          ]
-        },
-        {
-          "message": 15016,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15017, "quest": 1327, "reply": 17612 }
-          ]
-        },
-        {
-          "message": 15017,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15021, "quest": 1327, "reply": 17628 },
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15024, "quest": 1327, "reply": 17631 },
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "next": 15030, "quest": 1327, "reply": 17639 }
-          ]
-        },
-        {
-          "message": 15021,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "quest": 1327, "reply": 17625 }
-          ]
-        },
-        {
-          "message": 15024,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "quest": 1327, "reply": 17630 }
-          ]
-        },
-        {
-          "message": 15030,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7488&Qo<7467", "quest": 1327, "reply": 17638 }
-          ]
-        },
-        {
-          "message": 15004,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7467&Qo<7490", "next": 15007, "quest": 1327, "reply": 17611 },
-            { "criterion": "Qa=1327&Qo>7467&Qo<7490", "next": 15005, "quest": 1327, "reply": 17607 }
-          ]
-        },
-        {
-          "message": 15007,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7467&Qo<7490", "quest": 1327, "reply": 17610 }
-          ]
-        },
-        {
-          "message": 15005,
-          "choices": [
-            { "criterion": "Qa=1327&Qo>7467&Qo<7490", "quest": 1327, "reply": 17606 }
-          ]
-        }
-      ],
-      "why": "Le givre des révélations (1327). Client 3.6 NPC 2052 «Djaul», message 15001 (text 640735), other matching messages 15004, 15005, 15007, 15009, 15010, 15011, 15012, 15013, 15014, 15015, 15016, 15017, 15021, 15024, 15030, 15039, matching replies 17603, 17606, 17607, 17610, 17611, 17612, 17613, 17614, 17615, 17616, 17617, 17618, 17619, 17620, 17625, 17628, 17630, 17631, 17638, 17639, 17649, 17650. INFERRED: message and reply lists are separate in the client."
-    },
-  {
-      "map": 112204547,
       "npc": 2051,
       "opening": 15046,
       "lines": [
@@ -199024,121 +198800,6 @@
         }
       ],
       "why": "Une douloureuse separation: native dialogue templates and objective catalogue."
-    },
-    {
-      "npc": 4621,
-      "map": 195297288,
-      "opening": 32837,
-      "openings": [
-        {
-          "quest": 2041,
-          "objective": 14518,
-          "pending": 14519,
-          "message": 32837
-        },
-        {
-          "canStart": 2042,
-          "message": 33549
-        }
-      ],
-      "lines": [
-        {"message": 32837, "choices": [{"reply": 40801, "next": 33541}]},
-        {
-          "message": 33541,
-          "choices": [
-            {
-              "reply": 40800,
-              "next": 33542
-            }
-          ]
-        },
-        {
-          "message": 33542,
-          "choices": [
-            {
-              "reply": 40799,
-              "next": 33543
-            }
-          ]
-        },
-        {
-          "message": 33543,
-          "choices": [
-            {
-              "reply": 40798,
-              "next": 33544
-            }
-          ]
-        },
-        {
-          "message": 33544,
-          "choices": [
-            {
-              "reply": 40797,
-              "next": 33545
-            }
-          ]
-        },
-        {
-          "message": 33545,
-          "choices": [
-            {
-              "reply": 40796,
-              "next": 33546
-            }
-          ]
-        },
-        {
-          "message": 33546,
-          "choices": [
-            {
-              "reply": 40795,
-              "next": 33547
-            }
-          ]
-        },
-        {
-          "message": 33547,
-          "choices": [
-            {
-              "reply": 40794,
-              "next": 33548
-            }
-          ]
-        },
-        {
-          "message": 33548,
-          "choices": [
-            {
-              "reply": 40793,
-              "quest": 2041,
-              "completes": 14519,
-              "params": [
-                [
-                  30,
-                  14519
-                ]
-              ]
-            }
-          ]
-        },
-        {
-          "message": 33549,
-          "choices": [
-            {
-              "reply": 40802,
-              "startsQuest": 2042,
-              "params": [
-                [
-                  34,
-                  2042
-                ]
-              ]
-            }
-          ]
-        }
-      ],
-      "why": "Le dragon noir: native Tikoltenak map links, larva inspection and dragon dialogue."
     },
     {
       "npc": 4622,
