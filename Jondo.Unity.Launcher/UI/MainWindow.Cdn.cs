@@ -42,24 +42,27 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>What the button will do: which version, in which folder (empty: to be asked), and whether a client is already there.</summary>
         private readonly record struct PlanCdn(string Version, string Folder, bool Verifies);
 
-        private static PlanCdn PlanearCdn(string plataforma)
+        private static PlanCdn PlanearCdn(string plataforma, GameVersion? deCual = null)
         {
-            string version = ClientDownload.Version;
+            var juego = deCual ?? LauncherPreferences.GameVersion;
+            string version = juego.Client;
             // A client stored for another computer goes where the player says.
             if (!ClientCdn.RunsHere(plataforma)) return new PlanCdn(version, "", false);
 
-            string actual = LauncherService.ResolveClient();
-            if (actual.Length > 0 && ClientCdn.PlatformOf(actual) == plataforma)
+            string actual = LauncherService.ResolveClient(juego);
+            string suCarpeta = actual.Length > 0 ? Path.GetDirectoryName(Path.GetFullPath(actual))! : "";
+            string? suya = actual.Length > 0 ? ClientVersion.Read(suCarpeta) : null;
+            // One of another version is left alone: this one gets a folder of its own.
+            if (actual.Length > 0 && ClientCdn.PlatformOf(actual) == plataforma && (suya == null || juego.Supports(suya)))
             {
                 // The client in use, checked against its own version's files.
-                string carpeta = Path.GetDirectoryName(Path.GetFullPath(actual))!;
-                string? suya = ClientVersion.Read(carpeta);
-                return new PlanCdn(suya is "3.6.10.11" or "3.6.10.10" ? suya : version, carpeta, true);
+                return new PlanCdn(suya ?? version, suCarpeta, true);
             }
 
-            // Another platform's client, or none: beside the installation's, or beside the one in use.
+            // Another platform's client, or none: beside the installation's, beside the one in use, or beside the
+            // emulator's folder, which is where a client is looked for.
             string? padre = Program.Installation?.Root
-                            ?? (actual.Length > 0 ? Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(actual))) : null);
+                            ?? (actual.Length > 0 ? Path.GetDirectoryName(suCarpeta) : Path.GetDirectoryName(Path.GetFullPath(Paths.Root)));
             if (padre == null) return new PlanCdn(version, "", false);
             string destino = Path.Combine(padre, ClientCdn.FolderName(version, plataforma));
             return new PlanCdn(version, destino, File.Exists(Path.Combine(destino, ClientCdn.ExecutableFor(plataforma))));
@@ -186,8 +189,10 @@ namespace Jondo.Unity.Launcher.UI
             bool faltanMods = false;
             if (usar)
             {
-                LauncherPreferences.SetClientExecutable(ejecutable);
-                if (Program.Installation is { } layout)
+                var juego = LauncherPreferences.GameVersion;
+                LauncherPreferences.SetClientExecutable(ejecutable, juego);
+                if (!juego.UsesClientMods) new ClientInstallation(ejecutable).Configure();
+                else if (Program.Installation is { } layout)
                 {
                     var state = layout.Load();
                     state.Client = ejecutable;

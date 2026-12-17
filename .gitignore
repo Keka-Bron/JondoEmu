@@ -25,6 +25,10 @@ runtimes/
 /Jondo Studio
 /Jondo Emulator Launcher
 
+# ─── Other versions of the game ─────────────────────────────────────────────
+# What the launcher installs beside the emulator to play them: a whole server, with its own saves.
+/Experimental */
+
 # ─── Server settings ────────────────────────────────────────────────────────
 # What each server sets in its Settings window: its own, not the repository's.
 config/
@@ -49,6 +53,7 @@ DofusClient/
 # run the emulator.
 tools/
 *.py
+!AssetImport/catalogue.py
 !AssetImport/import-beta.py
 !AssetImport/november_assets.py
 !AssetImport/test_november_assets.py

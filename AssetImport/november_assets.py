@@ -2,23 +2,27 @@
 import re
 
 
-def table_rows(root):
+def table_rows(root, pointed=False):
     index = root['objectsById']
     refs = {r['rid']: r['data'] for r in root['references']['RefIds']}
     rows = {str(key): refs[value['rid']] for key, value in
             zip(index['m_keys'], index['m_values'], strict=True)}
     if len(rows) != len(index['m_keys']):
         raise ValueError(f'Duplicate key in {root["m_Name"]}')
-    return rows
+    if not pointed:
+        return rows
+    own = {value['rid'] for value in index['m_values']}
+    return rows, {rid: row for rid, row in refs.items() if rid not in own}
 
 
-def read_table(directory, name):
+def read_table(directory, name, pointed=False):
+    """A table as {id: row}; with `pointed`, also {rid: row} of what those rows point at."""
     import UnityPy
     path = directory / f'data_assets_{name}dataroot.asset.bundle'
     if not path.is_file():
         raise ValueError(f'Missing table bundle: {path}')
     root, = (obj for obj in UnityPy.load(str(path)).objects if obj.type.name == 'MonoBehaviour')
-    return table_rows(root.read_typetree())
+    return table_rows(root.read_typetree(), pointed)
 
 
 def map_geometry(row):
@@ -71,7 +75,7 @@ def normalized(value):
     return value
 
 
-def extract(content, breed):
+def extract(content):
     import UnityPy
     # November's bundles omit the editor version. This is the version recorded
     # in this client's globalgamemanagers, not the August client's version.
@@ -81,10 +85,5 @@ def extract(content, breed):
     for key, table in [('breeds', 'breeds'), ('heads', 'heads'), ('bodies', 'bodies'),
                        ('map_info', 'mapsinformation'), ('scrolls', 'mapscrollactions')]:
         assets[key] = normalized(read_table(data, table))
-    variants = {k: v for k, v in read_table(data, 'spellvariants').items() if v['breedId'] == breed}
-    spells = {s for row in variants.values() for s in row['spellIds']}
-    assets['spell_variants'] = normalized(variants)
-    assets['spells'] = normalized({k: v for k, v in read_table(data, 'spells').items() if int(k) in spells})
-    assets['spell_levels'] = normalized({k: v for k, v in read_table(data, 'spelllevels').items() if v['spellId'] in spells})
     assets['maps'] = read_maps(content / 'Map/Data', assets['map_info'].keys())
     return assets

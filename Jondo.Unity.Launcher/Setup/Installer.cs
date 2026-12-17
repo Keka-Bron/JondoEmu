@@ -253,7 +253,7 @@ namespace Jondo.Unity.Launcher.Setup
             }
             state.Client = client;
             layout.Save(state);
-            UI.LauncherPreferences.SetClientExecutable(client);
+            UI.LauncherPreferences.SetClientExecutable(client, GameVersion.Stable);
             UI.LauncherPreferences.SaveServerConnection(_options.ServerIsLocal, _options.ServerHost);
 
             // 7-9. MelonLoader, the mods and its first run, on Windows.
@@ -345,7 +345,7 @@ namespace Jondo.Unity.Launcher.Setup
             if (!ClientCdn.RunsHere(ClientCdn.PlatformOf(executable))) throw Fail(step, UI.SetupTexts.ClientCannotRunHere(_lang));
             string root = Path.GetDirectoryName(Path.GetFullPath(executable))!;
             string? version = Packs.ClientVersion.Read(root);
-            if (version is not ("3.6.10.11" or "3.6.10.10"))
+            if (!GameVersion.Stable.Supports(version))
                 throw Fail(step, UI.SetupTexts.WrongClientVersion(_lang, version ?? "?"));
             if (OperatingSystem.IsWindows() && SystemIntegration.NeedsElevation(root))
                 throw Fail(step, UI.SetupTexts.ClientNotWritable(_lang));

@@ -23,7 +23,7 @@ such as beta's client-side zaap pricing.
 Incoming aliases identify different requests between builds. The beta server skips requests
 without a typed handler rather than routing their aliases to default-client handlers. The
 November profile has no binding for the tag-storage and configuration events,
-so the typed entry sequence omits them. Character breed remains raw-only. The
+so the typed entry sequence omits them. The
 sub-entity binding point category is projected as an integer wire value;
 the named category stays unset until a target value table is reviewed.
 Both targets use the same typed SQLite rows for general shortcuts.
@@ -52,7 +52,8 @@ host-artifacts/asset-venv/bin/python AssetImport/import-beta.py --profile 3.8.2.
 ```
 
 The importer checks the client version, build date, map coverage and SQLite integrity. It stages
-December maps, character appearances, breed 21 spells and Spanish translations on the shipped world seed.
+December maps, items, sets, recipes, monsters, spells, quests, achievements, character appearances and Spanish
+translations on the shipped world seed; see [what it covers](beta-assets.md#coverage).
 The report is `host-artifacts/december-data/3.8.2.5/december-assets.json`. To refresh without replacing
 existing saves, stage to a new `--output` directory and set `JONDO_EMULATOR_ROOT` to that directory.
 
@@ -126,6 +127,17 @@ reports. `DelayedActionFinishedEvent` carries only the character ID on every pro
 start event still carries the action kind. The updated preset bindings distinguish removing
 equipment, creation errors, and missing equipment when applying a preset.
 
+### In a release
+
+The Release workflow builds this target too and the launcher installs it beside the emulator
+([Choosing the version of the game](launcher.md#choosing-the-version-of-the-game)). It fetches the
+client's tables, maps and texts from Ankama's CDN with the launcher's `--prepare-client-data 3.8.2.5 <dir>`,
+stages the data as above and packs both with `.github/scripts/New-JondoVersion.ps1`. The report's
+`changed` list names the files of `datos/` that differ from the emulator's: only those and the server go in
+the zip, and `manifest-experimental-<platform>.json` has the hash of every file.
+
+To offer another version, add its row to `GameVersion` and package it under its key in the workflow.
+
 ## Verification and publish
 
 ```sh
@@ -182,7 +194,7 @@ and replies, and puzzle text, placement and obstacle updates. See [interactive d
 
 The November Connection export also binds `SelectServerErrorReason.ServerNotAllowed`
 to wire value `4`. The default profile has no corresponding enum member. The beta
-Connection character breed remains raw-only pending a reviewed integer value table.
+Connection character breed is the breed's own id, with no table: the server list draws its portraits from it.
 
 `Jondo.Unity.Protocol.Game.Wire/Storage/shortcut.proto` and `shortcut.json` are
 a frozen pair for reading existing shortcut saves. Do not retarget them when

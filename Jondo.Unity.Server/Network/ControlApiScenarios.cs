@@ -126,7 +126,7 @@ namespace Jondo.Unity.Server.Network
 
         private static List<string> CastAt(GameSession session, int spell, int cell)
         {
-            var lines = RunAsClient(session, Op.Jwh, Pb.New().Var(1, cell).Var(4, spell).Build());
+            var lines = RunTypedRequest(session, new Jondo.Unity.Protocol.Game.GameActionFightCastRequest(cell, spell));
             Pause();
             return lines;
         }
@@ -165,7 +165,7 @@ namespace Jondo.Unity.Server.Network
         private static bool PassTurn(GameSession session, FightInstance fight, Fighter me)
         {
             int round = fight.RoundNumber;
-            RunAsClient(session, "jxy", Pb.New().Build());
+            RunTypedRequest(session, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
             // The turns between, the JondoBots' of a team fight handed on as their player would.
             return TurnTo(session, fight, me) && fight.RoundNumber > round && FightHandler.FightOf(session.State.CharacterId) == fight;
         }

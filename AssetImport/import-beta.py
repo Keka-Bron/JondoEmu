@@ -3,14 +3,15 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import sqlite3
 import struct
 import tempfile
 import zipfile
-from collections import defaultdict
 from pathlib import Path
 
+import catalogue
 from november_assets import extract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -172,71 +173,6 @@ def merge_maps(data, db, assets, text, profile):
     return dict(map_metadata=len(info), map_geometry=len(maps), placements=len(placements))
 
 
-def camel(value):
-    first, *rest = value.split('_')
-    return first + ''.join(word.title() for word in rest)
-
-
-def spell_effect(row):
-    value = {camel(k): v for k, v in row.items() if k not in ('action_id', 'flags', 'zone_descr')}
-    return dict(value, effectId=row['action_id'], m_flags=row['flags'],
-                 zoneDescr={camel(k): v for k, v in row['zone_descr'].items()})
-
-
-def spell_template(value):
-    """SpellTemplates.Data uses Unity field names and {"Array": [...]} at every depth."""
-    if isinstance(value, list):
-        return {'Array': [spell_template(item) for item in value]}
-    if isinstance(value, dict):
-        return {('m_flags' if key == 'flags' else camel(key)): spell_template(item)
-                for key, item in value.items()}
-    return value
-
-
-def add_breed_spells(data, db, assets):
-    # Keep August ranks and scripts for existing classes/monsters. Import the new
-    # breed's complete base/variant pairs and their exact November spell-level IDs.
-    pairs = sorted((row for row in assets['spell_variants'].values() if row['breed_id'] == NEW_BREED),
-                   key=lambda row: row['id'])
-    if not pairs or any(len(row['spell_ids']) != 2 for row in pairs):
-        raise ValueError('Missing complete breed 21 spell pairs')
-    spell_ids = list(dict.fromkeys(spell for row in pairs for spell in row['spell_ids']))
-    ranks = defaultdict(list)
-    for level in assets['spell_levels'].values():
-        ranks[level['spell_id']].append(level)
-    if not any(level['min_player_level'] <= 1 for spell in spell_ids for level in ranks[spell]):
-        raise ValueError('No level-one spells for breed 21')
-    for spell in spell_ids:
-        row = assets['spells'][str(spell)]
-        if not ranks[spell]:
-            raise ValueError(f'No ranks for breed 21 spell {spell}')
-        db.execute('INSERT INTO Spells (Id,NameId,DescriptionId,IconId,TypeId) VALUES (?,?,?,?,?)',
-                   (spell, row['name_id'], row['description_id'], row['icon_id'], row['type_id']))
-        db.execute('INSERT INTO SpellTemplates (Id,NameId,Data) VALUES (?,?,?)',
-                   (spell, row['name_id'], compact(spell_template(row))))
-        for level in ranks[spell]:
-            flags = level['flags']
-            db.execute('''INSERT INTO SpellLevels (Id,SpellId,Grade,MinPlayerLevel,APCost,MinRange,MaxRange,
-                CastInLine,MaxCastPerTurn,MaxCastPerTarget,EffectsJson,Flags,CastInDiagonal,CastTestLos,
-                NeedFreeCell,NeedTakenCell,HideEffects,CriticalHitProbability,InitialCooldown,GlobalCooldown,
-                MinCastInterval,MaxStack,SpellBreed,StatesCriterion,CriticalEffectsJson)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)''',
-                (level['id'], spell, level['grade'], level['min_player_level'], level['ap_cost'],
-                 level['min_range'], level['range'], int(bool(flags & 1)), level['max_cast_per_turn'],
-                 level['max_cast_per_target'], compact([spell_effect(r) for r in level['effects']]), flags,
-                 *(int(bool(flags & bit)) for bit in (2, 4, 8, 16, 128)), level['critical_hit_probability'],
-                 level['initial_cooldown'], level['global_cooldown'], level['min_cast_interval'], level['max_stack'],
-                 level['spell_breed'], level['states_criterion'], compact([spell_effect(r) for r in level['critical_effect']])))
-    db.execute('INSERT INTO SpellVariants VALUES (?,?)', (NEW_BREED, compact(spell_ids)))
-    path = data / 'spell_variants.json'
-    variant_table = read_json(path)
-    current = variant_table['references']['RefIds']
-    current.extend({'data': dict(id=row['id'], breedId=NEW_BREED, spellIds={'Array': row['spell_ids']})}
-                   for row in pairs)
-    write_json(path, variant_table)
-    return dict(breed_21_spells=len(spell_ids), breed_21_pairs=len(pairs))
-
-
 def stage(client, output, profile=VERSION):
     build_date, _, prefix = PROFILES[profile]
     streaming = client / 'Dofus_Data/StreamingAssets'
@@ -251,7 +187,8 @@ def stage(client, output, profile=VERSION):
     with tempfile.TemporaryDirectory(prefix=f'.{prefix}-import-', dir=output.parent) as directory:
         work = Path(directory)
         content = streaming / 'Content'
-        assets = extract(content, NEW_BREED)
+        assets = extract(content)
+        tables = catalogue.Tables(content / 'Data')
         target = work / 'root'
         data = target / 'datos'
         shutil.copytree(ROOT / 'datos', data, ignore=shutil.ignore_patterns('tmp', 'world.zip'))
@@ -259,6 +196,7 @@ def stage(client, output, profile=VERSION):
         shutil.copy2(ROOT / '.jondo-root', target / '.jondo-root')
         counts = appearances(data, assets)
         text = translations(content / 'I18n/es.bin')
+        counts['catalogues'] = catalogue.catalogues(data, tables, text)
         seed = ROOT / 'datos/world.zip'
         with zipfile.ZipFile(seed) as archive, archive.open('world.db') as src, (work / 'world.db').open('wb') as dst:
             shutil.copyfileobj(src, dst)
@@ -266,7 +204,7 @@ def stage(client, output, profile=VERSION):
             db.execute('PRAGMA journal_mode = DELETE')
             with db:
                 counts.update(merge_maps(data, db, assets, text, profile))
-                counts.update(add_breed_spells(data, db, assets))
+                counts.update(catalogue.world(db, tables, text))
                 # Keep baseline-only keys for catalogues deliberately carried forward.
                 db.executemany('INSERT OR REPLACE INTO Translations (Key,Text) VALUES (?,?)', text.items())
                 counts['november_translations' if profile == VERSION else 'december_translations'] = len(text)
@@ -276,10 +214,16 @@ def stage(client, output, profile=VERSION):
         with zipfile.ZipFile(data / 'world.zip', 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(work / 'world.db', 'world.db')
         (target / 'bases').mkdir()
+        # What this client changes of datos/: all a package of the version has to carry besides its server.
+        # The copies above keep their times, so anything with another one was written here.
+        changed = [path.relative_to(target).as_posix() for path in sorted(data.rglob('*')) if path.is_file()
+                   and path.stat().st_mtime_ns != (ROOT / path.relative_to(target)).stat().st_mtime_ns]
         write_json(target / f'{prefix}-assets.json', dict(target=profile, version=profile,
-                   build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts))
+                   build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts, changed=changed))
         # Reserve the name before moving the staged input. Never replace a beta save.
-        output.mkdir()
+        # Windows refuses to rename over a folder, even an empty one: the rename is the reservation.
+        if os.name != 'nt':
+            output.mkdir()
         target.rename(output)
         print(f'Staged {output}: {compact(counts)}')
 

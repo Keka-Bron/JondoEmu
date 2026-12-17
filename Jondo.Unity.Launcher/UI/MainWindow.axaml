@@ -143,6 +143,30 @@
             <!-- The big button at the very bottom, always in the same place whatever falls
                  above it: it is what one comes to press. -->
             <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,16,0,0">
+              <!-- The version of the game, right above the button that plays it, and what it lacks. -->
+              <StackPanel Spacing="6">
+                <TextBlock x:Name="RotuloVersion" Classes="label" />
+                <ComboBox x:Name="SelectorVersion" Classes="field" HorizontalAlignment="Stretch"
+                          SelectionChanged="AlElegirVersion" />
+                <TextBlock x:Name="NotaVersion" Classes="pie" TextWrapping="Wrap" IsVisible="False" />
+              </StackPanel>
+              <Border x:Name="TarjetaVersion" Classes="card" Padding="14,12" IsVisible="False">
+                <Grid ColumnDefinitions="Auto,*">
+                  <w:Icon Kind="alert" Width="18" Height="18" VerticalAlignment="Top" Margin="0,1,0,0"
+                          Foreground="{DynamicResource GoldBrush}" />
+                  <StackPanel Grid.Column="1" Margin="12,0,0,0" Spacing="4">
+                    <TextBlock x:Name="TituloFalta" Classes="h2" TextWrapping="Wrap" />
+                    <TextBlock x:Name="TextoFalta" Classes="desc" TextWrapping="Wrap" />
+                    <Button x:Name="BotonYaLoTengo" Classes="secondary" HorizontalAlignment="Left" Height="32" Margin="0,6,0,0"
+                            Click="AlPulsarYaLoTengo">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <w:Icon Kind="folder" Width="14" Height="14" VerticalAlignment="Center" />
+                        <TextBlock x:Name="TextoBotonYaLoTengo" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </Grid>
+              </Border>
               <Button x:Name="BotonJugar" Classes="launcher green" Height="58"
                       HorizontalAlignment="Stretch" Click="AlPulsarJugar">
                 <StackPanel Orientation="Horizontal" Spacing="12">

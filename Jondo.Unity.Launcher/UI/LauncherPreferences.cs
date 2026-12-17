@@ -15,7 +15,9 @@ namespace Jondo.Unity.Launcher.UI
     ///
     ///   idioma=es|en|fr     the launcher's language, and the game's while idiomaJuego is empty
     ///   idiomaJuego=de|...  the language the game starts in; empty means the launcher's
+    ///   juego=stable|experimental  the version of the game chosen; empty means the usual one
     ///   cliente=C:\...\Dofus.exe   where the client is, if it is not where it is supposed to be
+    ///   cliente-3.8.2.5=...  the same for the experimental version's client
     ///   servidor=host-or-ip  server address; empty means loopback
     ///   servidorModo=local|externo  whether the launcher starts the server itself
     ///   web=https://...      the website one logs in on; empty means there is none yet
@@ -27,7 +29,7 @@ namespace Jondo.Unity.Launcher.UI
     {
         private const string ClaveIdioma = "idioma";
         private const string ClaveWeb = "web";
-        private const string ClaveCliente = "cliente";
+        private const string ClaveJuego = "juego";
         private const string ClaveCuentas = "cuentas";
         private static readonly object WriteLock = new();
 
@@ -151,12 +153,19 @@ namespace Jondo.Unity.Launcher.UI
 
         // ─── Where the client is ────────────────────────────────────────────────
 
-        /// <summary>Save the chosen executable; ClientInstallation owns validation and discovery.</summary>
-        public static void SetClientExecutable(string executable) => Escribir(ClaveCliente, executable ?? "");
+        /// <summary>The version of the game that is played: its server is the one started and its client the one opened.</summary>
+        public static GameVersion GameVersion
+        {
+            get => GameVersion.ByKey(Leer().GetValueOrDefault(ClaveJuego, ""));
+            set => Escribir(ClaveJuego, value.Key);
+        }
+
+        /// <summary>Save a version's chosen executable; ClientInstallation owns validation and discovery.</summary>
+        public static void SetClientExecutable(string executable, GameVersion game) => Escribir(game.ClientPreference, executable ?? "");
 
         /// <summary>What is stored as is, whether it exists or not. To be able to warn that it is no longer there.</summary>
-        public static string ClientExecutableRaw
-            => Leer().TryGetValue(ClaveCliente, out string? v) ? v : "";
+        public static string ClientExecutableRaw(GameVersion game)
+            => Leer().TryGetValue(game.ClientPreference, out string? v) ? v : "";
 
         // ─── Where the server is ───────────────────────────────────────────────
         //

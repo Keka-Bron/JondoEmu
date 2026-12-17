@@ -996,11 +996,23 @@ namespace Jondo.Unity.Server.Network
         /// <summary>
         /// Any client message the harness may send: its op and its fields by number -- a number is a
         /// varint, a string a string, an object a submessage: { "fields": { "1": 300, "2": "x", "3": { "1": 4 } } }.
+        /// Or the request by its own name, which every version of the client shares, and its fields by
+        /// theirs: { "request": "AttackMonsterRequest", "fields": { "MonsterGroupId": -1 } }.
         /// </summary>
         private static Respuesta TestInject(string cuerpo)
         {
             var session = TestSessionOnline();
             if (session == null || session.Stream == null) return Mal(404, "offline");
+            string name = Texto(cuerpo, "request");
+            if (name.Length > 0)
+            {
+                var type = typeof(Game.GameRequest).Assembly.GetType($"{typeof(Game.GameRequest).Namespace}.{name}");
+                if (type == null || !type.IsSubclassOf(typeof(Game.GameRequest))) return Mal(404, $"request {name}");
+                using var doc = System.Text.Json.JsonDocument.Parse(cuerpo);
+                string given = doc.RootElement.TryGetProperty("fields", out var own) ? own.GetRawText() : "{}";
+                var request = (Game.GameRequest)System.Text.Json.JsonSerializer.Deserialize(given, type)!;
+                return Bien(new { lines = RunTypedRequest(session, request), fight = FightView(session) });
+            }
             string op = Texto(cuerpo, "op");
             byte[] body;
             using (var doc = System.Text.Json.JsonDocument.Parse(cuerpo))
