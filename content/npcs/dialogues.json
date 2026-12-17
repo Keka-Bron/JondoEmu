@@ -58,6 +58,14 @@
     "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico)."
   ],
   "dialogues": [
+    { "npc": 3156, "map": 160957954, "opening": 22500,
+      "lines": [
+        { "message": 22500, "choices": [
+          { "reply": 27102, "next": 22501, "quest": 1690, "completes": 10399, "params": [[30, 10399]], "criterion": "Qa=1690&Qo>10398&Qo<10399" }
+        ] },
+        { "message": 22501, "choices": [ { "reply": 27101 } ] }
+      ],
+      "why": "Ask Channen Beverly about the alleged thief on [3,2]. Client NPC 3156, replies 27102 and 27101. https://www.dofuspourlesnoobs.com/le-jeu-du-chaminou.html" },
     { "npc": 3159, "map": 161220618, "opening": 22477,
       "lines": [
         { "message": 22477, "choices": [
@@ -163969,10 +163977,10 @@
       "opening": 22486,
       "openings": [
         { "quest": 1690, "pending": 10395, "message": 22486 },
-        { "quest": 1690, "pending": 10396, "message": 22486 },
+        { "quest": 1690, "pending": 10396, "message": 22487 },
         { "quest": 1690, "pending": 10397, "message": 22489 },
         { "quest": 1690, "pending": 10398, "message": 22496 },
-        { "quest": 1690, "pending": 10399, "message": 22496 },
+        { "quest": 1690, "pending": 10399, "message": 22497 },
         { "quest": 1690, "pending": 10400, "message": 22499 }
       ],
       "lines": [
@@ -163994,8 +164002,8 @@
         {
           "message": 22487,
           "choices": [
-            { "reply": 27083, "quest": 1690, "criterion": "Qa=1690&Qo=10396" },
-            { "reply": 27084, "quest": 1690, "criterion": "Qa=1690&Qo=10396" }
+            { "reply": 27083, "quest": 1690, "criterion": "Qa=1690&Qo>10395&Qo<10396" },
+            { "reply": 27084, "quest": 1690, "criterion": "Qa=1690&Qo>10395&Qo<10396" }
           ]
         },
         {
@@ -164017,7 +164025,7 @@
         {
           "message": 22496,
           "choices": [
-            { "reply": 27100, "next": 22498, "quest": 1690, "completes": 10398, "params": [[30, 10398]], "criterion": "Qa=1690&Qo=10398" }
+            { "reply": 27100, "next": 22498, "quest": 1690, "completes": 10398, "params": [[30, 10398]], "criterion": "Qa=1690&Qo>10397&Qo<10398" }
           ]
         },
         {
@@ -164029,13 +164037,13 @@
         {
           "message": 22497,
           "choices": [
-            { "reply": 27097, "next": 22499, "quest": 1690 }
+            { "reply": 27097, "next": 22499, "criterion": "Qa=1690&Qo>10398&Qo<10399" }
           ]
         },
         {
           "message": 22499,
           "choices": [
-            { "reply": 27107, "next": 22502, "quest": 1690, "criterion": "Qa=1690&Qo=10400" }
+            { "reply": 27107, "next": 22502, "quest": 1690, "criterion": "Qa=1690&Qo>10399&Qo<10400" }
           ]
         },
         {
@@ -164059,7 +164067,7 @@
         {
           "message": 22505,
           "choices": [
-            { "reply": 27103, "quest": 1690, "completes": 10400, "params": [[30, 10400]], "gives": 17604, "criterion": "Qa=1690&Qo=10400" }
+            { "reply": 27103, "quest": 1690, "completes": 10400, "params": [[30, 10400]], "gives": 17604, "criterion": "Qa=1690&Qo>10399&Qo<10400" }
           ]
         },
         {
@@ -164087,7 +164095,7 @@
           "choices": []
         }
       ],
-      "why": "Quest 1690: Agent Tay (4318 is his fighting form): 27086 asks for the report, 27085 ends his story and 27083/27084 (take the cats on / fetch reinforcements) start the fight; 22489 sends the player to Chanus; 22496 once the first part is shown, 27097 the thief question; 27107 the statue, 27103 takes the second part (17604). Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1690: Agent Tay (4318 is his fighting form): 27086 asks for the report, 27085 ends his story and 27083/27084 (take the cats on / fetch reinforcements) start the fight; 22489 sends the player to Chanus; 22496 once the first part is shown, 27097 the thief question; 27107 the statue, 27103 takes the second part (17604). Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1709: Tai shown the whistle 27315 -> 22712 (the catbus strike) -> 27314 -> 22713 (ask Catvanna) closes 10501; later 27318 -> 22717 (flying bow meows are hard to study; they love space feed) closes 10504. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order). Quest 1711: Tay 27888 -> 23170 -> 27887 -> 23171 (fish Miautunes at Kerubim's temple, only the biggest) closes 10676. Dofus pour les noobs (Tu peux te brosser, Ush's Plateau [7,-3] .. Hairy Moor). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order)."
+      "why": "Quest 1690. Only 27083 starts combat. Fetching reinforcements leaves 22487 available. Taï describes the thief, Channen exposes the excuse, then 27107 confronts Taï. https://www.dofuspourlesnoobs.com/le-jeu-du-chaminou.html"
     },
     {
       "npc": 3138,
@@ -164116,7 +164124,7 @@
         {
           "message": 22495,
           "choices": [
-            { "reply": 27093, "quest": 1690, "completes": 10397, "params": [[30, 10397]], "gives": 17603, "criterion": "Qa=1690&Qo=10397" }
+            { "reply": 27093, "quest": 1690, "completes": 10397, "params": [[30, 10397]], "gives": 17603, "criterion": "Qa=1690&Qo>10396&Qo<10397" }
           ]
         },
         {
@@ -164169,7 +164177,7 @@
           "choices": []
         }
       ],
-      "why": "Quest 1691: Kull [-10,-22]: 27120 (surrender) shows the Great Game spirits (22510); 27115/27116 start the fight, he fights on the player's side and must live; afterwards 27114 -> 22511 -> 22512 -> 22513 -> 27117/27121 arrests him (22514) and hands him over as a follower (17606). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1691: Kull [-10,-22]: 27120 (surrender) shows the Great Game spirits (22510); 27115/27116 start the fight, he fights on the player's side and must live; afterwards 27114 -> 22511 -> 22512 -> 22513 -> 27117/27121 arrests him (22514) and hands him over as a follower (17606). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
+      "why": "Quest 1691. Kull at [-10,-22]. Defend him with 27115 or fetch reinforcements with 27116. After victory, 27114 leads to his arrest and the follower (17606). https://www.dofuspourlesnoobs.com/le-conqueacuterant.html"
     },
     {
       "npc": 3109,

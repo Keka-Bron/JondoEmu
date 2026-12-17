@@ -22585,16 +22585,16 @@
    "objective": 10399,
    "quest": 1690,
    "kind": "reply",
-   "replies": [27097],
+   "replies": [27102],
    "afterObjectives": [10398],
-   "why": "«Busca al ladrón en los alrededores» (885015): the thief question 27097 put to Tay (the walkthrough sends the player to the next map for Channen's line, which the client data does not hold). Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation)."
+   "why": "Client text 885015. Investigate on the adjacent map by asking Channen, not by repeating the question to Taï. https://www.dofuspourlesnoobs.com/le-jeu-du-chaminou.html"
   },
   {
    "objective": 10404,
    "quest": 1691,
    "kind": "beat",
    "map": 161485066,
-   "monsters": [4351, 4368, 4350],
+   "monsters": [4283, 4284, 4285, 4286, 4354],
    "afterObjectives": [10403],
    "why": "«Protege a Kull para que lo puedan juzgar» (885010): done by winning the fight against the Great Game spirits with Kull alive. Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation)."
   },

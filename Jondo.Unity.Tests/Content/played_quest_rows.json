@@ -3720,7 +3720,11 @@
   ],
   "1690": [
     {"file":"fights/npc_fights.json","npc":3129,"map":160958466,"reply":27083,"_list":"fights"},
-    {"file":"fights/npc_fights.json","npc":3129,"map":160958466,"reply":27084,"_list":"fights"},
+    {"file":"npcs/dialogues.json","npc":3129,"map":160958466,"opening":22487},
+    {"file":"npcs/dialogues.json","npc":3129,"map":160958466,"opening":22497},
+    {"file":"npcs/spawns.json","npc":3156,"map":160957954,"cell":259,"_list":"spawns"},
+    {"file":"npcs/dialogues.json","npc":3156,"map":160957954,"line":22500,"reply":27102},
+    {"file":"npcs/dialogues.json","npc":3156,"map":160957954,"line":22501,"reply":27101},
     {"file":"npcs/dialogues.json","npc":3093,"map":161218564,"line":22469,"reply":27081},
     {"file":"npcs/dialogues.json","npc":3093,"map":161218564,"line":22469,"reply":27108},
     {"file":"npcs/dialogues.json","npc":3093,"map":161218564,"line":22469,"reply":27068},
@@ -3742,7 +3746,6 @@
   ],
   "1691": [
     {"file":"fights/npc_fights.json","npc":3130,"map":161485066,"reply":27115,"_list":"fights"},
-    {"file":"fights/npc_fights.json","npc":3130,"map":161485066,"reply":27116,"_list":"fights"},
     {"file":"npcs/dialogues.json","npc":3093,"map":161218564,"line":22469,"reply":27068},
     {"file":"npcs/dialogues.json","npc":3093,"map":161218564,"line":22469,"reply":27122},
     {"file":"npcs/dialogues.json","npc":3093,"map":161218564,"line":22469,"reply":27190},
