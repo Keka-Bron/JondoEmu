@@ -201929,9 +201929,13 @@
               ]
             }
           ]
+        },
+        {
+          "message": 20219,
+          "choices": []
         }
       ],
-      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Offer the quest on 20216. The second version of the exchange is for returning with the Dofus after leaving.",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Offer the quest on 20216. Reopen on 20217 until the Dofus is shown. End with the guide's decision to leave on 20219.",
       "openings": [
         {
           "message": 20217,

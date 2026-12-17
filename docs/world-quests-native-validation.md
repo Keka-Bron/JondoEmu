@@ -169,6 +169,8 @@ Sources include the [quest walkthrough](https://www.dofuspourlesnoobs.com/un-nou
 
 The client accepted the quest outside the Xelor temple. Showing the Dofus des Veilleurs kept item 16061 in the inventory. The guardian led to the dial without a dungeon key. At server hour 05, stepping on II left the party in the dial room and stepping on V opened the stone room. A server test checks all 24 hours and the locked dial before the first objective.
 
+The full dialogue checks caught a missing closing line at the temple. After the repair, the client showed message 20219 after reply 24178, with the option to leave. The journal pointed to Khelebragon and the guardian offered the route to the dial. Both dialogue consistency checks passed in a local run of 794 tests including the content suite.
+
 The client found Khelebragon, declined the encounter once and returned with three other characters. The first attempt exposed a double resolution of spell 5502. The party was eliminated at the start even though the round 17 timer was armed. On a fresh run after the fix, all four survived through round 17. The delayed effect defeated monster 3970 and victory credited objective 9501. Server tests cover a companion in the fourth place, an extra summon and invalid party sizes.
 
 After talking to Méthée, the character took Khelebragon (16139) to the herald. At the Well, the Xelor for quest 1582 intercepted the click. After correcting visibility, the client re-entered through the herald, spoke to Xelor (2701) and lost the follower item. Khelebragon's reply 24203 completed the seventh objective and returned the character to the present. Revisiting the Well showed only the usual Xelor (2657), and the starting NPC no longer offered the quest at the temple.
