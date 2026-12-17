@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Threading;
@@ -11,8 +13,77 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.Launcher;
 
+[Collection("Launcher runtime")]
 public sealed class StatusPollingTests
 {
+    [Theory]
+    [InlineData("""{"enLinea":true}""", true)]
+    [InlineData("""{"enLinea":false}""", false)]
+    [InlineData("""{"enLinea":"true"}""", false)]
+    [InlineData("[]", false)]
+    [InlineData("<html>Proxy login</html>", false)]
+    public async Task Server_availability_probes_are_anonymous_and_validate_the_api_response(string json, bool online)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(8));
+        string previous = ControlClient.Token;
+        ControlClient.Token = "synthetic-active-server-session";
+        try
+        {
+            Task<bool> checking = ControlClient.ProbeAsync(new Uri($"http://127.0.0.1:{port}"), deadline.Token);
+            using var connection = await listener.AcceptTcpClientAsync(deadline.Token);
+            using var stream = connection.GetStream();
+            using var reader = new StreamReader(stream, Encoding.UTF8, leaveOpen: true);
+            Assert.Equal("POST /api/estado HTTP/1.1", await reader.ReadLineAsync(deadline.Token));
+            int contentLength = 0;
+            string? line;
+            while (!string.IsNullOrEmpty(line = await reader.ReadLineAsync(deadline.Token)))
+                if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase))
+                    contentLength = int.Parse(line.Split(':')[1]);
+            Assert.True(contentLength > 0);
+            var body = new char[contentLength];
+            Assert.Equal(contentLength, await reader.ReadBlockAsync(body, deadline.Token));
+            using var payload = JsonDocument.Parse(new string(body));
+            Assert.Equal("", payload.RootElement.GetProperty("token").GetString());
+            byte[] response = Encoding.UTF8.GetBytes(json);
+            byte[] headers = Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Length: {response.Length}\r\nConnection: close\r\n\r\n");
+            await stream.WriteAsync(headers, deadline.Token);
+            await stream.WriteAsync(response, deadline.Token);
+            Assert.Equal(online, await checking);
+            Assert.Equal("synthetic-active-server-session", ControlClient.Token);
+        }
+        finally { ControlClient.Token = previous; }
+    }
+
+    [AvaloniaFact]
+    public async Task Pausing_for_a_server_switch_cancels_the_old_status_and_rejects_late_results()
+    {
+        var window = new MainWindow();
+        var response = new TaskCompletionSource<LauncherService.ServicesStatus>(TaskCreationOptions.RunContinuationsAsynchronously);
+        CancellationToken requestToken = default;
+        Task polling = window.RefreshServerStatusAsync(cancel =>
+        {
+            requestToken = cancel;
+            return response.Task;
+        });
+        try
+        {
+            await window.PauseServerActivitiesAsync();
+            Assert.True(requestToken.IsCancellationRequested);
+            response.SetResult(new LauncherService.ServicesStatus { Online = true });
+            await polling;
+            Assert.False(window.FindControl<StatusDot>("PuntoEstado")!.Online);
+        }
+        finally
+        {
+            response.TrySetResult(new LauncherService.ServicesStatus());
+            await polling;
+            window.Close();
+        }
+    }
+
     [AvaloniaFact]
     public async Task Slow_status_requests_leave_the_dispatcher_responsive_and_do_not_overlap()
     {

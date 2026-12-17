@@ -248,6 +248,14 @@ namespace Jondo.Unity.Launcher
             return cuerpo.Value.GetProperty("bien").GetBoolean();
         }
 
+        internal static async Task<bool> RememberSessionAsync(string origin, long accountId, string token, CancellationToken cancel)
+        {
+            if (ControlClient.Offline) return true;
+            var response = await ControlClient.PedirEnAsync(origin, "recordar-token", new { cuenta = accountId, token }, cancel);
+            var body = response.Cuerpo();
+            return body == null || body.Value.GetProperty("bien").GetBoolean();
+        }
+
         /// <summary>A character of the account, as the server tells it.</summary>
         public sealed class Character
         {
@@ -273,10 +281,15 @@ namespace Jondo.Unity.Launcher
         /// this is no use for looking at someone else's team.
         /// </remarks>
         public static List<Character> CharactersOf(string token)
+            => ReadCharacters(ControlClient.Pedir("personajes", new { token }).Cuerpo());
+
+        internal static async Task<List<Character>> CharactersOfAsync(string origin, string token, CancellationToken cancel)
+            => ControlClient.Offline ? new() :
+                ReadCharacters((await ControlClient.PedirEnAsync(origin, "personajes", new { token }, cancel)).Cuerpo());
+
+        private static List<Character> ReadCharacters(JsonElement? cuerpo)
         {
             var salida = new List<Character>();
-
-            var cuerpo = ControlClient.Pedir("personajes", new { token }).Cuerpo();
             if (cuerpo == null || !cuerpo.Value.TryGetProperty("personajes", out var lista)) return salida;
 
             foreach (var uno in lista.EnumerateArray())
@@ -367,7 +380,7 @@ namespace Jondo.Unity.Launcher
                 }
 
                 var modPlan = game.UsesClientMods
-                    ? ClientModSync.Prepare(UI.LauncherPreferences.ServerHost, installation,
+                    ? ClientModSync.Prepare(UI.LauncherPreferences.ServerAddress, installation,
                         UI.LauncherPreferences.NativeClientModsEnabled, approveMods)
                     : null;
                 bool preloadNativeMods = modPlan != null && !installation.IsWindows;
@@ -677,6 +690,16 @@ namespace Jondo.Unity.Launcher
         /// <summary>Whether that account has a client open: what the probe said, or what we already know.</summary>
         public static bool IsActive(long accountId)
             => _jugando.Contains(accountId) || _arrancadosAqui.ContainsKey(accountId);
+
+        public static bool HasLocallyLaunchedClients => !_arrancadosAqui.IsEmpty;
+
+        internal static void ResetServerState()
+        {
+            ControlClient.Token = "";
+            EsAdministrador = false;
+            _jugando = new();
+            _tope = UI.LauncherPreferences.MaxAccounts;
+        }
 
         /// <summary>How many accounts are playing, without counting twice those that appear in both places.</summary>
         public static int ActiveCount

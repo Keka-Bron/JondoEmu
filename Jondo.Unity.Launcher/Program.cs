@@ -114,19 +114,21 @@ namespace Jondo.Unity.Launcher
                     return 0;
                 }
 
+                try { UI.LauncherPreferences.CaptureServerForRun(); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+                {
+                    LogDebug($"[Launcher] Cannot load saved servers: {ex.Message}");
+                    Console.Error.WriteLine($"[Launcher] Cannot load saved servers: {ex.Message}");
+                    return 1;
+                }
+
                 try
                 {
-                    if (NeedsRelay(UI.LauncherPreferences.ServerIsLocal, UI.LauncherPreferences.ServerHost,
-                        UI.LauncherPreferences.ServerPorts))
-                    {
-                        Network.RemoteRelay.Start(UI.LauncherPreferences.ServerHost, UI.LauncherPreferences.ServerPorts);
-                        Console.WriteLine($"[Launcher] Local relay active to {UI.LauncherPreferences.ServerHost}.");
-                    }
+                    ConfigureServerRelay(UI.LauncherPreferences.ServerForRun);
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"[Launcher] Could not set up the relay: {ex.Message}");
-                    RelayError = ex.Message;
                 }
 
                 // Only start a server when the launcher manages it. An external loopback server
@@ -154,6 +156,25 @@ namespace Jondo.Unity.Launcher
             => !serverIsLocal && Network.RemoteRelay.RoutesFor(host, ports ?? PublicServerPorts.Default,
                 OperatingSystem.IsWindows()).Length > 0;
 
+        internal static void ConfigureServerRelay(UI.LauncherPreferences.SavedServer server)
+        {
+            Network.RemoteRelay.Stop();
+            try
+            {
+                if (NeedsRelay(server.IsLocal, server.Host, server.Ports))
+                {
+                    Network.RemoteRelay.Start(server.Host, server.Ports);
+                    Console.WriteLine($"[Launcher] Local relay active to {server.Ports.HaapiUri(server.Host).IdnHost}.");
+                }
+                RelayError = "";
+            }
+            catch (Exception ex)
+            {
+                RelayError = ex.Message;
+                throw;
+            }
+        }
+
         /// <summary>
         /// If no server is listening, starts the one alongside and waits for it to answer.
         ///
@@ -162,7 +183,7 @@ namespace Jondo.Unity.Launcher
         /// there, the client gives no error —it connects to Ankama's servers—, so the window had better
         /// not open until there is someone on the other side.
         /// </summary>
-        private static async Task AsegurarQueHayServidor()
+        internal static async Task AsegurarQueHayServidor()
         {
             if (Network.ControlClient.ServidorVivo())
             {

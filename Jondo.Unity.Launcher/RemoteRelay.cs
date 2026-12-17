@@ -16,22 +16,28 @@ namespace Jondo.Unity.Launcher.Network
     /// public ports in the preferences. Unchanged loopback endpoints need no relay. This forwarding needs
     /// neither administrator rights nor persistent netsh port-proxy rules.
     /// </summary>
-    internal static class RemoteRelay
+    internal static partial class RemoteRelay
     {
         private static readonly object Gate = new object();
         private static readonly List<TcpListener> Listeners = new List<TcpListener>();
         private static CancellationTokenSource? _stop;
         private static string _host = "";
         private static PublicServerPorts? _ports;
+        private static Uri? _api;
 
         internal static (int LocalPort, int PublicPort)[] RoutesFor(string host, PublicServerPorts ports,
             bool includeChat)
         {
+            var api = ports.HaapiUri(host);
+            host = api.IdnHost;
+            ports = ports with { Haapi = api.Port };
             ports.Validate();
             var routes = ports.Routes(includeChat);
             bool loopback = UI.LauncherPreferences.IsThisMachine(host)
                 || (IPAddress.TryParse(host, out var address) && address.Equals(IPAddress.Loopback));
             if (!loopback) return routes;
+            if (api.Scheme == Uri.UriSchemeHttps && api.Port == ClientPorts.Haapi)
+                throw new ArgumentException("A loopback HTTPS API must use a different public port from the client's local HTTP port.");
             routes = routes.Where(r => r.LocalPort != r.PublicPort).ToArray();
             if (routes.Any(r => routes.Any(other => other.LocalPort == r.PublicPort)))
                 throw new ArgumentException("Public loopback ports overlap the local relay ports.");
@@ -49,16 +55,18 @@ namespace Jondo.Unity.Launcher.Network
                 throw new ArgumentException("A remote server host is required.", nameof(host));
 
             var routes = RoutesFor(host, ports, OperatingSystem.IsWindows());
+            var api = ports.HaapiUri(host);
             lock (Gate)
             {
                 if (_stop != null)
                 {
-                    if (string.Equals(_host, host.Trim(), StringComparison.OrdinalIgnoreCase) && _ports == ports) return;
+                    if (_api == api && _ports == ports) return;
                     throw new InvalidOperationException("The remote relay is already running for another host.");
                 }
 
-                _host = host.Trim();
+                _host = api.IdnHost;
                 _ports = ports;
+                _api = api;
                 _stop = new CancellationTokenSource();
                 try
                 {
@@ -67,7 +75,8 @@ namespace Jondo.Unity.Launcher.Network
                         var listener = new TcpListener(IPAddress.Loopback, route.LocalPort);
                         listener.Start();
                         Listeners.Add(listener);
-                        _ = AcceptAsync(listener, _host, route.PublicPort, _stop.Token);
+                        _ = AcceptAsync(listener, _host, route.PublicPort, _stop.Token,
+                            route.LocalPort == ClientPorts.Haapi ? api : null);
                     }
                 }
                 catch
@@ -95,17 +104,18 @@ namespace Jondo.Unity.Launcher.Network
             _stop = null;
             _host = "";
             _ports = null;
+            _api = null;
         }
 
         private static async Task AcceptAsync(TcpListener listener, string host, int port,
-                                              CancellationToken stop)
+                                              CancellationToken stop, Uri? api)
         {
             while (!stop.IsCancellationRequested)
             {
                 try
                 {
                     var client = await listener.AcceptTcpClientAsync(stop);
-                    _ = ForwardAsync(client, host, port, stop);
+                    _ = api == null ? ForwardAsync(client, host, port, stop) : ForwardHttpAsync(client, api, stop);
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested)
                 {

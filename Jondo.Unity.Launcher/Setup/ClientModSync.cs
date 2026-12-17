@@ -4,13 +4,13 @@ namespace Jondo.Unity.Launcher.Setup;
 
 internal static class ClientModSync
 {
-    internal static ClientModDeployment.Plan? Prepare(string host, ClientInstallation client, bool enableNativeMods,
+    internal static ClientModDeployment.Plan? Prepare(string address, ClientInstallation client, bool enableNativeMods,
         Func<string, ClientModManifest, string, bool>? approve)
     {
         bool hasMelonLoader = client.HasMelonLoader;
         if (!client.IsWindows && (!enableNativeMods || !hasMelonLoader)) return null;
 
-        var server = LauncherPreferences.ServerPorts.HaapiUri(host);
+        var server = LauncherPreferences.ServerPorts.HaapiUri(address);
         string cache = Path.Combine(UserDirectories.Data, "Jondo", "client-mods");
         string identity = server.GetLeftPart(UriPartial.Authority);
         var plan = ClientModDeployment.Prepare(server, Paths.Root, cache, LauncherPreferences.TrustedModManifest(identity),

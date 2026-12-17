@@ -60,7 +60,11 @@ namespace Jondo.Unity.Launcher.UI
 
         private readonly List<TeamAccount> _cuentas = new();
         private readonly DispatcherTimer _reloj = new() { Interval = TimeSpan.FromSeconds(2) };
-        private readonly CancellationTokenSource _statusStop = new();
+        private CancellationTokenSource _statusStop = new();
+        private CancellationTokenSource _accountsStop = new();
+        private Task _statusTask = Task.CompletedTask;
+        private Task _accountsTask = Task.CompletedTask;
+        private bool _windowClosed;
         private bool _statusPolling;
 
         /// <summary>The launcher's three screens.</summary>
@@ -114,6 +118,9 @@ namespace Jondo.Unity.Launcher.UI
             _textos = LauncherTexts.Get(_idioma);
 
             InitializeComponent();
+            CampoServidorAjustes.PropertyChanged += OnServerConnectionPropertyChanged;
+            HaapiPortField.PropertyChanged += OnServerConnectionPropertyChanged;
+            PrepareServerSelector();
             NativeClientSettings.IsVisible = OperatingSystem.IsLinux();
             ClientConfigPath.Text = LauncherPreferences.ClientConfigDirectory;
             NativeClientMods.IsChecked = LauncherPreferences.NativeClientModsEnabled;
@@ -159,23 +166,20 @@ namespace Jondo.Unity.Launcher.UI
         /// had a stored account was taken as logged in even if the server had rejected their credential, and what was left was
         /// a window claiming to be logged in with a play button that failed.
         /// </remarks>
-        private async Task CargarLasCuentasAsync()
+        private async Task CargarLasCuentasAsync(CancellationToken cancel)
         {
-            var guardadas = await Task.Run(() => LauncherPreferences.LoadAccounts());
+            string origin = Network.ControlClient.Base;
+            var guardadas = await Task.Run(() => LauncherPreferences.LoadAccounts(), cancel);
+            cancel.ThrowIfCancellationRequested();
             if (guardadas.Count == 0) return;
 
-            var vivas = await Task.Run(() =>
+            var vivas = new HashSet<long>();
+            foreach (var cuenta in guardadas)
             {
-                var cuales = new HashSet<long>();
-                foreach (var cuenta in guardadas)
-                {
-                    if (LauncherService.RememberSession(cuenta.AccountId, cuenta.Token))
-                    {
-                        cuales.Add(cuenta.AccountId);
-                    }
-                }
-                return cuales;
-            });
+                if (await LauncherService.RememberSessionAsync(origin, cuenta.AccountId, cuenta.Token, cancel))
+                    vivas.Add(cuenta.AccountId);
+            }
+            cancel.ThrowIfCancellationRequested();
 
             foreach (var guardada in guardadas)
             {
@@ -223,7 +227,7 @@ namespace Jondo.Unity.Launcher.UI
 
             // And the portraits at the very end, which is what takes longest and is least needed
             // to be able to play.
-            await CargarLosRetratosAsync();
+            await CargarLosRetratosAsync(origin, cancel);
         }
 
         /// <summary>Puts in made-up accounts to be able to photograph the play screen.</summary>
@@ -267,13 +271,14 @@ namespace Jondo.Unity.Launcher.UI
         /// be used. The portraits appear whenever they appear, and if the client is not where it is
         /// believed to be, they do not appear and the card reads the same.
         /// </remarks>
-        private async Task CargarLosRetratosAsync()
+        private async Task CargarLosRetratosAsync(string origin, CancellationToken cancel)
         {
-            foreach (var cuenta in _cuentas)
+            foreach (var cuenta in _cuentas.ToArray())
             {
                 if (cuenta.SessionExpired) continue;
                 string token = cuenta.Token;
-                var personajes = await Task.Run(() => LauncherService.CharactersOf(token));
+                var personajes = await LauncherService.CharactersOfAsync(origin, token, cancel);
+                cancel.ThrowIfCancellationRequested();
                 if (personajes.Count == 0) continue;
 
                 // The highest level one: it is the one people recognise as «their» character.
@@ -317,7 +322,7 @@ namespace Jondo.Unity.Launcher.UI
             PrepararElModo();
 
             // And the stored accounts, with the window already on screen. The setup has none yet.
-            if (Program.Mode != Program.LaunchMode.Setup && !Program.UninstallRequested) _ = CargarLasCuentasAsync();
+            StartLoadingServerAccounts();
         }
 
         /// <summary>
@@ -354,9 +359,13 @@ namespace Jondo.Unity.Launcher.UI
 
         protected override void OnClosed(EventArgs e)
         {
+            _windowClosed = true;
             _reloj.Stop();
             _statusStop.Cancel();
             _statusStop.Dispose();
+            _accountsStop.Cancel();
+            _accountsStop.Dispose();
+            _serverProbeStop?.Cancel();
             _relojProgreso.Stop();
             // A pack download in flight stops here; its journal keeps what was done. An install or
             // an update too: every download resumes, and a step left halfway is done again.
@@ -746,10 +755,13 @@ namespace Jondo.Unity.Launcher.UI
         {
             PuntoEstado.Online = _servidorEnLinea;
             string juego = _servidorEnLinea ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? "" : "";
-            TextoEstado.Text = Textos.Estado(_idioma, _servidorEnLinea) + (juego.Length > 0 ? " · " + juego : "");
+            string serverName = _savedServers?.Active.Name ?? LauncherPreferences.ServerForRun.Name;
+            CurrentServerName.Text = serverName;
+            TextoEstado.Text = Textos.Estado(_idioma, _servidorEnLinea)
+                + (juego.Length > 0 ? " · " + juego : "");
             TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
             PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
-            ToolTip.SetTip(PildoraEstado, LauncherPreferences.ServerHost);
+            ToolTip.SetTip(PildoraEstado, serverName + Environment.NewLine + Network.ControlClient.Base);
         }
 
         private void RefrescarBotonDeMusica()
@@ -821,21 +833,23 @@ namespace Jondo.Unity.Launcher.UI
                 return;
             }
 
-            _ = RefreshServerStatusAsync(LauncherService.GetStatusAsync);
+            if (!_serverOperation && !_statusPolling)
+                _statusTask = RefreshServerStatusAsync(LauncherService.GetStatusAsync);
         }
 
         internal async Task RefreshServerStatusAsync(Func<CancellationToken, Task<LauncherService.ServicesStatus>> readStatus)
         {
-            if (_statusPolling || _statusStop.IsCancellationRequested) return;
+            var source = _statusStop;
+            if (_statusPolling || source.IsCancellationRequested || _windowClosed) return;
             _statusPolling = true;
             try
             {
                 LauncherService.ServicesStatus servidor;
                 try
                 {
-                    servidor = await readStatus(_statusStop.Token);
+                    servidor = await readStatus(source.Token);
                 }
-                catch (OperationCanceledException) when (_statusStop.IsCancellationRequested)
+                catch (OperationCanceledException) when (source.IsCancellationRequested)
                 {
                     return;
                 }
@@ -844,7 +858,7 @@ namespace Jondo.Unity.Launcher.UI
                     Program.LogDebug($"[Launcher] Status polling failed: {ex.Message}");
                     servidor = new LauncherService.ServicesStatus();
                 }
-                if (_statusStop.IsCancellationRequested) return;
+                if (source.IsCancellationRequested || !ReferenceEquals(source, _statusStop) || _windowClosed) return;
                 bool enLinea = servidor.Online;
                 if (enLinea) _protocoloDelServidor = servidor.Protocol;
 
@@ -873,7 +887,7 @@ namespace Jondo.Unity.Launcher.UI
                     if (FirmaDeActivas() != _firmaDeActivas) RefrescarFilasDeCuentas();
                 }
             }
-            finally { _statusPolling = false; }
+            finally { if (ReferenceEquals(source, _statusStop)) _statusPolling = false; }
         }
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -1371,15 +1385,25 @@ namespace Jondo.Unity.Launcher.UI
         }
 
         private void GuardarCuentas()
-            => LauncherPreferences.SaveAccounts(_cuentas.Select(a => new LauncherPreferences.SavedAccount
+        {
+            try
             {
-                AccountId = a.AccountId,
-                Login = a.Login,
-                Nickname = a.Nickname,
-                Token = a.Token,
-                RefreshToken = a.RefreshToken,
-                ExpiresAtUnix = a.ExpiresAtUnix,
-                Selected = a.Selected,
-            }));
+                LauncherPreferences.SaveAccounts(_cuentas.Select(a => new LauncherPreferences.SavedAccount
+                {
+                    AccountId = a.AccountId,
+                    Login = a.Login,
+                    Nickname = a.Nickname,
+                    Token = a.Token,
+                    RefreshToken = a.RefreshToken,
+                    ExpiresAtUnix = a.ExpiresAtUnix,
+                    Selected = a.Selected,
+                }));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+            {
+                Program.LogDebug($"[Launcher] Accounts could not be saved: {ex.Message}");
+                Avisar(SetupTexts.AccountsSaveFailed(_idioma, ex.Message));
+            }
+        }
     }
 }

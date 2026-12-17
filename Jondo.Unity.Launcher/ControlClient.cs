@@ -84,7 +84,7 @@ namespace Jondo.Unity.Launcher.Network
         /// locally— and if not, the address put in the drop-down, which can be that of
         /// another computer over Hamachi or that of a VPS.
         /// </summary>
-        public static string Base => UI.LauncherPreferences.ServerPorts.HaapiUri(UI.LauncherPreferences.ServerHost)
+        public static string Base => UI.LauncherPreferences.ServerApiUri
             .GetLeftPart(UriPartial.Authority);
 
         /// <summary>What the server answered, or silence if nobody was there.</summary>
@@ -141,11 +141,11 @@ namespace Jondo.Unity.Launcher.Network
             => Offline ? Task.FromResult(new Respuesta(false, 0, "")) : PedirEnAsync(Base, verbo, cuerpo, cancel);
 
         internal static async Task<Respuesta> PedirEnAsync(string origin, string verbo, object? cuerpo = null,
-            CancellationToken cancel = default)
+            CancellationToken cancel = default, bool includeSession = true)
         {
             try
             {
-                using var peticion = CrearPeticion(origin, verbo, cuerpo);
+                using var peticion = CrearPeticion(origin, verbo, cuerpo, includeSession);
                 var cliente = SóloPreguntan.Contains(verbo) ? ClienteDeSondeo : ClienteDeOrden;
                 using var respuesta = await cliente.SendAsync(peticion, cancel).ConfigureAwait(false);
                 string texto = await respuesta.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);
@@ -163,10 +163,10 @@ namespace Jondo.Unity.Launcher.Network
             }
         }
 
-        private static HttpRequestMessage CrearPeticion(string origin, string verbo, object? cuerpo)
+        private static HttpRequestMessage CrearPeticion(string origin, string verbo, object? cuerpo, bool includeSession = true)
             => new(HttpMethod.Post, origin + Contract.Prefijo + verbo)
             {
-                Content = new StringContent(ConElToken(cuerpo), Encoding.UTF8, "application/json"),
+                Content = new StringContent(ConElToken(cuerpo, includeSession), Encoding.UTF8, "application/json"),
             };
 
         /// <summary>
@@ -177,7 +177,7 @@ namespace Jondo.Unity.Launcher.Network
         /// brings its own token —the case of starting a client of a specific account of the
         /// team— it sends its own, which need not be the window's session one.
         /// </summary>
-        private static string ConElToken(object? cuerpo)
+        private static string ConElToken(object? cuerpo, bool includeSession)
         {
             var campos = new System.Collections.Generic.Dictionary<string, object?>();
             if (cuerpo != null)
@@ -198,9 +198,19 @@ namespace Jondo.Unity.Launcher.Network
 
             if (!campos.ContainsKey("token") || campos["token"] is not string suyo || suyo.Length == 0)
             {
-                campos["token"] = Token;
+                campos["token"] = includeSession ? Token : "";
             }
             return JsonSerializer.Serialize(campos);
+        }
+
+        internal static async Task<bool> ProbeAsync(Uri server, CancellationToken cancel)
+        {
+            var response = await PedirEnAsync(server.GetLeftPart(UriPartial.Authority), "estado",
+                cancel: cancel, includeSession: false).ConfigureAwait(false);
+            var body = response.Cuerpo();
+            return body.HasValue && body.Value.ValueKind == JsonValueKind.Object
+                && body.Value.TryGetProperty("enLinea", out var online)
+                && online.ValueKind == JsonValueKind.True;
         }
 
         /// <summary>

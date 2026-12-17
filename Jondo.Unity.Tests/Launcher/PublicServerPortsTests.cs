@@ -24,6 +24,47 @@ public sealed class PublicServerPortsTests
     public void Invalid_explicit_ports_are_not_silently_replaced(string value)
         => Assert.Throws<ArgumentException>(() => PublicServerPorts.Parse(value, ServerPorts.Game, "game"));
 
+    [Theory]
+    [InlineData("example.org", "http://example.org:18888/")]
+    [InlineData("127.0.0.1", "http://127.0.0.1:18888/")]
+    [InlineData("http://example.org", "http://example.org/")]
+    [InlineData("https://example.org/", "https://example.org/")]
+    [InlineData(" HTTPS://Example.org:8443/ ", "https://example.org:8443/")]
+    [InlineData("http://example.org:80", "http://example.org/")]
+    [InlineData("https://[::1]:8443", "https://[::1]:8443/")]
+    public void Http_urls_select_their_scheme_and_port_while_bare_hosts_keep_the_configured_port(string address, string expected)
+    {
+        var ports = new PublicServerPorts { Haapi = 18888 };
+        Assert.Equal(new Uri(expected), ports.HaapiUri(address));
+    }
+
+    [Theory]
+    [InlineData("ftp://example.org")]
+    [InlineData("https://user:password@example.org")]
+    [InlineData("https://example.org/api")]
+    [InlineData("https://example.org/?query=true")]
+    [InlineData("https://example.org/#fragment")]
+    [InlineData("https://example.org:0")]
+    [InlineData("https://example.org:65536")]
+    [InlineData("https://example.org/](https://example.org/")]
+    [InlineData("invalid host")]
+    [InlineData("example.org:8443")]
+    public void Invalid_or_ambiguous_server_addresses_are_rejected(string address)
+        => Assert.Throws<ArgumentException>(() => PublicServerPorts.Default.HaapiUri(address));
+
+    [Fact]
+    public void Https_routes_change_only_the_api_destination_and_keep_the_game_host_separate()
+    {
+        var ports = new PublicServerPorts { Game = 15555, Haapi = 18888 };
+        var routes = RemoteRelay.RoutesFor("https://example.org", ports, true);
+        Assert.Contains((ClientPorts.Haapi, new Uri("https://example.org").Port), routes);
+        Assert.Contains((ClientPorts.Game, ports.Game), routes);
+        Assert.Equal("example.org", ports.HaapiUri("https://example.org").IdnHost);
+        Assert.True(Jondo.Unity.Launcher.Program.NeedsRelay(false, "https://127.0.0.1", ports));
+        Assert.Throws<ArgumentException>(() => RemoteRelay.RoutesFor(
+            $"https://127.0.0.1:{ClientPorts.Haapi}", ports, true));
+    }
+
     [Fact]
     public void Public_ports_round_trip_without_changing_client_or_server_ports()
     {
