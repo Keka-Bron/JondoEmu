@@ -133,6 +133,10 @@ namespace Jondo.Unity.Server.Handlers
             return dungeon.Required.All(r => FindInBag(r.Item, r.Count) == 0);
         }
 
+        /// <summary>Those replies without the guardian's key and keyring ones that could not open his door now, on any line of his.</summary>
+        internal static long[] WithoutShutDoors(int npcId, long mapId, long[] replies)
+            => replies.Where(r => !KeyringOfferedForNothing(npcId, mapId, r) && !KeyOfferedForNothing(npcId, mapId, r)).ToArray();
+
         /// <summary>
         /// The player has answered the guardian of a dungeon. Try to let them in.
         /// </summary>
