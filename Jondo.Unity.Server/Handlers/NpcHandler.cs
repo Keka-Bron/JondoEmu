@@ -1376,9 +1376,8 @@ namespace Jondo.Unity.Server.Handlers
             // And one of a draw: the Kama Baraka's prize. A zero in it is nothing this time: a Tamiter
             // larva leaves its slime or its jaundice on the hands only now and then, and a curse
             // already carried is not caught twice.
-            if (choice.GivesOneOf.Count > 0)
+            foreach (int drawn in choice.DrawGifts(Random.Shared))
             {
-                int drawn = choice.DrawGift(Random.Shared.Next(choice.GiftRolls));
                 bool cursedAlready = Managers.Forgemagic.TemplateOf(drawn)?.Type == Managers.BonusSlots.CurseType
                                      && Managers.Equipment.HowMany(drawn) > 0;
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));

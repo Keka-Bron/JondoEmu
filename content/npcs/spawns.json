@@ -14126,72 +14126,72 @@
       "npc": 7735,
       "cell": 290,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [4,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31632",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 234619649,
       "npc": 7735,
       "cell": 312,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [5,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31633",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 234620161,
       "npc": 7735,
       "cell": 281,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31634",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 234620162,
       "npc": 7735,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31635",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235146240,
       "npc": 7735,
       "cell": 316,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [5,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31636",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235145985,
       "npc": 7735,
       "cell": 224,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31637",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235146497,
       "npc": 7735,
       "cell": 264,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [5,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31638",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235147009,
       "npc": 7735,
       "cell": 279,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31639",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235147010,
       "npc": 7735,
       "cell": 297,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo<19385",
-      "why": "Oddnivore Trap (7735) at [6,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+      "criterion": "Qa=2526&Qo<19385&PO=31640",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html One of five traps drawn from nine locations. Cell inferred."
     },
     {
       "map": 235145985,
@@ -14206,8 +14206,8 @@
       "npc": 7734,
       "cell": 333,
       "orientation": 1,
-      "criterion": "Qa=2526&Qo>19386&Qo<19387",
-      "why": "Wary Poacher gone north-west to [4,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). FIXED PICK: the guide's direction (north-west [4,10], north-east [5,9] or south [4,12]) is random per character; the engine has no per-character random pick, so north-west is always taken."
+      "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31642",
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html North-west clue."
     },
     {
       "map": 235147526,
@@ -20928,6 +20928,8 @@
     {"npc": 7821, "map": 234623762, "cell": 358, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32006", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
     {"npc": 7821, "map": 234623762, "cell": 382, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32007", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
     {"npc": 7821, "map": 234623762, "cell": 414, "orientation": 1, "criterion": "Qa=2527&Qo>19481&Qo<19485&PO=32008", "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
-    {"map": 236980224, "npc": 7669, "cell": 411, "orientation": 1, "criterion": "Qf=2522&Qo>19306|Qf=2516", "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."}
+    {"map": 236980224, "npc": 7669, "cell": 411, "orientation": 1, "criterion": "Qf=2522&Qo>19306|Qf=2516", "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."},
+    {"map": 235146499, "npc": 7734, "cell": 330, "orientation": 1, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31643", "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
+    {"map": 235145728, "npc": 7734, "cell": 333, "orientation": 1, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31644", "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."}
   ]
 }

@@ -118929,7 +118929,7 @@
             { "quest": 2530, "takesAll": [31612, 31613, 31614, 31615, 31616], "takesCount": 1, "reply": 79637, "next": 58230, "completes": 19358, "params": [[30, 19358]], "criterion": "Qo>19357&Qo<19358" },
             { "reply": 79922, "next": 58437, "quest": 2530, "criterion": "Qo>19358&Qo<19360&Qo<19376" },
             { "reply": 80151, "next": 58591, "quest": 2530, "criterion": "Qo>19376&Qo<19360" },
-            { "reply": 79546, "next": 58260, "criterion": "Qa!2526&Qf=2515&PL>179" },
+            {"reply": 79546, "next": 58260, "criterion": "Qa!2526&PL>179&Qf=2515&(WE=228|WE=252)&(DD>7,31746|PO!31746)"},
             { "reply": 79875, "next": 58401, "quest": 2526, "criterion": "Qa=2526&Qo>19389&Qo<19390" },
             {"reply": 80579, "next": 58882, "criterion": "Qa=2529&Qo>19423&Qo<19425"}
           ]
@@ -119126,13 +119126,13 @@
         {
           "message": 58264,
           "choices": [
-            { "reply": 79666, "startsQuest": 2526, "params": [[34, 2526]] }
+            {"reply": 79666, "startsQuest": 2526, "params": [[34, 2526]], "criterion": "Qa!2526&PL>179&Qf=2515&(WE=228|WE=252)&(DD>7,31746|PO!31746)", "givesOneOf": [31632, 31633, 31634, 31635, 31636, 31637, 31638, 31639, 31640], "giftPicks": 5}
           ]
         },
         {
           "message": 58401,
           "choices": [
-            { "reply": 79874, "next": 58402, "quest": 2526, "completes": 19390, "params": [[30, 19390]], "holds": 31664, "takes": 31664 }
+            {"reply": 79874, "next": 58402, "quest": 2526, "completes": 19390, "params": [[30, 19390]], "holds": 31664, "takes": 31664, "gives": 31746}
           ]
         },
         {
@@ -139268,7 +139268,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79834, "next": 58653, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526001, "beforeElement": -2526001, "gives": 31656 }
+            { "reply": 79834, "next": 58653, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31632", "marks": -2526001, "beforeElement": -2526001, "gives": 31656, "takes": 31632 }
           ]
         },
         {
@@ -139279,7 +139279,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [4,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [4,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139289,7 +139289,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79835, "next": 58654, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526002, "beforeElement": -2526002, "gives": 31656 }
+            { "reply": 79835, "next": 58654, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31633", "marks": -2526002, "beforeElement": -2526002, "gives": 31656, "takes": 31633 }
           ]
         },
         {
@@ -139300,7 +139300,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [5,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [5,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139310,7 +139310,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79836, "next": 58655, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526003, "beforeElement": -2526003, "gives": 31656 }
+            { "reply": 79836, "next": 58655, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31634", "marks": -2526003, "beforeElement": -2526003, "gives": 31656, "takes": 31634 }
           ]
         },
         {
@@ -139321,7 +139321,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [6,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139331,7 +139331,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79837, "next": 58656, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526004, "beforeElement": -2526004, "gives": 31656 }
+            { "reply": 79837, "next": 58656, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31635", "marks": -2526004, "beforeElement": -2526004, "gives": 31656, "takes": 31635 }
           ]
         },
         {
@@ -139342,7 +139342,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [6,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139352,7 +139352,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79838, "next": 58657, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526005, "beforeElement": -2526005, "gives": 31656 }
+            { "reply": 79838, "next": 58657, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31636", "marks": -2526005, "beforeElement": -2526005, "gives": 31656, "takes": 31636 }
           ]
         },
         {
@@ -139363,7 +139363,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [5,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [5,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139373,7 +139373,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79839, "next": 58658, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526006, "beforeElement": -2526006, "gives": 31656 }
+            { "reply": 79839, "next": 58658, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31637", "marks": -2526006, "beforeElement": -2526006, "gives": 31656, "takes": 31637 }
           ]
         },
         {
@@ -139384,7 +139384,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139394,7 +139394,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79840, "next": 58659, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526007, "beforeElement": -2526007, "gives": 31656 }
+            { "reply": 79840, "next": 58659, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31638", "marks": -2526007, "beforeElement": -2526007, "gives": 31656, "takes": 31638 }
           ]
         },
         {
@@ -139405,7 +139405,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [5,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [5,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139415,7 +139415,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79841, "next": 58660, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526008, "beforeElement": -2526008, "gives": 31656 }
+            { "reply": 79841, "next": 58660, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31639", "marks": -2526008, "beforeElement": -2526008, "gives": 31656, "takes": 31639 }
           ]
         },
         {
@@ -139426,7 +139426,7 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [6,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7735,
@@ -139436,7 +139436,7 @@
         {
           "message": 58375,
           "choices": [
-            { "reply": 79842, "next": 58661, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526009, "beforeElement": -2526009, "gives": 31656 }
+            { "reply": 79842, "next": 58661, "quest": 2526, "criterion": "Qa=2526&Qo<19385&PO=31640", "marks": -2526009, "beforeElement": -2526009, "gives": 31656, "takes": 31640 }
           ]
         },
         {
@@ -139447,101 +139447,62 @@
           ]
         }
       ],
-      "why": "Oddnivore Trap at [6,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Each disarm uses one position marker and leaves one dismantled trap."
     },
     {
       "npc": 7745,
       "map": 235147526,
       "opening": 58440,
       "lines": [
-        {
-          "message": 58440,
-          "choices": [
-            { "reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526201, "beforeElement": -2526201, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
-            { "reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526201, "beforeElement": -2526201, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
-          ]
-        }
+        {"message": 58440, "choices": [{"reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526201, "beforeElement": -2526201, "marksBelow": [-2526204, -2526201, 3], "leaves": true}, {"reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31642", "marks": -2526201, "beforeElement": -2526201, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986, "takes": 31642}, {"reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31643", "marks": -2526201, "beforeElement": -2526201, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235146499, "takes": 31643}, {"reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31644", "marks": -2526201, "beforeElement": -2526201, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145728, "takes": 31644}]}
       ],
-      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Free all four captives in any order. Return via the entrance used (inferred)."
     },
     {
       "npc": 7746,
       "map": 235147526,
       "opening": 58439,
       "lines": [
-        {
-          "message": 58439,
-          "choices": [
-            { "reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526202, "beforeElement": -2526202, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
-            { "reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526202, "beforeElement": -2526202, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
-          ]
-        }
+        {"message": 58439, "choices": [{"reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526202, "beforeElement": -2526202, "marksBelow": [-2526204, -2526201, 3], "leaves": true}, {"reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31642", "marks": -2526202, "beforeElement": -2526202, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986, "takes": 31642}, {"reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31643", "marks": -2526202, "beforeElement": -2526202, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235146499, "takes": 31643}, {"reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31644", "marks": -2526202, "beforeElement": -2526202, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145728, "takes": 31644}]}
       ],
-      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Free all four captives in any order. Return via the entrance used (inferred)."
     },
     {
       "npc": 7747,
       "map": 235147526,
       "opening": 58438,
       "lines": [
-        {
-          "message": 58438,
-          "choices": [
-            { "reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526203, "beforeElement": -2526203, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
-            { "reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526203, "beforeElement": -2526203, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
-          ]
-        }
+        {"message": 58438, "choices": [{"reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526203, "beforeElement": -2526203, "marksBelow": [-2526204, -2526201, 3], "leaves": true}, {"reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31642", "marks": -2526203, "beforeElement": -2526203, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986, "takes": 31642}, {"reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31643", "marks": -2526203, "beforeElement": -2526203, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235146499, "takes": 31643}, {"reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31644", "marks": -2526203, "beforeElement": -2526203, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145728, "takes": 31644}]}
       ],
-      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Free all four captives in any order. Return via the entrance used (inferred)."
     },
     {
       "npc": 7748,
       "map": 235147526,
       "opening": 58441,
       "lines": [
-        {
-          "message": 58441,
-          "choices": [
-            { "reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526204, "beforeElement": -2526204, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
-            { "reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526204, "beforeElement": -2526204, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
-          ]
-        }
+        {"message": 58441, "choices": [{"reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526204, "beforeElement": -2526204, "marksBelow": [-2526204, -2526201, 3], "leaves": true}, {"reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31642", "marks": -2526204, "beforeElement": -2526204, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986, "takes": 31642}, {"reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31643", "marks": -2526204, "beforeElement": -2526204, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235146499, "takes": 31643}, {"reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389&PO=31644", "marks": -2526204, "beforeElement": -2526204, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145728, "takes": 31644}]}
       ],
-      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Free all four captives in any order. Return via the entrance used (inferred)."
     },
     {
       "npc": 7734,
       "map": 235145985,
       "opening": 58376,
       "lines": [
-        {
-          "message": 58376,
-          "choices": [
-            { "reply": 79858, "next": 58387, "quest": 2526, "completes": 19386, "params": [[30, 19386]], "criterion": "Qa=2526&Qo>19385&Qo<19386", "leaves": true }
-          ]
-        },
-        {
-          "message": 58387,
-          "choices": [
-            { "reply": 79859 }
-          ]
-        }
+        {"message": 58376, "choices": [{"reply": 79858, "next": 58387, "criterion": "Qa=2526&Qo>19385&Qo<19386&PO!31642&PO!31643&PO!31644", "givesOneOf": [31642, 31643, 31644], "takes": 31656, "takesCount": 5}, {"reply": 79858, "next": 58387, "criterion": "Qa=2526&Qo>19385&Qo<19386&(PO=31642|PO=31643|PO=31644)"}]},
+        {"message": 58387, "choices": [{"reply": 79859, "criterion": "Qa=2526&Qo<19386&PO=31642", "quest": 2526, "completes": 19386, "params": [[30, 19386]], "leaves": true}, {"reply": 79860, "criterion": "Qa=2526&Qo<19386&PO=31643", "quest": 2526, "completes": 19386, "params": [[30, 19386]], "leaves": true}, {"reply": 79857, "criterion": "Qa=2526&Qo<19386&PO=31644", "quest": 2526, "completes": 19386, "params": [[30, 19386]], "leaves": true}]}
       ],
-      "why": "Wary Poacher at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): he looks for the trap, then leaves; the character follows him north-west (79859, the fixed pick). Wary Poacher at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): he looks for the trap, then leaves; the character follows him north-west (79859, the fixed pick)."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html The follow-up tells the player which way to go. Keep the clue when interrupted."
     },
     {
       "npc": 7734,
       "map": 235145986,
       "opening": 58403,
       "lines": [
-        {
-          "message": 58403,
-          "choices": [
-            { "reply": 79876, "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526 }
-          ]
-        }
+        {"message": 58403, "choices": [{"reply": 79876, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31642", "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526}]}
       ],
-      "why": "Wary Poacher at [4,10] pushing into the thicket (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): following him takes the character into the poachers' lair. Wary Poacher at [4,10] pushing into the thicket (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): following him takes the character into the poachers' lair."
+      "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html North-west entrance."
     },
     {
       "npc": 7734,
@@ -194837,6 +194798,8 @@
     {"npc": 7823, "map": 235669504, "opening": 59472, "lines": [{"message": 59472, "choices": [{"reply": 81321, "next": 59473}]}, {"message": 59473, "choices": [{"reply": 81320}]}], "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
     {"npc": 7820, "map": 234623762, "opening": 59454, "lines": [{"message": 59454, "choices": [{"reply": 81302, "next": 59458}]}, {"message": 59458, "choices": [{"reply": 81306}]}], "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
     {"npc": 7821, "map": 234623762, "opening": 59460, "lines": [{"message": 59460, "choices": [{"reply": 81309, "next": 59461}]}, {"message": 59461, "choices": [{"reply": 81308}]}], "why": "Un divin nectar (2527, Repos). https://www.dofuspourlesnoobs.com/un-divin-nectar.html Four positions, one deviant per player. Placement and dialogue links inferred."},
-    {"npc": 7669, "map": 236980224, "opening": 58349, "lines": [{"message": 58349, "choices": [{"reply": 79781, "teleport": 235668239, "cell": 440}]}], "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."}
+    {"npc": 7669, "map": 236980224, "opening": 58349, "lines": [{"message": 58349, "choices": [{"reply": 79781, "teleport": 235668239, "cell": 440}]}], "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."},
+    {"npc": 7734, "map": 235146499, "opening": 58403, "lines": [{"message": 58403, "choices": [{"reply": 79876, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31643", "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526}]}], "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."},
+    {"npc": 7734, "map": 235145728, "opening": 58403, "lines": [{"message": 58403, "choices": [{"reply": 79876, "criterion": "Qa=2526&Qo>19386&Qo<19387&PO=31644", "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526}]}], "why": "Que la chasse commence ! (2526, Naissance). https://www.dofuspourlesnoobs.com/que-la-chasse-commence.html Follow the indicated direction. Cell inferred."}
   ]
 }
