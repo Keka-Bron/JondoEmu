@@ -241,7 +241,8 @@ public sealed class EcaflipusTests
             await NpcHandler.InteractAsync(pipe.Session,
                 new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)actor.ContextualId));
             Assert.Contains((long)retry, pipe.Session.State.LastNpcReplies);
-            Assert.NotNull(NpcFights.For(npc, map, retry));
+            var fight = Assert.IsType<NpcFights.Fight>(NpcFights.For(npc, map, retry));
+            if (quest == 1712) Assert.DoesNotContain(17709, fight.WinItems);
             Assert.False(QuestEngine.Log!.ObjectiveDone(conversation + 1));
             run.Done.Add(conversation + 1);
             Assert.DoesNotContain(Npcs.OnMap(map), n => n.NpcId == npc);

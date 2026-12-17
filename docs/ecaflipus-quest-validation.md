@@ -8,6 +8,8 @@ The test character used a separate local server and an unfocused native client w
 
 The table reports changes from the checkpoint immediately before the final hand-in. Combat drops and XP are excluded. The common reward formula sometimes pays one XP below the guide's displayed value. This patch leaves that shared formula in place.
 
+The [client checkpoints](ecaflipus-client-checkpoints.csv) give the first active and first completed timestamps in UTC for the latest run of each quest, along with balances immediately before and after the reward. A separate checkpoint with no active run preceded each start. The counts include that checkpoint and end at completion. The timestamps include any time spent investigating issues or testing other quests between those points.
+
 | Quest and reference | XP | Kamas | Orichor | Other reward |
 |---|---:|---:|---:|---|
 | 1689 [Puce de Luxe](https://www.dofuspourlesnoobs.com/puce-de-luxe.html) | 1,298,594 | 14,280 | 15 | 5 Palpes de Pikbul |
@@ -18,6 +20,7 @@ The table reports changes from the checkpoint immediately before the final hand-
 | 1694 [Question de réputation](https://www.dofuspourlesnoobs.com/question-de-reacuteputation.html) | 2,624,999 | 43,980 | 50 | |
 | 1695 [Matou vu](https://www.dofuspourlesnoobs.com/matou-vu.html) | 2,624,999 | 43,980 | 50 | |
 | 1697 [Où est Charblie ?](https://www.dofuspourlesnoobs.com/ougrave-est-charblie.html) | 2,282,027 | 28,780 | 30 | 5 Colliers de Chakichan |
+| 1698 [GaBuZoMeu](https://www.dofuspourlesnoobs.com/gabuzomeu.html) | 2,282,027 | 28,780 | 30 | 5 Oreilles de Chargus |
 | 1699 [Sanctuaire de famille](https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html) | 2,282,027 | 28,780 | 30 | 5 Poils de Chacrebleu |
 | 1700 [Dimensions absurdes](https://www.dofuspourlesnoobs.com/dimensions-absurdes.html) | 2,624,999 | 43,980 | 50 | 5 Plumes du Cavalier |
 | 1701 [Une parodie de jeustice](https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html) | 2,624,999 | 43,980 | 50 | 5 Sceaux du Roi Joueur |
@@ -31,9 +34,20 @@ The table reports changes from the checkpoint immediately before the final hand-
 | 1709 [L'As du Volans](https://www.dofuspourlesnoobs.com/las-du-volans.html) | 2,282,027 | 28,780 | 30 | 5 Queues de Chasquatch |
 | 1710 [En rouge et noir](https://www.dofuspourlesnoobs.com/en-rouge-et-noir.html) | 4,564,055 | 57,560 | 30 | 3 Dents de Chakaroze |
 | 1711 [Tu peux te brosser](https://www.dofuspourlesnoobs.com/tu-peux-te-brosser.html) | 2,282,027 | 28,780 | 30 | 5 Oreilles de Chargus |
+| 1712 [Il s'en est fallu d'un poil](https://www.dofuspourlesnoobs.com/il-sen-est-fallu-dun-poil.html) | 2,624,999 | 43,980 | 50 | 5 Gilets du Valet |
 | 1713 [Se piquer au jeu](https://www.dofuspourlesnoobs.com/se-piquer-au-jeu.html) | 2,624,999 | 43,980 | 50 | 1 Biscuit de chance |
 
+The 24 final hand-ins total 59,486,827 XP, 857,260 kamas and 845 orichors. The runs used several saves, so the balances between rows can differ.
+
 ## What changed
+
+- **Final run of 1712**. On a fresh save the player used Nimbus to clear the path and reached the other white tile (152) on turn 39. The chest gave one ring. After the three cat interviews, using the powder revealed Larry. Phuan joined the fight against Charcaroth. The server received 17 casts of Nimbus and Retour du Bâton over six turns in that fight. The hand dropped once. The quest catalogue orders Phuan's conversation (10476) before using the hand (10477), whereas the Dofus pour les noobs text mentions the double-click first. The replay followed the journal. Each of the ring, powder, hand and Chaldor went from absent to one and back to absent. Tinuvieille paid the final reward.
+
+- **Repeat runs of 1712**. The first run reached the white tile 166 on turn 17. In the later Charcaroth fight the input driver was still on page four and used the QA spell Doom (30043). The character also received two hands, one from monster drop 3171 and another from the scripted win item. I removed the duplicate grant. On a clean save the entrance worked on first arrival. Avancée Prudente reached tile 166 on turn 16, triggering Passage (6530) and defeating the central trap. The hand count was fixed. The client reverted to page four after placement and sent Doom again, so both preliminary runs were excluded from the final table.
+
+- **Chaldor**. The first entry left the trap unavailable. The glowing entrance on the left used the label of an unrelated chest on re-entry. Its activation now follows Pierre's answer, which is already recorded when the room loads. The initial fight removed all MP without providing a way to cross. After abandoning it and returning via Pierre, the character still had 10460 pending. The encounter now grants both temporary spells. The client's fourth page showed them in slots 40 and 41 after the 40 saved shortcuts. The starting cells are inferred from the room and the destination of Litière. The character moved one tile at a time under Gravity and used Litière on turn four to return from 425 to 450. The server recorded the extra cast allowance, but the client sent only two movement casts on the following turn. See also [Guide Dofus](https://guidedofus.com/v2/il-sen-est-fallu-dun-poil).
+
+- **GaBuZoMeu**. The guardian dropped the flame and the third ordinary fight yielded item 17640. The route went through the latrine door, on to Titrukipu and back. The server previously ignored the Kipu biscuit. It now recognises a map reference paired with a single cost naming the biscuit itself. The usual eligibility check still applies. The character lost one [portal hunt](https://www.dofuspourlesnoobs.com/les-chasses-aux-tresors.html) to a [Chazino](https://dofus.jeuxonline.info/article/13282/ecaflipus), completed another and earned alteration 766. The hunt used map and clue data for navigation and the client to place flags. Using the biscuit in the jungle consumed one, returned the character to 160956931 and left 10444 pending until the actual search inside. QA supplied five ordinary meats. [Babasage's chapter list](https://www.youtube.com/watch?v=-w5tsogVc4Q&t=43s) also groups this quest with De mauvais poil.
 
 - **Chester's room**. The client entered the [Défi du Chaloeil](https://www.dofuspourlesnoobs.com/defi-du-chaloeil.html) with a QA key. The last wave arrived on turn 21 and the fight ended on turn 38. After the character used the cat's-mouth door and spoke to Chester, Ecalice was missing. Her visibility checked 10664, an objective of Martin Gal's already completed quest. It now checks Chester's answer (10662) and the pending hand-in (10663). The return door and a second entry through the mouth were played on the same save before collecting the reward.
 

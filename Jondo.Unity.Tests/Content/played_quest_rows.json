@@ -4273,6 +4273,8 @@
     {"file":"npcs/spawns.json","npc":3116,"map":161481986,"cell":296,"_list":"spawns"},
     {"file":"npcs/spawns.json","npc":3116,"map":161483010,"cell":296,"_list":"spawns"},
     {"file":"npcs/spawns.json","npc":3116,"map":161483012,"cell":300,"_list":"spawns"},
+    {"file":"npcs/spawns.json","npc":3170,"map":161483012,"cell":272,"_list":"spawns"},
+    {"file":"npcs/spawns.json","npc":3172,"map":161483012,"cell":287,"_list":"spawns"},
     {"file":"quests/objectives.json","objective":10462,"quest":1712,"kind":"click","_list":"bindings"},
     {"file":"quests/objectives.json","map":161483012,"objective":10473,"quest":1712,"item":17655,"kind":"use","_list":"bindings"},
     {"file":"quests/objectives.json","objective":10477,"quest":1712,"item":17709,"kind":"use","_list":"bindings"}
