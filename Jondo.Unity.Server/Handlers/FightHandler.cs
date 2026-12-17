@@ -7432,6 +7432,22 @@ namespace Jondo.Unity.Server.Handlers
             return -1;
         }
 
+        /// <summary>
+        /// Where a monster's summon comes out: on the aimed cell, or in the ring of a row whose zone
+        /// has a hole in the middle. Crocoburio's three Forces (10800, 10801 and 10802, 181 in C63
+        /// from 15) appear 15 cells away and walk to him: «elle soigne Crocoburio si elle se retrouve
+        /// à son càc» (Dofus pour les noobs). Born beside him they healed him and were gone before the
+        /// player could plant the sword. INFERRED: the order in the ring, the revivals' own.
+        /// </summary>
+        internal static int OutsideTheHole(FightInstance fight, Fighter summoner, Managers.SpellEffect row, int aimed)
+        {
+            if (!summoner.IsMonster || row.TamanoMinimo <= 0 || !Jondo.Unity.World.Maps.Zone.IsKnown(row.Forma)) return aimed;
+            int centre = aimed >= 0 ? aimed : summoner.CellId;
+            int cell = PrimeraDelAnillo(Jondo.Unity.World.Maps.Zone.Casillas(row.Forma, row.Tamano, summoner.CellId, centre, row.TamanoMinimo),
+                                        centre, c => !Occupied(fight, c) && PisableEnCombate(fight, c));
+            return cell >= 0 ? cell : aimed;
+        }
+
         /// <summary>The cells of a zone in «priorité horaire»: the nearest band first, each clockwise.</summary>
         internal static IEnumerable<int> PorPrioridadHoraria(IEnumerable<int> zona, int centro)
             => zona.Where(MapGeometry.IsValid).Distinct()
@@ -9554,7 +9570,7 @@ namespace Jondo.Unity.Server.Handlers
                     }
                     var nuevo = await InvocarAsync(stream, fight, invoca, c.Invoca,
                                                    GradoDeLaInvocacion(c, hechizo, grado),
-                                                   c.CasillaDeLaInvocacion >= 0 ? c.CasillaDeLaInvocacion : celdaApuntada,
+                                                   OutsideTheHole(fight, invoca, c.Efecto, aimedForIt),
                                                    c.Efecto.EffectId);
                     if (nuevo != null) nacidos.Add((c.HechizoOrigen, c.NivelOrigen, c.Invoca, c.Efecto.Forma,
                                                     c.Efecto.Tamano, c.Efecto.TamanoMinimo));
@@ -10070,6 +10086,20 @@ namespace Jondo.Unity.Server.Handlers
                 if (c.Sobre.Buffs.Desenganchar(cual) > 0)
                     Program.LogDebug($"[Combat] {c.Sobre.Id} loses the hook of {cual}: the same cast of {c.HechizoOrigen} laid it and takes it off.");
             }
+
+            // A cooldown a cast sets for its own caster stands over what the death it causes writes:
+            // taking Crocobur back (10830) leaves its planting (10820) at 1 and kills the sword, whose
+            // death (11935) leaves it at 3. «Si l'épée meurt, son intervalle de relance est fixé à 3
+            // tours, il est donc fortement conseillé de la récupérer» (Dofus pour les noobs).
+            if (consecuencias.Any(c => c.Fulmina))
+                foreach (var c in consecuencias)
+                {
+                    if (!c.CambiaLaRecarga || c.Efecto.EffectId != Managers.EffectEngine.RecargaFijada || c.Efecto.DiceNum <= 0
+                        || c.Sobre != (c.Caster ?? quienLanza) || c.Sobre.Recarga.GetValueOrDefault(c.Efecto.DiceNum) == c.Efecto.Value) continue;
+                    c.Sobre.Recarga[c.Efecto.DiceNum] = c.Efecto.Value;
+                    if (!c.Sobre.IsMonster && SessionRegistry.FindByCharacter(c.Sobre.Id) is { } suya)
+                        await suya.SendAsync(SpellCooldowns(c.Sobre.Id, c.Sobre));
+                }
         }
 
         /// <summary>
