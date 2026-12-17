@@ -109,6 +109,20 @@ public class GameVersionTests
 
     /// <summary>What both versions share is copied, what differs comes from the version's zip and what an older one left goes.</summary>
     [Fact]
+    public void Only_a_version_played_without_the_emulators_mods_has_one_of_its_own()
+    {
+        using var folder = new Folder();
+        Assert.Null(VersionSetup.OwnModRoot(Experimental, folder.Path)); // its release brought none
+
+        folder.Write("JondoFix/JondoFix.dll", "the usual client's");
+        Assert.Null(VersionSetup.OwnModRoot(Stable, folder.Path));
+        Assert.Null(VersionSetup.OwnModRoot(Experimental, folder.Path));
+
+        folder.Write("Experimental 3.8.2.5/JondoFix/JondoFix.dll", "its own");
+        Assert.Equal(Path.Combine(folder.Path, "Experimental 3.8.2.5"), VersionSetup.OwnModRoot(Experimental, folder.Path));
+    }
+
+    [Fact]
     public async Task Its_folder_is_made_from_the_emulators_files_and_the_versions_zip()
     {
         using var folder = new Folder();
@@ -155,6 +169,34 @@ public class GameVersionTests
         await VersionInstaller.InstallAsync(Path.Combine(folder.Path, "emulator"), target, manifest, release,
             new ReleaseFeed("owner/name"), step, CancellationToken.None);
         Assert.Equal(1, listener.Served);
+    }
+
+    [AvaloniaFact]
+    public void The_stable_version_calls_to_the_new_one_until_it_has_been_set_up()
+    {
+        var usual = new VersionState(Stable, "x", "3.6.10.11", true, true);
+        var window = new MainWindow { Width = 1280, Height = 800 };
+        window.Show();
+        try
+        {
+            window.HablarDeMentira(Language.Es);
+            window.MeterCuentasDeMentira(2);
+            window.MostrarSeccionDeMentira("jugar");
+            window.MostrarVersionesDeMentira(Stable, usual, new VersionState(Experimental, "", "", false, false));
+            var call = window.GetControl<Button>("BotonNovedad");
+            Assert.True(call.IsVisible);
+            Assert.Contains("3.8.2.5", call.Content?.ToString());
+
+            call.RaiseEvent(new(Button.ClickEvent));
+            Assert.True(window.GetControl<ComboBox>("SelectorVersion").IsDropDownOpen);
+            string pictures = Path.Combine(LauncherShotTests.RaizDeLaSolucion(), "capturas-lanzador");
+            Directory.CreateDirectory(pictures);
+            window.CaptureRenderedFrame()!.Save(Path.Combine(pictures, "version-stable.png"));
+
+            window.MostrarVersionesDeMentira(Stable, usual, new VersionState(Experimental, "x", "3.8.2.5", true, true));
+            Assert.False(call.IsVisible);
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaTheory]

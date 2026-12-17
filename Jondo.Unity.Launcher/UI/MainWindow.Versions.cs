@@ -5,11 +5,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Jondo.Unity.Launcher.Packs;
 using Jondo.Unity.Launcher.Setup;
+using Jondo.Unity.Launcher.UI.Widgets;
 
 namespace Jondo.Unity.Launcher.UI
 {
@@ -43,22 +45,56 @@ namespace Jondo.Unity.Launcher.UI
         {
             SelectorVersion.ItemTemplate = new FuncDataTemplate<OpcionDeVersion>((opcion, _) =>
             {
-                var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,Auto,*") };
-                var nombre = new TextBlock { Text = opcion?.Nombre ?? "", FontSize = 14, FontWeight = FontWeight.SemiBold, VerticalAlignment = VerticalAlignment.Center };
-                var numero = new TextBlock
+                if (opcion == null) return new Grid();
+                bool nueva = opcion.Juego != GameVersion.Stable;
+                var claro = nueva ? Color.Parse("#A78BFA") : LauncherSkin.Gold;
+                var oscuro = nueva ? Color.Parse("#5B21B6") : Color.Parse("#7A5B12");
+
+                var fila = new Grid { ColumnDefinitions = new ColumnDefinitions("Auto,*,Auto") };
+                var insignia = new Border
                 {
-                    Text = opcion?.Juego.Client ?? "", FontSize = 13, Margin = new Avalonia.Thickness(8, 0, 0, 0),
-                    Foreground = new SolidColorBrush(LauncherSkin.TextSecondary), VerticalAlignment = VerticalAlignment.Center,
+                    Width = 42, Height = 42, CornerRadius = new Avalonia.CornerRadius(11), VerticalAlignment = VerticalAlignment.Center,
+                    BorderThickness = new Avalonia.Thickness(1), BorderBrush = new SolidColorBrush(claro),
+                    Background = new LinearGradientBrush
+                    {
+                        StartPoint = new(0, 0, Avalonia.RelativeUnit.Relative), EndPoint = new(1, 1, Avalonia.RelativeUnit.Relative),
+                        GradientStops = { new GradientStop(claro, 0), new GradientStop(oscuro, 1) },
+                    },
+                    Child = new Icon
+                    {
+                        Kind = nueva ? "flask" : "shield", Width = 22, Height = 22, Foreground = Brushes.White,
+                        HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                    },
                 };
-                var estado = new TextBlock
+                var textos = new StackPanel { Spacing = 2, Margin = new Avalonia.Thickness(12, 0, 8, 0), VerticalAlignment = VerticalAlignment.Center };
+                textos.Children.Add(new TextBlock { Text = opcion.Nombre, FontSize = 16, FontWeight = FontWeight.Bold, Foreground = Brushes.White });
+                textos.Children.Add(new TextBlock
                 {
-                    Text = opcion?.Estado ?? "", FontSize = 12, Margin = new Avalonia.Thickness(12, 0, 4, 0),
-                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center,
-                    Foreground = new SolidColorBrush(opcion?.Lista == true ? LauncherSkin.OnlineGreen : LauncherSkin.Warning),
+                    FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis,
+                    Inlines =
+                    [
+                        new Run(opcion.Juego.Client) { FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(nueva ? Color.Parse("#C4B5FD") : LauncherSkin.LightGold) },
+                        new Run(" · " + VersionTexts.Tagline(_idioma, opcion.Juego)) { Foreground = new SolidColorBrush(LauncherSkin.TextSecondary) },
+                    ],
+                });
+                var tono = opcion.Lista ? LauncherSkin.OnlineGreen : LauncherSkin.Warning;
+                var estado = new Border
+                {
+                    CornerRadius = new Avalonia.CornerRadius(20), Padding = new Avalonia.Thickness(8, 4), VerticalAlignment = VerticalAlignment.Center,
+                    Background = new SolidColorBrush(Color.FromArgb(0x2E, tono.R, tono.G, tono.B)),
+                    Child = new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal, Spacing = 5,
+                        Children =
+                        {
+                            new Icon { Kind = opcion.Lista ? "check" : "download", Width = 12, Height = 12, Foreground = new SolidColorBrush(tono), VerticalAlignment = VerticalAlignment.Center },
+                            new TextBlock { Text = opcion.Estado, FontSize = 11, FontWeight = FontWeight.SemiBold, Foreground = new SolidColorBrush(tono), VerticalAlignment = VerticalAlignment.Center },
+                        },
+                    },
                 };
-                Grid.SetColumn(numero, 1);
+                Grid.SetColumn(textos, 1);
                 Grid.SetColumn(estado, 2);
-                fila.Children.AddRange([nombre, numero, estado]);
+                fila.Children.AddRange([insignia, textos, estado]);
                 return fila;
             });
             SelectorVersion.HorizontalContentAlignment = HorizontalAlignment.Stretch;
@@ -91,6 +127,10 @@ namespace Jondo.Unity.Launcher.UI
             finally { _rellenandoVersiones = false; }
             // Somebody else's server has the version it has.
             SelectorVersion.IsEnabled = local;
+            SelectorVersion.Classes.Set("experimental", _estadoVersion.Game != GameVersion.Stable);
+            var porProbar = estados.FirstOrDefault(e => e.Game != GameVersion.Stable && !e.ServerThere);
+            BotonNovedad.IsVisible = local && _estadoVersion.Game == GameVersion.Stable && porProbar != null;
+            if (porProbar != null) BotonNovedad.Content = VersionTexts.Novelty(_idioma, porProbar.Game);
 
             string nota = VersionTexts.Note(_idioma, _estadoVersion.Game);
             NotaVersion.Text = nota;
@@ -201,6 +241,8 @@ namespace Jondo.Unity.Launcher.UI
                    || await Dialogs.ConfirmAsync(this, VersionTexts.ChangeTitle(_idioma), VersionTexts.ChangeQuestion(_idioma, juego.Client, dentro),
                                                  VersionTexts.Change(_idioma), SetupTexts.Cancel(_idioma));
         }
+
+        private void AlPulsarNovedad(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) => SelectorVersion.IsDropDownOpen = true;
 
         private void AlPulsarYaLoTengo(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) => _ = ElegirClienteAsync();
 

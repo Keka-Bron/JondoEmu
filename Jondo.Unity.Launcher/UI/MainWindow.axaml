@@ -145,8 +145,11 @@
             <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,16,0,0">
               <!-- The version of the game, right above the button that plays it, and what it lacks. -->
               <StackPanel Spacing="6">
-                <TextBlock x:Name="RotuloVersion" Classes="label" />
-                <ComboBox x:Name="SelectorVersion" Classes="field" HorizontalAlignment="Stretch"
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock x:Name="RotuloVersion" Classes="label" VerticalAlignment="Center" />
+                  <Button x:Name="BotonNovedad" Grid.Column="1" Classes="novelty" IsVisible="False" Click="AlPulsarNovedad" />
+                </Grid>
+                <ComboBox x:Name="SelectorVersion" Classes="field version" HorizontalAlignment="Stretch"
                           SelectionChanged="AlElegirVersion" />
                 <TextBlock x:Name="NotaVersion" Classes="pie" TextWrapping="Wrap" IsVisible="False" />
               </StackPanel>
