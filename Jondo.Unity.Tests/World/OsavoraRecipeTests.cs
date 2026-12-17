@@ -32,15 +32,21 @@ public class OsavoraRecipeTests
         for (int seed = 0; seed < 243; seed++)
         {
             var run = Start(seed);
-            int wrong = 0;
-            for (int n = seed; n != 0; n /= 3)
-                if (n % 3 != 0) wrong++;
-            if (wrong > 0)
+            for (int guess = 0; guess < 243; guess++)
             {
-                Assert.Equal(59397, Try(run, 0));
+                long result = Try(run, guess);
+                if (guess == seed)
+                {
+                    Assert.Equal(59396, result);
+                    continue;
+                }
+
+                int wrong = 0;
+                for (int place = 1; place < 243; place *= 3)
+                    if (guess / place % 3 != seed / place % 3) wrong++;
+                Assert.Equal(59397, result);
                 Assert.Equal(59403 - wrong, OsavoraRecipe.Next(run, 59397, 81229, 59398));
             }
-            Assert.Equal(59396, Try(run, seed));
         }
     }
 
