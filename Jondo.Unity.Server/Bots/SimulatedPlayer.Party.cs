@@ -70,11 +70,10 @@ internal sealed partial class SimulatedPlayer
     {
         var session = Session;
         if (session == null || !session.IsInWorld || session.State.IsInFight) return false;
-        using var context = SessionContext.Push(session);
         return MapManager.GetMapInfo(dungeon.FirstRoom) != null
             && Jail.HoldNotice(session) == null
             && GuildRaidManager.ClosedFloorNotice(_characterId, dungeon.FirstRoom, session.State.Language) == null
-            && DungeonHandler.CanEnterByMatch(dungeon, session.State.CharacterLevel, _characterId);
+            && DungeonHandler.CanEnterByMatch(session, dungeon);
     }
 
     internal bool ReserveDungeon(PlayerbotDungeonReserve.Assignment assignment)

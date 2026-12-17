@@ -374,6 +374,9 @@ namespace Jondo.Unity.Server.Managers
         /// («Un pueblo sobre las nubes») are still visited in any order.
         /// </remarks>
         private static bool Revealed(QuestStep step, QuestObjective objective, QuestRun run)
+            => Revealed(Log, step, objective, run);
+
+        private static bool Revealed(QuestLog? log, QuestStep step, QuestObjective objective, QuestRun run)
         {
             // What its binding asks to come first: the castle's gate of «Jamais deux sans trois» is
             // gone to once the three wabbits have been heard out, though the catalogue lists it
@@ -381,7 +384,7 @@ namespace Jondo.Unity.Server.Managers
             // ticked it before the first wabbit.
             var own = Bindings.Of(objective.Id);
             if (own != null && own.Kind != QuestBindingKind.Objectives
-                && own.AfterObjectives.Any(before => !run.Done.Contains(before) && Log?.ObjectiveDone(before) != true))
+                && own.AfterObjectives.Any(before => !run.Done.Contains(before) && log?.ObjectiveDone(before) != true))
                 return false;
 
             bool anyOrder = own?.AnyOrder == true;
@@ -1882,18 +1885,18 @@ namespace Jondo.Unity.Server.Managers
         public static async Task OnKeyHandedOverAsync(GameSession session, int npcId, int itemId)
         {
             using var context = SessionContext.Push(session);
-            if (KeyObjective(npcId, itemId) is { } awaited) await TickAsync(session, awaited.QuestId, awaited.ObjectiveId);
+            if (KeyObjective(session, npcId, itemId) is { } awaited) await TickAsync(session, awaited.QuestId, awaited.ObjectiveId);
         }
 
         /// <summary>
         /// Whether a quest of whoever is in session waits for that key to be handed to that guardian:
         /// The dungeon admission policy uses this when planning the follower's dungeon entry.
         /// </summary>
-        internal static bool AwaitsKey(int npcId, int itemId) => KeyObjective(npcId, itemId) != null;
+        internal static bool AwaitsKey(GameSession session, int npcId, int itemId) => KeyObjective(session, npcId, itemId) != null;
 
-        private static (int QuestId, int ObjectiveId)? KeyObjective(int npcId, int itemId)
+        private static (int QuestId, int ObjectiveId)? KeyObjective(GameSession session, int npcId, int itemId)
         {
-            var log = Log;
+            var log = session.State.Quests;
             if (log == null || _book == null || npcId == 0 || itemId == 0) return null;
             foreach (var run in log.Doing())
             {
@@ -1902,7 +1905,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     if (objective.NpcId != npcId || objective.ItemId != itemId || !objective.ConsumesItems) continue;
-                    if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                    if (run.Done.Contains(objective.Id) || !Revealed(log, step, objective, run)) continue;
                     return (run.QuestId, objective.Id);
                 }
             }

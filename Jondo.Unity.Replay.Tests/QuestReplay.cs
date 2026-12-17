@@ -746,7 +746,7 @@ namespace Jondo.Unity.Replay.Tests
             long at = places.FirstOrDefault(place => Npcs.OnMap(place).Any(n => n.NpcId == npc));
             if (at == 0) return $"NPC {npc} is not to be seen on {(places.Length == 0 ? "any map" : string.Join(",", places.Take(3).Select(place => place + " «" + string.Join(" or ", Npcs.Of(place).Where(n => n.NpcId == npc).Select(n => n.Criterion)) + "»")))}";
             await GoAsync(at);
-            return $"reply {choice.Reply} of NPC {npc} on {at}: {NpcHandler.ChoiceBlocker(choice, npc) ?? "offered, but no way leads to it: " + await HeldUpAsync(npc, at, choice)}";
+            return $"reply {choice.Reply} of NPC {npc} on {at}: {NpcHandler.ChoiceBlocker(_session, choice, npc) ?? "offered, but no way leads to it: " + await HeldUpAsync(npc, at, choice)}";
         }
 
         /// <summary>Where the conversation stops on the way to a reply: the line he opens with, and what each reply between them waits for.</summary>
@@ -767,7 +767,7 @@ namespace Jondo.Unity.Replay.Tests
                 if (!seen.Add(here.Line) || tree.Line(here.Line) is not { } line) continue;
                 foreach (var choice in line.Choices)
                 {
-                    string held = NpcHandler.ChoiceBlocker(choice, npc) is { } why ? $"{here.Held} {here.Line}/{choice.Reply} {why}" : here.Held;
+                    string held = NpcHandler.ChoiceBlocker(_session, choice, npc) is { } why ? $"{here.Held} {here.Line}/{choice.Reply} {why}" : here.Held;
                     if (choice.Reply == wanted.Reply && choice.Objectives().SequenceEqual(wanted.Objectives())) return $"opens with {opens}{(held.Length > 0 ? " held up by" + held : ", open all the way, on screen " + heard)}";
                     if (choice.Next != 0) from.Enqueue((choice.Next, held));
                 }

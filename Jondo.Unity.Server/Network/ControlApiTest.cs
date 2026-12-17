@@ -607,7 +607,8 @@ namespace Jondo.Unity.Server.Network
                             await GameNodeProxy.DispatchTypedAsync(session, GameNodeProxy.DecodeRequest(session, frame),
                                 new GameEntryService(session, new GameEntryBackend()));
                         else if (GameNodeProxy.DecodeRequest(session, frame) is { Content: Game.SpellVariantActivationRequest or Game.ObjectUseRequest or Game.ObjectSetPositionRequest
-                            or Game.ExchangeSetCraftRecipeRequest or Game.ExchangeReadyRequest or Game.ExchangeMoveKamaRequest } itemFrame)
+                            or Game.ExchangeSetCraftRecipeRequest or Game.ExchangeReadyRequest or Game.ExchangeMoveKamaRequest
+                            or Game.CosmeticInventoryAddObjectsRequest or Game.OutfitEquipObjectBestSlotRequest or Game.OutfitSaveRequest } itemFrame)
                             await GameNodeProxy.DispatchTypedAsync(session, itemFrame, new GameEntryService(session, new GameEntryBackend()));
                         // An NPC clicked for one of its actions (Gobiere Trokeur's «Intercambiar»), and a
                         // stack laid on his barter's table.
@@ -631,10 +632,6 @@ namespace Jondo.Unity.Server.Network
                             await QuestHandler.StartFromDocumentAsync(session, start);
                         // The alliance editor's founding, without walking to the Temple's door.
                         else if (op == Op.Mdk) await AllianceHandler.CreateAsync(stream, frame);
-                        // The appearance window: a garment into the collection, put on, and the look saved.
-                        else if (op == "lyn") await CosmeticCollectionHandler.AddAsync(stream, frame);
-                        else if (op == Op.Lys) await AppearanceHandler.WearAsync(stream, frame);
-                        else if (op == Op.Lxs) await WardrobeHandler.SaveAsync(session, frame);
                         else throw new InvalidOperationException($"op {op} is not one the harness sends");
                     }
                     finally

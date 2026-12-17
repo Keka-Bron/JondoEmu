@@ -1,6 +1,5 @@
 using System;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
@@ -35,10 +34,10 @@ namespace Jondo.Unity.Server.Handlers
             return (talk.Opening, replies.Where(r => r != 0).ToArray());
         }
 
-        public static async Task<(long Question, long[] Replies)> ReplyAsync(NetworkStream stream, long reply)
+        public static async Task<(long Question, long[] Replies)> ReplyAsync(GameSession session, long reply)
         {
             var talk = Expeditions.Lines!;
-            var state = SessionContext.State;
+            var state = session.State;
 
             if (reply == talk.WhichExpeditions) return Which();
             if (reply == talk.Thanks) return Close;
@@ -74,29 +73,29 @@ namespace Jondo.Unity.Server.Handlers
 
             long hall = state.OpenDialogueMapId;
             if (state.IsInFight || hall != state.MapId) return Close;
-            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon))
+            if (await Jail.KeepsInAsync(session) || await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Dungeon))
                 return Close;
             if (expedition.MinLevel > state.CharacterLevel)
             {
                 Console.WriteLine($"[Expeditions] {expedition.Name}: needs level {expedition.MinLevel} and " +
                                   $"has {state.CharacterLevel}.");
-                await NpcHandler.CloseAsync(stream);
-                await DungeonHandler.WarnAsync(stream, InfoMessages.LevelTooLow);
+                await NpcHandler.CloseAsync(session);
+                await DungeonHandler.WarnAsync(session, InfoMessages.LevelTooLow);
                 return (Done, Array.Empty<long>());
             }
 
             long room = resume ? Saved(chosen, state.CharacterId) : 0;
             Expeditions.SetOffFrom(state.CharacterId, hall);
-            await NpcHandler.CloseAsync(stream);
+            await NpcHandler.CloseAsync(session);
             if (room != 0)
             {
                 Console.WriteLine($"[Expeditions] {state.CharacterName} resumes {expedition.Name} at room " +
                                   $"{expedition.Rooms.IndexOf(room) + 1} of {expedition.Rooms.Count}.");
-                await TeleportHandler.ToMapAsync(SessionContext.Current, room);
+                await TeleportHandler.ToMapAsync(session, room);
             }
             else
             {
-                await DungeonHandler.EnterByMatchAsync(stream, expedition);
+                await DungeonHandler.EnterByMatchAsync(session, expedition);
             }
             return (Done, Array.Empty<long>());
         }

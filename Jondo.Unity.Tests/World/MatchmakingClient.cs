@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -10,6 +11,7 @@ namespace Jondo.Unity.Tests.World;
 internal sealed class MatchmakingClient : IGameCodec, IDisposable
 {
     private readonly Channel<GameFrame> _sent = Channel.CreateUnbounded<GameFrame>();
+    private long _keyUid;
     internal GameSession Session { get; }
     internal long Id => Session.CharacterId;
 
@@ -29,8 +31,28 @@ internal sealed class MatchmakingClient : IGameCodec, IDisposable
 
     internal void GiveKey()
     {
+        _keyUid = DatabaseManager.NextItemUid();
+        Assert.True(DatabaseManager.InsertCharacterItem(_keyUid, Id, 8143, 1, Equipment.Bag, null));
         using var actor = SessionContext.Push(Session);
-        Equipment.Add(1, 8143, 1, Equipment.Bag, null);
+        Equipment.Add(_keyUid, 8143, 1, Equipment.Bag, null);
+    }
+
+    internal void AssertKeyKept()
+    {
+        Assert.Equal(1, Session.State.EquipmentItems[_keyUid].Quantity);
+        Assert.Contains(DatabaseManager.LoadInventory(Id), item => item.Uid == _keyUid && item.Quantity == 1);
+    }
+
+    internal void AssertAdmitted(long room)
+    {
+        Assert.Equal(_keyUid, Next<ObjectDeletedEvent>().ObjectUid);
+        Next<InventoryWeightEvent>();
+        Next<MapChangeOrientationEvent>();
+        Assert.Equal(room, Next<MapCurrentEvent>().MapId);
+        Assert.False(Session.State.EquipmentItems.ContainsKey(_keyUid));
+        Assert.DoesNotContain(DatabaseManager.LoadInventory(Id), item => item.Uid == _keyUid);
+        Assert.Equal(room, Session.MapId);
+        Assert.Equal(room, DungeonProgress.SavedRoom(Id, DungeonManager.Get(8)!));
     }
 
     internal Parties.Party PartyWith(params MatchmakingClient[] others)
@@ -77,6 +99,11 @@ internal sealed class MatchmakingClient : IGameCodec, IDisposable
 
     public void Dispose()
     {
+        if (_keyUid != 0)
+        {
+            DatabaseManager.DestroyCharacterItem(Id, _keyUid, 0);
+            DungeonProgress.SetRoom(Id, DungeonManager.Get(8)!, 0);
+        }
         if (!Session.IsInWorld) return;
         if (Parties.Of(Id) is { } party) Parties.Dissolve(party);
         SessionRegistry.Unregister(Session);

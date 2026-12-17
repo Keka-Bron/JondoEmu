@@ -14384,7 +14384,7 @@ namespace Jondo.Unity.Server.Handlers
 
             long dungeonEntrance = 0;
             if (fight.Reglas.AvanzaDeSala && (won || defeat != null))
-                dungeonEntrance = DungeonHandler.RecordFightProgress(GameState.CharacterId, fight.RoleplayMapId, won);
+                dungeonEntrance = DungeonHandler.RecordFightProgress(session.CharacterId, fight.RoleplayMapId, won);
 
             // A loser returns to the dungeon entrance or the saved Zaap. LeaveFight has restored
             // the combat's roleplay map, so set the destination here before sending the new map.
@@ -14460,7 +14460,7 @@ namespace Jondo.Unity.Server.Handlers
             // map and the server believing it is on another.
             if (alliesAlive && fight.Reglas.AvanzaDeSala)
             {
-                var (enLaMazmorra, casillaDeLlegada) = DungeonHandler.AfterAWinIn(back);
+                var (enLaMazmorra, casillaDeLlegada) = DungeonHandler.AfterAWinIn(session.CharacterId, back);
                 if (enLaMazmorra != 0 && enLaMazmorra != back &&
                     MapManager.GetMapInfo(enLaMazmorra) != null)
                 {

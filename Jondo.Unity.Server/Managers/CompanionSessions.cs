@@ -31,7 +31,12 @@ namespace Jondo.Unity.Server.Managers
         internal static Task ShareQuestActionAsync(Func<GameSession, Task> apply,
             Func<ICompanion, bool>? participates = null, IReadOnlyCollection<int>? quests = null,
             Func<GameSession, LagCause?>? explain = null)
-            => Policy?.ShareQuestActionAsync(SessionContext.Current,
+            => ShareQuestActionAsync(SessionContext.Current, apply, participates, quests, explain);
+
+        internal static Task ShareQuestActionAsync(GameSession master, Func<GameSession, Task> apply,
+            Func<ICompanion, bool>? participates = null, IReadOnlyCollection<int>? quests = null,
+            Func<GameSession, LagCause?>? explain = null)
+            => Policy?.ShareQuestActionAsync(master,
                 async session =>
                 {
                     using var context = SessionContext.Push((GameSession)session);

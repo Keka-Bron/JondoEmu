@@ -1,5 +1,4 @@
 using Jondo.Unity.Server.Mods;
-using System.Net.Sockets;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.ServerMods;
@@ -8,23 +7,22 @@ namespace Jondo.Unity.Server.Handlers;
 
 public static partial class DungeonHandler
 {
-    private sealed record Admission(IReadOnlyList<ICompanion>? Followers, IReadOnlySet<long> KeyedFollowers)
+    private sealed record Admission(GameSession Master, IReadOnlyList<ICompanion>? Followers, IReadOnlySet<long> KeyedFollowers)
     {
         public IEnumerable<long> FollowerIds => Followers?.Select(companion => companion.CharacterId) ?? [];
 
         public Task<int> MoveAsync(long room, int cell = TeleportHandler.MapCentre)
             => Followers is { Count: > 0 }
-                ? TeleportHandler.MoveToMapAsync(SessionContext.Current, room, cell, Followers)
-                : TeleportHandler.ToMapAsync(SessionContext.Current, room, cell, Followers);
+                ? TeleportHandler.MoveToMapAsync(Master, room, cell, Followers)
+                : TeleportHandler.ToMapAsync(Master, room, cell, Followers);
     }
 
     // The caller holds the master's session turn. Take inventory snapshots, then validate and
     // commit the complete bill before sending output or moving any character.
-    private static async Task<Admission?> CommitAdmissionAsync(NetworkStream stream, DungeonManager.Dungeon dungeon,
+    private static async Task<Admission?> CommitAdmissionAsync(GameSession master, DungeonManager.Dungeon dungeon,
         long room, long masterKey, bool masterKeyring, int guardian = 0, bool weigh = false,
         bool warnOnFailure = true, int? itemCell = null)
     {
-        var master = SessionContext.Current;
         var gameplay = ServerModHooks.Get<IDungeonPartyPolicy>();
         IReadOnlyList<ICompanion>? followers = gameplay?.DungeonFollowers(master).ToArray();
         if (gameplay == null || followers is not { Count: > 0 })
@@ -37,12 +35,12 @@ public static partial class DungeonHandler
                     Console.WriteLine($"[Dungeon] {dungeon.Name}: the item that led in could not be spent.");
                 else
                 {
-                    if (warnOnFailure) await TellAsync(stream, CommandTexts.Get("dungeon.missing_item"));
+                    if (warnOnFailure) await TellAsync(master, CommandTexts.Get(master.State.Language, "dungeon.missing_item"));
                     return null;
                 }
             }
             if (masterKeyring) DungeonKeyring.SpendFreeEntry(master.CharacterId, dungeon.Id, DateTime.Now);
-            return new(followers, new HashSet<long>());
+            return new(master, followers, new HashSet<long>());
         }
 
         if (!await TeleportHandler.CanTeleportAsync(master, room)) return null;
@@ -68,7 +66,7 @@ public static partial class DungeonHandler
         var plan = gameplay.PlanDungeonAdmission(new(master.CharacterId, leader.Keys, requiresKey, members.AsReadOnly()));
         if (plan.MissingKeys > 0)
         {
-            await TellAsync(stream, CommandTexts.Get("dungeon.party_missing_keys", plan.MissingKeys));
+            await TellAsync(master, CommandTexts.Get(master.State.Language, "dungeon.party_missing_keys", plan.MissingKeys));
             return null;
         }
 
@@ -87,21 +85,18 @@ public static partial class DungeonHandler
             if (DatabaseManager.SpendDungeonAdmission(dungeon.Id, now, bills, keyrings))
             {
                 foreach (var bill in bills)
-                {
-                    using var context = SessionContext.Push(inventories[bill.CharacterId].Session);
-                    Equipment.Remove(bill.Uid, bill.Quantity);
-                }
+                    Equipment.Remove(inventories[bill.CharacterId].Session, bill.Uid, bill.Quantity);
                 foreach (var debit in leader.Debits)
                 {
                     var item = leader.Items[debit.Key];
                     await ItemUseHandler.ReportSpendAsync(master, item.Template, item.Uid,
                         item.Quantity - debit.Value, debit.Value, weigh);
                 }
-                return new(followers, keyed);
+                return new(master, followers, keyed);
             }
         }
 
-        if (warnOnFailure) await TellAsync(stream, CommandTexts.Get("dungeon.missing_item"));
+        if (warnOnFailure) await TellAsync(master, CommandTexts.Get(master.State.Language, "dungeon.missing_item"));
         return null;
     }
 
@@ -154,12 +149,11 @@ public static partial class DungeonHandler
             Session = session;
             _dungeon = dungeon;
             _minimumByTemplate = minimumByTemplate;
-            using var context = SessionContext.Push(session);
-            Items = Equipment.All.Where(item => _minimumByTemplate.ContainsKey(item.Template))
+            Items = session.State.EquipmentItems.Values.Where(item => _minimumByTemplate.ContainsKey(item.Template))
                 .ToDictionary(item => item.Uid, item => (item.Uid, item.Template, item.Quantity));
-            HasKeyring = dungeon.OnKeyring && FindInBag(Keyring, 1) != 0
+            HasKeyring = dungeon.OnKeyring && FindInBag(session, Keyring, 1) != 0
                 && DungeonKeyring.FreeEntryLeft(session.CharacterId, dungeon.Id, now);
-            WantsKey = guardian != 0 && dungeon.Required.Any(r => Quests.AwaitsKey(guardian, r.Item));
+            WantsKey = guardian != 0 && dungeon.Required.Any(r => Quests.AwaitsKey(session, guardian, r.Item));
         }
 
         public int Keys => Items.Values.Where(item => _minimumByTemplate.ContainsKey(item.Template))
@@ -172,8 +166,7 @@ public static partial class DungeonHandler
             if (!Items.ContainsKey(uid))
             {
                 // The master's teleport item can be distinct from the door's loose keys.
-                using var context = SessionContext.Push(Session);
-                if (Equipment.ByUid(uid) is not { } item) return false;
+                if (!Session.State.EquipmentItems.TryGetValue(uid, out var item)) return false;
                 Items.Add(uid, (uid, item.Template, item.Quantity));
             }
             if (Remaining(uid) <= 0) return false;

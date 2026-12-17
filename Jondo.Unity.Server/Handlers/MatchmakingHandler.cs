@@ -23,8 +23,6 @@ public static class MatchmakingHandler
             or DungeonMatchmakingSurrenderRequest or DungeonMatchmakingKickRefuseRequest or PartyKickRequest)) return false;
         if (!GameEntryDispatch.IsAllowed(session, request)) return true;
 
-        // Dungeon keys and companion party policies still use the ambient character.
-        using var actor = SessionContext.Push(session);
         switch (request)
         {
             case DungeonMatchmakingAvailableDungeonsRequest:
@@ -170,7 +168,7 @@ public static class MatchmakingHandler
                 ?? DatabaseManager.GetCharacterById(id)?.Level ?? 0);
             var levelled = offered.Where(d => FitsGroupLevel(d, lowest)).ToList();
             if (levelled.Count == 0) { await Refuse(Refusal.BadRequiredLevel); return; }
-            dungeons = levelled.Where(d => DungeonHandler.CanEnterByMatch(d, session.State.CharacterLevel, who)).Select(d => d.Id).ToList();
+            dungeons = levelled.Where(d => DungeonHandler.CanEnterByMatch(session, d)).Select(d => d.Id).ToList();
             if (dungeons.Count == 0) { await Refuse(Refusal.KeyMissing); return; }
             if (members.Count >= Matchmaking.GroupSize) { await Refuse(Refusal.NoDungeonLeft); return; }
         }
@@ -231,7 +229,7 @@ public static class MatchmakingHandler
         if (offer == null || offer.AlreadyIn(who)) { await Answer(Acceptance.NoWaitingInvitation); return; }
         var dungeon = DungeonManager.Get(offer.DungeonId);
         int level = session.State.CharacterLevel;
-        if (session.State.IsInFight || !FitsGroupLevel(dungeon, level) || !DungeonHandler.CanEnterByMatch(dungeon, level, who))
+        if (session.State.IsInFight || !FitsGroupLevel(dungeon, level) || !DungeonHandler.CanEnterByMatch(session, dungeon))
         {
             await Answer(session.State.IsInFight ? Acceptance.PlayerOccupied : Acceptance.KeyNeeded);
             await DeclineAsync(who, offer);
@@ -312,8 +310,7 @@ public static class MatchmakingHandler
                 var player = reserved[id].Session;
                 if (!player.IsInWorld || player.CharacterId != id || SessionRegistry.FindByCharacter(id) != player
                     || player.State.IsInFight || !FitsGroupLevel(dungeon, player.State.CharacterLevel)) return false;
-                using var actor = SessionContext.Push(player);
-                if (!DungeonHandler.CanEnterByMatch(dungeon, player.State.CharacterLevel, id)) return false;
+                if (!DungeonHandler.CanEnterByMatch(player, dungeon)) return false;
                 cameFrom[id] = (player.MapId, player.State.CellId);
             }
 
@@ -333,9 +330,8 @@ public static class MatchmakingHandler
                 var (session, turn) = reserved[id];
                 reserved.Remove(id);
                 using var admission = turn;
-                using var actor = SessionContext.Push(session);
                 await session.SendAsync(success);
-                if (session.Stream is { } stream) await DungeonHandler.EnterByMatchAsync(stream, dungeon, room);
+                await DungeonHandler.EnterByMatchAsync(session, dungeon, room);
             }
             return true;
         }
@@ -396,7 +392,7 @@ public static class MatchmakingHandler
     private static async Task SendBackAsync(long characterId, (long MapId, int CellId) from, int dungeonId)
     {
         var session = SessionRegistry.FindByCharacter(characterId);
-        if (session?.Stream == null || from.MapId == 0 || DungeonManager.Get(dungeonId) is not { } dungeon) return;
+        if (session is not { HasTransport: true } || from.MapId == 0 || DungeonManager.Get(dungeonId) is not { } dungeon) return;
         using var turn = await session.TryEnterTurnAsync(TurnTimeout);
         if (turn == null)
         {
@@ -405,8 +401,8 @@ public static class MatchmakingHandler
         }
         try
         {
-            using var actor = SessionContext.Push(session);
-            if (!session.IsInWorld || session.CharacterId != characterId || !dungeon.Rooms.Contains(session.MapId) || session.State.IsInFight) return;
+            if (!session.IsInWorld || session.CharacterId != characterId || SessionRegistry.FindByCharacter(characterId) != session
+                || !dungeon.Rooms.Contains(session.MapId) || session.State.IsInFight) return;
             await TeleportHandler.ToMapAsync(session, from.MapId, from.CellId);
         }
         catch (Exception ex) { Console.WriteLine($"[Matchmaking] {characterId} could not be sent back: {ex.Message}"); }

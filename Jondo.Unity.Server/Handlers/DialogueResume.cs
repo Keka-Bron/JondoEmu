@@ -146,7 +146,7 @@ namespace Jondo.Unity.Server.Handlers
             return line == 0 ? null : (other, choice.ThenNpc, line);
         }
 
-        private static bool Offered(DialogueChoice choice, int npcId) => NpcHandler.ChoiceBlocker(choice, npcId) == null;
+        private static bool Offered(DialogueChoice choice, int npcId) => NpcHandler.ChoiceBlocker(SessionContext.Current, choice, npcId) == null;
 
         /// <summary>
         /// Whether a reply has been said already: what it does is done, or what it comes before has

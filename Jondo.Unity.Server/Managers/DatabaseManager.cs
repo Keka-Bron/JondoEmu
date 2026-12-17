@@ -656,17 +656,7 @@ namespace Jondo.Unity.Server
                 // Week is the Tuesday the week starts on, not the day it was used: the keyring "resets
                 // every Tuesday", which is not the same as seven days later. Whoever goes in on a Monday
                 // has it again the next day.
-                var createKeyring = worldConnection.CreateCommand();
-                createKeyring.CommandText = @"
-                    CREATE TABLE IF NOT EXISTS CharacterKeyring (
-                        CharacterId INTEGER NOT NULL,
-                        DungeonId INTEGER NOT NULL,
-                        Week TEXT NOT NULL DEFAULT '',
-                        PRIMARY KEY (CharacterId, DungeonId)
-                    );
-                ";
-                createKeyring.ExecuteNonQuery();
-
+                DungeonKeyring.EnsureTable(worldConnection);
                 DungeonProgress.EnsureTable(worldConnection);
                 DungeonPuddles.EnsureTable(worldConnection);
                 Expeditions.EnsureTable(worldConnection);

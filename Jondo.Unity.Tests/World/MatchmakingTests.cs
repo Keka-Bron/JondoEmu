@@ -198,6 +198,7 @@ public sealed class MatchmakingTests : IDisposable
         {
             Failed(client, false);
             client.Quiet();
+            client.AssertKeyKept();
             Assert.Null(Parties.Of(client.Id));
             Assert.Null(Matchmaking.SeekerOf(client.Id));
         }
@@ -209,6 +210,8 @@ public sealed class MatchmakingTests : IDisposable
     [Fact]
     public async Task Formation_waits_for_the_last_packet_then_preserves_queue_order_and_releases_turns()
     {
+        long room = DungeonManager.Get(8)!.FirstRoom;
+        if (MapManager.GetMapInfo(room) == null) MapManager.Initialize();
         using var leader = new MatchmakingClient(2);
         using var other = new MatchmakingClient(1);
         leader.GiveKey();
@@ -238,6 +241,7 @@ public sealed class MatchmakingTests : IDisposable
             Assert.Equal(8, Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>(result).Value.DungeonId);
             using var turn = await client.Session.TryEnterTurnAsync(TimeSpan.Zero);
             Assert.NotNull(turn);
+            client.AssertAdmitted(room);
         }
     }
 
@@ -247,6 +251,12 @@ public sealed class MatchmakingTests : IDisposable
         using var leader = new MatchmakingClient(1);
         using var member = new MatchmakingClient(2);
         using var newcomer = new MatchmakingClient(3);
+        long room = DungeonManager.Get(8)!.Rooms[1];
+        if (MapManager.GetMapInfo(room) == null) MapManager.Initialize();
+        leader.Session.State.MapId = room;
+        member.Session.State.MapId = room;
+        leader.GiveKey();
+        member.GiveKey();
         newcomer.GiveKey();
         var party = leader.PartyWith(member);
         Matchmaking.Made(party.Id, 8, new Dictionary<long, (long, int)> { [leader.Id] = (1, 1), [member.Id] = (1, 2), [99] = (1, 3) });
@@ -264,6 +274,14 @@ public sealed class MatchmakingTests : IDisposable
         Assert.Equal(DungeonMatchmakingAcceptResult.Success, newcomer.Next<DungeonMatchmakingAcceptResponse>(-9).Result);
         var success = Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>((await newcomer.Formation()).Result);
         Assert.Equal(8, success.Value.DungeonId);
+        // The worker announces success before admission, and releases this turn after the checkpoint.
+        using var turn = await newcomer.Session.TryEnterTurnAsync(TimeSpan.FromSeconds(5));
+        Assert.NotNull(turn);
+        newcomer.AssertAdmitted(room);
+        leader.AssertKeyKept();
+        member.AssertKeyKept();
+        Assert.Equal(room, leader.Session.MapId);
+        Assert.Equal(room, member.Session.MapId);
         Assert.Same(party, Parties.Of(newcomer.Id));
         Assert.Contains(newcomer.Id, Matchmaking.GroupOf(party.Id)!.CameFrom.Keys);
         leader.Quiet();
