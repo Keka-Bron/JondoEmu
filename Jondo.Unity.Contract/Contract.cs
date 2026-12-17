@@ -23,13 +23,13 @@ namespace Jondo.Unity.Launcher
         public const string LocalIp = "127.0.0.1";
 
         /// <summary>
-        /// The port it is sent through.
+        /// The fixed internal control API port. External launchers use PublicServerPorts.Haapi.
         ///
         /// It is the HAAPI's on purpose: it is the one the client mod probes to decide whether to redirect
         /// to the emulator, so «this port answers» is exactly the sign of life the
-        /// launcher needs before starting a client.
+        /// client needs before starting. Public forwarding leaves this local endpoint unchanged.
         /// </summary>
-        public const int Puerto = 8888;
+        public const int Puerto = ServerPorts.Haapi;
 
         /// <summary>The prefix of all the control routes.</summary>
         public const string Prefijo = "/api/";

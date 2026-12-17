@@ -3,7 +3,7 @@ namespace Jondo.Unity.Launcher;
 /// <summary>The client location shared by the launcher, editor and sprite reader.</summary>
 public sealed record ClientInstallation(string Executable)
 {
-    public const string ConfigUrl = "http://127.0.0.1:8888/config/dofus3.json";
+    public static string ConfigUrl => ClientPorts.ConfigUrl;
     public static string ExecutableName => OperatingSystem.IsWindows() ? "Dofus.exe" : "Dofus.x64";
     /// <summary>The launcher's settings; JONDO_PREFERENCES stands in for them in tests, so that a trial leaves the player's alone.</summary>
     public static string PreferencesFile => Environment.GetEnvironmentVariable("JONDO_PREFERENCES") is { Length: > 0 } file

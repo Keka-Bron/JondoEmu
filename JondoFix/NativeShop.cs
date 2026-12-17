@@ -26,7 +26,7 @@ namespace JondoFix
     /// </summary>
     internal static class NativeShop
     {
-        private const string Endpoint = "http://127.0.0.1:8888/json/Shop/v1/fr/shops/DOFUS_UNITY_INGAME/";
+        private static string Endpoint => Jondo.Unity.Launcher.ClientPorts.HaapiUrl + "/json/Shop/v1/fr/shops/DOFUS_UNITY_INGAME/";
         private static readonly HttpClient Http = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false })
         { Timeout = TimeSpan.FromSeconds(20) };
         private static readonly ConcurrentQueue<Action> ToUnity = new ConcurrentQueue<Action>();
@@ -166,7 +166,7 @@ namespace JondoFix
             if (!JondoFixMod.UseLocalRedirect || request?.RequestUri == null) return;
             var uri = request.RequestUri;
             // Do not attach account credentials to images, arbitrary links or any remote host.
-            if (!uri.IsAbsoluteUri || uri.Scheme != "http" || uri.Host != "127.0.0.1" || uri.Port != 8888) return;
+            if (!uri.IsAbsoluteUri || uri.Scheme != "http" || uri.Host != "127.0.0.1" || uri.Port != Jondo.Unity.Launcher.ClientPorts.Haapi) return;
             if (!uri.AbsolutePath.StartsWith("/json/Shop/v1/", StringComparison.Ordinal)
                 // The native BaK uses a separate generated HaapiDofus client. Its
                 // account-bound order book needs the same local-only credentials.

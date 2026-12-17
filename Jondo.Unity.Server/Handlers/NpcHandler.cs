@@ -387,8 +387,7 @@ namespace Jondo.Unity.Server.Handlers
             // The keyring only while it can open the door: none in the bag, or this week's entry spent,
             // and the real game does not offer it -- written in the tree or added above. Nor the
             // key without the key.
-            respuestas = respuestas.Where(r => !DungeonHandler.KeyringOfferedForNothing(npc.NpcId, mapId, r)
-                                               && !DungeonHandler.KeyOfferedForNothing(npc.NpcId, mapId, r)).ToArray();
+            respuestas = DungeonHandler.WithoutShutDoors(npc.NpcId, mapId, respuestas);
 
             // A post-boss room's NPC offers its way out up front: the template's last reply was all that
             // showed, and Demena's «Dejarla tranquila...» left the winners with no «Abandonar el bastión.»
@@ -400,7 +399,9 @@ namespace Jondo.Unity.Server.Handlers
             if (exits.Length > 0 && !LeadsTo(escrito, pregunta, respuestas, exits)) respuestas = respuestas.Prepend(exits[0]).ToArray();
 
             long resume = DungeonHandler.ResumeReply(npc.NpcId, mapId, SessionContext.State.CharacterId);
-            if (resume != 0 && !respuestas.Contains(resume)) respuestas = respuestas.Append(resume).ToArray();
+            // Not from a keeper who only says to come closer: he opens nothing from there.
+            bool farOff = escrito?.OpensADoor == true && respuestas.Length == 0;
+            if (resume != 0 && !farOff && !respuestas.Contains(resume)) respuestas = respuestas.Append(resume).ToArray();
 
             // And a jailer takes the criminals carried and sells the news of those still out.
             long[] wanted = WantedHandler.OpeningReplies(npc.NpcId, mapId);
@@ -2420,7 +2421,8 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             estado.OpenDialogueMessage = siguiente.Message;
-            await PreguntarAsync(SessionContext.Current, siguiente.Message, LasQueTocan(siguiente),
+            await PreguntarAsync(SessionContext.Current, siguiente.Message,
+                                 DungeonHandler.WithoutShutDoors(estado.OpenDialogueNpcId, estado.MapId, LasQueTocan(siguiente)),
                                  Npcs.TemplateOf(estado.OpenDialogueNpcId), siguiente);
 
             Console.WriteLine($"[NPC] Reply {reply} leads to line {siguiente.Message}, " +

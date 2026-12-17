@@ -106,14 +106,14 @@ namespace Jondo.Unity.Server.Network
                     {
                         // Game phase. It starts with kqz (the ticket) and carries on with
                         // character selection and world entry over this same connection.
-                        Console.WriteLine("[+] Detected Game Node protocol on port 5555!");
+                        Console.WriteLine($"[+] Detected Game Node protocol on port {ServerPorts.Game}!");
                         // From here it is counted as a session with no ticket, not as a waiting socket.
                         waiting.Dispose();
                         await HandleBoundGameSessionAsync(clientStream, firstPayload, firstPayloadStr);
                     }
                     else
                     {
-                        Console.WriteLine("[+] Detected Connection Server protocol on port 5555!");
+                        Console.WriteLine($"[+] Detected Connection Server protocol on port {ServerPorts.Game}!");
                         await HandleConnectionServerSessionAsync(clientStream, firstPayload);
                     }
                 }

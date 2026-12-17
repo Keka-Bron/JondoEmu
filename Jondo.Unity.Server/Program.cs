@@ -13,12 +13,6 @@ namespace Jondo.Unity.Server
 {
     class Program
     {
-        public static readonly int haapiPort = 8888;
-        public static readonly int port = 15881;
-        public static readonly int gamePort = 5555;
-        public static readonly int gameNodePort = 5556;
-
-
         /// <summary>The desktop owns the main thread; the same server can run without a desktop.</summary>
         [STAThread]
         static void Main(string[] args)
@@ -308,11 +302,11 @@ namespace Jondo.Unity.Server
                     Console.WriteLine("[!] Public binding does not encrypt traffic. Use it only on " +
                                       "a trusted network or behind a VPN/tunnel.");
                 }
-                HaapiServer.Start(haapiPort, () => Volatile.Read(ref activeClientMods), mods.ControlRoutes);
-                ZaapServer.Start(port);
-                GameServerProxy.Start(gamePort);
-                GameNodeProxy.Start(gameNodePort);
-                ChatServer.Start(6337);
+                HaapiServer.Start(Launcher.ServerPorts.Haapi, () => Volatile.Read(ref activeClientMods), mods.ControlRoutes);
+                ZaapServer.Start(Launcher.ServerPorts.Zaap);
+                GameServerProxy.Start(Launcher.ServerPorts.Game);
+                GameNodeProxy.Start(Launcher.ServerPorts.GameNode);
+                ChatServer.Start(Launcher.ServerPorts.Chat);
             }
             catch (Exception ex)
             {

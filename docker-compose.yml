@@ -4,8 +4,8 @@
 #   docker compose up -d --build
 #   docker compose logs -f
 #
-# The ports are fixed in the server and the client is sent to 127.0.0.1:5555 (the launcher relays
-# it), so each running instance needs a host IP of its own: JONDO_BIND_IP.
+# Internal server ports stay fixed. Public host ports can be changed in .env;
+# enter the reachable public ports in each player's launcher settings.
 
 x-jondo-server: &jondo-server
   build:
@@ -32,27 +32,27 @@ services:
     <<: *jondo-server
     container_name: jondo-server
     ports:
-      - "${JONDO_BIND_IP:-0.0.0.0}:5555:5555"     # game and connection
-      - "${JONDO_BIND_IP:-0.0.0.0}:6337:6337"     # chat
-      - "${JONDO_BIND_IP:-0.0.0.0}:8888:8888"     # HAAPI and launcher control API
-      - "${JONDO_BIND_IP:-0.0.0.0}:15881:15881"   # Zaap
-      # - "${JONDO_BIND_IP:-0.0.0.0}:5556:5556"   # game node compatibility, not used by the client
+      - "${JONDO_BIND_IP:-0.0.0.0}:${JONDO_PUBLIC_GAME_PORT:-5555}:5555"     # game and connection
+      - "${JONDO_BIND_IP:-0.0.0.0}:${JONDO_PUBLIC_CHAT_PORT:-6337}:6337"     # chat
+      - "${JONDO_BIND_IP:-0.0.0.0}:${JONDO_PUBLIC_HAAPI_PORT:-8888}:8888"     # HAAPI and launcher control API
+      - "${JONDO_BIND_IP:-0.0.0.0}:${JONDO_PUBLIC_ZAAP_PORT:-15881}:15881"   # Zaap
+      # - "${JONDO_BIND_IP:-0.0.0.0}:${JONDO_PUBLIC_GAME_NODE_PORT:-5556}:5556" # optional compatibility
     volumes:
       - jondo-bases:/app/bases
       - jondo-config:/app/config
       - jondo-logs:/app/logs
 
-  # A second, independent server (its own world, accounts and settings) on another host IP.
+  # A second independent server. Use another IP or different public ports.
   #   docker compose --profile second up -d
   jondo-server-2:
     <<: *jondo-server
     container_name: jondo-server-2
     profiles: [second]
     ports:
-      - "${JONDO_BIND_IP_2:-127.0.0.2}:5555:5555"
-      - "${JONDO_BIND_IP_2:-127.0.0.2}:6337:6337"
-      - "${JONDO_BIND_IP_2:-127.0.0.2}:8888:8888"
-      - "${JONDO_BIND_IP_2:-127.0.0.2}:15881:15881"
+      - "${JONDO_BIND_IP_2:-127.0.0.2}:${JONDO_PUBLIC_GAME_PORT_2:-5555}:5555"
+      - "${JONDO_BIND_IP_2:-127.0.0.2}:${JONDO_PUBLIC_CHAT_PORT_2:-6337}:6337"
+      - "${JONDO_BIND_IP_2:-127.0.0.2}:${JONDO_PUBLIC_HAAPI_PORT_2:-8888}:8888"
+      - "${JONDO_BIND_IP_2:-127.0.0.2}:${JONDO_PUBLIC_ZAAP_PORT_2:-15881}:15881"
     volumes:
       - jondo-2-bases:/app/bases
       - jondo-2-config:/app/config

@@ -41,6 +41,10 @@ internal sealed class EventsPage : UserControl, IServerPage
     private readonly Action<EventSettings> _apply;
     private readonly Func<DateTime> _clock;
     private readonly List<EventCard> _cards = new();
+    /// <summary>Osavora's card: its season now, the week's, and one button for each plus the calendar's.</summary>
+    private readonly TextBlock _osavoraHint = ServerTheme.Text("", 12, LauncherPalette.TextSecondary), _osavoraSeason = ServerTheme.Text("", 12, LauncherPalette.CardText),
+        _osavoraWeek = ServerTheme.Text("", 11, LauncherPalette.TextTertiary);
+    private readonly List<(OsavoraSeasons.Season? Held, Button Button)> _seasons = new();
     internal readonly ToggleSwitch Monsters = new() { Name = "EventMonsters" };
     internal readonly Slider Chance = new() { Name = "EventChance", Minimum = 0, Maximum = 100, SmallChange = 1, LargeChange = 5, TickFrequency = 5, IsSnapToTickEnabled = false, Width = 320 };
     private readonly TextBlock _chanceValue = ServerTheme.Text("", 14, LauncherPalette.LightGold);
@@ -52,6 +56,7 @@ internal sealed class EventsPage : UserControl, IServerPage
     private bool _building = true;
     private Language _language;
     private string T(string key) => ServerSettingsTexts.Get(_language, key);
+    internal DateTime Now => _clock();
 
     /// <param name="current">The events as they stand (<see cref="EventSettings.Current"/>).</param>
     /// <param name="apply">Makes a copy the server's events (<see cref="EventSettings.Apply"/>).</param>
@@ -70,6 +75,9 @@ internal sealed class EventsPage : UserControl, IServerPage
             border.Margin = new Thickness(0, 0, 14, 14);
             grid.Children.Add(border);
         }
+
+        var osavoraCard = BuildOsavora(0xFF7FE0C0);
+        osavoraCard.Margin = new Thickness(0, 0, 14, 14);
 
         Monsters.IsCheckedChanged += (_, _) => { if (!_building) Change(s => s.EventMonsters = Monsters.IsChecked == true); Chance.IsEnabled = Monsters.IsChecked == true; };
         Chance.PropertyChanged += (_, e) =>
@@ -93,6 +101,7 @@ internal sealed class EventsPage : UserControl, IServerPage
         Status.Margin = new Thickness(2, 0, 0, 10);
         page.Children.Add(Status);
         page.Children.Add(grid);
+        page.Children.Add(osavoraCard);
         page.Children.Add(monstersCard);
         Content = new ScrollViewer { Content = page, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled };
         Read();
@@ -126,13 +135,7 @@ internal sealed class EventsPage : UserControl, IServerPage
         for (int i = 0; i < modes.Length; i++)
         {
             var mode = modes[i];
-            var button = new Button
-            {
-                Name = $"Mode.{card.Key}.{mode}", Padding = new Thickness(16, 6), FontSize = 11, FontWeight = FontWeight.Bold,
-                BorderThickness = new Thickness(1), BorderBrush = ServerTheme.Brush(LauncherPalette.BorderBrown),
-                CornerRadius = i == 0 ? new CornerRadius(6, 0, 0, 6) : i == modes.Length - 1 ? new CornerRadius(0, 6, 6, 0) : new CornerRadius(0),
-                Margin = i == 0 ? new Thickness(0) : new Thickness(-1, 0, 0, 0),
-            };
+            var button = Segment($"Mode.{card.Key}.{mode}", i, modes.Length);
             button.Click += (_, _) => SetMode(card.Id, mode);
             card.Modes[mode] = button;
             segmented.Children.Add(button);
@@ -143,17 +146,57 @@ internal sealed class EventsPage : UserControl, IServerPage
         body.Children.Add(card.Hint);
         body.Children.Add(segmented);
         body.Children.Add(card.Calendar);
-        border = new Border
-        {
-            Name = "Event." + card.Key, Child = body, Padding = new Thickness(18, 14), CornerRadius = new CornerRadius(8),
-            Background = ServerTheme.Brush(0xE61A130C), BorderThickness = new Thickness(1, 1, 1, 3),
-            BorderBrush = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.FromUInt32(LauncherPalette.BorderBrown), 0), new GradientStop(Color.FromUInt32(accent), 1) },
-            },
-        };
+        border = Frame("Event." + card.Key, body, accent);
         return card;
+    }
+
+    /// <summary>One button of a row of choices joined side by side.</summary>
+    private static Button Segment(string name, int index, int count) => new()
+    {
+        Name = name, Padding = new Thickness(16, 6), FontSize = 11, FontWeight = FontWeight.Bold,
+        BorderThickness = new Thickness(1), BorderBrush = ServerTheme.Brush(LauncherPalette.BorderBrown),
+        CornerRadius = index == 0 ? new CornerRadius(6, 0, 0, 6) : index == count - 1 ? new CornerRadius(0, 6, 6, 0) : new CornerRadius(0),
+        Margin = index == 0 ? new Thickness(0) : new Thickness(-1, 0, 0, 0),
+    };
+
+    private static Border Frame(string name, Control body, uint accent) => new()
+    {
+        Name = name, Child = body, Padding = new Thickness(18, 14), CornerRadius = new CornerRadius(8),
+        Background = ServerTheme.Brush(0xE61A130C), BorderThickness = new Thickness(1, 1, 1, 3),
+        BorderBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops = { new GradientStop(Color.FromUInt32(LauncherPalette.BorderBrown), 0), new GradientStop(Color.FromUInt32(accent), 1) },
+        },
+    };
+
+    private Border BuildOsavora(uint accent)
+    {
+        _osavoraSeason.Name = "State.osavora";
+        _osavoraWeek.Name = "Calendar.osavora";
+        _osavoraHint.TextWrapping = TextWrapping.Wrap;
+        var head = new DockPanel();
+        DockPanel.SetDock(_osavoraSeason, Dock.Right);
+        head.Children.Add(_osavoraSeason);
+        head.Children.Add(ServerTheme.Heading("OSAVORA", 15, accent));
+
+        var held = new OsavoraSeasons.Season?[] { null, OsavoraSeasons.Season.Naissance, OsavoraSeasons.Season.Chasse, OsavoraSeasons.Season.Repos };
+        var segmented = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 0 };
+        for (int i = 0; i < held.Length; i++)
+        {
+            var season = held[i];
+            var button = Segment($"Season.{season?.ToString() ?? "Auto"}", i, held.Length);
+            button.Click += (_, _) => { if (_current().Osavora != season) Change(s => s.Osavora = season); };
+            _seasons.Add((season, button));
+            segmented.Children.Add(button);
+        }
+
+        var body = new StackPanel { Spacing = 10 };
+        body.Children.Add(head);
+        body.Children.Add(_osavoraHint);
+        body.Children.Add(segmented);
+        body.Children.Add(_osavoraWeek);
+        return Frame("Event.osavora", body, accent);
     }
 
     /// <summary>Sets one event's mode, applied at once.</summary>
@@ -187,6 +230,7 @@ internal sealed class EventsPage : UserControl, IServerPage
     private string Summary(EventSettings settings)
     {
         var parts = Shown.Select(e => $"{T("Event." + SeasonalEvents.KeyOf(e.Id))} {ModeText(settings.ModeOf(e.Id)).ToLowerInvariant()}").ToList();
+        parts.Add($"Osavora: {(settings.Osavora is { } held ? T("Season." + held) : ModeText(EventMode.Auto).ToLowerInvariant())}");
         parts.Add(settings.EventMonsters ? $"{T("EventMonsters").ToLowerInvariant()} {settings.EventMonsterChance} %" : $"{T("EventMonsters").ToLowerInvariant()}: {T("ModeOff").ToLowerInvariant()}");
         return string.Join(", ", parts);
     }
@@ -206,10 +250,7 @@ internal sealed class EventsPage : UserControl, IServerPage
             var mode = settings.ModeOf(card.Id);
             foreach (var (m, button) in card.Modes)
             {
-                bool selected = m == mode;
-                button.Background = ServerTheme.Brush(selected ? m switch { EventMode.On => 0xFF3E5A16u, EventMode.Off => 0xFF5A1C16u, _ => 0xFF4A3A16u } : LauncherPalette.BarFill);
-                button.Foreground = ServerTheme.Brush(selected ? LauncherPalette.BaseText : LauncherPalette.TextTertiary);
-                button.Classes.Set("selected", selected);
+                Paint(button, m == mode, m);
             }
             // Read from the settings the page shows, so the dots follow them before the server does.
             bool on = SeasonalEvents.ForcedOn.ContainsKey(card.Id) || mode switch
@@ -223,11 +264,22 @@ internal sealed class EventsPage : UserControl, IServerPage
             var (start, end) = SeasonalEvents.WindowAround(card.Id, now);
             card.Calendar.Text = string.Format(T("NextWindow"), start.ToString("d MMM", culture), end.AddDays(-1).ToString("d MMM", culture));
         }
+        var moment = new DateTimeOffset(now);
+        foreach (var (held, button) in _seasons) Paint(button, held == settings.Osavora, held == null ? EventMode.Auto : EventMode.On);
+        _osavoraSeason.Text = T("Season." + (settings.Osavora ?? OsavoraSeasons.OfTheWeek(moment)));
+        _osavoraWeek.Text = string.Format(T("Osavora.Week"), T("Season." + OsavoraSeasons.OfTheWeek(moment)), OsavoraSeasons.NextChange(moment).ToString("d MMM", culture));
         Monsters.IsChecked = settings.EventMonsters;
         Chance.IsEnabled = settings.EventMonsters;
         if (!_chanceDelay.IsEnabled) Chance.Value = settings.EventMonsterChance;
         _chanceValue.Text = $"{(int)Math.Round(Chance.Value)} %";
         _building = building;
+    }
+
+    private static void Paint(Button button, bool selected, EventMode mode)
+    {
+        button.Background = ServerTheme.Brush(selected ? mode switch { EventMode.On => 0xFF3E5A16u, EventMode.Off => 0xFF5A1C16u, _ => 0xFF4A3A16u } : LauncherPalette.BarFill);
+        button.Foreground = ServerTheme.Brush(selected ? LauncherPalette.BaseText : LauncherPalette.TextTertiary);
+        button.Classes.Set("selected", selected);
     }
 
     public void ApplyLanguage(Language language)
@@ -239,6 +291,8 @@ internal sealed class EventsPage : UserControl, IServerPage
             card.Hint.Text = T($"Event.{card.Key}.Hint");
             foreach (var (mode, button) in card.Modes) button.Content = ModeText(mode);
         }
+        foreach (var (held, button) in _seasons) button.Content = held == null ? ModeText(EventMode.Auto) : T("Osavora." + held);
+        _osavoraHint.Text = T("Osavora.Hint");
         _monstersTitle.Text = T("EventMonsters");
         Monsters.OnContent = Monsters.OffContent = T("EventMonstersOn");
         _chanceLabel.Text = T("EventChance");
