@@ -19400,12 +19400,12 @@
       "why": "Quest 2408. Client NPC 6271 «Esprit de contagion», map 205521410 [25,-33] subarea 942. INFERRED: the position lacks a capture. Cell 315 is absent from the client walkable list. Verify visibility and interaction in the client."
     },
     {
-      "cell": 320,
-      "criterion": "(Qa=2408&Qo>18058&Qo<18059)|(Qa=2408&Qo>18060&Qo<18061)",
+      "cell": 262,
+      "criterion": "Qa=2151|(Qa=2408&Qo>18058&Qo<18059)|(Qa=2408&Qo>18060&Qo<18061)",
       "map": 207623178,
       "npc": 5622,
       "orientation": 3,
-      "why": "Quest 2408. Client NPC 5622 «Esprit du Bois», map 207623178 [10,10] subarea 942 Spirit Clearing. INFERRED: the position lacks a capture. Cell 320 is absent from the client walkable list. Verify visibility and interaction in the client."
+      "why": "The Spirit of the Forest (5622 «Esprit du Bois») in the spirits' clearing [8,10] (207623178): «Más leña al fuego» (2151) and «Par ce serment s'écrit le monde» (2408). Cell 262 measured on the guide's picture 6w73 laid over the client's map (Dofus pour les noobs, «Par ce serment s'écrit le monde»); he faces the south-west there."
     },
     {
       "cell": 327,
@@ -20319,11 +20319,11 @@
     },
     {
       "cell": 330,
-      "criterion": "Qf=2010&PL>179&Sc=702&Qa!2011&Qf!2011",
+      "criterion": "(Qf=2010&PL>179&Sc=702)|Qa=2011|Qf=2011",
       "map": 194905088,
       "npc": 4496,
       "orientation": 1,
-      "why": "Frappez, ami, et entrez (2010). Client 3.6 NPC 4496 «Plénie Potentiel» on map 194905088 [-69,-71] subarea 605 Coldiron Gate. INFERRED cell 330 and facing."
+      "why": "«Plénie Potentiel» (4496) at the Coldiron Gate [-69,-71]: she gives 2011 and is talked to again in it (14274, 14290) and in 2013 (14316), so she stays. INFERRED cell 330 and facing."
     },
     {
       "cell": 287,
