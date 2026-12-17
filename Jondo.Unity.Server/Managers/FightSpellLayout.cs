@@ -95,11 +95,15 @@ namespace Jondo.Unity.Server.Managers
             return layout;
         }
 
-        private static void AddOnFreeSlot(Layout layout, int spell, int grade)
+        // The native client shows twelve shortcuts per page. A full saved bar ends
+        // four slots into page four. Fight-only loans can use the rest of that page
+        // without replacing a saved shortcut or increasing the saved bar limit.
+        internal static void AddOnFreeSlot(Layout layout, int spell, int grade)
         {
+            const int fightSlots = 4 * 12;
             layout.Spells.Add((spell, grade));
             var taken = layout.Bar.Select(b => b.Slot).ToHashSet();
-            int slot = Enumerable.Range(1, SlotCount - 1).FirstOrDefault(s => !taken.Contains(s));
+            int slot = Enumerable.Range(1, fightSlots - 1).FirstOrDefault(s => !taken.Contains(s));
             if (slot > 0) layout.Bar.Add((slot, spell));
         }
 

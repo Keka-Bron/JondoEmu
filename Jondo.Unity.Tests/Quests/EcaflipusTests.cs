@@ -177,6 +177,31 @@ public sealed class EcaflipusTests
     }
 
     [Fact]
+    public Task The_solo_trap_is_available_on_the_first_map_snapshot_until_victory()
+    {
+        const long room = 163316740;
+        return WithAgent(8_906_810_460, room, pipe =>
+        {
+            NpcFights.Fight? Trap() => NpcFights.ForElement(room, 503200, pipe.Session.State.ElementsUsed.Contains);
+            Assert.Null(Trap());
+            var run = QuestEngine.Log!.Restore(1712, QuestEngine.Book!.Objective(10459)!.StepId, null, false);
+            Assert.Null(Trap());
+            run.Done.Add(10458);
+            var trap = Assert.IsType<NpcFights.Fight>(Trap());
+            Assert.True(trap.Solo);
+            Assert.Equal(-1, trap.ElementType);
+            Assert.Equal(450, trap.PlayerCell);
+            Assert.Equal(new[] { 315 }, trap.MonsterCells);
+            Assert.Equal(new[] { 6514, 6515 }, trap.Rules.Grants);
+            run.Done.Add(10459);
+            Assert.NotNull(Trap());
+            run.Done.Add(10460);
+            Assert.Null(Trap());
+            return Task.CompletedTask;
+        });
+    }
+
+    [Fact]
     public Task Pierre_can_reopen_the_trap_room_until_the_chest_is_searched()
     {
         const long outside = 161481988;
