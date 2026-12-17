@@ -2938,7 +2938,7 @@
           "choices": [
             { "reply": 37156, "next": 30769, "quest": 1444, "beforeObjective": 7978 },
             { "reply": 37158, "next": 30772, "quest": 1444, "afterObjective": 7978, "beforeObjective": 7983, "criterion": "PO!14813&PO!14869" },
-            { "reply": 37138, "next": 30760, "completes": 13894, "params": [[30, 13894]] },
+            { "reply": 37138, "next": 30760, "quest": 2009, "completes": 13894, "params": [[30, 13894]] },
             { "reply": 37146, "quest": 938, "completes": 5702, "params": [[30, 5702]], "next": 30765 },
             { "reply": 37150, "quest": 938, "completes": 5711, "params": [[30, 5711]], "next": 30766 },
             { "reply": 37137, "next": 30759 },
