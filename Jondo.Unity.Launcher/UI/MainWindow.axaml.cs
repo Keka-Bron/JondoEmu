@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Jondo.Unity.Launcher.UI.Widgets;
 
 namespace Jondo.Unity.Launcher.UI
@@ -237,6 +238,13 @@ namespace Jondo.Unity.Launcher.UI
         /// accounts shows the empty state, which is exactly the screen NOT to look at when
         /// working on the team's design.
         /// </remarks>
+        /// <summary>A server that answers, with this protocol, for the tests.</summary>
+        internal void EnLineaDeMentira(string protocol)
+        {
+            (_servidorEnLinea, _protocoloDelServidor) = (true, protocol);
+            RefrescarEstado();
+        }
+
         internal void MeterCuentasDeMentira(int cuantas)
         {
             _cuentas.Clear();
@@ -758,19 +766,39 @@ namespace Jondo.Unity.Launcher.UI
             string juego = _servidorEnLinea ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? "" : "";
             var server = _savedServers?.Active ?? LauncherPreferences.ServerForRun;
             string serverName = server.Name;
-            // The bar holds the sections, the flags and this. The server's name only tells something to
-            // whoever has several or plays on another machine, and the client's version makes way for it.
-            bool narrow = Bounds.Width < 1240;
-            bool named = !narrow && (_savedServers?.Servers.Count > 1 || !server.IsLocal);
-            Secciones.Classes.Set("narrow", narrow);
-            CurrentServerName.IsVisible = named;
             CurrentServerName.Text = serverName;
-            TextoEstado.Text = Textos.Estado(_idioma, _servidorEnLinea)
-                + (juego.Length > 0 && (!named || Bounds.Width >= 1500) ? " · " + juego : "");
+            // The server's name only tells something to whoever has several or plays on another machine.
+            FitTheBar(juego, _savedServers?.Servers.Count > 1 || !server.IsLocal);
             TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
             PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
             ToolTip.SetTip(PildoraEstado, serverName + (juego.Length > 0 ? " · " + juego : "")
                 + Environment.NewLine + Network.ControlClient.Base);
+        }
+
+        /// <summary>
+        /// The bar holds the sections, the flags and the status: what matters least makes way, piece by piece, until
+        /// everything fits. Measured, not told by the window's width: the letters of Linux are wider than Windows'.
+        /// </summary>
+        private void FitTheBar(string version, bool named)
+        {
+            var bar = (Grid)BarraSuperior.Child!;
+            string status = Textos.Estado(_idioma, _servidorEnLinea), withVersion = version.Length > 0 ? status + " · " + version : status;
+            foreach (var (roomy, name, text) in new[]
+                     {
+                         (true, named, withVersion), (true, named, named ? status : withVersion), (false, named, named ? status : withVersion),
+                         (false, false, withVersion), (false, false, status), (false, false, ""),
+                     })
+            {
+                Secciones.Classes.Set("narrow", !roomy);
+                CurrentServerName.IsVisible = name;
+                TextoEstado.Text = text;
+                TextoEstado.IsVisible = text.Length > 0;
+                // A changed text does not tell its parents until the next layout: without this they answer the width they had.
+                foreach (var inside in bar.GetVisualDescendants().OfType<Avalonia.Layout.Layoutable>()) inside.InvalidateMeasure();
+                foreach (var piece in bar.Children) piece.Measure(Avalonia.Size.Infinity);
+                if (bar.Children.Sum(piece => piece.DesiredSize.Width) + bar.Margin.Left + bar.Margin.Right <= Bounds.Width) break;
+            }
+            bar.InvalidateMeasure();
         }
 
         private void RefrescarBotonDeMusica()
