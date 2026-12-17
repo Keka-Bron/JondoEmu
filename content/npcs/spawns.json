@@ -21274,6 +21274,62 @@
       "orientation": 1,
       "criterion": "Qa=2044&Qo>14572&Qo<14573",
       "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. INFERRED: the pedestal is on the square, accessible after the promise is kept."
+    },
+    {
+      "map": 88081686,
+      "npc": 2804,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "(Qf=1613&OA=1077&OA=1107&OA=1147&PL>179&Qa!1614&Qf!1614)|(Qa=1614&Qo<9499)",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: near the temple. The client supplies the start requirements and map."
+    },
+    {
+      "map": 148898305,
+      "npc": 2804,
+      "cell": 270,
+      "orientation": 1,
+      "criterion": "Qa=1614&Qo>9499&Qo<9504",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: at the stone, before the bird and when the spell is broken."
+    },
+    {
+      "map": 148898305,
+      "npc": 2821,
+      "cell": 304,
+      "orientation": 1,
+      "criterion": "Qa=1614&Qo>9500&Qo<9501",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: above the stone, opposite Khelebragon."
+    },
+    {
+      "map": 144703488,
+      "npc": 2663,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: by the Museum. The herald admits the escort to the Well."
+    },
+    {
+      "map": 143396353,
+      "npc": 2657,
+      "cell": 464,
+      "orientation": 1,
+      "criterion": "Qa!1614|Qo<9503|Qo>9505|(Qo<9504&PO!16139)",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Keep the usual Xelor for 1582 outside the escort. His sprite otherwise intercepts clicks on the second Xelor and the guide."
+    },
+    {
+      "map": 143396353,
+      "npc": 2701,
+      "cell": 464,
+      "orientation": 1,
+      "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: use the existing Xelor tile during the escort. Cell 450 is the arrival."
+    },
+    {
+      "map": 143396353,
+      "npc": 2804,
+      "cell": 479,
+      "orientation": 1,
+      "criterion": "Qa=1614&Qo>9504&Qo<9505",
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. INFERRED: the last walkable tile beside the arrival."
     }
   ]
 }

@@ -1,5 +1,9 @@
 # World Quests native validation
 
+## Coverage on 17 December 2026
+
+All 145 distinct quests in category 4 of the client catalogue have entries in the played quest register. Of those, 134 were already recorded upstream. The eleven native playthroughs added here cover 2074, 2075, 2040–2044, 2409, 2420, 2449 and 1614. The increase from 119 to 145 in the README includes the fifteen historical corrections documented below. Coverage describes the completed routes. It does not certify every dialogue variant or combat balance.
+
 ## 15 December 2026
 
 ### Revenons à nos bouftons (2006)
@@ -160,3 +164,23 @@ After the initial win, the test restored a save from before the trial. A turn wi
 No item 7114 appeared in the quest payout. Claiming the pending achievements through the client, including Noir d'ébène (1704), added one Dofus Ébène. The guide's displayed XP is one higher. The run used prepared external prerequisites, the dungeon key, the learned spell, enhanced equipment and QA travel between distant maps. An inactive client sometimes required the local test service to end the current turn. No objective or fight result was set by that service. The route checks progression and rewards. Exact inferred placements, alternative dialogue, the full spell recharge matrix and encounter balance remain outside this check.
 
 Sources include the [quest walkthrough](https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html), [Solar](https://www.dofuspourlesnoobs.com/tour-de-solar.html), [Guide Dofus](https://guidedofus.com/v2/un-nouvel-heritier) and the supplied client catalogue.
+
+### La quête de l'oiseau du temps (1614)
+
+The client accepted the quest outside the Xelor temple. Showing the Dofus des Veilleurs kept item 16061 in the inventory. The guardian led to the dial without a dungeon key. At server hour 05, stepping on II left the party in the dial room and stepping on V opened the stone room. A server test checks all 24 hours and the locked dial before the first objective.
+
+The client found Khelebragon, declined the encounter once and returned with three other characters. The first attempt exposed a double resolution of spell 5502. The party was eliminated at the start even though the round 17 timer was armed. On a fresh run after the fix, all four survived through round 17. The delayed effect defeated monster 3970 and victory credited objective 9501. Server tests cover a companion in the fourth place, an extra summon and invalid party sizes.
+
+After talking to Méthée, the character took Khelebragon (16139) to the herald. At the Well, the Xelor for quest 1582 intercepted the click. After correcting visibility, the client re-entered through the herald, spoke to Xelor (2701) and lost the follower item. Khelebragon's reply 24203 completed the seventh objective and returned the character to the present. Revisiting the Well showed only the usual Xelor (2657), and the starting NPC no longer offered the quest at the temple.
+
+| Reply 24203 | Before | After | Change |
+|---|---:|---:|---:|
+| XP | 5,898,498,959 | 5,901,123,958 | +2,624,999 |
+| Kamas | 3,919,884 | 3,963,864 | +43,980 |
+| Dofus Nébuleux (8698) | 0 | 0 | 0 |
+
+Claiming the pending achievements through the client then added one Dofus Nébuleux. The server recorded 5,249,999 XP, 43,980 kamas and one item for achievement 1188 separately. Quest XP was one below the guide's displayed amount.
+
+The muted test session used prepared external prerequisites, enhanced equipment and travel between distant maps. The three helpers had the quest marked complete and quest sharing disabled. The main character started without quest 1614. The local test service could end a turn when the background client flagged inactivity. It did not credit objectives or set the result. NPC positions and some reply connections were inferred. The run did not measure difficulty with ordinary equipment.
+
+Sources include [Dofus pour les Noobs](https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html), [Dofuthèque](https://www.dofutheque.com/la-quete-de-l-oiseau-du-temps), [Dofusérie](https://www.dofuserie.com/quetes/la-quete-de-l-oiseau-du-temps/) and the supplied client catalogue.

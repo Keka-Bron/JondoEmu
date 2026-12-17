@@ -38650,6 +38650,68 @@
      "afterObjectives": [
        14572
      ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9499,
+     "kind": "order",
+     "why": "The Dofus des Veilleurs is shown, never handed over. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html."
+   },
+   {
+     "quest": 1614,
+     "objective": 9500,
+     "kind": "order",
+     "why": "Find Khelebragon under the spell after passing the dial. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9499
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9501,
+     "kind": "beat",
+     "why": "Win the encounter before speaking to Methea. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "map": 148898305,
+     "monster": 3970,
+     "afterObjectives": [
+       9500
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9502,
+     "kind": "order",
+     "why": "Hear the full explanation before returning to Khelebragon. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9501
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9503,
+     "kind": "order",
+     "why": "Leave the Megalith with follower 16139. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9502
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9504,
+     "kind": "order",
+     "why": "Introduce Khelebragon to Xelor and hear the explanation. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9503
+     ]
+   },
+   {
+     "quest": 1614,
+     "objective": 9505,
+     "kind": "order",
+     "why": "Leave the Well with the blessing of the dragon. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html.",
+     "afterObjectives": [
+       9504
+     ]
    }
   ]
 }

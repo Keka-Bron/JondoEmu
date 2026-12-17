@@ -96546,7 +96546,12 @@
             { "reply": 23380, "criterion": "Qa!1612" },
             { "reply": 43318, "next": 34395, "quest": 2062, "criterion": "Qa=2062&Qo>14834&Qo<14836" },
             { "reply": 43321, "next": 34397, "quest": 2062, "criterion": "Qa=2062&Qo>14837&Qo<14841" },
-            { "reply": 43319, "next": 34396, "quest": 2062, "criterion": "Qa=2062&Qo>14835&Qo<14838" }
+            { "reply": 43319, "next": 34396, "quest": 2062, "criterion": "Qa=2062&Qo>14835&Qo<14838" },
+            {
+              "reply": 24045,
+              "next": 20085,
+              "criterion": "((Qa=1614&Qo>9499&Qo<9504)|Qf=1614)"
+            }
           ]
         },
         {
@@ -96590,9 +96595,22 @@
           "choices": [
             { "reply": 43322, "teleport": 143139847 }
           ]
+        },
+        {
+          "message": 20085,
+          "choices": [
+            {
+              "reply": 24043,
+              "criterion": "((Qa=1614&Qo>9499&Qo<9504)|Qf=1614)",
+              "teleport": 143139847
+            },
+            {
+              "reply": 24044
+            }
+          ]
         }
       ],
-      "why": "Hyperia Alcauda at Fraktal's megalith (Dofus pour les noobs («C'est dans la boîte»)): she asks what the player knows about Meteo and the Dodecarium (20081-20083), asks for four time fragments (20084; «Ir en busca de esos cazadores de tiempo» 24038 closes 9478) and, with the four fragments in the bag, lets the player into the megalith (24045 closes 9480 and teleports to the stone room). INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): Hyperia lets the player in without a key if the disturbed xeloformes are beaten (43320 starts the fight), then opens the way to Fraktal's sanctum (43322). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies)."
+      "why": "Hyperia Alcauda at Fraktal's megalith (Dofus pour les noobs («C'est dans la boîte»)): she asks what the player knows about Meteo and the Dodecarium (20081-20083), asks for four time fragments (20084; «Ir en busca de esos cazadores de tiempo» 24038 closes 9478) and, with the four fragments in the bag, lets the player into the megalith (24045 closes 9480 and teleports to the stone room). INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): Hyperia lets the player in without a key if the disturbed xeloformes are beaten (43320 starts the fight), then opens the way to Fraktal's sanctum (43322). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. 24045 also leads to the dial for 1614 and its returning helpers. The route takes no dungeon key."
     },
   {
       "npc": 2828,
@@ -96689,9 +96707,76 @@
         {
           "message": 20088,
           "choices": []
+        },
+        {
+          "message": 20185,
+          "choices": [
+            {
+              "reply": 24155,
+              "next": 20186
+            }
+          ]
+        },
+        {
+          "message": 20186,
+          "choices": [
+            {
+              "reply": 24154,
+              "next": 20187
+            }
+          ]
+        },
+        {
+          "message": 20187,
+          "choices": [
+            {
+              "reply": 24153,
+              "next": 20188
+            }
+          ]
+        },
+        {
+          "message": 20188,
+          "choices": [
+            {
+              "reply": 24152,
+              "next": 20189
+            }
+          ]
+        },
+        {
+          "message": 20189,
+          "choices": [
+            {
+              "reply": 24151,
+              "next": 20190
+            }
+          ]
+        },
+        {
+          "message": 20190,
+          "choices": [
+            {
+              "reply": 24149,
+              "quest": 1614,
+              "completes": 9502,
+              "params": [
+                [
+                  30,
+                  9502
+                ]
+              ]
+            }
+          ]
         }
       ],
-      "why": "Meteo in the stone room (Dofus pour les noobs («C'est dans la boîte»)): «Intentar iniciar una conversación» (24050) closes 9481; she ignores the player (20088). INFERRED order of the replies: the client carries sentences and answers but not which go together."
+      "why": "Meteo in the stone room (Dofus pour les noobs («C'est dans la boîte»)): «Intentar iniciar una conversación» (24050) closes 9481; she ignores the player (20088). INFERRED order of the replies: the client carries sentences and answers but not which go together. 1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. The old greeting remains available for quest 1612.",
+    "openings": [
+      {
+        "message": 20185,
+        "criterion": "Qa=1614&Qo>9501&Qo<9502"
+      }
+    ]
     },
   {
       "npc": 2793,
@@ -201765,6 +201850,383 @@
         }
       ],
       "why": "2044, step 2696. Client templates and https://www.dofuspourlesnoobs.com/un-nouvel-heritier.html. The quest gives three 19405. Achievement 1704, reward 5774, owns item 7114."
+    },
+    {
+      "npc": 2804,
+      "map": 88081686,
+      "opening": 20213,
+      "lines": [
+        {
+          "message": 20213,
+          "choices": [
+            {
+              "reply": 24185,
+              "next": 20214
+            }
+          ]
+        },
+        {
+          "message": 20214,
+          "choices": [
+            {
+              "reply": 24184,
+              "next": 20215
+            }
+          ]
+        },
+        {
+          "message": 20215,
+          "choices": [
+            {
+              "reply": 24182,
+              "next": 20216
+            },
+            {
+              "reply": 24183
+            }
+          ]
+        },
+        {
+          "message": 20216,
+          "choices": [
+            {
+              "reply": 24181,
+              "next": 20217,
+              "startsQuest": 1614,
+              "params": [
+                [
+                  34,
+                  1614
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 20217,
+          "choices": [
+            {
+              "reply": 24179,
+              "next": 20218,
+              "criterion": "Qa=1614&Qo<9499&PO=16061"
+            }
+          ]
+        },
+        {
+          "message": 20218,
+          "choices": [
+            {
+              "reply": 24178,
+              "next": 20219,
+              "criterion": "Qa=1614&Qo<9499&PO=16061",
+              "quest": 1614,
+              "completes": 9499,
+              "params": [
+                [
+                  30,
+                  9499
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Offer the quest on 20216. The second version of the exchange is for returning with the Dofus after leaving.",
+      "openings": [
+        {
+          "message": 20217,
+          "criterion": "Qa=1614&Qo<9499"
+        }
+      ]
+    },
+    {
+      "npc": 2804,
+      "map": 148898305,
+      "opening": 20222,
+      "lines": [
+        {
+          "message": 20222,
+          "choices": [
+            {
+              "reply": 24190,
+              "next": 20223,
+              "criterion": "Qa=1614&Qo>9499&Qo<9500"
+            }
+          ]
+        },
+        {
+          "message": 20223,
+          "choices": [
+            {
+              "reply": 24189,
+              "criterion": "Qa=1614&Qo>9499&Qo<9500",
+              "quest": 1614,
+              "completes": 9500,
+              "params": [
+                [
+                  30,
+                  9500
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 20224,
+          "choices": [
+            {
+              "reply": 24186,
+              "next": 20225
+            }
+          ]
+        },
+        {
+          "message": 20225,
+          "choices": [
+            {
+              "reply": 24194,
+              "next": 20226
+            }
+          ]
+        },
+        {
+          "message": 20226,
+          "choices": [
+            {
+              "reply": 24193,
+              "next": 20227
+            }
+          ]
+        },
+        {
+          "message": 20227,
+          "choices": [
+            {
+              "reply": 24192,
+              "next": 20228
+            },
+            {
+              "reply": 24196,
+              "next": 20229,
+              "criterion": "Qa=1614&Qo>9503&Qo<9504&PO!16139"
+            }
+          ]
+        },
+        {
+          "message": 20228,
+          "choices": [
+            {
+              "reply": 24191,
+              "criterion": "Qa=1614&Qo>9502&Qo<9503",
+              "quest": 1614,
+              "completes": 9503,
+              "params": [
+                [
+                  30,
+                  9503
+                ]
+              ],
+              "gives": 16139,
+              "teleport": 144969990
+            }
+          ]
+        },
+        {
+          "message": 20229,
+          "choices": [
+            {
+              "reply": 24195,
+              "criterion": "Qa=1614&Qo>9503&Qo<9504&PO!16139",
+              "gives": 16139,
+              "teleport": 144969990
+            }
+          ]
+        }
+      ],
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Use the silent greeting until the bird is challenged. The player can pick up the guide again if the follower is lost.",
+      "openings": [
+        {
+          "message": 20224,
+          "criterion": "Qa=1614&Qo>9502&Qo<9503"
+        },
+        {
+          "message": 20227,
+          "criterion": "Qa=1614&Qo>9503&Qo<9504&PO!16139"
+        }
+      ]
+    },
+    {
+      "npc": 2821,
+      "map": 148898305,
+      "opening": 20090,
+      "lines": [
+        {
+          "message": 20090,
+          "choices": [
+            {
+              "reply": 24150,
+              "next": 20447,
+              "criterion": "Qa=1614&Qo>9500&Qo<9501"
+            },
+            {
+              "reply": 24051
+            }
+          ]
+        },
+        {
+          "message": 20447,
+          "choices": [
+            {
+              "reply": 24460,
+              "criterion": "Qa=1614&Qo>9500&Qo<9501"
+            },
+            {
+              "reply": 24461,
+              "next": 20448
+            }
+          ]
+        },
+        {
+          "message": 20448,
+          "choices": [
+            {
+              "reply": 24459
+            }
+          ]
+        }
+      ],
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Challenge, warning, then either attack or retreat."
+    },
+    {
+      "npc": 2663,
+      "map": 144703488,
+      "opening": 19595,
+      "lines": [
+        {
+          "message": 19595,
+          "choices": [
+            {
+              "reply": 23448,
+              "next": 19597,
+              "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139"
+            },
+            {
+              "reply": 23444
+            }
+          ]
+        },
+        {
+          "message": 19597,
+          "choices": [
+            {
+              "reply": 23446,
+              "criterion": "Qa=1614&Qo>9503&Qo<9504&PO=16139",
+              "teleport": 143396353
+            },
+            {
+              "reply": 23447
+            }
+          ]
+        }
+      ],
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. The accepting branch uses 19597 for a player who has completed the prerequisite chains."
+    },
+    {
+      "npc": 2701,
+      "map": 143396353,
+      "opening": 19589,
+      "lines": [
+        {
+          "message": 19589,
+          "choices": [
+            {
+              "reply": 23428,
+              "next": 19590
+            }
+          ]
+        },
+        {
+          "message": 19590,
+          "choices": [
+            {
+              "reply": 24202,
+              "next": 20232
+            }
+          ]
+        },
+        {
+          "message": 20232,
+          "choices": [
+            {
+              "reply": 24201,
+              "next": 20233
+            }
+          ]
+        },
+        {
+          "message": 20233,
+          "choices": [
+            {
+              "reply": 24200,
+              "next": 20234
+            }
+          ]
+        },
+        {
+          "message": 20234,
+          "choices": [
+            {
+              "reply": 24199,
+              "quest": 1614,
+              "completes": 9504,
+              "params": [
+                [
+                  30,
+                  9504
+                ]
+              ],
+              "takes": 16139
+            }
+          ]
+        }
+      ],
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. The dragon and the box are addressed in 20232 through 20234."
+    },
+    {
+      "npc": 2804,
+      "map": 143396353,
+      "opening": 20235,
+      "lines": [
+        {
+          "message": 20235,
+          "choices": [
+            {
+              "reply": 24204,
+              "next": 20236,
+              "criterion": "Qa=1614&Qo>9504&Qo<9505"
+            }
+          ]
+        },
+        {
+          "message": 20236,
+          "choices": [
+            {
+              "reply": 24203,
+              "criterion": "Qa=1614&Qo>9504&Qo<9505",
+              "quest": 1614,
+              "completes": 9505,
+              "params": [
+                [
+                  30,
+                  9505
+                ]
+              ],
+              "teleport": 144703488
+            }
+          ]
+        }
+      ],
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. The achievement, not a second dialogue grant, awards the Nebulous Dofus."
     }
   ]
 }

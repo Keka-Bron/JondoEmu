@@ -58,7 +58,7 @@ namespace Jondo.Unity.Server.Handlers
                 alliesMustLive: fight.AlliesMustLive,
                 winMapId: fight.WinMapId, winCellId: fight.WinCellId, winMarks: fight.Marks,
                 alliesPlayedBy: fight.AlliesPlayed ? characterId : 0,
-                defeatFree: fight.DefeatFree, solo: fight.Solo, allowCompanion: fight.AllowCompanion,
+                defeatFree: fight.DefeatFree, solo: fight.Solo, allowCompanion: fight.AllowCompanion, peopleCap: fight.PeopleCap,
                 loseMapId: fight.LoseMapId, loseCellId: fight.LoseCellId,
                 startCells: fight.Start, loseMarks: fight.LoseMarks,
                 protectedAlly: fight.ProtectedAlly, surviveUntilRound: fight.SurviveUntilRound,

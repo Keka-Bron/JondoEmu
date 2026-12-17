@@ -3159,6 +3159,15 @@ namespace Jondo.Unity.Server.Managers
             var fuera = new List<Outcome>();
             bombasYaEstalladas ??= new HashSet<long>();
             if (depth > HondoMaximo) return fuera;
+            if (spell == 5502 && grade == 2 && caster.MonsterId == 3970 && trigger == AlLanzar)
+            {
+                // The Time Bird counts the party once. Resolving both masks
+                // per fighter can arm the timer AND wipe a full party when
+                // the first branch clears state 6376 before the second runs.
+                int party = combat.Azul.Count(f => f.IsAlive && !f.EsInvocado && (f.Id > 0 || f.IsCompanion));
+                return Resolver(combat, caster, spell, party == 4 ? 3 : 4, caster,
+                    AlLanzar, round, depth + 1, caster.CellId);
+            }
             if (combat.ArenaMapId == 195303938 && spell == 11655 && caster.MonsterId == 5388
                 && trigger == AlLanzar && combat.Azul.FirstOrDefault(f => f.Id > 0 && f.IsAlive) is { } player)
             {

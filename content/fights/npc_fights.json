@@ -6756,6 +6756,21 @@
       },
       "marks": -2044002,
       "defeatFree": true
+    },
+    {
+      "npc": 2821,
+      "map": 148898305,
+      "reply": 24460,
+      "criterion": "Qa=1614&Qo>9500&Qo<9501",
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 3970,
+          "grade": 0
+        }
+      ],
+      "why": "1614, step 2234. Client templates and https://www.dofuspourlesnoobs.com/la-quete-de-l-oiseau-du-temps.html. Native 5378 calls 5502 to check the four participants, punish a death and end on round 17.",
+      "peopleCap": 4
     }
   ]
 }

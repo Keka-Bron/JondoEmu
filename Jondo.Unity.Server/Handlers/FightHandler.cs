@@ -68,7 +68,7 @@ namespace Jondo.Unity.Server.Handlers
                                                                int loseMarks = 0, int protectedAlly = 0,
                                                                int surviveUntilRound = 0,
                                                                bool invulnerableEnemies = false, int wagerKamas = 0,
-                                                               bool allowCompanion = false)
+                                                               bool allowCompanion = false, int peopleCap = 0)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -180,6 +180,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // A temporal anomaly's guardian is fought by four at most.
             if (Managers.AnomalyPlaces.ByRoom(mapId) != null) fight.PeopleCap = Managers.AnomalyPlaces.PeopleCap;
+            if (peopleCap > 0) fight.PeopleCap = Math.Min(peopleCap, CapOf(fight));
             // A quest's fight played alone has one place per side.
             if (PlayedAlone(solo, namedArena ? arenaMapId : mapId)) fight.PeopleCap = 1;
             var policy = FightParticipants.Policy;
