@@ -228,6 +228,13 @@ namespace Jondo.Unity.Server.Network
                     if (message == null) break;
                     var (type, payload) = message.Value;
 
+                    // Also before signing in: newer clients see first that the service answers, and give up if it does not.
+                    if (type == Ping)
+                    {
+                        await connection.SendAsync(Pong, payload);
+                        continue;
+                    }
+
                     if (connection.AccountId == 0)
                     {
                         if (type != Application) continue;
@@ -237,9 +244,6 @@ namespace Jondo.Unity.Server.Network
 
                     switch (type)
                     {
-                        case Ping:
-                            await connection.SendAsync(Pong, payload);
-                            break;
                         case Application:
                             await HandleFrameAsync(connection, payload);
                             break;
