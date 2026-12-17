@@ -122,7 +122,8 @@ public sealed class ArchmonsterFairyTests
         try
         {
             await using var pipe = await ClientPipe.OpenAsync(account, character, map);
-            await using var observer = await ClientPipe.OpenAsync(account + 1, character + 1, map);
+            // Not the next id: the base gives that one to a character another test makes meanwhile.
+            await using var observer = await ClientPipe.OpenAsync(account + 1, character + 1_000_000_000, map);
             using var context = SessionContext.Push(pipe.Session);
             var fairy = Equipment.Create(CompassItemHandler.ArchmonsterFairy, 2, []);
             Assert.NotNull(fairy);
