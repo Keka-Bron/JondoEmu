@@ -2423,7 +2423,7 @@ namespace Jondo.Unity.Server.Managers
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
-            if (questId == SnowmanContestQuest)
+            if (questId is SnowmanContestQuest or 2528)
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
 
             // A quest taken again gathers afresh: the fresh carrots of a daily are there for the
@@ -2488,6 +2488,21 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Whether an objective is this character's (QuestCriteria.OfObjective).</summary>
         internal static bool AppliesTo(QuestLog log, int objectiveId)
         {
+            // Suivre son instinct. Draw once from the nine pairs using the saved
+            // run seed, so the clue, prey, catalyst and tool survive a reconnect.
+            if (objectiveId is >= 19379 and <= 19384 or >= 19416 and <= 19418
+                && log.Run(2525) is { } hunt)
+                return OsavoraSeasons.HuntApplies(objectiveId, hunt.Seed);
+            // Le gourmet solitaire: the catalogue lists all three recipes in one step.
+            // Keep the accepted recipe across reconnects and Monday's season change.
+            if (objectiveId is >= 19428 and <= 19445 or >= 19449 and <= 19451
+                && log.Run(2528) is { } gourmet)
+            {
+                var accepted = gourmet.AttemptStartedAt > 0
+                    ? DateTimeOffset.FromUnixTimeSeconds(gourmet.AttemptStartedAt)
+                    : new DateTimeOffset(QuestLog.Clock());
+                return OsavoraSeasons.RecipeApplies(objectiveId, accepted);
+            }
             string criterion = QuestCriteria.OfObjective(objectiveId);
             return criterion.Length == 0 || QuestCriterion.Judge(criterion, log).Met;
         }

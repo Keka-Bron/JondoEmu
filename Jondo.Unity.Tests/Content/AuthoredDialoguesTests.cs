@@ -250,7 +250,9 @@ namespace Jondo.Unity.Tests.Content
         /// no entras en esta categoría».
         /// </summary>
         // «Mazmorra veraniega» (896) names 11444, and Penelop says 11445, a line with the same text.
-        private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447, [896] = 11445 };
+        // 2519 starts with reply 80838 on 59050. The step's 59060 sends the player to
+        // the temple after the conversation with Mûnir (19460), inside that same step.
+        private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447, [896] = 11445, [2519] = 59050 };
 
         /// <summary>
         /// Quests whose declared line sits on a branch the tree does not author yet.
