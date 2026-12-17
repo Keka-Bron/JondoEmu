@@ -327,5 +327,26 @@ namespace Jondo.Unity.Tests.Content
                 Assert.True(row.Value.Value.Criterion == "" || System.Text.RegularExpressions.Regex.IsMatch(row.Value.Value.Criterion, $@"Qa={quest}\b"),
                             $"NPC {npc} on {map} is hidden in quest {quest}: {row.Value.Value.Criterion}");
         }
+
+        /// <summary>
+        /// A passage an NPC opens in his talk names the cell he stands on; moving him without it stops
+        /// the server at start (RegressionGuardTests), so it is told here first.
+        /// </summary>
+        [Fact]
+        public void Every_passage_an_npc_opens_names_the_cell_he_stands_on()
+        {
+            var rows = NpcSpawnContent.Load(Jondo.Unity.Launcher.Paths.WorldNpcsJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.AuthoredFile), null,
+                                            Jondo.Unity.Launcher.Paths.WorldNpcsDerivedJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.OfficialFile)).Rows
+                .Select(r => r.Key).ToHashSet();
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Jondo.Unity.Launcher.Paths.ContentFile("interactives/teleports.json")));
+
+            var passages = doc.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+                .SelectMany(p => p.Value.EnumerateArray()).Where(r => r.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    r.TryGetProperty("npc", out var npc) && npc.GetInt32() != 0 && !r.TryGetProperty("remove", out _))
+                .Select(r => new NpcSpawnKey(r.GetProperty("map").GetInt64(), r.GetProperty("npc").GetInt32(), r.GetProperty("cell").GetInt32())).ToList();
+
+            Assert.NotEmpty(passages);
+            Assert.Empty(passages.Where(p => !rows.Contains(p)).Select(p => p.ToString()));
+        }
     }
 }
