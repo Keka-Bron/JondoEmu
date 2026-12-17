@@ -13,7 +13,7 @@ namespace Jondo.Unity.Launcher.UI
     /// go to the repository. The format is <c>key=value</c>, one per line, so it can be opened and
     /// fixed by hand if something goes wrong.
     ///
-    ///   idioma=es|en|fr     the launcher's language, and the game's while idiomaJuego is empty
+    ///   idioma=es|en|fr|pt  the launcher's language, and the game's while idiomaJuego is empty
     ///   idiomaJuego=de|...  the language the game starts in; empty means the launcher's
     ///   juego=stable|experimental  the version of the game chosen; empty means the usual one
     ///   cliente=C:\...\Dofus.exe   where the client is, if it is not where it is supposed to be

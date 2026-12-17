@@ -111,10 +111,10 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>The first option of the dropdown, with the launcher's language named after it.</summary>
         public static string ComoElLanzador(Language i, string nombre) => i switch
         {
-            Language.En => $"Same as the launcher ({nombre})",
-            Language.Fr => $"Comme le lanceur ({nombre})",
-            Language.Pt => $"Igual ao launcher ({nombre})",
-            _ => $"Igual que el lanzador ({nombre})",
+            Language.En => $"Same as the launcher · {nombre}",
+            Language.Fr => $"Comme le lanceur · {nombre}",
+            Language.Pt => $"Igual ao launcher · {nombre}",
+            _ => $"Igual que el lanzador · {nombre}",
         };
 
         public static string PieCliente(Language i) => i switch
@@ -649,15 +649,15 @@ namespace Jondo.Unity.Launcher.UI
         public static string Caducada(Language i) => T(i, "SESIÓN CADUCADA", "SESSION EXPIRED", "SESSION EXPIRÉE", "SESSÃO EXPIRADA");
 
         public static string Estado(Language i, bool enLinea)
-            => enLinea ? T(i, "Servidor en línea", "Server online", "Serveur en ligne", "Servidor on-line")
-                       : T(i, "Servidor sin conexión", "Server offline", "Serveur hors ligne", "Servidor off-line");
+            => enLinea ? T(i, "Servidor en línea", "Server online", "Serveur en ligne", "Servidor online")
+                       : T(i, "Servidor sin conexión", "Server offline", "Serveur hors ligne", "Servidor offline");
 
         /// <summary>The launcher's language as a dropdown line: its own name, whatever the launcher is in.</summary>
         public static string NombreDelIdioma(Language i) => i switch
         {
             Language.En => "English",
             Language.Fr => "Français",
-            Language.Pt => "Português",
+            Language.Pt => "Português (Brasil)",
             _ => "Español",
         };
 

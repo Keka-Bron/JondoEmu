@@ -34,7 +34,8 @@ jobs:
   build-and-test:
     needs: build-client-mods
     runs-on: windows-latest
-    timeout-minutes: 20
+    # The tests alone take some fifteen minutes on a busy runner: at twenty, GitHub cut the job with nothing failed.
+    timeout-minutes: 45
 
     steps:
       - name: Check out repository
@@ -114,7 +115,8 @@ jobs:
   build-and-test-linux:
     needs: build-client-mods
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # The tests alone take some fifteen minutes on a busy runner: at twenty, GitHub cut the job with nothing failed.
+    timeout-minutes: 45
     env:
       JONDO_EMULATOR_ROOT: ${{ github.workspace }}
       XDG_CONFIG_HOME: ${{ github.workspace }}/host-artifacts/test-profile/config
