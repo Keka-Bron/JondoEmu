@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Jondo.Unity.Launcher.Network;
 using Jondo.Unity.Launcher.Setup;
 
@@ -686,9 +689,8 @@ namespace Jondo.Unity.Launcher
             }
         }
 
-        private static void RefrescarQuienJuega()
+        private static void RefrescarQuienJuega(JsonElement? cuerpo)
         {
-            var cuerpo = ControlClient.Pedir("activos").Cuerpo();
             if (cuerpo == null)
             {
                 // Without a server nobody is playing, and above all: not keeping the previous list, which
@@ -713,16 +715,25 @@ namespace Jondo.Unity.Launcher
         /// to the process that raised them. In the launcher they would always be false and the traffic light would say
         /// "fuera de línea" with the server perfectly alive.
         /// </summary>
-        public static ServicesStatus GetStatus()
+        public static ServicesStatus GetStatus() => GetStatusAsync().GetAwaiter().GetResult();
+
+        public static Task<ServicesStatus> GetStatusAsync(CancellationToken cancel = default)
+            => GetStatusAsync((verb, stop) => ControlClient.PedirAsync(verb, cancel: stop), cancel);
+
+        internal static async Task<ServicesStatus> GetStatusAsync(
+            Func<string, CancellationToken, Task<ControlClient.Respuesta>> request, CancellationToken cancel)
         {
-            var cuerpo = ControlClient.Pedir("estado").Cuerpo();
+            cancel.ThrowIfCancellationRequested();
+            var cuerpo = (await request("estado", cancel).ConfigureAwait(false)).Cuerpo();
+            cancel.ThrowIfCancellationRequested();
+            var active = cuerpo == null ? null
+                : (await request("activos", cancel).ConfigureAwait(false)).Cuerpo();
+            cancel.ThrowIfCancellationRequested();
+            RefrescarQuienJuega(active);
             if (cuerpo == null)
             {
-                _jugando = new System.Collections.Generic.HashSet<long>();
                 return new ServicesStatus { Online = false, DatabaseOk = false, ServicesListening = false };
             }
-
-            RefrescarQuienJuega();
 
             return new ServicesStatus
             {

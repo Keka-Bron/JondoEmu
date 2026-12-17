@@ -87,6 +87,10 @@ administrator rights or leave forwarding rules behind after it exits.
 The launcher itself continues to call the control API directly on the configured host. The relay
 exists for the client's loopback traffic and runs only while the launcher remains open.
 
+Server status and active accounts are polled asynchronously every two seconds, without overlapping
+polls. Both requests use the short probe timeout; a slow or unreachable server does not block the
+window. Closing the launcher cancels an outstanding poll and ignores late replies.
+
 See [Linux desktop setup](linux-desktop.md) for configuring the native client's `ConfigUrl`.
 
 ### Port definitions in the source

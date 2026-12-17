@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -59,6 +60,8 @@ namespace Jondo.Unity.Launcher.UI
 
         private readonly List<TeamAccount> _cuentas = new();
         private readonly DispatcherTimer _reloj = new() { Interval = TimeSpan.FromSeconds(2) };
+        private readonly CancellationTokenSource _statusStop = new();
+        private bool _statusPolling;
 
         /// <summary>The launcher's three screens.</summary>
         /// <remarks>
@@ -352,6 +355,8 @@ namespace Jondo.Unity.Launcher.UI
         protected override void OnClosed(EventArgs e)
         {
             _reloj.Stop();
+            _statusStop.Cancel();
+            _statusStop.Dispose();
             _relojProgreso.Stop();
             // A pack download in flight stops here; its journal keeps what was done. An install or
             // an update too: every download resumes, and a step left halfway is done again.
@@ -816,42 +821,59 @@ namespace Jondo.Unity.Launcher.UI
                 return;
             }
 
-            bool enLinea;
+            _ = RefreshServerStatusAsync(LauncherService.GetStatusAsync);
+        }
+
+        internal async Task RefreshServerStatusAsync(Func<CancellationToken, Task<LauncherService.ServicesStatus>> readStatus)
+        {
+            if (_statusPolling || _statusStop.IsCancellationRequested) return;
+            _statusPolling = true;
             try
             {
-                var servidor = LauncherService.GetStatus();
-                enLinea = servidor.Online;
+                LauncherService.ServicesStatus servidor;
+                try
+                {
+                    servidor = await readStatus(_statusStop.Token);
+                }
+                catch (OperationCanceledException) when (_statusStop.IsCancellationRequested)
+                {
+                    return;
+                }
+                catch (Exception ex)
+                {
+                    Program.LogDebug($"[Launcher] Status polling failed: {ex.Message}");
+                    servidor = new LauncherService.ServicesStatus();
+                }
+                if (_statusStop.IsCancellationRequested) return;
+                bool enLinea = servidor.Online;
                 if (enLinea) _protocoloDelServidor = servidor.Protocol;
-            }
-            catch
-            {
-                enLinea = false;
-            }
 
-            if (enLinea != _servidorEnLinea)
-            {
-                _servidorEnLinea = enLinea;
-                HabilitarCampos();
-            }
+                if (enLinea != _servidorEnLinea)
+                {
+                    _servidorEnLinea = enLinea;
+                    HabilitarCampos();
+                }
 
-            RefrescarEstado();
-            _musica?.KeepLooping();
+                RefrescarEstado();
+                _musica?.KeepLooping();
 
-            // Somebody else's server says which version it is; there is nothing to choose.
-            if (enLinea && !LauncherPreferences.ServerIsLocal && GameVersion.ByProtocol(_protocoloDelServidor) is { } suya
-                && suya != LauncherPreferences.GameVersion)
-            {
-                LauncherPreferences.GameVersion = suya;
-                RefrescarIdiomasDelJuego();
-                RefrescarRutaDelCliente();
-                RefrescarPacks();
-            }
+                // Somebody else's server says which version it is; there is nothing to choose.
+                if (enLinea && !LauncherPreferences.ServerIsLocal && GameVersion.ByProtocol(_protocoloDelServidor) is { } suya
+                    && suya != LauncherPreferences.GameVersion)
+                {
+                    LauncherPreferences.GameVersion = suya;
+                    RefrescarIdiomasDelJuego();
+                    RefrescarRutaDelCliente();
+                    RefrescarPacks();
+                }
 
-            if (_cuentas.Count > 0)
-            {
-                RefrescarResumen();
-                if (FirmaDeActivas() != _firmaDeActivas) RefrescarFilasDeCuentas();
+                if (_cuentas.Count > 0)
+                {
+                    RefrescarResumen();
+                    if (FirmaDeActivas() != _firmaDeActivas) RefrescarFilasDeCuentas();
+                }
             }
+            finally { _statusPolling = false; }
         }
 
         // ═══════════════════════════════════════════════════════════════════════
