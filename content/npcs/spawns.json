@@ -21061,18 +21061,18 @@
     {
       "npc": 4708,
       "map": 137367552,
-      "cell": 287,
+      "cell": 483,
       "orientation": 1,
       "criterion": "Qa=2043&Qo>14555&Qo<14556&PO!20714",
-      "why": "INFERRED: Sissipie in the tavern [5,2], on clear floor near the counter. Interview flags 20689 and 20690 are required by the drop of 20716. INFERRED: assign the first flag in each pair to Sissipie. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+      "why": "Sissipie in the tavern [5,2]. INFERRED cell: the guide's picture shows the room from the crates to the counter without her, so she is under the conversation window, in the near half; between the tables there. Interview flags 20689 and 20690 are required by the drop of 20716. INFERRED: assign the first flag in each pair to Sissipie. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
     },
     {
       "npc": 4707,
       "map": 138674178,
-      "cell": 275,
-      "orientation": 1,
+      "cell": 261,
+      "orientation": 3,
       "criterion": "Qa=2043&Qo>14555&Qo<14556&PO!20715",
-      "why": "INFERRED: Blak on the open floor of the Conquerors' Quarter [1,6]. INFERRED: assign the second flag in each interview pair to Blak. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+      "why": "Blak in the Conquerors' Quarter [1,6], on the sand between the bomb and the bone: cell measured on the guide's picture. INFERRED: assign the second flag in each interview pair to Blak. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
     },
     {
       "npc": 4783,
