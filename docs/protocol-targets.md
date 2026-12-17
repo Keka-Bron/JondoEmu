@@ -105,6 +105,24 @@ them in, the fields. Where both named dictionaries already speak, theirs is the 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
 to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
 
+### Matchmaking, lobby and ladder codec contracts
+
+| Stable contract | 3.6.10.10 | 3.8.1.2 | 3.8.2.5 |
+|---|---|---|---|
+| Search accepted / started `EstimatedWaitSeconds` | Optional, including explicit zero | Omitted; reads as null | Omitted; reads as null |
+| Random search level slices | 1–10 | 1–10 | 1–7 |
+| Lobby creation `AddGroupMembers` | Absent | Boolean | Boolean |
+| Lobby creation response | Result and `LobbyUid` | Result, nullable `Announcement` and `ExcludedMemberIds` | Same as 3.8.1.2 |
+
+The two newer profiles also support `LobbyWriteResult.FullWithPartyMembers` and `Unknown23`.
+Slice numbers identify choices, not level limits. Verify the seven 3.8.2.5 ranges before adapting
+the server's ten-band dungeon filter. The codec rejects unsupported choices rather than clamping them.
+
+World-event rewards are uncorrelated events, while instance lists are correlated responses.
+See the [legacy dispatch audit](legacy-protobuf-audit.md) for server migration status.
+
+### Property and exchange requests
+
 All three Game profiles bind the 17 formerly schema-only estate, haven-bag, trade and NPC sale requests,
 including `ExchangeObject` sale lines and the two reviewed `RealEstateOrder` values. Haven-bag sharing
 now dispatches through the actor's session and sends `HavenBagPermissionsUpdateEvent` with the stored
