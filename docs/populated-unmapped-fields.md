@@ -30,6 +30,14 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Infinite Dreams ladder
+
+**Code (3.6.10.10):** The former `LadderProtocol.DreamLine` wrote `iqn.fqsi` (tag 1)
+as true for the dream owner. Native inspection of property 195745 found no gameplay
+use, but caller coverage was incomplete, so the result is indeterminate. All three
+profiles omit this unmapped boolean from `LadderInfiniteDreamsEntry`. The server
+still stores it and [ranks the dreamer first on ties](../Jondo.Unity.Server/Managers/Ladders.cs).
+
 ## Infinite Dreams entry and exit acknowledgements
 
 The client does not use the following fields. All three profiles bind

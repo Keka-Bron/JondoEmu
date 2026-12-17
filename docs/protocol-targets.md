@@ -118,8 +118,16 @@ The two newer profiles also support `LobbyWriteResult.FullWithPartyMembers` and 
 Slice numbers identify choices, not level limits. Verify the seven 3.8.2.5 ranges before adapting
 the server's ten-band dungeon filter. The codec rejects unsupported choices rather than clamping them.
 
-World-event rewards are uncorrelated events, while instance lists are correlated responses.
-See the [legacy dispatch audit](legacy-protobuf-audit.md) for server migration status.
+All three profiles use the [typed ladder handler](../Jondo.Unity.Server/Handlers/LadderHandler.cs).
+On 3.6.10.10, the client (`egd.xkq`, `egd.xkr`) substitutes a name search for the list
+and always asks for the player's rank separately. Thus achievements use `irj` → `irc`
+for the list and `irg` → `iri` for the personal rank; Dreams use `iql` → `iqj` and
+`iqq` → `iqr`, respectively. World-event rewards are requester-only events without a UID;
+instance lists are correlated responses.
+
+The client reads `LadderCharacter.CharacterNumber` as a signed 32-bit value (`bo.mop`).
+Only the outgoing entry uses the low 32 bits of the local ID, matching the old varint
+reader. Ranking, filtering and personal-rank lookup use the full character ID.
 
 ### Property and exchange requests
 

@@ -29,9 +29,8 @@ namespace Jondo.Unity.Server.Managers
     /// nor a trial. Each character keeps his best dream.
     /// </para>
     /// <para>
-    /// INFERRED: the line's character number (ipx f7). The real server's is the character's id
-    /// without its server (its id is f7 &lt;&lt; 16 | server); these ids carry no server, so the
-    /// whole id goes.
+    /// Local ids carry no server component. Rank and match on the full id; only the
+    /// outgoing ladder character projects it to a 32-bit character number.
     /// </para>
     /// </remarks>
     public static class Ladders
