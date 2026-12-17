@@ -51,5 +51,32 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(life, boss.CurrentHP);
             Assert.Contains(elementStates, s => boss.Buffs.TieneEstado(s));
         }
+
+        /// <summary>
+        /// The last tentacle out plays first, behind the boss: the Primary's blow marks the
+        /// Secondary, his the Tertiary, his the Quaternary and that one the boss, all in one round.
+        /// </summary>
+        [Fact]
+        public void The_tentacles_play_from_the_last_one_out_to_the_first()
+        {
+            var player = new Fighter { Id = 9_970_424, Name = "P", CellId = 250, Level = 200, MaxHP = 5000, CurrentHP = 5000, Initiative = 100 };
+            var boss = new Fighter { Id = -1, IsMonster = true, MonsterId = Kralamar, TeamId = 1, CellId = 300, MaxHP = 5000, CurrentHP = 5000 };
+            var fight = new FightInstance(player.Id, 191105026);
+            fight.AddPlayer(player);
+            fight.AddMonster(boss);
+            fight.StartFight();
+
+            // Quaternary, Tertiary, Secondary, Primary: the order the guides bring them out in.
+            long id = -2;
+            foreach (int tentacle in new[] { 1090, 1091, 1092, 424 })
+                fight.Invocar(new Fighter
+                {
+                    Id = id--, IsMonster = true, MonsterId = tentacle,
+                    CellId = 310, MaxHP = 500, CurrentHP = 500,
+                }, boss);
+
+            Assert.Equal(new[] { Kralamar, 424, 1092, 1091, 1090 },
+                         fight.TurnOrder.Where(f => f.TeamId == 1).Select(f => f.MonsterId));
+        }
     }
 }

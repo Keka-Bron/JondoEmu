@@ -7,9 +7,9 @@ namespace Jondo.Unity.Tests.Content;
 public sealed class EnutrosorRoyalSpawnTests
 {
     [Theory]
-    [InlineData(2366, 384, 283)]
-    [InlineData(2367, 370, 312)]
-    [InlineData(2368, 371, 341)]
+    [InlineData(2366, 384, 327)]
+    [InlineData(2367, 370, 286)]
+    [InlineData(2368, 371, 301)]
     public void MineBanditHasOneAccessibleConditionalAuthoredPlacement(int npc, int oldCell, int cell)
     {
         const long map = 131859969;

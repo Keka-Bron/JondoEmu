@@ -24,8 +24,11 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public string ClientPlatform { get; set; } = ClientCdn.HostPlatform;
 
-        /// <summary>The server's address; empty or 127.0.0.1 for this machine.</summary>
+        /// <summary>The server's address; empty for the launcher-managed server.</summary>
         public string ServerHost { get; set; } = "";
+
+        /// <summary>Whether the launcher manages the server process.</summary>
+        public bool ServerIsLocal { get; set; } = true;
 
         public bool Shortcuts { get; set; } = true;
     }
@@ -74,7 +77,7 @@ namespace Jondo.Unity.Launcher.Setup
                 Steps.Add(new("generation", UI.SetupTexts.StepGeneration(language), 25, TimeSpan.FromMinutes(8)));
             }
             Steps.Add(new("database", UI.SetupTexts.StepDatabase(language), 3, TimeSpan.FromSeconds(30)));
-            if (UI.LauncherPreferences.IsThisMachine(options.ServerHost))
+            if (options.ServerIsLocal)
                 Steps.Add(new("server", UI.SetupTexts.StepServer(language), 3, TimeSpan.FromSeconds(40)));
             Steps.Add(new("finish", UI.SetupTexts.StepFinish(language), 1, TimeSpan.FromSeconds(2)));
         }
@@ -251,7 +254,7 @@ namespace Jondo.Unity.Launcher.Setup
             state.Client = client;
             layout.Save(state);
             UI.LauncherPreferences.SetClientExecutable(client);
-            UI.LauncherPreferences.ServerHost = _options.ServerHost;
+            UI.LauncherPreferences.SaveServerConnection(_options.ServerIsLocal, _options.ServerHost);
 
             // 7-9. MelonLoader, the mods and its first run, on Windows.
             if (OperatingSystem.IsWindows())

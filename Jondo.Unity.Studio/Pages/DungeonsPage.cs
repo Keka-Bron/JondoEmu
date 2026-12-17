@@ -25,8 +25,8 @@ namespace Jondo.Unity.Studio.Pages
         private IReadOnlyList<MonsterSummary>? _monsterList;
         private IReadOnlyList<DungeonItem>? _itemList;
         private DungeonNames? _names;
-        private string _catalogueProblems = "";
-        private int _catalogueRevision = -1;
+        private string _catalogueProblems = "", _nameProblems = "";
+        private int _catalogueRevision = -1, _namesRevision = -1;
         private int _selected = -1, _exitIndex = -1;
         private bool _newDungeon, _newExit, _exitDirty;
         private DungeonRecordDraft? _record;
@@ -50,8 +50,9 @@ namespace Jondo.Unity.Studio.Pages
             }
             var data = _data;
             var status = new TextBlock { Foreground = Skin.WrongBrush, TextWrapping = TextWrapping.Wrap };
-            var search = new TextBox { Text = _search, Watermark = Words.T("dungeon.search") };
+            var search = new TextBox { Name = "DungeonSearch", Text = _search, Watermark = Words.T("dungeon.search") };
             var list = new ListBox { Name = "DungeonList" };
+            var nameProblems = new TextBlock { Foreground = Skin.WrongBrush, TextWrapping = TextWrapping.Wrap };
             var idBox = new TextBox { Text = _newId, Watermark = "ID", Width = 100 };
             var add = new Button { Content = Words.T("dungeon.new") };
             var host = new ContentControl();
@@ -77,6 +78,15 @@ namespace Jondo.Unity.Studio.Pages
                 _record = id < 0 ? null : new DungeonRecordDraft(data.Dungeon(id), data.IsAuthored(id));
                 var exits = id < 0 ? Array.Empty<(int Index, JsonObject Exit)>() : data.ExitsFor(id);
                 LoadExit(exits.Count == 1 ? exits[0].Index : -1);
+            }
+
+            void EnsureNames()
+            {
+                if (_names != null && _namesRevision == _world.TextRevision) return;
+                var problems = new List<string>();
+                _names = new DungeonNames(data, _world.Text, problems.Add);
+                _nameProblems = string.Join(Environment.NewLine, problems);
+                _namesRevision = _world.TextRevision;
             }
 
             void EnsureCatalogues()
@@ -105,7 +115,6 @@ namespace Jondo.Unity.Studio.Pages
                     }
                     catch (SqliteException ex) { problems.Add(ex.Message); _itemList = Array.Empty<DungeonItem>(); }
                 }
-                _names = new DungeonNames(data, _world.Text, problems.Add);
                 _catalogueProblems = string.Join(Environment.NewLine, problems);
                 _catalogueRevision = _world.TextRevision;
             }
@@ -336,10 +345,14 @@ namespace Jondo.Unity.Studio.Pages
             void Find()
             {
                 _search = search.Text ?? "";
+                EnsureNames();
+                nameProblems.Text = _nameProblems;
                 var rows = data.DungeonIds.Select(id =>
                 {
                     var dungeon = data.Dungeon(id);
-                    return new Item(id, $"{id}  ·  {dungeon["name"]}  {(data.IsAuthored(id) || data.IsOverridden(id) ? "✎" : "")}", dungeon.ToJsonString());
+                    string translated = _names!.Of(id);
+                    string translation = translated.Length > 0 ? $"  ·  {translated}" : "";
+                    return new Item(id, $"{id}  ·  {dungeon["name"]}{translation}  {(data.IsAuthored(id) || data.IsOverridden(id) ? "✎" : "")}", dungeon.ToJsonString());
                 }).Where(item => item.Matches(_search)).ToArray();
                 updating = true;
                 list.ItemsSource = rows;
@@ -370,7 +383,9 @@ namespace Jondo.Unity.Studio.Pages
             };
             var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Children = { idBox, add } };
             var left = new DockPanel { MinWidth = 250 };
-            DockPanel.SetDock(search, Dock.Top); left.Children.Add(search); left.Children.Add(list);
+            DockPanel.SetDock(search, Dock.Top); left.Children.Add(search);
+            DockPanel.SetDock(nameProblems, Dock.Top); left.Children.Add(nameProblems);
+            left.Children.Add(list);
             var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("300,*") };
             grid.Children.Add(left); Grid.SetColumn(host, 1); grid.Children.Add(host);
             var panel = new DockPanel { LastChildFill = true };

@@ -81,6 +81,9 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>What each character on a plate has to meet to count, or empty for anybody.</summary>
             public string Criterion { get; init; } = "";
 
+            /// <summary>What the character working the lever must meet, independently of the plates.</summary>
+            public string LeverCriterion { get; init; } = "";
+
             /// <summary>The cells behind the gate, its own included.</summary>
             public int[] Inside { get; init; } = Array.Empty<int>();
 
@@ -196,6 +199,12 @@ namespace Jondo.Unity.Server.Managers
         public static async Task<bool> PulledAsync(GameSession puller, long mapId, int elementId)
         {
             if (On(mapId) is not { } gate || gate.Lever == 0 || gate.Lever != elementId) return false;
+            using (SessionContext.Push(puller))
+                if (gate.LeverCriterion.Length > 0 && !PlayerCriteria.Met(gate.LeverCriterion, mapId))
+                {
+                    await TellShutAsync(puller, mapId);
+                    return true;
+                }
             if (IsOpen(mapId)) return true;
 
             var held = new Dictionary<int, string>();
@@ -353,6 +362,7 @@ namespace Jondo.Unity.Server.Managers
                                 Drawn = entry.TryGetProperty("drawn", out _) ? Ints(entry, "drawn") : null,
                                 Marks = entry.TryGetProperty("marks", out var m) ? m.GetInt32() : 0,
                                 Criterion = Text(entry, "criterion"),
+                                LeverCriterion = Text(entry, "leverCriterion"),
                                 Inside = Ints(entry, "inside"),
                                 Outside = entry.TryGetProperty("outside", out var o) ? o.GetInt32() : 0,
                                 Stays = Text(entry, "stays"),

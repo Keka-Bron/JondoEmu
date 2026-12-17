@@ -118,6 +118,16 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // One click on a resource nobody can get to walks the player to the nearest free cell and the
+            // client asks all the same: a fish was caught from twenty-five cells away.
+            if (!InReach(session.State.CellId, resource))
+            {
+                await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
+                Console.WriteLine($"[Jobs] Resource {elementId} on map {mapId}, cell {resource.Cell}, is out of " +
+                                  $"reach from cell {session.State.CellId}.");
+                return;
+            }
+
             if (session.State.Harvest != null || Resources.TryHold(resource, session.CharacterId) is not { } harvest)
             {
                 Console.WriteLine($"[Jobs] Resource {elementId} on map {mapId} is not available.");
@@ -137,6 +147,19 @@ namespace Jondo.Unity.Server.Handlers
                 session.State.CancelHarvest();
                 throw;
             }
+        }
+
+        /// <summary>
+        /// Whether a resource can be gathered from a cell: no further than its skill's own «range» in the client's
+        /// skills, ten cells for fishing and one for nearly everything else. A diagonal step counts one, so a player
+        /// who stops at the corner of a resource still gathers it. A skill the catalogue lacks sets no limit.
+        /// </summary>
+        internal static bool InReach(int cell, Resources.Resource resource)
+        {
+            if (!SkillManager.TryGet(resource.SkillId, out var skill)) return true;
+            var (x, y) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(cell);
+            var (rx, ry) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(resource.Cell);
+            return Math.Max(Math.Abs((long)x - rx), Math.Abs((long)y - ry)) <= Math.Max(1, skill.Range);
         }
 
         // A map transfer must close the client's use before discarding the source map.
@@ -195,6 +218,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (wait > TimeSpan.Zero) await Task.Delay(wait + TimeSpan.FromMilliseconds(50));
                 if (!Resources.Regrown(r.MapId, r.ElementId, at)) return;
                 await TellAsync(SessionRegistry.OnMap(r.MapId), r, instance);
+                await CriterionActors.CropChangedAsync(r, harvested: false);
             }
             catch (Exception ex) { Console.WriteLine($"[Jobs] Element {r.ElementId} grew back unannounced: {ex.Message}"); }
         }
@@ -262,6 +286,7 @@ namespace Jondo.Unity.Server.Handlers
                 SessionContext.State.SetInventory(DatabaseManager.LoadInventory(characterId));
                 Equipment.Remove(item.Uid, int.MaxValue);
                 Equipment.Add(item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
+                await CriterionActors.CropChangedAsync(resource, harvested: true);
 
                 if (pilaNueva)
                 {

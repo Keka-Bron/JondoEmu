@@ -112,7 +112,7 @@ namespace Jondo.Unity.Launcher
                     return 0;
                 }
 
-                if (!UI.LauncherPreferences.ServerIsLocal)
+                if (NeedsRelay(UI.LauncherPreferences.ServerIsLocal, UI.LauncherPreferences.ServerHost))
                 {
                     try
                     {
@@ -130,10 +130,8 @@ namespace Jondo.Unity.Launcher
                                       $"{UI.LauncherPreferences.ServerHost}.");
                 }
 
-                // Only when the server is this machine's. In remote mode the relay is already
-                // listening on the client's loopback ports, so starting a local server here
-                // leaves both fighting over those ports: whichever binds second
-                // fails, and which of the two it is depends on the clock.
+                // Only start a server when the launcher manages it. An external loopback server
+                // needs neither a relay nor a new process.
                 if (UI.LauncherPreferences.ServerIsLocal) AsegurarQueHayServidor().GetAwaiter().GetResult();
 
                 BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
@@ -152,6 +150,9 @@ namespace Jondo.Unity.Launcher
                 .UsePlatformDetect()
 
                 .LogToTrace();
+
+        internal static bool NeedsRelay(bool serverIsLocal, string host)
+            => !serverIsLocal && !UI.LauncherPreferences.IsThisMachine(host);
 
         /// <summary>
         /// If no server is listening, starts the one alongside and waits for it to answer.

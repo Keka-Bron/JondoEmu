@@ -89,6 +89,93 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public async Task Mort_au_rat_native_clicks_release_the_barrel_and_share_two_master_lemonades()
+        {
+            const int quest = 1633, inspect = 9895, lure = 9769, barrel = 489505, lemonade = 8543;
+            const long cellar = 153358340;
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            MapManager.Initialize();
+            Interactives.Initialize();
+            TeleportManager.Initialize();
+            Resources.Initialize();
+            Npcs.Initialize();
+            InteractiveMessages.Forget();
+            InteractiveRegistry.Initialize();
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long account = Account + 31;
+            long master = Character(account, "Cave-" + tag, 8);
+            long hero = Character(account, "Rat-" + tag, 9);
+            int step = QuestEngine.Book!.Objective(inspect)!.StepId;
+            foreach (long id in new[] { master, hero })
+                DatabaseManager.SaveQuestProgress(id, new DatabaseManager.QuestRow(quest, step, "", false));
+            var codec = new Recording();
+            await using var pipe = await ClientPipe.OpenAsync(account, master, cellar, "Cave-" + tag, codec);
+            using var reading = new System.Threading.CancellationTokenSource();
+            var drain = Task.Run(async () =>
+            {
+                var buffer = new byte[65536];
+                try { while (await pipe.FromServer.ReadAsync(buffer, reading.Token) > 0) { } }
+                catch (OperationCanceledException) { }
+            });
+            try
+            {
+                using var context = SessionContext.Push(pipe.Session);
+                DatabaseManager.LoadCharacter(master);
+                QuestEngine.LoadFrom(master);
+                pipe.Session.State.MapId = cellar;
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                var companion = CompanionSessions.SessionOf(hero)!;
+                companion.State.MapId = cellar;
+                Assert.True(_package.Groups.SharesQuests(hero));
+                Assert.True(await Equipment.GiveAsync(pipe.ToClient, lemonade, 2));
+                var rat = Assert.Single(Npcs.Of(cellar), n => n.NpcId == 2912);
+                Assert.False(Npcs.VisibleNow(rat));
+                var request = new InteractiveUseRequest(Interactives.SkillInstanceOf(barrel), barrel, null);
+                for (int click = 1; click <= 2; click++)
+                {
+                    int before = codec.Frames.Count;
+                    await InteractiveActionHandler.UseAsync(pipe.Session, request);
+                    var events = codec.Frames.Skip(before).Select(frame => frame.Content).ToList();
+                    // A snapshot alone leaves the native client waiting: it cannot send click two.
+                    int started = events.FindIndex(e => Equals(e, InteractiveUseMessages.Started(pipe.Session, barrel,
+                        Jondo.Unity.World.Quests.QuestBinding.DefaultSkill)));
+                    int ended = events.FindIndex(e => Equals(e, InteractiveUseMessages.Ended(barrel)));
+                    Assert.True(started >= 0 && ended > started, "Each native barrel use must start and end in order.");
+                    Assert.Single(events.Where(e => Equals(e, InteractiveUseMessages.Ended(barrel))));
+                    var declaration = Assert.Single(events.OfType<InteractiveElementUpdatedEvent>(),
+                        e => e.InteractiveElement?.ElementId == barrel).InteractiveElement!;
+                    Assert.Equal(click == 1, declaration.EnabledSkills.Any());
+                    Assert.True(pipe.Session.State.Quests!.ObjectiveDone(inspect));
+                    Assert.True(companion.State.Quests!.ObjectiveDone(inspect));
+                    Assert.Equal(click == 2, pipe.Session.State.Quests.ObjectiveDone(lure));
+                    Assert.Equal(click == 2, companion.State.Quests.ObjectiveDone(lure));
+                    Assert.Equal(click == 1 ? 2 : 0, Equipment.HowMany(lemonade));
+                    using (SessionContext.Push(companion)) Assert.Equal(0, Equipment.HowMany(lemonade));
+                    Assert.Equal(click == 2, Npcs.VisibleNow(rat));
+                    Assert.Equal(cellar, pipe.Session.MapId);
+                    Assert.Equal(cellar, companion.MapId);
+                    Assert.False(pipe.Session.State.Quests.ObjectiveDone(9770));
+                    Assert.False(companion.State.Quests.ObjectiveDone(9770));
+                }
+                int after = codec.Frames.Count;
+                await InteractiveActionHandler.UseAsync(pipe.Session, request);
+                Assert.Equal(0, Equipment.HowMany(lemonade));
+                Assert.DoesNotContain(codec.Frames.Skip(after), f => f.Content is QuestObjectiveValidatedEvent);
+                Assert.DoesNotContain(codec.Frames.Skip(after), f => f.Content is GameRolePlayShowActorsEvent);
+            }
+            finally
+            {
+                reading.Cancel();
+                await drain;
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                DatabaseManager.DeleteCharacter(hero, account);
+                DatabaseManager.DeleteCharacter(master, account);
+            }
+        }
+
+        [Fact]
         public async Task Quest_sharing_is_on_by_default_respects_opting_out_and_each_heros_quest_requirements()
         {
             const int posterQuest = 1565;
@@ -464,18 +551,25 @@ namespace Jondo.Unity.Tests.World
         /// again, the client kept showing those of the one played before until the next login (#198).
         /// </summary>
         [Fact]
-        public async Task A_hero_taken_in_hand_is_shown_his_own_quest_journal_and_achievements()
+        public async Task A_hero_taken_in_hand_is_shown_his_own_quest_journal_quest_actors_and_achievements()
         {
+            const long astrubMarket = 191104004;
+            const int quest = 1975, meetCamille = 13959, defeatRascals = 13960;
             QuestEngine.Load();
+            Npcs.Initialize();
+            int step = QuestEngine.Book!.Objective(defeatRascals)!.StepId;
+            long[] rascals = Npcs.Of(astrubMarket).Where(npc => npc.NpcId is 4408 or 4409)
+                .Select(npc => npc.ContextualId).ToArray();
+            Assert.Equal(2, rascals.Length);
             Achievements.Load();
             string tag = Guid.NewGuid().ToString("N")[..6];
             long master = Character(Account + 12, "Diario-" + tag, 8);
             long hero = Character(Account + 12, "Pagina-" + tag, 9);
             // The same quest, done by the master and still under way for the hero.
-            DatabaseManager.SaveQuestProgress(master, new DatabaseManager.QuestRow(1648, 0, "", true));
-            DatabaseManager.SaveQuestProgress(hero, new DatabaseManager.QuestRow(1648, 2268, "", false));
+            DatabaseManager.SaveQuestProgress(master, new DatabaseManager.QuestRow(quest, step, $"{meetCamille},{defeatRascals}", false));
+            DatabaseManager.SaveQuestProgress(hero, new DatabaseManager.QuestRow(quest, step, meetCamille.ToString(), false));
             var codec = new Recording();
-            await using var pipe = await ClientPipe.OpenAsync(Account + 12, master, Map, "Diario-" + tag, codec);
+            await using var pipe = await ClientPipe.OpenAsync(Account + 12, master, astrubMarket, "Diario-" + tag, codec);
             using var reading = new System.Threading.CancellationTokenSource();
             var drain = Task.Run(async () =>
             {
@@ -485,20 +579,28 @@ namespace Jondo.Unity.Tests.World
             });
             try
             {
-                if (!MapManager.Maps.ContainsKey(RealMap)) MapManager.Initialize();
-                if (MapManager.Maps.TryGetValue(RealMap, out var real)) MapManager.Maps[Map] = real;
-                if (MapManager.WalkableCells.TryGetValue(RealMap, out var cells)) MapManager.WalkableCells[Map] = cells;
+                if (!MapManager.Maps.ContainsKey(astrubMarket)) MapManager.Initialize();
                 using (SessionContext.Push(pipe.Session)) DatabaseManager.LoadCharacter(master);
+                pipe.Session.State.MapId = astrubMarket;
                 Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
 
                 int before = codec.Frames.Count;
                 Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, hero));
 
                 var journal = Assert.Single(codec.Frames.Skip(before).Select(f => f.Content).OfType<Jondo.Unity.Protocol.Game.QuestsEvent>());
-                Assert.Contains(journal.ActiveQuests, quest => quest.QuestId == 1648);
-                Assert.DoesNotContain(journal.FinishedQuests, quest => quest.QuestId == 1648);
+                Assert.Contains(journal.ActiveQuests, entry => entry.QuestId == quest);
+                Assert.DoesNotContain(journal.FinishedQuests, entry => entry.QuestId == quest);
                 // And his achievements: the window kept the one played before's as well.
                 Assert.Single(codec.Frames.Skip(before).Select(f => f.Content).OfType<Jondo.Unity.Protocol.Game.AchievementsEvent>());
+
+                var actors = Assert.Single(codec.Frames.Skip(before).Select(f => f.Content).OfType<MapComplementaryInformationEvent>());
+                Assert.Equal(astrubMarket, actors.MapId);
+                Assert.All(rascals, id => Assert.Contains(actors.Actors, actor => actor.ActorId == id));
+
+                before = codec.Frames.Count;
+                Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, master));
+                actors = Assert.Single(codec.Frames.Skip(before).Select(f => f.Content).OfType<MapComplementaryInformationEvent>());
+                Assert.All(rascals, id => Assert.DoesNotContain(actors.Actors, actor => actor.ActorId == id));
             }
             finally
             {
@@ -506,6 +608,79 @@ namespace Jondo.Unity.Tests.World
                 _package.Groups.DisconnectAll(hero);
                 _package.Groups.DisconnectAll(master);
                 SessionRegistry.Unregister(pipe.Session);
+            }
+        }
+
+        [Theory]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public async Task Switching_in_Milimilous_crypt_removes_the_form_visible_only_to_the_previous_character(
+            bool masterWon, bool heroWon)
+        {
+            const long crypt = 152836096;
+            const int quest = 1635, beat = 9785;
+            QuestEngine.Load();
+            Npcs.Initialize();
+            MapManager.Initialize();
+            int step = QuestEngine.Book!.Objective(beat)!.StepId;
+            var wolf = Assert.Single(Npcs.Of(crypt), n => n.NpcId == 2911);
+            var human = Assert.Single(Npcs.Of(crypt), n => n.NpcId == 2898);
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account + 30, "Crypte-" + tag, 8);
+            long hero = Character(Account + 30, "Loup-" + tag, 9);
+            DatabaseManager.SaveQuestProgress(master, new DatabaseManager.QuestRow(quest, step, masterWon ? beat.ToString() : "", false));
+            DatabaseManager.SaveQuestProgress(hero, new DatabaseManager.QuestRow(quest, step, heroWon ? beat.ToString() : "", false));
+            var codec = new Recording();
+            await using var pipe = await ClientPipe.OpenAsync(Account + 30, master, crypt, "Crypte-" + tag, codec);
+            using var reading = new System.Threading.CancellationTokenSource();
+            var drain = Task.Run(async () =>
+            {
+                var buffer = new byte[65536];
+                try { while (await pipe.FromServer.ReadAsync(buffer, reading.Token) > 0) { } }
+                catch (OperationCanceledException) { }
+            });
+            try
+            {
+                using (SessionContext.Push(pipe.Session))
+                {
+                    DatabaseManager.LoadCharacter(master);
+                    QuestEngine.LoadFrom(master);
+                    Assert.Equal(masterWon, QuestEngine.Log!.ObjectiveDone(beat));
+                }
+                pipe.Session.State.MapId = crypt;
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                // The client keeps actors omitted from a same-map complementary snapshot.
+                // Replay explicit removals and additions, including several round trips.
+                var visible = new System.Collections.Generic.HashSet<long>
+                    { masterWon ? human.ContextualId : wolf.ContextualId };
+                foreach (var (target, won) in new[] { (hero, heroWon), (master, masterWon), (hero, heroWon), (master, masterWon) })
+                {
+                    int before = codec.Frames.Count;
+                    Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, target));
+                    foreach (var frame in codec.Frames.Skip(before))
+                    {
+                        if (frame.Content is ContextRemoveElementEvent removed) visible.Remove(removed.ElementId);
+                        if (frame.Content is MapComplementaryInformationEvent snapshot)
+                            foreach (var actor in snapshot.Actors)
+                                if (actor.ActorId == wolf.ContextualId || actor.ActorId == human.ContextualId)
+                                    visible.Add(actor.ActorId);
+                    }
+                    Assert.Equal(won ? human.ContextualId : wolf.ContextualId, Assert.Single(visible));
+                    Assert.Equal(won, pipe.Session.State.Quests!.ObjectiveDone(beat));
+                    Assert.False(pipe.Session.State.Quests.Run(quest)!.Finished);
+                }
+            }
+            finally
+            {
+                reading.Cancel();
+                await drain;
+                _package.Groups.DisconnectAll(hero);
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                DatabaseManager.DeleteCharacter(hero, Account + 30);
+                DatabaseManager.DeleteCharacter(master, Account + 30);
             }
         }
 

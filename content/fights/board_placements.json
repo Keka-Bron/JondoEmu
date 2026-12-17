@@ -1,0 +1,18 @@
+{
+  "_comment": [
+    "Start cells of fight boards the client's map data gives none for (Managers.MapPlacements): as read",
+    "off a guide's picture of the placement. A map the client does flag keeps its own cells.",
+    "",
+    "  map       the board",
+    "  players   the red cells of the picture, the players' side",
+    "  monsters  the blue cells, the monsters' side"
+  ],
+  "boards": [
+    {
+      "map": 161222914,
+      "players": [208, 221, 235, 236, 289, 303, 317, 331, 346, 347, 360, 361],
+      "monsters": [344, 357, 358, 372, 373, 385, 386, 401, 439, 481, 508, 509],
+      "why": "«Se piquer au jeu» (1713), the Grath Mutant at [3,-9]: the placement in the tactical view of picture 29 of Dofus pour les noobs, its twenty-four cells all walkable on this very board and on no other of the region."
+    }
+  ]
+}

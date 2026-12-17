@@ -118,6 +118,12 @@
       "item": 13291,
       "criterion": "Qo=5737&PO<13291,10&Po=0",
       "why": "Same as the row above for the gelatin peninsula (Amakna area)."
+    },
+    {
+      "criterion": "Qa=2157&Qo>16630&Qo=16632&PO=23317&Pm=206308354&PO!23333&Ue!-21573201",
+      "item": 23333,
+      "resource": 311,
+      "why": "«Présence d'esprits» (2157): the well in [21,-29] gives the Eau froide (23333) besides the drinking water. Dofus pour les noobs («Présence d'esprits», https://www.dofuspourlesnoobs.com/presence-d-esprits.html)."
     }
   ]
 }

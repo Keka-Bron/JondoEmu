@@ -89,6 +89,38 @@ namespace Jondo.Unity.Tests.Content
         }
 
         /// <summary>
+        /// The Pandawushu master gives each grade a day after the one before, and the day still counts
+        /// after a logout: the end of a quest is kept with it.
+        /// </summary>
+        [Fact]
+        public void A_finished_quest_s_objective_waits_from_its_end()
+        {
+            if (!File.Exists(Paths.QuestsJson)) return;
+
+            var log = new QuestLog(new QuestCatalogue(), () => 130, () => 207622146);
+            log.Restore(2182, 0, null, true, DateTime.Now.AddMinutes(-1439));
+            Assert.False(log.WaitedSince(16766, 1440));
+            log.Restore(2182, 0, null, true, DateTime.Now.AddMinutes(-1441));
+            Assert.True(log.WaitedSince(16766, 1440));
+            log.Restore(2182, 0, null, true);          // finished before its time was kept
+            Assert.True(log.WaitedSince(16766, 1440));
+        }
+
+        [Fact]
+        public void The_grades_ask_for_a_day_between_them()
+        {
+            if (!File.Exists(Paths.QuestsJson)) return;
+
+            var store = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile), _ => { });
+            var asks = NpcDialogueContent.For(store, 5583, 207622146)!.Lines.SelectMany(l => l.Choices).ToList();
+            foreach (var (reply, last) in new[] { (53475, 16474), (53476, 16766), (53477, 16485) })
+            {
+                Assert.Contains(asks, c => c.Reply == reply && c.Waited.SequenceEqual(new[] { last, 1440 }));
+                Assert.Contains(asks, c => c.Reply == reply && c.StillWaiting.SequenceEqual(new[] { last, 1440 }) && c.Next == 42039);
+            }
+        }
+
+        /// <summary>
         /// Trimpize's tree: the pendulum is asked for once with each side of the wait, and the five
         /// ways into the maze stay shut until the quest is done.
         /// </summary>

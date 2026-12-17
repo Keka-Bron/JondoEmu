@@ -8,6 +8,14 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.Sessions;
 
+/// <summary>
+/// Tests that read whether a character just created is playing. Another test's session with the same
+/// id made «Informaciones» show him connected and his deletion refused, so these run on their own.
+/// </summary>
+[CollectionDefinition("live character registry", DisableParallelization = true)]
+public sealed class LiveCharacterRegistryCollection;
+
+[Collection("live character registry")]
 public sealed class CharacterListRefreshTests
 {
     [Fact]

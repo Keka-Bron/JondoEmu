@@ -186,7 +186,7 @@ namespace Jondo.Unity.Tests.Quests
                 await Reply(pipe,2369,Throne,17892,21442);
                 Assert.True(log.ObjectiveDone(8413));
                 await Reply(pipe,2373,129238530,17907,21465);
-                await Reply(pipe,2372,129762306,17902,21459);
+                await Reply(pipe,2372,129762306,17903,21459);
                 await Reply(pipe,2370,128975874,17928,21494);
                 pipe.Session.State.MapId=129368578;
                 Assert.NotNull(NpcFights.For(2371,129368578,21488));

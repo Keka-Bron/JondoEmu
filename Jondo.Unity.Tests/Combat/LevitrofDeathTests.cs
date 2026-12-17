@@ -9,14 +9,18 @@ namespace Jondo.Unity.Tests.Combat;
 
 public sealed class LevitrofDeathTests
 {
-    [Fact]
-    public async Task Dead_Levitrof_cannot_execute_marked_player_but_other_pending_effects_remain()
+    /// <summary>The Lévitrof, and the counterfeiter and Muldor of the Enutrosor quests, who cast the same spell.</summary>
+    [Theory]
+    [InlineData(3655)]
+    [InlineData(3677)]
+    [InlineData(3680)]
+    public async Task Dead_Levitrof_cannot_execute_marked_player_but_other_pending_effects_remain(int template)
     {
         var fight = new FightInstance(1, 1);
         Fighter Monster(long id, int cell) => new()
         {
             Id = id, TeamId = 1, CellId = cell, MaxHP = 6000, CurrentHP = 6000,
-            Level = 200, IsMonster = true, MonsterId = 3655,
+            Level = 200, IsMonster = true, MonsterId = template,
         };
         var levitrof = Monster(-1, 304);
         var other = Monster(-2, 306);

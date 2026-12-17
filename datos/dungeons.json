@@ -1603,6 +1603,7 @@
   "autoGroup": 0
  },
  "54": {
+  "admissionQuest": 686,
   "name": "Invernáculo de Jalamut Real",
   "minLevel": 110,
   "optimalLevel": 120,
@@ -1637,6 +1638,7 @@
   "autoGroup": 1
  },
  "55": {
+  "admissionQuest": 687,
   "name": "Excavación de Morsagüino Real",
   "minLevel": 130,
   "optimalLevel": 140,
@@ -1672,6 +1674,7 @@
   "autoGroup": 1
  },
  "56": {
+  "admissionQuest": 688,
   "name": "Restos del Roca Negra",
   "minLevel": 140,
   "optimalLevel": 150,
@@ -1707,6 +1710,7 @@
   "autoGroup": 1
  },
  "57": {
+  "admissionQuest": 689,
   "name": "Hipogeo del Obsidiantre",
   "minLevel": 150,
   "optimalLevel": 160,
@@ -1743,6 +1747,7 @@
   "autoGroup": 1
  },
  "58": {
+  "admissionQuest": 690,
   "name": "Guarida de los Gélifux",
   "minLevel": 160,
   "optimalLevel": 170,
@@ -1790,6 +1795,7 @@
   "autoGroup": 0
  },
  "59": {
+  "admissionQuest": 691,
   "name": "Antro del Cil",
   "minLevel": 170,
   "optimalLevel": 180,
@@ -1824,6 +1830,7 @@
   "autoGroup": 1
  },
  "60": {
+  "admissionQuest": 692,
   "name": "Cavernas de Tejossus",
   "minLevel": 180,
   "optimalLevel": 190,
@@ -1862,6 +1869,7 @@
   "autoGroup": 1
  },
  "61": {
+  "admissionQuest": 693,
   "name": "Antecámara de los Golosotes",
   "minLevel": 180,
   "optimalLevel": 190,
@@ -1898,6 +1906,7 @@
   "autoGroup": 1
  },
  "62": {
+  "admissionQuest": 648,
   "name": "Mazmorra de la Mina de Kéfriho",
   "minLevel": 180,
   "optimalLevel": 190,
@@ -1969,6 +1978,7 @@
   "autoGroup": 1
  },
  "67": {
+  "admissionQuest": 1312,
   "name": "Transportador de Sylargh",
   "minLevel": 190,
   "optimalLevel": 200,
@@ -2005,6 +2015,7 @@
   "autoGroup": 1
  },
  "68": {
+  "admissionQuest": 1313,
   "name": "Sala Privada de Klim",
   "minLevel": 190,
   "optimalLevel": 200,
@@ -2041,6 +2052,7 @@
   "autoGroup": 1
  },
  "69": {
+  "admissionQuest": 1314,
   "name": "Forjafría de Mizz Frizz",
   "minLevel": 190,
   "optimalLevel": 200,
@@ -2076,6 +2088,7 @@
   "autoGroup": 1
  },
  "70": {
+  "admissionQuest": 1311,
   "name": "Laboratorio de Nileza",
   "minLevel": 190,
   "optimalLevel": 200,
@@ -2111,6 +2124,7 @@
   "autoGroup": 1
  },
  "71": {
+  "admissionQuest": 1315,
   "name": "Mazmorra del Conde Kontatrás",
   "minLevel": 190,
   "optimalLevel": 200,

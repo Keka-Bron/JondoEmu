@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.World.Quests;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -54,6 +55,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".shop"] = "usage.shop",
                 [".size"] = "usage.size",
                 [".item"] = "usage.item",
+                [".questitems"] = "usage.questitems",
                 [".win"] = "usage.win",
                 [".itemset"] = "usage.itemset",
                 [".receta"] = "usage.recipe",
@@ -75,6 +77,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".whois"] = "usage.whois",
                 [".where"] = "usage.where",
                 [".mapinfo"] = "usage.mapinfo",
+                [".dialdebug"] = "usage.dialdebug",
                 [".version"] = "usage.version",
                 [".goto"] = "usage.goto",
                 [".summon"] = "usage.summon",
@@ -94,6 +97,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".shutdown"] = "usage.shutdown",
                 [".quest"] = "usage.quest",
                 [".quests"] = "usage.quests",
+                [".questinfo"] = "usage.questinfo",
                 [".energy"] = "usage.energy",
                 [".heal"] = "usage.heal",
                 [".stats"] = "usage.stats",
@@ -102,6 +106,8 @@ namespace Jondo.Unity.Server.Handlers
                 [".gate"] = "usage.gate",
                 [".gift"] = "usage.gift",
                 [".skin"] = "usage.skin",
+                [".paddockstats"] = "usage.paddockstats",
+                [".nexthint"] = "usage.nexthint",
             };
 
         /// <summary>
@@ -143,6 +149,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".whois"] = Roles.Moderador,
                 [".where"] = Roles.Moderador,
                 [".mapinfo"] = Roles.Moderador,
+                [".dialdebug"] = Roles.Moderador,
                 [".version"] = Roles.Moderador,
                 [".goto"] = Roles.Moderador,
                 [".summon"] = Roles.Moderador,
@@ -161,6 +168,7 @@ namespace Jondo.Unity.Server.Handlers
                 // The character and the map under the feet: a game master's, like .kamas and .level.
                 [".quest"] = Roles.GameMaster,
                 [".quests"] = Roles.GameMaster,
+                [".questinfo"] = Roles.GameMaster,
                 [".energy"] = Roles.GameMaster,
                 [".heal"] = Roles.GameMaster,
                 [".stats"] = Roles.GameMaster,
@@ -168,6 +176,8 @@ namespace Jondo.Unity.Server.Handlers
                 [".remove"] = Roles.GameMaster,
                 [".gate"] = Roles.GameMaster,
                 [".skin"] = Roles.GameMaster,
+                [".paddockstats"] = Roles.GameMaster,
+                [".nexthint"] = Roles.Administrador,
                 // The server itself: an administrator's. Written out although it is the default.
                 // A gift creates any item on an account, like .item: an administrator's.
                 [".gift"] = Roles.Administrador,
@@ -175,6 +185,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".save"] = Roles.Administrador,
                 [".reload"] = Roles.Administrador,
                 [".shutdown"] = Roles.Administrador,
+                [".questitems"] = Roles.Administrador,
             };
 
         private static readonly ConcurrentDictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase);
@@ -185,6 +196,65 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The commands that exist, for the staff console's help.</summary>
         internal static IEnumerable<string> Names => Uso.Keys.Concat(Aliases.Keys).Concat(ModCommands.Keys);
+
+        private static readonly (string Category, string[] Usages)[] CommandCategories =
+        {
+            ("commands.character", new[] { "usage.kamas", "usage.level", "usage.size", "usage.energy", "usage.heal", "usage.stats", "usage.skin" }),
+            ("commands.items", new[] { "usage.item", "usage.itemset", "usage.recipe", "usage.job", "usage.jobs", "usage.forgegod", "usage.gift" }),
+            ("commands.breeding", new[] { "usage.paddockstats" }),
+            ("commands.world", new[] { "usage.teleport", "usage.relative", "usage.shop", "usage.mapinfo", "usage.dialdebug", "usage.spawn", "usage.remove", "usage.gate" }),
+            ("commands.quests", new[] { "usage.quest", "usage.quests", "usage.questitems", "usage.questinfo", "usage.nexthint" }),
+            ("commands.combat", new[] { "usage.win", "usage.dream", "usage.allycontrol" }),
+            ("commands.social", new[] { "usage.guild", "usage.who", "usage.whoami", "usage.whois", "usage.where", "usage.goto", "usage.summon" }),
+            ("commands.moderation", new[] { "usage.jail", "usage.unjail", "usage.jailed", "usage.kick", "usage.mute", "usage.unmute", "usage.warn", "usage.ban", "usage.unban", "usage.bans" }),
+            ("commands.server", new[] { "usage.packets", "usage.version", "usage.announce", "usage.save", "usage.reload", "usage.shutdown" }),
+        };
+
+        static CommandHandler()
+        {
+            var usages = Uso.Values.ToHashSet(StringComparer.Ordinal);
+            var categorized = new HashSet<string>(StringComparer.Ordinal);
+            foreach (string usage in CategorizedUsageKeys)
+                if (!usages.Contains(usage) || !categorized.Add(usage))
+                    throw new InvalidOperationException($"Invalid or duplicate command category: {usage}");
+            if (!usages.SetEquals(categorized))
+                throw new InvalidOperationException("Commands without a category: " + string.Join(", ", usages.Except(categorized)));
+        }
+
+        /// <summary>One localized spelling per command, in categories; package commands keep their own names.</summary>
+        internal static IReadOnlyList<(string Category, IReadOnlyList<string> Commands)> CommandGroups(string language)
+        {
+            string normalized = language.Trim().ToLowerInvariant();
+            var byUsage = Uso.GroupBy(entry => entry.Value).ToDictionary(group => group.Key, group => group.Select(entry => entry.Key).ToArray());
+            var groups = new List<(string, IReadOnlyList<string>)>();
+            foreach (var (category, usages) in CommandCategories)
+            {
+                var commands = usages.Select(usage =>
+                {
+                    var names = byUsage[usage];
+                    return usage switch
+                    {
+                        "usage.forgegod" => normalized switch { "fr" => ".forgedieu", "en" => ".forgegod", _ => ".forjadios" },
+                        "usage.dream" => normalized switch { "fr" => ".reve", "en" => ".dream", _ => ".sueno" },
+                        _ => names[0],
+                    };
+                }).OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+                groups.Add((CommandTexts.Get(language, category), commands));
+            }
+            var mods = ModCommands.Keys.OrderBy(name => name, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (mods.Length > 0) groups.Add((CommandTexts.Get(language, "commands.mods"), mods));
+            return groups;
+        }
+
+        internal static IEnumerable<string> CategorizedUsageKeys => CommandCategories.SelectMany(category => category.Usages);
+
+        internal static string FormatCommandGroup((string Category, IReadOnlyList<string> Commands) group, bool withDots)
+            => $"{group.Category} : {string.Join(", ", group.Commands.Select(name => withDots ? name : name.TrimStart('.')))}";
+
+        internal static string FormatUnknownCommandHelp(string language, string command)
+            => CommandTexts.Get(language, "command.unknown", command) + "\n\n"
+               + string.Join("\n\n", CommandGroups(language).Select(group =>
+                   $"{group.Category}\n  {string.Join(", ", group.Commands)}"));
 
         /// <summary>
         /// A package's own command, until the returned action removes it. The name is a dot followed by letters and must not
@@ -269,9 +339,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Not ours. A notice is given -- only if it looks like a command, so as not to answer
                 // whoever writes "...well" -- but the line goes on its normal way.
                 if (LooksLikeCommand(command))
-                {
-                    await ReplyAsync(session, "command.unknown", command, string.Join(", ", Names));
-                }
+                    await session.SendAsync(InfoMessages.Notice(
+                        FormatUnknownCommandHelp(session.State.Language, command)));
                 return false;
             }
 
@@ -393,6 +462,7 @@ namespace Jondo.Unity.Server.Handlers
                 case ".shop": await ShopAsync(session); break;
                 case ".size": await SizeAsync(session, rest); break;
                 case ".item": await ItemAsync(session, rest); break;
+                case ".questitems": await QuestItemsAsync(session, rest); break;
                 case ".win": await WinAsync(session, rest); break;
                 case ".itemset": await ItemSetAsync(session, rest); break;
                 case ".receta": await RecipeAsync(session, rest); break;
@@ -966,13 +1036,13 @@ namespace Jondo.Unity.Server.Handlers
             if (arg.Equals("off", StringComparison.OrdinalIgnoreCase))
             {
                 CharacterLookBuilder.TrialSkins.TryRemove(id, out _);
-                said = "Trial skin removed.";
+                said = Text(session, "skin.removed");
             }
             else if (int.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out int skin) && skin > 0)
             {
                 CharacterLookBuilder.TrialSkins[id] = skin;
                 int type = EquipmentSkins.TypeOfSkin(skin);
-                said = $"Trying skin {skin}" + (type != 0 ? $" (already used by an item of type {type})." : ".");
+                said = type != 0 ? Text(session, "skin.trying_used", skin, type) : Text(session, "skin.trying", skin);
             }
             else
             {
@@ -988,6 +1058,95 @@ namespace Jondo.Unity.Server.Handlers
 
             await session.SendAsync(InfoMessages.Notice(said));
             Console.WriteLine($"[Commands] Character {id}: {said}");
+        }
+
+        internal static (List<(int ItemId, int Quantity)> Items, SoulCapture.Stone? Stone)
+            QuestItemsFor(IEnumerable<(QuestRun Run, Quest Quest)> quests)
+        {
+            var pending = new List<QuestObjective>();
+            foreach (var (run, quest) in quests)
+            {
+                bool reachedCurrent = false;
+                foreach (var step in quest.Steps)
+                {
+                    if (step.Id == run.StepId) reachedCurrent = true;
+                    if (!reachedCurrent) continue;
+                    pending.AddRange(step.Objectives.Where(o => step.Id != run.StepId || !run.Done.Contains(o.Id)));
+                }
+                if (!reachedCurrent)
+                    throw new InvalidOperationException($"Quest {run.QuestId} has no active step {run.StepId} in the catalogue.");
+            }
+            var items = pending.Where(o => o.ItemId > 0)
+                .GroupBy(o => o.ItemId)
+                .Select(group => (ItemId: group.Key, Quantity: group.Sum(o => o.ItemCount)))
+                .ToList();
+            var souls = pending.Where(o => o.SoulMonster > 0)
+                .SelectMany(o => Enumerable.Range(0, o.SoulCount)
+                    .Select(_ => new SoulCapture.Soul(o.SoulMonster, 1, 0, false, false)))
+                .ToList();
+            return (items, souls.Count == 0 ? null : new SoulCapture.Stone(SoulCapture.FullStone, souls));
+        }
+
+        private static async Task QuestItemsAsync(GameSession session, string rest)
+        {
+            if (!string.IsNullOrWhiteSpace(rest))
+            {
+                await ReplyUsageAsync(session, ".questitems");
+                return;
+            }
+
+            var log = Quests.Log;
+            var book = Quests.Book;
+            if (log == null || book == null || !book.Ready)
+            {
+                await ReplyAsync(session, "questitems.unavailable");
+                return;
+            }
+
+            var quests = log.Doing().OrderBy(run => run.QuestId)
+                .Select(run => (Run: run, Quest: book.Of(run.QuestId)
+                    ?? throw new InvalidOperationException($"Active quest {run.QuestId} is missing from the catalogue.")))
+                .ToList();
+            var (items, stone) = QuestItemsFor(quests);
+            if (items.Count == 0 && stone == null)
+            {
+                await ReplyAsync(session, "questitems.no_objective");
+                return;
+            }
+
+            foreach (int gid in items.Select(i => i.ItemId).Concat(stone == null ? Array.Empty<int>() : new[] { stone.Item }))
+            {
+                if (!DatabaseManager.TryGetItemTemplateEffects(gid, out _))
+                {
+                    await ReplyAsync(session, "item.template_missing", gid);
+                    return;
+                }
+            }
+
+            foreach (var (gid, quantity) in items)
+            {
+                if (!await Equipment.GiveAsync(session, gid, quantity))
+                {
+                    await InventoryMessages.WeighAsync(session);
+                    await ReplyAsync(session, "questitems.failed", gid);
+                    return;
+                }
+                ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
+                    new { source = "command", gid, quantity });
+            }
+            if (stone != null && !await SoulCaptureHandler.GrantAsync(session.Stream!, stone))
+            {
+                await InventoryMessages.WeighAsync(session);
+                await ReplyAsync(session, "questitems.failed", stone.Item);
+                return;
+            }
+            if (stone != null)
+                ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
+                    new { source = "command", gid = stone.Item, quantity = 1,
+                          souls = stone.Souls.Select(s => s.Monster).ToArray() });
+
+            await InventoryMessages.WeighAsync(session);
+            await ReplyAsync(session, "questitems.added");
         }
 
         // ─── .item / .itemset ──────────────────────────────────────────────────

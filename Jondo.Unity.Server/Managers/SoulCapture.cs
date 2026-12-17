@@ -91,6 +91,55 @@ namespace Jondo.Unity.Server.Managers
         public static bool IsSoulEffect(Equipment.ItemEffect effect)
             => effect.Effect is SoulEffect or NamedSoulEffect;
 
+        internal sealed record StonePortion(long Uid, int Quantity, int Position, IReadOnlyList<Equipment.ItemEffect> Effects);
+        internal sealed record StoneChange(Equipment.Item Original, IReadOnlyList<StonePortion> Remaining);
+
+        internal static IReadOnlyList<StoneChange>? PlanHandOver(
+            IEnumerable<Equipment.Item> inventory, int monster, int wanted, Func<long> nextUid)
+        {
+            var stones = inventory.Where(i => i.Quantity > 0 && i.Effects.Any(e => MonsterOf(e) == monster))
+                .OrderBy(i => i.Effects.Count(IsSoulEffect)).ToList();
+            if (stones.Sum(i => (long)i.Quantity * i.Effects.Count(e => MonsterOf(e) == monster)) < wanted)
+                return null;
+
+            var changes = new List<StoneChange>();
+            int still = wanted;
+            foreach (var stone in stones)
+            {
+                if (still == 0) break;
+                int perStone = stone.Effects.Count(e => MonsterOf(e) == monster);
+                int full = Math.Min(stone.Quantity, still / perStone);
+                int partial = full < stone.Quantity ? still - full * perStone : 0;
+                int untouched = stone.Quantity - full - (partial > 0 ? 1 : 0);
+                var portions = new List<StonePortion>();
+
+                void Keep(int quantity, IReadOnlyList<Equipment.ItemEffect> effects)
+                {
+                    if (quantity == 0 || !effects.Any(IsSoulEffect)) return;
+                    portions.Add(new StonePortion(portions.Count == 0 ? stone.Uid : nextUid(), quantity,
+                        portions.Count == 0 ? stone.Position : Equipment.Bag, effects));
+                }
+
+                List<Equipment.ItemEffect> Without(int count)
+                {
+                    var remaining = new List<Equipment.ItemEffect>();
+                    foreach (var effect in stone.Effects)
+                    {
+                        if (count > 0 && MonsterOf(effect) == monster) count--;
+                        else remaining.Add(effect);
+                    }
+                    return remaining;
+                }
+
+                Keep(untouched, stone.Effects.ToList());
+                Keep(full, Without(perStone));
+                if (partial > 0) Keep(1, Without(partial));
+                still -= full * perStone + partial;
+                changes.Add(new StoneChange(stone, portions));
+            }
+            return changes;
+        }
+
         /// <summary>A stone's power: the highest level it captures and its chance, from its 705.</summary>
         public static (int MaxLevel, int Chance) PowerOf(IEnumerable<Equipment.ItemEffect> effects)
         {

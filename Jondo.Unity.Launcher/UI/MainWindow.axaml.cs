@@ -136,7 +136,7 @@ namespace Jondo.Unity.Launcher.UI
                 .Select(l => new IdiomaDelJuego(LauncherTexts.Code(l), LauncherTexts.Code(l), Textos.NombreDelIdioma(l)))
                 .ToList();
 
-            Fondo.Source = LauncherSkin.LoadImage("bg.jpg");
+            Fondo.Source = LauncherSkin.LoadImage("dofus_bg_upscaled.jpg");
             _reloj.Tick += (_, _) => MirarElEstado();
         }
 
@@ -728,7 +728,7 @@ namespace Jondo.Unity.Launcher.UI
             TextoEstado.Text = Textos.Estado(_idioma, _servidorEnLinea);
             TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
             PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
-            ToolTip.SetTip(PildoraEstado, LauncherPreferences.ServerIsLocal ? LauncherService.LocalIp : LauncherPreferences.ServerHost);
+            ToolTip.SetTip(PildoraEstado, LauncherPreferences.ServerHost);
         }
 
         private void RefrescarBotonDeMusica()

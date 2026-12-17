@@ -32,6 +32,7 @@ namespace Jondo.Unity.Server.Managers
     public static class DungeonPlacements
     {
         private static readonly Dictionary<long, (long Board, List<int> Blue, List<int> Red)> _rooms = new();
+        private static readonly Dictionary<long, (List<int> Blue, List<int> Red)> _boards = new();
         private static readonly object _lock = new object();
         private static volatile bool _loaded;
 
@@ -68,6 +69,18 @@ namespace Jondo.Unity.Server.Managers
                 : null;
         }
 
+        /// <summary>
+        /// A board's blue (players') and red (monsters') cells, whichever map the fight started on, or
+        /// null when the map is no room's board.
+        /// </summary>
+        public static (List<int> Blue, List<int> Red)? OnBoard(long boardId)
+        {
+            EnsureLoaded();
+            return boardId != 0 && _boards.TryGetValue(boardId, out var board)
+                ? (new List<int>(board.Blue), new List<int>(board.Red))
+                : null;
+        }
+
         private static void EnsureLoaded()
         {
             if (_loaded) return;
@@ -91,8 +104,10 @@ namespace Jondo.Unity.Server.Managers
                         // The client's red ones are our blue, and the other way round.
                         var blue = Read(entry, "rojas");
                         var red = Read(entry, "azules");
-                        if (blue.Count > 0 && red.Count > 0)
-                            _rooms[entry.GetProperty("sala").GetInt64()] = (entry.GetProperty("id").GetInt64(), blue, red);
+                        if (blue.Count == 0 || red.Count == 0) continue;
+                        long board = entry.GetProperty("id").GetInt64();
+                        _rooms[entry.GetProperty("sala").GetInt64()] = (board, blue, red);
+                        _boards[board] = (blue, red);
                     }
                 }
                 catch (Exception ex)

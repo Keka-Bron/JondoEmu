@@ -3549,6 +3549,66 @@ namespace Jondo.Unity.Server
             }
         }
 
+        internal static bool ApplySoulStoneChanges(long characterId, IReadOnlyList<SoulCapture.StoneChange> changes)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                foreach (var change in changes)
+                {
+                    var original = change.Original;
+                    using (var read = connection.CreateCommand())
+                    {
+                        read.Transaction = transaction;
+                        read.CommandText = "SELECT Gid, Quantity, Position, Effects FROM CharacterItems WHERE CharacterId=$id AND Uid=$uid;";
+                        read.Parameters.AddWithValue("$id", characterId);
+                        read.Parameters.AddWithValue("$uid", original.Uid);
+                        using var row = read.ExecuteReader();
+                        if (!row.Read() || row.GetInt32(0) != original.Template
+                            || (row.IsDBNull(1) ? 1 : row.GetInt32(1)) != original.Quantity
+                            || (row.IsDBNull(2) ? Equipment.Bag : row.GetInt32(2)) != original.Position
+                            || !Equipment.ParseEffects(row.IsDBNull(3) ? null : row.GetString(3)).SequenceEqual(original.Effects))
+                        {
+                            Console.WriteLine($"[Quests] Soul stone {original.Uid} changed before handover.");
+                            return false;
+                        }
+                    }
+
+                    using var update = connection.CreateCommand();
+                    update.Transaction = transaction;
+                    update.Parameters.AddWithValue("$id", characterId);
+                    update.Parameters.AddWithValue("$uid", original.Uid);
+                    if (change.Remaining.Count == 0)
+                        update.CommandText = "DELETE FROM CharacterItems WHERE CharacterId=$id AND Uid=$uid;";
+                    else
+                    {
+                        var first = change.Remaining[0];
+                        update.CommandText = "UPDATE CharacterItems SET Quantity=$n, Effects=$e WHERE CharacterId=$id AND Uid=$uid;";
+                        update.Parameters.AddWithValue("$n", first.Quantity);
+                        update.Parameters.AddWithValue("$e", Forgemagic.Serialize(first.Effects));
+                    }
+                    if (update.ExecuteNonQuery() != 1) return false;
+
+                    foreach (var part in change.Remaining.Skip(1))
+                    {
+                        using var insert = NewCharacterItem(connection, part.Uid, characterId, original.Template,
+                            part.Quantity, part.Position, Forgemagic.Serialize(part.Effects));
+                        insert.Transaction = transaction;
+                        insert.ExecuteNonQuery();
+                    }
+                }
+                transaction.Commit();
+                return true;
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[Quests] Could not commit soul handover: {ex.Message}");
+                return false;
+            }
+        }
+
         /// <summary>
         /// Destroys an inventory item, whole or by units. Returns whether anything was done.
         /// </summary>

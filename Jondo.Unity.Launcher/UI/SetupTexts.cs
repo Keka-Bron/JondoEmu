@@ -252,16 +252,16 @@ namespace Jondo.Unity.Launcher.UI
                     $"The connection to {host} could not be set up ({why}). If a server is open on this computer, close it or go back to «On this computer» in Settings.",
                     $"La connexion à {host} n'a pas pu être préparée ({why}). Si un serveur est ouvert sur cet ordinateur, ferme-le ou reviens à « Sur cet ordinateur » dans les options.",
                     $"Não foi possível preparar a conexão com {host} ({why}). Se houver um servidor aberto neste computador, feche-o ou volte para «Neste computador» em Configurações.");
-        public static string ConnectionUnchanged(Language i, bool local)
-            => local
-                ? T(i, "Esa dirección es este mismo equipo: el launcher ya se conecta a él.",
-                       "That address is this very computer: the launcher already connects to it.",
-                       "Cette adresse est cet ordinateur même : le lanceur s'y connecte déjà.",
-                       "Esse endereço é este mesmo computador: o launcher já se conecta a ele.")
-                : T(i, "El launcher ya se conecta a ese servidor.",
-                       "The launcher already connects to that server.",
-                       "Le lanceur se connecte déjà à ce serveur.",
-                       "O launcher já se conecta a esse servidor.");
+        public static string ConnectionUnchanged(Language i)
+            => T(i, "La configuración del servidor no ha cambiado.",
+                    "The server settings have not changed.",
+                    "La configuration du serveur n'a pas changé.",
+                    "A configuração do servidor não mudou.");
+        public static string ConnectionSaveFailed(Language i, string reason)
+            => T(i, $"No se pudo guardar la configuración del servidor: {reason}",
+                    $"Could not save the server settings: {reason}",
+                    $"Impossible d'enregistrer la configuration du serveur : {reason}",
+                    $"Não foi possível salvar a configuração do servidor: {reason}");
         public static string BadRepository(Language i)
             => T(i, "Para GitHub, escribe propietario/nombre; para Gitea o GitLab, la URL HTTPS del proyecto.",
                     "For GitHub, enter owner/name; for Gitea or GitLab, enter the project's HTTPS URL.",
@@ -314,8 +314,10 @@ namespace Jondo.Unity.Launcher.UI
             => T(i, "El launcher arranca el servidor aquí.", "The launcher starts the server here.", "Le lanceur démarre le serveur ici.",
                     "O launcher inicia o servidor aqui.");
         public static string ConnectionRemoteDesc(Language i)
-            => T(i, "Un VPS u otro PC donde ya esté en marcha.", "A VPS or another PC where it already runs.",
-                    "Un VPS ou un autre PC où il tourne déjà.", "Um VPS ou outro PC onde ele já esteja rodando.");
+            => T(i, "Un servidor ya gestionado, incluso en Docker en este equipo.",
+                    "An externally managed server, including Docker on this computer.",
+                    "Un serveur géré séparément, y compris Docker sur cet ordinateur.",
+                    "Um servidor gerenciado separadamente, incluindo Docker neste computador.");
 
         // ─── The client's platform, and the client from Ankama's CDN in the settings ─────────
 

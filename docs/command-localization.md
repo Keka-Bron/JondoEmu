@@ -1,8 +1,13 @@
 # Localized command replies
 
 Administrator chat commands answer in the language selected by the launcher: Spanish, English or
-French. The command words stay the same (`.level`, `.item`, `.teleport`, and so on); usage,
-validation, permission and result messages are localized.
+French. Command words that have no translated alias stay the same (`.level`, `.item`,
+`.teleport`, and so on); usage, validation, permission and result messages are localized.
+The chat's unknown-command list and the staff console's `help` group commands by category and
+show just one spelling in the client's language for commands with translated names. Every existing
+spelling remains accepted. Package commands appear under Mods; package aliases of built-in commands
+remain accepted but do not duplicate them in the list. The list continues to include commands
+regardless of role; the server checks permissions when they are run.
 
 ## How the language reaches a game session
 
@@ -38,9 +43,13 @@ a player, and keeping them stable makes searches and support instructions predic
 ## Adding or changing a command
 
 Add every new player-facing format under the same key in the `Es`, `En` and `Fr` dictionaries, then
-call `CommandTexts.Get` through the `T` helper in `CommandHandler`. Keep dynamic values in numbered
+call `CommandTexts.Get` through the `Text` helper in `CommandHandler`. Keep dynamic values in numbered
 placeholders so each language can reorder the sentence.
 
-The startup regression guard loads the catalogue and rejects a build whose languages have different
-keys or placeholder sets. This turns a missing translation into an explicit startup failure instead
-of silently mixing languages for one command.
+Assign each new command usage key to one category in `CommandHandler.CommandCategories`. Commands
+sharing a usage key are shown once; when they have language-specific spellings, add the selection
+in `CommandGroups`. The command's accepted names and permissions remain in the dispatch tables.
+
+The catalogue checks that every language has the same nonempty keys and placeholder sets. Tests also
+check that every registered built-in command has a usage text in each language. Package commands
+provide their own replies and translations.

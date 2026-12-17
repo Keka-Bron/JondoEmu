@@ -325,6 +325,10 @@ namespace Jondo.Unity.Server.Managers
             // Authored replies and the Almanax offering handle their own hand-ins.
             if (tree?.HasReplyFor(objective.Id) == true || NpcDialogues.AnyHasReplyFor(npcId, objective.Id)) return false;
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Reply) return false;
+            var authoredOrder = Bindings.Of(objective.Id);
+            if (authoredOrder?.Kind == QuestBindingKind.Order &&
+                ((authoredOrder.NpcId != 0 && authoredOrder.NpcId != npcId) ||
+                 (authoredOrder.MapId != 0 && authoredOrder.MapId != mapId))) return false;
             // «Go and see #1» that the guide makes a fight: the win closes it, not the hello
             // (1584's timorous Vintydes, 9309, is stopped by fighting him alone).
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Beat) return false;
@@ -426,6 +430,19 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// Those of <paramref name="objectives"/> that the step of <paramref name="objectiveId"/> lists
+        /// after it, in the order it lists them: they may open only once it is done.
+        /// </summary>
+        internal static IReadOnlyList<int> ListedBehind(int objectiveId, IReadOnlyList<int> objectives)
+        {
+            var own = _book?.Objective(objectiveId);
+            var step = own == null ? null : _book!.Step(own.StepId);
+            if (step == null) return Array.Empty<int>();
+            return step.Objectives.Select(o => o.Id).SkipWhile(id => id != objectiveId).Skip(1)
+                                  .Where(objectives.Contains).ToList();
+        }
+
+        /// <summary>
         /// Whether what an objective asks to hand over is carried: true for one that asks for no
         /// item nor soul. A reply that does a «bring» objective is offered only then -- Cindy Cato's
         /// fifteen boxes, Kerubim's purse for Primir, the Professor's soul of Thor Pestruz.
@@ -443,9 +460,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>How many souls of a monster the full soul stones carried hold.</summary>
-        private static int SoulsCarried(int monster)
-            => Equipment.All.Sum(stone => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
-                                          * Math.Max(1, stone.Quantity));
+        private static long SoulsCarried(int monster)
+            => Equipment.All.Sum(stone => (long)stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
+                                          * Math.Max(0, stone.Quantity));
 
         /// <summary>
         /// Whether a reply that does these objectives can be offered for what is carried: all their
@@ -488,36 +505,47 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// The souls an objective asks for, taken with the full soul stones that hold them.
+        /// The souls an objective asks for, taken out of the full soul stones that hold them.
         /// </summary>
         /// <remarks>
         /// A full stone keeps one 623 (4058 for named stones) a soul (SoulCapture): the monster
-        /// in value and its grade in diceNum. The stones go whole -- a soul is not taken out of one
-        /// -- the ones holding the fewest souls first, so that a stone full of others is the last to
-        /// go. The earlier server-generated field order is also recognized for existing stones.
+        /// in value and its grade in diceNum. Only the souls asked for leave the stone, and the stone
+        /// goes when it holds none: Otomai's assistant says she takes nothing but what she needs
+        /// (50379), and a guide to the quest that a stone can be filled with several monsters before
+        /// she is seen (next-stage.fr, «Quête Dofus Ocre»). INFERRED for anyone else who asks for a
+        /// soul. Stones holding the fewest souls go first, other effects stay, and
+        /// all of it goes in one transaction. The earlier server-generated field order is also recognized.
         /// </remarks>
         private static async Task<bool> HandOverSoulsAsync(GameSession session, QuestObjective objective)
         {
-            var stream = session.Stream;
             int monster = objective.SoulMonster, wanted = objective.SoulCount;
-            int SoulsIn(Equipment.Item stone) => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster);
-
-            var stones = Equipment.All.Where(i => SoulsIn(i) > 0)
-                                      .OrderBy(i => i.Effects.Count(SoulCapture.IsSoulEffect))
-                                      .ToList();
-            if (SoulsCarried(monster) < wanted) return false;
-
-            int still = wanted;
-            foreach (var stone in stones)
+            var changes = SoulCapture.PlanHandOver(Equipment.All, monster, wanted, DatabaseManager.NextItemUid);
+            if (changes == null) return false;
+            if (!DatabaseManager.ApplySoulStoneChanges(session.CharacterId, changes))
             {
-                int each = SoulsIn(stone);
-                for (int n = Math.Max(1, stone.Quantity); n > 0 && still > 0; n--)
-                {
-                    if (!await Handlers.ItemUseHandler.SpendOneAsync(session, stone.Uid)) return false;
-                    still -= each;
-                }
-                if (still <= 0) break;
+                Console.WriteLine($"[Quests] Could not collect souls for objective {objective.Id}; it is left unmarked.");
+                return false;
             }
+            var removed = changes.Select(c => (c.Original.Template,
+                Count: c.Original.Quantity - c.Remaining.Sum(p => p.Quantity))).ToList();
+            Equipment.ApplySoulStoneChanges(changes);
+            foreach (var change in changes)
+            {
+                if (change.Remaining.Count == 0)
+                    await session.SendAsync(InventoryMessages.StackRemaining(change.Original.Uid, 0));
+                else
+                {
+                    await session.SendAsync(new Game.ObjectModifiedEvent(
+                        InventoryMessages.FromCatalogue.InventoryItem(change.Original)));
+                    foreach (var part in change.Remaining.Skip(1))
+                        await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(part.Uid)!)));
+                }
+            }
+            foreach (var (template, count) in removed)
+                for (int n = 0; n < count; n++)
+                    await Achievements.CountAsync(session, "EI", template, defer: session.Stream == null);
+            await InventoryMessages.WeighAsync(session);
             Console.WriteLine($"[Quests] {wanted} soul(s) of {monster} handed over for objective {objective.Id}.");
             return true;
         }
@@ -553,7 +581,8 @@ namespace Jondo.Unity.Server.Managers
         /// Returns whether anything happened, so the caller knows whether the click was answered.
         /// </remarks>
         public static async Task<bool> OnInteractiveUsedAsync(GameSession session, long mapId, int elementId, int skillInstanceId = 0,
-            Action<QuestBinding>? completedInspection = null, Action<QuestBinding>? continuedInspection = null)
+            Action<QuestBinding>? completedInspection = null, Action<QuestBinding>? continuedInspection = null,
+            Action? refusedInspection = null)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -561,11 +590,18 @@ namespace Jondo.Unity.Server.Managers
             if (log == null || _book == null) return false;
 
             bool moved = false;
+            QuestBinding? refused = null;
 
             // A prop of the scene: its use is already noted down (InteractiveActionHandler), and it may
             // be what another element of the row was waiting for, so the map's elements go out again.
-            if (Bindings.PropAt(mapId, elementId).Any(ShouldSee))
+            // Its row's mark is noted down too: an element once used is remembered for good, so a scene
+            // that asks again for the same one (Badmorva's barrel) waits for the mark of its own quest.
+            var props = Bindings.PropAt(mapId, elementId).Where(ShouldSee).ToList();
+            if (props.Count > 0)
             {
+                foreach (var prop in props)
+                    if (prop.Marks != 0 && SessionContext.State.ElementsUsed.Add(prop.Marks))
+                        DatabaseManager.RememberElement(GameState.CharacterId, prop.Marks);
                 var ficha = DatabaseManager.GetCharacterById(GameState.CharacterId);
                 if (ficha != null)
                 {
@@ -608,10 +644,16 @@ namespace Jondo.Unity.Server.Managers
                     continue;
                 }
                 if (binding.Kind != QuestBindingKind.Click) continue;
+                if (binding.QuestId == SnowmanContestQuest && !PlayerCriteria.Met("Qt<642,300", mapId)) continue;
                 // Only the named action counts: «Ir a Astrub.» of a temple's statue is a way, not a prayer.
-                if (binding.SkillName != 0
+                var elementAction = binding.ElementActions.GetValueOrDefault((mapId, elementId));
+                if (elementAction.Read) continue;
+                int skillName = elementAction.SkillName == 0 ? binding.SkillName : elementAction.SkillName;
+                if (skillName != 0
                     && (!InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId, out _, out var picked)
-                        || picked.SkillNameId != binding.SkillName)) continue;
+                        || picked.SkillNameId != skillName)) continue;
+                // It asks something the character does not have, and has said so.
+                if (InHand(binding) && await RefusesAsync(session, binding)) { refused = binding; continue; }
                 // These personal consequences (e.g. Ougah's blessed mushroom) are rolled
                 // only after an eligible click actually validates its own pending objective.
                 // Neither a teammate nor a replay of an already-completed objective can roll.
@@ -654,32 +696,36 @@ namespace Jondo.Unity.Server.Managers
                 // One item per element, up to the row's count: a leaf from each of the four bushes.
                 if (binding.GivesEach)
                 {
-                    if (SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
-                    if (await GiveEachAsync(session, binding, mapId, elementId))
+                    if (binding.DepleteOnGather)
                     {
-                        SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
-                        // What guards the element: the dostrogo a dodoune egg wakes up, now and then;
-                        // or what guards that one element only, as two of the eggs of «Épidémiologie».
-                        if (binding.SpawnAt(mapId, elementId) is { } wakes
-                            && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
-                            await SpawnAsync(session, binding, wakes);
-                        // Without «onlyGives» the gathering IS the objective: «Recoge tres maderas de
-                        // cuerbok» is done once each of the three trunks' wood is in the bag.
-                        if (!binding.OnlyGives && CarriesEveryOne(binding))
-                            await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-                        moved = true;
-                        break;
+                        if (!InHand(binding)) continue;
+                        if (!await QuestHarvests.UseAsync(session, binding, mapId, elementId,
+                                () => GiveEachAsync(session, binding, mapId, elementId))) return true;
                     }
-                    // Nothing left to give because it is all carried already -- a quest taken
-                    // again keeps what the bag held --: the gathering is done all the same. Without
-                    // this the element said nothing and the objective never moved.
-                    if (!binding.OnlyGives && InHand(binding) && CarriesEveryOne(binding))
+                    else
                     {
+                        if (!binding.RepeatGives && SessionContext.State.QuestElementsTaken.Contains((binding.ObjectiveId, elementId))) continue;
+                        if (!await GiveEachAsync(session, binding, mapId, elementId))
+                        {
+                            if (!binding.OnlyGives && InHand(binding) && CarriesEveryOne(binding))
+                            {
+                                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+                                moved = true;
+                                break;
+                            }
+                            continue;
+                        }
+                        if (binding.RepeatGives) await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
+                        else SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
+                    }
+                    // What guards the element: the dostrogo a dodoune egg wakes up, now and then.
+                    if (binding.SpawnAt(mapId, elementId) is { } wakes
+                        && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
+                        await SpawnAsync(session, binding, wakes);
+                    if (!binding.OnlyGives && CarriesEveryOne(binding))
                         await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-                        moved = true;
-                        break;
-                    }
-                    continue;
+                    moved = true;
+                    break;
                 }
                 // One press per map of the row's list, and the objective is done with the last map's:
                 // the four bushes of «Sigue la pista de las bayas». Noted for the session only, as the
@@ -721,18 +767,48 @@ namespace Jondo.Unity.Server.Managers
                 if (await CloseSharedAsync(session, binding,
                     () => binding.AfterElement == 0 || SessionContext.State.ElementsUsed.Contains(binding.AfterElement)))
                 {
+                    if (binding.Lots != null && Log?.ObjectiveDone(binding.ObjectiveId) != true)
+                    {
+                        // Revealing the tokens and placing each partial offering leave the
+                        // same objective pending. Release its interaction for the next lot.
+                        continuedInspection?.Invoke(binding);
+                        await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
+                        moved = true;
+                        break;
+                    }
                     completedInspection?.Invoke(binding);
                     // Tick refreshes the map, but does not end the client's pending use.
-                    // A shared action must remain usable without leaving this map first.
-                    if (binding.StayOnMap && session.MapId == mapId && InteractiveRegistry.HasActionsAt(mapId, elementId))
+                    // Passive quest props need the same release as an inspection sharing a
+                    // registered action: the cellar barrel has a second click on this map.
+                    // Registered travel still acknowledges its own use in the caller.
+                    if (session.MapId == mapId && (binding.StayOnMap || !InteractiveRegistry.HasActionsAt(mapId, elementId)))
                         await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
                     moved = true;
                     break;
                 }
             }
 
-            if (!moved) SayWhyNot(mapId, elementId);
-            return moved;
+            if (moved) return true;
+            SayWhyNot(mapId, elementId);
+            if (refused == null) return false;
+
+            // The refusal is the whole answer: Otomaï's grindstone is also a miner's workshop, and
+            // whoever was told their trade is too low was shown its recipes right after.
+            refusedInspection?.Invoke();
+            await ReleaseInspectionAsync(session, refused, mapId, elementId, skillInstanceId);
+            return true;
+        }
+
+        /// <summary>Whether a click's element asks for something the character does not have; if so, it is said.</summary>
+        private static async Task<bool> RefusesAsync(GameSession session, QuestBinding binding)
+        {
+            if (binding.Kind != QuestBindingKind.Click || binding.Criterion.Length == 0 || ItemCriteria.Holds(binding.Criterion))
+                return false;
+            Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: «{binding.Criterion}» not met.");
+            await session.SendAsync(binding.Refuses != 0
+                ? new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, binding.Refuses, [])
+                : new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, ItemCriteria.RefusalOf(binding.Criterion), []));
+            return true;
         }
 
         /// <summary>
@@ -774,12 +850,15 @@ namespace Jondo.Unity.Server.Managers
                 await InteractiveUseMessages.ReleaseAsync(session, elementId, skill, source.Cell, binding.TypeId);
             else
             {
-                // Passive decor is registered without skills; preserve the pending
-                // quest's own action instead of redeclaring that empty decoration.
+                // Recompute the remaining quest actions, not the one just completed.
+                // After the barrel's first use the lemonade action remains; after the
+                // second it is passive decor again. A partial inspection keeps its skill.
+                var declaration = MapInteractiveMessages.Snapshot(mapId, session.AccountId).Elements
+                    .FirstOrDefault(element => element.ElementId == elementId);
                 await session.SendAsync(InteractiveUseMessages.Ended(elementId));
                 await session.SendAsync(new Game.StatedElementUpdatedEvent(new(elementId, source.Cell, 0, true)));
-                await session.SendAsync(new Game.InteractiveElementUpdatedEvent(MapInteractiveMessages.Declaration(
-                    elementId, binding.TypeId, [new(skill, Interactives.SkillInstanceOf(elementId), null)], true)));
+                if (declaration != null)
+                    await session.SendAsync(new Game.InteractiveElementUpdatedEvent(declaration));
             }
         }
 
@@ -828,7 +907,7 @@ namespace Jondo.Unity.Server.Managers
                     : waits != 0 ? $"waits for objective {waits}"
                     : binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)
                         ? $"waits for element {binding.AfterElement}"
-                    : binding.Gives.Count > 0 && binding.Gives.All(g => Equipment.HowMany(g.Item) > 0) ? "what it gives is already carried"
+                    : binding.Gives.Count > 0 && binding.Gives.All(g => Equipment.HowMany(g.Item) >= (binding.GivesEach ? g.Count : 1)) ? "what it gives is already carried"
                     : "refused further on";
                 Console.WriteLine($"[Quests] Element {elementId} of map {mapId} pressed for objective {binding.ObjectiveId} " +
                                   $"of quest {binding.QuestId}: {why}.");
@@ -872,7 +951,7 @@ namespace Jondo.Unity.Server.Managers
             if (index < 0) return false;
             int bit = 1 << index;
             int old = run.Counted.GetValueOrDefault(binding.ObjectiveId);
-            if ((old & bit) != 0) return false;
+            if ((old & bit) != 0) return binding.ElementActions.Count > 0;
             if (binding.GivesEach && !await GiveEachAsync(session, binding, mapId, elementId)) return false;
             int next = old | bit;
             if (binding.GivesEach && binding.OnlyGives)
@@ -916,6 +995,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task<bool> GiveEachAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
         {
+            if (binding.RepeatGives && binding.Criterion.Length > 0 && !ItemCriteria.Holds(binding.Criterion)) return false;
             var stream = session.Stream;
             var log = Log;
             if (log == null || _book == null) return false;
@@ -945,6 +1025,9 @@ namespace Jondo.Unity.Server.Managers
             }
             // What the place says when it gives: each of the goblin's four hiding places has its own line.
             int says = binding.ElementSays.TryGetValue((mapId, elementId), out int line) ? line : binding.Says;
+            if (gave && binding.AllElements && binding.SpendsRequired)
+                await SpendAsync(session, binding);
+
             if (gave && says != 0)
             {
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, says, []));
@@ -1242,7 +1325,9 @@ namespace Jondo.Unity.Server.Managers
             // mark yet, because the first step starts right now.
             if (binding.Starts != 0)
             {
-                if (log.Run(binding.Starts) != null) return false;
+                // A book may be present before its owner hands over the quest.
+                if (log.Run(binding.Starts) != null ||
+                    (binding.Criterion.Length > 0 && !PlayerCriteria.Met(binding.Criterion, session.MapId))) return false;
                 if (!await CarriesWhatItAsksAsync()) return false;
 
                 Console.WriteLine($"[Quests] Quest {binding.Starts} starts on clicking an element.");
@@ -1295,6 +1380,10 @@ namespace Jondo.Unity.Server.Managers
 
             // And the time it waits after one of them: the brew ferments for an hour first.
             if (!WaitedEnough(binding, log)) return false;
+
+            // An element that asks something of whoever presses it: the Iop mallet of the Trool fair only
+            // rings for more than 600 strength, and says so to anyone weaker.
+            if (await RefusesAsync(session, binding)) return false;
 
             // The master's: what he and the companions following him lack, out of the team's bags.
             if (team != null && binding.SpendsRequired && binding.Requires.Count > 0 && !await team()) return false;
@@ -1387,6 +1476,12 @@ namespace Jondo.Unity.Server.Managers
             // And what is required is spent, if the row says so. After handing out and before marking,
             // for the same reason: spending the lemonade and then having the rest fail would be the worst of all.
             if (binding.SpendsRequired) await SpendAsync(session, binding);
+            foreach (int item in binding.Takes)
+            {
+                int held = Equipment.HowMany(item);
+                if (held > 0 && await QuestFollowers.TakeAsync(stream, item, held))
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, held, item));
+            }
 
             if (!talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
 
@@ -1493,7 +1588,8 @@ namespace Jondo.Unity.Server.Managers
             if (binding.Starts != 0)
             {
                 var yaVa = log.Run(binding.Starts);
-                return yaVa == null;
+                return yaVa == null && (binding.Criterion.Length == 0 ||
+                    PlayerCriteria.Met(binding.Criterion, SessionContext.State.MapId));
             }
 
             var run = log.Run(binding.QuestId);
@@ -1567,6 +1663,8 @@ namespace Jondo.Unity.Server.Managers
                         // A map that only counts with something carried or worn (the Gödelian scans,
                         // done with the cube detector) is left to its «enter» row, which asks for it.
                         var guarded = Bindings.Of(objective.Id);
+                        // A discovery objective explicitly bound to a fight credits only its victory.
+                        if (guarded?.Kind == QuestBindingKind.Beat) continue;
                         if (guarded != null && guarded.Kind == QuestBindingKind.Enter
                             && (guarded.Requires.Count > 0 || guarded.Worn.Count > 0)) continue;
                         if (here && !run.Done.Contains(objective.Id) && Revealed(step, objective, run))
@@ -1588,7 +1686,7 @@ namespace Jondo.Unity.Server.Managers
                     {
                         var binding = Bindings.Of(objective.Id);
                         if (binding == null || binding.Kind != QuestBindingKind.Enter) continue;
-                        if (!ArrivesOn(binding, mapId)) continue;
+                        if (!ArrivesOn(binding, mapId) && !binding.EntrySubAreas.Contains(subAreaId)) continue;
                         // Once it is the character's to do, as a map to discover: the tavern of «El
                         // receptáculo de los dofus» (16271), reached by the Pandala zaap before the
                         // bridge is crossed and the palace seen, ticked ahead of both.
@@ -1638,8 +1736,9 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var binding = Bindings.Of(objective.Id);
                     if (binding == null || binding.Kind != QuestBindingKind.Walk || !ArrivesOn(binding, mapId)) continue;
-                    if (!EndsOn(binding, cellId)) continue;
-                    await CloseSharedAsync(session, binding, () => EndsOn(binding, SessionContext.State.CellId));
+                    if (!EndsOn(binding, cellId) || !ItemCriteria.Holds(binding.Criterion)) continue;
+                    await CloseSharedAsync(session, binding,
+                        () => EndsOn(binding, SessionContext.State.CellId) && ItemCriteria.Holds(binding.Criterion));
                 }
             }
         }
@@ -1689,11 +1788,18 @@ namespace Jondo.Unity.Server.Managers
         /// A document has been read: an objective bound to reading every one of its elements closes
         /// once the last is read (the Dofusarium's statues, the temple's book).
         /// </summary>
-        public static async Task OnReadAsync(GameSession session, long mapId)
+        public static async Task OnReadAsync(GameSession session, long mapId, int elementId = 0)
         {
             using var context = SessionContext.Push(session);
             // Read beside him by the companions who followed him from one to the next.
             foreach (var binding in ReadObjectivesReady()) await CloseSharedAsync(session, binding);
+            if (elementId == 0) return;
+            foreach (var binding in Bindings.At(mapId, elementId))
+            {
+                if (binding.Kind == QuestBindingKind.Click && binding.AllElements
+                    && binding.ElementActions.GetValueOrDefault((mapId, elementId)).Read)
+                    await UseDistinctElementAsync(session, binding, mapId, elementId);
+            }
         }
 
         private static IEnumerable<QuestBinding> ReadObjectivesReady()
@@ -2058,9 +2164,16 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     var binding = Bindings.Of(objective.Id);
-                    if (binding == null || binding.Kind != QuestBindingKind.Objectives) continue;
-                    if (run.Done.Contains(objective.Id)) continue;
-                    if (binding.Met(log.ObjectiveDone, ItemCriteria.Holds)) await CloseAsync(session, binding);
+                    if (binding == null || run.Done.Contains(objective.Id)) continue;
+                    bool ready = binding.Kind switch
+                    {
+                        QuestBindingKind.Objectives => binding.Met(log.ObjectiveDone, ItemCriteria.Holds),
+                        QuestBindingKind.Beat when binding.VictoryQuest != 0 =>
+                            log.Finished(binding.VictoryQuest) && binding.AfterObjectives.All(log.ObjectiveDone)
+                            && (binding.Criterion.Length == 0 || ItemCriteria.Holds(binding.Criterion)),
+                        _ => false,
+                    };
+                    if (ready) await CloseAsync(session, binding);
                 }
             }
         }
@@ -2291,7 +2404,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// Starts a quest and tells the client, if the character is allowed it.
         /// </summary>
-        public static async Task<bool> StartAsync(GameSession session, int questId)
+        public static async Task<bool> StartAsync(GameSession session, int questId, bool ignoreCriteria = false)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -2300,7 +2413,7 @@ namespace Jondo.Unity.Server.Managers
 
             if (OfferedAlreadyToday(questId)) return false;
 
-            if (!log.CanStart(questId, out var verdict))
+            if (!log.CanStart(questId, out var verdict, ignoreCriteria))
             {
                 if (verdict.Broke)
                 {
@@ -2312,8 +2425,10 @@ namespace Jondo.Unity.Server.Managers
             }
 
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
-            var run = log.Start(questId);
+            var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
+            if (questId == SnowmanContestQuest)
+                run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
 
             // A quest taken again gathers afresh: the fresh carrots of a daily are there for the
             // picking the next day too, and were remembered as taken for the whole session.
@@ -2375,7 +2490,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Whether an objective is this character's (QuestCriteria.OfObjective).</summary>
-        private static bool AppliesTo(QuestLog log, int objectiveId)
+        internal static bool AppliesTo(QuestLog log, int objectiveId)
         {
             string criterion = QuestCriteria.OfObjective(objectiveId);
             return criterion.Length == 0 || QuestCriterion.Judge(criterion, log).Met;
@@ -2521,7 +2636,7 @@ namespace Jondo.Unity.Server.Managers
         /// unclickable until the character left the refuge and came back. The same for an element
         /// a later objective of the same map reveals.
         /// </remarks>
-        private static async Task RedrawQuestElementsAsync(GameSession session, int questId)
+        internal static async Task RedrawQuestElementsAsync(GameSession session, int questId)
         {
             var stream = session.Stream;
             long mapId = SessionContext.State.MapId;
@@ -2539,6 +2654,19 @@ namespace Jondo.Unity.Server.Managers
             if (ficha == null) return;
             await MapInformationService.Live.RefreshActorsAsync(session, ficha);
             Console.WriteLine($"[Quests] Elements of map {mapId} sent again for quest {questId}.");
+        }
+
+        /// <summary>Show a quest interactive unlocked by a dialogue on this map.</summary>
+        internal static async Task RedrawElementsAfterMarkAsync(GameSession session, int mark)
+        {
+            long mapId = SessionContext.State.MapId;
+            if (mapId == 0 || SessionContext.State.IsInFight) return;
+            var affected = Bindings.OnMap(mapId)
+                .Where(binding => binding.AfterElement == mark && ShouldSee(binding))
+                .SelectMany(binding => binding.Elements)
+                .Where(element => element.MapId == mapId)
+                .Select(element => element.ElementId).ToHashSet();
+            await MapInteractiveMessages.RefreshElementsAsync(session, affected);
         }
 
         /// <summary>
@@ -2925,15 +3053,15 @@ namespace Jondo.Unity.Server.Managers
         /// One more towards an objective that wants several of something its catalogue does not
         /// count (a beat binding's «times»): saved, and true once it is the last one.
         /// </summary>
-        public static bool CountTowards(QuestRun run, int objectiveId, int needed)
+        public static bool CountTowards(QuestRun run, int objectiveId, int needed, int amount = 1)
         {
             run.Counted.TryGetValue(objectiveId, out int already);
-            if (already + 1 >= needed)
+            if (already + amount >= needed)
             {
                 run.Counted.Remove(objectiveId);
                 return true;
             }
-            run.Counted[objectiveId] = already + 1;
+            run.Counted[objectiveId] = already + amount;
             Save(run.QuestId, run);
             return false;
         }
@@ -3178,6 +3306,21 @@ namespace Jondo.Unity.Server.Managers
             if (run == null || run.Finished || !run.Done.Remove(objectiveId)) return false;
             Save(questId, run);
             return true;
+        }
+
+        private const int SnowmanContestQuest = 642;
+
+        internal static async Task RestartSnowmanContestAsync(GameSession session)
+        {
+            using var context = SessionContext.Push(session);
+            var run = Log?.Run(SnowmanContestQuest);
+            if (run == null || run.Finished || run.StepId != 1182) return;
+            run.Done.Clear();
+            run.DoneAt.Clear();
+            run.Counted.Clear();
+            run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+            Save(SnowmanContestQuest, run);
+            await SendStepAsync(session, SnowmanContestQuest, progressUpdate: true);
         }
 
         private static void Save(int questId, QuestRun run)

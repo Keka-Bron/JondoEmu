@@ -36,6 +36,7 @@ namespace Jondo.Unity.Server.Managers
             /// The Almanax archers, runners and Porkass bring two random enemies.</summary>
             public IReadOnlyList<(int Monster, int Grade)> MonsterPool { get; init; } = Array.Empty<(int, int)>();
             public int MonsterCount { get; init; }
+            public int WagerKamas { get; init; }
 
             /// <summary>Fixed fights keep their members; pool fights draw each member independently.</summary>
             public IReadOnlyList<(int Monster, int Grade)> DrawMonsters(Random? random = null)
@@ -68,6 +69,10 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Whether the fight is lost when one of the allies falls («alliesMustLive»).</summary>
             public bool AlliesMustLive { get; init; }
+
+            public int ProtectedAlly { get; init; }
+            public int SurviveUntilRound { get; init; }
+            public bool InvulnerableEnemies { get; init; }
 
             /// <summary>Where a win leaves the character, if not where it fought («winMap», «winCell»).</summary>
             public long WinMapId { get; init; }
@@ -372,11 +377,16 @@ namespace Jondo.Unity.Server.Managers
                 Monsters = Members(row, "monsters"),
                 MonsterPool = Members(row, "monsterPool"),
                 MonsterCount = Math.Clamp((int)Long(row, "monsterCount"), 0, 8),
+                WagerKamas = checked((int)Long(row, "wagerKamas")),
                 Allies = StartAllies(row),
                 PlayerCell = Math.Max(0, (int)Long(row, "playerCell")),
                 AllyCells = StartAllyCells(row),
                 MonsterCells = MemberCells(row, "monsters"),
                 AlliesMustLive = row.TryGetProperty("alliesMustLive", out var must) && must.ValueKind == JsonValueKind.True,
+                ProtectedAlly = Math.Max(0, (int)Long(row, "protectedAlly")),
+                SurviveUntilRound = Math.Max(0, (int)Long(row, "surviveUntilRound")),
+                InvulnerableEnemies = row.TryGetProperty("invulnerableEnemies", out var invulnerableEnemies)
+                    && invulnerableEnemies.ValueKind == JsonValueKind.True,
                 WinMapId = Long(row, "winMap"),
                 WinCellId = (int)Long(row, "winCell"),
                 LoseMapId = Long(row, "loseMap"),
@@ -486,7 +496,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// A row's quest rules: «grants» [spell...], «passives» [{ monster, spell }], «states»
         /// [{ monster, state }], «winState», «sacrifice» { ally, message }, «winMessage» and
-        /// «allyProof» [monster...] and «antidotes» [{ item, spells }].
+        /// «allyProof» [monster...], «antidotes» [{ item, spells }] and «winOnFall» monster.
         /// </summary>
         internal static Jondo.Unity.World.Fights.FightInstance.QuestRules RulesOf(JsonElement row)
         {
@@ -519,8 +529,35 @@ namespace Jondo.Unity.Server.Managers
                 WinMessage = (int)Long(row, "winMessage"),
                 AllyProof = allyProof,
                 Antidotes = antidotes,
+                WinOnFall = (int)Long(row, "winOnFall"),
+                UniformWin = ReadUniformWin(row),
             };
             return rules.IsEmpty ? Jondo.Unity.World.Fights.FightInstance.QuestRules.None : rules;
+        }
+
+        private static Jondo.Unity.World.Fights.FightInstance.UniformStateWin? ReadUniformWin(JsonElement row)
+        {
+            if (!row.TryGetProperty("uniformWin", out var rule) || rule.ValueKind != JsonValueKind.Object
+                || !rule.TryGetProperty("minimum", out var minimumValue)
+                || minimumValue.ValueKind != JsonValueKind.Number
+                || !minimumValue.TryGetInt32(out int minimum) || minimum < 2)
+                return null;
+
+            var monsters = PositiveIds(rule, "monsters");
+            var states = PositiveIds(rule, "states");
+            return monsters.Length > 0 && states.Length > 0 ? new(monsters, states, minimum) : null;
+        }
+
+        private static int[] PositiveIds(JsonElement row, string property)
+        {
+            if (!row.TryGetProperty(property, out var ids) || ids.ValueKind != JsonValueKind.Array)
+                return Array.Empty<int>();
+
+            var result = new List<int>();
+            foreach (var id in ids.EnumerateArray())
+                if (id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out int value) && value > 0)
+                    result.Add(value);
+            return result.Distinct().ToArray();
         }
 
         private static List<(int, int)> Pairs(JsonElement row, string name, string what)

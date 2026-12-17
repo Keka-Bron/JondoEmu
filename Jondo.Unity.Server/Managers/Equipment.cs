@@ -830,13 +830,19 @@ namespace Jondo.Unity.Server.Managers
                                                      Bag, stored))
                 return null;
 
-            var item = Add(uid, gid, quantity, Bag, stored);
+            return CacheCreatedItem(uid, gid, quantity, Bag, effects, stored);
+        }
+
+        private static Item CacheCreatedItem(long uid, int gid, int quantity, int position,
+                                             IReadOnlyList<ItemEffect> effects, string stored)
+        {
+            var item = Add(uid, gid, quantity, position, stored);
             var legacy = new PlayerItem
             {
                 Uid = uid,
                 ItemId = gid,
                 Quantity = quantity,
-                Position = Bag,
+                Position = position,
                 RawEffects = stored,
             };
             foreach (var effect in effects)
@@ -859,6 +865,12 @@ namespace Jondo.Unity.Server.Managers
             if (!DatabaseManager.UpdateCharacterItem(SessionContext.State.CharacterId, item.Uid, quantity, stored))
                 return false;
 
+            ApplyCachedRewrite(item, quantity, effects, stored);
+            return true;
+        }
+
+        private static void ApplyCachedRewrite(Item item, int quantity, IReadOnlyList<ItemEffect> effects, string stored)
+        {
             item.Quantity = quantity;
             var copy = new List<ItemEffect>(effects);
             item.Effects.Clear();
@@ -877,7 +889,26 @@ namespace Jondo.Unity.Server.Managers
                     legacy.Effects[effect.Effect] = had + (int)effect.Value;
                 }
             }
-            return true;
+        }
+
+        internal static void ApplySoulStoneChanges(IReadOnlyList<SoulCapture.StoneChange> changes)
+        {
+            foreach (var change in changes)
+            {
+                var original = change.Original;
+                if (change.Remaining.Count == 0)
+                {
+                    Remove(original.Uid, original.Quantity);
+                    GameState.SetInventory(GameState.GetInventoryCopy().Where(i => i.Uid != original.Uid).ToList());
+                    continue;
+                }
+
+                var first = change.Remaining[0];
+                ApplyCachedRewrite(original, first.Quantity, first.Effects, Forgemagic.Serialize(first.Effects));
+                foreach (var part in change.Remaining.Skip(1))
+                    CacheCreatedItem(part.Uid, original.Template, part.Quantity, part.Position, part.Effects,
+                        Forgemagic.Serialize(part.Effects));
+            }
         }
 
         /// <summary>

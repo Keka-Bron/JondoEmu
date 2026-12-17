@@ -222,6 +222,20 @@ namespace Jondo.Unity.Tests.Content
                 new[] { again.Value.DestinationMapId }.Concat(again.Value.Alternatives!.Select(p => p.DestinationMapId)).OrderBy(m => m));
         }
 
+        /// <summary>
+        /// A row without a criterion is lost when another follows it on the same element: the stairs of
+        /// Pandala's receptacle, which two quests send elsewhere, led nobody else anywhere.
+        /// </summary>
+        [Fact]
+        public void Rows_that_share_an_element_all_have_a_criterion()
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(Jondo.Unity.Launcher.Paths.ContentFile(TeleportContent.AuthoredFile)));
+            var shared = doc.RootElement.GetProperty("passages").EnumerateArray()
+                .GroupBy(row => (Map: row.GetProperty("map").GetInt64(), Element: row.GetProperty("element").GetInt64()))
+                .Where(rows => rows.Count() > 1);
+            Assert.Empty(shared.Where(rows => rows.Any(row => !row.TryGetProperty("criterion", out _))).Select(rows => rows.Key));
+        }
+
         [Fact]
         public void Saving_preserves_comments_unknown_fields_and_alternative_order()
         {

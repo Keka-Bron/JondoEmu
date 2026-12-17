@@ -22,6 +22,27 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class MutationHandler
     {
+        /// <summary>Applies cave mutations on arrival and removes quest mutations outside their maps.</summary>
+        internal static async Task UpdateMapMutationAsync(GameSession session)
+        {
+            using var context = SessionContext.Push(session);
+            int current = Equipment.InSlot(Mutations.Slot)?.Template ?? 0;
+            int expected = session.MapId switch
+            {
+                64227328 when CanEnterIncarnationCave(608) => 11897,
+                64228352 when CanEnterIncarnationCave(609) => 11898,
+                _ => 0,
+            };
+            if (expected != 0 && current != expected)
+                await GiveAsync(session.Stream, expected);
+            else if (expected == 0 && (current is 11897 or 11898
+                     || (current == 11404 && session.MapId is not (59244544 or 59245568))))
+                await EndAsync(session);
+        }
+
+        private static bool CanEnterIncarnationCave(int quest)
+            => Quests.Log is { } log && (log.Active(quest) || log.Finished(quest));
+
         /// <summary>
         /// Mutates the character in session with the mutation item <paramref name="template"/>:
         /// whatever mutation he had goes, the new one comes. False when the item makes no mutation

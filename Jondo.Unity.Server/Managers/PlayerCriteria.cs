@@ -202,6 +202,10 @@ namespace Jondo.Unity.Server.Managers
                                                               : Alignments.Index().Rank(side, finished), op, value);
                     }
 
+                // Authored Rd=item checks the live harvest state on this map.
+                case "Rd":
+                    return condition.Args.Count == 1 && op == '=' && facts.MapId > 0 && value is > 0 and <= int.MaxValue
+                        ? Bool(Resources.AllDepleted(facts.MapId, (int)value)) : Answer.Unknown;
                 case "PO":
                     // Worn, «E», or not worn, «X»: the Kama Baraka asks for the Dados de la Suerte on.
                     if (condition.Operator is 'E' or 'X')
@@ -225,6 +229,17 @@ namespace Jondo.Unity.Server.Managers
 
                 case "Qa": return facts.Log == null ? Answer.Unknown : Truth(facts.Log.Active((int)value), op);
                 case "Qf": return facts.Log == null ? Answer.Unknown : Truth(facts.Log.Finished((int)value), op);
+                // Qe compares the elapsed seconds since a completed quest's saved timestamp.
+                case "Qe":
+                    if (facts.Log == null || condition.Args.Count != 2
+                        || !int.TryParse(condition.Args[0], out int finishedQuest) || value < 0)
+                        return Answer.Unknown;
+                    if (!facts.Log.Runs.TryGetValue(finishedQuest, out var finishedRun) || !finishedRun.Finished)
+                        return Answer.False;
+                    // Completions saved before timestamps were introduced already met the cooldown.
+                    return finishedRun.FinishedAt == default
+                        ? Compare(long.MaxValue, op, value)
+                        : Compare((long)(QuestLog.Clock() - finishedRun.FinishedAt).TotalSeconds, op, value);
                 // Qc asks whether the quest can be taken now, which depends on its catalogue
                 // prerequisites and this character's run/repeat state; completion is Qf.
                 case "Qc":
@@ -235,6 +250,17 @@ namespace Jondo.Unity.Server.Managers
                     if (catalogueQuest == null || catalogueQuest.Steps.Count == 0) return Truth(false, op);
                     bool available = facts.Log.CanStart(questId, out var availability);
                     return availability.FullyJudged ? Truth(available, op) : Answer.Unknown;
+
+                // Qt compares seconds elapsed in an active timed quest attempt.
+                case "Qt":
+                    if (facts.Log == null || condition.Args.Count != 2
+                        || !int.TryParse(condition.Args[0], out int timedQuest) || value < 0)
+                        return Answer.Unknown;
+                    var timedRun = facts.Log.Run(timedQuest);
+                    return timedRun == null || timedRun.Finished ? Answer.False : Compare(
+                        timedRun.AttemptStartedAt == 0 ? long.MaxValue :
+                        new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds() - timedRun.AttemptStartedAt,
+                        op, value);
 
                 // How many times a quest was finished: «QF>1423,0» at least once, which Cuerbax asks
                 // before his evaluations. One run is kept per quest, so it counts as once.
@@ -483,7 +509,9 @@ namespace Jondo.Unity.Server.Managers
                 };
             }
 
-            if (slot < 0 || slot > Equipment.LastWornSlot || facts.OccupiedEquipmentSlot == null)
+            if ((slot < 0 || slot > Equipment.LastWornSlot) && !BonusSlots.IsBonusSlot(slot))
+                return Answer.Unknown;
+            if (facts.OccupiedEquipmentSlot == null)
                 return Answer.Unknown;
 
             bool? occupied = facts.OccupiedEquipmentSlot(slot);
