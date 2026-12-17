@@ -90,6 +90,7 @@ namespace Jondo.Unity.Server.Network
                 "wanted" => TestWanted(cuerpo),
                 "spells" => TestSpells(cuerpo),
                 "inject" => TestInject(cuerpo),
+                "show" => TestShow(cuerpo),
                 "cast" => TestCast(cuerpo),
                 "place" => TestPlace(cuerpo),
                 "walk" => TestWalk(cuerpo),
@@ -1022,6 +1023,34 @@ namespace Jondo.Unity.Server.Network
             var lines = RunAsClient(session, op, body);
             return Bien(new { lines, fight = FightView(session) });
         }
+
+        /// <summary>
+        /// Events put before the client as the server would send them, by their own names: to see what
+        /// this version of the client does with one, or to play a sequence again without a piece of it.
+        /// { "events": [ { "event": "SequenceStartEvent", "fields": { "SequenceType": "Spell" } }, ... ] },
+        /// the fields as the traffic log writes them.
+        /// </summary>
+        private static Respuesta TestShow(string cuerpo)
+        {
+            var session = TestSessionOnline();
+            if (session == null || session.Stream == null) return Mal(404, "offline");
+            var events = new List<Game.GameEvent>();
+            using (var doc = System.Text.Json.JsonDocument.Parse(cuerpo))
+                foreach (var given in doc.RootElement.GetProperty("events").EnumerateArray())
+                {
+                    string name = given.GetProperty("event").GetString() ?? "";
+                    var type = typeof(Game.GameEvent).Assembly.GetType($"{typeof(Game.GameEvent).Namespace}.{name}");
+                    if (type == null || !type.IsSubclassOf(typeof(Game.GameEvent))) return Mal(404, $"event {name}");
+                    events.Add((Game.GameEvent)System.Text.Json.JsonSerializer.Deserialize(given.GetProperty("fields").GetRawText(), type, ShownJson)!);
+                }
+            return Bien(new { lines = RunInSession(session, async _ => { foreach (var one in events) await session.SendAsync(one); }) });
+        }
+
+        private static readonly System.Text.Json.JsonSerializerOptions ShownJson = new()
+        {
+            Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+            NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals,
+        };
 
         private static Pb InjectedFields(System.Text.Json.JsonElement fields)
         {

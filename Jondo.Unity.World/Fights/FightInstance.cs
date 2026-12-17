@@ -1652,9 +1652,28 @@ namespace Jondo.Unity.World.Fights
         public Glifo Poner(Glifo glifo)
         {
             glifo.Id = ++_siguienteGlifo;
+            glifo.LaidInSequence = _openSequences > 0 ? _sequence : 0;
             Glifos.Add(glifo);
             return glifo;
         }
+
+        private int _openSequences, _sequence;
+
+        /// <summary>The client was told a sequence starts: those inside it are part of the same one.</summary>
+        public void SequenceOpened() { if (_openSequences++ == 0) _sequence++; }
+
+        /// <summary>The client was told a sequence ends.</summary>
+        public void SequenceClosed() { if (_openSequences > 0) _openSequences--; }
+
+        /// <summary>A turn starts: no sequence of the one before is left open.</summary>
+        public void SequencesOver() => _openSequences = 0;
+
+        /// <summary>
+        /// Whether a mark was laid by the sequence the client is still being told. It draws the mark
+        /// when it plays that sequence, so until then it does not know it: told to set it off, it
+        /// does nothing.
+        /// </summary>
+        public bool LaidInThisSequence(Glifo glifo) => _openSequences > 0 && glifo.LaidInSequence == _sequence;
 
         /// <summary>
         /// A mark number for a portal. Glyphs and portals go out through the same jwe 401 and 310,
