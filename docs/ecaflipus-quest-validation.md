@@ -17,15 +17,28 @@ The table reports changes from the checkpoint immediately before the final hand-
 | 1693 [Chacun cherche son chacha](https://www.dofuspourlesnoobs.com/chacun-cherche-son-chacha.html) | 2,624,999 | 43,980 | 50 | |
 | 1694 [Question de réputation](https://www.dofuspourlesnoobs.com/question-de-reacuteputation.html) | 2,624,999 | 43,980 | 50 | |
 | 1695 [Matou vu](https://www.dofuspourlesnoobs.com/matou-vu.html) | 2,624,999 | 43,980 | 50 | |
+| 1697 [Où est Charblie ?](https://www.dofuspourlesnoobs.com/ougrave-est-charblie.html) | 2,282,027 | 28,780 | 30 | 5 Colliers de Chakichan |
 | 1699 [Sanctuaire de famille](https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html) | 2,282,027 | 28,780 | 30 | 5 Poils de Chacrebleu |
+| 1700 [Dimensions absurdes](https://www.dofuspourlesnoobs.com/dimensions-absurdes.html) | 2,624,999 | 43,980 | 50 | 5 Plumes du Cavalier |
+| 1701 [Une parodie de jeustice](https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html) | 2,624,999 | 43,980 | 50 | 5 Sceaux du Roi Joueur |
 | 1703 [Acides animés](https://www.dofuspourlesnoobs.com/acides-animeacutes.html) | 1,298,594 | 14,280 | 15 | 5 Peaux de Gériatique |
 | 1704 [Faut pas pousser](https://www.dofuspourlesnoobs.com/faut-pas-pousser.html) | 1,298,594 | 14,280 | 15 | 5 × Œil de Morcac |
 | 1705 [Testé et approuvé](https://www.dofuspourlesnoobs.com/testeacute-et-approuveacute.html) | 2,597,190 | 28,560 | 15 | 3 Épines de Grath |
 | 1706 [La chance aux chanceux](https://www.dofuspourlesnoobs.com/la-chance-aux-chanceux.html) | 2,282,027 | 28,780 | 30 | 5 Queues de Chasquatch |
 | 1707 [Karkass mania](https://www.dofuspourlesnoobs.com/karkass-mania.html) | 2,624,999 | 43,980 | 50 | 1 Biscuit de chance |
+| 1708 [De mauvais poil](https://www.dofuspourlesnoobs.com/de-mauvais-poil.html) | 2,282,027 | 28,780 | 30 | 5 Poils de Chacrebleu |
+| 1709 [L'As du Volans](https://www.dofuspourlesnoobs.com/las-du-volans.html) | 2,282,027 | 28,780 | 30 | 5 Queues de Chasquatch |
+| 1710 [En rouge et noir](https://www.dofuspourlesnoobs.com/en-rouge-et-noir.html) | 4,564,055 | 57,560 | 30 | 3 Dents de Chakaroze |
+| 1711 [Tu peux te brosser](https://www.dofuspourlesnoobs.com/tu-peux-te-brosser.html) | 2,282,027 | 28,780 | 30 | 5 Oreilles de Chargus |
 | 1713 [Se piquer au jeu](https://www.dofuspourlesnoobs.com/se-piquer-au-jeu.html) | 2,624,999 | 43,980 | 50 | 1 Biscuit de chance |
 
 ## What changed
+
+- **Ecalice**. The courtroom lacked an exit after the fight. The character heard the witnesses, confessed, defeated the four guards, fled with Ecalice and recruited her outside. The saved inventory showed one follower (17571) before entering the temple through the door and zero on arrival. The final conversation then paid the reward. QA travel shortened the outdoor escort. The exact escape cell is inferred. A server test covers retrying the fight after the confession. See also [Guide Dofus](https://guidedofus.com/v2/une-parodie-de-jeustice?p=28639).
+
+- **Charblie**. The client completed all 41 objectives, including six uses of the bait from the inventory. Discovery checks used QA travel from adjacent maps.
+- **Fizik and Chadoc**. Both routes relied on a blank reply (27558). The existing client answers 27679 and 27305 now carry the respective objectives. The character won the rescue battle, paid 1,000 kamas for resin, picked both flowers and used both whistles. QA supplied one ordinary meat and the key to Ush's Plateau.
+- **Domino**. After beating Ush, the character returned through the sanctuary door and asked Domino about Chagun before interviewing the cats. Previously the first interview also credited contacting Domino. Her Chagun replies now require the introduction in 1699. The original introduction was played before reassigning these two replies. The client completed all four fishing interactions and returned to Ush via the keeper.
 
 - **Gobbowl fan**. The first visits advanced the journal but removing the actor as soon as the player talked to him made the client time out while displaying the story. The fan now remains until the next arrival. Sites three and four were replayed on new walkable cells. The fifth and sixth conversations displayed normally with the revised visibility rules. The last greeting initially selected the reward text too early. The extra visit and the post-fight greeting have separate tests. The client registered the fight with the admirer, the follow-up conversations, removal of follower 17560 and the reward.
 

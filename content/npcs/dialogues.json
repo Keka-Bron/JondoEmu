@@ -138763,7 +138763,14 @@
       "npc": 3092,
       "map": 163317762,
       "opening": 22935,
+      "openings": [
+        { "message": 22937, "criterion": "Qa=1711&Qo=10672&(Qf=1699|Qo>10618)" }
+      ],
       "lines": [
+        { "message": 23165, "choices": [
+          { "reply": 27882, "next": 23166, "quest": 1711, "completes": 10672, "params": [[30, 10672]], "criterion": "Qa=1711&Qo=10672&(Qf=1699|Qo>10618)" }
+        ] },
+        { "message": 23166, "choices": [] },
         {
           "message": 22935,
           "choices": [
@@ -138803,19 +138810,20 @@
         {
           "message": 22937,
           "choices": [
-            { "reply": 27616, "next": 22944 }
+            { "reply": 27616, "next": 22944 },
+            { "reply": 27883, "next": 23165, "criterion": "Qa=1711&Qo=10672&(Qf=1699|Qo>10618)" }
           ]
         },
         {
           "message": 22944,
           "choices": [
-            { "reply": 27883, "next": 22942 }
+            { "reply": 27610, "next": 22942 }
           ]
         },
         {
           "message": 22942,
           "choices": [
-            { "reply": 27882, "next": 22943 }
+            { "reply": 27617, "next": 22943 }
           ]
         },
         {
@@ -138861,7 +138869,7 @@
           ]
         }
       ],
-      "why": "«Sanctuaires de famille» (1699; Dofus pour les noobs «Sanctuaires de famille»): Domine, the unknown son (really a daughter), in the annex room after the guardian: she offers a drink and tells the secret (22935-22950). The reply order is INFERRED from the message order; the talk objective 10618 closes on greeting her. «Sanctuaires de famille» (1699; Dofus pour les noobs «Sanctuaires de famille»): Domine, the unknown son (really a daughter), in the annex room after the guardian: she offers a drink and tells the secret (22935-22950). The reply order is INFERRED from the message order; the talk objective 10618 closes on greeting her."
+      "why": "1699 introduces Domino in the annex. 1711 uses her Chagun replies (27883, 27882) and messages 23165 and 23166 after the introduction. INFERRED transitions. https://www.dofuspourlesnoobs.com/tu-peux-te-brosser.html"
     },
     {
       "npc": 2632,
@@ -164504,7 +164512,7 @@
         {
           "message": 22996,
           "choices": [
-            { "reply": 27558, "quest": 1708, "completes": 10492, "params": [[30, 10492]] }
+            { "reply": 27679, "quest": 1708, "completes": 10492, "params": [[30, 10492]] }
           ]
         },
         {
@@ -166638,14 +166646,12 @@
         {
           "message": 22706,
           "choices": [
-            { "reply": 27305, "next": 22707 }
+            { "reply": 27305, "next": 22707, "quest": 1709, "completes": 10499, "params": [[30, 10499]] }
           ]
         },
         {
           "message": 22707,
-          "choices": [
-            { "reply": 27558, "quest": 1709, "completes": 10499, "params": [[30, 10499]] }
-          ]
+          "choices": []
         },
         {
           "message": 22718,
@@ -167640,7 +167646,7 @@
           "message": 23088,
           "choices": [
             { "reply": 27784, "startsQuest": 1701, "params": [[34, 1701]], "teleport": 163315712, "cell": 300, "criterion": "Qf=1700&Qa!1701&Qf!1701" },
-            { "reply": 27785, "teleport": 163315712, "cell": 300, "criterion": "Qa=1701&Qo<10651" }
+            { "reply": 27785, "teleport": 163315712, "cell": 300, "criterion": "Qa=1701&Qo<10656" }
           ]
         }
       ],
@@ -167669,7 +167675,8 @@
       "map": 163315712,
       "opening": 23091,
       "openings": [
-        { "message": 23094, "criterion": "Qa=1701&Qo>10653&Qo<10654" }
+        { "message": 23094, "criterion": "Qa=1701&Qo>10653&Qo<10654" },
+        { "message": 23099, "criterion": "Qa=1701&Qo>10654&Qo<10655" }
       ],
       "lines": [
         {
@@ -167744,15 +167751,21 @@
         {
           "message": 23012,
           "choices": [
-            { "reply": 27698, "next": 23013, "criterion": "Qa=1701&Qo>10655&Qo<10656", "quest": 1701, "completes": 10656, "params": [[30, 10656]] }
+            { "reply": 27698, "teleport": 161481986, "cell": 301, "criterion": "Qa=1701&Qo>10655&Qo<10656", "quest": 1701, "completes": 10656, "params": [[30, 10656]] },
+            { "reply": 27698, "teleport": 161481986, "cell": 301, "criterion": "Qa=1701&Qo>10656&Qo<10657" }
           ]
-        },
-        {
-          "message": 23013,
-          "choices": []
         }
       ],
-      "why": "Quest 1701: Zurcalicia 23012 -> 27698 'Flee with her' -> 23013 closes 10656. Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22]). INFERRED: the order of the lines, the reply ids, the cells and the guards' monsters (the client holds sentences, not their order)."
+      "why": "Quest 1701. Flee the courtroom with Ecalice after the guards. The return cell on the guard's map is inferred. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html"
+    },
+    {
+      "npc": 3183, "map": 161481986, "opening": 23013,
+      "lines": [
+        { "message": 23013, "choices": [
+          { "reply": 27699, "quest": 1701, "gives": 17571, "criterion": "Qa=1701&Qo>10656&Qo=10657&PO!17571" }
+        ] }
+      ],
+      "why": "Quest 1701. Talk to Ecalice again outside to take her to safety. Client follower 17571. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html"
     },
     {
       "npc": 3183,
@@ -167781,7 +167794,7 @@
           ]
         }
       ],
-      "why": "Quest 1701: Zurcalicia at [-9,-22] 23014 -> 27703 -> 23019 -> 27701 closes 10658 (she is not a follower here: INFERRED). Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22]). INFERRED: the order of the lines, the reply ids, the cells and the guards' monsters (the client holds sentences, not their order). Quest 1701: Zurcalicia at [-9,-22] 23014 -> 27703 -> 23019 -> 27701 closes 10658 (she is not a follower here: INFERRED). Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22]). INFERRED: the order of the lines, the reply ids, the cells and the guards' monsters (the client holds sentences, not their order). Quest 1702 (Del otro lado de Miauvizor): Zurcalicia 23016 -> 27700 'I will look for a solution' -> 23014 (the step line: she wants to go home) starts it. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order)."
+      "why": "Ecalice at the refuge. Entry with her as a follower closes 10657. The next conversation ends 1701 and a new greeting starts 1702. INFERRED transitions. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html"
     },
     {
       "npc": 3105,

@@ -146,6 +146,76 @@ public sealed class EcaflipusTests
     }
 
     [Fact]
+    public Task The_lady_offers_the_guard_fight_again_after_an_interrupted_trial()
+    {
+        const long court = 163315712;
+        return WithAgent(8_906_810_555, court, async pipe =>
+        {
+            var run = QuestEngine.Log!.Restore(1701, QuestEngine.Book!.Objective(10655)!.StepId, null, false);
+            run.Done.UnionWith([10421, 10651, 10652, 10653, 10654]);
+            var lady = Assert.Single(Npcs.OnMap(court), n => n.NpcId == 3125);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, court, (int)lady.ContextualId));
+            Assert.Contains(27807L, pipe.Session.State.LastNpcReplies);
+            Assert.NotNull(NpcFights.For(3125, court, 27807));
+            Assert.False(QuestEngine.Log!.ObjectiveDone(10655));
+            run.Done.Add(10655);
+            Assert.Null(NpcFights.For(3125, court, 27807));
+        });
+    }
+
+    [Fact]
+    public Task The_refuge_requires_Ecalice_and_releases_the_follower_on_arrival()
+    {
+        const long outside = 161481986, refuge = 160565248;
+        return WithAgent(8_906_810_657, outside, async pipe =>
+        {
+            var log = QuestEngine.Log!;
+            var run = log.Restore(1701, QuestEngine.Book!.Objective(10657)!.StepId, null, false);
+            run.Done.UnionWith([10421, 10651, 10652, 10653, 10654, 10655, 10656]);
+            static int Followers() => Equipment.HowMany(17571);
+            Assert.Equal(0, Followers());
+            await QuestEngine.OnMapEnteredAsync(pipe.Session, refuge, 854);
+            Assert.False(log.ObjectiveDone(10657));
+            var ecalice = Assert.Single(Npcs.OnMap(outside), n => n.NpcId == 3183);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, outside, (int)ecalice.ContextualId));
+            Assert.Contains(27699L, pipe.Session.State.LastNpcReplies);
+            await NpcHandler.ReplyAsync(pipe.Session, new(27699));
+            Assert.Equal(1, Followers());
+            await QuestEngine.OnMapEnteredAsync(pipe.Session, refuge, 854);
+            Assert.True(log.ObjectiveDone(10657));
+            Assert.Equal(0, Followers());
+            Assert.False(log.ObjectiveDone(10658));
+            Assert.Single(Npcs.OnMap(refuge), n => n.NpcId == 3183);
+        });
+    }
+
+    [Fact]
+    public Task Only_Dominos_account_of_Chagun_unlocks_the_interviews()
+    {
+        const long map = 163317762;
+        return WithAgent(8_906_810_672, map, async pipe =>
+        {
+            var log = QuestEngine.Log!;
+            log.Restore(1711, 2349, null, false);
+            Assert.False(log.ObjectiveDone(10672));
+            log.Restore(1699, 0, null, true);
+            var domino = Assert.Single(Npcs.OnMap(map), n => n.NpcId == 3092);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)domino.ContextualId));
+            foreach (int reply in new[] { 27883, 27882 })
+            {
+                Assert.False(log.ObjectiveDone(10672));
+                Assert.Contains((long)reply, pipe.Session.State.LastNpcReplies);
+                await NpcHandler.ReplyAsync(pipe.Session, new(reply));
+            }
+            Assert.True(log.ObjectiveDone(10672));
+            Assert.False(log.ObjectiveDone(10673));
+        });
+    }
+
+    [Fact]
     public Task The_last_visit_shows_the_fans_story_before_the_reward_dialogue()
     {
         const long map = 160958465;
@@ -166,6 +236,28 @@ public sealed class EcaflipusTests
             await Open();
             Assert.Contains(27635L, pipe.Session.State.LastNpcReplies);
             Assert.DoesNotContain(27632L, pipe.Session.State.LastNpcReplies);
+        });
+    }
+
+    [Fact]
+    public Task The_fire_keeper_is_present_when_the_first_map_snapshot_precedes_discovery()
+    {
+        return WithAgent(8_906_810_425, 160959745, _ =>
+        {
+            var groups = MobGroupContent.Load(Jondo.Unity.Launcher.Paths.ContentFile(MobGroupContent.AuthoredFile));
+            Assert.True(groups.TryGet(new MobGroupKey(160959745, -1698001), out var keeper));
+            Assert.Equal(4320, Assert.Single(keeper.Value.Members).MonsterId);
+            bool Visible() => ItemCriteria.Holds(keeper.Value.Criterion);
+            var run = QuestEngine.Log!.Restore(1698, QuestEngine.Book!.Objective(10425)!.StepId, null, false);
+            run.Done.Add(10423);
+            Assert.False(Visible());
+            run.Done.Add(10424);
+            Assert.True(Visible());
+            run.Done.Add(10425);
+            Assert.True(Visible());
+            run.Done.UnionWith([10426, 10427]);
+            Assert.False(Visible());
+            return Task.CompletedTask;
         });
     }
 

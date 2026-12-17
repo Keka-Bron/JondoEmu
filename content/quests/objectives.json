@@ -23889,10 +23889,9 @@
   {
    "objective": 10672,
    "quest": 1711,
-   "kind": "talk",
-   "npc": 3139,
-   "map": 160957440,
-   "why": "'Find a way to contact Domino' (885048): greeting the NPC of 10673 closes it. Dofus pour les noobs (Tu peux te brosser, Ush's Plateau [7,-3] .. Hairy Moor)."
+   "kind": "reply",
+   "replies": [27882],
+   "why": "Ask Domino about Chagun in the annex after meeting her in Sanctuaire de famille. Client reply 27883 and messages 23165–23166. https://www.dofuspourlesnoobs.com/tu-peux-te-brosser.html"
   },
   {
    "objective": 10677,
@@ -23983,8 +23982,10 @@
    "quest": 1701,
    "kind": "enter",
    "map": 160565248,
+   "requires": [{"item": 17571, "count": 1}],
+   "spends": true,
    "afterObjectives": [10656],
-   "why": "'Find a refuge for Zurcalicia in Kerubim's temple' (611021): reaching [-9,-22]. Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22])."
+   "why": "Arrive at the refuge with follower 17571. Her item description identifies the escort and the refuge. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html"
   },
   {
    "objective": 10422,

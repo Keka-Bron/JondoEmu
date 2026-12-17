@@ -1083,7 +1083,7 @@
       "cell": 296,
       "orientation": 1,
       "members": [{"monster": 4320, "grade": 0}],
-      "criterion": "Qa=1698&Qo>10425&Qo<10427",
+      "criterion": "Qa=1698&Qo>10424&Qo<10427",
       "why": "Quest 1698: the Fire Keeper (Gardien de la Flamme, 4320) at [5,-1] (guide: «Affrontez le Gardien de la Flamme. Un combat se lance»). Seen only while the fight is wanted. Cell INFERRED."
     },
     {
