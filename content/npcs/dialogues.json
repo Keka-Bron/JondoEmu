@@ -187429,7 +187429,51 @@
             { "criterion": "PL>49&Qa!1938&Qf!1938", "next": 30106, "reply": 36223 },
             { "criterion": "PL<50", "next": 30108, "reply": 36223 },
             { "afterObjective": 11230, "beforeObjective": 11231, "next": 24481, "quest": 1756, "reply": 29413 },
+            { "reply": 27414, "next": 22790, "criterion": "Qa=1693&Qo>10415&Qo<10569" },
             { "criterion": "Qa=2079&Qo>14993&Qo<14994", "next": 35579, "quest": 2079, "reply": 47024 }
+          ]
+        },
+        {
+          "message": 22790,
+          "choices": [
+            { "reply": 27413, "next": 22791 },
+            { "reply": 27416, "next": 22796 }
+          ]
+        },
+        {
+          "message": 22791,
+          "choices": [
+            { "reply": 27412, "next": 22792 }
+          ]
+        },
+        {
+          "message": 22792,
+          "choices": [
+            { "reply": 27411, "next": 22793 }
+          ]
+        },
+        {
+          "message": 22793,
+          "choices": [
+            { "reply": 27410 }
+          ]
+        },
+        {
+          "message": 22796,
+          "choices": [
+            { "reply": 27419, "next": 22797 }
+          ]
+        },
+        {
+          "message": 22797,
+          "choices": [
+            { "reply": 27418, "next": 22798 }
+          ]
+        },
+        {
+          "message": 22798,
+          "choices": [
+            { "reply": 27417 }
           ]
         },
         {

@@ -43,6 +43,29 @@ public sealed class EcaflipusTests
     }
 
     [Fact]
+    public Task Zeurg_offers_the_mouse_clue_in_the_Osamodas_temple()
+    {
+        const long character = 8_906_810_569, map = 183762946;
+        return WithAgent(character, map, async pipe =>
+        {
+            var log = QuestEngine.Log!;
+            var run = log.Restore(1693, 2329, null, false);
+            run.Done.Add(10415);
+            var zeurg = Assert.Single(Npcs.OnMap(map), npc => npc.NpcId == 42);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)zeurg.ContextualId));
+            foreach (int reply in new[] { 27414, 27413, 27412, 27411, 27410 })
+            {
+                Assert.False(log.ObjectiveDone(10569));
+                Assert.Contains((long)reply, pipe.Session.State.LastNpcReplies);
+                await NpcHandler.ReplyAsync(pipe.Session, new(reply));
+            }
+            Assert.True(log.ObjectiveDone(10569));
+            Assert.False(log.ObjectiveDone(10570));
+        });
+    }
+
+    [Fact]
     public Task Tais_excuse_does_not_replace_searching_the_next_map()
     {
         const long character = 8_906_810_399, map = 160957954;
