@@ -124,9 +124,12 @@ namespace Jondo.Unity.Launcher.UI
 
         public static Language Language
         {
-            get => Leer().TryGetValue(ClaveIdioma, out string? v) ? LauncherTexts.Parse(v) : DelSistema();
+            get => LanguageIn(Leer());
             set => Escribir(ClaveIdioma, LauncherTexts.Code(value));
         }
+
+        private static Language LanguageIn(System.Collections.Generic.Dictionary<string, string> values)
+            => values.TryGetValue(ClaveIdioma, out string? v) ? LauncherTexts.Parse(v) : DelSistema();
 
         /// <summary>
         /// The first time, before anyone has chosen: the system's language when the launcher speaks

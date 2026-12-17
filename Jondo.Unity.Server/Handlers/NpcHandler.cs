@@ -400,7 +400,9 @@ namespace Jondo.Unity.Server.Handlers
             if (exits.Length > 0 && !LeadsTo(escrito, pregunta, respuestas, exits)) respuestas = respuestas.Prepend(exits[0]).ToArray();
 
             long resume = DungeonHandler.ResumeReply(npc.NpcId, mapId, SessionContext.State.CharacterId);
-            if (resume != 0 && !respuestas.Contains(resume)) respuestas = respuestas.Append(resume).ToArray();
+            // Not from a keeper who only says to come closer: he opens nothing from there.
+            bool farOff = escrito?.OpensADoor == true && respuestas.Length == 0;
+            if (resume != 0 && !farOff && !respuestas.Contains(resume)) respuestas = respuestas.Append(resume).ToArray();
 
             // And a jailer takes the criminals carried and sells the news of those still out.
             long[] wanted = WantedHandler.OpeningReplies(npc.NpcId, mapId);

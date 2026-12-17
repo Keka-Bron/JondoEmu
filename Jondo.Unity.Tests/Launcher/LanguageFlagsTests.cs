@@ -56,6 +56,36 @@ public sealed class LanguageFlagsTests
         finally { window.Close(); }
     }
 
+    /// <summary>The name of the active server beside its status, when there are several, and the version when there is room for it.</summary>
+    [AvaloniaTheory]
+    [InlineData(1100, "Pt", false)]
+    [InlineData(1240, "Fr", true)]
+    [InlineData(1280, "Pt", true)]
+    [InlineData(1600, "Pt", true)]
+    public void A_long_server_name_fits_beside_the_flags(int width, string language, bool named)
+    {
+        var first = new LauncherPreferences.SavedServer { Name = new string('W', 60), Host = "one.example" };
+        var second = new LauncherPreferences.SavedServer { Name = "Second", Host = "two.example" };
+        var window = new MainWindow { Width = width, Height = 720 };
+        window.Show();
+        try
+        {
+            window.DisplayServerProfiles(new([first, second], first.Id));
+            window.HablarDeMentira(Enum.Parse<Language>(language));
+            window.MeterCuentasDeMentira(2);
+            window.MostrarSeccionDeMentira("jugar");
+            window.CaptureRenderedFrame();
+
+            Assert.Equal(named, window.GetControl<TextBlock>("CurrentServerName").IsVisible);
+            double sections = In(window.GetControl<Button>("SeccionAjustes"), window).Right, flags = In(window.GetControl<Border>("Banderas"), window).X;
+            Assert.True(sections <= flags, $"the sections end at {sections}, the flags start at {flags}");
+            string pictures = Path.Combine(LauncherShotTests.RaizDeLaSolucion(), "capturas-lanzador");
+            Directory.CreateDirectory(pictures);
+            window.CaptureRenderedFrame()!.Save(Path.Combine(pictures, $"servidores-{width}-{language}.png"));
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaFact]
     public void A_flag_changes_the_launcher_s_language()
     {

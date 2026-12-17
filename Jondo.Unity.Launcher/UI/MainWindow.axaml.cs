@@ -118,7 +118,7 @@ namespace Jondo.Unity.Launcher.UI
             _textos = LauncherTexts.Get(_idioma);
 
             InitializeComponent();
-            SizeChanged += (_, e) => Secciones.Classes.Set("narrow", e.NewSize.Width < 1200);
+            SizeChanged += (_, _) => RefrescarEstado();
             CampoServidorAjustes.PropertyChanged += OnServerConnectionPropertyChanged;
             HaapiPortField.PropertyChanged += OnServerConnectionPropertyChanged;
             PrepareServerSelector();
@@ -756,13 +756,21 @@ namespace Jondo.Unity.Launcher.UI
         {
             PuntoEstado.Online = _servidorEnLinea;
             string juego = _servidorEnLinea ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? "" : "";
-            string serverName = _savedServers?.Active.Name ?? LauncherPreferences.ServerForRun.Name;
+            var server = _savedServers?.Active ?? LauncherPreferences.ServerForRun;
+            string serverName = server.Name;
+            // The bar holds the sections, the flags and this. The server's name only tells something to
+            // whoever has several or plays on another machine, and the client's version makes way for it.
+            bool narrow = Bounds.Width < 1240;
+            bool named = !narrow && (_savedServers?.Servers.Count > 1 || !server.IsLocal);
+            Secciones.Classes.Set("narrow", narrow);
+            CurrentServerName.IsVisible = named;
             CurrentServerName.Text = serverName;
             TextoEstado.Text = Textos.Estado(_idioma, _servidorEnLinea)
-                + (juego.Length > 0 ? " · " + juego : "");
+                + (juego.Length > 0 && (!named || Bounds.Width >= 1500) ? " · " + juego : "");
             TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
             PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
-            ToolTip.SetTip(PildoraEstado, serverName + Environment.NewLine + Network.ControlClient.Base);
+            ToolTip.SetTip(PildoraEstado, serverName + (juego.Length > 0 ? " · " + juego : "")
+                + Environment.NewLine + Network.ControlClient.Base);
         }
 
         private void RefrescarBotonDeMusica()
