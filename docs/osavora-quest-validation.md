@@ -5,8 +5,13 @@ The [reward checkpoints](osavora-client-checkpoints.csv) compare the character i
 | Quest | XP | Kamas | Orichor | Other items |
 | --- | ---: | ---: | ---: | --- |
 | 2515 [Ça barde là-haut](https://www.dofuspourlesnoobs.com/ca-barde-la-haut.html) | 1,574,999 | 26,388 | 20 | Blessing |
+| 2520 [Un problème de taille](https://www.dofuspourlesnoobs.com/un-probleme-de-taille.html) | 2,355,863 | 32,280 | 20 | 31494 and 5 of 31584 |
+| 2521 [Des petites bêtes qui font bzzzbz](https://www.dofuspourlesnoobs.com/des-petites-betes-qui-font-bzzzbz.html) | 2,355,863 | 32,280 | 35 | 2 each of 31524–31527 |
 | 2529 [Une petite démangeaison](https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html) | 1,049,999 | 0 | 20 | Chasse marker 31581 |
 | 2534 [Quarante rugissants](https://www.dofuspourlesnoobs.com/quarante-rugissants.html) | 2,624,999 | 43,980 | 50 | 2 each of 31624, 31629, 31630 |
+
+- **2520** and **2521** were already counted. The replay covered the prototype, a fight, the three nests, the four hunting proofs earned during Osavane encounters, the three-Orichor plate purchase and repair. The repaired equipment opened the nest for [Le vol des bourdons](https://www.dofuspourlesnoobs.com/le-vol-des-bourdons.html).
+- The native client could not target Quadrabz at the generated position behind the probe. After moving that placement, a single NPC appeared and offered 2521. The replay covered all four conversations, both passages through the mound, the lift, the exchange and the Krakhbz battle. Turning in 2521 credited objective 19300 of 2516. Individual speakers within a scene are not all mandatory in this implementation. See also [Dofuserie](https://www.dofuserie.com/quetes/des-petites-betes-qui-font-bzzzbz/).
 
 ## What was observed
 
