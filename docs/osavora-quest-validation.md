@@ -1,17 +1,25 @@
 # Osavora client checks
 
-The [reward checkpoints](osavora-client-checkpoints.csv) compare the character immediately before hand-in and after payout. Combat drops are excluded. The isolated Windows client used a prepared high-level Feca, enhanced gear and an existing save with Voyage, voyage complete. Travel between ordinary linked maps used the local test service. Combat used the character's spell bar, with the local end-turn control when the background client reported AFK. No quest completion command was used.
+The [reward checkpoints](osavora-client-checkpoints.csv) compare the character immediately before hand-in and after payout. The table excludes combat drops. The isolated Windows client used a prepared high-level Feca, enhanced gear and an existing save with Voyage, voyage complete. Travel between ordinary linked maps used the local test service. Combat used the character's spell bar, with the local end-turn control when the background client reported AFK. No quest completion command was used.
 
 | Quest | XP | Kamas | Orichor | Other items |
 | --- | ---: | ---: | ---: | --- |
 | 2515 [Ça barde là-haut](https://www.dofuspourlesnoobs.com/ca-barde-la-haut.html) | 1,574,999 | 26,388 | 20 | Blessing |
+| 2516 [Le vol des bourdons](https://www.dofuspourlesnoobs.com/le-vol-des-bourdons.html) | 5,654,073 | 77,472 | 35 | 1 each of 31529–31532 |
 | 2520 [Un problème de taille](https://www.dofuspourlesnoobs.com/un-probleme-de-taille.html) | 2,355,863 | 32,280 | 20 | 31494 and 5 of 31584 |
 | 2521 [Des petites bêtes qui font bzzzbz](https://www.dofuspourlesnoobs.com/des-petites-betes-qui-font-bzzzbz.html) | 2,355,863 | 32,280 | 35 | 2 each of 31524–31527 |
+| 2522 [Têtes de ponte](https://www.dofuspourlesnoobs.com/tetes-de-ponte.html) | 4,711,727 | 64,560 | 35 | 2 each of 31524–31527 |
+| 2523 [Dérive insectaire](https://www.dofuspourlesnoobs.com/derive-insectaire.html) | 2,355,863 | 32,280 | 35 | 2 each of 31524–31527 |
 | 2529 [Une petite démangeaison](https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html) | 1,049,999 | 0 | 20 | Chasse marker 31581 |
 | 2534 [Quarante rugissants](https://www.dofuspourlesnoobs.com/quarante-rugissants.html) | 2,624,999 | 43,980 | 50 | 2 each of 31624, 31629, 31630 |
 
 - **2520** and **2521** were already counted. The replay covered the prototype, a fight, the three nests, the four hunting proofs earned during Osavane encounters, the three-Orichor plate purchase and repair. The repaired equipment opened the nest for [Le vol des bourdons](https://www.dofuspourlesnoobs.com/le-vol-des-bourdons.html).
 - The native client could not target Quadrabz at the generated position behind the probe. After moving that placement, a single NPC appeared and offered 2521. The replay covered all four conversations, both passages through the mound, the lift, the exchange and the Krakhbz battle. Turning in 2521 credited objective 19300 of 2516. Individual speakers within a scene are not all mandatory in this implementation. See also [Dofuserie](https://www.dofuserie.com/quetes/des-petites-betes-qui-font-bzzzbz/).
+
+- **2522** was already counted. The upper lift was tested in both directions. The guardian consumed a supplied key. The first attempt failed because the Kabombz cast their laying spells but no eggs appeared. After correcting that issue the [Supervisor](https://www.dofuspourlesnoobs.com/poste-de-controle-du-supervizoeuf.html) advanced through states 6276–6279, lost invulnerability in round 11 and fell in round 17. The last wave ended in round 21. The payout was measured separately after visiting all three queens. [Dofuserie](https://www.dofuserie.com/quetes/tetes-de-ponte/) lists a variable payout and the matching item quantities. The fixed XP and kamas estimates in the first guide differ from this character's results.
+- During this replay the first audience included two lines about a Dofoozbz but gave none. The [second audience](https://www.dofuspourlesnoobs.com/parler-aux-reines-des-kabombz.html) belongs after 2519. The corrected first audience ends with 79827. Achievement 8855 owns the egg reward. The chamber exit was verified through Gros Balebz.
+
+- **2516** and **2523** were already counted. The probe opened after using the switch. The three guards, the Supervisor, the second visit to the machine, the Krosmoglob, the disguise and the Technomage were played in sequence. The Oktovate conversation credited 19313 while 19325 remained pending. The [5,10] tunnel led to the nest, the chase to the lake, then three waves of 3, 3 and 4 enemies preceded the dive and idol fight. Destroying the idol completed 2523 and credited 19325. The 2523 checkpoint includes the final fight, which paid 1,548 kamas and seven of item 20440 separately. The table shows the quest share. Returning to the priestess completed 2516 and enabled 2517. See also [Dofuserie](https://www.dofuserie.com/quetes/derive-insectaire/).
 
 ## What was observed
 

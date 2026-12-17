@@ -105445,7 +105445,7 @@
       "map": 234752517,
       "opening": 57975,
       "openings": [
-        { "criterion": "Qa=2523&Qo>19318&Qo<19319", "message": 57995 },
+        { "criterion": "Qa=2523&Qo>19318&Qo<19320", "message": 57995 },
         { "criterion": "Qa=2516&Qo>19301&Qo<19302", "message": 57991 },
         { "criterion": "Qa=2520&Qo>19295&Qo<19296", "message": 57958 },
         { "criterion": "Qa=2520&Qo>19294&Qo<19295", "message": 57968 },
@@ -117534,6 +117534,7 @@
       "map": 235668239,
       "opening": 58339,
       "openings": [
+        {"criterion": "Qf=2519&Ue!99008855", "message": 58340},
         { "criterion": "Qa=2522&Qo>19308&Qo<19309", "message": 58340 },
         { "criterion": "Qa=2522&Qo>19307&Qo<19308", "message": 58343 },
         { "criterion": "Qa=2522&Qo>19306&Qo<19307", "message": 58339 }
@@ -117558,7 +117559,8 @@
         {
           "message": 58340,
           "choices": [
-            { "reply": 79799, "teleport": 236979200 },
+            {"reply": 79799, "criterion": "Qf=2519&Ue!99008855", "teleport": 236980224, "cell": 283},
+            {"reply": 79799, "criterion": "Qa=2522&Qo>19308&Qo<19309", "teleport": 236979200, "cell": 370},
             { "reply": 79785 }
           ]
         }
@@ -118058,6 +118060,7 @@
       "map": 236980224,
       "opening": 58351,
       "openings": [
+        {"criterion": "Qf=2519&Ue!99008855&Ue=99008856", "message": 59167},
         { "criterion": "Qa=2516&Qo>19305&Qo<19306", "message": 58351 }
       ],
       "lines": [
@@ -118089,7 +118092,8 @@
         {
           "message": 58355,
           "choices": []
-        }
+        },
+        {"message": 59167, "choices": [{"reply": 80984, "criterion": "Qf=2519&Ue!99008855&Ue=99008856", "marks": 99008857}]}
       ],
       "why": "Queen Mzkzronabz (7671): complains about the dokzrobz and the kabombz, orders them replaced by eggs (58351-58355), with the player's answers 79800-79808 (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Queen Mzkzronabz (7671): complains about the dokzrobz and the kabombz, orders them replaced by eggs (58351-58355), with the player's answers 79800-79808 (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
     },
@@ -118098,6 +118102,7 @@
       "map": 236980224,
       "opening": 58357,
       "openings": [
+        {"criterion": "Qf=2519&Ue!99008855", "message": 59168},
         { "criterion": "Qa=2516&Qo>19305&Qo<19306", "message": 58357 }
       ],
       "lines": [
@@ -118131,7 +118136,8 @@
         {
           "message": 58362,
           "choices": []
-        }
+        },
+        {"message": 59168, "choices": [{"reply": 80985, "criterion": "Qf=2519&Ue!99008855", "marks": 99008856}]}
       ],
       "why": "Queen Zzzzmabz (7672): the egg-for-egg bargain and the danger to the colony, the player mentions the machine and its guards (58357-58362, replies 79809-79823) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Queen Zzzzmabz (7672): the egg-for-egg bargain and the danger to the colony, the player mentions the machine and its guards (58357-58362, replies 79809-79823) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
     },
@@ -118140,6 +118146,7 @@
       "map": 236980224,
       "opening": 58368,
       "openings": [
+        {"criterion": "Qf=2519&Ue!99008855&Ue=99008857", "message": 59169},
         { "criterion": "Qa=2516&Qo>19305&Qo<19306", "message": 58368 }
       ],
       "lines": [
@@ -118160,7 +118167,7 @@
         {
           "message": 58370,
           "choices": [
-            { "reply": 79827, "next": 59169 }
+            { "reply": 79827, "criterion": "Qa=2522&Qo>19309&Qo>19306" }
           ]
         },
         {
@@ -118172,11 +118179,11 @@
         {
           "message": 59170,
           "choices": [
-            { "reply": 80986 }
+            {"reply": 80986, "criterion": "Qf=2519&Ue!99008855&Ue=99008857", "marks": 99008855}
           ]
         }
       ],
-      "why": "Queen Alzkzabz (7673): the queens order the guards away and reward the player with the dofoozbz egg; thanking them (80986) closes the negotiation (58368-58370, 59169-59170) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Queen Alzkzabz (7673): the queens order the guards away and reward the player with the dofoozbz egg; thanking them (80986) closes the negotiation (58368-58370, 59169-59170) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "The first audience ends with the promise to withdraw the guards (79827). Returning after 2519 and speaking to the other two queens enables 80986. Achievement 8855 pays item 31794. https://www.dofuspourlesnoobs.com/parler-aux-reines-des-kabombz.html"
     },
     {
       "npc": 7698,
@@ -194802,6 +194809,7 @@
     {"npc": 7775, "map": 234619649, "opening": 58775, "lines": [{"message": 58775, "choices": [{"reply": 80427, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31804&PO!31810"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
     {"npc": 7777, "map": 234620416, "opening": 58776, "lines": [{"message": 58776, "choices": [{"reply": 80428, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31805&PO!31810"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
     {"npc": 7776, "map": 234621698, "opening": 58777, "lines": [{"message": 58777, "choices": [{"reply": 80439, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31806&PO!31811"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
-    {"npc": 7772, "map": 234621188, "opening": 58770, "lines": [{"message": 58770, "choices": [{"reply": 80437, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31807&PO!31811"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."}
+    {"npc": 7772, "map": 234621188, "opening": 58770, "lines": [{"message": 58770, "choices": [{"reply": 80437, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31807&PO!31811"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"npc": 7669, "map": 236980224, "opening": 58349, "lines": [{"message": 58349, "choices": [{"reply": 79781, "teleport": 235668239, "cell": 440}]}], "why": "Gros Balebz after the audience. Client reply 79781 leaves the queens' chamber, which otherwise has no interactive exit. Landing and placement inferred from 2522."}
   ]
 }
