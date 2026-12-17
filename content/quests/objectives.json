@@ -683,19 +683,34 @@
    "why": "«Escolta a los turistas hacia el exterior»: out of the underground at [1,-17], the map objective 13973 gives Luci («Sortez donc des souterrains en allant en [1,-17] puis reparlez à Joséphine»)."
   },
   {
+   "objective": 14115,
+   "quest": 1977,
+   "kind": "order",
+   "afterObjectives": [14112, 14113, 14114],
+   "why": "«Find people looking for the crook» Talk to Amaknian Investigator after talking to three NPCs; Dofus pour les noobs: «Vous devez trouver un Investigateur Amaknéen qui recherche lui aussi l'escroc»"
+  },
+  {
    "objective": 14117,
    "quest": 1977,
    "kind": "enter",
    "map": 191106048,
-   "afterObjectives": [14111, 14112, 14113, 14114, 14115],
+   "afterObjectives": [14115],
    "showsNpc": 4413,
    "why": "«Espera cerca del templo»: in front of the temple of the Twelve [6,-19], once the posters, the three rumours and the investigator are done; Hipo Lítico comes then («Allez devant le temple en [6,-19] et parlez à Hippolyte Hique qui prétend être à votre recherche»)."
+  },
+  {
+   "objective": 14119,
+   "quest": 1977,
+   "kind": "order",
+   "afterObjectives": [14118],
+   "why": "«Find people looking for the crook» Talk to Amaknian Investigator after talking to Hipo Lítico; Dofus pour les noobs: «Au moment où il veut parler de prix de vente, faites venir vos complices»"
   },
   {
    "objective": 13771,
    "quest": 1979,
    "kind": "objectives",
    "afterObjectives": [13780],
+   "anyOrder": true,
    "why": "«Soluciona el problema de Pesk Anova»: his quest, «Como un pischis fuera del agua» (1980), done; 13780, going back to him, is its last objective. Dofus pour les noobs: «Il s'agit en fait d'effectuer quatre quêtes que ces quatre personnes vous donnent»."
   },
   {
@@ -703,6 +718,7 @@
    "quest": 1979,
    "kind": "objectives",
    "afterObjectives": [13786],
+   "anyOrder": true,
    "why": "«Soluciona el problema de Vey Gana»: «Comer con tenedor» (1981) done, 13786 its last objective."
   },
   {
@@ -710,6 +726,7 @@
    "quest": 1979,
    "kind": "objectives",
    "afterObjectives": [13791],
+   "anyOrder": true,
    "why": "«Soluciona el problema de Jeffry Baratón»: «La copa de vicios» (1982) done, 13791 its last objective."
   },
   {
@@ -717,6 +734,7 @@
    "quest": 1979,
    "kind": "objectives",
    "afterObjectives": [13792],
+   "anyOrder": true,
    "why": "«Soluciona el problema de Cindy Cato»: «Los ases del hurto» (1983) done, 13792 its only objective."
   },
   {
