@@ -10833,6 +10833,21 @@
       },
       "kind": "request"
     },
+    "keb": {
+      "name": "ExchangeObjectsModifyPricedRequest",
+      "fields": {
+        "gaxq": "Objects"
+      },
+      "kind": "request"
+    },
+    "khf": {
+      "name": "PricedObject",
+      "fields": {
+        "gblp": "ObjectUid",
+        "gblq": "Quantity",
+        "gblr": "Price"
+      }
+    },
     "kio": {
       "name": "JobBookSubscriptionRequest",
       "fields": {

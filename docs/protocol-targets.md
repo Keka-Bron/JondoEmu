@@ -136,7 +136,8 @@ the advertised copy's instance ID and 64-bit price. These notifications are even
 
 August `ChoiceSelectedRequest` carries a position. Both modern profiles instead submit a selection ID and selected option IDs (`ChoiceSelectedByIdRequest`), or send `ChoiceSelectionCancelRequest`. Preset reset replies carry success and the request UID,
 but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
-is raw-only: its price, quantity and listing ID are unresolved, so it cannot dispatch a price change.
+carries a list of lots in 3.8.2.5, each with its listing ID, quantity and new price
+(`ExchangeObjectsModifyPricedRequest`); earlier clients send one lot per request.
 
 ### Game chat and status
 

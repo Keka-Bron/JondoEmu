@@ -1195,6 +1195,11 @@ namespace Jondo.Unity.Server.Network
                 case Game.ExchangeObjectModifyPricedRequest reprice:
                     if (GameEntryDispatch.IsAllowed(session, reprice)) await MarketplaceHandler.ChangePriceAsync(session, reprice);
                     break;
+                case Game.ExchangeObjectsModifyPricedRequest reprices:
+                    if (GameEntryDispatch.IsAllowed(session, reprices))
+                        foreach (var lot in reprices.Objects)
+                            await MarketplaceHandler.ChangePriceAsync(session, new(lot.ObjectUid, lot.Price, lot.Quantity));
+                    break;
                 case Game.ExchangeBuyRequest buyFromNpc:
                     if (GameEntryDispatch.IsAllowed(session, buyFromNpc)) await NpcHandler.BuyAsync(session, buyFromNpc);
                     break;

@@ -298,6 +298,9 @@ public sealed record ExchangeMultiCraftRequestedEvent(long OtherId, ExchangeType
 public sealed record ExchangeMultiCraftSkillStartedEvent(int SkillId) : GameEvent;
 public sealed record ExchangeObjectAddedToBagEvent(ObjectItemInventory? Object, bool Remote) : GameEvent;
 public sealed record ExchangeObjectModifyPricedRequest(int ObjectUid, long Price, int Quantity) : GameRequest;
+/// <summary>New prices for several lots at once: how 3.8.2.5 asks for it, even for a single one.</summary>
+public sealed record ExchangeObjectsModifyPricedRequest(IReadOnlyList<PricedObject> Objects) : GameRequest;
+public sealed record PricedObject(int ObjectUid, int Quantity, long Price);
 public sealed record ExchangeObjectMoveFromBagRequest(int Quantity, int ObjectUid) : GameRequest;
 public sealed record ExchangeObjectMovePricedRequest(long Price, int ObjectUid, int Quantity) : GameRequest;
 public sealed record ExchangeObjectMoveRequest(int Quantity, int ObjectUid) : GameRequest;

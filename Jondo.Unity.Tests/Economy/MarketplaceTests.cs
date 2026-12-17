@@ -292,21 +292,23 @@ namespace Jondo.Unity.Tests.Economy
 
 #if JONDO_PROTOCOL_DECEMBER
         [Fact]
-        public async Task DecemberProtocol_unmapped_reprice_leaves_an_open_sellers_listing_unchanged()
+        public async Task DecemberProtocol_reprices_every_lot_of_its_list()
         {
             using var scene = new Scene();
             var seller = scene.Player(9_000_000_186, 9_000_000_186, 1_000);
-            long ring = scene.Give(seller, 853, 1);
+            long ring = scene.Give(seller, 853, 2, "[[123,7,0,0]]");
             await OpenToSell(seller, 522691);
             await Sell(seller, 999, ring, 1);
-            var lot = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
-            scene.ClearMessages();
-            var any = Pb.New().Str(1, "type.ankama.com/keb").Msg(2, Pb.New().Msg(1, Pb.New().Var(1, lot.Id)));
-            var packet = Pb.New().Msg(2, Pb.New().Var(1, 1).Msg(2, any)).Build();
-            Assert.Equal(GameEntryResult.Unhandled, await GameNodeProxy.DispatchPacketAsync(seller, packet,
-                new(seller, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy dispatcher")));
-            Assert.Equal(999, Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId)).Price);
-            Assert.Empty(scene.Events(seller));
+            await Sell(seller, 990, ring, 1);
+            var lots = MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId);
+            Assert.Equal([990L, 999L], lots.Select(x => x.Price).Order());
+            // keb: the lots in f1, each with its listing in f2, its size in f3 and the new price in f4.
+            var asked = Pb.New();
+            foreach (var lot in lots) asked.Msg(1, Pb.New().Var(2, lot.Id).Var(3, 1).Var(4, lot.Price - 190));
+            var packet = Pb.New().Msg(2, Pb.New().Var(1, 1).Msg(2, Pb.New().Str(1, "type.ankama.com/keb").Msg(2, asked))).Build();
+            await GameNodeProxy.DispatchPacketAsync(seller, packet,
+                new(seller, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy dispatcher"));
+            Assert.Equal([800L, 809L], MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId).Select(x => x.Price).Order());
         }
 #endif
 
