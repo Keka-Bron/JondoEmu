@@ -117,6 +117,58 @@ public sealed class EcaflipusTests
         });
     }
 
+    [Theory]
+    [InlineData(161220614, 10457, 10620, 27629)]
+    [InlineData(161222914, 10621, 10622, 27629)]
+    [InlineData(161355012, 10623, 10624, 27627)]
+    [InlineData(161356038, 10625, 10626, 27628)]
+    [InlineData(161484040, 10627, 10628, 27629)]
+    [InlineData(160565248, 10629, 10630, 27624)]
+    public Task The_fan_stays_until_the_next_site_so_the_client_can_show_his_story(
+        long map, int arrival, int conversation, int reply)
+    {
+        return WithAgent(8_906_830_000L + arrival, map, async pipe =>
+        {
+            var log = QuestEngine.Log!;
+            var run = log.Restore(1707, 2342, null, false);
+            run.Done.Add(10457);
+            for (int id = 10620; id < conversation; id++) run.Done.Add(id);
+            Assert.True(log.ObjectiveDone(arrival));
+            var fan = Assert.Single(Npcs.OnMap(map), n => n.NpcId == 3121);
+            await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)fan.ContextualId));
+            Assert.True(log.ObjectiveDone(conversation));
+            Assert.Contains((long)reply, pipe.Session.State.LastNpcReplies);
+            Assert.Contains(Npcs.OnMap(map), n => n.NpcId == 3121);
+            run.Done.Add(conversation + 1);
+            Assert.DoesNotContain(Npcs.OnMap(map), n => n.NpcId == 3121);
+        });
+    }
+
+    [Fact]
+    public Task The_last_visit_shows_the_fans_story_before_the_reward_dialogue()
+    {
+        const long map = 160958465;
+        return WithAgent(8_906_830_034, map, async pipe =>
+        {
+            var log = QuestEngine.Log!;
+            var run = log.Restore(1707, 2342, null, false);
+            run.Done.Add(10457);
+            run.Done.UnionWith(Enumerable.Range(10620, 14));
+            var fan = Assert.Single(Npcs.OnMap(map), n => n.NpcId == 3121);
+            async Task Open() => await NpcHandler.InteractAsync(pipe.Session,
+                new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk, map, (int)fan.ContextualId));
+            await Open();
+            Assert.True(log.ObjectiveDone(10634));
+            Assert.Contains(27632L, pipe.Session.State.LastNpcReplies);
+            Assert.DoesNotContain(27635L, pipe.Session.State.LastNpcReplies);
+            run.Done.UnionWith([10635, 10636, 10637]);
+            await Open();
+            Assert.Contains(27635L, pipe.Session.State.LastNpcReplies);
+            Assert.DoesNotContain(27632L, pipe.Session.State.LastNpcReplies);
+        });
+    }
+
     [Fact]
     public Task The_mausoleum_only_routes_to_the_guardian_until_victory()
     {

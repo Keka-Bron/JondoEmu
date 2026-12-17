@@ -164847,14 +164847,14 @@
       "map": 160958465,
       "opening": 22965,
       "openings": [
-        { "quest": 1707, "pending": 10634, "message": 22965 },
+        { "quest": 1707, "pending": 10637, "message": 22965 },
         { "quest": 1707, "pending": 10638, "message": 22967 }
       ],
       "lines": [
         {
           "message": 22965,
           "choices": [
-            { "reply": 27632, "next": 22966, "criterion": "Qa=1707&Qo>10633&Qo<10634" }
+            { "reply": 27632, "next": 22966, "criterion": "Qa=1707&Qo>10633&Qo<10637" }
           ]
         },
         {

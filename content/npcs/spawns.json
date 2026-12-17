@@ -16792,7 +16792,7 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10457&Qo<10620",
+      "criterion": "Qa=1707&Qo>10457&Qo<10621",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10457/10620, line 22957). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -16800,23 +16800,23 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10621&Qo<10622",
+      "criterion": "Qa=1707&Qo>10621&Qo<10623",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10621/10622, line 22958). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
       "map": 161355012,
       "npc": 3121,
-      "cell": 298,
+      "cell": 299,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10623&Qo<10624",
+      "criterion": "Qa=1707&Qo>10623&Qo<10625",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10623/10624, line 22959). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
       "map": 161356038,
       "npc": 3121,
-      "cell": 298,
+      "cell": 473,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10625&Qo<10626",
+      "criterion": "Qa=1707&Qo>10625&Qo<10627",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10625/10626, line 22961). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -16824,7 +16824,7 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10627&Qo<10628",
+      "criterion": "Qa=1707&Qo>10627&Qo<10629",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10627/10628, line 22962). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
@@ -16832,7 +16832,7 @@
       "npc": 3121,
       "cell": 298,
       "orientation": 1,
-      "criterion": "Qa=1707&Qo>10629&Qo<10630",
+      "criterion": "Qa=1707&Qo>10629&Qo<10631",
       "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10629/10630, line 22963). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
     },
     {
