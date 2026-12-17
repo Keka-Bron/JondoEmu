@@ -18,3 +18,8 @@ public sealed class GuildStoreCollection { }
 // they also stay apart from the MapManager collection whose maps they use.
 [CollectionDefinition("npc tables", DisableParallelization = true)]
 public sealed class NpcTablesCollection { }
+
+// These tests load the harvestable resources again, which forgets every gathering under way. One takes
+// three seconds, so a gathering test running beside them would wait for an end that never comes.
+[CollectionDefinition("resource reload", DisableParallelization = true)]
+public sealed class ResourceReloadCollection { }

@@ -10,7 +10,7 @@ using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 
 namespace Jondo.Unity.Tests.Quests;
 
-[Collection(AlmanaxTests.AlmanaxClock)]
+[Collection("resource reload")]
 public sealed class PandalaFieldworkTests
 {
     private const int Quest = 2157, Step = 2813, Reports = 16651, Notebook = 23317;
