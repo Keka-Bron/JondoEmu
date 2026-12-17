@@ -11,6 +11,18 @@ namespace Jondo.Unity.Tests.Quests;
 
 public class OsavoraQuestTests
 {
+    [Fact]
+    public void The_goblin_has_one_source_for_the_core_and_the_bowl_clears_legacy_duplicates()
+    {
+        var book = QuestBindingContent.Load(Path.Combine(Paths.ContentDir, "quests", "objectives.json"));
+        Assert.Equal(8147, Assert.Single(Fight(7737, 79690).Monsters).Monster);
+        // Client loot row 1396 supplies this item.
+        Assert.DoesNotContain(QuestFightDrops.All, d => d.Item == 31648 && d.From(8147));
+        var bowl = book.Of(19391)!;
+        Assert.Equal(19370, Assert.Single(bowl.AfterObjectives));
+        Assert.Equal(31648, Assert.Single(bowl.Takes));
+    }
+
     private static NpcFights.Fight Fight(int npc, int reply)
     {
         using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(Paths.ContentDir, "fights", "npc_fights.json")));

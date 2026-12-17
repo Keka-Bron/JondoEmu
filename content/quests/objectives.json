@@ -13128,7 +13128,8 @@
    "kind": "click",
    "elements": [{"map": 235146497, "element": 539045}],
    "afterObjectives": [19370],
-   "why": "«Reza para que ocurra un milagro»: the bowl at the centre of the map [5,11] (Dofus pour les noobs, «La proie des vérités»)."
+   "takes": [31648],
+   "why": "La proie des vérités, bowl at [5,11] (Dofus pour les noobs). Monster 8147 already awards the core via client drop 1396. The spirit takes it at 19370. Clear any duplicate left by the former second drop."
   },
   {
    "objective": 7183,
