@@ -18,6 +18,7 @@ namespace Jondo.Unity.Server.Bots;
 /// </summary>
 internal sealed partial class SimulatedPlayer
 {
+    internal int PartyBreed => Session?.State.Breed ?? 0;
     private PlayerbotDungeonReserve.Assignment? _dungeonAssignment;
     private DateTime _nextDungeonSearch;
     private DateTime _dungeonFormingUntil;
@@ -188,7 +189,11 @@ internal sealed partial class SimulatedPlayer
                 .Where(PlayerbotDungeonReserve.IsHuman).ToArray();
             // Cancelled human searches may leave bots in the ordinary queue. Never accept a
             // bot-only reserve match or a group whose changed level bracket is no longer valid.
+            // The common queue can mix two searches between reservation and acceptance.
+            // Check the actual roster, including humans, before confirming a reserve seat.
             if (humans.Length == 0 || DungeonManager.Get(offer.DungeonId) is not { } dungeon
+                || (DungeonAssignment != null && !members.Any(id =>
+                    PlayerbotPartyComposition.IsHealer(SessionRegistry.FindByCharacter(id)?.State.Breed ?? 0)))
                 || !PlayerbotPartyRules.DungeonLevelFits(session.State.CharacterLevel,
                     humans.Min(other => other!.State.CharacterLevel), dungeon.MinLevel)
                 || !HasDungeonAdmission(dungeon))

@@ -129,7 +129,9 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         private async Task PlayAsync(FightInstance fight, long who)
         {
-            await Task.Delay(_dice.Next(800, 1800));
+            bool party = IsPlayerbotManaged && !_koliseoFight && fight.KoliseoMode < 0
+                && (IsLobbyBot || HasPartyCommitment);
+            await Task.Delay(party ? _dice.Next(350, 700) : _dice.Next(800, 1800));
             List<MonsterTactics.Action>? plan = null;
             int next = 0;
             // What the fight turned down this turn -- a summon over the limit -- is not tried again in it.
@@ -138,6 +140,7 @@ namespace Jondo.Unity.Server.Bots
             for (int step = 0; step < MostStepsPerTurn && StillPlaying(fight, who); step++)
             {
                 MonsterTactics.Action? action = null;
+                int castsBefore = 0;
                 using (IsPlayerbotManaged ? await EnterPlayerbotPlannerAsync() : null)
                 await FightHandler.InTurnAsync(fight, () =>
                 {
@@ -146,6 +149,7 @@ namespace Jondo.Unity.Server.Bots
                         || !me.ControlledBy(_characterId)) return Task.CompletedTask;
                     var spells = SpellsOf(me);
                     var board = FightHandler.BoardOf(fight);
+                    if (party) board = board with { PartyBot = true };
                     bool Allowed(MonsterTactics.Spell s) => !refused.Contains(s.Id) && SpellCriteria.Allows(me, s.Id, s.Grade);
                     if (plan != null && next < plan.Count)
                     {
@@ -154,12 +158,15 @@ namespace Jondo.Unity.Server.Bots
                     }
                     if (action == null)
                     {
-                        plan = IsPlayerbotManaged
-                            ? MonsterTactics.PlanTurn(board, me, spells, Allowed, width: 4, depth: 4, branch: 4, budgetMs: HasPartyCommitment ? 120 : 50)
-                            : MonsterTactics.PlanTurn(board, me, spells, Allowed);
+                        plan = party
+                            ? MonsterTactics.PlanTurn(board, me, spells, Allowed, width: 6, depth: 5, branch: 6, budgetMs: 120)
+                            : IsPlayerbotManaged
+                                ? MonsterTactics.PlanTurn(board, me, spells, Allowed, width: 4, depth: 4, branch: 4, budgetMs: HasPartyCommitment ? 120 : 50)
+                                : MonsterTactics.PlanTurn(board, me, spells, Allowed);
                         next = 0;
                         action = plan.Count > 0 ? plan[0] : null;
                     }
+                    if (action != null) castsBefore = me.LanzadosEsteTurno.GetValueOrDefault(action.Spell.Id);
                     next++;
                     return Task.CompletedTask;
                 });
@@ -170,7 +177,8 @@ namespace Jondo.Unity.Server.Bots
                 // Where it did not get to, or what it could not cast, is thought over from where it stands.
                 if (action.Path.Count > 1 && !await WalkInFightAsync(fight, fighter, action.Path)) { plan = null; continue; }
                 if (fighter.CellId != action.From) { plan = null; continue; }
-                if (!await CastInFightAsync(fight, fighter, action.Spell.Id, action.TargetCell))
+                if (!StillPlaying(fight, who)) return;
+                if (!await CastInFightAsync(fight, fighter, action.Spell.Id, action.TargetCell, party, castsBefore))
                 {
                     refused.Add(action.Spell.Id);
                     plan = null;
@@ -185,7 +193,10 @@ namespace Jondo.Unity.Server.Bots
                 var me = fight.Buscar(who);
                 if (!_closed && me != null && me.IsAlive && fight.CurrentFighter?.Id == who
                     && me.ControlledBy(_characterId))
-                    place = MonsterTactics.Reposition(FightHandler.BoardOf(fight), me, SpellsOf(me));
+                {
+                    var board = FightHandler.BoardOf(fight);
+                    place = MonsterTactics.Reposition(party ? board with { PartyBot = true } : board, me, SpellsOf(me));
+                }
                 return Task.CompletedTask;
             });
             var self = fight.Buscar(who);
@@ -201,6 +212,14 @@ namespace Jondo.Unity.Server.Bots
         private List<MonsterTactics.Spell> SpellsOf(Fighter me)
         {
             if (me.Id != _characterId) return FightHandler.TacticsOf(me);
+            // The game session owns the unlocked variants. A second random selection
+            // can make the planner spend the turn retrying spells the server refuses.
+            if (IsPlayerbotManaged && Session is { } player)
+            {
+                var knownBot = SpellTable.KnownFor(me.Breed, me.Level, player.State.ChosenSpells,
+                    LearnedSpells.Of(me.Id)).Select(k => (k.SpellId, k.Grade));
+                return FightHandler.TacticsFor(me, knownBot);
+            }
             if (_choices == null)
             {
                 var pick = new Random(_number * 7919);
@@ -223,14 +242,26 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>A cast (jwh: the cell, the spell), and the time to watch it land.</summary>
-        private async Task<bool> CastInFightAsync(FightInstance fight, Fighter fighter, int spell, int cell)
+        private async Task<bool> CastInFightAsync(FightInstance fight, Fighter fighter, int spell, int cell, bool party, int castsBefore)
         {
             int ap = fighter.CurrentAP;
             await SendAsync(Op.Jwh, Pb.New().Var(1, cell).Var(4, spell).Build());
+            // Free and refunded casts do not necessarily change AP. Read the spell
+            // counter under the fight lock, never concurrently with the cast handler.
+            bool recorded = false;
             for (int waited = 0; waited < 30 && fighter.CurrentAP == ap && StillPlaying(fight, fighter.Id); waited++)
+            {
                 await Task.Delay(100);
-            await Task.Delay(_dice.Next(600, 1200));
-            return fighter.CurrentAP != ap;
+                if (fighter.CurrentAP != ap || waited % 3 != 0) continue;
+                await FightHandler.InTurnAsync(fight, () =>
+                {
+                    recorded = fighter.LanzadosEsteTurno.GetValueOrDefault(spell) > castsBefore;
+                    return Task.CompletedTask;
+                });
+                if (recorded) break;
+            }
+            await Task.Delay(party ? _dice.Next(350, 650) : _dice.Next(600, 1200));
+            return recorded || fighter.CurrentAP != ap;
         }
 
         /// <summary>

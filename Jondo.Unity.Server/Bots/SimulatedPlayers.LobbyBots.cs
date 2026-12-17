@@ -23,7 +23,7 @@ public static partial class SimulatedPlayers
     internal static class LobbyBotPolicy
     {
         internal static int Level(int minimum, int ownerLevel, int dungeonLevel)
-            => Math.Clamp(Math.Max(Math.Max(minimum, dungeonLevel), ownerLevel - 20), 1, 200);
+            => Math.Clamp(Math.Max(Math.Max(minimum, dungeonLevel), ownerLevel - Math.Min(20, ownerLevel / 10)), 1, 200);
 
         internal static int Needed(int groupSize, int members, int pending)
             => Math.Max(0, Math.Clamp(groupSize, Lobbies.MinGroupSize, Lobbies.MaxGroupSize)
@@ -33,6 +33,7 @@ public static partial class SimulatedPlayers
     private sealed class LobbyBotRoom(Lobbies.Lobby lobby)
     {
         internal readonly Lobbies.Lobby Lobby = lobby;
+        internal readonly int Rotation = Interlocked.Increment(ref _roomRotation);
         internal readonly CancellationTokenSource Stop = new();
         internal readonly SemaphoreSlim Gate = new(1, 1);
         internal readonly ConcurrentDictionary<int, LobbyBotLease> Leases = new();
@@ -149,13 +150,45 @@ public static partial class SimulatedPlayers
         }
     }
 
+    private static int _roomRotation = Random.Shared.Next(10000);
+    private static readonly ConcurrentDictionary<int, int> LobbyBreeds = new();
+
+    private static int ReadLobbyBreed(int number)
+    {
+        if (LobbyBreeds.TryGetValue(number, out var saved)) return saved;
+        // A lookup must not allocate 64 accounts on the first advertisement.
+        long id = DatabaseManager.AccountIdOf(LoginPrefix + number.ToString("D3"));
+        if (id <= 0) return 0;
+        var characters = DatabaseManager.GetCharactersByAccountId(id);
+        if (characters.Count == 0) return 0;
+        int breed = characters[0].Breed;
+        LobbyBreeds[number] = breed;
+        return breed;
+    }
+
     private static async Task AddLobbyBotAsync(LobbyBotRoom room, GameSession owner, CancellationToken stop)
     {
         // Reserved numbers never overlap the managed population's 1..10,000 accounts.
         // Reusing the same character after disconnection avoids unbounded database growth.
-        int number = Enumerable.Range(PlayerbotPopulationOptions.MaximumPopulation + 1, 64)
-            .FirstOrDefault(n => !_lobbyLeases.ContainsKey(n));
-        if (number == 0) return;
+        int[] present = Lobbies.Read(() => room.Lobby.Members.Select(p => p.Breed).ToArray());
+        var wanted = PlayerbotPartyComposition.LobbyPreference(SpellTable.ClassBreeds, present, room.Rotation);
+        var pool = Enumerable.Range(PlayerbotPopulationOptions.MaximumPopulation + 1, 64)
+            .Where(n => !_lobbyLeases.ContainsKey(n))
+            .Select(n => (Number: n, Breed: ReadLobbyBreed(n)))
+            .OrderBy(c => Random.Shared.Next()).ToArray();
+        int number = 0;
+        int? bornAs = null;
+        int empty = pool.FirstOrDefault(c => c.Breed == 0).Number;
+        foreach (int breed in wanted)
+        {
+            number = pool.FirstOrDefault(c => c.Breed == breed).Number;
+            if (number != 0) break;
+            if (empty == 0) continue;
+            number = empty;
+            bornAs = breed;
+            break;
+        }
+        if (number == 0) { room.RetryAfter = DateTime.UtcNow.AddSeconds(3); return; }
         int dungeonLevel = DungeonManager.Get(room.Lobby.ActivityId)?.MinLevel ?? 1;
         int level = LobbyBotPolicy.Level(room.Lobby.MinLevel, owner.State.CharacterLevel, dungeonLevel);
         long account = AccountOf(number);
@@ -167,6 +200,7 @@ public static partial class SimulatedPlayers
             IsPlayerbotManaged = true,
             IsLobbyBot = true,
             LobbyStartingLevel = level,
+            LobbyStartingBreed = bornAs,
             LobbyStartingMap = owner.State.MapId,
             LobbyStartingCell = cell,
         };
@@ -205,6 +239,10 @@ public static partial class SimulatedPlayers
     {
         var stored = DatabaseManager.GetCharacterById(session.CharacterId);
         if (stored == null || session.CharacterId == 0) return false;
+        LobbyBreeds[bot.Number] = stored.Breed;
+        if (!PlayerbotPartyComposition.IsHealer(stored.Breed)
+            && !Lobbies.Read(() => room.Lobby.Members.Any(p => PlayerbotPartyComposition.IsHealer(p.Breed))))
+            return false;
         int level = session.State.CharacterLevel;
         if (level < room.Lobby.MinLevel || level > 200) return false;
         var player = new Lobbies.Player(session.CharacterId, Lobbies.UidOf(session.CharacterId),

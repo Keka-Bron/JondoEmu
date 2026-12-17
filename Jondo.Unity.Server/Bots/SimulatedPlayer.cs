@@ -364,7 +364,8 @@ namespace Jondo.Unity.Server.Bots
         private byte[] Creation()
         {
             var classes = SpellTable.ClassBreeds;
-            int breed = classes.Count > 0 ? classes[_dice.Next(classes.Count)] : 8;
+            int breed = IsLobbyBot && LobbyStartingBreed is int chosen && classes.Contains(chosen)
+                ? chosen : classes.Count > 0 ? classes[_dice.Next(classes.Count)] : 8;
             int sex = _dice.Next(2);
             var heads = HeadTable.OfferedAtCreation(breed, sex);
             int head = heads.Count > 0 ? heads[_dice.Next(heads.Count)] : HeadTable.DefaultHeadId(breed, sex);

@@ -479,6 +479,9 @@ namespace Jondo.Unity.Server.Managers
         /// <remarks>A record: the copies the weighing and the plans make of it are <c>with</c> it, and keep all of it.</remarks>
         public sealed record Board
         {
+            // Scoped to the current PvE companion's plan. Monsters, PvP and Heroes use the normal weights.
+            internal bool PartyBot { get; init; }
+
             public Func<int, bool> Walkable { get; init; } = _ => true;
             public Func<int, int, bool> Sees { get; init; } = (_, _) => true;
             public IReadOnlyList<Fighter> Fighters { get; init; } = Array.Empty<Fighter>();
@@ -993,6 +996,23 @@ namespace Jondo.Unity.Server.Managers
                 chosen = cells.OrderBy(kv => Seen(kv.Key) ? 1 : 0)
                               .ThenByDescending(kv => Nearest(kv.Key)).ThenBy(kv => kv.Value.Count).First();
             }
+            else if (board.PartyBot && spells.Any(s => s.Heal > 0 && s.MaxRange > 0)
+                && board.Fighters.Where(a => a.IsAlive && !a.EsInvocado && a.TeamId == monster.TeamId
+                    && a != monster && a.MaxHP > 0 && a.CurrentHP * 2 <= a.MaxHP)
+                    .MinBy(a => (double)a.CurrentHP / a.MaxHP) is Fighter injured)
+            {
+                // End close enough to support the weakest ally next turn without clustering
+                // on their cell or stepping into melee for a marginal range improvement.
+                int range = Math.Clamp(spells.Where(s => s.Heal > 0).Max(s => s.ReachFor(monster)), 1, 7);
+                double Cost(int cell)
+                {
+                    int d = MapGeometry.Distance(cell, injured.CellId);
+                    return 3 * Math.Max(0, d - range) + (board.Sees(cell, injured.CellId) ? 0 : 4)
+                        + (Stuck(cell) ? 8 : 0) + (Seen(cell) ? HiddenWorth : 0)
+                        + Math.Max(0, 3 - Nearest(cell)) + (d == 1 && range > 1 ? 2 : 0);
+                }
+                chosen = cells.OrderBy(kv => Cost(kv.Key)).ThenBy(kv => kv.Value.Count).First();
+            }
             else if (ranged)
             {
                 // At the reach of its best spell from the nearest enemy, no closer than it must be;
@@ -1345,15 +1365,19 @@ namespace Jondo.Unity.Server.Managers
             // Aimed at the one of its side it names, the blow lands round him on the enemies only.
             if (namedAlly && spell.Damage > 0)
                 foreach (var hit in enemies.Where(e => Hit(spell, from, aim, e)))
-                    value += Worth(spell, monster, hit);
+                    value += TargetWorth(spell, monster, hit, board.PartyBot);
 
             if (spell.Damage > 0 && (onEnemy || spell.OnSelf))
             {
                 foreach (var hit in enemies.Where(e => Hit(spell, from, aim, e)))
-                    value += Worth(spell, monster, hit) + StripWorth(spell, monster, hit);
+                    value += TargetWorth(spell, monster, hit, board.PartyBot) + StripWorth(spell, monster, hit);
                 if (spell.HurtsAllies)
                     foreach (var own in allies.Where(a => Hit(spell, from, aim, a)))
-                        value -= Blow(spell, monster, own);
+                    {
+                        double harm = Blow(spell, monster, own);
+                        if (board.PartyBot && own != monster && !own.EsInvocado && harm >= own.CurrentHP) return 0;
+                        value -= harm;
+                    }
             }
 
             // A throw aimed at the one it names takes an invulnerability off whoever its child's row
@@ -1392,18 +1416,12 @@ namespace Jondo.Unity.Server.Managers
                 {
                     if (!own.IsAlive || !cells.Contains(own == monster ? from : own.CellId)) continue;
                     if (mask.Length > 0 && !EffectEngine.CumpleLaMascara(monster, own, mask)) continue;
-                    int missing = own.MaxHP - own.CurrentHP;
-                    if (missing * 10 >= own.MaxHP)
-                        value += Math.Min(spell.Heal, missing) * (own.CurrentHP * 2 < own.MaxHP ? 1.5 : 1.0);
+                    value += HealWorth(board, own, spell.Heal);
                 }
             }
             else if (spell.Heal > 0 && !onEnemy)
             {
-                int missing = target.MaxHP - target.CurrentHP;
-                if (missing * 10 >= target.MaxHP)
-                {
-                    value += Math.Min(spell.Heal, missing) * (target.CurrentHP * 2 < target.MaxHP ? 1.5 : 1.0);
-                }
+                value += HealWorth(board, target, spell.Heal);
             }
 
             if (spell.Buff > 0 && !onEnemy)
@@ -1492,6 +1510,9 @@ namespace Jondo.Unity.Server.Managers
                                 && EffectEngine.CumpleLaMascara(monster, enemy, row.TargetMask ?? ""));
 
         private static double Worth(Spell spell, Fighter monster, Fighter enemy)
+            => TargetWorth(spell, monster, enemy, false);
+
+        private static double TargetWorth(Spell spell, Fighter monster, Fighter enemy, bool partyBot)
         {
             // An opponent's summon must strike the Kolosso to trigger its vulnerability.
             if (monster.EsInvocado && monster.TeamId != enemy.TeamId && enemy.MonsterId == 2986
@@ -1499,14 +1520,34 @@ namespace Jondo.Unity.Server.Managers
                 return 150;
 
             return SpellStates.IsInvulnerable(enemy) || !spell.DamagesByMask(monster, enemy)
-                ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
+                ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy, partyBot);
         }
 
-        private static double WorthOfBlow(double blow, Fighter enemy)
+        // Both the beam search and revalidation use the current (possibly simulated) HP.
+        // Spend a rescue on a party member before topping off a summon. Overhealing has no value.
+        private static double HealWorth(Board board, Fighter who, double amount)
+        {
+            int missing = who.MaxHP - who.CurrentHP;
+            if (who.MaxHP <= 0 || who.CurrentHP <= 0 || missing * 10 < who.MaxHP) return 0;
+            double effective = Math.Min(amount, missing);
+            if (!board.PartyBot) return effective * (who.CurrentHP * 2 < who.MaxHP ? 1.5 : 1.0);
+            if (who.EsInvocado) return effective * 0.55;
+            double fraction = (double)who.CurrentHP / who.MaxHP;
+            return effective * (fraction <= 0.30 ? 4.5 : fraction <= 0.5 ? 2.6 : fraction <= 0.7 ? 1.45 : 0.85);
+        }
+
+        private static double WorthOfBlow(double blow, Fighter enemy, bool partyBot = false)
         {
             double worth = Math.Min(blow, enemy.CurrentHP);
             if (blow >= enemy.CurrentHP) worth += enemy.MaxHP * 0.5;
             if (enemy.MaxHP > 0) worth *= 1.0 + 0.5 * (1.0 - (double)enemy.CurrentHP / enemy.MaxHP);
+            if (partyBot && !enemy.EsInvocado && enemy.MaxHP > 0 && blow > 0)
+            {
+                // Removing a source of damage buys a whole party turn. If nobody can
+                // finish it now, focus fire instead of splitting damage evenly.
+                worth *= 1 + 0.65 * (1 - (double)enemy.CurrentHP / enemy.MaxHP);
+                if (blow >= enemy.CurrentHP) worth += Math.Min(enemy.MaxHP * 0.45, blow * 1.5);
+            }
             if (enemy.EsInvocado) worth *= 0.6;
             return worth;
         }
@@ -1810,6 +1851,7 @@ namespace Jondo.Unity.Server.Managers
         {
             var blows = new Dictionary<Fighter, double>();
             var heals = new Dictionary<Fighter, double>();
+            Dictionary<Fighter, double>? friendlyDamage = null;
             double value = 0;
             int Nearest(int cell) => enemies.Count == 0 ? 0 : enemies.Min(e => MapGeometry.Distance(cell, e.CellId));
             var ghosts = Ghosts(board, monster);
@@ -2013,7 +2055,14 @@ namespace Jondo.Unity.Server.Managers
                                 }
                                 // In the wreck, cannonball fire can also damage the rebel spirit and nearby cannonballs.
                                 else if (caster.MonsterId != 2921 || spellId != 2438 || who.MonsterId is not (2918 or 2921))
+                                {
+                                    if (board.PartyBot && !who.EsInvocado && who != monster && blow > 0)
+                                    {
+                                        friendlyDamage ??= new();
+                                        friendlyDamage[who] = friendlyDamage.GetValueOrDefault(who) + blow;
+                                    }
                                     value -= blow * (who.EsInvocado ? 1.0 : 2.0);
+                                }
                             }
                         }
                         continue;
@@ -2263,13 +2312,9 @@ namespace Jondo.Unity.Server.Managers
 
             Rows(spell.Id, spell.Rows, monster, from, aim, 1.0, 0);
 
-            foreach (var (enemy, blow) in blows) value += WorthOfBlow(blow, enemy);
-            foreach (var (own, healed) in heals)
-            {
-                int missing = own.MaxHP - own.CurrentHP;
-                if (missing * 10 < own.MaxHP) continue;
-                value += Math.Min(healed, missing) * (own.CurrentHP * 2 < own.MaxHP ? 1.5 : 1.0);
-            }
+            if (friendlyDamage != null && friendlyDamage.Any(pair => pair.Value >= pair.Key.CurrentHP)) return 0;
+            foreach (var (enemy, blow) in blows) value += WorthOfBlow(blow, enemy, board.PartyBot);
+            foreach (var (own, healed) in heals) value += HealWorth(board, own, healed);
             return value;
         }
 

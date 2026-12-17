@@ -41,6 +41,8 @@ public sealed class LobbyBotPolicyTests : IDisposable
     [Theory]
     [InlineData(150, 100, 1, 150)]
     [InlineData(200, 150, 1, 200)]
+    [InlineData(0, 20, 1, 18)]
+    [InlineData(0, 80, 40, 72)]
     [InlineData(0, 200, 100, 180)]
     [InlineData(120, 200, 100, 180)]
     [InlineData(100, 60, 170, 170)]

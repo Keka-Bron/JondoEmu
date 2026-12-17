@@ -434,7 +434,7 @@ namespace Jondo.Unity.Server.Bots
             // Once per total: the server takes a moment to put the points down.
             if (capital <= _capitalSent) return;
             _capitalSent = capital;
-            await SendAsync(Op.Kum, Pb.New().Var(Elements[_number % Elements.Length], capital).Build());
+            await SendAsync(Op.Kum, Pb.New().Var(Elements[(int)MyElement], capital).Build());
         }
 
         /// <summary>The capital it last asked to have spent.</summary>
