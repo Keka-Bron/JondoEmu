@@ -6046,6 +6046,76 @@
         }
       ],
       "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+    },
+    {
+      "npc": 4783,
+      "map": 135267841,
+      "reply": 40926,
+      "criterion": "Qa=2043&Qo>14555&Qo<14556&PO=20689&PO=20690&PO!20716",
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 5642,
+          "grade": 0
+        },
+        {
+          "monster": 5642,
+          "grade": 0
+        }
+      ],
+      "why": "Two level 200 hunters with 5500 HP and 12 AP in the guide. Template 5642 drops 20716, unlike 5156. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+    },
+    {
+      "npc": 2454,
+      "map": 136052736,
+      "reply": 40904,
+      "criterion": "Qa=2043&Qo>14559&Qo<14560",
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 5441,
+          "grade": 0
+        },
+        {
+          "monster": 5442,
+          "grade": 0
+        },
+        {
+          "monster": 5443,
+          "grade": 0
+        },
+        {
+          "monster": 5444,
+          "grade": 0
+        }
+      ],
+      "why": "The guide shows a male and female rogue, Blak (6600 HP) and Sissipie. Client template 5444 carries the egg drop. INFERRED: the two defence replies follow the two decisions in reply ID order. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+    },
+    {
+      "npc": 2454,
+      "map": 136052736,
+      "reply": 40907,
+      "criterion": "Qa=2043&Qo>14559&Qo<14560",
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 5441,
+          "grade": 0
+        },
+        {
+          "monster": 5442,
+          "grade": 0
+        },
+        {
+          "monster": 5443,
+          "grade": 0
+        },
+        {
+          "monster": 5444,
+          "grade": 0
+        }
+      ],
+      "why": "The guide shows a male and female rogue, Blak (6600 HP) and Sissipie. Client template 5444 carries the egg drop. INFERRED: the two defence replies follow the two decisions in reply ID order. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
     }
   ]
 }

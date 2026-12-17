@@ -7333,8 +7333,8 @@
       "npc": 2454,
       "cell": 296,
       "orientation": 1,
-      "criterion": "Qa=1530|Qa=1531|Qf=1530",
-      "why": "Mundy Smis (Franche Smisse in French), «Dirigez vous en [5,1!] en montant les escaliers des Hauts Ténébreux» (Dofus pour les noobs («La cité de l'indicible mal» / «Messager clandestin»)). No capture lists her: INFERRED cell on open floor; she stays once 1530 is done (1531 starts and ends with her)."
+      "criterion": "Qa=1530|Qa=1531|Qf=1530|(Qa=2043&Qo>14554&Qo<14560)",
+      "why": "Mundy Smis (Franche Smisse in French), «Dirigez vous en [5,1!] en montant les escaliers des Hauts Ténébreux» (Dofus pour les noobs («La cité de l'indicible mal» / «Messager clandestin»)). No capture lists her: INFERRED cell on open floor; she stays once 1530 is done (1531 starts and ends with her). 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html. Franche also meets the player here during the egg investigation."
     },
     {
       "map": 90708481,
@@ -17480,6 +17480,30 @@
       "orientation": 1,
       "criterion": "Qa=2042&Qo>14543&Qo<14545",
       "why": "Connect the existing Shushu and Bulak encounters to the emperor's investigation."
+    },
+    {
+      "npc": 4708,
+      "map": 137367552,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2043&Qo>14555&Qo<14556&PO!20714",
+      "why": "INFERRED: Sissipie in the tavern [5,2], on clear floor near the counter. Interview flags 20689 and 20690 are required by the drop of 20716. INFERRED: assign the first flag in each pair to Sissipie. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+    },
+    {
+      "npc": 4707,
+      "map": 138674178,
+      "cell": 275,
+      "orientation": 1,
+      "criterion": "Qa=2043&Qo>14555&Qo<14556&PO!20715",
+      "why": "INFERRED: Blak on the open floor of the Conquerors' Quarter [1,6]. INFERRED: assign the second flag in each interview pair to Blak. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+    },
+    {
+      "npc": 4783,
+      "map": 135267841,
+      "cell": 332,
+      "orientation": 1,
+      "criterion": "Qa=2043&Qo>14555&Qo<14556&PO=20689&PO=20690&PO!20716",
+      "why": "INFERRED: The catacombs map [6,7] with the floor grate, crate and bone visible in the guide, cell beside the crate. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
     }
   ]
 }

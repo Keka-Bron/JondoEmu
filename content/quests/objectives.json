@@ -24898,6 +24898,83 @@
        14552
      ],
      "why": "Question Hanniboul Smisse about the stolen egg. 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+   },
+   {
+     "quest": 2043,
+     "objective": 14554,
+     "kind": "enter",
+     "afterObjectives": [
+       14553
+     ],
+     "why": "TravelersTower.Dimensions: the Srambad portal arrives at cell 372. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html",
+     "map": 134351108
+   },
+   {
+     "quest": 2043,
+     "objective": 14555,
+     "kind": "order",
+     "afterObjectives": [
+       14554
+     ],
+     "why": "Franche refers the player to Blak and Sissipie on message 33622. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14556,
+     "kind": "order",
+     "afterObjectives": [
+       14555
+     ],
+     "why": "The two interviews unlock the native drop on monster 5642. Both cousins must hear the result. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14557,
+     "kind": "order",
+     "afterObjectives": [
+       14556
+     ],
+     "why": "Accept the deal with Franche in the Hauts Tenebreux. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14558,
+     "kind": "beat",
+     "afterObjectives": [
+       14557
+     ],
+     "why": "Win against the Queen in dungeon 83. Monster 3726 already drops 20204 at 100% with Qo=14558&PO!20204&Mt=1. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html",
+     "map": 137101312,
+     "monster": 3726
+   },
+   {
+     "quest": 2043,
+     "objective": 14559,
+     "kind": "order",
+     "afterObjectives": [
+       14558
+     ],
+     "why": "Show the chest before choosing whether to surrender it or ask to see the egg. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
+   },
+   {
+     "quest": 2043,
+     "objective": 14560,
+     "kind": "beat",
+     "afterObjectives": [
+       14559
+     ],
+     "why": "Defeat the Smisse party. The egg comes from Sissipie (5444), drop 20205 at 100% with Qo=14560&PO!20205. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html",
+     "map": 136052736,
+     "monster": 5444
+   },
+   {
+     "quest": 2043,
+     "objective": 14561,
+     "kind": "order",
+     "afterObjectives": [
+       14560
+     ],
+     "why": "Show item 20205 to Meriana. The catalogue type is Show, so the egg stays with its owner. 2043, client step 2695, NPC and item templates. https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html"
    }
   ]
 }
