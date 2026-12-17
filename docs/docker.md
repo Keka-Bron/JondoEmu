@@ -12,7 +12,7 @@ Dofus 3.6.10.11 installation with MelonLoader and its generated assemblies.
 The Docker build includes the client DLLs for the optional Heroes and Headhunters server packages.
 
 ```sh
-cp .env.example .env          # optional: bind address, tag, time zone
+cp .env.example .env          # optional: bind address, public ports, tag, time zone
 docker compose up -d --build
 docker compose logs -f        # wait for "ALL EMULATION SERVICES ONLINE AND READY!"
 docker compose ps             # STATUS shows (healthy)
@@ -101,8 +101,6 @@ The image runs as the non-root `app` user and sets:
 | `JONDO_RESTART_MODE` | `exit` | see [Restart](#restart) |
 | `DOTNET_BUNDLE_EXTRACT_BASE_DIR` | `/tmp/dotnet-bundle` | writable native-library extraction |
 
-`JONDO_SIN_REGISTRO_DE_TRAFICO`, `JONDO_RAID_MIN_PLAYERS` and `TZ` can be set in `.env`.
-
 ## Optional server mods
 
 Put standalone DLLs and unpacked packages in `mods/` on the Docker host and bind-mount
@@ -135,24 +133,46 @@ Add the desired DLL filenames and package IDs to `ServerMods` in the container's
 5556 (game node compatibility) is exposed by the image but not published by compose; the client
 does not use it.
 
+The table lists **internal** ports, which do not change. To publish different host ports, set
+these optional variables in `.env`:
+
+```dotenv
+JONDO_PUBLIC_GAME_PORT=15555
+JONDO_PUBLIC_CHAT_PORT=16337
+JONDO_PUBLIC_HAAPI_PORT=18888
+JONDO_PUBLIC_ZAAP_PORT=25881
+```
+
+Reapply with `docker compose up -d`. In each player's launcher settings, select the external
+server and enter the same reachable public ports. The `.env` file configures Compose, not the
+players' launchers. If a router adds another NAT mapping, enter its external ports in the launcher.
+An empty or absent variable keeps the original port. The container healthcheck stays on internal
+port 8888. When customizing the HAAPI port, use that public port for host-side `curl` diagnostics.
+`JONDO_SIN_REGISTRO_DE_TRAFICO`, `JONDO_RAID_MIN_PLAYERS` and `TZ` can also be set in `.env`.
+
 Players connect exactly as to a [remote server](remote-server.md): `servidor=<docker host>` in the
-launcher's `lanzador.cfg`. A launcher on the Docker host itself needs nothing: the ports are
-published on the host's `127.0.0.1` too. Do not run the native server on the same host and address
-at the same time; both want the same ports.
+launcher's `lanzador.cfg`, with public-port overrides when needed. A launcher on the Docker host
+can use `127.0.0.1` in external mode. Do not run the native server alongside local relays or
+default Docker mappings that need the same local ports.
 
 The traffic is **not encrypted**. Publish the ports on a trusted LAN or behind a VPN only, which is
 what `JONDO_BIND_IP` in `.env` is for (`127.0.0.1` keeps them on the Docker host).
 
 ## Several servers
 
-The ports are fixed in the server and the client is always sent to `127.0.0.1:5555` (the launcher
-relays it), so **each instance needs its own host IP**. The compose file has a second, independent
-instance (its own volumes, so its own world and accounts) behind a profile:
+Each instance needs its own host IP **or different public host ports**. Internal ports remain
+the same inside the isolated containers. The compose file has a second, independent instance
+(its own volumes, so its own world and accounts) behind a profile:
 
 ```sh
 # .env: JONDO_BIND_IP=192.168.1.10   JONDO_BIND_IP_2=192.168.1.11
 docker compose --profile second up -d
 ```
+
+For the same host IP, set `JONDO_BIND_IP_2` to that IP and choose different
+`JONDO_PUBLIC_GAME_PORT_2`, `JONDO_PUBLIC_CHAT_PORT_2`, `JONDO_PUBLIC_HAAPI_PORT_2` and
+`JONDO_PUBLIC_ZAAP_PORT_2`. Select that instance's address and ports in the launcher.
+Only one launcher instance can own the fixed local client relay ports at a time.
 
 ## Restart
 

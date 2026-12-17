@@ -18,6 +18,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\..\Jondo.Unity.Core\ClientPorts.cs" Link="ClientPorts.cs" />
     <Reference Include="$(DofusClientDir)\MelonLoader\net6\*.dll">
       <Private>false</Private>
     </Reference>

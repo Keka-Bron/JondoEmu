@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using Jondo.Unity.Launcher.Network;
 using Jondo.Unity.Launcher.Setup;
 
@@ -245,6 +248,14 @@ namespace Jondo.Unity.Launcher
             return cuerpo.Value.GetProperty("bien").GetBoolean();
         }
 
+        internal static async Task<bool> RememberSessionAsync(string origin, long accountId, string token, CancellationToken cancel)
+        {
+            if (ControlClient.Offline) return true;
+            var response = await ControlClient.PedirEnAsync(origin, "recordar-token", new { cuenta = accountId, token }, cancel);
+            var body = response.Cuerpo();
+            return body == null || body.Value.GetProperty("bien").GetBoolean();
+        }
+
         /// <summary>A character of the account, as the server tells it.</summary>
         public sealed class Character
         {
@@ -270,10 +281,15 @@ namespace Jondo.Unity.Launcher
         /// this is no use for looking at someone else's team.
         /// </remarks>
         public static List<Character> CharactersOf(string token)
+            => ReadCharacters(ControlClient.Pedir("personajes", new { token }).Cuerpo());
+
+        internal static async Task<List<Character>> CharactersOfAsync(string origin, string token, CancellationToken cancel)
+            => ControlClient.Offline ? new() :
+                ReadCharacters((await ControlClient.PedirEnAsync(origin, "personajes", new { token }, cancel)).Cuerpo());
+
+        private static List<Character> ReadCharacters(JsonElement? cuerpo)
         {
             var salida = new List<Character>();
-
-            var cuerpo = ControlClient.Pedir("personajes", new { token }).Cuerpo();
             if (cuerpo == null || !cuerpo.Value.TryGetProperty("personajes", out var lista)) return salida;
 
             foreach (var uno in lista.EnumerateArray())
@@ -322,6 +338,13 @@ namespace Jondo.Unity.Launcher
         {
             if (string.IsNullOrWhiteSpace(token))
                 return new Result { Success = false, Message = UI.LauncherPreferences.Textos.SessionExpiredError };
+            if (Program.RelayError.Length != 0)
+                return new Result
+                {
+                    Success = false,
+                    Message = UI.SetupTexts.RelayFailed(UI.LauncherPreferences.Language,
+                        UI.LauncherPreferences.ServerHost, Program.RelayError),
+                };
             try
             {
                 string clientPath = ResolveClient();
@@ -357,7 +380,7 @@ namespace Jondo.Unity.Launcher
                 }
 
                 var modPlan = game.UsesClientMods
-                    ? ClientModSync.Prepare(UI.LauncherPreferences.ServerHost, installation,
+                    ? ClientModSync.Prepare(UI.LauncherPreferences.ServerAddress, installation,
                         UI.LauncherPreferences.NativeClientModsEnabled, approveMods)
                     : null;
                 bool preloadNativeMods = modPlan != null && !installation.IsWindows;
@@ -492,7 +515,7 @@ namespace Jondo.Unity.Launcher
                 WorkingDirectory = installation.Root,
                 UseShellExecute = false,
             };
-            start.Environment["ZAAP_PORT"] = "15881";
+            start.Environment["ZAAP_PORT"] = ClientPorts.Zaap.ToString();
             start.Environment["ZAAP_HASH"] = hash;
             start.Environment["ZAAP_GAME"] = "dofus";
             start.Environment["ZAAP_RELEASE"] = "dofus3";
@@ -522,9 +545,9 @@ namespace Jondo.Unity.Launcher
                 string preloaded = start.Environment.TryGetValue("LD_PRELOAD", out string? other) ? other ?? "" : "";
                 start.Environment["LD_PRELOAD"] = ("./" + ClientInstallation.LinuxMelonLoader + " " + preloaded).Trim();
             }
-            foreach (string argument in new[] { "--port", "15881", "--gameName", "dofus", "--gameRelease", "dofus3",
+            foreach (string argument in new[] { "--port", ClientPorts.Zaap.ToString(), "--gameName", "dofus", "--gameRelease", "dofus3",
                 "--instanceId", instanceId.ToString(System.Globalization.CultureInfo.InvariantCulture), "--hash", hash,
-                "--canLogin", "true", "--langCode", language, "--autoConnectType", "1", "--connectionPort", "5555" })
+                "--canLogin", "true", "--langCode", language, "--autoConnectType", "1", "--connectionPort", ClientPorts.Game.ToString() })
                 start.ArgumentList.Add(argument);
             foreach (string flag in packFlags.Split(' ', StringSplitOptions.RemoveEmptyEntries)) start.ArgumentList.Add(flag);
             if (WineClient.Runs(installation))
@@ -682,6 +705,16 @@ namespace Jondo.Unity.Launcher
         public static bool IsActive(long accountId)
             => _jugando.Contains(accountId) || _arrancadosAqui.ContainsKey(accountId);
 
+        public static bool HasLocallyLaunchedClients => !_arrancadosAqui.IsEmpty;
+
+        internal static void ResetServerState()
+        {
+            ControlClient.Token = "";
+            EsAdministrador = false;
+            _jugando = new();
+            _tope = UI.LauncherPreferences.MaxAccounts;
+        }
+
         /// <summary>How many accounts are playing, without counting twice those that appear in both places.</summary>
         public static int ActiveCount
         {
@@ -693,9 +726,8 @@ namespace Jondo.Unity.Launcher
             }
         }
 
-        private static void RefrescarQuienJuega()
+        private static void RefrescarQuienJuega(JsonElement? cuerpo)
         {
-            var cuerpo = ControlClient.Pedir("activos").Cuerpo();
             if (cuerpo == null)
             {
                 // Without a server nobody is playing, and above all: not keeping the previous list, which
@@ -720,16 +752,25 @@ namespace Jondo.Unity.Launcher
         /// to the process that raised them. In the launcher they would always be false and the traffic light would say
         /// "fuera de línea" with the server perfectly alive.
         /// </summary>
-        public static ServicesStatus GetStatus()
+        public static ServicesStatus GetStatus() => GetStatusAsync().GetAwaiter().GetResult();
+
+        public static Task<ServicesStatus> GetStatusAsync(CancellationToken cancel = default)
+            => GetStatusAsync((verb, stop) => ControlClient.PedirAsync(verb, cancel: stop), cancel);
+
+        internal static async Task<ServicesStatus> GetStatusAsync(
+            Func<string, CancellationToken, Task<ControlClient.Respuesta>> request, CancellationToken cancel)
         {
-            var cuerpo = ControlClient.Pedir("estado").Cuerpo();
+            cancel.ThrowIfCancellationRequested();
+            var cuerpo = (await request("estado", cancel).ConfigureAwait(false)).Cuerpo();
+            cancel.ThrowIfCancellationRequested();
+            var active = cuerpo == null ? null
+                : (await request("activos", cancel).ConfigureAwait(false)).Cuerpo();
+            cancel.ThrowIfCancellationRequested();
+            RefrescarQuienJuega(active);
             if (cuerpo == null)
             {
-                _jugando = new System.Collections.Generic.HashSet<long>();
                 return new ServicesStatus { Online = false, DatabaseOk = false, ServicesListening = false };
             }
-
-            RefrescarQuienJuega();
 
             return new ServicesStatus
             {
