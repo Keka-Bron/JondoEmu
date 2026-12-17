@@ -37323,7 +37323,31 @@
        14948
      ]
    },
-   {"quest": 2074, "objective": 14951, "kind": "click", "anyOrder": true, "afterObjectives": [14950], "elements": [{"map": 111674368, "element": 517154}], "requires": [{"item": 21004, "count": 1}], "spends": true, "stayOnMap": true, "why": "Les animaux fantastiques (Dofus pour les noobs): the ice wall in Waldos' cave; the chat line about drinking the elixir is in the guide's picture.", "says": 1063},
+   {
+     "quest": 2074,
+     "objective": 14951,
+     "kind": "click",
+     "anyOrder": true,
+     "afterObjectives": [
+       14950
+     ],
+     "elements": [
+       {
+         "map": 111674368,
+         "element": 517154
+       }
+     ],
+     "requires": [
+       {
+         "item": 21004,
+         "count": 1
+       }
+     ],
+     "spends": true,
+     "stayOnMap": true,
+     "why": "Les animaux fantastiques (Dofus pour les noobs): the ice wall in Waldos' cave; the chat line about drinking the elixir is in the guide's picture.",
+     "says": 1063
+   },
    {
      "quest": 2074,
      "objective": 14952,
@@ -37778,7 +37802,25 @@
      ],
      "why": "Restore the native sequence for Talok, reading the Paztek dictionary, and checking the marsh stone."
    },
-   {"quest": 2042, "objective": 14533, "kind": "click", "map": 195301386, "skill": 114, "elements": [{"map": 195301386, "element": 516758}], "stayOnMap": true, "afterObjectives": [14532], "why": "Dofus pour les noobs, «La vengeance du dernier empereur»: the stone at the foot of the gate, with the blood, the red hair and a brâkmarien coin, «Vous gagnez 1 kama».", "givesKamas": 1},
+   {
+     "quest": 2042,
+     "objective": 14533,
+     "kind": "click",
+     "map": 195301386,
+     "skill": 114,
+     "elements": [
+       {
+         "map": 195301386,
+         "element": 516758
+       }
+     ],
+     "stayOnMap": true,
+     "afterObjectives": [
+       14532
+     ],
+     "why": "Dofus pour les noobs, «La vengeance du dernier empereur»: the stone at the foot of the gate, with the blood, the red hair and a brâkmarien coin, «Vous gagnez 1 kama».",
+     "givesKamas": 1
+   },
    {
      "quest": 2042,
      "objective": 14534,
