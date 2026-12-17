@@ -12,6 +12,33 @@ namespace Jondo.Unity.Tests.Quests;
 public class OsavoraQuestTests
 {
     [Fact]
+    public void Each_prey_uses_the_matching_tool_form_and_one_solo_opponent()
+    {
+        var store = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile));
+        int[] forms = { 8104, 8125, 8128 };
+        int[] prey = { 8112, 8110, 8111, 8115, 8113, 8114, 8109, 8107, 8108 };
+        for (int pair = 0; pair < prey.Length; pair++)
+        {
+            int family = pair / 3, tool = pair % 3;
+            var encounter = Fight(7705, 80196 + pair);
+            Assert.True(encounter.Solo);
+            Assert.Equal(forms[tool] + family, encounter.Incarnates);
+            Assert.Equal(prey[pair], Assert.Single(encounter.Monsters).Monster);
+            var priestess = NpcDialogueContent.For(store, 7704, encounter.MapId)!;
+            var handIn = Assert.Single(priestess.Line(58158)!.Choices,
+                choice => choice.Reply == (pair == 0 ? 79545 : 80367 + pair));
+            Assert.Equal(new[] { 19379 + family, 19416 + tool }, handIn.CompletesAll);
+            // A defeat removes the follower. Both paths still return the two hunt tokens.
+            var youth = NpcDialogueContent.For(store, 7705, encounter.MapId)!;
+            var endings = youth.Line(58626)!.Choices.Where(c => c.TakesAll.Contains(31592 + family)
+                && c.TakesAll.Contains(31595 + tool)).ToList();
+            Assert.Equal(2, endings.Count);
+            Assert.Single(endings, c => c.TakesAll.Contains(31587));
+            Assert.Single(endings, c => c.TakesAll.Count == 2);
+        }
+    }
+
+    [Fact]
     public void Arctalante_interrupts_the_apple_conversation_and_starts_the_hunt()
     {
         const long clearing = 236453888;
