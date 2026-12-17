@@ -105806,6 +105806,10 @@
       "map": 234751491,
       "opening": 57870,
       "openings": [
+        {"criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO!31809&PO!31810&PO!31811", "message": 58889},
+        {"criterion": "Qa=2529&Qo>19422&Qo<19423&(PO=31806|PO=31807)", "message": 58881},
+        {"criterion": "Qa=2529&Qo>19422&Qo<19423&(PO=31804|PO=31805)", "message": 58880},
+        {"criterion": "Qa=2529&Qo>19422&Qo<19423&(PO=31802|PO=31803)", "message": 58879},
         {"criterion": "Qa=2534&Qo>19446&Qo<19447", "message": 58989},
         {"criterion": "Qa=2534&Qo<19446", "message": 58979}
       ],
@@ -105814,7 +105818,17 @@
           "message": 57870,
           "choices": [
             { "reply": 79107, "next": 57874, "startsQuest": 2515, "criterion": "PL>149&Qf=1484&Qa!2515&Qf!2515", "params": [[34, 2515]] },
-            {"reply": 79106, "next": 57871, "criterion": "PL>179&Qf=2515&Qa!2534&Qf!2534"}
+            {"reply": 79106, "next": 57871, "criterion": "PL>179&Qf=2515&Qa!2534&Qf!2534"},
+            {"reply": 80534, "next": 58848, "criterion": "PL>179&Qf=2515&(((WE=230|WE=255)&(DD>7,31582|PO!31582))|((WE=229|WE=254)&(DD>7,31581|PO!31581))|((WE=228|WE=252)&(DD>7,31580|PO!31580)))&Qa!2529"},
+            {"reply": 80572, "next": 58879, "criterion": "Qa=2529&Qo>19422&Qo<19423", "givesOneOf": [31802, 31803]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31802&PO=31804&PO=31806", "takesAll": [31802, 31804, 31806, 31809, 31810, 31811]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31802&PO=31804&PO=31807", "takesAll": [31802, 31804, 31807, 31809, 31810, 31811]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31802&PO=31805&PO=31806", "takesAll": [31802, 31805, 31806, 31809, 31810, 31811]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31802&PO=31805&PO=31807", "takesAll": [31802, 31805, 31807, 31809, 31810, 31811]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31803&PO=31804&PO=31806", "takesAll": [31803, 31804, 31806, 31809, 31810, 31811]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31803&PO=31804&PO=31807", "takesAll": [31803, 31804, 31807, 31809, 31810, 31811]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31803&PO=31805&PO=31806", "takesAll": [31803, 31805, 31806, 31809, 31810, 31811]},
+            {"reply": 80584, "next": 58889, "criterion": "Qa=2529&Qo>19424&Qo>19426&Qo<19427&PO=31803&PO=31805&PO=31807", "takesAll": [31803, 31805, 31807, 31809, 31810, 31811]}
           ]
         },
         {
@@ -105888,9 +105902,18 @@
         {"message": 58989, "choices": [{"reply": 80736, "next": 58990, "criterion": "Qa=2534&Qo>19446&Qo<19447", "quest": 2534, "completes": 19447, "params": [[30, 19447]]}]},
         {"message": 58990, "choices": [{"reply": 80733, "next": 58991, "criterion": "Qf=2518"}, {"reply": 80735, "next": 58992, "criterion": "Qf!2518"}]},
         {"message": 58991, "choices": [{"reply": 80732}]},
-        {"message": 58992, "choices": [{"reply": 80734}]}
+        {"message": 58992, "choices": [{"reply": 80734}]},
+        {"message": 58848, "choices": [{"reply": 80533, "next": 58849}]},
+        {"message": 58849, "choices": [{"reply": 80532, "next": 58850}]},
+        {"message": 58850, "choices": [{"reply": 80531, "next": 58851}]},
+        {"message": 58851, "choices": [{"reply": 80530, "next": 58852}]},
+        {"message": 58852, "choices": [{"reply": 80529, "criterion": "(WE=228|WE=252)", "startsQuest": 2529, "params": [[34, 2529]]}, {"reply": 80536, "criterion": "(WE=229|WE=254)", "startsQuest": 2529, "params": [[34, 2529]]}, {"reply": 80537, "criterion": "(WE=230|WE=255)", "startsQuest": 2529, "params": [[34, 2529]]}]},
+        {"message": 58879, "choices": [{"reply": 80571, "next": 58880, "criterion": "Qa=2529&Qo>19422&Qo<19423", "givesOneOf": [31804, 31805]}]},
+        {"message": 58880, "choices": [{"reply": 80570, "next": 58881, "criterion": "Qa=2529&Qo>19422&Qo<19423", "givesOneOf": [31806, 31807]}]},
+        {"message": 58881, "choices": [{"reply": 80569, "criterion": "Qa=2529&Qo>19422&Qo<19423", "quest": 2529, "completes": 19423, "params": [[30, 19423]]}]},
+        {"message": 58889, "choices": [{"reply": 80583, "criterion": "(WE=228|WE=252)&Qa=2529&Qo>19424&Qo>19426&Qo<19427", "quest": 2529, "completes": 19427, "params": [[30, 19427]], "gives": 31580}, {"reply": 80583, "criterion": "(WE=229|WE=254)&Qa=2529&Qo>19424&Qo>19426&Qo<19427", "quest": 2529, "completes": 19427, "params": [[30, 19427]], "gives": 31581}, {"reply": 80583, "criterion": "(WE=230|WE=255)&Qa=2529&Qo>19424&Qo>19426&Qo<19427", "quest": 2529, "completes": 19427, "params": [[30, 19427]], "gives": 31582}]}
       ],
-      "why": "Capitán Blair (7640), Osavora outpost [1,17!]: «Ça barde là-haut» (2515, Dofus pour les noobs, «Ça barde là-haut»). 79107 «Soy un agente de los viajeros» starts the quest (57870 greets); 57874 asks the specialty and the three answers 79111/79112/79113 «don't matter» (DPLN) each lead to its sermon (57875/57878/57879, then 57876/57880/57882 and 57877/57881/57883) ending on «Ir a ver a la sacerdotisa» (79108/79114/79117), which closes 19274. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Client step 3215 starts on 58978. Reply links inferred from the French client and guide."
+      "why": "Capitán Blair (7640), Osavora outpost [1,17!]: «Ça barde là-haut» (2515, Dofus pour les noobs, «Ça barde là-haut»). 79107 «Soy un agente de los viajeros» starts the quest (57870 greets); 57874 asks the specialty and the three answers 79111/79112/79113 «don't matter» (DPLN) each lead to its sermon (57875/57878/57879, then 57876/57880/57882 and 57877/57881/57883) ending on «Ir a ver a la sacerdotisa» (79108/79114/79117), which closes 19274. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Client step 3215 starts on 58978. Reply links inferred from the French client and guide. Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html The first report draws one site from each pair. The three choices survive a break in the conversation. Pairing inferred from the six spawn markers and three combat markers."
     },
     {
       "npc": 7641,
@@ -118881,7 +118904,8 @@
             { "reply": 79922, "next": 58437, "quest": 2530, "criterion": "Qo>19358&Qo<19360&Qo<19376" },
             { "reply": 80151, "next": 58591, "quest": 2530, "criterion": "Qo>19376&Qo<19360" },
             { "reply": 79546, "next": 58260, "criterion": "Qa!2526&Qf=2515&PL>179" },
-            { "reply": 79875, "next": 58401, "quest": 2526, "criterion": "Qa=2526&Qo>19389&Qo<19390" }
+            { "reply": 79875, "next": 58401, "quest": 2526, "criterion": "Qa=2526&Qo>19389&Qo<19390" },
+            {"reply": 80579, "next": 58882, "criterion": "Qa=2529&Qo>19423&Qo<19425"}
           ]
         },
         {
@@ -119091,9 +119115,16 @@
           "choices": [
             { "reply": 79873 }
           ]
-        }
+        },
+        {"message": 58882, "choices": [{"reply": 80578, "next": 58883}]},
+        {"message": 58883, "choices": [{"reply": 80577, "next": 58884}]},
+        {"message": 58884, "choices": [{"reply": 80576, "next": 58885}]},
+        {"message": 58885, "choices": [{"reply": 80573, "next": 58886, "criterion": "(WE=228|WE=252)"}, {"reply": 80574, "next": 58887, "criterion": "(WE=229|WE=254)"}, {"reply": 80575, "next": 58888, "criterion": "(WE=230|WE=255)"}]},
+        {"message": 58886, "choices": [{"reply": 80580, "criterion": "Qa=2529&Qo>19423&Qo<19425&(WE=228|WE=252)", "quest": 2529, "completes": 19425, "params": [[30, 19425]], "gives": 31744, "givesCount": 2}]},
+        {"message": 58887, "choices": [{"reply": 80581, "criterion": "Qa=2529&Qo>19423&Qo<19425&(WE=229|WE=254)", "quest": 2529, "completes": 19425, "params": [[30, 19425]], "gives": 31744, "givesCount": 3}]},
+        {"message": 58888, "choices": [{"reply": 80582, "criterion": "Qa=2529&Qo>19423&Qo<19425&(WE=230|WE=255)", "quest": 2529, "completes": 19425, "params": [[30, 19425]], "gives": 31744, "givesCount": 1}]}
       ],
-      "why": "Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired. Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired. Marletta (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): 79546 asks about the Twelve's arrival and she shows a trap, 79666 «Ir a cazar furtivos» starts 2526 (step line 58264); 79875 reports and 79874 hands over the contract. Reply order INFERRED from the client's message order."
+      "why": "Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired. Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired. Marletta (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): 79546 asks about the Twelve's arrival and she shows a trap, 79666 «Ir a cazar furtivos» starts 2526 (step line 58264); 79875 reports and 79874 hands over the contract. Reply order INFERRED from the client's message order. Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Marlyze supplies 2, 3 or 1 portions according to the current season. Reply links inferred from 58882-58888."
     },
     {
       "npc": 7717,
@@ -194763,6 +194794,14 @@
       ],
       "why": "La machine a demonter le temps (1333, 7419-7420): client NPC 7842 has one line (59617), touch (81523) and decline (81524). DPLN sends a returning visitor to Henual, whose client objective 7419 is on 99094027. https://www.dofuspourlesnoobs.com/la-machine-agrave-deacutemonter-le-temps.html"
     },
-    {"npc": 7770, "map": 234751491, "opening": 58874, "lines": [{"message": 58874, "choices": [{"reply": 80567, "criterion": "Qa=2534&Qo<19446"}, {"reply": 80568}]}], "why": "Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Commandant Rhoarim only during the assault. Cell inferred."}
+    {"npc": 7770, "map": 234751491, "opening": 58874, "lines": [{"message": 58874, "choices": [{"reply": 80567, "criterion": "Qa=2534&Qo<19446"}, {"reply": 80568}]}], "why": "Quarante rugissants (2534), [1,17]. https://www.dofuspourlesnoobs.com/quarante-rugissants.html Commandant Rhoarim only during the assault. Cell inferred."},
+    {"npc": 7772, "map": 234751496, "opening": 58770, "lines": [{"message": 58770, "choices": [{"reply": 80424, "criterion": "Qa=2529&Qo>19420&Qo<19421"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html First flea at the dimensional portal. Cell inferred."},
+    {"npc": 7773, "map": 234751496, "opening": 58771, "lines": [{"message": 58771, "choices": []}, {"message": 58772, "choices": [{"reply": 80425, "criterion": "Qa=2529&Qo>19421&Qo<19422", "quest": 2529, "completes": 19422, "params": [[30, 19422]]}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Rift by the portal. The laugh only follows the last wave. Cell inferred.", "openings": [{"criterion": "Qo>19421", "message": 58772}]},
+    {"npc": 7772, "map": 234750464, "opening": 58770, "lines": [{"message": 58770, "choices": [{"reply": 80436, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31802&PO!31809"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"npc": 7776, "map": 234618881, "opening": 58777, "lines": [{"message": 58777, "choices": [{"reply": 80438, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31803&PO!31809"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"npc": 7775, "map": 234619649, "opening": 58775, "lines": [{"message": 58775, "choices": [{"reply": 80427, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31804&PO!31810"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"npc": 7777, "map": 234620416, "opening": 58776, "lines": [{"message": 58776, "choices": [{"reply": 80428, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31805&PO!31810"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"npc": 7776, "map": 234621698, "opening": 58777, "lines": [{"message": 58777, "choices": [{"reply": 80439, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31806&PO!31811"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."},
+    {"npc": 7772, "map": 234621188, "opening": 58770, "lines": [{"message": 58770, "choices": [{"reply": 80437, "criterion": "Qa=2529&Qo>19423&Qo<19424&PO=31807&PO!31811"}]}], "why": "Une petite démangeaison (2529). https://www.dofuspourlesnoobs.com/une-petite-demangeaison.html Osavane: three separate victories. Cell, site pairing, party size and grades inferred. Client spawn markers 31802–31807 and victories 31809–31811."}
   ]
 }

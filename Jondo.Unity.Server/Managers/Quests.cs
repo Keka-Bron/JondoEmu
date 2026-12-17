@@ -645,6 +645,7 @@ namespace Jondo.Unity.Server.Managers
                 }
                 if (binding.Kind != QuestBindingKind.Click) continue;
                 if (binding.QuestId == SnowmanContestQuest && !PlayerCriteria.Met("Qt<642,300", mapId)) continue;
+                if (!binding.AppliesToClick(condition => ItemCriteria.Holds(condition))) continue;
                 // Only the named action counts: «Ir a Astrub.» of a temple's statue is a way, not a prayer.
                 var elementAction = binding.ElementActions.GetValueOrDefault((mapId, elementId));
                 if (elementAction.Read) continue;

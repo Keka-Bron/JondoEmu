@@ -44,4 +44,41 @@ public class OsavoraQuestTests
         Assert.False(victory.NamesOneOf(id => id == 8192));
         Assert.True(victory.NamesOneOf(id => attack.Monsters.Any(m => m.Monster == id)));
     }
+
+    [Fact]
+    public void One_button_selects_only_the_transition_for_the_current_size()
+    {
+        var book = QuestBindingContent.Load(Path.Combine(Paths.ContentDir, "quests", "objectives.json"));
+        var rows = book.At(234623750, 539092).Where(r => r.ObjectiveId == 19426).ToArray();
+        Assert.Equal(4, rows.Length);
+        Assert.Empty(rows.Where(r => r.AppliesToClick(_ => false)));
+        for (int size = 31813; size < 31817; size++)
+        {
+            var change = Assert.Single(rows, r => r.AppliesToClick(c => c == "PO=" + size));
+            Assert.Equal((size, 1), Assert.Single(change.Requires));
+            Assert.Equal((size + 1, 1), Assert.Single(change.Gives));
+            Assert.True(change.SpendsRequired);
+            Assert.True(change.OnlyGives);
+        }
+        Assert.True(book.Of(19297)!.AppliesToClick(_ => false));
+    }
+
+    [Fact]
+    public void The_portal_waves_are_separate_from_the_three_later_groups()
+    {
+        var portal = Fight(7772, 80424);
+        Assert.Equal(234751496L, portal.MapId);
+        Assert.Equal(new[] { 8179, 8178, 8178, 8178 }, portal.Monsters.Select(m => m.Monster).ToArray());
+        Assert.Equal(new[] { 2, 3 }, portal.Waves.Select(w => w.Turns).ToArray());
+        Assert.Equal(new[] { 3, 2 }, portal.Waves.Select(w => w.Monsters.Count).ToArray());
+        var book = QuestBindingContent.Load(Path.Combine(Paths.ContentDir, "quests", "objectives.json"));
+        Assert.Equal(portal.MapId, book.Of(19421)!.MapId);
+        var hunt = book.Of(19424)!;
+        Assert.Equal(3, hunt.Times);
+        Assert.False(hunt.CountPerMonster);
+        Assert.Contains(19423, hunt.AfterObjectives);
+        Assert.True(hunt.AnyOrder);
+        Assert.True(book.Of(19425)!.AnyOrder);
+        Assert.Contains(19425, book.Of(19426)!.AfterObjectives);
+    }
 }

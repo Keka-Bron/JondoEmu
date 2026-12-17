@@ -215,6 +215,11 @@ in «Oración en los tiempos de cólera» (1663) each take a totem. Such a row m
 with the row that closes it (the conch, 10070). The objective belongs to the closing row, and the
 element finds its own row.
 
+For a click with several states, `when` selects which row can handle the current press.
+An unmatched row is skipped silently. The selected row still checks `criterion`, the quest
+step and all required items before it can spend anything. For example, each press of the
+Osavora dispenser's plus button exchanges the current size marker for the next one.
+
 For a `givesEach` row, `"depleteOnGather": true` makes the element a shared resource: it is
 unavailable to everyone after gathering, and regrows after five minutes. Its state is held in server
 memory and resets on restart. Placements on different maps are tracked separately.
