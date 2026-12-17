@@ -435,10 +435,11 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// Teleports the current character to an arbitrary known roleplay map. The destination
-        /// cell is selected from the map's walkable-cell data, as close to its centre as possible.
+        /// cell is <paramref name="landing"/>, or the walkable one nearest to it; with none it is selected
+        /// from the map's walkable-cell data, as close to its centre as possible.
         /// Returns that cell, or null when the map cannot safely receive the character.
         /// </summary>
-        public static async Task<int?> TeleportAsync(NetworkStream stream, long targetMapId)
+        public static async Task<int?> TeleportAsync(NetworkStream stream, long targetMapId, int landing = 0)
         {
             if (targetMapId <= 0 || MapManager.GetMapInfo(targetMapId) == null) return null;
             if (await Managers.Jail.KeepsInAsync(stream)) return null;
@@ -474,6 +475,9 @@ namespace Jondo.Unity.Server.Handlers
                 arrival = cell;
             }
             if (arrival < 0) return null;
+            if (landing > 0)
+                arrival = MapManager.GetStandable(targetMapId)?.Contains(landing) == true
+                    ? landing : MapManager.GetNearestWalkableCell(targetMapId, landing);
 
             // Where a capture has measured the landing (content/maps/arrivals.json): Ganymed's
             // «Seguir a Ganymed» puts the player on the Dofusarium's cell 127; leaving the Celestial

@@ -51,6 +51,7 @@
     "server sends the ids and the client sends back what it was given, so any id with the right",
     "text works as long as the tree agrees with itself.",
     "",
+    "  cell          with «teleport»: the cell of that map he lands on; without it, the map's centre.",
     "  mutation      the reply gives this mutation item after its teleport (the Orbalantir's).",
     "  endsMutation  the reply takes the player's mutation away after its teleport.",
     "  givesAlteration  the reply puts this alteration on the player (Max Ymillán's «Supercaptura»).",
@@ -57122,8 +57123,7 @@
             {
               "reply": 17351,
               "criterion": "Qa=2074&Qo>14950&Qo<14951&Qf=1286&PO=21004",
-              "teleport": 111674368,
-              "cell": 300
+              "teleport": 111674368
             }
           ]
         },
@@ -112201,7 +112201,7 @@
           "message": 46355,
           "choices": [
             { "criterion": "Qa=2408&Qo>18068&Qo<18069&Ue!-2408674", "marks": -2408674, "next": 46355, "reply": 61448 },
-            { "cell": 343, "completes": 18069, "criterion": "Qa=2408&Qo>18068&Qo<18069", "quest": 2408, "reply": 61447, "teleport": 204997889 }
+            { "completes": 18069, "criterion": "Qa=2408&Qo>18068&Qo<18069", "quest": 2408, "reply": 61447, "teleport": 204997889 }
           ]
         }
       ],
@@ -185905,7 +185905,7 @@
         {
           "message": 46046,
           "choices": [
-            { "cell": 269, "completes": 18185, "criterion": "Qa=2160&Qo>18114&Qo<18185&PO=25147", "quest": 2160, "reply": 61049, "takes": 25147, "teleport": 207225345 }
+            { "completes": 18185, "criterion": "Qa=2160&Qo>18114&Qo<18185&PO=25147", "quest": 2160, "reply": 61049, "takes": 25147, "teleport": 207225345 }
           ]
         }
       ],
@@ -186145,7 +186145,7 @@
         {
           "message": 46333,
           "choices": [
-            { "cell": 343, "criterion": "Qa=2408&Qo>18068&Qo<18069", "reply": 61410, "teleport": 207620110 }
+            { "criterion": "Qa=2408&Qo>18068&Qo<18069", "reply": 61410, "teleport": 207620110 }
           ]
         },
         {
@@ -198440,7 +198440,7 @@
             }
           ]
         },
-        {"message": 32746, "choices": [{"reply": 39780, "teleport": 195429384, "cell": 330, "quest": 2040, "completes": 14488, "params": [[30, 14488]]}, {"reply": 39784}]},
+        {"message": 32746, "choices": [{"reply": 39780, "teleport": 195429384, "cell": 329, "quest": 2040, "completes": 14488, "params": [[30, 14488]]}, {"reply": 39784}]},
         {"message": 32743, "choices": [{"reply": 39785, "teleport": 195429382, "cell": 316}]}
       ],
       "openings": [

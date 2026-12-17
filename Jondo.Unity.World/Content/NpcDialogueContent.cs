@@ -267,6 +267,9 @@ namespace Jondo.Unity.World.Content
         /// </remarks>
         public long TeleportsTo { get; init; }
 
+        /// <summary>The cell of that map he lands on («cell»); zero leaves it to the map's centre.</summary>
+        public int TeleportCell { get; init; }
+
         /// <summary>A passage key in interactives/teleports.json, owned by this dialogue's NPC on this map.</summary>
         public int TeleportPassage { get; init; }
 
@@ -1696,6 +1699,7 @@ namespace Jondo.Unity.World.Content
                             BuysCount = (int)Math.Max(1, Number(choice, "buyCount")),
                             BuysPrice = Number(choice, "buyPrice"),
                             TeleportsTo = Number(choice, "teleport"),
+                            TeleportCell = (int)Number(choice, "cell"),
                             TeleportPassage = (int)Number(choice, "passage"),
                             Door = choice.TryGetProperty("door", out var door) && door.ValueKind == JsonValueKind.String
                                    ? door.GetString() ?? "" : "",
@@ -1967,6 +1971,8 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteNumber("buyPrice", choice.BuysPrice);
                             if (choice.TeleportsTo != 0)
                                 writer.WriteNumber("teleport", choice.TeleportsTo);
+                            if (choice.TeleportCell != 0)
+                                writer.WriteNumber("cell", choice.TeleportCell);
                             if (choice.TeleportPassage != 0)
                                 writer.WriteNumber("passage", choice.TeleportPassage);
                             if (choice.DreamPointsPercent != 0)
@@ -2336,7 +2342,7 @@ namespace Jondo.Unity.World.Content
         {
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
-            "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",
+            "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
