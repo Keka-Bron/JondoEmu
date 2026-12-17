@@ -14695,11 +14695,8 @@ namespace Jondo.Unity.Server.Handlers
             var (inAnomalyRoom, inAnomalyZone) = Managers.AnomalyLoot.WhereFought(fight.RoleplayMapId);
             int sideElixir = inAnomalyRoom || inAnomalyZone ? Managers.AnomalyLoot.SideElixir(fight, GameState.CharacterId) : 0;
 
-            // SUMMONS do not pay. They go into their summoner's side with IsMonster set, so a
-            // monster that summons would put its creature into this loop: it would take its own
-            // loot table and, with the coin, it would be a money factory that opens by itself.
-            // They are told apart by the Invocador, which only they have.
-            foreach (var monster in fight.Rojo.Where(m => m.IsMonster && !m.EsInvocado))
+            // Loot and experience must count the same original group after a revival.
+            foreach (var monster in PayingMonsters(fight))
             {
                 // The server's coin. It ALWAYS drops, without rolling the die: it is not an item of
                 // the monster's table, it is what the fight pays. The quantity comes from the level, in
