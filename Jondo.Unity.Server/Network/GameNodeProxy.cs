@@ -21,6 +21,8 @@ namespace Jondo.Unity.Server.Network
         // Raw aliases and packet builders belong to this profile only.
         private static bool UsesLegacyRouting => GameCodec.JondoVersion == "3.6.10.10";
 
+        static GameNodeProxy() => RawMessages.Missing += what => Program.LogDebug($"[Game Node] Dictionary: {what}.");
+
         private static CancellationTokenSource? _cts;
 
         public static void Start(int port)
@@ -174,6 +176,17 @@ namespace Jondo.Unity.Server.Network
             // reach compatibility routing. Called under the owning session's packet turn.
             async Task DispatchLegacyAsync()
             {
+                if (RawMessages.Available)
+                {
+                    // Another version's client: the same request, in the letters these handlers read.
+                    if (RawMessages.Request(payload) is not { } asked)
+                    {
+                        Program.LogDebug($"[Game Node] {NetworkEnvelope.GetMessageTypeUrl(payload)} of client {GameCodec.JondoVersion} has no twin in the dictionary; unhandled.");
+                        return;
+                    }
+                    payload = asked;
+                    payloadStr = RoutingTextOf(payload, string.Empty);
+                }
                 // Legacy feature handlers use these per-packet views; the owning session is
                 // the only source of account/authentication state.
                 bool isAuthenticated = session.IsAuthenticated;
@@ -896,7 +909,7 @@ namespace Jondo.Unity.Server.Network
             var frame = DecodeRequest(session, payload);
             var result = await DispatchTypedAsync(session, frame, entryService);
             if (result != GameEntryResult.Unhandled) return result;
-            if (!UsesLegacyRouting)
+            if (!UsesLegacyRouting && !RawMessages.Available)
             {
                 if (frame?.Content is Game.GameRequest request)
                     Program.LogDebug($"[Game Node][ERROR] Unhandled typed request: {request.GetType().Name} (UID: {frame.Uid})");
@@ -1181,6 +1194,11 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.ExchangeObjectModifyPricedRequest reprice:
                     if (GameEntryDispatch.IsAllowed(session, reprice)) await MarketplaceHandler.ChangePriceAsync(session, reprice);
+                    break;
+                case Game.ExchangeObjectsModifyPricedRequest reprices:
+                    if (GameEntryDispatch.IsAllowed(session, reprices))
+                        foreach (var lot in reprices.Objects)
+                            await MarketplaceHandler.ChangePriceAsync(session, new(lot.ObjectUid, lot.Price, lot.Quantity));
                     break;
                 case Game.ExchangeBuyRequest buyFromNpc:
                     if (GameEntryDispatch.IsAllowed(session, buyFromNpc)) await NpcHandler.BuyAsync(session, buyFromNpc);

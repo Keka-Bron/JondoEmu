@@ -385,7 +385,7 @@ namespace Jondo.Unity.Launcher.UI
                 GroupNetwork = "REDE",
                 GroupMachine = "MÁQUINA",
                 GroupLoaded = "CARREGADO",
-                StatInWorld = "Num mapa",
+                StatInWorld = "Em um mapa",
                 StatSent = "Enviado",
                 StatReceived = "Recebido",
                 StatRate = "Agora",
@@ -393,7 +393,7 @@ namespace Jondo.Unity.Launcher.UI
                 StatThreads = "Threads",
                 StatWorldMaps = "Mapas",
                 StatWorldGroups = "Grupos",
-                StatWorldNpcs = "PNJs"
+                StatWorldNpcs = "NPCs"
             }
         };
 
@@ -409,8 +409,8 @@ namespace Jondo.Unity.Launcher.UI
             _ => "es"
         };
 
-        /// <summary>The language of a two-letter code; Spanish for one it does not know.</summary>
-        public static Language Parse(string? code) => code?.Trim().ToLowerInvariant() switch
+        /// <summary>The language of a code, with or without its region («pt», «pt-BR»); Spanish for one it does not know.</summary>
+        public static Language Parse(string? code) => code?.Trim().ToLowerInvariant().Split('-', '_')[0] switch
         {
             "en" => Language.En,
             "fr" => Language.Fr,

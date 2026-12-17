@@ -149,7 +149,7 @@ public sealed class SandsOfTimeTests
         DatabaseManager.EnsureProgressionTables(); Clean();
         QuestEngine.Load(); QuestEngine.ReloadContent(); MapManager.Initialize(); TeleportManager.Initialize(); Npcs.Initialize(); NpcFights.Forget();
         Interactives.Initialize(); InteractiveMessages.Load(); InteractiveRegistry.Initialize();
-        if (MobSpawnManager.GetMonsterData(Elvis) == null) MobSpawnManager.InitializeAndSpawnAll();
+        MobSpawnManager.EnsureMonsterData();
         try
         {
             await using var p = await ClientPipe.OpenAsync(Character, Character, map);

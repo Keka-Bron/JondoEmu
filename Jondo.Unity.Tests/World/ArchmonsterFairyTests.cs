@@ -29,6 +29,7 @@ public sealed class ArchmonsterFairyTests
         bool present, bool nearIsFighting, int targetOffset)
     {
         const long map = 2_000_321_800, account = 8_923_000_625;
+        MapManager.Initialize(); // before its own maps go in: the first read, by a test beside it, would drop them
         using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
         {
             db.Open();
@@ -121,7 +122,8 @@ public sealed class ArchmonsterFairyTests
         try
         {
             await using var pipe = await ClientPipe.OpenAsync(account, character, map);
-            await using var observer = await ClientPipe.OpenAsync(account + 1, character + 1, map);
+            // Not the next id: the base gives that one to a character another test makes meanwhile.
+            await using var observer = await ClientPipe.OpenAsync(account + 1, character + 1_000_000_000, map);
             using var context = SessionContext.Push(pipe.Session);
             var fairy = Equipment.Create(CompassItemHandler.ArchmonsterFairy, 2, []);
             Assert.NotNull(fairy);

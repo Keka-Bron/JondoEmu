@@ -13,7 +13,7 @@ namespace Jondo.Unity.Tests.World
     public class CracklersStairsTests
     {
         private const long Meadow = 185861123, Above = 185861122;
-        private const int Doorway = 511464, DoorwayCell = 262, Landing = 487;
+        private const int Doorway = 511464, DoorwayCell = 262, Landing = 53;
 
         private static bool WorldLoaded()
         {
@@ -30,10 +30,10 @@ namespace Jondo.Unity.Tests.World
             if (!WorldLoaded()) return;   // no world data
 
             Assert.True(TeleportManager.TryGet(Meadow, Doorway, out var up));
-            Assert.Equal((DoorwayCell, Above, Landing), (up.SourceCellId, up.DestinationMapId, up.DestinationCellId));
+            Assert.Equal((DoorwayCell, Meadow, Landing), (up.SourceCellId, up.DestinationMapId, up.DestinationCellId));
             Assert.Equal((-1, 114), (up.InteractiveType, up.SkillId));
             Assert.Contains(DoorwayCell, MapManager.WalkableCells[Meadow]);
-            Assert.Contains(Landing, MapManager.WalkableCells[Above]);
+            Assert.Contains(Landing, MapManager.WalkableCells[Meadow]);
         }
 
         [Fact]

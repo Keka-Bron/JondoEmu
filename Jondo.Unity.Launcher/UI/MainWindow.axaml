@@ -71,28 +71,28 @@
           </StackPanel>
 
           <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-            <!-- The setup's language, where the sections go once installed. -->
-            <Border x:Name="IdiomaInstalador" Classes="segment" IsVisible="False">
+            <!-- The launcher's language: with its letters in the setup, the flags alone beside the status once installed. -->
+            <Border x:Name="Banderas" Classes="segment" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal" Spacing="2">
-                <Button x:Name="InstalarEs" Classes="seg" Click="AlPulsarIdioma" Tag="es" MinHeight="28">
+                <Button x:Name="BanderaEs" Classes="seg" Click="AlPulsarIdioma" Tag="es" MinHeight="28" ToolTip.Tip="Español">
                   <StackPanel Orientation="Horizontal" Spacing="7">
                     <w:FlagIcon Code="es" VerticalAlignment="Center" />
                     <TextBlock Text="ES" VerticalAlignment="Center" FontSize="11.5" />
                   </StackPanel>
                 </Button>
-                <Button x:Name="InstalarEn" Classes="seg" Click="AlPulsarIdioma" Tag="en" MinHeight="28">
+                <Button x:Name="BanderaEn" Classes="seg" Click="AlPulsarIdioma" Tag="en" MinHeight="28" ToolTip.Tip="English">
                   <StackPanel Orientation="Horizontal" Spacing="7">
                     <w:FlagIcon Code="en" VerticalAlignment="Center" />
                     <TextBlock Text="EN" VerticalAlignment="Center" FontSize="11.5" />
                   </StackPanel>
                 </Button>
-                <Button x:Name="InstalarFr" Classes="seg" Click="AlPulsarIdioma" Tag="fr" MinHeight="28">
+                <Button x:Name="BanderaFr" Classes="seg" Click="AlPulsarIdioma" Tag="fr" MinHeight="28" ToolTip.Tip="Français">
                   <StackPanel Orientation="Horizontal" Spacing="7">
                     <w:FlagIcon Code="fr" VerticalAlignment="Center" />
                     <TextBlock Text="FR" VerticalAlignment="Center" FontSize="11.5" />
                   </StackPanel>
                 </Button>
-                <Button x:Name="InstalarPt" Classes="seg" Click="AlPulsarIdioma" Tag="pt" MinHeight="28">
+                <Button x:Name="BanderaPt" Classes="seg" Click="AlPulsarIdioma" Tag="pt" MinHeight="28" ToolTip.Tip="Português (Brasil)">
                   <StackPanel Orientation="Horizontal" Spacing="7">
                     <w:FlagIcon Code="pt" VerticalAlignment="Center" />
                     <TextBlock Text="PT" VerticalAlignment="Center" FontSize="11.5" />
@@ -148,8 +148,11 @@
             <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,16,0,0">
               <!-- The version of the game, right above the button that plays it, and what it lacks. -->
               <StackPanel Spacing="6">
-                <TextBlock x:Name="RotuloVersion" Classes="label" />
-                <ComboBox x:Name="SelectorVersion" Classes="field" HorizontalAlignment="Stretch"
+                <Grid ColumnDefinitions="*,Auto">
+                  <TextBlock x:Name="RotuloVersion" Classes="label" VerticalAlignment="Center" />
+                  <Button x:Name="BotonNovedad" Grid.Column="1" Classes="novelty" IsVisible="False" Click="AlPulsarNovedad" />
+                </Grid>
+                <ComboBox x:Name="SelectorVersion" Classes="field version" HorizontalAlignment="Stretch"
                           SelectionChanged="AlElegirVersion" />
                 <TextBlock x:Name="NotaVersion" Classes="pie" TextWrapping="Wrap" IsVisible="False" />
               </StackPanel>

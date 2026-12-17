@@ -89,6 +89,7 @@ public sealed class ServerWindowPagesTests
     [InlineData(Language.Es)]
     [InlineData(Language.En)]
     [InlineData(Language.Fr)]
+    [InlineData(Language.Pt)]
     public void Every_page_renders_in_every_language(Language language)
     {
         var server = new FakeServer { Ready = true };
@@ -109,8 +110,38 @@ public sealed class ServerWindowPagesTests
             var stop = Find<Button>(window, "StopServer");
             var position = stop.TranslatePoint(default, window)!.Value;
             Assert.True(position.Y >= 0 && position.Y + stop.Bounds.Height <= window.ClientSize.Height);
+            // The languages stand above it, none wider than the column.
+            foreach (var code in new[] { "es", "en", "fr", "pt" })
+            {
+                var button = Find<Button>(window, "Lang." + code);
+                var corner = button.TranslatePoint(default, window)!.Value;
+                Assert.True(corner.X >= position.X && corner.X + button.Bounds.Width <= position.X + stop.Bounds.Width + 0.5, code);
+                Assert.True(corner.Y + button.Bounds.Height <= position.Y, code);
+            }
         }
         finally { server.Stopped = true; window.Close(); }
+    }
+
+    [Theory]
+    [InlineData("pt", Language.Pt)]
+    [InlineData("pt-BR", Language.Pt)]
+    [InlineData("EN", Language.En)]
+    [InlineData("es", Language.Es)]
+    [InlineData("xx", Language.Es)]
+    public void A_saved_language_is_the_window_s(string saved, Language expected) => Assert.Equal(expected, ServerPreferences.Of(saved));
+
+    [Fact]
+    public void Until_one_is_chosen_the_window_speaks_the_system_s_language()
+    {
+        var before = System.Globalization.CultureInfo.CurrentUICulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("pt-BR");
+            Assert.Equal(Language.Pt, ServerPreferences.Of(new ServerSettings().WindowLanguage));
+            System.Globalization.CultureInfo.CurrentUICulture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+            Assert.Equal(Language.Es, ServerPreferences.Of(""));
+        }
+        finally { System.Globalization.CultureInfo.CurrentUICulture = before; }
     }
 
     /// <summary>
@@ -120,6 +151,7 @@ public sealed class ServerWindowPagesTests
     [AvaloniaTheory]
     [InlineData(Language.En)]
     [InlineData(Language.Es)]
+    [InlineData(Language.Pt)]
     public void A_photo_of_every_page(Language language)
     {
         var server = new FakeServer { Ready = true };

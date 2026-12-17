@@ -121,6 +121,7 @@ namespace Jondo.Unity.Launcher.UI
             CampoServidorAjustes.PropertyChanged += OnServerConnectionPropertyChanged;
             HaapiPortField.PropertyChanged += OnServerConnectionPropertyChanged;
             PrepareServerSelector();
+            SizeChanged += (_, e) => Secciones.Classes.Set("narrow", e.NewSize.Width < 1200);
             NativeClientSettings.IsVisible = OperatingSystem.IsLinux();
             ClientConfigPath.Text = LauncherPreferences.ClientConfigDirectory;
             NativeClientMods.IsChecked = LauncherPreferences.NativeClientModsEnabled;

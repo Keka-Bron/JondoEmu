@@ -155,7 +155,7 @@ public sealed class TheEndOrTheBeginningTests
         DatabaseManager.EnsureProgressionTables(); Titles.Initialize(); Emotes.Load(); Clean();
         QuestEngine.Load(); QuestEngine.ReloadContent(); MapManager.Initialize(); TeleportManager.Initialize(); Npcs.Initialize(); NpcFights.Forget();
         Interactives.Initialize(); InteractiveMessages.Load(); InteractiveRegistry.Initialize();
-        if (MobSpawnManager.GetMonsterData(5401) == null) MobSpawnManager.InitializeAndSpawnAll();
+        MobSpawnManager.EnsureMonsterData();
         try
         {
             await using var p = await ClientPipe.OpenAsync(Character, Character, map);

@@ -153,7 +153,7 @@ public sealed class ParasiteEcaflipuceTests
     {
         DatabaseManager.EnsureProgressionTables(); Clean();
         QuestEngine.Load(); QuestEngine.ReloadContent(); MapManager.Initialize(); Npcs.Initialize(); NpcFights.Forget();
-        if (MobSpawnManager.GetMonsterData(4365) == null) MobSpawnManager.InitializeAndSpawnAll();
+        MobSpawnManager.EnsureMonsterData();
         try
         {
             await using var p = await ClientPipe.OpenAsync(Character, Character, map);

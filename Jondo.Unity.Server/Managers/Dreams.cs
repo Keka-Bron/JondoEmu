@@ -1017,7 +1017,7 @@ namespace Jondo.Unity.Server.Managers
                         if (lector.IsDBNull(3)) continue;
 
                         int nivel = NivelDe(lector.GetString(3));
-                        if (nivel <= 0) continue;
+                        if (nivel <= 0 || !ServesARoom(lector.GetInt64(1), lector.GetString(3))) continue;
 
                         grupos.Add((lector.GetInt32(0), lector.GetInt64(1),
                                     lector.IsDBNull(2) ? 0 : lector.GetInt32(2), nivel,
@@ -1032,6 +1032,14 @@ namespace Jondo.Unity.Server.Managers
                 _grupos = grupos;
             }
         }
+
+        /// <summary>
+        /// Whether a map's group can be drawn for a room. The monsters that never roam -- the punching
+        /// bags of the training rooms, a criminal, a quest's boss -- belong to their own place: a room
+        /// of the first dream came out with the Kanojedo's five Punching Bags.
+        /// </summary>
+        internal static bool ServesARoom(long mapId, string members)
+            => MiembrosDe(members).All(m => MobSpawnManager.Roams(mapId, m.Monstruo));
 
         /// <summary>A group's monsters, with the grade they come out with in the world.</summary>
         private static List<(int Monstruo, int Grado)> MiembrosDe(string miembros)

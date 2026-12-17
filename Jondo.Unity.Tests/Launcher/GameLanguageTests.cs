@@ -73,7 +73,7 @@ namespace Jondo.Unity.Tests.Launcher
         public void Unknown_codes_are_named_by_their_code()
         {
             Assert.Equal("Deutsch", GameLanguages.NameOf("de"));
-            Assert.Equal("Português", GameLanguages.NameOf("pt"));
+            Assert.Equal("Português (Brasil)", GameLanguages.NameOf("pt"));
             Assert.Equal("IT", GameLanguages.NameOf("it"));
         }
     }

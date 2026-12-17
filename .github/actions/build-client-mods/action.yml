@@ -1,5 +1,10 @@
 name: Build client mods
 description: Generate the client references on Windows and build the six Jondo client mods.
+inputs:
+  client:
+    description: A client besides the usual one. Only JondoFix is built for it.
+    required: false
+    default: ''
 runs:
   using: composite
   steps:
@@ -10,15 +15,18 @@ runs:
           10.0.x
     - name: Generate references and build client mods
       shell: pwsh
+      env:
+        CLIENT_VERSION: ${{ inputs.client }}
       run: |
         $bootstrap = Join-Path $env:RUNNER_TEMP 'jondo-bootstrap'
-        $client = Join-Path $env:RUNNER_TEMP 'jondo-build-client'
+        $client = Join-Path $env:RUNNER_TEMP "jondo-build-client$env:CLIENT_VERSION"
         dotnet build Jondo.Unity.Launcher/Jondo.Unity.Launcher.csproj -c Release --output $bootstrap --nologo
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        dotnet (Join-Path $bootstrap 'Jondo Emulator Launcher.dll') --prepare-client-mod-build $client
+        dotnet (Join-Path $bootstrap 'Jondo Emulator Launcher.dll') --prepare-client-mod-build $client @($env:CLIENT_VERSION | Where-Object { $_ })
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-        ./.github/scripts/Build-ClientMods.ps1 -DofusClientDir $client
-    - uses: actions/upload-artifact@v6
+        ./.github/scripts/Build-ClientMods.ps1 -DofusClientDir $client -ClientVersion $env:CLIENT_VERSION
+    - if: inputs.client == ''
+      uses: actions/upload-artifact@v6
       with:
         name: client-mods
         path: |
@@ -28,4 +36,10 @@ runs:
           ModSources/Heroes/Heroes.dll
           ModSources/Headhunters/Headhunters.dll
           ModSources/NpcPortraits/NpcPortraits.dll
+        if-no-files-found: error
+    - if: inputs.client != ''
+      uses: actions/upload-artifact@v6
+      with:
+        name: client-mod-${{ inputs.client }}
+        path: JondoFix/Clients/${{ inputs.client }}/JondoFix.dll
         if-no-files-found: error

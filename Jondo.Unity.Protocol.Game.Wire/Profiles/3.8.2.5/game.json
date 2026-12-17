@@ -1285,8 +1285,8 @@
     "jtf": {
       "name": "MapComplementaryHavenBagInformation",
       "fields": {
-        "fzbc": "Theme",
-        "fzba": "RoomId",
+        "fzbc": "RoomId",
+        "fzba": "Theme",
         "fzbb": "OwnerInformation"
       },
       "oneofs": {},
@@ -10832,6 +10832,21 @@
         "gblw": "Quantity"
       },
       "kind": "request"
+    },
+    "keb": {
+      "name": "ExchangeObjectsModifyPricedRequest",
+      "fields": {
+        "gaxq": "Objects"
+      },
+      "kind": "request"
+    },
+    "khf": {
+      "name": "PricedObject",
+      "fields": {
+        "gblp": "ObjectUid",
+        "gblq": "Quantity",
+        "gblr": "Price"
+      }
     },
     "kio": {
       "name": "JobBookSubscriptionRequest",
