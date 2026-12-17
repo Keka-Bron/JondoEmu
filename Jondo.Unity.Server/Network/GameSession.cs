@@ -69,6 +69,10 @@ namespace Jondo.Unity.Server.Network
             return new TurnHold(UnoCadaVez);
         }
 
+        /// <summary>Returns null if the session is still busy when the timeout expires.</summary>
+        internal async Task<IDisposable?> TryEnterTurnAsync(TimeSpan timeout)
+            => await UnoCadaVez.WaitAsync(timeout) ? new TurnHold(UnoCadaVez) : null;
+
         private sealed class TurnHold : IDisposable
         {
             private SemaphoreSlim? _turn;

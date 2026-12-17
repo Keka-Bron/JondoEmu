@@ -405,26 +405,22 @@ namespace Jondo.Unity.Server.Handlers
         /// With two people, which is the normal case, the question does not even arise: the party is left
         /// with one and is undone, and the <c>imy</c> for undoing it is measured.
         /// </summary>
-        public static async Task KickAsync(NetworkStream stream, byte[] payload)
+        internal static async Task KickAsync(GameSession session, Jondo.Unity.Protocol.Game.PartyKickRequest request)
         {
-            byte[]? ili = ConnectionProtocol.ReadPayload(payload, Op.Ili);
-            if (ili == null) return;
-
-            int partyId = (int)VarField(ili, 1);
-            long quien = VarField(ili, 2);
-            var party = Parties.Get(partyId);
-            if (party == null || quien == 0) return;
+            var (partyId, quien) = request;
+            long meId = session.CharacterId;
+            var party = Parties.Of(meId);
+            if (party == null || party.Id != partyId || quien == 0 || !Parties.IsInParty(meId)) return;
 
             // In a group the dungeon search made, putting somebody out is the group's vote: this
             // ili is a yes to it -- the one that starts it, or a ballot.
             if (Matchmaking.GroupOf(partyId) != null)
             {
-                await MatchmakingHandler.KickBallotAsync(stream, party, quien);
+                await MatchmakingHandler.KickBallotAsync(session, party, quien, true);
                 return;
             }
 
-            long meId = SessionContext.State.CharacterId;
-            string meName = SessionContext.State.CharacterName;
+            string meName = session.State.CharacterName;
 
             // Only the leader kicks, and for leaving oneself there is the inh.
             if (party.LeaderId != meId)
@@ -438,7 +434,7 @@ namespace Jondo.Unity.Server.Handlers
             long host = Parties.Refuse(party, quien);
             if (host != 0)
             {
-                await WithdrawAsync(stream, party, partyId, quien, host);
+                await WithdrawAsync(session, party, partyId, quien, host);
                 Console.WriteLine($"[Party] {meName} withdraws {quien}'s invitation to party {partyId}.");
                 return;
             }
@@ -461,7 +457,7 @@ namespace Jondo.Unity.Server.Handlers
             var salida = Parties.Leave(party, who);
 
             var echado = SessionRegistry.FindByCharacter(who);
-            if (echado != null)
+            if (echado != null && GameNodeProxy.UsesLegacyRouting)
             {
                 await echado.SendAsync(ConnectionProtocol.Push(Op.Ils,
                     ConnectionProtocol.BuildPartyLeft(partyId)));
@@ -478,8 +474,9 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task BreakUpAsync(Managers.Parties.Party party)
         {
             var members = Parties.MembersOf(party).ToList();
-            byte[] dissolved = ConnectionProtocol.Push(Op.Imy, ConnectionProtocol.BuildPartyDissolved(party.Id));
             Parties.Dissolve(party);
+            if (!GameNodeProxy.UsesLegacyRouting) return;
+            byte[] dissolved = ConnectionProtocol.Push(Op.Imy, ConnectionProtocol.BuildPartyDissolved(party.Id));
             foreach (long member in members)
             {
                 var session = SessionRegistry.FindByCharacter(member);
@@ -492,25 +489,24 @@ namespace Jondo.Unity.Server.Handlers
         /// Withdrawing an invitation that had not been answered yet. It is the same the real server sends
         /// when the invited player says no, but the other way round: here the inviter cuts it off.
         /// </summary>
-        private static async Task WithdrawAsync(NetworkStream stream, Managers.Parties.Party party,
+        private static async Task WithdrawAsync(GameSession session, Managers.Parties.Party party,
                                                 int partyId, long guestId, long hostId)
         {
             var guest = SessionRegistry.FindByCharacter(guestId);
             if (guest != null)
             {
-                await guest.SendAsync(ConnectionProtocol.Push(Op.Ilo,
-                    ConnectionProtocol.BuildInvitationClosed(partyId, hostId)));
+                if (GameNodeProxy.UsesLegacyRouting)
+                    await guest.SendAsync(ConnectionProtocol.Push(Op.Ilo, ConnectionProtocol.BuildInvitationClosed(partyId, hostId)));
                 await RejoinCompanionPartyAsync(guest);
             }
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iko,
-                    ConnectionProtocol.BuildInvitationWithdrawn(guestId, partyId)));
+            if (GameNodeProxy.UsesLegacyRouting)
+                await session.SendAsync(ConnectionProtocol.Push(Op.Iko, ConnectionProtocol.BuildInvitationWithdrawn(guestId, partyId)));
 
             if (Parties.MembersOf(party).Count <= 1)
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Imy, ConnectionProtocol.BuildPartyDissolved(partyId)));
+                if (GameNodeProxy.UsesLegacyRouting)
+                    await session.SendAsync(ConnectionProtocol.Push(Op.Imy, ConnectionProtocol.BuildPartyDissolved(partyId)));
                 Parties.Dissolve(party);
             }
         }
@@ -527,6 +523,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             foreach (long otro in salida.Remaining)
             {
+                if (!GameNodeProxy.UsesLegacyRouting) break;
                 var sesion = SessionRegistry.FindByCharacter(otro);
                 if (sesion == null) continue;
 
@@ -588,6 +585,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Somebody has disconnected: he leaves the party without a word.</summary>
         public static async Task DisconnectedAsync(long characterId)
         {
+            await MatchmakingHandler.DisconnectedAsync(characterId);
             var party = Parties.Of(characterId);
             if (party == null) return;
 
@@ -727,6 +725,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (Parties.Invite(party, member, party.LeaderId)) Parties.Accept(party, member);
             }
 
+            // The ordinary party roster has no reviewed modern mapping yet.
+            if (!GameNodeProxy.UsesLegacyRouting) return party;
             byte[] whole = ConnectionProtocol.Push(Op.Ing, BuildParty(party));
             foreach (long member in Parties.MembersOf(party))
             {

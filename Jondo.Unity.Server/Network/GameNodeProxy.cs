@@ -19,7 +19,7 @@ namespace Jondo.Unity.Server.Network
         private static TcpListener? _tcpListener;
         private static bool _isRunning;
         // Raw aliases and packet builders belong to this profile only.
-        private static bool UsesLegacyRouting => GameCodec.JondoVersion == "3.6.10.10";
+        internal static bool UsesLegacyRouting => GameCodec.JondoVersion == "3.6.10.10";
 
         static GameNodeProxy() => RawMessages.Missing += what => Program.LogDebug($"[Game Node] Dictionary: {what}.");
 
@@ -259,10 +259,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     await Handlers.PartyHandler.LeaveAsync(stream, payload);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Ili)))
-                {
-                    await Handlers.PartyHandler.KickAsync(stream, payload);
-                }
                 else if (payloadStr.Contains(Op.Uri(Op.Imd)))
                 {
                     // The invitation's «Detalles».
@@ -454,21 +450,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildHandler.RerollMissionAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jej)))
                     await Handlers.GuildHandler.InterestAsync(stream, payload);
-                // The automatic dungeon search (MatchmakingHandler).
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kjx)))
-                    await Handlers.MatchmakingHandler.StateAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kke)))
-                    await Handlers.MatchmakingHandler.SearchAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kkm)))
-                    await Handlers.MatchmakingHandler.StopAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kkl)))
-                    await Handlers.MatchmakingHandler.AcceptAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kij)))
-                    await Handlers.MatchmakingHandler.RefuseAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kjs)))
-                    await Handlers.MatchmakingHandler.SurrenderAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ikn)))
-                    await Handlers.MatchmakingHandler.KickNoAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jga)))
                     await Handlers.GuildHandler.WeeklyRewardsAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jfy)))
@@ -826,6 +807,7 @@ namespace Jondo.Unity.Server.Network
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LadderHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LobbyHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await MatchmakingHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)
             {

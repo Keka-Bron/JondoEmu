@@ -115,8 +115,22 @@ to rebuild both profiles in a temporary directory and compare their Game and Con
 | Lobby creation response | Result and `LobbyUid` | Result, nullable `Announcement` and `ExcludedMemberIds` | Same as 3.8.1.2 |
 
 The two newer profiles also support `LobbyWriteResult.FullWithPartyMembers` and `Unknown23`.
-Slice numbers identify choices, not level limits. Verify the seven 3.8.2.5 ranges before adapting
-the server's ten-band dungeon filter. The codec rejects unsupported choices rather than clamping them.
+Slice numbers identify choices, not level limits. [Dungeon search](../Jondo.Unity.Server/Handlers/MatchmakingHandler.cs)
+keeps the existing inferred 20-level bands. The seven 3.8.2.5 ranges still need client evidence:
+random search cannot currently select an optimum above 140 on that profile. Classic search can.
+An empty or unknown selection never expands to all dungeons.
+
+Only the stop caller gets a `DungeonMatchmakingStopSearchResponse` (`kje` on 3.6.10.10),
+with the signed request UID. The canonical client (`fgr.beqf`) uses the failure branch of
+`DungeonMatchmakingResultEvent` to set its search state from `ContinueSearch`. Refusal and
+timeout therefore send that flag per seeker and resend the active search only to requeued
+players. For a party cancellation before an offer, peers receive a failure with `false`;
+this is server policy, as no separate unsolicited stop event is mapped.
+
+Vote time remaining is in seconds for surrender and milliseconds for kick. Both result
+enums have only three values. A surrender attempt during combat returns `NotFavorable`
+privately without opening a vote. If the kick target leaves, the remaining members receive
+`Expired` without imposing a new kick cooldown. Only a favorable kick triggers expulsion.
 
 The [lobby handler](../Jondo.Unity.Server/Handlers/LobbyHandler.cs) subscribes the session when
 it requests the board. Closing the board or leaving the world ends the subscription. On
