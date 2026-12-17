@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -940,6 +940,18 @@ namespace Jondo.Unity.Server.Network
                 await BankHandler.TransferAsync(session, request);
         }
 
+        /// <summary>
+        /// Handles kfv, the recipe menu's "fetch the ingredients" request: a list of { uid, quantity } stacks
+        /// to take out of whichever storage is open. The bank is tried first; if it is not open, the request
+        /// goes to any other open storage (house chest, bin, guild chest or haven bag).
+        /// </summary>
+        private static async Task MoveStacksAsync(GameSession session, Game.ExchangeObjectsMoveRequest request)
+        {
+            using var actor = SessionContext.Push(session);
+            if (!await BankHandler.TakeStacksAsync(session, request.Objects))
+                await StorageHandler.TakeStacksAsync(session, request.Objects);
+        }
+
         private static async Task CloseDialogAsync(GameSession session)
         {
             using var actor = SessionContext.Push(session);
@@ -1188,6 +1200,9 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.ExchangeObjectMoveRequest move:
                     if (GameEntryDispatch.IsAllowed(session, move)) await MoveInExchangeAsync(session, move);
+                    break;
+                case Game.ExchangeObjectsMoveRequest stacks:
+                    if (GameEntryDispatch.IsAllowed(session, stacks)) await MoveStacksAsync(session, stacks);
                     break;
                 case Game.ExchangeObjectMovePricedRequest list:
                     if (GameEntryDispatch.IsAllowed(session, list)) await MarketplaceHandler.SellAsync(session, list);

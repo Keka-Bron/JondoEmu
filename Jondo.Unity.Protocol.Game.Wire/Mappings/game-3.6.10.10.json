@@ -10918,6 +10918,13 @@
       },
       "kind": "request"
     },
+    "kfv": {
+      "name": "ExchangeObjectsMoveRequest",
+      "fields": {
+        "fxgy": "Objects"
+      },
+      "kind": "request"
+    },
     "kda": {
       "name": "ExchangeTypesExchangerDescriptionForUserEvent",
       "fields": {
