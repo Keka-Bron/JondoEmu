@@ -11,6 +11,9 @@ internal static class ItemBarHandler
         using var context = SessionContext.Push(session);
         var (shortcut, bar) = request;
         if (shortcut.ShortcutCase is ShortcutCaseNone) return RemoveAsync(session, new(bar, shortcut.SlotId));
+        if (bar == ShortcutBar.General && shortcut.ShortcutCase is ShortcutCaseShortcutObjectItem { Value.ItemGid: 0 } bare
+            && ItemShortcuts.GidOfStack(session.CharacterId, bare.Value.ItemUid) is int gid)
+            shortcut = shortcut with { ShortcutCase = new ShortcutCaseShortcutObjectItem(bare.Value with { ItemGid = gid }) };
         if (bar == ShortcutBar.General) ItemShortcuts.Put(session.CharacterId, shortcut);
         else if (bar == ShortcutBar.Spell && shortcut.ShortcutCase is ShortcutCaseShortcutSpell spell)
             SpellChoices.PutInBar(shortcut.SlotId, spell.Value.SpellId);
@@ -61,5 +64,27 @@ internal static class ItemBarHandler
         static Shortcut? Spell(int slot) => SpellChoices.SpellInSlot(slot) is int id ? ShortcutBarMessages.Spell(slot, id) : null;
         Task SendSlot(int slot, Shortcut? value) => session.SendAsync(value == null
             ? (GameEvent)new ShortcutBarRemovedEvent(bar, slot) : new ShortcutBarRefreshEvent(value, bar));
+    }
+
+    /// <summary>
+    /// Looks at an event just sent to the client and, if it announces new stacks in the bag, re-links
+    /// the item-bar slots of those items to them and refreshes the slots on the client. This is what
+    /// restarts a slot after its stack was emptied and the item is gathered or withdrawn again.
+    /// </summary>
+    internal static async Task FollowNewStacksAsync(GameSession session, GameEvent sent)
+    {
+        if (session.CharacterId <= 0) return;
+        IEnumerable<ObjectItemInventory> arrived = sent switch
+        {
+            ObjectAddedEvent one => new[] { one.Object },
+            ObjectsAddedEvent many => many.Objects,
+            _ => Array.Empty<ObjectItemInventory>()
+        };
+        foreach (var stack in arrived)
+        {
+            if (stack.Position != Equipment.Bag) continue;
+            foreach (var slot in ItemShortcuts.Relink(session.CharacterId, stack.Item.Gid, stack.Item.Uid))
+                await session.SendAsync(new ShortcutBarRefreshEvent(slot, ShortcutBar.General));
+        }
     }
 }

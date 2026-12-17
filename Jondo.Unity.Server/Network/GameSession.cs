@@ -136,8 +136,11 @@ namespace Jondo.Unity.Server.Network
         /// <summary>Captures this session's current map instance. Safe to retain across an await or map change.</summary>
         public GameMapAudience Map => new(MapAudienceScope.Capture(State), _codec);
 
-        public Task SendAsync(GameEvent message)
-            => SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)))));
+        public async Task SendAsync(GameEvent message)
+        {
+            await SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)))));
+            await Jondo.Unity.Server.Handlers.ItemBarHandler.FollowNewStacksAsync(this, message);
+        }
 
         public Task SendAsync(GameResponse message, int uid)
             => SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)), uid)));
