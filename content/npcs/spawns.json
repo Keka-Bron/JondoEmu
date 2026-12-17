@@ -12122,7 +12122,7 @@
   {"map": 209192198, "npc": 5914, "cell": 344, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16800", "why": "Kitsou de nuee, north wind [21,-38] (2198 16800). INFERRED cell."},
   {"map": 209192193, "npc": 5912, "cell": 327, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16801", "why": "Kitsou de pluie, south wind [21,-33] (2198 16801). INFERRED cell."},
   {"map": 210243586, "npc": 5907, "cell": 219, "orientation": 1, "criterion": "Qa=2180&Qf=2198&Qo>16870&Qo<16900", "why": "The kitsunebi of Kumijo (2180 16900): the flame to take along. INFERRED cell."},
-  {"map": 209453058, "npc": 5841, "cell": 296, "orientation": 1, "criterion": "(((Qa=2180)|(Qa=2162&Qo>16855&Qo<16857))|(Qa=2407&Qo>18147&Qo<18148&Ue!-2407194))|(Qa=2160&Qo>18117&Qo<18119&PO!23705)", "why": "Hakamori, the witch of the ruined hut of Grobe [37,-42] (2180 16922, 16914). INFERRED cell."},
+  {"map": 209453058, "npc": 5841, "cell": 296, "orientation": 1, "criterion": "((((Qa=2180)|(Qa=2162&Qo>16855&Qo<16857))|(Qa=2407&Qo>18147&Qo<18148&Ue!-2407194))|(Qa=2160&Qo>18117&Qo<18119&PO!23705))|(Qa=2409&Qo>18088&Qo<18089&Ue=-2409002&PO!23705)", "why": "Hakamori, the witch of the ruined hut of Grobe [37,-42] (2180 16922, 16914). INFERRED cell. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."},
   {"map": 207094785, "npc": 5840, "cell": 310, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
   {"map": 207095812, "npc": 5840, "cell": 268, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
   {"map": 207095302, "npc": 5840, "cell": 269, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
@@ -14745,8 +14745,8 @@
       "npc": 3229,
       "cell": 286,
       "orientation": 1,
-      "criterion": "Qa=2488&Qo>18955&Qo<18966&PO=28688&PO!28699",
-      "why": "Quest-specific Djaul in Brakmar tower."
+      "criterion": "(Qa=2488&Qo>18955&Qo<18966&PO=28688&PO!28699)|(Qa=2409&Qo<18081&Ue=-2050014&Pm=215744780)",
+      "why": "Quest-specific Djaul in Brakmar tower. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
     },
     {
       "map": 187957516,
@@ -21098,6 +21098,62 @@
       "orientation": 1,
       "criterion": "Qa=2449&Qo>18531&Qo<18594",
       "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. INFERRED: the queen intercepts clicks at 287. Leave three cells of clearance. The dragon appears only after the exchange with the queen."
+    },
+    {
+      "map": 88081174,
+      "npc": 2802,
+      "cell": 274,
+      "orientation": 1,
+      "criterion": "Qa=2409&Qo<18081&Ue=-2050015&Pm=88081174",
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: the mentor at the location of their path."
+    },
+    {
+      "map": 111673344,
+      "npc": 2019,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2409&Qo<18081&Ue=-2050016&Pm=111673344",
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: the mentor at the location of their path."
+    },
+    {
+      "map": 215222272,
+      "npc": 6204,
+      "cell": 157,
+      "orientation": 1,
+      "criterion": "Qa=2409&Qo>18083&Qo<18085",
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: near the wall after inspection."
+    },
+    {
+      "map": 215222272,
+      "npc": 6196,
+      "cell": 185,
+      "orientation": 1,
+      "criterion": "Qa=2409&Qo>18085&Qo<18086",
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: the remaining spirit stands near the wall."
+    },
+    {
+      "map": 183767048,
+      "npc": 6207,
+      "cell": 414,
+      "orientation": 1,
+      "criterion": "Qa=2409&Qo>18088&Qo<18089&Ue!-2409002",
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: in front of the statue after prayer."
+    },
+    {
+      "map": 209453064,
+      "npc": 6205,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "(Qa=2409&Qo>18088&Qo<18089&Ue=-2409002&PO=23705)|(Qa=2409&Qo>18089&Qo<18090)",
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: near the fire on the summit. Keep the post-victory conversation available."
+    },
+    {
+      "map": 209453064,
+      "npc": 6206,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2409&Qo>18090&Qo<18091",
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. INFERRED: the shadow takes over after the provocation."
     }
   ]
 }

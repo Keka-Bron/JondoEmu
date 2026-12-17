@@ -6513,6 +6513,105 @@
         }
       ],
       "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Vieux moussu is fought alone. The criterion remains true on defeat."
+    },
+    {
+      "npc": 6204,
+      "map": 215222272,
+      "reply": 61651,
+      "criterion": "Qa=2409&Qo>18083&Qo<18085",
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 6669,
+          "grade": 0
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Solo, with both Onigori as AI allies.",
+      "allies": [
+        {
+          "monster": 6668,
+          "grade": 0
+        },
+        {
+          "monster": 6668,
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "npc": 6205,
+      "map": 209453064,
+      "reply": 61699,
+      "criterion": "Qa=2409&Qo>18088&Qo<18089&Ue=-2409002&PO=23705",
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 6671,
+          "grade": 0
+        },
+        {
+          "monster": 6670,
+          "grade": 0
+        },
+        {
+          "monster": 6670,
+          "grade": 0
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Four successive groups with delays of 2, 4 and 4 rounds. Other players may join.",
+      "waves": [
+        {
+          "turns": 2,
+          "monsters": [
+            {
+              "monster": 6671,
+              "grade": 0
+            },
+            {
+              "monster": 6671,
+              "grade": 0
+            },
+            {
+              "monster": 6670,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "turns": 4,
+          "monsters": [
+            {
+              "monster": 6671,
+              "grade": 0
+            },
+            {
+              "monster": 6670,
+              "grade": 0
+            },
+            {
+              "monster": 6670,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "turns": 4,
+          "monsters": [
+            {
+              "monster": 6671,
+              "grade": 0
+            },
+            {
+              "monster": 6671,
+              "grade": 0
+            },
+            {
+              "monster": 6670,
+              "grade": 0
+            }
+          ]
+        }
+      ]
     }
   ]
 }

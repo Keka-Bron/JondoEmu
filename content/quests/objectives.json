@@ -38197,6 +38197,128 @@
      "afterObjectives": [
        18531
      ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18081,
+     "kind": "order",
+     "why": "Speak with the guide of the saved path and receive the mysterious box. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
+   },
+   {
+     "quest": 2409,
+     "objective": 18082,
+     "kind": "enter",
+     "why": "Item 25276 has travel effect 826, reference 402 and returns itself for re-entry. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 215222272,
+     "afterObjectives": [
+       18081
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18083,
+     "kind": "click",
+     "why": "Inspect the wall in the upper left corner. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 215222272,
+     "elements": [
+       {
+         "map": 215222272,
+         "element": 521342
+       }
+     ],
+     "skill": 114,
+     "stayOnMap": true,
+     "afterObjectives": [
+       18082
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18085,
+     "kind": "beat",
+     "why": "Victory with the help of two Onigori. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 215222272,
+     "monster": 6669,
+     "afterObjectives": [
+       18083
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18086,
+     "kind": "order",
+     "why": "Thank the spirit. Keep the box for the later reunion in quest 2420. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18085
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18087,
+     "kind": "order",
+     "why": "Report what happened in the ruins. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18086
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18088,
+     "kind": "click",
+     "why": "Pray at the class statue following the interview. Travel options do not count. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 183767048,
+     "elements": [
+       {
+         "map": 183767048,
+         "element": 515179
+       }
+     ],
+     "skillName": 104,
+     "criterion": "Qa=2409&Qo>18087&Qo<18088&Ue=-2409001&POE737&POE694&POE739&POE7754&POE7115&POE7114",
+     "stayOnMap": true,
+     "showsNpc": 6207,
+     "afterObjectives": [
+       18087
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18089,
+     "kind": "beat",
+     "why": "Survive all four waves of the summit fight. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "map": 209453064,
+     "monster": 6671,
+     "npc": 6205,
+     "afterObjectives": [
+       18088
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18090,
+     "kind": "order",
+     "why": "Provoke the defeated guardian before his shadow appears. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18089
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18091,
+     "kind": "order",
+     "why": "Listen to the warning about the Mother of the Ravagers. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18090
+     ]
+   },
+   {
+     "quest": 2409,
+     "objective": 18092,
+     "kind": "order",
+     "why": "Report both encounters to Draconiros. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html.",
+     "afterObjectives": [
+       18091
+     ]
    }
   ]
 }

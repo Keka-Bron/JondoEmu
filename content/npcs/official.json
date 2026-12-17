@@ -21192,7 +21192,7 @@
      "cell": 411,
      "orientation": 7,
      "name": "Rathrosk",
-     "criterion": "Qo>13942&(Qa!1991|Qo<14068)"
+     "criterion": "(Qo>13942&(Qa!1991|Qo<14068))|(Qa=2409&Qo<18081&Ue=-2050011&Pm=192414726)"
     },
     {
      "npc": 4325,

@@ -91,3 +91,14 @@ The seal refused entry without alteration 80. The player used an Enchanterelle f
 The [walkthrough](https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html) lists 3,150,000 XP. The server's shared multiplier truncates one point below this. No quest-specific override was applied. Exact placements and the farewell variant were inferred from the client data.
 
 The muted client used a prepared prerequisite save, enhanced equipment, a supplied substrate and mushroom, and checked QA travel between distant maps. The first visit to the chamber used QA travel. The return used both NPCs. Spells and movement ran through the client. On inactive turns the harness resent the normal end-turn request when two UI clicks failed. This run covers progression and rewards on the non-Cra path, with no companion.
+
+### Au détour d'un rêve perdu (2409)
+
+The isolated client followed Mériana's path from Draconiros to the reward. A double-click on item 25276 took the character to the ruins. Inspecting the wall revealed the fight with two allied Onigori. The box stayed in the bag for quest 2420. The character returned to Draconiros, questioned Chaki Triss, used the left door and prayed with all six Dofus equipped. After the audience, Hakamori supplied the charm. At the summit, the fight log recorded twelve defeated opponents in four groups of three. The run finished with the provocation, the shadow and a final report to Draconiros.
+
+| Final reply 61665 | Before | After | Change |
+|---|---:|---:|---:|
+| XP | 5,898,498,959 | 5,901,648,958 | +3,149,999 |
+| Kamas | 3,932,012 | 3,984,788 | +52,776 |
+
+All eleven objectives completed in order. The [walkthrough](https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html) lists 3,150,000 XP. The same one-point truncation occurs here as on 2449. Six server tests cover the saved paths of 2050, the wishes and the corresponding guides. A negative prayer test keeps the Dofus in the bag. Only Mériana's route was played in the client. The QA save included prerequisite quests, achievement 1705, the saved path, the six Dofus and enhanced equipment. Long-distance travel and inactive turn handling followed the same procedure as 2449. Exact NPC cells and dialogue variants without recorded pairings were inferred. The run did not measure charm expiry or verify every combat phase.

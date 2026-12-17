@@ -14375,12 +14375,17 @@
         "message": 31266,
         "choices": [
           {
-            "afterObjective": 14275,
-            "beforeObjective": 14276,
-            "criterion": "Qf=1991",
+            "reply": 61634,
+            "next": 46499,
+            "criterion": "Qa=2409&Qo<18081&Ue=-2050011&Pm=192414726"
+          },
+          {
+            "reply": 38598,
             "next": 31899,
             "quest": 2011,
-            "reply": 38598
+            "afterObjective": 14275,
+            "beforeObjective": 14276,
+            "criterion": "Qf=1991"
           },
           {
             "reply": 37816,
@@ -14619,9 +14624,54 @@
         "choices": [
           { "beforeObjective": 14276, "completes": 14276, "params": [[30, 14276]], "quest": 2011, "reply": 38599 }
         ]
+      },
+      {
+        "message": 46499,
+        "choices": [
+          {
+            "reply": 61633,
+            "next": 46500
+          }
+        ]
+      },
+      {
+        "message": 46500,
+        "choices": [
+          {
+            "reply": 61632,
+            "next": 46501
+          }
+        ]
+      },
+      {
+        "message": 46501,
+        "choices": [
+          {
+            "reply": 61631,
+            "next": 46502
+          }
+        ]
+      },
+      {
+        "message": 46502,
+        "choices": [
+          {
+            "reply": 61630,
+            "criterion": "Qa=2409&Qo<18081&Ue=-2050011&Pm=192414726&PO!25276",
+            "quest": 2409,
+            "completes": 18081,
+            "params": [
+              [
+                30,
+                18081
+              ]
+            ],
+            "gives": 25276
+          }
+        ]
       }
     ],
-    "why": "The silver egg: the last objective of «D'Incarnam à Astrub» (1679, 5379) is «Parler à Rathrosk» with the four other achievements earned. https://www.dofuserie.com/dofus/dofus-argente/ has him at [4,-19] and the reply «Dire que ce serait un grand honneur et prendre l'œuf d'argent» (38419); the lines before it (31770 to 31775, replies 38417 and 38425 to 38421) are the client's own, one answer to each. Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. De Brikke et de Brokke (2011), objective 14276. DPLN requires Legend of Autumn and describes Rathrosk directing the player to Aisling. Client NPC 4443 supplies lines 31899 to 31903 and replies 38596 to 38601. INFERRED: reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html"
+    "why": "The silver egg: the last objective of «D'Incarnam à Astrub» (1679, 5379) is «Parler à Rathrosk» with the four other achievements earned. https://www.dofuserie.com/dofus/dofus-argente/ has him at [4,-19] and the reply «Dire que ce serait un grand honneur et prendre l'œuf d'argent» (38419); the lines before it (31770 to 31775, replies 38417 and 38425 to 38421) are the client's own, one answer to each. Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Rathrosk in the Council's room [4,-19], by «Légende d'automne»: his past (31266, 31302), the knight with the golden and ruby sword and the leafy shield (31303), whom he cannot remember and would like to speak to (31304), asleep underground (31305): he follows, a squirrel (31306), to the Field of Rest (14068). Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. De Brikke et de Brokke (2011), objective 14276. DPLN requires Legend of Autumn and describes Rathrosk directing the player to Aisling. Client NPC 4443 supplies lines 31899 to 31903 and replies 38596 to 38601. INFERRED: reply order follows the client texts. https://www.dofuspourlesnoobs.com/de-brikke-et-de-brokke.html 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
   },
   {
       "npc": 4446,
@@ -34213,7 +34263,12 @@
             { "reply": 52908, "quest": 2194, "beforeObjective": 16292, "criterion": "PG=11", "next": 40617 },
             { "reply": 36139, "next": 30064, "criterion": "PL>49&Qa!1938&Qf!1938" },
             { "reply": 36139, "next": 30066, "criterion": "PL<50" },
-            { "reply": 1241, "next": 1610 }
+            { "reply": 1241, "next": 1610 },
+            {
+              "reply": 61680,
+              "next": 46539,
+              "criterion": "Qa=2409&Qo>18087&Qo<18088&Pm=183767052&Ue!-2409001"
+            }
           ]
         },
         { "message": 9660, "choices": [] },
@@ -34249,9 +34304,31 @@
           ]
         },
         { "message": 30066, "choices": [] },
-        { "message": 1610, "choices": [] }
+        { "message": 1610, "choices": [] },
+        {
+          "message": 46539,
+          "choices": [
+            {
+              "reply": 61678,
+              "next": 46540
+            },
+            {
+              "reply": 61679,
+              "next": 46540
+            }
+          ]
+        },
+        {
+          "message": 46540,
+          "choices": [
+            {
+              "reply": 61677,
+              "marks": -2409001
+            }
+          ]
+        }
       ],
-      "why": "Chaki Triss, master of the class-11 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 771, objective 4881). «Protección divina» (2194), for the class-11 temple's own: «Estoy de camino al Bosque Maléfico» (52908), madness to go without protection, train against a dopeul and pray to the statue (40617); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40618); then Trimpize at the forest's edge (40619), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52905) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36139), the towers' lair (30064), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36135) starts the quest and sends the character to pray before the class statue (30065, «Encontrar la estatua»); under level 50 he is told to wait (30066) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
+      "why": "Chaki Triss, master of the class-11 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 771, objective 4881). «Protección divina» (2194), for the class-11 temple's own: «Estoy de camino al Bosque Maléfico» (52908), madness to go without protection, train against a dopeul and pray to the statue (40617); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40618); then Trimpize at the forest's edge (40619), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52905) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36139), the towers' lair (30064), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36135) starts the quest and sends the character to pray before the class statue (30065, «Encontrar la estatua»); under level 50 he is told to wait (30066) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»). 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The temple master directs the player to the statue. This is separate from the blessing in Protection divine."
     },
   {
       "npc": 644,
@@ -46513,71 +46590,500 @@
         {
           "message": 16694,
           "choices": [
-            { "reply": 30330, "next": 25277, "criterion": "PL>159&Qf=1471&Qf=1529&Qf=1663&Qf=439&Qf=2448&PO=737&PO=694&PO=739&PO=7754", "beforeQuest": 1782 },
-            { "reply": 39770, "next": 32732, "quest": 2039, "afterObjective": 14480, "beforeObjective": 14482, "criterion": "PO=20285", "completes": 14482, "params": [[30, 14482]] },
-            { "reply": 39764, "next": 32730, "quest": 2039, "criterion": "Qa=2039&Qo>14469", "completesAll": [14470, 14471, 14472, 14473, 14474, 14475, 14479], "partial": true, "params": [[30, 14470], [30, 14471], [30, 14472], [30, 14473], [30, 14474], [30, 14475], [30, 14479]] },
-            { "reply": 40702, "next": 33457, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20371&PO!20167" },
-            { "reply": 20131, "next": 16880, "criterion": "Qf=1467&PL>79", "beforeQuest": 1469 },
-            { "reply": 25821, "next": 21510, "quest": 1656, "afterObjective": 9997, "beforeObjective": 10133, "criterion": "PO=16953", "completes": 10133, "params": [[30, 10133]] },
-            { "reply": 25820, "next": 21511, "quest": 1656, "afterObjective": 10133, "beforeObjective": 10000, "criterion": "PO!16890" },
-            { "reply": 25826, "next": 21512, "quest": 1656, "afterObjective": 10000, "criterion": "PO=16894", "completes": 10001, "params": [[30, 10001]] },
-            { "reply": 20136, "next": 16884, "quest": 1469 },
-            { "reply": 20137, "next": 16885, "criterion": "Qf=1469&PL>79", "beforeQuest": 1470 },
-            { "reply": 20146, "next": 16887, "quest": 1470, "beforeObjective": 8177, "criterion": "PO=15000&PO=15001&PO=15002" },
-            { "reply": 20146, "next": 16888, "quest": 1470, "afterObjectives": [8177, 8178, 8179], "beforeObjective": 8180 },
-            { "reply": 20147, "next": 16895, "criterion": "Qf=1470&PL>79", "beforeQuest": 1471 },
-            { "reply": 20121, "next": 16873, "quest": 1467, "afterObjective": 8170, "beforeObjective": 8171 },
-            { "reply": 19898, "next": 16695, "quest": 1462, "completes": 8106 },
-            { "reply": 19904, "next": 16702, "criterion": "Qf=1462&PL>39", "beforeQuest": 1463 },
-            { "reply": 19945, "next": 16748, "quest": 1463, "beforeObjective": 8113, "takesAll": [14969, 14970, 14971, 14972, 14973, 14974], "completes": 8113 },
-            { "reply": 19948, "next": 16749, "quest": 1463, "afterObjective": 8114, "beforeObjective": 8115, "completes": 8115 },
-            { "reply": 19949, "quest": 1463, "afterObjective": 8115, "beforeObjective": 8116, "teleport": 221249538 },
-            { "reply": 19957, "next": 16753, "quest": 1463, "afterObjective": 8119, "beforeObjective": 8120, "holds": 14959, "completes": 8120 },
-            { "reply": 21759, "next": 18151, "criterion": "Qf=1462&PL>89", "beforeQuest": 1521 },
-            { "reply": 21837, "next": 18221, "quest": 1521, "afterObjective": 8655, "beforeObjective": 8656 },
-            { "reply": 21843, "next": 18223, "quest": 1521, "afterObjective": 8656, "beforeObjective": 8657, "criterion": "PO=15417&PO=15596" },
-            { "reply": 21844, "next": 18226, "criterion": "Qf=1521", "beforeQuest": 1522 },
-            { "reply": 21915, "next": 18295, "quest": 1523, "beforeObjective": 8635 },
-            { "reply": 21918, "next": 18298, "quest": 1523, "afterObjective": 8635, "beforeObjective": 8669, "criterion": "PO=15418&PO=15419&PO=15602&PO=15603&PO=15604&PO=15605&PO=15420", "completesAll": [8666, 8668] },
-            { "reply": 21918, "next": 18299, "quest": 1523, "afterObjective": 8635, "beforeObjective": 8669, "criterion": "(PO!15418|PO!15419|PO!15602|PO!15603|PO!15604|PO!15605|PO!15420)&(PO=15418|PO=15419|PO=15602|PO=15603|PO=15604|PO=15605|PO=15420)", "completesAll": [8666, 8668], "partial": true },
-            { "reply": 82818, "next": 60267, "quest": 1523, "afterElement": -1523001, "beforeObjective": 8669 },
-            { "reply": 22162, "next": 18532, "beforeQuest": 1527 },
+            {
+              "reply": 61639,
+              "next": 46503,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050012&Pm=122421248"
+            },
+            {
+              "reply": 30330,
+              "next": 25277,
+              "criterion": "PL>159&Qf=1471&Qf=1529&Qf=1663&Qf=439&Qf=2448&PO=737&PO=694&PO=739&PO=7754",
+              "beforeQuest": 1782
+            },
+            {
+              "reply": 39770,
+              "next": 32732,
+              "quest": 2039,
+              "afterObjective": 14480,
+              "beforeObjective": 14482,
+              "criterion": "PO=20285",
+              "completes": 14482,
+              "params": [
+                [
+                  30,
+                  14482
+                ]
+              ]
+            },
+            { "reply": 39764, "next": 32730, "quest": 2039, "criterion": "Qa=2039&Qo>14469", "completesAll": [
+                14470,
+                14471,
+                14472,
+                14473,
+                14474,
+                14475,
+                14479
+              ], "partial": true, "params": [
+                [
+                  30,
+                  14470
+                ],
+                [
+                  30,
+                  14471
+                ],
+                [
+                  30,
+                  14472
+                ],
+                [
+                  30,
+                  14473
+                ],
+                [
+                  30,
+                  14474
+                ],
+                [
+                  30,
+                  14475
+                ],
+                [
+                  30,
+                  14479
+                ]
+              ] },
+            {
+              "reply": 40702,
+              "next": 33457,
+              "quest": 2039,
+              "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20371&PO!20167"
+            },
+            {
+              "reply": 20131,
+              "next": 16880,
+              "criterion": "Qf=1467&PL>79",
+              "beforeQuest": 1469
+            },
+            { "reply": 25821, "next": 21510, "quest": 1656, "afterObjective": 9997, "beforeObjective": 10133, "criterion": "PO=16953", "completes": 10133, "params": [
+                [
+                  30,
+                  10133
+                ]
+              ] },
+            {
+              "reply": 25820,
+              "next": 21511,
+              "quest": 1656,
+              "afterObjective": 10133,
+              "beforeObjective": 10000,
+              "criterion": "PO!16890"
+            },
+            { "reply": 25826, "next": 21512, "quest": 1656, "afterObjective": 10000, "criterion": "PO=16894", "completes": 10001, "params": [
+                [
+                  30,
+                  10001
+                ]
+              ] },
+            {
+              "reply": 20136,
+              "next": 16884,
+              "quest": 1469
+            },
+            {
+              "reply": 20137,
+              "next": 16885,
+              "criterion": "Qf=1469&PL>79",
+              "beforeQuest": 1470
+            },
+            {
+              "reply": 20146,
+              "next": 16887,
+              "quest": 1470,
+              "beforeObjective": 8177,
+              "criterion": "PO=15000&PO=15001&PO=15002"
+            },
+            {
+              "reply": 20146,
+              "next": 16888,
+              "quest": 1470,
+              "afterObjectives": [
+                8177,
+                8178,
+                8179
+              ],
+              "beforeObjective": 8180
+            },
+            {
+              "reply": 20147,
+              "next": 16895,
+              "criterion": "Qf=1470&PL>79",
+              "beforeQuest": 1471
+            },
+            {
+              "reply": 20121,
+              "next": 16873,
+              "quest": 1467,
+              "afterObjective": 8170,
+              "beforeObjective": 8171
+            },
+            {
+              "reply": 19898,
+              "next": 16695,
+              "quest": 1462,
+              "completes": 8106
+            },
+            {
+              "reply": 19904,
+              "next": 16702,
+              "criterion": "Qf=1462&PL>39",
+              "beforeQuest": 1463
+            },
+            {
+              "reply": 19945,
+              "next": 16748,
+              "quest": 1463,
+              "beforeObjective": 8113,
+              "takesAll": [
+                14969,
+                14970,
+                14971,
+                14972,
+                14973,
+                14974
+              ],
+              "completes": 8113
+            },
+            {
+              "reply": 19948,
+              "next": 16749,
+              "quest": 1463,
+              "afterObjective": 8114,
+              "beforeObjective": 8115,
+              "completes": 8115
+            },
+            {
+              "reply": 19949,
+              "quest": 1463,
+              "afterObjective": 8115,
+              "beforeObjective": 8116,
+              "teleport": 221249538
+            },
+            {
+              "reply": 19957,
+              "next": 16753,
+              "quest": 1463,
+              "afterObjective": 8119,
+              "beforeObjective": 8120,
+              "holds": 14959,
+              "completes": 8120
+            },
+            {
+              "reply": 21759,
+              "next": 18151,
+              "criterion": "Qf=1462&PL>89",
+              "beforeQuest": 1521
+            },
+            {
+              "reply": 21837,
+              "next": 18221,
+              "quest": 1521,
+              "afterObjective": 8655,
+              "beforeObjective": 8656
+            },
+            {
+              "reply": 21843,
+              "next": 18223,
+              "quest": 1521,
+              "afterObjective": 8656,
+              "beforeObjective": 8657,
+              "criterion": "PO=15417&PO=15596"
+            },
+            {
+              "reply": 21844,
+              "next": 18226,
+              "criterion": "Qf=1521",
+              "beforeQuest": 1522
+            },
+            {
+              "reply": 21915,
+              "next": 18295,
+              "quest": 1523,
+              "beforeObjective": 8635
+            },
+            {
+              "reply": 21918,
+              "next": 18298,
+              "quest": 1523,
+              "afterObjective": 8635,
+              "beforeObjective": 8669,
+              "criterion": "PO=15418&PO=15419&PO=15602&PO=15603&PO=15604&PO=15605&PO=15420",
+              "completesAll": [
+                8666,
+                8668
+              ]
+            },
+            {
+              "reply": 21918,
+              "next": 18299,
+              "quest": 1523,
+              "afterObjective": 8635,
+              "beforeObjective": 8669,
+              "criterion": "(PO!15418|PO!15419|PO!15602|PO!15603|PO!15604|PO!15605|PO!15420)&(PO=15418|PO=15419|PO=15602|PO=15603|PO=15604|PO=15605|PO=15420)",
+              "completesAll": [
+                8666,
+                8668
+              ],
+              "partial": true
+            },
+            {
+              "reply": 82818,
+              "next": 60267,
+              "quest": 1523,
+              "afterElement": -1523001,
+              "beforeObjective": 8669
+            },
+            {
+              "reply": 22162,
+              "next": 18532,
+              "beforeQuest": 1527
+            },
             { "reply": 22188, "next": 18555, "quest": 1527, "afterObjective": 8694, "beforeObjective": 8695, "criterion": "PO!15425|PO!15426|PO!15427" },
-            { "reply": 22188, "next": 18556, "quest": 1527, "afterObjective": 8694, "beforeObjective": 8695, "criterion": "PO=15425&PO=15426&PO=15427" },
+            {
+              "reply": 22188,
+              "next": 18556,
+              "quest": 1527,
+              "afterObjective": 8694,
+              "beforeObjective": 8695,
+              "criterion": "PO=15425&PO=15426&PO=15427"
+            },
             { "reply": 25787, "next": 21479, "criterion": "Qf=1462&PL>79", "beforeQuest": 1653 },
-            { "reply": 25795, "next": 21490, "criterion": "Qf=1653&PL>119", "beforeQuest": 1654 },
-            { "reply": 25802, "next": 21494, "quest": 1654, "afterObjective": 9975, "beforeObjective": 9976, "criterion": "PO=16947", "completes": 9976, "params": [[30, 9976]], "gives": 17080 },
+            {
+              "reply": 25795,
+              "next": 21490,
+              "criterion": "Qf=1653&PL>119",
+              "beforeQuest": 1654
+            },
+            {
+              "reply": 25802,
+              "next": 21494,
+              "quest": 1654,
+              "afterObjective": 9975,
+              "beforeObjective": 9976,
+              "criterion": "PO=16947",
+              "completes": 9976,
+              "params": [
+                [
+                  30,
+                  9976
+                ]
+              ],
+              "gives": 17080
+            },
             { "reply": 25810, "next": 21496, "quest": 1654, "afterObjective": 9983, "beforeObjective": 9984, "criterion": "PO=16889&PO=16888", "takes": 16888 },
-            { "reply": 25810, "next": 21496, "quest": 1654, "afterObjective": 9983, "beforeObjective": 9984, "criterion": "PO=16889&PO!16888" },
+            {
+              "reply": 25810,
+              "next": 21496,
+              "quest": 1654,
+              "afterObjective": 9983,
+              "beforeObjective": 9984,
+              "criterion": "PO=16889&PO!16888"
+            },
             { "reply": 25812, "next": 21504, "criterion": "Qf=1654&PL>129", "beforeQuest": 1656 },
             { "reply": 25828, "next": 21517, "criterion": "Qf=1656&PL>139", "beforeQuest": 1657 },
-            { "reply": 25828, "next": 21516, "criterion": "Qf=1656&PL<140", "beforeQuest": 1657 },
-            { "reply": 25834, "next": 21520, "quest": 1657, "afterObjective": 10013, "criterion": "PO=16895", "completes": 10014, "params": [[30, 10014]] },
-            { "reply": 25828, "next": 21520, "criterion": "Qf=1657", "beforeQuest": 1658 },
-            { "reply": 25839, "next": 21522, "quest": 1658, "afterObjective": 10035, "criterion": "PO=16896", "completes": 10036, "params": [[30, 10036]] },
-            { "reply": 25828, "next": 21522, "criterion": "Qf=1658", "beforeQuest": 1659 },
-            { "reply": 25846, "next": 21528, "quest": 1659, "afterObjective": 10043, "criterion": "PO=16897", "completes": 10044, "params": [[30, 10044]] },
-            { "reply": 25846, "next": 21528, "criterion": "Qf=1659", "beforeQuest": 1663 },
-            { "reply": 25849, "next": 21531, "quest": 1663, "beforeObjective": 10063, "completes": 10063, "params": [[30, 10063]] },
-            { "reply": 25848, "next": 21532, "quest": 1663, "afterObjective": 10063, "beforeObjective": 10069 },
-            { "reply": 25852, "next": 21533, "quest": 1663, "afterObjective": 10074, "beforeObjective": 10073, "completes": 10073, "params": [[30, 10073]] },
-            { "reply": 39379, "next": 32443, "criterion": "Qf=1462&PL>99", "beforeQuest": 2035 },
+            {
+              "reply": 25828,
+              "next": 21516,
+              "criterion": "Qf=1656&PL<140",
+              "beforeQuest": 1657
+            },
+            {
+              "reply": 25834,
+              "next": 21520,
+              "quest": 1657,
+              "afterObjective": 10013,
+              "criterion": "PO=16895",
+              "completes": 10014,
+              "params": [
+                [
+                  30,
+                  10014
+                ]
+              ]
+            },
+            {
+              "reply": 25828,
+              "next": 21520,
+              "criterion": "Qf=1657",
+              "beforeQuest": 1658
+            },
+            {
+              "reply": 25839,
+              "next": 21522,
+              "quest": 1658,
+              "afterObjective": 10035,
+              "criterion": "PO=16896",
+              "completes": 10036,
+              "params": [
+                [
+                  30,
+                  10036
+                ]
+              ]
+            },
+            {
+              "reply": 25828,
+              "next": 21522,
+              "criterion": "Qf=1658",
+              "beforeQuest": 1659
+            },
+            {
+              "reply": 25846,
+              "next": 21528,
+              "quest": 1659,
+              "afterObjective": 10043,
+              "criterion": "PO=16897",
+              "completes": 10044,
+              "params": [
+                [
+                  30,
+                  10044
+                ]
+              ]
+            },
+            {
+              "reply": 25846,
+              "next": 21528,
+              "criterion": "Qf=1659",
+              "beforeQuest": 1663
+            },
+            {
+              "reply": 25849,
+              "next": 21531,
+              "quest": 1663,
+              "beforeObjective": 10063,
+              "completes": 10063,
+              "params": [
+                [
+                  30,
+                  10063
+                ]
+              ]
+            },
+            {
+              "reply": 25848,
+              "next": 21532,
+              "quest": 1663,
+              "afterObjective": 10063,
+              "beforeObjective": 10069
+            },
+            {
+              "reply": 25852,
+              "next": 21533,
+              "quest": 1663,
+              "afterObjective": 10074,
+              "beforeObjective": 10073,
+              "completes": 10073,
+              "params": [
+                [
+                  30,
+                  10073
+                ]
+              ]
+            },
+            {
+              "reply": 39379,
+              "next": 32443,
+              "criterion": "Qf=1462&PL>99",
+              "beforeQuest": 2035
+            },
             { "reply": 39389, "next": 32449, "quest": 2035, "afterObjective": 14691, "beforeObjective": 14692, "completes": 14692, "params": [[30, 14692]] },
             { "reply": 39394, "next": 32456, "quest": 2035, "afterObjective": 14578, "beforeObjective": 14579, "completes": 14579, "params": [[30, 14579]] },
             { "reply": 39398, "next": 32460, "quest": 2035, "afterObjective": 14581, "beforeObjective": 14582, "completes": 14582, "params": [[30, 14582]] },
-            { "reply": 39442, "next": 32494, "quest": 2035, "afterObjective": 14592, "beforeObjective": 14593, "completes": 14593, "params": [[30, 14593]] },
-            { "reply": 34418, "next": 28702, "criterion": "Qf=1462&PL>179", "beforeQuest": 1905 },
-            { "reply": 30319, "next": 25271, "criterion": "Qf=1462&PL>39", "startsQuest": 1781, "params": [[34, 1781]] },
-            { "reply": 39440, "next": 32495, "criterion": "Qf=2035&PL>99", "beforeQuest": 2036 },
-            { "reply": 39556, "next": 32570, "quest": 2037, "afterObjective": 14622, "beforeObjective": 14623, "completes": 14623, "params": [[30, 14623]] },
+            {
+              "reply": 39442,
+              "next": 32494,
+              "quest": 2035,
+              "afterObjective": 14592,
+              "beforeObjective": 14593,
+              "completes": 14593,
+              "params": [
+                [
+                  30,
+                  14593
+                ]
+              ]
+            },
+            {
+              "reply": 34418,
+              "next": 28702,
+              "criterion": "Qf=1462&PL>179",
+              "beforeQuest": 1905
+            },
+            {
+              "reply": 30319,
+              "next": 25271,
+              "criterion": "Qf=1462&PL>39",
+              "startsQuest": 1781,
+              "params": [
+                [
+                  34,
+                  1781
+                ]
+              ]
+            },
+            {
+              "reply": 39440,
+              "next": 32495,
+              "criterion": "Qf=2035&PL>99",
+              "beforeQuest": 2036
+            },
+            {
+              "reply": 39556,
+              "next": 32570,
+              "quest": 2037,
+              "afterObjective": 14622,
+              "beforeObjective": 14623,
+              "completes": 14623,
+              "params": [
+                [
+                  30,
+                  14623
+                ]
+              ]
+            },
             { "reply": 39552, "next": 32572, "criterion": "Qf=2037&PL>179", "beforeQuest": 2038 },
             { "reply": 39631, "next": 32631, "criterion": "(Qa=2038&Qo>14439)|Qf=2038", "beforeQuest": 2039 },
-            { "reply": 40591, "next": 33373, "criterion": "PL>189", "beforeQuest": 2048 },
-            { "reply": 39972, "next": 32884, "quest": 2051, "criterion": "Qa=2051&Qo>14713&Qo<14714" },
-            { "reply": 31321, "next": 26109, "quest": 1792, "beforeObjective": 11663 },
-            { "reply": 31329, "next": 26114, "quest": 1793, "afterObjective": 11693, "beforeObjective": 11694 },
+            {
+              "reply": 40591,
+              "next": 33373,
+              "criterion": "PL>189",
+              "beforeQuest": 2048
+            },
+            {
+              "reply": 39972,
+              "next": 32884,
+              "quest": 2051,
+              "criterion": "Qa=2051&Qo>14713&Qo<14714"
+            },
+            {
+              "reply": 31321,
+              "next": 26109,
+              "quest": 1792,
+              "beforeObjective": 11663
+            },
+            {
+              "reply": 31329,
+              "next": 26114,
+              "quest": 1793,
+              "afterObjective": 11693,
+              "beforeObjective": 11694
+            },
             {
               "reply": 40875,
+              "next": 33603,
+              "criterion": "Qa=2042&Qo>14547&Qo<14785",
               "quest": 2042,
               "completes": 14785,
               "params": [
@@ -46585,9 +47091,7 @@
                   30,
                   14785
                 ]
-              ],
-              "next": 33603,
-              "criterion": "Qa=2042&Qo>14547&Qo<14785"
+              ]
             },
             {
               "reply": 40878,
@@ -47764,9 +48268,54 @@
         {
           "message": 33604,
           "choices": []
+        },
+        {
+          "message": 46503,
+          "choices": [
+            {
+              "reply": 61638,
+              "next": 46504
+            }
+          ]
+        },
+        {
+          "message": 46504,
+          "choices": [
+            {
+              "reply": 61637,
+              "next": 46505
+            }
+          ]
+        },
+        {
+          "message": 46505,
+          "choices": [
+            {
+              "reply": 61636,
+              "next": 46506
+            }
+          ]
+        },
+        {
+          "message": 46506,
+          "choices": [
+            {
+              "reply": 61635,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050012&Pm=122421248&PO!25276",
+              "quest": 2409,
+              "completes": 18081,
+              "params": [
+                [
+                  30,
+                  18081
+                ]
+              ],
+              "gives": 25276
+            }
+          ]
         }
       ],
-      "why": "Meriana in her cabin (Dofus pour les noobs, «La magicienne des marécages»): «Dire que vous êtes envoyé par Ronald le Sage Lenald» ends the quest, and she already knows the character is the chosen one who will gather the six primordial Dofus («Balbucear que es tu deseo más preciado»). From level 40 she goes straight on to the Emerald Dofus and Dark Vlad, «Retourner voir le Dark Vlad, toujours sans mourir» («Parlez à Mériana dans sa cabane afin de débuter la première de la série de quêtes consacrées au Dofus Émeraude»: the ingredients of her potion); below it she sends him away until he is no longer a novice (16696). Whoever left before that is offered the same words again (19904, 16702-16705). For «Volver a ver a Dark Vlad, y seguir sin morirse» (Dofus pour les noobs, «Retourner voir le Dark Vlad, toujours sans mourir»): she takes the six ingredients from the swamps and puts them in her cauldron («Aquí tienes los ingredientes»), the potion tasted she sends him to the heart of the forest («Elle... va maintenant vous téléporter directement au centre de la forêt maléfique»; later, 19949), and shown Dark Vlad's letter she gives him her memoriometer, the compass that points at the places Dark Vlad went (14978). For «Naissance d'une vocation» (Dofus pour les noobs, «Naissance d'une vocation»: «Mériana vous apprend que le Dark Vlad est beaucoup plus puissant que habituellement. Elle décide donc de vous faire changer de tactique pour le vaincre et la quête se termine»): shown the melted compass, she wonders why her potion failed and offers her whole cauldron (16873); not a good idea, and she owns she underestimated him (16874). Another tactic, once the character is stronger (16875). For «Les bandits de Cania» (Dofus pour les noobs): she will turn the character into a dragon with Prysmaradoth's talisman, whose power lies in three scales the three bandits of Cania hold (16876-16878); bounty hunters have tried to catch them, and Amakna's militia may know more (16879). Below level 80 she sends him to grow stronger first (16875) and offers it again when he is (20131, 16880). Shown the three scales («¡Tengo las tres escamas de Prismaradona!»), the quest ends; they are only shown, so they stay in the bag for the hunter's trades. For «Draconantropía» (Dofus pour les noobs, «Draconanthropie»): shown the three scales she goes on to the receptacle (16885) and where to find it (16886), the quest's own step text, and hands over a Pócima de Gisgul (17766) to reach the tower; «Retomar tu misión» (20137) brings back whoever left before that. With the obsidian pendant, the enchanted ring of Maxilubo and the flower of the tormented in the bag, «He encontrado todo lo que me has pedido» leads to the ritual: the three handed over (8177-8179), a hair pulled, the talisman put together and the body felt changing (8180), «elle vous le passe au cou pour le tester». Going on with her starts «Destinación final» (16891-16894; «Si vous continuez le dialogue avec Mériana, vous lancerez la quête suivante»); «Estoy preparado para partir de nuevo» (20147) gives the same words to whoever left first (16895, 16896). «Draconanthropie» ends with Prysmaradoth's talisman around the character's neck (16890, «te pone el colgante»): 20143 gives it, and «Destination finale» -- whose victory it is the key to (16954) -- gives it again on starting to one who finished the ritual without it. «Le livre des Taures» (Dofus pour les noobs): «Parlez à Mériana du Dofus Pourpre» (21759) from level 90 once «La magicienne des marécages» is done; the Minotoror guards it and a taur sorcerer's grimoire is needed (18152), there are copies in the great libraries (18153). Back from Astrub, «Mencionar al Maestro Cuerbok» (21837) sends the character to Cania and asks for one of his bones (18222). With the book and the bone (21843, 21842) she enchants the bone and hands it over (18224, «Guardar el hueso encantado», which ends the quest), and «Me voy a la Isla del Minotauroro» (21840) starts «Toro de rodeo». Whoever left before that is handed the bone again by «Estoy listo para ir al Laberinto del Minotauroro» (21844, 18226). For «El tesoro de Totankama» (Dofus pour les noobs, «Le trésor de Totankama»): «Résumez alors à Mériana votre rencontre avec le Minotot» (21915, 18295, «Seguir escuchando» 21914, 18296, «Cuéntame más sobre estos objetos» 21913, 18297: Kerubim for the ring) and «Ir en busca de los objetos» (21916) is 8635. «Montrez alors les trois types de ressources à Mériana» (21918): all three lead to «Podemos comenzar» (18298), fewer to «necesito todos los objetos» (18299) and mark what was shown (8666, 8668; the dust, 8667, asks for five doses). «Mériana procède alors à un rituel étrange et vous donne ensuite une sac dans lequel elle à enfermé vos objets»: «Estoy listo para el ritual» (21921), the bag (18300, «Esperar unos instantes» 21920, 18301) and «Seguir sus instrucciones» (21919) takes the pearl, the five doses and the ring (and marks the bag as had); the five doses are one of each eternale's powder (15419, 15602-15605, «Remordimientos de eternala»), so both the offer and the taking ask for one of each; asked again before burying it she repeats it (82818, 60267, 82817). For «Cómo perder la pluma» (Dofus pour les noobs, «Comment perdre ses plumes»): «Parlez à Mériana pour lui dire qu'un tofu c'est introduit dans sa cabane» (22162, 18532), the ritual in the Book of the Taurs (22161, 18533, 22160, 18534, 22159, 18535: three eggs), «¿Sabes dónde puedo encontrarlos?» (22157, 18536, Félix Rodrifuente in Cania) and «Voy a Cania» (22156) takes the quest; «Me ocuparé de él más tarde... o jamás» (22158) leaves it. Back with the eggs (22188): without all three she waits (18555, 22183); with them «Están los tres»... she counts them, the pan (22186 hands the three eggs over, 8695-8697), the omelette (18557, «Reprimir un grito de sorpresa» 22185) and the pan on the tofu's head (18558): «Escuchar una especie de trueno» (22184) takes the follower and Renemil Belok is there. The client's «Hay un tofu en tu casa» (22155) and its «ocúpate primero de la perla de leche dorada» (18531) belong to an older order where the pearl came first; the quest's start criterion ((Qa=1523&Qo>8635)|Qf=1523) opens the tofu right after the summary, so they are left out. «A la leche caliente, batir de repente»: once the royal multicoloured blop is beaten (8676) she is making a magic bag (18317); «Voy a necesitar el caldero para la perla de leche» (21942, 18318: Gorco will help, the cauldron must be at the right heat) and «Voy a ver a Gorco» (21941) is 8677. «Dragones y chapuzonas» (1653), the Turquoise Dofus: «Hablar del dofus Turquesa» (25787): the water dragon's egg in the keeping of two creatures of Amakna (21479), a witch who took it to raise an old monster and lies under the waves (21480), back with its owner, the primordial dragon Aguabrial, who looks for a new guardian (21481), the two keys of his sanctuary with the Dofus' old guardians, the Dragon Pig and the Soft Oak (21482, the step's line), Mami Ayuto of the imps' village on the coast of Cania once they are found (21483), and «Voy a empezar la misión» (25782) takes the quest; Dofus pour les noobs («Plongeon et dragon»): «Allez voir la sorcière Mériana et parlez avec elle du Dofus Turquoise». Back from the cave (9964): «Ereziah y Aguabrial han decidido que era mejor contarte la verdad» (21484), «Hablar de la lágrima de Aguabrial» (25793) is 9964: the tear thrown into Bolgrot's fire, when the time comes (21489), «Me iré de aventuras para hacerme más fuerte» (25792) below level 120; from it, «Continuar la conversación con Ereziah Melkewel» (25794) goes on into «Extinción de los fuegos» (1654): the tear thrown into Bolgrot's fire (21485), his immortal soul locked in another dimension (21486), a spiritual form not to face it in a mortal body (21487), the Mage of Zo in Astrub (21488), and «Voy a Astrub» (25796) takes the quest; whoever was sent away to grow stronger comes back to «Hablar de la lágrima de Aguabrial» (25795, the same lines 21490-21493, «Voy a Astrub», 25788). «Este es el velo astral creado por el Mago de Zo» (25802) is 9976 and hands her half of the incantation (17080) as she says so (21494), «Tomar el trozo de pergamino» (25801): the other half with Mami Ayuto (21495), «Voy al pueblo de los salteadorillos» (25800). «Esta es la lágrima ardiente de Aguabrial» (25810): the astral shadow served (21496), «¿Has averiguado cómo invocar al espíritu de Furyha?» (25809) is 9984 and ends the quest: from level 130 the Four's old pact (21497-21502) and «Me voy a Bonta» (25803) takes «Esto parece el Sur» (1656), below it «hablaremos cuando hayas acumulado más experiencia» (21503); come back later, «¿Has averiguado cómo invocar al espíritu de Furyha?» (25812) tells the same (21504-21509, «Me voy a Bonta», 25813). Which reply goes with which line is INFERRED from their order (Dofus pour les noobs: «Rapportez alors la ressource à Mériana... Demandez alors à Mériana un Chaudron magique»); «Siento haberte molestado» (21943) leaves. «La bruja mala del Este» (1657): right after the south totem (21512) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25825/25828) -> the guardian of the east (21513/21517), Badmorva's ashes in La Cuna de Alma (21514/21518), the altar of the east (21515/21519) -> «Voy a La Cuna de Alma» (25822/25829) starts it, from level 140 (Qf=1656&PL>139); below it «Pronto lo descubrirás [...] prosigas con el entrenamiento» (21516). «Este es el tótem del este» (25834) with the totem (16895) ends it: «Tenía miedo de que Badmorva no quisiese cooperar...» (21520). «Altar del Norte» (1658): right after the east totem (21520) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> «si quieres desenterrar el siguiente tótem, el del norte, necesitarás la marca de Mami Ayuto» (21520), «Escuchar más» (25833) -> the altar of the north in Frigost (21521, the quest's step line) -> «Voy al pueblo de los salteadorillos» (25832) starts it, from level 160 (the quest's levelMin; below it 21516 as for 1657). «Este es el tótem del norte» (25839) with the totem (16896) ends it: «Has conseguido tres tótems...» (21522); the totem is kept, as the east's is. Dofus pour les noobs («Autel du Nord»): «Puis retournez auprès de Mériana en [-6,-3]. Montrez alors fièrement le totem du Nord à la sorcière». INFERRED: 25828 -> 21520 from the greeting, for whoever closed the conversation before 25833. «El salvaje salvaje Oeste» (1659): right after the north totem (21522) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> the last totem, the one Furyha buried (21522), «Escuchar más» (25845) -> «*te entrega un disco de metal azul* Toma la marca de Furyha» (21523), «Tomar la marca» (25842) gives the Marca de Furyha (16893) -> the altar of the west on the island of Otomai (21524, the quest's step line) -> «Me voy a la isla de Otomai» (25841) starts it, from level 160 (Qf=1658&PL>159; below it «Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525, «Me iré de aventuras para fortalecerme» 25837). INFERRED: 25845 -> 21523 -> 25842 -> 21524 -> 25841 as the first of the client's two parallel chains (21526/21527 with 25838/25836/25835 are the same texts again and are not used). «Este es el tótem del oeste» (25846) with the totem (16897, dropped by Tierra de Amakna) ends it: «¡Lo has logrado! ¡Ya tenemos los cuatro tótems!» (21528). Dofus pour les noobs: «Retournez voir Mériana en [-6,-3]. Montrez alors le totem de l'Ouest». «Oración en los tiempos de cólera» (1663): right after the west totem (21528, «¡Ya tenemos los cuatro tótems!») or later from her greeting with «Este es el tótem del oeste» (25846) once «El salvaje salvaje Oeste» is done, «Escuchar más» (25845) -> she needs allies against her daughter (21529) -> «Seguir escuchando» (25844) -> five mystic globes from the creatures of the old enchanted forest (21530, the quest's step line) -> «Me voy a Frigost» (25843) starts it, from level 180 (the quest's levelMin; below it «Sé que no te falta valor... Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525 -> 25837). «Estas son las bolas místicas» (25849) shows the five globes (10063, the engine's show objective: offered only with them carried, and they stay) -> «Ya tienes todo lo necesario para atrapar a los espíritus del agua [...] los verás si tienes la lágrima de Aguabrial» (21531) -> «¿Dónde se esconden los espíritus?» (25848) -> Sufokia, the coves of Astrub, Madrestam and Cania (21532) -> «Me marcho en busca de los espíritus del agua» (25847); 25848 again from her greeting until Mami Ayuto has been seen. Furyha's soul freed (10074): «¡El alma de Furyha ha sido liberada del fuego de Bolgrot!» (25852) does 10073 -> «Por fin, mi hija está libre» (21533) -> «Para mí, cumplir una promesa es importante» (25851) -> «Aguabrial tiene algo para ti [...] Girle Pylot te llevará a su santuario» (21534) -> «Me voy de nuevo al pueblo de los salteadorillos» (25850). Dofus pour les noobs («Une âme en colère»): «Une fois que vous avez les 5 globes, ramenez les a Mériana [...] Montrez alors les globes mystiques à Mériana», «Annoncez alors à Mériana que vous avez libéré l'âme de sa fille. Mériana vous remercie et vous conseil de retourner voir Aguabrial». INFERRED order: 25845/25844/25843, 25849/25848/25847 and 25852/25851/25850 descend as their lines rise; 25846 -> 21528 from the greeting for whoever closed the conversation after the west totem. For «La espada de la roca» (Dofus pour les noobs («L'épée du rocher»)): «Hablarle del dofus Ébano» (39379, from level 100 once «La maga de los pantanos» is done) opens her account of the Ebony Dofus, Grugalorasalar and his son (32443-32446) and the step's own line (32447): «Estallar de alegría con la idea de leer una larga epopeya» (39380, the reply Dofus pour les noobs («L'épée du rocher») names) starts the quest; grumbling (39374) gets «No me sorprende...» (32448) and the same reply. Back from the cellar's book, «Ya conozco la historia de Cocoburio» (39389, 14692) sends him to the rock of the swamps (32449-32455). Back from the rock, «No he conseguido sacar a Cocobur de su roca» (39394, 14579): the hidden signature rune, the Ubn-Ghazu powder and its three ingredients (32456-32459). The drawing of the rune shown (39398, 14582) points to Mirleen the Enchainer in Bonta (32460-32462). Cocobur shown with pride (39442, 14593) ends the quest (32494). «El dragón blanco» (1905): «La quête se lance auprès de Mériana en [-6,-3] « Parler du Dofus Ivoire »» (Dofus pour les noobs): «Hablarle del dofus Marfil» (34418, from level 180 after the swamp witch's quest, Qf=1462&PL>179) -> the rumours (28702) -> «Seguir escuchando» (34417) -> Dardondakal's trust (28703) -> «¿Qué precio hay que pagar para ser el nuevo guardián del dofus?» (34416) -> ask someone who kept his egg, Joris Jurgen (28704) -> «Ya he hablado con Joris» (34415) or «Aún no lo he encontrado» (37291) -> «Según tengo entendido, ahora se encuentra en Bonta» (28705, the quest's step line) -> «Ir a la ciudad de Bonta» (34414) starts it. INFERRED: both answers to 28704 lead to 28705; the client's second «Ir a la ciudad de Bonta» (37290) is not used. «El dofus y el alquimista» (1781): «La quête se lance en [-6,-3] auprès de Mériana en lui parlant de l'ocre « Parler du Dofus Ocre »» (Dofus pour les noobs): «Hablarle del dofus Ocre» (30319) -> the Ocre is the egg of the forest dragon, kept by the alchemist Otomai, who has begun a titanic task (25271); the quest has no step line of its own, so the reply starts it. Needs the swamp witch's quest done (Qf=1462) and level 40. El forjador de leyenda (2036, Dofus pour les noobs (Le forgeur de légende)): after the sword is shown (32494) or from the hub (39440, level 100, 2035 done) Meriana says only the one who forged Cocobur can wake it (32495). Reflexionar un instante y pensar en Volkaragnar (39436, the step's own reply) starts the quest and sends the character to the dragon smith (32497); Debo confesarte que no se como hacer eso (39555) gets the hint first (32498). INFERRED which reply leads where; ids read in order. «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): «Cocobur ha recuperado su poder» (39556) -> 32570 ends it (14623), then Sramsara (32571-32573) and «Ir en busca de Sramsara» (39552) starts «En busca de Cocoburio» (2038). INFERRED reply order. Meriana after the escort (Dofus pour les noobs, «À la recherche de Crocoburio»): Leane is introduced (39631), the soul's danger is explained and the page of the grimoire starts «El crisol de Meriana» (2039). INFERRED reply order; the sword hub entry 39552 starts 2038 for a character whose 2037 is finished. Quest 2048 («En las fauces del dragón»), Dofus pour les noobs «Dans la gueule du dragon»: reply 40591 («Anunciar que has logrado lo imposible: reunir los seis dofus primordiales») opens lines 33373-33375, and the last reply starts the quest with its step line 33376. Reply pairing INFERRED from the message order. Fix: the start reply of 2048 ends the talk; 33376 is the quest step's own text, not a line of Meriana's tree. Fix 2: 33376 (the step's dialog) is a line of her own; its reply starts 2048. Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 39972 («Evocar la leyenda de la bruja anutrof y de la fénix») -> 32884 (she could be the witch), 39971 -> 32885 (Barda Yaga is her mother), 39970 («¿Sabes dónde está Saca Yagá?») -> 32886 and 39969 («Darle las gracias a Meriana y dirigirte a Cania») ends 14714. Pairing INFERRED from the descending reply ids. «Missicitudes» (1792): what Kalisthe is after and the traveller to meet (31321, 26109-26113: 11663); Dofus pour les noobs («Mississitudes»). «Le destin de Kalisthe» (1793): the dragons are out of danger (31329, 26114, 26115: 11694); Rimanda's silk is the achievement's reward. Dofus pour les noobs («Le destin de Kalisthe»). 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html."
+      "why": "Meriana in her cabin (Dofus pour les noobs, «La magicienne des marécages»): «Dire que vous êtes envoyé par Ronald le Sage Lenald» ends the quest, and she already knows the character is the chosen one who will gather the six primordial Dofus («Balbucear que es tu deseo más preciado»). From level 40 she goes straight on to the Emerald Dofus and Dark Vlad, «Retourner voir le Dark Vlad, toujours sans mourir» («Parlez à Mériana dans sa cabane afin de débuter la première de la série de quêtes consacrées au Dofus Émeraude»: the ingredients of her potion); below it she sends him away until he is no longer a novice (16696). Whoever left before that is offered the same words again (19904, 16702-16705). For «Volver a ver a Dark Vlad, y seguir sin morirse» (Dofus pour les noobs, «Retourner voir le Dark Vlad, toujours sans mourir»): she takes the six ingredients from the swamps and puts them in her cauldron («Aquí tienes los ingredientes»), the potion tasted she sends him to the heart of the forest («Elle... va maintenant vous téléporter directement au centre de la forêt maléfique»; later, 19949), and shown Dark Vlad's letter she gives him her memoriometer, the compass that points at the places Dark Vlad went (14978). For «Naissance d'une vocation» (Dofus pour les noobs, «Naissance d'une vocation»: «Mériana vous apprend que le Dark Vlad est beaucoup plus puissant que habituellement. Elle décide donc de vous faire changer de tactique pour le vaincre et la quête se termine»): shown the melted compass, she wonders why her potion failed and offers her whole cauldron (16873); not a good idea, and she owns she underestimated him (16874). Another tactic, once the character is stronger (16875). For «Les bandits de Cania» (Dofus pour les noobs): she will turn the character into a dragon with Prysmaradoth's talisman, whose power lies in three scales the three bandits of Cania hold (16876-16878); bounty hunters have tried to catch them, and Amakna's militia may know more (16879). Below level 80 she sends him to grow stronger first (16875) and offers it again when he is (20131, 16880). Shown the three scales («¡Tengo las tres escamas de Prismaradona!»), the quest ends; they are only shown, so they stay in the bag for the hunter's trades. For «Draconantropía» (Dofus pour les noobs, «Draconanthropie»): shown the three scales she goes on to the receptacle (16885) and where to find it (16886), the quest's own step text, and hands over a Pócima de Gisgul (17766) to reach the tower; «Retomar tu misión» (20137) brings back whoever left before that. With the obsidian pendant, the enchanted ring of Maxilubo and the flower of the tormented in the bag, «He encontrado todo lo que me has pedido» leads to the ritual: the three handed over (8177-8179), a hair pulled, the talisman put together and the body felt changing (8180), «elle vous le passe au cou pour le tester». Going on with her starts «Destinación final» (16891-16894; «Si vous continuez le dialogue avec Mériana, vous lancerez la quête suivante»); «Estoy preparado para partir de nuevo» (20147) gives the same words to whoever left first (16895, 16896). «Draconanthropie» ends with Prysmaradoth's talisman around the character's neck (16890, «te pone el colgante»): 20143 gives it, and «Destination finale» -- whose victory it is the key to (16954) -- gives it again on starting to one who finished the ritual without it. «Le livre des Taures» (Dofus pour les noobs): «Parlez à Mériana du Dofus Pourpre» (21759) from level 90 once «La magicienne des marécages» is done; the Minotoror guards it and a taur sorcerer's grimoire is needed (18152), there are copies in the great libraries (18153). Back from Astrub, «Mencionar al Maestro Cuerbok» (21837) sends the character to Cania and asks for one of his bones (18222). With the book and the bone (21843, 21842) she enchants the bone and hands it over (18224, «Guardar el hueso encantado», which ends the quest), and «Me voy a la Isla del Minotauroro» (21840) starts «Toro de rodeo». Whoever left before that is handed the bone again by «Estoy listo para ir al Laberinto del Minotauroro» (21844, 18226). For «El tesoro de Totankama» (Dofus pour les noobs, «Le trésor de Totankama»): «Résumez alors à Mériana votre rencontre avec le Minotot» (21915, 18295, «Seguir escuchando» 21914, 18296, «Cuéntame más sobre estos objetos» 21913, 18297: Kerubim for the ring) and «Ir en busca de los objetos» (21916) is 8635. «Montrez alors les trois types de ressources à Mériana» (21918): all three lead to «Podemos comenzar» (18298), fewer to «necesito todos los objetos» (18299) and mark what was shown (8666, 8668; the dust, 8667, asks for five doses). «Mériana procède alors à un rituel étrange et vous donne ensuite une sac dans lequel elle à enfermé vos objets»: «Estoy listo para el ritual» (21921), the bag (18300, «Esperar unos instantes» 21920, 18301) and «Seguir sus instrucciones» (21919) takes the pearl, the five doses and the ring (and marks the bag as had); the five doses are one of each eternale's powder (15419, 15602-15605, «Remordimientos de eternala»), so both the offer and the taking ask for one of each; asked again before burying it she repeats it (82818, 60267, 82817). For «Cómo perder la pluma» (Dofus pour les noobs, «Comment perdre ses plumes»): «Parlez à Mériana pour lui dire qu'un tofu c'est introduit dans sa cabane» (22162, 18532), the ritual in the Book of the Taurs (22161, 18533, 22160, 18534, 22159, 18535: three eggs), «¿Sabes dónde puedo encontrarlos?» (22157, 18536, Félix Rodrifuente in Cania) and «Voy a Cania» (22156) takes the quest; «Me ocuparé de él más tarde... o jamás» (22158) leaves it. Back with the eggs (22188): without all three she waits (18555, 22183); with them «Están los tres»... she counts them, the pan (22186 hands the three eggs over, 8695-8697), the omelette (18557, «Reprimir un grito de sorpresa» 22185) and the pan on the tofu's head (18558): «Escuchar una especie de trueno» (22184) takes the follower and Renemil Belok is there. The client's «Hay un tofu en tu casa» (22155) and its «ocúpate primero de la perla de leche dorada» (18531) belong to an older order where the pearl came first; the quest's start criterion ((Qa=1523&Qo>8635)|Qf=1523) opens the tofu right after the summary, so they are left out. «A la leche caliente, batir de repente»: once the royal multicoloured blop is beaten (8676) she is making a magic bag (18317); «Voy a necesitar el caldero para la perla de leche» (21942, 18318: Gorco will help, the cauldron must be at the right heat) and «Voy a ver a Gorco» (21941) is 8677. «Dragones y chapuzonas» (1653), the Turquoise Dofus: «Hablar del dofus Turquesa» (25787): the water dragon's egg in the keeping of two creatures of Amakna (21479), a witch who took it to raise an old monster and lies under the waves (21480), back with its owner, the primordial dragon Aguabrial, who looks for a new guardian (21481), the two keys of his sanctuary with the Dofus' old guardians, the Dragon Pig and the Soft Oak (21482, the step's line), Mami Ayuto of the imps' village on the coast of Cania once they are found (21483), and «Voy a empezar la misión» (25782) takes the quest; Dofus pour les noobs («Plongeon et dragon»): «Allez voir la sorcière Mériana et parlez avec elle du Dofus Turquoise». Back from the cave (9964): «Ereziah y Aguabrial han decidido que era mejor contarte la verdad» (21484), «Hablar de la lágrima de Aguabrial» (25793) is 9964: the tear thrown into Bolgrot's fire, when the time comes (21489), «Me iré de aventuras para hacerme más fuerte» (25792) below level 120; from it, «Continuar la conversación con Ereziah Melkewel» (25794) goes on into «Extinción de los fuegos» (1654): the tear thrown into Bolgrot's fire (21485), his immortal soul locked in another dimension (21486), a spiritual form not to face it in a mortal body (21487), the Mage of Zo in Astrub (21488), and «Voy a Astrub» (25796) takes the quest; whoever was sent away to grow stronger comes back to «Hablar de la lágrima de Aguabrial» (25795, the same lines 21490-21493, «Voy a Astrub», 25788). «Este es el velo astral creado por el Mago de Zo» (25802) is 9976 and hands her half of the incantation (17080) as she says so (21494), «Tomar el trozo de pergamino» (25801): the other half with Mami Ayuto (21495), «Voy al pueblo de los salteadorillos» (25800). «Esta es la lágrima ardiente de Aguabrial» (25810): the astral shadow served (21496), «¿Has averiguado cómo invocar al espíritu de Furyha?» (25809) is 9984 and ends the quest: from level 130 the Four's old pact (21497-21502) and «Me voy a Bonta» (25803) takes «Esto parece el Sur» (1656), below it «hablaremos cuando hayas acumulado más experiencia» (21503); come back later, «¿Has averiguado cómo invocar al espíritu de Furyha?» (25812) tells the same (21504-21509, «Me voy a Bonta», 25813). Which reply goes with which line is INFERRED from their order (Dofus pour les noobs: «Rapportez alors la ressource à Mériana... Demandez alors à Mériana un Chaudron magique»); «Siento haberte molestado» (21943) leaves. «La bruja mala del Este» (1657): right after the south totem (21512) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25825/25828) -> the guardian of the east (21513/21517), Badmorva's ashes in La Cuna de Alma (21514/21518), the altar of the east (21515/21519) -> «Voy a La Cuna de Alma» (25822/25829) starts it, from level 140 (Qf=1656&PL>139); below it «Pronto lo descubrirás [...] prosigas con el entrenamiento» (21516). «Este es el tótem del este» (25834) with the totem (16895) ends it: «Tenía miedo de que Badmorva no quisiese cooperar...» (21520). «Altar del Norte» (1658): right after the east totem (21520) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> «si quieres desenterrar el siguiente tótem, el del norte, necesitarás la marca de Mami Ayuto» (21520), «Escuchar más» (25833) -> the altar of the north in Frigost (21521, the quest's step line) -> «Voy al pueblo de los salteadorillos» (25832) starts it, from level 160 (the quest's levelMin; below it 21516 as for 1657). «Este es el tótem del norte» (25839) with the totem (16896) ends it: «Has conseguido tres tótems...» (21522); the totem is kept, as the east's is. Dofus pour les noobs («Autel du Nord»): «Puis retournez auprès de Mériana en [-6,-3]. Montrez alors fièrement le totem du Nord à la sorcière». INFERRED: 25828 -> 21520 from the greeting, for whoever closed the conversation before 25833. «El salvaje salvaje Oeste» (1659): right after the north totem (21522) or later from her greeting, «¿A por qué tótem debería ir ahora?» (25828) -> the last totem, the one Furyha buried (21522), «Escuchar más» (25845) -> «*te entrega un disco de metal azul* Toma la marca de Furyha» (21523), «Tomar la marca» (25842) gives the Marca de Furyha (16893) -> the altar of the west on the island of Otomai (21524, the quest's step line) -> «Me voy a la isla de Otomai» (25841) starts it, from level 160 (Qf=1658&PL>159; below it «Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525, «Me iré de aventuras para fortalecerme» 25837). INFERRED: 25845 -> 21523 -> 25842 -> 21524 -> 25841 as the first of the client's two parallel chains (21526/21527 with 25838/25836/25835 are the same texts again and are not used). «Este es el tótem del oeste» (25846) with the totem (16897, dropped by Tierra de Amakna) ends it: «¡Lo has logrado! ¡Ya tenemos los cuatro tótems!» (21528). Dofus pour les noobs: «Retournez voir Mériana en [-6,-3]. Montrez alors le totem de l'Ouest». «Oración en los tiempos de cólera» (1663): right after the west totem (21528, «¡Ya tenemos los cuatro tótems!») or later from her greeting with «Este es el tótem del oeste» (25846) once «El salvaje salvaje Oeste» is done, «Escuchar más» (25845) -> she needs allies against her daughter (21529) -> «Seguir escuchando» (25844) -> five mystic globes from the creatures of the old enchanted forest (21530, the quest's step line) -> «Me voy a Frigost» (25843) starts it, from level 180 (the quest's levelMin; below it «Sé que no te falta valor... Ven a verme otra vez cuando seas lo suficientemente fuerte» 21525 -> 25837). «Estas son las bolas místicas» (25849) shows the five globes (10063, the engine's show objective: offered only with them carried, and they stay) -> «Ya tienes todo lo necesario para atrapar a los espíritus del agua [...] los verás si tienes la lágrima de Aguabrial» (21531) -> «¿Dónde se esconden los espíritus?» (25848) -> Sufokia, the coves of Astrub, Madrestam and Cania (21532) -> «Me marcho en busca de los espíritus del agua» (25847); 25848 again from her greeting until Mami Ayuto has been seen. Furyha's soul freed (10074): «¡El alma de Furyha ha sido liberada del fuego de Bolgrot!» (25852) does 10073 -> «Por fin, mi hija está libre» (21533) -> «Para mí, cumplir una promesa es importante» (25851) -> «Aguabrial tiene algo para ti [...] Girle Pylot te llevará a su santuario» (21534) -> «Me voy de nuevo al pueblo de los salteadorillos» (25850). Dofus pour les noobs («Une âme en colère»): «Une fois que vous avez les 5 globes, ramenez les a Mériana [...] Montrez alors les globes mystiques à Mériana», «Annoncez alors à Mériana que vous avez libéré l'âme de sa fille. Mériana vous remercie et vous conseil de retourner voir Aguabrial». INFERRED order: 25845/25844/25843, 25849/25848/25847 and 25852/25851/25850 descend as their lines rise; 25846 -> 21528 from the greeting for whoever closed the conversation after the west totem. For «La espada de la roca» (Dofus pour les noobs («L'épée du rocher»)): «Hablarle del dofus Ébano» (39379, from level 100 once «La maga de los pantanos» is done) opens her account of the Ebony Dofus, Grugalorasalar and his son (32443-32446) and the step's own line (32447): «Estallar de alegría con la idea de leer una larga epopeya» (39380, the reply Dofus pour les noobs («L'épée du rocher») names) starts the quest; grumbling (39374) gets «No me sorprende...» (32448) and the same reply. Back from the cellar's book, «Ya conozco la historia de Cocoburio» (39389, 14692) sends him to the rock of the swamps (32449-32455). Back from the rock, «No he conseguido sacar a Cocobur de su roca» (39394, 14579): the hidden signature rune, the Ubn-Ghazu powder and its three ingredients (32456-32459). The drawing of the rune shown (39398, 14582) points to Mirleen the Enchainer in Bonta (32460-32462). Cocobur shown with pride (39442, 14593) ends the quest (32494). «El dragón blanco» (1905): «La quête se lance auprès de Mériana en [-6,-3] « Parler du Dofus Ivoire »» (Dofus pour les noobs): «Hablarle del dofus Marfil» (34418, from level 180 after the swamp witch's quest, Qf=1462&PL>179) -> the rumours (28702) -> «Seguir escuchando» (34417) -> Dardondakal's trust (28703) -> «¿Qué precio hay que pagar para ser el nuevo guardián del dofus?» (34416) -> ask someone who kept his egg, Joris Jurgen (28704) -> «Ya he hablado con Joris» (34415) or «Aún no lo he encontrado» (37291) -> «Según tengo entendido, ahora se encuentra en Bonta» (28705, the quest's step line) -> «Ir a la ciudad de Bonta» (34414) starts it. INFERRED: both answers to 28704 lead to 28705; the client's second «Ir a la ciudad de Bonta» (37290) is not used. «El dofus y el alquimista» (1781): «La quête se lance en [-6,-3] auprès de Mériana en lui parlant de l'ocre « Parler du Dofus Ocre »» (Dofus pour les noobs): «Hablarle del dofus Ocre» (30319) -> the Ocre is the egg of the forest dragon, kept by the alchemist Otomai, who has begun a titanic task (25271); the quest has no step line of its own, so the reply starts it. Needs the swamp witch's quest done (Qf=1462) and level 40. El forjador de leyenda (2036, Dofus pour les noobs (Le forgeur de légende)): after the sword is shown (32494) or from the hub (39440, level 100, 2035 done) Meriana says only the one who forged Cocobur can wake it (32495). Reflexionar un instante y pensar en Volkaragnar (39436, the step's own reply) starts the quest and sends the character to the dragon smith (32497); Debo confesarte que no se como hacer eso (39555) gets the hint first (32498). INFERRED which reply leads where; ids read in order. «Jusqu'au bout du rêve» (2037, Dofus pour les noobs («Jusqu'au bout du rêve»)): «Cocobur ha recuperado su poder» (39556) -> 32570 ends it (14623), then Sramsara (32571-32573) and «Ir en busca de Sramsara» (39552) starts «En busca de Cocoburio» (2038). INFERRED reply order. Meriana after the escort (Dofus pour les noobs, «À la recherche de Crocoburio»): Leane is introduced (39631), the soul's danger is explained and the page of the grimoire starts «El crisol de Meriana» (2039). INFERRED reply order; the sword hub entry 39552 starts 2038 for a character whose 2037 is finished. Quest 2048 («En las fauces del dragón»), Dofus pour les noobs «Dans la gueule du dragon»: reply 40591 («Anunciar que has logrado lo imposible: reunir los seis dofus primordiales») opens lines 33373-33375, and the last reply starts the quest with its step line 33376. Reply pairing INFERRED from the message order. Fix: the start reply of 2048 ends the talk; 33376 is the quest step's own text, not a line of Meriana's tree. Fix 2: 33376 (the step's dialog) is a line of her own; its reply starts 2048. Quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 39972 («Evocar la leyenda de la bruja anutrof y de la fénix») -> 32884 (she could be the witch), 39971 -> 32885 (Barda Yaga is her mother), 39970 («¿Sabes dónde está Saca Yagá?») -> 32886 and 39969 («Darle las gracias a Meriana y dirigirte a Cania») ends 14714. Pairing INFERRED from the descending reply ids. «Missicitudes» (1792): what Kalisthe is after and the traveller to meet (31321, 26109-26113: 11663); Dofus pour les noobs («Mississitudes»). «Le destin de Kalisthe» (1793): the dragons are out of danger (31329, 26114, 26115: 11694); Rimanda's silk is the achievement's reward. Dofus pour les noobs («Le destin de Kalisthe»). 2043: client step 2695 and NPC templates, https://www.dofuspourlesnoobs.com/l-oeuf-de-crocabulia.html. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
     },
   {
       "npc": 2256,
@@ -126915,7 +127464,12 @@
             { "reply": 56008, "next": 42966, "quest": 2180, "afterObjective": 16914, "criterion": "PO!23705" },
             { "criterion": "Qa=2162&Qo>16855&Qo<16856", "next": 43060, "reply": 56120 },
             { "criterion": "Qa=2407&Qo>18147&Qo<18148&Ue!-2407194", "next": 45875, "reply": 60866 },
-            { "criterion": "Qa=2160&Qo>18117&Qo<18119&PO!23705", "next": 42966, "reply": 56008 }
+            { "criterion": "Qa=2160&Qo>18117&Qo<18119&PO!23705", "next": 42966, "reply": 56008 },
+            {
+              "reply": 56008,
+              "next": 42966,
+              "criterion": "Qa=2409&Qo>18088&Qo<18089&Ue=-2409002&PO!23705"
+            }
           ]
         },
         {
@@ -126970,7 +127524,12 @@
           "message": 42966,
           "choices": [
             { "reply": 56007, "quest": 2180, "afterObjective": 16914, "gives": 23705, "criterion": "PO!23705" },
-            { "criterion": "Qa=2160&Qo>18117&Qo<18119&PO!23705", "gives": 23705, "reply": 56007 }
+            { "criterion": "Qa=2160&Qo>18117&Qo<18119&PO!23705", "gives": 23705, "reply": 56007 },
+            {
+              "reply": 56007,
+              "criterion": "Qa=2409&Qo>18088&Qo<18089&Ue=-2409002&PO!23705",
+              "gives": 23705
+            }
           ]
         },
         {
@@ -127088,7 +127647,7 @@
           ]
         }
       ],
-      "why": "Hakamori (2180 16922): her magic fights the curse but not the Cima Maldita; she asks for the soul thief's grimoire and sends the player to Melazutam. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts. Hakamori (2180 16914): the grimoire is handed over, she ties the charm 23705 (30 minutes) and renews it on request. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts. The grimoire stays in the bag (the give-item objective 16914 needs it held when the reply completes); the charm 23705 is handed over on the closing reply."
+      "why": "Hakamori (2180 16922): her magic fights the curse but not the Cima Maldita; she asks for the soul thief's grimoire and sends the player to Melazutam. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts. Hakamori (2180 16914): the grimoire is handed over, she ties the charm 23705 (30 minutes) and renews it on request. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts. The grimoire stays in the bag (the give-item objective 16914 needs it held when the reply completes); the charm 23705 is handed over on the closing reply. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Use the regular charm from the hut, also on a return visit if the previous charm has expired."
     },
     {
       "npc": 5839,
@@ -144634,6 +145193,11 @@
               "next": 54562,
               "quest": 2488,
               "criterion": "Qa=2488&Qo>18955&Qo<18966&PO=28688&PO!28699&PO=29104&PO!29105&PO<29101,100"
+            },
+            {
+              "reply": 61596,
+              "next": 46470,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050014&Pm=215744780"
             }
           ]
         },
@@ -145000,9 +145564,120 @@
               "criterion": "Qa=2488&Qo>18955&Qo<18966&PO=28688&PO!28699&PO=29104&PO!29105&Ue=-2488081"
             }
           ]
+        },
+        {
+          "message": 46470,
+          "choices": [
+            {
+              "reply": 61595,
+              "next": 46471
+            }
+          ]
+        },
+        {
+          "message": 46471,
+          "choices": [
+            {
+              "reply": 61594,
+              "next": 46472
+            }
+          ]
+        },
+        {
+          "message": 46472,
+          "choices": [
+            {
+              "reply": 61603,
+              "next": 46474
+            },
+            {
+              "reply": 61593,
+              "next": 46473
+            },
+            {
+              "reply": 61597,
+              "next": 46475
+            }
+          ]
+        },
+        {
+          "message": 46473,
+          "choices": [
+            {
+              "reply": 61601,
+              "next": 46476
+            }
+          ]
+        },
+        {
+          "message": 46474,
+          "choices": [
+            {
+              "reply": 61601,
+              "next": 46476
+            }
+          ]
+        },
+        {
+          "message": 46475,
+          "choices": [
+            {
+              "reply": 61601,
+              "next": 46476
+            }
+          ]
+        },
+        {
+          "message": 46476,
+          "choices": [
+            {
+              "reply": 61600,
+              "next": 46477
+            }
+          ]
+        },
+        {
+          "message": 46477,
+          "choices": [
+            {
+              "reply": 61599,
+              "next": 46478
+            }
+          ]
+        },
+        {
+          "message": 46478,
+          "choices": [
+            {
+              "reply": 61602,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050014&Pm=215744780&PO!25276",
+              "quest": 2409,
+              "completes": 18081,
+              "params": [
+                [
+                  30,
+                  18081
+                ]
+              ],
+              "gives": 25276
+            },
+            {
+              "reply": 61598,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050014&Pm=215744780&PO!25276",
+              "quest": 2409,
+              "completes": 18081,
+              "params": [
+                [
+                  30,
+                  18081
+                ]
+              ],
+              "gives": 25276
+            }
+          ]
         }
       ],
-      "why": "Djaul alignment-based pledge, native demon stone and souls, exact quota hand-in and persistent post-payment marker."
+      "why": "Djaul alignment-based pledge, native demon stone and souls, exact quota hand-in and persistent post-payment marker. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
     },
     {
       "npc": 3229,
@@ -148148,12 +148823,56 @@
         {
           "message": 25318,
           "choices": [
-            { "reply": 30389, "next": 25330, "quest": 1784, "afterObjective": 11521, "beforeObjective": 11522 },
-            { "reply": 30405, "next": 25339, "quest": 1784, "afterObjective": 11527, "beforeObjective": 11528, "criterion": "PO=18254" },
-            { "reply": 31571, "next": 25350, "criterion": "Qf=1784&PO!18255" },
-            { "reply": 30435, "next": 25367, "criterion": "Qf=1784&Qf=1665&PL>169", "beforeQuest": 1785 },
-            { "reply": 31991, "quest": 1833, "beforeObjective": 12116, "next": 26639, "afterObjective": 12115 },
-            { "reply": 40193, "next": 33068, "quest": 2049, "afterObjectives": [14660, 14669, 14670], "beforeObjective": 14671, "criterion": "PO=20222&PO=20223", "completes": 14671, "params": [[30, 14671]] }
+            {
+              "reply": 61644,
+              "next": 46510,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050013&Pm=163054594"
+            },
+            {
+              "reply": 30389,
+              "next": 25330,
+              "quest": 1784,
+              "afterObjective": 11521,
+              "beforeObjective": 11522
+            },
+            { "reply": 30405, "next": 25339, "criterion": "PO=18254", "quest": 1784, "afterObjective": 11527, "beforeObjective": 11528 },
+            {
+              "reply": 31571,
+              "next": 25350,
+              "criterion": "Qf=1784&PO!18255"
+            },
+            {
+              "reply": 30435,
+              "next": 25367,
+              "criterion": "Qf=1784&Qf=1665&PL>169",
+              "beforeQuest": 1785
+            },
+            {
+              "reply": 31991,
+              "quest": 1833,
+              "beforeObjective": 12116,
+              "next": 26639,
+              "afterObjective": 12115
+            },
+            {
+              "reply": 40193,
+              "next": 33068,
+              "quest": 2049,
+              "afterObjectives": [
+                14660,
+                14669,
+                14670
+              ],
+              "beforeObjective": 14671,
+              "criterion": "PO=20222&PO=20223",
+              "completes": 14671,
+              "params": [
+                [
+                  30,
+                  14671
+                ]
+              ]
+            }
           ]
         },
         {
@@ -148358,9 +149077,45 @@
           "choices": [
             { "reply": 40194 }
           ]
+        },
+        {
+          "message": 46510,
+          "choices": [
+            {
+              "reply": 61643,
+              "next": 46511
+            }
+          ]
+        },
+        {
+          "message": 46511,
+          "choices": [
+            {
+              "reply": 61642,
+              "next": 46512
+            }
+          ]
+        },
+        {
+          "message": 46512,
+          "choices": [
+            {
+              "reply": 61641,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050013&Pm=163054594&PO!25276",
+              "quest": 2409,
+              "completes": 18081,
+              "params": [
+                [
+                  30,
+                  18081
+                ]
+              ],
+              "gives": 25276
+            }
+          ]
         }
       ],
-      "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim. Quest 2048, Dofus pour les noobs «Dans la gueule du dragon» (2048): the quest's last talk (14646); its last reply closes it so the reward comes after the talk. «S'armer contre le destin» (2049): her last words of 2048 in full (32887 -> 32888 -> 32889 -> 32890), the quest taken with the six Dofus in the bag (39973), again by whoever left without it; the eye and the scissors shown (40193: 14671), and «en continuant votre discussion avec Rimanda vous débloquez la suivante» (33068, 40196: 2050). Dofus pour les noobs («S'armer contre le destin»)."
+      "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim. Quest 2048, Dofus pour les noobs «Dans la gueule du dragon» (2048): the quest's last talk (14646); its last reply closes it so the reward comes after the talk. «S'armer contre le destin» (2049): her last words of 2048 in full (32887 -> 32888 -> 32889 -> 32890), the quest taken with the six Dofus in the bag (39973), again by whoever left without it; the eye and the scissors shown (40193: 14671), and «en continuant votre discussion avec Rimanda vous débloquez la suivante» (33068, 40196: 2050). Dofus pour les noobs («S'armer contre le destin»). 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
     },
     {"npc": 3706, "map": 175637506, "opening": 26643, "lines": [{"message": 26643, "choices": [{"reply": 31992, "quest": 1833, "criterion": "Qa=1833&Qo>12117&Qo<12126", "passage": -1833001}]}], "openings": [], "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
     {"npc": 3680, "map": 175115268, "opening": 26644, "lines": [{"message": 26644, "choices": [{"reply": 31997, "quest": 1833, "beforeObjective": 12120, "next": 26645, "afterObjective": 12119}]}, {"message": 26645, "choices": [{"reply": 31996, "quest": 1833, "beforeObjective": 12120, "next": 26646, "afterObjective": 12119}]}, {"message": 26646, "choices": [{"reply": 31995, "quest": 1833, "beforeObjective": 12120, "next": 26647, "afterObjective": 12119}]}, {"message": 26647, "choices": [{"reply": 31994, "quest": 1833, "beforeObjective": 12120, "next": 26648, "afterObjective": 12119}]}, {"message": 26648, "choices": [{"reply": 31993, "quest": 1833, "beforeObjective": 12120, "afterObjective": 12119}]}, {"message": 26649, "choices": [{"reply": 31999, "quest": 1833, "beforeObjective": 12125, "afterObjective": 12124}]}], "openings": [{"quest": 1833, "pending": 12125, "message": 26649, "objective": 12124}, {"quest": 1833, "pending": 12120, "message": 26644, "objective": 12119}], "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
@@ -183567,6 +184322,21 @@
               "reply": 68206,
               "next": 50891,
               "criterion": "Qf=2448&Qf=2420&Qa!2449&Qf!2449&PL>189&OA=1705&PO=737&PO=694&PO=739&PO=7754&PO=7115&PO=7114"
+            },
+            {
+              "reply": 61124,
+              "next": 46110,
+              "criterion": "Qa!2409&Qf!2409&PL>189&OA=1705&Qf=2406&PO=737&PO=694&PO=739&PO=7754&PO=7115&PO=7114&(Ue=-2050011|Ue=-2050012|Ue=-2050013|Ue=-2050014|Ue=-2050015|Ue=-2050016)"
+            },
+            {
+              "reply": 61657,
+              "next": 46522,
+              "criterion": "Qa=2409&Qo>18086&Qo<18087"
+            },
+            {
+              "reply": 61667,
+              "next": 46530,
+              "criterion": "Qa=2409&Qo>18091&Qo<18092"
             }
           ]
         },
@@ -183641,9 +184411,209 @@
               ]
             }
           ]
+        },
+        {
+          "message": 46110,
+          "choices": [
+            {
+              "reply": 61123,
+              "next": 46111,
+              "criterion": "Ue=-2050012|Ue=-2050013"
+            },
+            {
+              "reply": 61129,
+              "next": 46113,
+              "criterion": "Ue=-2050014|Ue=-2050016"
+            },
+            {
+              "reply": 61134,
+              "next": 46115,
+              "criterion": "Ue=-2050011|Ue=-2050015"
+            }
+          ]
+        },
+        {
+          "message": 46115,
+          "choices": [
+            {
+              "reply": 61132,
+              "criterion": "Ue=-2050011",
+              "startsQuest": 2409,
+              "params": [
+                [
+                  34,
+                  2409
+                ]
+              ]
+            },
+            {
+              "reply": 61133,
+              "criterion": "Ue=-2050015",
+              "startsQuest": 2409,
+              "params": [
+                [
+                  34,
+                  2409
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 46111,
+          "choices": [
+            {
+              "reply": 61121,
+              "criterion": "Ue=-2050012",
+              "startsQuest": 2409,
+              "params": [
+                [
+                  34,
+                  2409
+                ]
+              ]
+            },
+            {
+              "reply": 61122,
+              "criterion": "Ue=-2050013",
+              "startsQuest": 2409,
+              "params": [
+                [
+                  34,
+                  2409
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 46113,
+          "choices": [
+            {
+              "reply": 61127,
+              "criterion": "Ue=-2050014",
+              "startsQuest": 2409,
+              "params": [
+                [
+                  34,
+                  2409
+                ]
+              ]
+            },
+            {
+              "reply": 61128,
+              "criterion": "Ue=-2050016",
+              "startsQuest": 2409,
+              "params": [
+                [
+                  34,
+                  2409
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 46522,
+          "choices": [
+            {
+              "reply": 61656,
+              "next": 46523
+            }
+          ]
+        },
+        {
+          "message": 46523,
+          "choices": [
+            {
+              "reply": 61655,
+              "next": 46524
+            }
+          ]
+        },
+        {
+          "message": 46524,
+          "choices": [
+            {
+              "reply": 61661,
+              "next": 46525
+            }
+          ]
+        },
+        {
+          "message": 46525,
+          "choices": [
+            {
+              "reply": 61660,
+              "next": 46526
+            }
+          ]
+        },
+        {
+          "message": 46526,
+          "choices": [
+            {
+              "reply": 61658,
+              "quest": 2409,
+              "completes": 18087,
+              "params": [
+                [
+                  30,
+                  18087
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 46530,
+          "choices": [
+            {
+              "reply": 61666,
+              "next": 46531
+            },
+            {
+              "reply": 61670,
+              "next": 46535
+            }
+          ]
+        },
+        {
+          "message": 46531,
+          "choices": [
+            {
+              "reply": 61665,
+              "criterion": "Qa=2409&Qo>18091&Qo<18092",
+              "quest": 2409,
+              "completes": 18092,
+              "params": [
+                [
+                  30,
+                  18092
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 46535,
+          "choices": [
+            {
+              "reply": 61665,
+              "criterion": "Qa=2409&Qo>18091&Qo<18092",
+              "quest": 2409,
+              "completes": 18092,
+              "params": [
+                [
+                  30,
+                  18092
+                ]
+              ]
+            }
+          ]
         }
       ],
-      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Expose the question about the queen alongside the dream services. The handover is 50894."
+      "why": "Quests 2135, 2160, 2202, 2406, 2407, 2408. Client 3.6 NPC 6167 «Draconiros», message 46101 (text 898866), other matching messages 46102, 46103, 46104, 46105, 46106, matching replies 61109, 61110, 61112, 61113, 61114, 61118. INFERRED: message and reply lists are separate in the client. 2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Expose the question about the queen alongside the dream services. The handover is 50894. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Follow the saved outcome of the encounter with the Nordes (quest 2050). Two guides share each answer. The ordering of reply variants is inferred. 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Return after hearing the shadow. Both attitudes lead to the same reward."
     },
   {
       "map": 211290112,
@@ -195651,7 +196621,12 @@
             { "criterion": "Qa=1327&Qo>7462&Qo<7463&Ue=-13274631&(PO=14165|Ue=-13274632)", "marks": -13274632, "next": 14940, "refused": 14940, "reply": 17523, "takes": 14165 },
             { "beforeObjective": 13069, "next": 29021, "quest": 1909, "reply": 34806 },
             { "reply": 17297 },
-            { "afterObjective": 7204, "beforeObjective": 7206, "next": 14601, "quest": 1317, "reply": 17086 }
+            { "afterObjective": 7204, "beforeObjective": 7206, "next": 14601, "quest": 1317, "reply": 17086 },
+            {
+              "reply": 61620,
+              "next": 46492,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050016&Pm=111673344"
+            }
           ]
         },
         {
@@ -195739,9 +196714,63 @@
           "choices": [
             { "criterion": "Qa=1327&Qo>7462&Qo<7463&Ue=-13274631&PO=14018", "reply": 17519 }
           ]
+        },
+        {
+          "message": 46492,
+          "choices": [
+            {
+              "reply": 61621,
+              "next": 46493
+            }
+          ]
+        },
+        {
+          "message": 46493,
+          "choices": [
+            {
+              "reply": 61625,
+              "next": 46494
+            }
+          ]
+        },
+        {
+          "message": 46494,
+          "choices": [
+            {
+              "reply": 61624,
+              "next": 46495
+            }
+          ]
+        },
+        {
+          "message": 46495,
+          "choices": [
+            {
+              "reply": 61623,
+              "next": 46496
+            }
+          ]
+        },
+        {
+          "message": 46496,
+          "choices": [
+            {
+              "reply": 61622,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050016&Pm=111673344&PO!25276",
+              "quest": 2409,
+              "completes": 18081,
+              "params": [
+                [
+                  30,
+                  18081
+                ]
+              ],
+              "gives": 25276
+            }
+          ]
         }
       ],
-      "why": "Nordalie (1909): Lachandi says the dragon's fate is in Atroskuld's hands (29021, 29022). Nordalie (1909): Lachandi says the dragon's fate is in Atroskuld's hands (29021, 29022). Lachandi asks for Kallishindri's voice (Ivory quest 1912, step dialog 29026) (Dofus pour les noobs, Nordalie / Le bonheur est dans le spray / Une voix de cristal / Mort dans l'ame / Le guerrier noir; INFERRED order of the replies). «Une voix de crystal» (1912, 13138): «Donner le crystal» to Lachandi at [-76,-80] (Dofus pour les noobs, «Une voix de crystal») (34813, her thanks 29027). Lachandi (7205). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116)."
+      "why": "Nordalie (1909): Lachandi says the dragon's fate is in Atroskuld's hands (29021, 29022). Nordalie (1909): Lachandi says the dragon's fate is in Atroskuld's hands (29021, 29022). Lachandi asks for Kallishindri's voice (Ivory quest 1912, step dialog 29026) (Dofus pour les noobs, Nordalie / Le bonheur est dans le spray / Une voix de cristal / Mort dans l'ame / Le guerrier noir; INFERRED order of the replies). «Une voix de crystal» (1912, 13138): «Donner le crystal» to Lachandi at [-76,-80] (Dofus pour les noobs, «Une voix de crystal») (34813, her thanks 29027). Lachandi (7205). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
     },
   {
       "map": 112204547,
@@ -199142,6 +200171,377 @@
         }
       ],
       "why": "2449, step 3105. Client templates and https://www.dofuspourlesnoobs.com/la-bete-au-bois-dormant.html. Ask about the betrayal after hearing the decision. INFERRED: the first group of farewells follows the first matching block of messages."
+    },
+    {
+      "npc": 2802,
+      "map": 88081174,
+      "opening": 46489,
+      "lines": [
+        {
+          "message": 46489,
+          "choices": [
+            {
+              "reply": 61619,
+              "next": 46490
+            }
+          ]
+        },
+        {
+          "message": 46490,
+          "choices": [
+            {
+              "reply": 61618,
+              "next": 46491
+            }
+          ]
+        },
+        {
+          "message": 46491,
+          "choices": [
+            {
+              "reply": 61617,
+              "criterion": "Qa=2409&Qo<18081&Ue=-2050015&Pm=88081174&PO!25276",
+              "quest": 2409,
+              "completes": 18081,
+              "params": [
+                [
+                  30,
+                  18081
+                ]
+              ],
+              "gives": 25276
+            }
+          ]
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The mentor gives the reusable box on the last answer. INFERRED: pairing of replies in the client variants."
+    },
+    {
+      "npc": 6204,
+      "map": 215222272,
+      "opening": 46514,
+      "lines": [
+        {
+          "message": 46514,
+          "choices": [
+            {
+              "reply": 61650,
+              "next": 46515
+            }
+          ]
+        },
+        {
+          "message": 46515,
+          "choices": [
+            {
+              "reply": 61648,
+              "next": 46516
+            },
+            {
+              "reply": 61649
+            }
+          ]
+        },
+        {
+          "message": 46516,
+          "choices": [
+            {
+              "reply": 61647,
+              "next": 46517
+            }
+          ]
+        },
+        {
+          "message": 46517,
+          "choices": [
+            {
+              "reply": 61651,
+              "criterion": "Qa=2409&Qo>18083&Qo<18085"
+            }
+          ]
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
+    },
+    {
+      "npc": 6196,
+      "map": 215222272,
+      "opening": 46518,
+      "lines": [
+        {
+          "message": 46518,
+          "choices": [
+            {
+              "reply": 61654,
+              "next": 46519
+            }
+          ]
+        },
+        {
+          "message": 46519,
+          "choices": [
+            {
+              "reply": 61653,
+              "next": 46520
+            }
+          ]
+        },
+        {
+          "message": 46520,
+          "choices": [
+            {
+              "reply": 61652,
+              "next": 46521,
+              "quest": 2409,
+              "completes": 18086,
+              "params": [
+                [
+                  30,
+                  18086
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 46521,
+          "choices": []
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
+    },
+    {
+      "npc": 6207,
+      "map": 183767048,
+      "opening": 46541,
+      "lines": [
+        {
+          "message": 46541,
+          "choices": [
+            {
+              "reply": 61687,
+              "next": 46542
+            }
+          ]
+        },
+        {
+          "message": 46542,
+          "choices": [
+            {
+              "reply": 61686,
+              "next": 46543
+            }
+          ]
+        },
+        {
+          "message": 46543,
+          "choices": [
+            {
+              "reply": 61685,
+              "next": 46544
+            }
+          ]
+        },
+        {
+          "message": 46544,
+          "choices": [
+            {
+              "reply": 61684,
+              "next": 46547
+            },
+            {
+              "reply": 61688,
+              "next": 46545
+            }
+          ]
+        },
+        {
+          "message": 46545,
+          "choices": [
+            {
+              "reply": 61683,
+              "next": 46546
+            }
+          ]
+        },
+        {
+          "message": 46546,
+          "choices": [
+            {
+              "reply": 61682,
+              "marks": -2409002
+            },
+            {
+              "reply": 61681,
+              "marks": -2409002
+            }
+          ]
+        },
+        {
+          "message": 46548,
+          "choices": [
+            {
+              "reply": 61691,
+              "next": 46549
+            }
+          ]
+        },
+        {
+          "message": 46549,
+          "choices": [
+            {
+              "reply": 61690,
+              "marks": -2409002
+            },
+            {
+              "reply": 61689,
+              "marks": -2409002
+            }
+          ]
+        },
+        {
+          "message": 46547,
+          "choices": [
+            {
+              "reply": 61692,
+              "next": 46548
+            }
+          ]
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. The confrontation at the summit requires hearing the entire exchange after prayer."
+    },
+    {
+      "npc": 6205,
+      "map": 209453064,
+      "opening": 46556,
+      "lines": [
+        {
+          "message": 46556,
+          "choices": [
+            {
+              "reply": 61700,
+              "next": 46557,
+              "criterion": "Qa=2409&Qo>18088&Qo<18089&Ue=-2409002&PO=23705"
+            },
+            {
+              "reply": 61703,
+              "next": 46559,
+              "criterion": "Qa=2409&Qo>18089&Qo<18090"
+            }
+          ]
+        },
+        {
+          "message": 46557,
+          "choices": [
+            {
+              "reply": 61701,
+              "next": 46558
+            }
+          ]
+        },
+        {
+          "message": 46558,
+          "choices": [
+            {
+              "reply": 61699,
+              "criterion": "Qa=2409&Qo>18088&Qo<18089&Ue=-2409002&PO=23705"
+            }
+          ]
+        },
+        {
+          "message": 46559,
+          "choices": [
+            {
+              "reply": 61702,
+              "criterion": "Qa=2409&Qo>18089&Qo<18090",
+              "quest": 2409,
+              "completes": 18090,
+              "params": [
+                [
+                  30,
+                  18090
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
+    },
+    {
+      "npc": 6206,
+      "map": 209453064,
+      "opening": 46560,
+      "lines": [
+        {
+          "message": 46560,
+          "choices": [
+            {
+              "reply": 61709,
+              "next": 46561
+            }
+          ]
+        },
+        {
+          "message": 46561,
+          "choices": [
+            {
+              "reply": 61707,
+              "next": 46562
+            }
+          ]
+        },
+        {
+          "message": 46562,
+          "choices": [
+            {
+              "reply": 61708,
+              "next": 46563
+            }
+          ]
+        },
+        {
+          "message": 46563,
+          "choices": [
+            {
+              "reply": 61706,
+              "next": 46564
+            },
+            {
+              "reply": 61705,
+              "next": 46565
+            }
+          ]
+        },
+        {
+          "message": 46564,
+          "choices": [
+            {
+              "reply": 61710,
+              "next": 46565
+            }
+          ]
+        },
+        {
+          "message": 46565,
+          "choices": [
+            {
+              "reply": 61704,
+              "criterion": "Qa=2409&Qo>18090&Qo<18091",
+              "quest": 2409,
+              "completes": 18091,
+              "params": [
+                [
+                  30,
+                  18091
+                ]
+              ]
+            }
+          ]
+        }
+      ],
+      "why": "2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html."
     }
   ]
 }

@@ -441,7 +441,7 @@
    "ways": [
     {
      "name": 104,
-     "criterion": "Qa=2194&Qo>16294&Qo<16295"
+     "criterion": "(Qa=2194&Qo>16294&Qo<16295)|(Qa=2409&Qo>18087&Qo<18088&Ue=-2409001&POE737&POE694&POE739&POE7754&POE7115&POE7114)"
     },
     {
      "name": 47,
@@ -456,7 +456,7 @@
      "criterion": "Qa=1938|Qf=1938"
     }
    ],
-   "why": "the statue of the class-11 temple; the 2.73 graph's transitions from it: to Astrub (Qo>4882&PG=11), to the gods' territory (Qa=1938|Qf=1938). «Rezar» (SkillNamesDataRoot 104) once the evil dopeul is beaten in «Protección divina», for the Twelve's blessing (16295; Dofus pour les noobs, «Protection divine»: «rendez-vous devant la statue de votre temple, cliquez dessus pour « Prier »»)."
+   "why": "the statue of the class-11 temple; the 2.73 graph's transitions from it: to Astrub (Qo>4882&PG=11), to the gods' territory (Qa=1938|Qf=1938). «Rezar» (SkillNamesDataRoot 104) once the evil dopeul is beaten in «Protección divina», for the Twelve's blessing (16295; Dofus pour les noobs, «Protection divine»: «rendez-vous devant la statue de votre temple, cliquez dessus pour « Prier »»). 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Prayer after Chaki Triss requires all six Dofus worn."
   },
   {
    "map": 183768070,
