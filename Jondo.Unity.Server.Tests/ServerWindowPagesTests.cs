@@ -298,6 +298,19 @@ public sealed class ServerWindowPagesTests
             Click(window, $"Mode.{kwismas}.Auto");
             Assert.Equal(applies, server.EventApplies);
 
+            // Osavora's season: the week's own until one is held.
+            var week = OsavoraSeasons.OfTheWeek(new DateTimeOffset(window.Events.Now));
+            Assert.Equal(T(Language.En, "Season." + week), Find<TextBlock>(window, "State.osavora").Text);
+            foreach (var season in Enum.GetValues<OsavoraSeasons.Season>())
+            {
+                Click(window, $"Season.{season}");
+                Assert.Equal(season, server.Events.Osavora);
+                Assert.Equal(T(Language.En, "Season." + season), Find<TextBlock>(window, "State.osavora").Text);
+                Assert.Contains(T(Language.En, "Season." + week), Find<TextBlock>(window, "Calendar.osavora").Text);
+            }
+            Click(window, "Season.Auto");
+            Assert.Null(server.Events.Osavora);
+
             var monsters = Find<ToggleSwitch>(window, "EventMonsters");
             var chance = Find<Slider>(window, "EventChance");
             monsters.IsChecked = false;

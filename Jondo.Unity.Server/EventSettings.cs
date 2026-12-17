@@ -40,6 +40,9 @@ namespace Jondo.Unity.Server
         public EventMode Pwak { get; set; }
         public EventMode Ripate { get; set; }
 
+        /// <summary>The season Osavora is held in, or null to let them turn every week.</summary>
+        public OsavoraSeasons.Season? Osavora { get; set; }
+
         /// <summary>Whether the event monsters come out while their event runs.</summary>
         public bool EventMonsters { get; set; } = true;
 
@@ -152,6 +155,7 @@ namespace Jondo.Unity.Server
             var parts = new List<string>();
             foreach (int id in SeasonalEvents.Events)
                 parts.Add($"{SeasonalEvents.KeyOf(id)} {ModeOf(id)}");
+            parts.Add($"osavora {Osavora?.ToString() ?? "Auto"}");
             parts.Add(EventMonsters ? $"monsters {EventMonsterChance}%" : "monsters off");
             return string.Join(", ", parts);
         }
