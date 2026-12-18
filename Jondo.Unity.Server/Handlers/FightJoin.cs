@@ -653,8 +653,13 @@ namespace Jondo.Unity.Server.Handlers
             var members = MobSpawnManager.MembersFor(group, fight.CombatSlotsIn(FightInstance.Azules));
             lock (fight)
             {
-                return fight.ReplaceMonsters(members.Count,
+                var regrown = fight.ReplaceMonsters(members.Count,
                     (index, id, cell) => BuildMonsterFighter(members[index], id, cell));
+                // In adventure mode the rebuilt monsters at the level of the strongest character,
+                // whom this join or leave may have changed (Managers.AdventureScaling); never once
+                // the fight is on, when nothing is rebuilt.
+                if (fight.State == FightState.Placement) Managers.AdventureScaling.Apply(fight);
+                return regrown;
             }
         }
 

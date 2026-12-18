@@ -280,6 +280,15 @@ namespace Jondo.Unity.Server.Managers
             public int Apart { get; set; }
 
             /// <summary>
+            /// How many of its first members, its bosses, a room fought in waves keeps out of the
+            /// first one for a later one (<see cref="DimensionDungeons"/> «bossInWave»): the
+            /// Amargura de la Psicopompa comes only with the Pozo de las Sombralmas' last wave.
+            /// The first wave is then the room's count without them (<see cref="MembersFor"/>).
+            /// Zero for any other group.
+            /// </summary>
+            public int Later { get; set; }
+
+            /// <summary>
             /// Drawn from its subarea on the fly (<see cref="GenerateDynamicMobsForMap"/>,
             /// <see cref="RespawnOneGroup"/>), not loaded: what a map with nothing to come back to
             /// stands with.
@@ -800,7 +809,7 @@ namespace Jondo.Unity.Server.Managers
         /// Malefíscof and her seven on 350, outside the room, where nobody could see them, let alone
         /// click them to start the fight.
         /// </remarks>
-        private static MobGroup? ComposeDungeonRoom(DungeonManager.Dungeon dungeon, int index,
+        internal static MobGroup? ComposeDungeonRoom(DungeonManager.Dungeon dungeon, int index,
                                                     IReadOnlyList<int> fallback, long id, int? cell)
         {
             long room = dungeon.Rooms[index];
@@ -827,11 +836,17 @@ namespace Jondo.Unity.Server.Managers
             var roster = RoomRoster(dungeon, room, RosterOf(room), fallback, DungeonManager.IsBoss);
 
             // A room whose guide counts the monsters beside its boss (Dungeon.Sizes): its bosses
-            // come on top of the largest count, so eight players meet nine.
+            // come on top of the largest count, so eight players meet nine. A room fought in waves
+            // may count them on its waves' row instead (DimensionDungeons «waveSizes»), and may
+            // keep its bosses for a later wave («bossInWave»): room for them on top of eight.
             bool bossAlone = bossRoom && dungeon.BossAlone;
-            int[]? sizes = !bossAlone && dungeon.Sizes.TryGetValue(room, out var written) ? written : null;
+            var (waveSizes, bossesWait) = bossRoom && !bossAlone ? DimensionDungeons.RoomOf(dungeon, room) : default;
+            int[]? sizes = bossAlone ? null
+                         : dungeon.Sizes.TryGetValue(room, out var written) ? written
+                         : waveSizes?.ToArray();
             IReadOnlyList<int> bosses = bossRoom ? dungeon.Bosses : Array.Empty<int>();
-            int capacity = sizes == null ? DungeonGroupSize : bosses.Distinct().Count() + sizes.Max();
+            int waiting = bossesWait ? bosses.Distinct().Count() : 0;
+            int capacity = sizes == null ? DungeonGroupSize + waiting : bosses.Distinct().Count() + sizes.Max();
 
             // A boss fought alone (DungeonManager.BossFightsAlone): his room is him and nobody else.
             var members = bossAlone
@@ -840,6 +855,7 @@ namespace Jondo.Unity.Server.Managers
                               QuarryOf(dungeon, room, bossRoom), capacity);
             if (members.Count == 0) return null;
             if (adventure) members = AtAdventureGrade(members);
+            int leading = members.TakeWhile(m => m.Monster != null && bosses.Contains(m.Monster.Id)).Count();
 
             return new MobGroup
             {
@@ -849,8 +865,9 @@ namespace Jondo.Unity.Server.Managers
                 Modular = true,
                 Leaders = bossAlone ? members.Count : 0,
                 Sizes = sizes,
-                Apart = sizes == null ? 0
-                      : members.TakeWhile(m => m.Monster != null && bosses.Contains(m.Monster.Id)).Count(),
+                Apart = sizes == null ? 0 : leading,
+                // Its bosses wait for their wave only if somebody is there to fight the first.
+                Later = waiting > 0 && leading < members.Count ? leading : 0,
                 // A dungeon room's group waits where the room puts it: it does not roam.
             };
         }
@@ -1239,12 +1256,38 @@ namespace Jondo.Unity.Server.Managers
         /// A room whose guide counts the monsters beside its boss (<see cref="MobGroup.Sizes"/>)
         /// brings its <see cref="MobGroup.Apart"/> bosses and that many more.
         /// A boss of <see cref="MonsterPartyGrades"/> comes at the grade of that many fighters.
+        /// A room that keeps its bosses for a later wave (<see cref="MobGroup.Later"/>) brings
+        /// the same count without them: that many more, or the first clamp(fighters, 4, 8) after
+        /// them (<see cref="WaitingFor"/> gives them).
         /// </summary>
         public static List<MobMember> MembersFor(MobGroup group, int fighters)
             => !group.Modular
                 ? group.Members
+                : group.Later > 0
+                ? group.Members.Skip(group.Later).Take(SizeFor(group, fighters) - group.Apart)
+                    .Select(member => ForParty(member, fighters)).ToList()
                 : group.Members.Take(Math.Max(group.Leaders, SizeFor(group, fighters)))
                     .Select(member => ForParty(member, fighters)).ToList();
+
+        /// <summary>
+        /// The bosses a dungeon room's group keeps out of the first wave for a later one
+        /// (<see cref="MobGroup.Later"/>), as they fight that many fighters: at the grade
+        /// <see cref="MembersFor"/> would have given them. Empty for any other group.
+        /// </summary>
+        public static List<MobMember> WaitingFor(MobGroup group, int fighters)
+            => group.Modular
+                ? group.Members.Take(group.Later).Select(member => ForParty(member, fighters)).ToList()
+                : new List<MobMember>();
+
+        /// <summary>
+        /// Every member of a dungeon room's group at the grade it fights that many fighters at
+        /// (<see cref="MembersFor"/>): what a room fought in waves draws its later waves from, so
+        /// that they come at its first one's level. Dofus pour les noobs gives La Source's
+        /// advanced wave dungeons one level by party size, 200 up to four characters to 212 for
+        /// eight, not one a wave. The group's own members for any other group.
+        /// </summary>
+        public static List<MobMember> PartyGraded(MobGroup group, int fighters)
+            => group.Modular ? group.Members.Select(member => ForParty(member, fighters)).ToList() : group.Members;
 
         /// <summary>How many of a dungeon room's group fight that many fighters, before its leaders.</summary>
         private static int SizeFor(MobGroup group, int fighters)
@@ -1861,6 +1904,7 @@ namespace Jondo.Unity.Server.Managers
             Leaders = group.Leaders,
             Sizes = group.Sizes,
             Apart = group.Apart,
+            Later = group.Later,
             OnTheFly = group.OnTheFly,
             CanRoam = group.CanRoam,
             Criterion = group.Criterion,
