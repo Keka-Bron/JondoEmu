@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol.Game;
 
@@ -11,8 +9,7 @@ namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
     /// Following the party leader: a member asks to (imh) or stops (imo), and every move of the
-    /// leader reaches whoever follows him. The messages, and the frames they were measured in, are
-    /// in <see cref="PartyFollowProtocol"/>.
+    /// leader reaches whoever follows him.
     /// </summary>
     /// <remarks>
     /// ─── The member's client does the walking ─────────────────────────────────────────────
@@ -78,11 +75,14 @@ namespace Jondo.Unity.Server.Handlers
     public static class PartyFollowHandler
     {
         /// <summary>One frame for one character.</summary>
-        internal readonly record struct Delivery(long To, byte[]? Frame, GameEvent? Event)
+        internal readonly record struct Delivery(long To, GameFrame Frame)
         {
-            internal Delivery(long to, byte[] frame) : this(to, frame, null) { }
-            internal Delivery(long to, GameEvent message) : this(to, null, message) { }
+            internal Delivery(long to, GameEvent message) : this(to, new GameFrame(message)) { }
+            internal Delivery(long to, GameResponse response, int uid) : this(to, new GameFrame(response, uid)) { }
         }
+
+        private static TextInformationEvent Notice(int id, string name)
+            => new(TextInformationType.TextInformationMessage, id, [name ?? ""]);
 
         /// <summary>
         /// What the handler needs of the leader: who he is and where. A <see cref="MapId"/> of 0
@@ -98,15 +98,8 @@ namespace Jondo.Unity.Server.Handlers
 
         // ─── imh: follow the leader ─────────────────────────────────────────────
 
-        public static async Task FollowAsync(NetworkStream stream, byte[] payload)
-        {
-            var me = SessionContext.Current;
-            var plan = PlanFollow(me.CharacterId, me.State.CharacterName,
-                                  ConnectionProtocol.RequestId(payload), Live);
-            await DeliverAsync(stream, me.CharacterId, plan);
-
-            Console.WriteLine($"[Party] {me.State.CharacterName} follows the party leader.");
-        }
+        internal static Task FollowAsync(GameSession actor, int uid)
+            => DeliverAsync(actor, PlanFollow(actor.CharacterId, actor.State.CharacterName, uid, Live));
 
         /// <summary>
         /// The answer to an imh, and the notice to the leader. In the capture's order: 1662, ikv,
@@ -122,7 +115,7 @@ namespace Jondo.Unity.Server.Handlers
         /// client does each time following is switched on, frames 0 and 10 -- the leader has
         /// already been told.
         /// </remarks>
-        internal static List<Delivery> PlanFollow(long memberId, string memberName, long requestId,
+        internal static List<Delivery> PlanFollow(long memberId, string memberName, int requestId,
                                                   Func<long, LeaderView?> leaderOf,
                                                   long followedId = Parties.TheLeader)
         {
@@ -133,65 +126,44 @@ namespace Jondo.Unity.Server.Handlers
 
             if (leader != null)
             {
-                plan.Add(new Delivery(memberId, PartyFollowProtocol.BuildFollowing(leader.Name)));
+                plan.Add(new Delivery(memberId, Notice(1662, leader.Name)));
                 if (leader.MapId > 0)
                 {
-                    plan.Add(new Delivery(memberId, PartyFollowProtocol.BuildLeaderPosition(
-                        leader.MapId, leader.Map, leader.CellId)));
+                    plan.Add(new Delivery(memberId, Position(leader)));
                 }
             }
 
-            plan.Add(new Delivery(memberId, PartyFollowProtocol.BuildFollowAnswer(requestId)));
+            plan.Add(new Delivery(memberId, new PartyFollowResponse(), requestId));
 
             if (leader != null && isNew)
-                plan.Add(new Delivery(leader.Id, PartyFollowProtocol.BuildFollowsYou(memberName)));
+                plan.Add(new Delivery(leader.Id, Notice(1663, memberName)));
 
             return plan;
         }
 
         // ─── imr: follow a member ───────────────────────────────────────────────
 
-        public static async Task FollowMemberAsync(NetworkStream stream, byte[] payload)
-        {
-            byte[]? imr = ConnectionProtocol.ReadPayload(payload, Op.Imr);
-            if (imr == null) return;
-            long memberId = ProtoMessage.Parse(imr).Fields
-                .FirstOrDefault(f => f.FieldNumber == 1 && f.WireType == 0)?.VarIntValue ?? 0;
-            if (memberId <= 0) return;
-
-            var me = SessionContext.Current;
-            var plan = PlanFollow(me.CharacterId, me.State.CharacterName,
-                                  ConnectionProtocol.RequestId(payload), Live, memberId);
-            await DeliverAsync(stream, me.CharacterId, plan);
-
-            Console.WriteLine($"[Party] {me.State.CharacterName} follows member {memberId}.");
-        }
+        internal static Task FollowMemberAsync(GameSession actor, PartyFollowMemberRequest request, int uid)
+            => request.PlayerId <= 0 || Parties.Of(actor.CharacterId)?.Id != request.PartyId
+                ? actor.SendAsync(new PartyFollowResponse(), uid)
+                : DeliverAsync(actor, PlanFollow(actor.CharacterId, actor.State.CharacterName, uid, Live, request.PlayerId));
 
         // ─── ikx: stop following a member ──────────────────────────────────────
 
-        public static async Task UnfollowMemberAsync(NetworkStream stream, byte[] payload)
+        internal static Task UnfollowMemberAsync(GameSession actor, PartyStopFollowMemberRequest request, int uid)
         {
-            if (ConnectionProtocol.ReadPayload(payload, Op.Ikx) == null) return;
-
-            var me = SessionContext.Current;
-            var plan = PlanUnfollow(me.CharacterId, me.State.CharacterName,
-                                    ConnectionProtocol.RequestId(payload), Live);
-            await DeliverAsync(stream, me.CharacterId, plan);
-
-            Console.WriteLine($"[Party] {me.State.CharacterName} stops following a member.");
+            var party = Parties.Of(actor.CharacterId);
+            if (party == null || party.Id != request.PartyId || request.PlayerId <= 0)
+                return actor.SendAsync(new PartyUnfollowResponse(), uid);
+            bool matches;
+            lock (party.Gate) matches = party.Followers.GetValueOrDefault(actor.CharacterId) == request.PlayerId;
+            return matches ? UnfollowAsync(actor, uid) : actor.SendAsync(new PartyUnfollowResponse(), uid);
         }
 
         // ─── imo: stop following ────────────────────────────────────────────────
 
-        public static async Task UnfollowAsync(NetworkStream stream, byte[] payload)
-        {
-            var me = SessionContext.Current;
-            var plan = PlanUnfollow(me.CharacterId, me.State.CharacterName,
-                                    ConnectionProtocol.RequestId(payload), Live);
-            await DeliverAsync(stream, me.CharacterId, plan);
-
-            Console.WriteLine($"[Party] {me.State.CharacterName} stops following the party leader.");
-        }
+        internal static Task UnfollowAsync(GameSession actor, int uid)
+            => DeliverAsync(actor, PlanUnfollow(actor.CharacterId, actor.State.CharacterName, uid, Live));
 
         /// <summary>
         /// The answer to an imo: 1661, ika with the member's own id, inb -- frames 248 to 250 --
@@ -202,7 +174,7 @@ namespace Jondo.Unity.Server.Handlers
         /// because that is exactly the zaap: the server cuts the following, sends the empty imk,
         /// and the imo that comes back still gets the 1661 and the ika in the capture.
         /// </remarks>
-        internal static List<Delivery> PlanUnfollow(long memberId, string memberName, long requestId,
+        internal static List<Delivery> PlanUnfollow(long memberId, string memberName, int requestId,
                                                     Func<long, LeaderView?> leaderOf)
         {
             var plan = new List<Delivery>();
@@ -211,14 +183,14 @@ namespace Jondo.Unity.Server.Handlers
 
             if (leader != null)
             {
-                plan.Add(new Delivery(memberId, PartyFollowProtocol.BuildStoppedFollowing(leader.Name)));
-                plan.Add(new Delivery(memberId, PartyFollowProtocol.BuildFollowEnded(memberId)));
+                plan.Add(new Delivery(memberId, Notice(1661, leader.Name)));
+                plan.Add(new Delivery(memberId, new PartyFollowEndedEvent(memberId)));
             }
 
-            plan.Add(new Delivery(memberId, PartyFollowProtocol.BuildUnfollowAnswer(requestId)));
+            plan.Add(new Delivery(memberId, new PartyUnfollowResponse(), requestId));
 
             if (leader != null)
-                plan.Add(new Delivery(leader.Id, PartyFollowProtocol.BuildStoppedFollowingYou(memberName)));
+                plan.Add(new Delivery(leader.Id, Notice(1664, memberName)));
 
             return plan;
         }
@@ -236,15 +208,8 @@ namespace Jondo.Unity.Server.Handlers
         /// to follow (imh); off, the followers get the empty imk of the zaap and stop. INFERRED: no
         /// capture records the leader's side. Anybody but the leader is not heard.
         /// </remarks>
-        public static async Task LeaderSwitchAsync(NetworkStream stream, byte[] payload)
-        {
-            byte[]? ikb = ConnectionProtocol.ReadPayload(payload, "ikb");
-            if (ikb == null) return;
-            bool on = ProtoMessage.Parse(ikb).Fields.Any(f => f.FieldNumber == 1 && f.WireType == 0 && f.VarIntValue != 0);
-            var me = SessionContext.Current;
-            await DeliverAsync(stream, me.CharacterId, PlanLeaderSwitch(me.CharacterId, on));
-            Console.WriteLine($"[Party] {me.State.CharacterName} {(on ? "has the party follow him" : "lets the party go")}.");
-        }
+        internal static Task LeaderSwitchAsync(GameSession actor, bool enabled)
+            => DeliverAsync(actor, PlanLeaderSwitch(actor.CharacterId, enabled));
 
         internal static List<Delivery> PlanLeaderSwitch(long leaderId, bool on)
         {
@@ -256,7 +221,7 @@ namespace Jondo.Unity.Server.Handlers
             var plan = new List<Delivery>();
             foreach (long member in Parties.MembersOf(party))
                 if (member != leaderId && !following.Contains(member))
-                    plan.Add(new Delivery(member, PartyFollowProtocol.BuildFollowSwitch(true)));
+                    plan.Add(new Delivery(member, new PartyFollowLeaderEnabledEvent(true)));
             return plan;
         }
 
@@ -270,8 +235,11 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (leader == null || leader.CharacterId <= 0) return Task.CompletedTask;
             if (Parties.FollowersOf(leader.CharacterId).Count == 0) return Task.CompletedTask;
-            return DeliverAsync(null, 0, PlanLeaderMoved(LeaderView.Of(leader)));
+            return DeliverAsync(null, PlanLeaderMoved(LeaderView.Of(leader)));
         }
+
+        internal static PartyLeaderPositionEvent Position(LeaderView leader)
+            => new(PartyMessages.Coordinates(leader.MapId, leader.Map), leader.CellId);
 
         /// <summary>The same ikv to each follower, wherever each one is.</summary>
         internal static List<Delivery> PlanLeaderMoved(LeaderView leader)
@@ -282,7 +250,7 @@ namespace Jondo.Unity.Server.Handlers
             var followers = Parties.FollowersOf(leader.Id);
             if (followers.Count == 0) return plan;
 
-            var where = PartyFollowProtocol.BuildLeaderPosition(leader.MapId, leader.Map, leader.CellId);
+            var where = Position(leader);
             foreach (long follower in followers) plan.Add(new Delivery(follower, where));
             return plan;
         }
@@ -295,7 +263,7 @@ namespace Jondo.Unity.Server.Handlers
         public static Task LeaderTravelledAsync(GameSession leader)
         {
             if (leader == null || leader.CharacterId <= 0) return Task.CompletedTask;
-            return DeliverAsync(null, 0, PlanLeaderTravelled(leader.CharacterId));
+            return DeliverAsync(null, PlanLeaderTravelled(leader.CharacterId));
         }
 
         /// <summary>
@@ -307,7 +275,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var plan = new List<Delivery>();
             foreach (long follower in Parties.CutFollowersOf(leaderId))
-                plan.Add(new Delivery(follower, PartyFollowProtocol.BuildFollowSwitch(false)));
+                plan.Add(new Delivery(follower, new PartyFollowLeaderEnabledEvent(false)));
             return plan;
         }
 
@@ -316,13 +284,13 @@ namespace Jondo.Unity.Server.Handlers
         /// of the class; called after the ilx that announces the new leader.
         /// </summary>
         public static Task LeaderChangedAsync(Parties.Party party)
-            => party == null ? Task.CompletedTask : DeliverAsync(null, 0, PlanCut(party));
+            => DeliverAsync(null, PlanCut(party));
 
         private static List<Delivery> PlanCut(Parties.Party party)
         {
             var plan = new List<Delivery>();
             foreach (long follower in Parties.CutFollowers(party))
-                plan.Add(new Delivery(follower, PartyFollowProtocol.BuildFollowSwitch(false)));
+                plan.Add(new Delivery(follower, new PartyFollowLeaderEnabledEvent(false)));
             return plan;
         }
 
@@ -345,26 +313,17 @@ namespace Jondo.Unity.Server.Handlers
         /// Sends a plan in its order: what is for the one who asked goes down his own socket, the
         /// rest to each character's session. Somebody who is gone is skipped, not an error.
         /// </summary>
-        private static async Task DeliverAsync(NetworkStream? stream, long requester, List<Delivery> plan)
+        private static async Task DeliverAsync(GameSession? requester, List<Delivery> plan)
         {
             foreach (var delivery in plan)
             {
                 try
                 {
-                    if (delivery.Event is { } message)
-                    {
-                        var recipient = delivery.To == requester && stream != null ? SessionContext.Current : SessionRegistry.FindByCharacter(delivery.To);
-                        if (recipient != null) await recipient.SendAsync(message);
-                        continue;
-                    }
-                    if (stream != null && delivery.To == requester)
-                    {
-                        await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, delivery.Frame);
-                        continue;
-                    }
-
-                    var session = SessionRegistry.FindByCharacter(delivery.To);
-                    if (session != null) await session.SendAsync(delivery.Frame);
+                    var recipient = requester?.CharacterId == delivery.To ? requester : SessionRegistry.FindByCharacter(delivery.To);
+                    if (recipient == null) continue;
+                    if (delivery.Frame.Content is GameEvent message) await recipient.SendAsync(message);
+                    else if (delivery.Frame is { Content: GameResponse response, Uid: int uid })
+                        await recipient.SendAsync(response, uid);
                 }
                 catch (Exception ex)
                 {

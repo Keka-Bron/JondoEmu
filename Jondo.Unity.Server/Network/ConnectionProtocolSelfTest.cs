@@ -33,7 +33,7 @@ namespace Jondo.Unity.Server.Network
             CheckCharactersList(failures);
             CheckEnvelope(failures);
             CheckWorldMessages(failures);
-            CheckPartyAndChatMessages(failures);
+            CheckChatMessages(failures);
 
             if (failures.Count > 0)
             {
@@ -55,27 +55,8 @@ namespace Jondo.Unity.Server.Network
             Console.WriteLine("[Protocol] The game messages match the captured shape.");
         }
 
-        private static void CheckPartyAndChatMessages(List<string> failures)
+        private static void CheckChatMessages(List<string> failures)
         {
-            // The parties, with the bytes of the "recibir invitacion de grupo y aceptar" capture:
-            // Leader (290000000003) invites Hero-Example (300000000001) to party 71272.
-            Same(failures, "ijz (te invitan)",
-                 "0881f092cbdd081083a8e3aab808180828e8ac0430013a064c6561646572",
-                 ConnectionProtocol.BuildPartyInvitation(
-                     300000000001, 290000000003, "Leader", 71272, 8));
-
-            // And the decline ones, from the koliseo capture and the inviter's.
-            Same(failures, "ilo (invitation closed)", "08d8af041081f092cbdd08",
-                 ConnectionProtocol.BuildInvitationClosed(71640, 300000000001));
-            Same(failures, "iko (guest out)", "088cc89ab2a10e10999c04",
-                 ConnectionProtocol.BuildInvitationWithdrawn(490000000012, 69145));
-            Same(failures, "imy (party broken up)", "08999c04",
-                 ConnectionProtocol.BuildPartyDissolved(69145));
-            Same(failures, "ils (you have left)", "08c29c04",
-                 ConnectionProtocol.BuildPartyLeft(69186));
-            Same(failures, "ilx (new leader)", "088ad0b8e1981a10a69c04",
-                 ConnectionProtocol.BuildPartyLeader(900000000010, 69158));
-
             // Semantic notice policies: parameter order is year/month/day/hour/minute,
             // with an optional sixth IP parameter selecting the other template.
             var previousWhen = new DateTimeOffset(2026, 8, 9, 18, 53, 0, TimeSpan.Zero);

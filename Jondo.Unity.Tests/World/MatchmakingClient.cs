@@ -80,11 +80,11 @@ internal sealed class MatchmakingClient : IGameCodec, IDisposable
         return Assert.IsType<T>(frame.Content);
     }
 
-    internal async Task<DungeonMatchmakingResultEvent> Formation()
+    internal async Task<T> WaitFor<T>() where T : GameEvent
     {
         var frame = await _sent.Reader.ReadAsync().AsTask().WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Null(frame.Uid);
-        return Assert.IsType<DungeonMatchmakingResultEvent>(frame.Content);
+        return Assert.IsType<T>(frame.Content);
     }
 
     internal void Quiet() => Assert.False(_sent.Reader.TryPeek(out _));

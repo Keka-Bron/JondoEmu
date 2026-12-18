@@ -502,103 +502,6 @@ public static class Op
     /// </summary>
     public const string Imd = "imd";
 
-    // ─── Parties ────────────────────────────────────────────────────────────
-    //
-    // Measured from the six captures of the Grupos folder, with both points of view: in some
-    // the inviter records and in others the invitee, and the messages are not the same.
-    //
-    // One invites by NAME and accepts by PARTY ID, which is what is most confusing: the ime carries
-    // "Follower-1" as text and the ijx carries 71272. The party has its own identifier, a server
-    // counter -69145, 69158, 69186, 71272 in the four captures-.
-
-    /// <summary>Inviting someone to the party, BY NAME: { f1 { f4 { f1: name } }, f3: true }.</summary>
-    public const string Ime = "ime";
-
-    /// <summary>
-    /// The whole party: { f1 (repeated): member { f1: his sheet, f2: his id }, f4: THE LEADER,
-    /// f7: party id, f10: places }. It is the only big message of the whole system.
-    /// </summary>
-    public const string Ing = "ing";
-
-    /// <summary>
-    /// A pending invitee is added to the list: { f2: party id, f3: his card }, and the card
-    /// is { f1: his look, f2: his name, f3: his id, f5: who invites, f6 { f1: 1 }, f8: his breed }.
-    /// </summary>
-    public const string Imf = "imf";
-
-    /// <summary>
-    /// Someone new has joined: { f1: party id, f2: the member { f1: his sheet, f2: his id } }.
-    /// The member is EXACTLY the same block that goes repeated inside the ing.
-    /// </summary>
-    public const string Ink = "ink";
-
-    /// <summary>
-    /// You have been invited: { f1: you, f2: who invites, f3: places, f5: party id, f7: his name }.
-    /// It is the one that brings up the little window.
-    /// </summary>
-    public const string Ijz = "ijz";
-
-    /// <summary>ACCEPTING the invitation: { f1: party id }.</summary>
-    public const string Ijx = "ijx";
-
-    /// <summary>DECLINING the invitation: { f2: party id }.</summary>
-    public const string Iki = "iki";
-
-    /// <summary>To whoever declines: the invitation is over { f1: party id, f2: who was inviting }.</summary>
-    public const string Ilo = "ilo";
-
-    /// <summary>To whoever invited: take him off the invitee list { f1: the invitee, f2: the party }.</summary>
-    public const string Iko = "iko";
-
-    /// <summary>LEAVING the party: { f2: party id }. f1 is a bool and does not travel.</summary>
-    public const string Inh = "inh";
-
-    /// <summary>You have left: { f1: party id }. The client removes the window.</summary>
-    public const string Ils = "ils";
-
-    /// <summary>The party has broken up: { f1: party id }. It arrives stuck to the iko.</summary>
-    public const string Imy = "imy";
-
-    /// <summary>Handing over the lead: { f1: the new leader, f3: party id }.</summary>
-    public const string Ima = "ima";
-
-    /// <summary>There is a new leader: { f1: the new leader, f2: party id }. Eleven bytes; the party is NOT resent.</summary>
-    public const string Ilx = "ilx";
-
-    /// <summary>
-    /// Following the leader switched on or off: { f1: on }. Empty when off, 0801 when on; the
-    /// member's client answers the first with an imo and the second with an imh. Measured in
-    /// "Grupos/con grupo seguir desplazamiento del lider...": empty in the same segment as the
-    /// kmu of the leader leaving by zaap. The ima of "nombrar a otro jugador jefe" gets it empty.
-    /// </summary>
-    public const string Imk = "imk";
-
-    /// <summary>
-    /// Where the leader is, to the members following him: { f1: leader, f3 { f1: map, f2: x,
-    /// f4: subarea, f5: y }, f4: cell }. After every walk of his and every map change; it is
-    /// what makes the member's client walk after him.
-    /// </summary>
-    public const string Ikv = "ikv";
-
-    /// <summary>A member asks to follow the leader: empty. Answered with lqn 1662, ikv and iln.</summary>
-    public const string Imh = "imh";
-
-    /// <summary>The answer to imh, empty, on root field 3 with the request id.</summary>
-    public const string Iln = "iln";
-
-    /// <summary>A member stopped following: { f1: the member }. Sent to him, between lqn 1661 and inb.</summary>
-    public const string Ika = "ika";
-
-    // The following ones are named by Akuma in his table and fit the ones that appear loose in the
-    // captures, but they have NOT been measured field by field here: there is no capture where anyone is
-    // kicked out nor where a member enters a fight. They are left written so as not to look for them again.
-
-    /// <summary>
-    /// KICKING a member: { f1: party id, f2: who is thrown out }. Measured from the real
-    /// client, which sends it on pressing the button on the member's card.
-    /// </summary>
-    public const string Ili = "ili";
-
     /// <summary>
     /// A member leaves the party. The client DOES handle it -it has its method in the party
     /// interface's class- but it appears in no capture, so its shape is UNMEASURED:
@@ -617,24 +520,6 @@ public static class Op
     /// f6: maximum life }, f4: party id }. It arrives every time someone's life changes.
     /// </summary>
     public const string Ino = "ino";
-
-    /// <summary>A member stops following the leader: empty. Answered with lqn 1661, ika and inb.</summary>
-    public const string Imo = "imo";
-
-    /// <summary>C→S: follow a member of the party { f1 the member, f2 the party }, from his card.</summary>
-    public const string Imr = "imr";
-
-    /// <summary>C→S: stop following that member { f2 the member, f3 the party }.</summary>
-    public const string Ikx = "ikx";
-
-    /// <summary>The answer to imo, empty, on root field 3 with the request id.</summary>
-    public const string Inb = "inb";
-
-    /// <summary>A party's details, answer to the imd.</summary>
-    public const string Ilb = "ilb";
-
-    /// <summary>A party mate has entered a fight. Unmeasured.</summary>
-    public const string Ilh = "ilh";
 
     /// <summary>
     /// C→S: into a fight, { f1 a fighter of the side, f2 the fight }; without f1, to watch it

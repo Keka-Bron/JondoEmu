@@ -105,6 +105,19 @@ them in, the fields. Where both named dictionaries already speak, theirs is the 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
 to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
 
+### Parties
+
+All three profiles dispatch the 14 party requests through [PartyHandler](../Jondo.Unity.Server/Handlers/PartyHandler.cs).
+Invitations resolve character names, including companions; account searches and missing targets
+are consumed without an invitation. The first invitation sends a roster and then a pending guest.
+On acceptance only the joining player gets a full roster. Lobby and dungeon formation send the
+roster to everyone. Dungeon kicks use matchmaking ballots. [Invitation field omissions](populated-unmapped-fields.md#party-invitations)
+apply to all three profiles.
+
+Leader and named-member follow actions answer only the requester with the signed request UID.
+Movement notifications go to followers after the movement broadcast; zaap departure switches
+following off first. Party details, loyalty and leadership updates are events without UIDs.
+
 ### Matchmaking, lobby and ladder codec contracts
 
 | Stable contract | 3.6.10.10 | 3.8.1.2 | 3.8.2.5 |

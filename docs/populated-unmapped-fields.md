@@ -352,6 +352,23 @@ The field remains available to raw decoders. On all three profiles,
 [travel item use](../Jondo.Unity.Server/Handlers/TravelItemHandler.cs) sends the action kind
 on `DelayedActionEvent` (start) and only the character ID on `DelayedActionFinishedEvent`.
 
+### Party invitations
+
+The `Grupos` invitation and refusal captures and former party writers populated four
+fields outside the reviewed contracts:
+
+| August message | Tag | Property | Former value |
+|---|---:|---:|---|
+| `PartyInvitationEvent` (`ijz`) | 1 | 195096 | Guest character ID |
+| `PartyInvitationEvent` (`ijz`) | 3 | 195098 | Capacity (8) |
+| `PartyInvitationDetailsEvent` (`ilb`) | 4 | 195212 | Inviter ID |
+| `PartyInvitationCancelledForGuestEvent` (`ilo`) | 2 | 195280 | Inviter or cancelling player ID |
+
+August `code.identify_decoys` found no use witness with incomplete native caller coverage:
+all four fields are **indeterminate**. The typed sends omit them on all three profiles.
+The invitation still identifies its sender, details include the inviter's name, and the
+separate cancellation event for party members identifies both guest and canceller.
+
 ### Party leader position: `PartyLeaderPositionEvent` / `ikv`, tag 1
 
 **Population:** On Game `3.6.10.10`, the former `PartyFollowProtocol.BuildLeaderPosition`

@@ -5080,7 +5080,12 @@
     },
     "lnk": {
       "name": "PartyUpdateCommonsInformation",
-      "fields": {},
+      "fields": {
+        "gcdl": "RegenRate",
+        "gcdn": "Prospecting",
+        "gcdo": "LifePoint",
+        "gcdr": "MaxLifePoints"
+      },
       "oneofs": {},
       "ignoredStableMembers": [],
       "defaultOnAbsence": [],
@@ -12770,6 +12775,261 @@
       "fields": {
         "fxzl": "Result"
       }
+    },
+    "ijx": {
+      "name": "PartyInvitationAcceptRequest",
+      "kind": "request",
+      "fields": {
+        "fptb": "PartyId"
+      }
+    },
+    "ijz": {
+      "name": "PartyInvitationEvent",
+      "kind": "event",
+      "fields": {
+        "fptk": "FromPlayerId",
+        "fptn": "PartyId",
+        "fpto": "PartyType",
+        "fptp": "FromPlayerName"
+      }
+    },
+    "ika": {
+      "name": "PartyFollowEndedEvent",
+      "kind": "event",
+      "fields": {
+        "fptt": "FollowerId"
+      }
+    },
+    "ikb": {
+      "name": "PartyFollowLeaderEnableRequest",
+      "kind": "request",
+      "fields": {
+        "fpty": "Enabled"
+      }
+    },
+    "iki": {
+      "name": "PartyInvitationRefuseRequest",
+      "kind": "request",
+      "fields": {
+        "fpup": "PartyId"
+      }
+    },
+    "iko": {
+      "name": "PartyInvitationRefusedEvent",
+      "kind": "event",
+      "fields": {
+        "fpvg": "GuestId",
+        "fpvh": "PartyId"
+      }
+    },
+    "ikx": {
+      "name": "PartyStopFollowMemberRequest",
+      "kind": "request",
+      "fields": {
+        "fpwt": "PlayerId",
+        "fpwu": "PartyId"
+      }
+    },
+    "ila": {
+      "name": "PartyPledgeLoyaltyRequest",
+      "kind": "request",
+      "fields": {
+        "fpxm": "PartyId",
+        "fpxo": "Loyal"
+      }
+    },
+    "ilb": {
+      "name": "PartyInvitationDetailsEvent",
+      "kind": "event",
+      "fields": {
+        "fpxs": "PartyType",
+        "fpxu": "Members",
+        "fpxw": "PartyId",
+        "fpxx": "Guests",
+        "fpxy": "LeaderId",
+        "fpya": "FromPlayerName"
+      }
+    },
+    "ilg": {
+      "name": "PartyGuest",
+      "fields": {
+        "fpyz": "Look",
+        "fpza": "Name",
+        "fpzb": "PlayerId",
+        "fpzd": "HostId",
+        "fpze": "Status",
+        "fpzf": "Entities",
+        "fpzg": "Breed"
+      }
+    },
+    "ilj": {
+      "name": "PartyLoyaltyStatusEvent",
+      "kind": "event",
+      "fields": {
+        "fqaa": "Loyal",
+        "fqab": "PartyId"
+      }
+    },
+    "iln": {
+      "name": "PartyFollowResponse",
+      "kind": "response"
+    },
+    "ilo": {
+      "name": "PartyInvitationCancelledForGuestEvent",
+      "kind": "event",
+      "fields": {
+        "fqak": "PartyId"
+      }
+    },
+    "ils": {
+      "name": "PartyLeaveEvent",
+      "kind": "event",
+      "fields": {
+        "fqat": "PartyId"
+      }
+    },
+    "ilx": {
+      "name": "PartyLeaderUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "fqbg": "PartyLeaderId",
+        "fqbh": "PartyId"
+      }
+    },
+    "ima": {
+      "name": "PartyAbdicateThroneRequest",
+      "kind": "request",
+      "fields": {
+        "fqbl": "PlayerId",
+        "fqbn": "PartyId"
+      }
+    },
+    "imd": {
+      "name": "PartyInvitationDetailsRequest",
+      "kind": "request",
+      "fields": {
+        "fqbs": "PartyId"
+      }
+    },
+    "ime": {
+      "name": "PartyInvitationRequest",
+      "kind": "request",
+      "fields": {
+        "fqbw": "Target",
+        "fqbz": "PartyType"
+      }
+    },
+    "imf": {
+      "name": "PartyNewGuestEvent",
+      "kind": "event",
+      "fields": {
+        "fqce": "PartyId",
+        "fqcf": "Guest"
+      }
+    },
+    "imh": {
+      "name": "PartyFollowLeaderRequest",
+      "kind": "request"
+    },
+    "imo": {
+      "name": "PartyUnfollowLeaderRequest",
+      "kind": "request"
+    },
+    "imr": {
+      "name": "PartyFollowMemberRequest",
+      "kind": "request",
+      "fields": {
+        "fqdu": "PlayerId",
+        "fqdv": "PartyId"
+      }
+    },
+    "imy": {
+      "name": "PartyDeletedEvent",
+      "kind": "event",
+      "fields": {
+        "fqen": "PartyId"
+      }
+    },
+    "inb": {
+      "name": "PartyUnfollowResponse",
+      "kind": "response"
+    },
+    "ind": {
+      "name": "PartyInvitationCancelledEvent",
+      "kind": "event",
+      "fields": {
+        "fqfe": "PartyId",
+        "fqff": "GuestId",
+        "fqfg": "CancellerId"
+      }
+    },
+    "ing": {
+      "name": "PartyJoinEvent",
+      "kind": "event",
+      "fields": {
+        "fqfq": "Members",
+        "fqfr": "Guests",
+        "fqft": "LeaderId",
+        "fqfu": "PartyType",
+        "fqfv": "Restricted",
+        "fqfw": "PartyId",
+        "fqfz": "MaxParticipants"
+      }
+    },
+    "inh": {
+      "name": "PartyLeaveRequest",
+      "kind": "request",
+      "fields": {
+        "fqge": "PartyId"
+      }
+    },
+    "ink": {
+      "name": "PartyNewMemberEvent",
+      "kind": "event",
+      "fields": {
+        "fqgi": "PartyId",
+        "fqgj": "Member"
+      }
+    },
+    "inq": {
+      "name": "PartyInvitationCancelRequest",
+      "kind": "request",
+      "fields": {
+        "fqhf": "PartyId",
+        "fqhg": "GuestId"
+      }
+    },
+    "lgf": {
+      "name": "PlayerSearch",
+      "oneofs": {
+        "gauv": {
+          "member": "PlayerSearchCase",
+          "noneType": "PlayerSearchCaseNone",
+          "cases": {
+            "gaut": {
+              "type": "PlayerSearchCaseSearchByAccount",
+              "member": "Value"
+            },
+            "gauu": {
+              "type": "PlayerSearchCaseSearchByCharacterName",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "lgc": {
+      "name": "SearchByCharacterName",
+      "fields": {
+        "gauh": "Name"
+      }
+    },
+    "lgd": {
+      "name": "SearchByAccount",
+      "fields": {
+        "gaul": "Name",
+        "gaun": "Tag"
+      }
     }
   },
   "enums": {
@@ -14277,6 +14537,14 @@
         "eusl": "Favorable",
         "eusm": "NotFavorable",
         "eusn": "Expired"
+      }
+    },
+    "ijw": {
+      "name": "PartyType",
+      "values": {
+        "eiaz": "Undefined",
+        "eiba": "Classical",
+        "eibb": "Arena"
       }
     }
   },

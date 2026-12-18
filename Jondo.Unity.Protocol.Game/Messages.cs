@@ -1181,7 +1181,7 @@ public sealed record PartyInvitationMemberInformation(IReadOnlyList<PartyEntity>
 
 public sealed record PartyMemberInformation(CharacterStatus? Status, IReadOnlyList<PartyEntity> Entities, MapExtendedCoordinates? Coordinates, int? Rank, PartyUpdateCommonsInformation? CommonsInformation, int Initiative);
 
-public sealed record PartyUpdateCommonsInformation();
+public sealed record PartyUpdateCommonsInformation(int RegenRate, int Prospecting, int LifePoint, int MaxLifePoints);
 
 public sealed record PingRequest(bool Quiet) : GameRequest;
 

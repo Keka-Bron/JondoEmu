@@ -390,53 +390,6 @@ namespace Jondo.Unity.Server.Network
         /// <summary>The one refusal reason captured: the machine was already used that day.</summary>
         public const int LotteryAlreadyUsed = 1;
 
-        // ─── Groups ─────────────────────────────────────────────────────────────
-
-        /// <summary>
-        /// You have been invited to a party (ijz): it brings up the little window.
-        ///
-        ///   f1: who is invited    f2: who invites   f3: places
-        ///   f5: the party         f6: ?             f7: the inviter's name
-        ///
-        /// Measured: 0881f092cbdd08 1083a8e3aab808 1808 28e8ac04 3001 3a064c6561646572, that is
-        /// invitee 300000000001, host 290000000003, eight places, party 71272, and «Leader».
-        /// f6 is 1 in one capture and 2 in another and what distinguishes them has not been worked out; 1 is sent,
-        /// which is that of the invitation that gets accepted.
-        /// </summary>
-        public static byte[] BuildPartyInvitation(long guestId, long hostId, string hostName,
-                                                  int partyId, int seats)
-            => Pb.New()
-                .Var(1, guestId)
-                .Var(2, hostId)
-                .Var(3, seats)
-                .Var(5, partyId)
-                .Var(6, 1)
-                .Str(7, hostName ?? "")
-                .Build();
-
-        /// <summary>The invitation is over, for whoever declines it (ilo): { f1: party, f2: who was inviting }.</summary>
-        public static byte[] BuildInvitationClosed(int partyId, long hostId)
-            => Pb.New().Var(1, partyId).Var(2, hostId).Build();
-
-        /// <summary>Removes the invitee from the list, for whoever invited (iko): { f1: invitee, f2: party }.</summary>
-        public static byte[] BuildInvitationWithdrawn(long guestId, int partyId)
-            => Pb.New().Var(1, guestId).Var(2, partyId).Build();
-
-        /// <summary>The party has broken up (imy): { f1: party }.</summary>
-        public static byte[] BuildPartyDissolved(int partyId) => Pb.New().Var(1, partyId).Build();
-
-        /// <summary>You have left (ils): { f1: party }.</summary>
-        public static byte[] BuildPartyLeft(int partyId) => Pb.New().Var(1, partyId).Build();
-
-        /// <summary>
-        /// There is a new leader (ilx): { f1: the new leader, f2: the party }.
-        ///
-        /// Eleven bytes, and the whole party is NOT resent: it was checked by comparing the sheet of the same
-        /// party before and after the change, and the only thing that changes is its field 4.
-        /// </summary>
-        public static byte[] BuildPartyLeader(long leaderId, int partyId)
-            => Pb.New().Var(1, leaderId).Var(2, partyId).Build();
-
         /// <summary>
         /// A private message (kth): { f1: date, f4: empty, f5: the other's id, f6: his name,
         /// f7: the text }.

@@ -117,22 +117,22 @@ internal sealed partial class SimulatedPlayer
         return true;
     }
 
-    internal Task<bool> OnPartyFrameAsync(string op, byte[] payload)
+    private bool OnPartyFrame(string op, byte[] frame)
     {
-        if (!IsPlayerbotManaged) return Task.FromResult(false);
-        switch (op)
+        switch (GameBindings.StableName(op))
         {
-            case Op.Ijz:
-                QueueInvitationResponse((int)Var(payload, 5), Var(payload, 2));
-                return Task.FromResult(true);
-            case Op.Ing:
-            case Op.Ink:
-            case Op.Imy:
-            case Op.Ilo:
+            case nameof(Game.PartyInvitationEvent):
+                var invitation = (Game.PartyInvitationEvent)GameCodec.Decode(frame).Content;
+                QueueInvitationResponse(invitation.PartyId, invitation.FromPlayerId);
+                return true;
+            case nameof(Game.PartyJoinEvent):
+            case nameof(Game.PartyNewMemberEvent):
+            case nameof(Game.PartyDeletedEvent):
+            case nameof(Game.PartyInvitationCancelledForGuestEvent):
                 WakePlayerbot();
-                return Task.FromResult(true);
+                return true;
         }
-        return Task.FromResult(false);
+        return false;
     }
 
     private void QueueInvitationResponse(int partyId, long host)
@@ -166,7 +166,7 @@ internal sealed partial class SimulatedPlayer
             if (inviter == null) return;
             if (!PlayerbotPartyRules.CanAcceptInvitation(session.State.CharacterLevel, inviter.State.CharacterLevel))
             {
-                await SendAsync(Op.Iki, Pb.New().Var(2, partyId).Build());
+                await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyInvitationRefuseRequest(partyId), -1)));
                 PartyActivity = "Invitation refused: at least five levels above the inviter";
                 return;
             }
@@ -177,7 +177,7 @@ internal sealed partial class SimulatedPlayer
             if (DungeonAssignment != null || Matchmaking.SeekerOf(_characterId) != null)
                 await CancelDungeonReservationAsync();
             _leaving = false;
-            await SendAsync(Op.Ijx, Pb.New().Var(1, partyId).Build());
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyInvitationAcceptRequest(partyId), -1)));
             await EnsurePartyFightOptionsAsync();
             WakePlayerbot();
         }
@@ -262,7 +262,7 @@ internal sealed partial class SimulatedPlayer
                 // Reclaim orphaned reserve groups after humans leave. Ordinary bot social
                 // parties are not dungeon reservations and are allowed to continue.
                 if (Matchmaking.GroupOf(party.Id) != null)
-                    await SendAsync(Op.Inh, Pb.New().Var(2, party.Id).Build());
+                    await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyLeaveRequest(party.Id), -1)));
                 return true;
             }
 
@@ -270,9 +270,8 @@ internal sealed partial class SimulatedPlayer
             {
                 _knownParty = party.Id;
                 _knownPartyLeader = party.LeaderId;
-                await SendAsync(Op.Ilf);
-                await SendAsync(Op.Ikr);
-                if (party.LeaderId != _characterId) await SendAsync(Op.Imh);
+                await EnsurePartyFightOptionsAsync();
+                if (party.LeaderId != _characterId) await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyFollowLeaderRequest(), -1)));
                 foreach (long member in members)
                     if (member != _characterId && SessionRegistry.FindByCharacter(member) is { } companion)
                         await RememberCompanionAsync(companion);
@@ -300,7 +299,7 @@ internal sealed partial class SimulatedPlayer
                 if (human != null && now >= _nextPartyRoute)
                 {
                     _nextPartyRoute = now.AddSeconds(3);
-                    await SendAsync(Op.Ima, Pb.New().Var(1, human.CharacterId).Var(3, party.Id).Build());
+                    await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyAbdicateThroneRequest(human.CharacterId, party.Id), -1)));
                 }
                 PartyActivity = "Waiting for the party";
                 return true;
@@ -310,7 +309,7 @@ internal sealed partial class SimulatedPlayer
             if (!following && now >= _nextPartyRoute)
             {
                 _nextPartyRoute = now.AddSeconds(3);
-                await SendAsync(Op.Imh);
+                await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyFollowLeaderRequest(), -1)));
             }
 
             // Always check the fight's original map, not the leader's current transport

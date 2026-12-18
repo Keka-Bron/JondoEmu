@@ -237,6 +237,9 @@ public sealed class MatchmakingTests : IDisposable
         Assert.Equal(217, Matchmaking.GroupOf(party.Id)!.CameFrom[leader.Id].CellId);
         foreach (var client in new[] { leader, other })
         {
+            var roster = client.Next<PartyJoinEvent>();
+            Assert.Equal(leader.Id, roster.LeaderId);
+            Assert.Equal(new[] { leader.Id, other.Id }, roster.Members.Select(m => m.Id));
             var result = client.Next<DungeonMatchmakingResultEvent>().Result;
             Assert.Equal(8, Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>(result).Value.DungeonId);
             using var turn = await client.Session.TryEnterTurnAsync(TimeSpan.Zero);
@@ -272,7 +275,13 @@ public sealed class MatchmakingTests : IDisposable
         await newcomer.Send(new DungeonMatchmakingAcceptRequest());
         Assert.True(newcomer.Next<DungeonMatchmakingReadyCheckEvent>().Accepted);
         Assert.Equal(DungeonMatchmakingAcceptResult.Success, newcomer.Next<DungeonMatchmakingAcceptResponse>(-9).Result);
-        var success = Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>((await newcomer.Formation()).Result);
+        foreach (var client in new[] { newcomer, leader, member })
+        {
+            var roster = await client.WaitFor<PartyJoinEvent>();
+            Assert.Equal(party.Id, roster.PartyId);
+            Assert.Equal(new[] { leader.Id, member.Id, newcomer.Id }, roster.Members.Select(m => m.Id));
+        }
+        var success = Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>((await newcomer.WaitFor<DungeonMatchmakingResultEvent>()).Result);
         Assert.Equal(8, success.Value.DungeonId);
         // The worker announces success before admission, and releases this turn after the checkpoint.
         using var turn = await newcomer.Session.TryEnterTurnAsync(TimeSpan.FromSeconds(5));

@@ -211,11 +211,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The guild window closing. Nothing to answer.
                 }
-                // The party leader's «que me sigan».
-                else if (payloadStr == Op.Uri("ikb")) await Handlers.PartyFollowHandler.LeaderSwitchAsync(stream, payload);
-                // A party invitation withdrawn, and the party window's lock.
-                else if (payloadStr == Op.Uri("inq")) await PartyHandler.CancelInvitationAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ila")) await PartyHandler.PledgeLoyaltyAsync(stream, payload);
                 // A guild's new name or emblem, with its potion.
                 else if (payloadStr == Op.Uri(Op.Jhv)) await GuildHandler.RenameAsync(stream, payload);
                 else if (payloadStr == Op.Uri(Op.Jhz)) await GuildHandler.ReEmblemAsync(stream, payload);
@@ -240,50 +235,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("kon"))
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
-                }
-                // Parties. One invites by name and accepts by party id, so each one
-                // has its message; see Handlers.PartyHandler.
-                else if (payloadStr.Contains(Op.Uri(Op.Ime)))
-                {
-                    await Handlers.PartyHandler.InviteAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ijx)))
-                {
-                    await Handlers.PartyHandler.AcceptAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iki)))
-                {
-                    await Handlers.PartyHandler.RefuseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Inh)))
-                {
-                    await Handlers.PartyHandler.LeaveAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Imd)))
-                {
-                    // The invitation's «Detalles».
-                    await Handlers.PartyHandler.DetailsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ima)))
-                {
-                    await Handlers.PartyHandler.PromoteAsync(stream, payload);
-                }
-                // Following the party leader: see Handlers.PartyFollowHandler.
-                else if (payloadStr.Contains(Op.Uri(Op.Imh)))
-                {
-                    await Handlers.PartyFollowHandler.FollowAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Imo)))
-                {
-                    await Handlers.PartyFollowHandler.UnfollowAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Imr)))
-                {
-                    await Handlers.PartyFollowHandler.FollowMemberAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ikx)))
-                {
-                    await Handlers.PartyFollowHandler.UnfollowMemberAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Ktb)))
                 {
@@ -807,6 +758,7 @@ namespace Jondo.Unity.Server.Network
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LadderHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LobbyHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await PartyHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await MatchmakingHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)

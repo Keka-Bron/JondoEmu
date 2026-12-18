@@ -20,7 +20,7 @@ public static class MatchmakingHandler
     {
         if (request is not (DungeonMatchmakingAvailableDungeonsRequest or DungeonMatchmakingSearchRequest
             or DungeonMatchmakingStopSearchRequest or DungeonMatchmakingAcceptRequest or DungeonMatchmakingRefuseRequest
-            or DungeonMatchmakingSurrenderRequest or DungeonMatchmakingKickRefuseRequest or PartyKickRequest)) return false;
+            or DungeonMatchmakingSurrenderRequest or DungeonMatchmakingKickRefuseRequest)) return false;
         if (!GameEntryDispatch.IsAllowed(session, request)) return true;
 
         switch (request)
@@ -41,7 +41,6 @@ public static class MatchmakingHandler
                 if (Parties.Of(session.CharacterId) is { } party && Parties.IsInParty(session.CharacterId))
                     await KickBallotAsync(session, party, 0, false);
                 break;
-            case PartyKickRequest kick: await PartyHandler.KickAsync(session, kick); break;
         }
         return true;
     }

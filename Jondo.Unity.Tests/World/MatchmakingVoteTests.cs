@@ -162,6 +162,9 @@ public sealed class MatchmakingVoteTests : IDisposable
                 client.Next<DungeonMatchmakingKickResultEvent>());
         }
         Assert.DoesNotContain(c.Id, Parties.MembersOf(party));
+        Assert.Equal(party.Id, c.Next<PartyLeaveEvent>().PartyId);
+        foreach (var client in new[] { a, b })
+            Assert.Equal(new[] { a.Id, b.Id }, client.Next<PartyJoinEvent>().Members.Select(m => m.Id));
         await c.Send(new DungeonMatchmakingSearchRequest(new DungeonMatchmakingSearchRequestCaseRandom(new([]))), 0);
         var ban = Assert.IsType<DungeonMatchmakingSearchResponseCaseBanned>(c.Next<DungeonMatchmakingSearchResponse>(0).Result);
         Assert.InRange(ban.Value.SecondsRemaining, 3540, 3600);
@@ -187,7 +190,11 @@ public sealed class MatchmakingVoteTests : IDisposable
         Assert.Equal(new[] { a.Id, b.Id }, Parties.MembersOf(party));
         await a.Send(new PartyKickRequest(party.Id, c.Id));
         Assert.Null(Parties.Of(c.Id));
+        Assert.Equal(party.Id, c.Next<PartyInvitationCancelledForGuestEvent>().PartyId);
+        Assert.Equal(new PartyInvitationRefusedEvent(c.Id, party.Id), a.Next<PartyInvitationRefusedEvent>());
         await a.Send(new PartyKickRequest(party.Id, b.Id));
+        Assert.Equal(party.Id, b.Next<PartyLeaveEvent>().PartyId);
+        Assert.Equal(party.Id, a.Next<PartyDeletedEvent>().PartyId);
         Assert.Null(Parties.Of(b.Id));
         Assert.Equal(TimeSpan.Zero, Matchmaking.BanLeft(b.Id, DateTime.UtcNow));
         a.Quiet();
@@ -208,6 +215,7 @@ public sealed class MatchmakingVoteTests : IDisposable
             client.Next<DungeonMatchmakingSurrenderVoteEvent>();
             Assert.Equal(new[] { true, true }, client.Next<DungeonMatchmakingSurrenderVoteEvent>().Votes);
             Assert.Equal(DungeonMatchmakingSurrenderResult.Favorable, client.Next<DungeonMatchmakingSurrenderResultEvent>().Result);
+            Assert.Equal(party.Id, client.Next<PartyDeletedEvent>().PartyId);
             Assert.False(Parties.IsInParty(client.Id));
             Assert.Equal(TimeSpan.Zero, Matchmaking.BanLeft(client.Id, DateTime.UtcNow));
         }
@@ -222,9 +230,10 @@ public sealed class MatchmakingVoteTests : IDisposable
         using var c = new MatchmakingClient(3);
         var party = a.PartyWith(b, c);
         Group(party.Id, a.Id, b.Id, c.Id);
-        bool full = MatchmakingHandler.IsFull(party);
-        var left = Parties.Leave(party, c.Id);
-        await MatchmakingHandler.LeftAsync(party, c.Id, left.Dissolved, penalised: full);
+        await c.Send(new PartyLeaveRequest(party.Id));
+        Assert.Equal(party.Id, c.Next<PartyLeaveEvent>().PartyId);
+        foreach (var client in new[] { a, b })
+            Assert.Equal(new[] { a.Id, b.Id }, client.Next<PartyJoinEvent>().Members.Select(m => m.Id));
         Assert.Equal(3600, c.Next<DungeonMatchmakingLeavePenaltyEvent>().SecondsRemaining);
         Assert.True(Matchmaking.BanLeft(c.Id, DateTime.UtcNow) > TimeSpan.FromMinutes(59));
         Assert.NotNull(Matchmaking.GroupOf(party.Id));
