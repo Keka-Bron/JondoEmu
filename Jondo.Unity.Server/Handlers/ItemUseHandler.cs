@@ -248,7 +248,11 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             long character = SessionContext.State.CharacterId;
-            if (objectives.Count > 0 && !await CriterionHoldsAsync(session, item)) return;
+            // Its own criterion first, whatever the box: the Corazón del gólem turquesa (34980, client
+            // 3.8) opens into its shell only «Qo=19736&PO=26075&PO!34990», at its step, with the sisters'
+            // energy and without the shell yet; it has no effect 30, and was opened at any time. The
+            // Dragopavo boxes (30467, 30468) ask «PL>59»; the recobotín boxes «SC=5», a Temporis server's.
+            if (!await CriterionHoldsAsync(session, item)) return;
             if (!await SpendOneAsync(session, uid)) return;
 
             var given = LootBoxes.Open(opened.Group, opened.Draws, Random.Shared);
