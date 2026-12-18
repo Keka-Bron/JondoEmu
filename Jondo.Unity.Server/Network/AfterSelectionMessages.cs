@@ -25,7 +25,7 @@ internal sealed class AfterSelectionMessages(
         var templates = state.EquipmentItems.Values.Where(item => Equipment.IsWorn(item.Position))
             .OrderBy(item => item.Position).ThenBy(item => item.Uid).Select(item => item.Template).ToArray();
         return equippedSets(templates).Select(set => new SetUpdateEvent(
-            set.Effects.Select(effect => effects.Effect(new(effect.Effect, effect.Value, 0, 0)))
+            set.Effects.Select(effect => effects.Effect(ItemSets.AsItemEffect(effect.Effect, effect.Value)))
                 .OfType<ObjectEffect>().ToArray(), set.Id,
             // The reviewed API calls this ObjectsUid. The native player-set model keeps
             // these beside the datacenter set's item templates; the capture also carries

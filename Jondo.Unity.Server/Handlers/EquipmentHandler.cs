@@ -304,8 +304,12 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int setId in Managers.ItemSets.SetsOf(moved.Template))
                 {
                     var (pieces, bonus) = Managers.ItemSets.Standing(setId, worn);
+                    // A spell a set gives (1175) goes as a dofus's own does, on the die (ItemSets.AsItemEffect).
                     await session.SendAsync(new Game.SetUpdateEvent(bonus.Select(b =>
-                        new Game.ObjectEffect(b.Effect, new Game.ObjectEffectCaseValueInt(checked((int)b.Value)))).ToArray(), setId, pieces.ToArray()));
+                        b.Effect == Managers.SpellEffects.EfectoQueRegalaHechizo
+                            ? Network.ItemEffectMessages.FromCatalogue.Effect(Managers.ItemSets.AsItemEffect(b.Effect, b.Value))
+                            : new Game.ObjectEffect(b.Effect, new Game.ObjectEffectCaseValueInt(checked((int)b.Value))))
+                        .OfType<Game.ObjectEffect>().ToArray(), setId, pieces.ToArray()));
                 }
             }
 

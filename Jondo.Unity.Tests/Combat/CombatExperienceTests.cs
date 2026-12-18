@@ -236,5 +236,81 @@ namespace Jondo.Unity.Tests.Combat
             item.Position = Equipment.Bag;
             Assert.Equal(0, CombatExperience.ItemBonusPercent());
         }
+
+        /// <summary>A winner in session, wearing the Dofus de la Fuente («Experiencia x105%») or not.</summary>
+        private static GameSession Winner(long id, bool wearsTheSourceDofus)
+        {
+            var session = GameSession.SinSocket();
+            session.BindAccount(id, 1);
+            session.State.CharacterId = id;
+            session.State.CharacterLevel = 100;
+            session.EnterWorld();
+            if (wearsTheSourceDofus)
+            {
+                var dofus = new Equipment.Item { Uid = 1, Template = 34577, Position = 9 };
+                dofus.Effects.Add(new Equipment.ItemEffect(CombatExperience.ExperienceMultiplierEffect, 105, 0, 0));
+                session.State.EquipmentItems[1] = dofus;
+            }
+            Assert.True(SessionRegistry.Register(session));
+            return session;
+        }
+
+        /// <summary>«Experiencia x105% (excepto en arenas)»: a fight against monsters pays five percent more.</summary>
+        [Fact]
+        public void The_Source_Dofus_pays_five_percent_more_against_monsters()
+        {
+            const long plain = 8_999_041, wearing = 8_999_042;
+            var sessions = new[] { Winner(plain, false), Winner(wearing, true) };
+            try
+            {
+                long Paid(long id)
+                {
+                    var fight = new FightInstance(id, 1);
+                    fight.AddPlayer(new Fighter { Id = id, Level = 100, MaxHP = 100, CurrentHP = 100 });
+                    fight.AddMonster(new Fighter { Id = -1, Level = 100, MaxHP = 100, CurrentHP = 0,
+                        IsMonster = true, XpReward = 10000 });
+                    FightHandler.PlanRewards(fight);
+                    return FightHandler.RewardOf(fight, id).Xp;
+                }
+
+                long without = Paid(plain), with = Paid(wearing);
+                Assert.True(with > without);
+                Assert.Equal(CombatExperience.WithCharacterBonus(without, 5), with);
+            }
+            finally
+            {
+                foreach (var session in sessions) SessionRegistry.Unregister(session);
+            }
+        }
+
+        /// <summary>
+        /// «Excepto en arenas»: the Koliseo (FightRules.Koliseo, the arena's rules) pays its own
+        /// experience, the same with the dofus as without it.
+        /// </summary>
+        [Fact]
+        public void The_Source_Dofus_pays_nothing_more_in_the_Koliseo()
+        {
+            const long plain = 8_999_051, wearing = 8_999_052;
+            var sessions = new[] { Winner(plain, false), Winner(wearing, true) };
+            try
+            {
+                long Paid(long id)
+                {
+                    var fight = new FightInstance(id, 1) { Reglas = FightRules.Koliseo, KoliseoMode = 1 };
+                    fight.AddPlayer(new Fighter { Id = id, Level = 100, MaxHP = 100, CurrentHP = 100 });
+                    fight.AddOpponent(new Fighter { Id = id + 100, Level = 100, MaxHP = 100, CurrentHP = 0 });
+                    FightHandler.PlanRewards(fight);
+                    return FightHandler.RewardOf(fight, id).Xp;
+                }
+
+                long without = Paid(plain);
+                Assert.True(without > 0);
+                Assert.Equal(without, Paid(wearing));
+            }
+            finally
+            {
+                foreach (var session in sessions) SessionRegistry.Unregister(session);
+            }
+        }
     }
 }

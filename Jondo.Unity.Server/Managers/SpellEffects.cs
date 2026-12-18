@@ -632,13 +632,13 @@ namespace Jondo.Unity.Server.Managers
 
         public static List<int> ActitudesDelEquipo(long personaje)
         {
-            var fuera = new List<int>();
+            var items = new List<(int Position, int Template, IReadOnlyList<Equipment.ItemEffect> Effects)>();
             try
             {
                 using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 conexion.Open();
                 var orden = conexion.CreateCommand();
-                orden.CommandText = "SELECT Effects FROM CharacterItems WHERE CharacterId = $id " +
+                orden.CommandText = "SELECT Position, Gid, Effects FROM CharacterItems WHERE CharacterId = $id " +
                                     "AND Position >= 0 AND Position <= $ultima;";
                 orden.Parameters.AddWithValue("$id", personaje);
                 orden.Parameters.AddWithValue("$ultima", UltimaCasillaDeEquipo);
@@ -648,19 +648,49 @@ namespace Jondo.Unity.Server.Managers
                 {
                     // The raw effect is needed and not the inventory summary: the spell the item
                     // gives away travels in the DIE, not in the value.
-                    foreach (var efecto in Equipment.ParseEffects(lector.IsDBNull(0) ? "" : lector.GetString(0)))
-                    {
-                        if (efecto.Effect != EfectoQueRegalaHechizo) continue;
-                        int hechizo = (int)efecto.DiceNum;
-                        if (hechizo > 0 && !fuera.Contains(hechizo)) fuera.Add(hechizo);
-                    }
+                    items.Add((lector.GetInt32(0), lector.GetInt32(1),
+                               Equipment.ParseEffects(lector.IsDBNull(2) ? "" : lector.GetString(2))));
                 }
             }
             catch (Exception ex)
             {
                 Program.LogDebug($"[Effects] Could not look up the team attitudes: {ex.Message}");
             }
-            return fuera;
+            return AttitudesOf(items, ItemSets.BonusesFor);
+        }
+
+        /// <summary>
+        /// The attitudes of these items: each one's 1175, and those of the sets they make up, since a
+        /// set bonus can give a spell too. The Source sets of client 3.8 give a dofus's with two pieces
+        /// and keep it with three -- «Recuerdos de Ninma» (1121) Amarillo Ocre's 8394, beside its AP --,
+        /// and item_sets.json carries it as «[1175, 8394]». Only the worn slots make up a set, as on
+        /// the sheet (Equipment.BonusesOf). A spell is given once, however many give it: the Ochre
+        /// Dofus worn with two pieces of Ninma is one Amarillo Ocre.
+        /// </summary>
+        internal static List<int> AttitudesOf(
+            IEnumerable<(int Position, int Template, IReadOnlyList<Equipment.ItemEffect> Effects)> items,
+            Func<IEnumerable<int>, IEnumerable<(int Effect, long Value)>> setBonuses)
+        {
+            var given = new List<int>();
+            void Give(long spell)
+            {
+                if (spell > 0 && spell <= int.MaxValue && !given.Contains((int)spell)) given.Add((int)spell);
+            }
+
+            var all = items.ToList();
+            foreach (var (_, _, effects) in all)
+            {
+                foreach (var effect in effects)
+                    if (effect.Effect == EfectoQueRegalaHechizo) Give(effect.DiceNum);
+            }
+
+            // A set bonus keeps its number where the client's set row has its die's first: the spell.
+            var worn = all.Where(item => Equipment.IsWorn(item.Position)).Select(item => item.Template);
+            foreach (var (effect, number) in setBonuses(worn))
+            {
+                if (effect == EfectoQueRegalaHechizo) Give(number);
+            }
+            return given;
         }
     }
 }
