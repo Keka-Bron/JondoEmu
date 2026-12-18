@@ -707,7 +707,8 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>
         /// The character put where a spell can be cast at a target from: a free cell it can stand
-        /// on, in the spell's range, seeing the target -- at three cells when the range allows it.
+        /// on, in the spell's range, seeing the target, on its lines when it has some -- at three
+        /// cells when the range allows it (see <see cref="StageCell"/>).
         /// { spell, target (a fighter's id) or cell }.
         /// </summary>
         private static Respuesta TestStage(string cuerpo)
@@ -830,21 +831,82 @@ namespace Jondo.Unity.Server.Network
                 }
                 return true;
             }
-            int best = -1, bestScore = int.MaxValue;
-            for (int cell = 0; cell < 560; cell++)
-            {
-                if (cell != me.CellId && (!board.Walkable(cell) || fight.Todos.Any(f => f.IsAlive && f.CellId == cell))) continue;
-                int d = Jondo.Unity.World.Maps.MapGeometry.Distance(cell, target);
-                if (d < min || d > max || !board.Sees(cell, target)) continue;
-                int score = Math.Abs(d - wanted) * 10 + (cell % 14 == target % 14 || cell / 14 == target / 14 ? 0 : 1)
-                          + (RoomBehind(cell) ? 0 : 1000);
-                if (score < bestScore) { bestScore = score; best = cell; }
-            }
+            int best = StageCell(fight, me, spell, FightHandler.LimitesDelQueLanza(me, spell).Flags, target, min, max, wanted, RoomBehind,
+                                 TargetInsideTheCastersHalo(fight, me, SpellEffects.De(spell, FightHandler.CastingGradeOf(me, spell)),
+                                                            target, SpellHalos.Covers));
             if (best < 0) return Mal(409, $"no cell within {min}-{max} of {target} that sees it");
             var lines = best == me.CellId ? new List<string>()
                 : RunInSession(session, _ => FightHandler.InASequenceAsync(fight, me.Id, () => FightHandler.TeleportNearAsync(fight, me, best)));
             return Bien(new { cell = me.CellId, target, range = new[] { min, max }, lines });
         }
+
+        /// <summary>
+        /// The cell the stage puts the caster on to cast at <paramref name="target"/>: free (or his
+        /// own), within <paramref name="min"/>-<paramref name="max"/> of it as the cast measures it,
+        /// seeing it, and on the spell's lines when its level asks for them (CastInLine,
+        /// CastInDiagonal) -- the client offers no other cell, and the engine refuses a cast off them:
+        /// Lanza Azul and Espada Opalina were staged off theirs and never cast. Then, best first: room
+        /// behind the target for a push, the target inside the caster's halo when the spell asks for
+        /// it (<paramref name="inside"/>), <paramref name="wanted"/> cells away, and a straight line
+        /// rather than a diagonal.
+        /// </summary>
+        /// <param name="flags">The level's m_flags (SpellLevelFlags): its lines, and how its diagonal counts.</param>
+        /// <param name="inside">With the caster on a cell, whether the target stands in his halo; null when nothing asks it.</param>
+        /// <returns>The cell, or -1 when none in range sees the target.</returns>
+        internal static int StageCell(FightInstance fight, Fighter me, int spell, int flags, int target, int min, int max, int wanted,
+                                      Func<int, bool> roomBehind, Func<int, bool>? inside)
+        {
+            var board = FightHandler.BoardOf(fight);
+            bool diagonal = (flags & SpellLevelFlags.CastInDiagonal) != 0, proportional = (flags & SpellLevelFlags.ProportionalDiagonal) != 0;
+            var (tx, ty) = MapGeometry.CellToPoint(target);
+            int best = -1, bestScore = int.MaxValue;
+            for (int cell = 0; cell < 560; cell++)
+            {
+                if (cell != me.CellId && (!board.Walkable(cell) || fight.Todos.Any(f => f.IsAlive && f.CellId == cell))) continue;
+                int d = MapGeometry.CastDistance(cell, target, diagonal, proportional);
+                if (d < min || d > max || !board.Sees(cell, target)) continue;
+                // The engine's own test, and like it not the weapon's (FightHandler's cast checks).
+                if (spell != 0 && !SpellLevelFlags.OnItsLines(flags, cell, target)) continue;
+                // A straight line is one of the two Dofus axes (MapGeometry.CellToPoint): the same row
+                // of the map's numbering is a diagonal, and so is the same column two rows down.
+                var (cx, cy) = MapGeometry.CellToPoint(cell);
+                int score = Math.Abs(d - wanted) * 10 + (cx == tx || cy == ty ? 0 : 1)
+                          + (inside == null || inside(cell) ? 0 : 500)
+                          + (roomBehind(cell) ? 0 : 1000);
+                if (score < bestScore) { bestScore = score; best = cell; }
+            }
+            return best;
+        }
+
+        /// <summary>
+        /// For a spell whose rows ask its target to stand in one of the caster's halos (client 3.8,
+        /// ICH: the bonus rows a Beliade's spells have inside her belaura, Hacha de Ámbar's -3 AP,
+        /// Fuego Blanco's delayed heal), whether he does with the caster on a cell: a halo the
+        /// caster carries goes where he goes, one he handed over stays round its bearer. Staged three
+        /// cells away, outside a fresh belaura of two, those rows were reported missing.
+        /// </summary>
+        /// <param name="covers">Whether a halo, its bearer on the first cell, covers the second (SpellHalos.Covers).</param>
+        /// <returns>Null when no row asks it, or the caster has none of those halos on.</returns>
+        internal static Func<int, bool>? TargetInsideTheCastersHalo(FightInstance fight, Fighter me, IEnumerable<SpellEffect> rows, int target,
+                                                                   Func<Halos.Halo, int, int, bool> covers)
+        {
+            var asked = rows.SelectMany(e => InsideHaloAsked.Matches(e.TargetMask ?? "").Cast<System.Text.RegularExpressions.Match>())
+                            .SelectMany(m => (m.Groups["ids"].Success ? m.Groups["ids"].Value : m.Groups["id"].Value)
+                                             .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse))
+                            .ToHashSet();
+            if (asked.Count == 0) return null;
+            var halos = fight.Todos.Where(f => f.IsAlive)
+                             .SelectMany(bearer => Halos.Of(bearer.Buffs, fight.RoundNumber)
+                                                        .Where(h => h.Caster == me.Id && asked.Contains(h.Id))
+                                                        .Select(h => (Bearer: bearer, Halo: h)))
+                             .ToList();
+            if (halos.Count == 0) return null;
+            return cell => halos.Any(one => covers(one.Halo, one.Bearer == me ? cell : one.Bearer.CellId, target));
+        }
+
+        /// <summary>A mask's "the target stands in one of these halos of the caster's": ICH{11,12} or ICH11 (SpellHalos).</summary>
+        private static readonly System.Text.RegularExpressions.Regex InsideHaloAsked =
+            new(@"(?<=^|,)\s*ICH(?:\{(?<ids>[\d,]*)\}|(?<id>\d+))", System.Text.RegularExpressions.RegexOptions.Compiled);
 
         /// <summary>
         /// A spell as the server holds it at the character's level: its grade, cost, range, uses,
@@ -1097,7 +1159,7 @@ namespace Jondo.Unity.Server.Network
             var casts = new List<object>();
             var gate = new object();
             (Dictionary<long, (int CurrentHP, int CurrentAP, int CurrentMP, int CellId, int Count, bool IsAlive)> Before,
-             HashSet<(long, int)> Rows, Dictionary<long, HashSet<int>> States, HashSet<int> Glyphs, int Round)? snap = null;
+             HashSet<(long, int)> Rows, Dictionary<long, HashSet<int>> States, HashSet<int> Glyphs, int Round, HalosFound Halos)? snap = null;
             void OnBefore(FightInstance f, Fighter caster, int spell, int grade, int cell)
             {
                 if (f != fight) return;
@@ -1105,7 +1167,7 @@ namespace Jondo.Unity.Server.Network
                     snap = (f.Todos.ToDictionary(x => x.Id, x => (x.CurrentHP, x.CurrentAP, x.CurrentMP, x.CellId, x.Buffs.Puestos.Count, x.IsAlive)),
                             f.Todos.SelectMany(x => x.Buffs.Puestos.Select(r => (x.Id, r.Numero))).ToHashSet(),
                             f.Todos.ToDictionary(x => x.Id, x => x.Buffs.Puestos.Where(r => r.Estado != 0).Select(r => r.Estado).ToHashSet()),
-                            f.Glifos.Select(g => g.Id).ToHashSet(), f.RoundNumber);
+                            f.Glifos.Select(g => g.Id).ToHashSet(), f.RoundNumber, SpellHalos.Now(f));
             }
             void OnAfter(FightInstance f, Fighter caster, int spell, int grade, int cell)
             {
@@ -1122,7 +1184,7 @@ namespace Jondo.Unity.Server.Network
                     try
                     {
                         effects = VerifyEffects(f, caster, spell, Math.Max(1, grade), s.Round, s.Before, s.States, newRows, newGlyphs, RoleOf,
-                                                aimed == null ? null : RoleOf(aimed), castCell: cell);
+                                                aimed == null ? null : RoleOf(aimed), castCell: cell, halosBefore: s.Halos);
                     }
                     catch (Exception ex) { effects = new List<object> { new { error = ex.Message } }; }
                     var changes = f.Todos.Select(x =>
@@ -1233,6 +1295,8 @@ namespace Jondo.Unity.Server.Network
             int grade = FightHandler.CastingGradeOf(me, spell);
             var aimedAt = fight.Todos.FirstOrDefault(f => f.IsAlive && f.CellId == cell);
             var snapshot = Managers.FightInvariants.Snapshot(fight, me, spell);
+            // The halos and counters as the cast finds them, which its masks are judged by.
+            var halosBefore = SpellHalos.Now(fight);
             var lines = RunTypedRequest(driver, new Jondo.Unity.Protocol.Game.GameActionFightCastRequest(cell, spell));
             // The rules every fight keeps, after this cast: a corpse left standing, a life over its
             // maximum, an unmovable one moved, an invulnerable one hurt...
@@ -1259,7 +1323,7 @@ namespace Jondo.Unity.Server.Network
             var newGlyphs = fight.Glifos.Where(g => !glyphsBefore.Contains(g.Id)).ToList();
             string RoleOf(Fighter f) => f.Id == me.Id ? "caster" : f.TeamId == me.TeamId ? "ally" : "foe";
             var effects = cast ? VerifyEffects(fight, me, spell, grade, round, before, statesBefore, newRows, newGlyphs, RoleOf,
-                                               aimedAt == null ? null : RoleOf(aimedAt), lines, cell) : new List<object>();
+                                               aimedAt == null ? null : RoleOf(aimedAt), lines, cell, halosBefore) : new List<object>();
             return Bien(new { spell, grade, cell, caster = me.Id, cast, changes, glyphs = newGlyphs.Count, effects, invariants, lines });
         }
 
@@ -1397,10 +1461,70 @@ namespace Jondo.Unity.Server.Network
             return !EffectEngine.CasterQualifies(caster, string.Join(",", stateTokens), states);
         }
 
+        /// <summary>
+        /// The rows a halo's or a counter's effect left (client 3.8), told apart by the number they
+        /// carry and not by their effect alone: a halo's by the halo in its dice -- Uroboro's ten 404,
+        /// one for each halo (11-16, 32-35), were all read off the one 404 of the halo its caster
+        /// carries --; a counter opened (4070) by the spell it belongs to, whose number the counter
+        /// takes; and what adds to one, takes from it or resets it by the one row of its sum the
+        /// engine keeps, a 4071 or a 4072 by its sign, with the counter in its dice (EffectEngine.CounterRow).
+        /// </summary>
+        internal static List<(Fighter Who, Buff Row)> HaloAndCounterRows(SpellEffect e, int from, IEnumerable<(Fighter Who, Buff Row)> newRows)
+            => newRows.Where(r => e.EffectId switch
+            {
+                Counters.Open => r.Row.EffectId == Counters.Open && r.Row.HechizoOrigen == from,
+                Counters.Add or Counters.Take or Counters.Reset => r.Row.EffectId is Counters.Add or Counters.Take && r.Row.Dado == e.DiceNum,
+                _ => r.Row.EffectId == e.EffectId && r.Row.Dado == e.DiceNum,
+            }).ToList();
+
+        /// <summary>
+        /// A counter on each fighter holding it: where the cast found it (<paramref name="before"/>),
+        /// where it stands, and where an effect that adds to it, takes from it or resets it would have
+        /// taken it from there.
+        /// </summary>
+        internal static List<(Fighter Who, int? Then, int Now, int? Expected)> CounterMoves(FightInstance fight, SpellEffect e, int round, HalosFound? before)
+        {
+            var moves = new List<(Fighter, int?, int, int?)>();
+            foreach (var who in fight.Todos)
+            {
+                var opened = Counters.Opened(who.Buffs, e.DiceNum, round);
+                if (opened == null) continue;
+                int? then = before?.Counter(who, e.DiceNum);
+                int? expected = then is int value ? Counters.After(opened, value, e.EffectId, e.DiceSide, e.Value) : null;
+                moves.Add((who, then, Counters.Of(who.Buffs, e.DiceNum, round) ?? 0, expected));
+            }
+            return moves;
+        }
+
+        /// <summary>Whether a mask asks about halos or counters (SpellHalos): ICH, HCH, Ct, their lower-case twins, starred or not.</summary>
+        internal static bool AsksForHalosOrCounters(string? mask) => HaloOrCounterCondition.IsMatch(mask ?? "");
+
+        private static readonly System.Text.RegularExpressions.Regex HaloOrCounterCondition =
+            new(@"(^|,)\*?(ICH|ich|HCH|hch|Ct|ct)[\d{]", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        private static readonly System.Text.RegularExpressions.Regex CounterNamed =
+            new(@"(?:^|,)\*?(?:Ct|ct)(\d+)", System.Text.RegularExpressions.RegexOptions.Compiled);
+
+        /// <summary>
+        /// What a mask's halo and counter conditions were judged by, as the cast found it: the halos
+        /// the caster had put on and who carried them, and the caster's counters the mask names.
+        /// </summary>
+        internal static string HalosAndCountersFound(Fighter me, string? mask, HalosFound? before, Func<Fighter, string> roleOf)
+        {
+            if (before == null) return "the halos and counters before the cast were not taken";
+            var halos = before.All.Where(one => one.Halo.Caster == me.Id)
+                              .Select(one => $"halo {one.Halo.Id} shape {one.Halo.ShapeIndex} on {roleOf(one.Bearer)} {one.Bearer.Id}").ToList();
+            var counters = CounterNamed.Matches(mask ?? "").Select(m => int.Parse(m.Groups[1].Value)).Distinct()
+                                       .Select(id => $"counter {id} at {before.Counter(me, id)?.ToString() ?? "none"}").ToList();
+            return "before the cast the caster had " + (halos.Count > 0 ? string.Join(", ", halos) : "no halo on")
+                   + (counters.Count > 0 ? "; " + string.Join(", ", counters) : "");
+        }
+
         internal static List<object> VerifyEffects(FightInstance fight, Fighter me, int spell, int grade, int round,
             Dictionary<long, (int CurrentHP, int CurrentAP, int CurrentMP, int CellId, int Count, bool IsAlive)> before,
             Dictionary<long, HashSet<int>> statesBefore, List<(Fighter Who, Buff Row)> newRows, List<Glifo> newGlyphs,
-            Func<Fighter, string> roleOf, string? aimedRole = null, IReadOnlyList<string>? lines = null, int castCell = -1)
+            Func<Fighter, string> roleOf, string? aimedRole = null, IReadOnlyList<string>? lines = null, int castCell = -1,
+            HalosFound? halosBefore = null)
         {
             var castLines = lines ?? Array.Empty<string>();
             // A critical cast runs the critical rows (Coraza's 720% where the normal says 600%).
@@ -1436,6 +1560,8 @@ namespace Jondo.Unity.Server.Network
                 string verdict, observed;
                 int expectedEnd = e.Duration < 0 ? -1 : round + e.Delay + Math.Max(1, e.Duration);
                 var rows = newRows.Where(r => r.Row.EffectId == e.EffectId).ToList();
+                // A halo's rows and a counter's are told apart by the number they carry (HaloAndCounterRows).
+                if (Halos.IsRow(e.EffectId) || Counters.IsRow(e.EffectId)) rows = HaloAndCounterRows(e, from, newRows);
                 // A characteristic steal leaves no row of its own: the engine splits it into a
                 // loss on the target and a gain on the caster (271 strength -> 157 and 118).
                 // A modifier of one spell (293, 280, 285...): the rows on that spell only.
@@ -1755,6 +1881,16 @@ namespace Jondo.Unity.Server.Network
                     verdict = gainedLife.Count > 0 ? "applied" : "untestable";
                     observed = gainedLife.Count > 0 ? "healed: " + Names(gainedLife) : "nobody gained life (all at full life)";
                 }
+                else if (rows.Count == 0 && halosBefore != null && e.EffectId is Counters.Add or Counters.Take or Counters.Reset)
+                {
+                    // No row of its sum: a counter back where it opened has none (EffectEngine.CounterRow).
+                    // Judged by where it stands against where the cast found it.
+                    var moves = CounterMoves(fight, e, round, halosBefore);
+                    verdict = moves.Any(m => m.Expected == m.Now) ? "applied" : "missing";
+                    observed = moves.Count == 0 ? $"nobody holds counter {e.DiceNum}"
+                        : string.Join(", ", moves.Select(m => $"counter {e.DiceNum} of {roleOf(m.Who)} {m.Who.Id}: {m.Then?.ToString() ?? "none"} -> {m.Now}"
+                                                              + $" (expected {m.Expected?.ToString() ?? "?"})"));
+                }
                 else if (rows.Count > 0)
                 {
                     // When the spell has another row of this effect with another length, the rows of
@@ -1854,6 +1990,14 @@ namespace Jondo.Unity.Server.Network
                 {
                     verdict = "conditional";
                     observed += $" (mask {e.TargetMask})";
+                }
+                // A mask that asks about the caster's halos or a counter (ICH, HCH, Ct, their lower-case
+                // twins, starred for the caster): nothing was due when it did not hold -- Uroboro's 404
+                // for each of the nine halos its caster's lineage never carries.
+                if (verdict == "missing" && AsksForHalosOrCounters(e.TargetMask))
+                {
+                    verdict = "conditional";
+                    observed += $" (mask {e.TargetMask}; {HalosAndCountersFound(me, e.TargetMask, halosBefore, roleOf)})";
                 }
                 if (verdict == "missing" && takenOffAgain.Contains(-from) && from != spell)
                 {
