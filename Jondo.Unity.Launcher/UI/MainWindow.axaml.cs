@@ -10,6 +10,7 @@ using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Jondo.Unity.Launcher.UI.Widgets;
 
 namespace Jondo.Unity.Launcher.UI
@@ -131,7 +132,7 @@ namespace Jondo.Unity.Launcher.UI
             _textos = LauncherTexts.Get(_idioma);
 
             InitializeComponent();
-            SizeChanged += (_, e) => Secciones.Classes.Set("narrow", e.NewSize.Width < 1200);
+            SizeChanged += (_, _) => RefrescarEstado();
             CampoServidorAjustes.PropertyChanged += OnServerConnectionPropertyChanged;
             HaapiPortField.PropertyChanged += OnServerConnectionPropertyChanged;
             PrepareServerSelector();
@@ -281,6 +282,13 @@ namespace Jondo.Unity.Launcher.UI
         /// accounts shows the empty state, which is exactly the screen NOT to look at when
         /// working on the team's design.
         /// </remarks>
+        /// <summary>A server that answers, with this protocol, for the tests.</summary>
+        internal void EnLineaDeMentira(string protocol)
+        {
+            (_servidorEnLinea, _protocoloDelServidor) = (true, protocol);
+            RefrescarEstado();
+        }
+
         internal void MeterCuentasDeMentira(int cuantas)
         {
             _cuentas.Clear();

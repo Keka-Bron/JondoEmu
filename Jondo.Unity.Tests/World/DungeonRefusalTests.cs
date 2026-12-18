@@ -193,9 +193,11 @@ namespace Jondo.Unity.Tests.World
                 {
                     Assert.True(DungeonHandler.KeyOfferedForNothing(npcId, entrance, keyReply));
                     Assert.False(DungeonHandler.KeyOfferedForNothing(npcId, entrance, keyringReply));
+                    Assert.Equal(new[] { 11176L }, DungeonHandler.WithoutShutDoors(npcId, entrance, new[] { keyReply, keyringReply, 11176L }));
 
                     Equipment.Add(1, key, 1, Equipment.Bag, null);
                     Assert.False(DungeonHandler.KeyOfferedForNothing(npcId, entrance, keyReply));
+                    Assert.Equal(new[] { keyReply, 11176L }, DungeonHandler.WithoutShutDoors(npcId, entrance, new[] { keyReply, keyringReply, 11176L }));
                 }
             }
             finally

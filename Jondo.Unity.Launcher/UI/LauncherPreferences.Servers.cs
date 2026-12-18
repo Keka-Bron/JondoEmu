@@ -51,7 +51,7 @@ internal static partial class LauncherPreferences
             var legacy = new SavedServer
             {
                 Id = "legacy",
-                Name = connection.IsLocal ? "Local server" : connection.Host,
+                Name = connection.IsLocal ? SetupTexts.LocalServer(LanguageIn(values)) : connection.Host,
                 IsLocal = connection.IsLocal,
                 Host = connection.IsLocal ? Contract.LocalIp : connection.Host,
                 Ports = connection.IsLocal ? PublicServerPorts.Default : ReadPublicPorts(values),

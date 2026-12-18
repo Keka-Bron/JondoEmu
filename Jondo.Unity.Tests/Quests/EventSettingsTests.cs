@@ -45,6 +45,29 @@ namespace Jondo.Unity.Tests.Quests
             finally { EventSettings.UseForTests(null); }
         }
 
+        /// <summary>A season held is Osavora's whatever the week; left alone, they take turns.</summary>
+        [Fact]
+        public void Holding_a_season_stops_the_turns_of_Osavora()
+        {
+            var first = new DateTimeOffset(OsavoraSeasons.Anchor, TimeSpan.FromHours(2));
+            var seasons = Enum.GetValues<OsavoraSeasons.Season>();
+            try
+            {
+                foreach (var held in seasons)
+                {
+                    EventSettings.UseForTests(new EventSettings { Osavora = held });
+                    for (int week = 0; week < 3; week++)
+                    {
+                        Assert.Equal(held, OsavoraSeasons.At(first.AddDays(7 * week)));
+                        Assert.Contains(WorldEvents.SeasonEvent(held), WorldEvents.Active(first.AddDays(7 * week)));
+                    }
+                }
+                EventSettings.UseForTests(new EventSettings());
+                Assert.Equal(seasons, Enumerable.Range(0, 3).Select(week => OsavoraSeasons.At(first.AddDays(7 * week))));
+            }
+            finally { EventSettings.UseForTests(null); }
+        }
+
         [Fact]
         public void The_sea_passage_to_Vulkania_follows_Vulkania()
         {

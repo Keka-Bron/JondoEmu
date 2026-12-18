@@ -348,9 +348,9 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>
-        /// { event, mode, monsters, chance }: what the server window's Events page does -- one
-        /// event on its calendar ("Auto"), held open ("On") or held shut ("Off"), and the event
-        /// monsters -- applied at once without touching the operator's config\events.json. Any
+        /// { event, mode, osavora, monsters, chance }: what the server window's Events page does -- one
+        /// event on its calendar ("Auto"), held open ("On") or held shut ("Off"), Osavora's season
+        /// ("Auto" or its name) and the event monsters -- applied at once without touching the operator's config\events.json. Any
         /// field left out stays as it is; the answer is the settings now.
         /// </summary>
         private static Respuesta TestEvents(string cuerpo)
@@ -366,6 +366,13 @@ namespace Jondo.Unity.Server.Network
                     if (!Enum.TryParse<EventMode>(mode.GetString(), true, out var parsed)) return Mal(400, "mode");
                     settings.SetMode(id.GetInt32(), parsed);
                 }
+                if (root.TryGetProperty("osavora", out var osavora))
+                {
+                    string held = osavora.GetString() ?? "";
+                    if (held.Equals("Auto", StringComparison.OrdinalIgnoreCase)) settings.Osavora = null;
+                    else if (Enum.TryParse<Managers.OsavoraSeasons.Season>(held, true, out var season)) settings.Osavora = season;
+                    else return Mal(400, "osavora");
+                }
                 if (root.TryGetProperty("monsters", out var monsters)) settings.EventMonsters = monsters.GetBoolean();
                 if (root.TryGetProperty("chance", out var chance)) settings.EventMonsterChance = chance.GetInt32();
             }
@@ -378,6 +385,7 @@ namespace Jondo.Unity.Server.Network
             {
                 events = new[] { Managers.SeasonalEvents.Kwismas, Managers.SeasonalEvents.Halouine, Managers.SeasonalEvents.Vulkania, Managers.SeasonalEvents.SainBallotin, Managers.SeasonalEvents.Pwak, Managers.SeasonalEvents.Ripate }
                     .Select(e => new { id = e, mode = settings.ModeOf(e).ToString(), on = Managers.SeasonalEvents.IsOn(e, Managers.Almanax.Clock()) }),
+                osavora = settings.Osavora?.ToString() ?? "Auto", season = Managers.OsavoraSeasons.At(DateTimeOffset.UtcNow).ToString(),
                 settings.EventMonsters, settings.EventMonsterChance,
             });
         }

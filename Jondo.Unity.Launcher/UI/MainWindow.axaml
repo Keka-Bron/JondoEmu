@@ -108,8 +108,7 @@
                 <w:StatusDot x:Name="PuntoEstado" Width="12" Height="12" VerticalAlignment="Center" />
                 <TextBlock x:Name="CurrentServerName" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
                            MaxWidth="140" TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="TextoEstado" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
-                           MaxWidth="130" TextTrimming="CharacterEllipsis" />
+                <TextBlock x:Name="TextoEstado" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold" />
               </StackPanel>
             </Border>
 

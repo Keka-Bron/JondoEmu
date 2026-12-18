@@ -30,6 +30,7 @@ namespace Jondo.Unity.Launcher.UI
             $"Puertos no válidos: {reason}", $"Invalid ports: {reason}",
             $"Ports invalides : {reason}", $"Portas inválidas: {reason}");
 
+        public static string LocalServer(Language i) => T(i, "Servidor local", "Local server", "Serveur local", "Servidor local");
         public static string ServerName(Language i) => T(i, "Nombre del servidor", "Server name", "Nom du serveur", "Nome do servidor");
         public static string ServerNameRequired(Language i) => T(i, "Escribe un nombre para el servidor.", "Enter a server name.", "Saisis un nom de serveur.", "Digite um nome para o servidor.");
         public static string AddServer(Language i) => T(i, "Añadir", "Add", "Ajouter", "Adicionar");
