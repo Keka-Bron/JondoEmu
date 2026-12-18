@@ -156,6 +156,49 @@ namespace Jondo.Unity.World.Combat
         /// </summary>
         public const int OutOfPrison = 4068;
 
+        // ─── The 3.8 bosses' effects (the client's ActionId names, Metadata.Effect.ActionId) ──
+
+        /// <summary>
+        /// 4040, FightAddGlyphPrison: a prison glyph on the zone's cells, its value the mark the
+        /// client draws (an RGB colour in 3.6, a marks-table id in 3.8). It casts nothing: the
+        /// Reina's jails (GuildRaidReina) and the 3.8 Ébène and Turquoise lines lay it.
+        /// </summary>
+        public const int PrisonGlyph = 4040;
+
+        /// <summary>4074, DisplayPreviewMark: a mark that only shows where a blow will land; it casts nothing.</summary>
+        public const int PreviewMark = 4074;
+
+        /// <summary>2048, DispelPreviewMarkOfTarget: the target's preview marks of the spell in the die go.</summary>
+        public const int DispelPreviewMarks = 2048;
+
+        /// <summary>2118, DispelGlyphsOnCell: the glyphs on the aimed cell go, only the die's spell's when it names one.</summary>
+        public const int DispelGlyphsOnCell = 2118;
+
+        /// <summary>2187, CasterFollowTarget: the caster walks up to the target.</summary>
+        public const int CasterFollowsTarget = 2187;
+
+        /// <summary>4080, CharacterTeleportOnSameMapForceDirection: the caster to the aimed cell, facing the die's side.</summary>
+        public const int TeleportFacing = 4080;
+
+        /// <summary>4075 and 4076, FightEnableCell and FightDisableCell: the zone's cells taken off the board and given back.</summary>
+        public const int EnableCell = 4075;
+        public const int DisableCell = 4076;
+
+        /// <summary>1044, CharacterProtectionFromSpell, "Inmunidad: #1": the bearer is out of reach of the spell in the die.</summary>
+        public const int SpellImmunity = 1044;
+
+        /// <summary>
+        /// 2191 and 2193, CasterCreateHitbox and CasterRemoveHitbox: by their names, the caster's
+        /// body takes the zone's cells besides its own and gives them back. Left to the panel like
+        /// 2189 (CharacterChangeAnimation), not handled: the frame that tells the client about a
+        /// body's cells is not measured, and a body only the server knew would refuse the walks the
+        /// client offers -- the 3.6 data casts them in played fights (Gargandyas's 31309 and 31362,
+        /// Gigalodoom's 32015 over twenty cells, the Flor Maldita's 32006, whose cells
+        /// GuildRaidPrincesa already gives it by hand).
+        /// </summary>
+        public const int CreateHitbox = 2191;
+        public const int RemoveHitbox = 2193;
+
         /// <summary>
         /// 2194, on a fight's scene: INFERRED, its next phase. The Reina's phase II casts it on her
         /// scene right after clearing the cells her Pommeau and Lame appear on, and nothing in the
@@ -342,6 +385,8 @@ namespace Jondo.Unity.World.Combat
                 RemoveSpellEffects, ChangeLook, ChangeAppearance, ProposesChoice,
                 Summon, FireHeal, HealPercent, HealsTheAttacker, Kill,
                 DisableState,
+                PrisonGlyph, PreviewMark, DispelPreviewMarks, DispelGlyphsOnCell, CasterFollowsTarget,
+                TeleportFacing, EnableCell, DisableCell, SpellImmunity,
             };
 
             for (int damage = FirstDamage; damage <= LastDamage; damage++) known.Add(damage);

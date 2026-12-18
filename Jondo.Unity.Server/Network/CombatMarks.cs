@@ -1,5 +1,6 @@
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.World.Combat;
 using Jondo.Unity.World.Fights;
 
 namespace Jondo.Unity.Server.Network;
@@ -40,6 +41,31 @@ internal static class CombatMarks
             : Footprint(trap);
         return Place(FightProtocol.PlacedTrap, trap.Dueno, trap.Id, FightMarkType.Trap, spell, grade, cell,
             cells, param1: trap.Hechizo, param2: 3, param3: trap.Color);
+    }
+
+    /// <summary>A mark that casts nothing and only shows: a prison glyph (4040) or a preview mark (4074).</summary>
+    internal static bool IsShownOnly(Glifo mark)
+        => mark.Tipo is EffectSupport.PrisonGlyph or EffectSupport.PreviewMark;
+
+    /// <summary>
+    /// The mark kind the client draws a preview mark (4074) as, when this build's protocol has
+    /// one: FightMarkType.Preview is a member of the 3.8 protocol only.
+    /// </summary>
+    private static readonly FightMarkType? PreviewKind
+        = Enum.TryParse<FightMarkType>("Preview", out var kind) ? kind : null;
+
+    /// <summary>
+    /// A shown-only mark, laid as its effect (4040 or 4074) with its footprint and its value as
+    /// a glyph's are; null when this build's protocol has no kind for it. INFERRED: the action
+    /// and the params of these two kinds are not measured; a glyph's are used.
+    /// </summary>
+    internal static GameActionFightEvent? Shown(Glifo mark)
+    {
+        FightMarkType? kind = mark.Tipo == EffectSupport.PrisonGlyph ? FightMarkType.PrisonGlyph : PreviewKind;
+        if (kind is not { } markKind) return null;
+        int cell = mark.Centro >= 0 ? mark.Centro : mark.Casillas.FirstOrDefault();
+        return Place(mark.Tipo, mark.Dueno, mark.Id, markKind, mark.HechizoQueLoPuso, mark.GradoQueLoPuso,
+            cell, Footprint(mark), param3: mark.Color);
     }
 
     internal static GameActionFightEvent Aura(Glifo glyph, int grade)

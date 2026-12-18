@@ -44,7 +44,8 @@ and `CDM` (the bearer deals damage), `H` / `CH` (healed / heals), `EON<n>` / `EO
 puts a state on without it being in force), `P` (pushed), `TP` (teleported), `M`
 (moved), `PD` (collision, pushed), `PPD` / `PMD` (somebody pushed into him), `APA` / `MPA` (AP / MP
 lost), `TR<spell>` (a life threshold reached), `EK:<mask>` (someone the mask names died),
-`EC:<op><n>:<mask>` (the count of what the mask names came true), `CCMPARR`, `Y`.
+`EC:<op><n>:<mask>` (the count of what the mask names came true), `CTT<counter><op><n>` (a counter
+came to a value), `CTD<counter>` (a counter went down), `CCMPARR`, `Y`.
 
 A hit on an **invulnerable** fighter still fires `D`, its element, `DM`/`DR` — Kontatrás is
 invulnerable all fight and it is being hit that lifts it. Not `DBE`, which the Influencia capture
@@ -54,7 +55,10 @@ Not fired yet: `DTB`, `DTE` (as triggers), `DS`, `DG`, `DT`, `DV`, `VE`, `CI`, `
 `SREF`, `CMPARR`, `CDS`, `CC`, `DIS`, `CT`, `CDBE`, `XDM`, `CDCAC`, `DCCBE`, `LPU`.
 
 Meanings that are **inferred**, not measured: `PMD` taken as the same collision as `PPD` (Obsidiantre's
-lift is written on it and the guide lifts him by pushing into him); `DCAC` read as melee.
+lift is written on it and the guide lifts him by pushing into him); `DCAC` read as melee; `CTD`
+read as the counter going down (the 3.8 client's trigger parser names `CTD` beside `CTT`; its one
+row, the Matriz Turquesa's 33090, is answered by rows that set its state by the counter's value, and
+only a "take one" moves that counter).
 
 ## Effects
 
@@ -80,6 +84,17 @@ Besides everything the classes use:
 | 1067-1071 | Damage: % of the target's life |
 | 1123-1128 | Damage: % of the blow that set it off |
 | 1131-1140 | Damage: #2 per #1 AP / MP the target spent |
+| 4040 | Prison glyph: a mark that fires nothing, drawn as a prison glyph in the colour (3.6) or mark id (3.8) of its value (the Jail Manager 31992, Ruptura Ébano 33148) |
+| 4074, 2048 | Preview mark (fires nothing; drawn only by a protocol with a preview kind) and its dispel, of the die's spell (Gardien de la Source 33103, Huracán Esmeralda 33105) |
+| 2118 | Dispels the glyphs on the aimed cell, of the die's spell; not traps, runes, walls or previews (Amalgalma 32954) |
+| 4075, 4076 | Gives back / takes off the board the zone's cells: nobody walks, is put or teleported there (Titan's previews 33303/33304, Ruptura Ébano) |
+| 4080 | Teleports the caster to the aimed cell, facing the die's side (the Dard's Túnel 33279-33281) |
+| 2187 | The caster walks up to the target with the MP it holds, spending them (Dragoprismas, Posesombra 32945, 31280) |
+| 1044 | Immunity to the die's spell: its rows no longer name the bearer (Matriz Turquesa 33090, Defensa de los Reyes 9048) |
+| 2848, 2849 | ± #1 % of the bearer's own MP on each of his turns (characteristic 135) |
+| 2834-2841 | ± #1 % of the bearer's own strength, agility, intelligence, chance (127, 126, 129, 128), in blows and heals |
+| 4041 | #1 % of all the damage he deals, multiplying last (197; Carbosaurios 32795) |
+| 2804, 2868, 2871 | Already rows on their characteristics: ranged damage dealt (120, read by the blow); size (140, read by nothing here; 2871 now counts as a minus) |
 
 Glyphs laid by spells are shown to the client with the format measured on the classes' glyphs, in
 the colour their row carries (Kontatrás's is 0, black); they last their caster's turns and go when he
@@ -128,7 +143,18 @@ param1 the first step and param2 the length), `U` (a V bent back towards the cas
 the fork `F`, the squares `G W`, the boomerang `B`, the checkerboard `D` (D60 and D61 its two
 colours), the rectangle `R`, the outside circle `Z`, and `;`, the cells named outright.
 
+`c` (3.8, 246 rows) names its cells as (dx, dy) steps from the centre, written for one way (the
+zone's `forcedDirection`) and turned a quarter at a time to the way of the cast, as the 3.8 client's
+zone builder does; written for no way (-1, 227 rows) it is never turned. A cast on one's own cell
+turns it to the caster's facing: **inferred** — the Dard's kill lines (Trituración 33187), written
+for ways 5, 7 and 1, lie on the board only from the posts its Túnel sends it to facing those ways.
+
 ## What is not there yet
 
-Waves and altars of the newest dungeons; effects 202, 1044, 2020, 786, 107 (damage returned), 1189, 2184, 2188, 2027, 2194; the
-confusion effects 770-775 are shown but do not turn a player's aim.
+Waves and altars of the newest dungeons; effects 202, 2020, 786, 107 (damage returned), 1189, 2184, 2188, 2027, 2194; the
+confusion effects 770-775 are shown but do not turn a player's aim. Cells taken off the board
+(4076) are not announced to the client (the frame is not measured); 2189 (an animation) and 2191 /
+2193 (the caster's body taking / giving back the zone's cells, by the client's names) only reach the
+panel: a body the client is not told about would refuse the walks it offers, and the 3.6 data casts
+them in played fights (Gargandyas 31309/31362, Gigalodoom 32015); a prison glyph does not hold
+anybody in (the spells' `ignorePrisonGlyph` is not read).

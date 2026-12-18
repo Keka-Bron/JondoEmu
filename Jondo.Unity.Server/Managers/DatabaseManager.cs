@@ -4812,7 +4812,10 @@ namespace Jondo.Unity.Server
                     if (category == WeaponEffectCategory) continue;
 
                     string description = rd.IsDBNull(3) ? "" : rd.GetString(3);
-                    int sign = description.TrimStart().StartsWith("-") ? -1 : 1;
+                    // The minus is the description's first character, or right after its name:
+                    // "Tamaño: -#1%" (2871) is the one row of both catalogues written so, and
+                    // read as a plus its "-35 %" counted as +35 on the size (140).
+                    int sign = description.TrimStart().StartsWith("-") || description.Contains(": -#1") ? -1 : 1;
                     int characteristic = rd.GetInt32(1);
                     // A resistance in percent to spells, weapons, melee or range LOWERS the
                     // multiplier the fighter takes damage by (DamagePercentages).
