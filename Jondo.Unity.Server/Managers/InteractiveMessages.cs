@@ -71,11 +71,26 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>Seconds before a capped resource can be collected again; zero retains the one-time rule.</summary>
             public int RespawnSeconds { get; init; }
 
+            /// <summary>Kamas required to receive the hand-out. Zero means free.</summary>
+            public long KamasCost { get; init; }
+
             /// <summary>
             /// The interactive type it is declared with («type»), the client's name for it on hover;
             /// zero for the quest default: the Xelorium's «Clock That's 7 Minutes Fast» (249).
             /// </summary>
             public int Type { get; init; }
+
+            /// <summary>A nearby actor revealed by a successful use of this element.</summary>
+            public int ShowsNpc { get; init; }
+
+            /// <summary>The character marker persisted when the actor is revealed.</summary>
+            public int RevealMark { get; init; }
+
+            // SkillNamesDataRoot label, separate from the action's Skills ID.
+            public int SkillName { get; init; }
+            internal int OfferingItem { get; init; }
+            internal int TimerItem { get; init; }
+            internal Dictionary<int, int[]> Offerings { get; init; } = new();
 
             /// <summary>
             /// An item criterion the hand-out waits on (<see cref="ItemCriteria"/>), empty for none:
@@ -139,6 +154,22 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        private static Dictionary<int, int[]> ReadOfferings(JsonElement row)
+        {
+            var options = new Dictionary<int, int[]>();
+            if (row.TryGetProperty("offerings", out var offers))
+                foreach (var option in offers.EnumerateArray())
+                    options.Add((int)Number(option, "skillName"), Cells(option, "markers").ToArray());
+            return options;
+        }
+
+        internal static IEnumerable<(long Map, int Element, Said Row)> Altars()
+        {
+            Ensure();
+            foreach (var entry in _byElement)
+                if (entry.Value.Offerings.Count > 0) yield return (entry.Key.Item1, entry.Key.Item2, entry.Value);
+        }
+
         private static Dictionary<(long, int), Said> Read()
         {
             var fresh = new Dictionary<(long, int), Said>();
@@ -179,8 +210,15 @@ namespace Jondo.Unity.Server.Managers
                         Takes = Gifts(row, "takes"),
                         UpTo = Caps(row),
                         RespawnSeconds = Math.Max(0, (int)Number(row, "respawnSeconds")),
+                        KamasCost = Math.Max(0, Number(row, "kamasCost")),
                         Cases = cases,
                         Type = (int)Number(row, "type"),
+                        ShowsNpc = (int)Number(row, "showsNpc"),
+                        RevealMark = (int)Number(row, "revealMark"),
+                        SkillName = (int)Number(row, "skillName"),
+                        OfferingItem = (int)Number(row, "offeringItem"),
+                        TimerItem = (int)Number(row, "timerItem"),
+                        Offerings = ReadOfferings(row),
                         Criterion = row.TryGetProperty("criterion", out var criterion)
                                     && criterion.ValueKind == JsonValueKind.String ? criterion.GetString() ?? "" : "",
                     };

@@ -140,11 +140,17 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The map to arrive on, for <see cref="QuestBindingKind.Enter"/>.</summary>
         public long MapId { get; init; }
 
+        /// <summary>Subareas that can satisfy this arrival, in addition to the named map.</summary>
+        public IReadOnlyList<int> EntrySubAreas { get; init; } = Array.Empty<int>();
+
         /// <summary>Exact native dungeon combat maps for a multi-room beat objective.</summary>
         public IReadOnlyList<long> FightMaps { get; init; } = Array.Empty<long>();
 
         /// <summary>The monster to beat, for <see cref="QuestBindingKind.Beat"/>.</summary>
         public int MonsterId { get; init; }
+
+        /// <summary>A finished quest that proves the same dungeon victory.</summary>
+        public int VictoryQuest { get; init; }
 
         /// <summary>
         /// For a fight, any of these monsters beaten does it («monsters»): a group of pious of any
@@ -274,6 +280,13 @@ namespace Jondo.Unity.World.Quests
         /// <summary>Whether what is required is spent on using it. By default not: carrying it is enough.</summary>
         public bool SpendsRequired { get; init; }
 
+        /// <summary>What is taken from whoever carries it when the objective is done, without asking for it.</summary>
+        /// <remarks>
+        /// The crow's shape of «Le destin de Kalisthe» (1793): worn up to the crypt's door and gone
+        /// inside, but the door opens as well for whoever lost it in a fight on the way.
+        /// </remarks>
+        public IReadOnlyList<int> Takes { get; init; } = Array.Empty<int>();
+
         /// <summary>The monster that comes out on pressing it, and how many. Zero when none comes out.</summary>
         /// <remarks>
         /// «Haz salir a la rata de su escondite» is not a decorative sentence: the next objective
@@ -308,6 +321,9 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public int Times { get; init; } = 1;
 
+        /// <summary>Count each defeated target in a victory when the binding names one monster.</summary>
+        public bool CountPerMonster { get; init; }
+
         /// <summary>
         /// Whether a beat binding's fight only counts won with no weapon in hand: «Vaincre seul et à
         /// mains nues» of «Cursed Generosity».
@@ -319,6 +335,11 @@ namespace Jondo.Unity.World.Quests
         /// its own summons aside: «all by yourself».
         /// </summary>
         public bool Alone { get; init; }
+
+        /// <summary>Whether the character must win with another player or a companion.</summary>
+        public bool Together { get; init; }
+
+        public bool AllowsFightParty(bool alone) => alone ? !Together : !Alone;
 
         /// <summary>
         /// A fight the quest wants LOST («lost»): the beat binding ticks when the character loses
@@ -396,6 +417,10 @@ namespace Jondo.Unity.World.Quests
         public IReadOnlyList<int> AfterObjectives { get; init; } = Array.Empty<int>();
 
         /// <summary>
+        /// For <see cref="QuestBindingKind.Click"/>, what is asked of whoever presses the element; unmet,
+        /// it answers with <see cref="Refuses"/>.
+        /// For <see cref="QuestBindingKind.Walk"/>, what has to hold as the walk ends: the four elemental
+        /// Dofus worn before the receptacle's statue («Les coûts du sort», 1784).
         /// For <see cref="QuestBindingKind.Objectives"/>, a criterion that has to hold as well (or
         /// alone, with no objectives listed): «¡Maldición!» (1317) puts the three alignments'
         /// errands in one step, and a Bontarian never sees Brakmar's or the neutrals' contact, so
@@ -589,6 +614,13 @@ namespace Jondo.Unity.World.Quests
         public int Says { get; init; }
 
         /// <summary>
+        /// The info line a click answers with when its <see cref="Criterion"/> is not met, or zero: «You
+        /// bang with all your might, but it's not enough to ring the bell» (706), the Iop mallet
+        /// of «La dernière pierre» (1782) struck with 600 strength or less.
+        /// </summary>
+        public int Refuses { get; init; }
+
+        /// <summary>
         /// The info line said instead of <see cref="Says"/> while an item is carried
         /// («saysCarrying»), or zeroes: the Bontarian of «A monstruos necios, golpes sordos» thanks
         /// whoever brought her to Bonta's gates for nothing (440), and runs off without paying the
@@ -621,7 +653,9 @@ namespace Jondo.Unity.World.Quests
         /// character's used elements instead of ticking it («marks»), negative so it never meets an
         /// element of a map. Pressing the element again with the mark picks the objective up: the
         /// tombs of «Examen de paso» give their soul dust once their ghost is beaten, «Une fois le
-        /// combat terminé, recliquez de nouveau sur le tombeau» (Dofus pour les noobs).
+        /// combat terminé, recliquez de nouveau sur le tombeau» (Dofus pour les noobs). On a row with
+        /// <see cref="Props"/>, the mark a press of any of them notes down: the barrel that already
+        /// brought Badmorva out in two earlier quests is clicked again in «S'armer contre le destin».
         /// </summary>
         public int Marks { get; init; }
 
@@ -631,6 +665,10 @@ namespace Jondo.Unity.World.Quests
         /// and only «Rezar» (104) is the prayer of «Protección divina».
         /// </summary>
         public int SkillName { get; init; }
+
+        /// <summary>Specific interactions required by individual elements of a mixed inspection.</summary>
+        public IReadOnlyDictionary<(long MapId, int ElementId), (int SkillName, bool Read)> ElementActions { get; init; }
+            = new Dictionary<(long, int), (int, bool)>();
 
         /// <summary>
         /// The element only hands its items over, the objective stays: the blue pickaxe outside the
@@ -661,6 +699,12 @@ namespace Jondo.Unity.World.Quests
         /// item is carried: the three trunks of «Pájaro de mal agüero», a corbac wood each.
         /// </summary>
         public bool GivesEach { get; init; }
+
+        /// <summary>Gather this element as a shared resource that regrows.</summary>
+        public bool DepleteOnGather { get; init; }
+
+        /// <summary>Allows one prop to be collected again while the player is below the inventory cap.</summary>
+        public bool RepeatGives { get; init; }
 
         /// <summary>
         /// The odds, in percent, that a <see cref="GivesEach"/> element brings its monster out when
@@ -1016,6 +1060,7 @@ namespace Jondo.Unity.World.Quests
             var elementItems = new Dictionary<(long, int), int>();
             var elementSays = new Dictionary<(long, int), int>();
             var elementSpawns = new Dictionary<(long, int), QuestSpawn>();
+            var elementActions = new Dictionary<(long, int), (int, bool)>();
             if (row.TryGetProperty("elements", out var list) && list.ValueKind == JsonValueKind.Array)
             {
                 foreach (var one in list.EnumerateArray())
@@ -1028,6 +1073,9 @@ namespace Jondo.Unity.World.Quests
                     if (own != 0) elementItems[(map, element)] = own;
                     int says = Int(one, "says");
                     if (says != 0) elementSays[(map, element)] = says;
+                    int actionName = Int(one, "skillName");
+                    bool read = one.TryGetProperty("read", out var reading) && reading.ValueKind == JsonValueKind.True;
+                    if (actionName != 0 || read) elementActions[(map, element)] = (actionName, read);
                     if (one.TryGetProperty("spawns", out var wakes) && wakes.ValueKind == JsonValueKind.Object
                         && QuestSpawn.Read(wakes) is { } woken)
                         elementSpawns[(map, element)] = woken;
@@ -1067,6 +1115,11 @@ namespace Jondo.Unity.World.Quests
                     if (item != 0) requires.Add((item, Math.Max(1, Int(one, "count"))));
                 }
             }
+
+            var takes = new List<int>();
+            if (row.TryGetProperty("takes", out var taken) && taken.ValueKind == JsonValueKind.Array)
+                foreach (var one in taken.EnumerateArray())
+                    if (one.ValueKind == JsonValueKind.Number && one.TryGetInt32(out int item) && item > 0) takes.Add(item);
 
             var worn = new List<(int, int)>();
             if (row.TryGetProperty("worn", out var wornRows) && wornRows.ValueKind == JsonValueKind.Array)
@@ -1112,10 +1165,14 @@ namespace Jondo.Unity.World.Quests
                 Kind = Kind(row),
                 NpcId = Int(row, "npc"),
                 MapId = Long(row, "map"),
+                EntrySubAreas = row.TryGetProperty("entrySubAreas", out var areas) && areas.ValueKind == JsonValueKind.Array
+                    ? areas.EnumerateArray().Where(a => a.TryGetInt32(out int id) && id > 0).Select(a => a.GetInt32()).ToArray()
+                    : Array.Empty<int>(),
                 FightMaps = row.TryGetProperty("fightMaps", out var fightMaps) && fightMaps.ValueKind == JsonValueKind.Array
                     ? fightMaps.EnumerateArray().Where(v => v.TryGetInt64(out _)).Select(v => v.GetInt64()).ToArray()
                     : Array.Empty<long>(),
                 MonsterId = Int(row, "monster"),
+                VictoryQuest = Int(row, "victoryQuest"),
                 AnyOfMonsters = row.TryGetProperty("monsters", out var anyOf) && anyOf.ValueKind == JsonValueKind.Array
                     ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(
                         System.Linq.Enumerable.Where(anyOf.EnumerateArray(), m => m.ValueKind == JsonValueKind.Number),
@@ -1128,6 +1185,7 @@ namespace Jondo.Unity.World.Quests
                 AfterElement = Int(row, "afterElement"),
                 Marks = Int(row, "marks"),
                 SkillName = Int(row, "skillName"),
+                ElementActions = elementActions,
                 ElementItems = elementItems,
                 ElementSays = elementSays,
                 ElementSpawns = elementSpawns,
@@ -1136,6 +1194,7 @@ namespace Jondo.Unity.World.Quests
                 EachCount = Math.Max(1, Int(row, "eachCount")),
                 Requires = requires,
                 Worn = worn,
+                Takes = takes,
                 SpendsRequired = row.TryGetProperty("spends", out var spends)
                                  && spends.ValueKind == JsonValueKind.True,
                 SpawnsMonster = spawnMonster,
@@ -1146,8 +1205,11 @@ namespace Jondo.Unity.World.Quests
                 SpawnsAlone = spawnAlone,
                 SpawnsChance = spawnChance,
                 Times = Math.Max(1, Int(row, "times")),
+                CountPerMonster = row.TryGetProperty("countPerMonster", out var countPerMonster)
+                    && countPerMonster.ValueKind == JsonValueKind.True,
                 Unarmed = row.TryGetProperty("unarmed", out var unarmed) && unarmed.ValueKind == JsonValueKind.True,
                 Alone = row.TryGetProperty("alone", out var aloneRow) && aloneRow.ValueKind == JsonValueKind.True,
+                Together = row.TryGetProperty("together", out var together) && together.ValueKind == JsonValueKind.True,
                 Lost = row.TryGetProperty("lost", out var lost) && lost.ValueKind == JsonValueKind.True,
                 OrDefeat = row.TryGetProperty("orDefeat", out var orDefeat) && orDefeat.ValueKind == JsonValueKind.True,
                 WinMarks = Int(row, "winMarks"),
@@ -1175,6 +1237,7 @@ namespace Jondo.Unity.World.Quests
                     : Array.Empty<long>(),
                 ShowsNpc = Int(row, "showsNpc"),
                 Says = Int(row, "says"),
+                Refuses = Int(row, "refuses"),
                 SaysCarrying = row.TryGetProperty("saysCarrying", out var carrying) && carrying.ValueKind == JsonValueKind.Object
                     ? (Int(carrying, "item"), Int(carrying, "says"))
                     : (0, 0),
@@ -1188,6 +1251,8 @@ namespace Jondo.Unity.World.Quests
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
                 StayOnMap = row.TryGetProperty("stayOnMap", out var stay) && stay.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,
+                DepleteOnGather = row.TryGetProperty("depleteOnGather", out var deplete) && deplete.ValueKind == JsonValueKind.True,
+                RepeatGives = row.TryGetProperty("repeatGives", out var repeat) && repeat.ValueKind == JsonValueKind.True,
                 AllMaps = row.TryGetProperty("all", out var allMaps) && allMaps.ValueKind == JsonValueKind.True,
                 AllElements = row.TryGetProperty("allElements", out var allElements) && allElements.ValueKind == JsonValueKind.True,
                 OverridesMap = row.TryGetProperty("overridesMap", out var overrides)

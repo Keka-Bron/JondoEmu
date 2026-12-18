@@ -229,7 +229,7 @@ namespace Jondo.Unity.Server.Managers
             invocado.HechizosDeInvocado = receta.Hechizos;
             invocado.TemplateAllowsTackle = receta.AllowsTackle;
             invocado.ControlledFromState = SteamerTurrets.Contains(receta.Plantilla) ? EvolutionIII : 0;
-            invocado.Autonomous = AutonomousSummons.Contains(receta.Plantilla);
+            invocado.Autonomous = AutonomousSummons.Contains(receta.Plantilla) || OwnSideBiters.Is(receta.Hechizos);
             invocado.Dominable = quienInvoca.MastersSummons && IsDominable(receta.Plantilla);
 
             // A Steamer's turret fights with his characteristics on top of its own: its blows grow

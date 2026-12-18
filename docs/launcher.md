@@ -28,6 +28,33 @@ cannot be launched twice concurrently.
 Selected inactive accounts may be removed from the team. Active accounts are protected from
 removal until their client process exits.
 
+### Choosing the version of the game
+
+The **Game version** dropdown above the play button offers the versions in
+`Jondo.Unity.Core/GameVersion.cs`: the stable client 3.6.10.11 and the experimental 3.8.2.5. One
+launcher plays both. Each has a client and a server of its own:
+
+- **Client.** Looked for at the path chosen for that version, then in a `Cliente <version>` folder
+  beside the emulator. When there is none, or it is another version, a card says so with its size, and
+  the big button downloads it from Ankama's CDN; *I already have it* points at one on the disk. The
+  official Ankama launcher's own client is refused for the experimental version: that client reaches
+  the emulator through the `ConfigUrl` in its `version` file, and changing it there would take the
+  player out of the official servers.
+- **Server.** The stable one is the emulator's folder. The experimental one is
+  `Experimental 3.8.2.5/` inside it, with its own data, settings and saves, put together by
+  `Setup/VersionSetup.cs`: what both versions share is copied from the emulator, the rest comes from a
+  small zip in the release. Its `bases/accounts.path` names the emulator's account database, so the
+  accounts are the same and the characters are not. An emulator update leaves it to be updated too.
+
+- **Mod.** The experimental client is played without the emulator's mods. On Windows the installer also
+  puts MelonLoader and a `JondoFix` built for that client (`JondoFix/` in the version's folder), which is
+  what the friends' chat needs; if it cannot, the game is played without it. The launcher keeps that DLL up
+  to date and gives it the version's own data folder. The Linux package brings none.
+
+Both servers use the same ports, so one runs at a time: choosing a version, or pressing play, closes
+the other's, after asking when somebody is playing. With an external server there is nothing to choose:
+the launcher takes the version that server says it speaks (`protocolo` in the control API's status).
+
 ---
 
 ## 2. Persistent preferences
@@ -43,7 +70,9 @@ The file remembers:
 
 - the launcher language (`es`, `en` or `fr`);
 - the game language (`idiomaJuego`): any pack the client ships, empty to follow the launcher;
-- an explicitly selected client executable (`Dofus.exe` on Windows, `Dofus.x64` on Linux);
+- the version of the game (`juego`), `stable` or `experimental`;
+- an explicitly selected client executable (`Dofus.exe` on Windows, `Dofus.x64` on Linux), one per
+  version: `cliente` and `cliente-3.8.2.5`;
 - the Linux client's shared preferences directory (`clientConfig`, passed as `XDG_CONFIG_HOME`);
 - at most eight account profiles;
 - each profile's account id, login, nickname, token and selection state.

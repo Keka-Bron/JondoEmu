@@ -11,14 +11,14 @@ namespace Jondo.Unity.Tests.World
     /// <summary>
     /// The Snowfoux Den as the game has it (Dofus pour les noobs, «Tanière Givrefoux»): four fight
     /// rooms, then a transition room where Givrihaltès lets the party fight Tengu Snowfoux alone or
-    /// Tengu and Fuji Snowfoux together, each in its own room, both leading to the Exit to the
-    /// Petrified Forest.
+    /// Tengu and Fuji Snowfoux together, each in its own room. The Tengu-alone route passes through the
+    /// Path to the Petrified Forest before the exit.
     /// </summary>
     [Collection("MapManager")]
     public sealed class SnowfouxDenTests
     {
         private const long Entrance = 59510784, FourthRoom = 59514880, Transition = 59516928,
-                           TenguRoom = 205787160, TenguFujiRoom = 205916168, ExitRoom = 59518976;
+                           TenguRoom = 205787160, TenguFujiRoom = 205916168, ForestPath = 59517952, ExitRoom = 59518976;
         private const int Tengu = 2967, Fuji = 3234, Givrihaltes = 1385;
 
         private static void Load()
@@ -44,7 +44,7 @@ namespace Jondo.Unity.Tests.World
                 var dungeon = DungeonManager.OfRoom(room)!;
                 Assert.Equal(bosses, dungeon.Bosses);
                 Assert.Equal(room, dungeon.LastRoom);
-                Assert.Equal(ExitRoom, DungeonHandler.AfterAWinIn(room).Map);
+                Assert.Equal(room == TenguRoom ? ForestPath : ExitRoom, DungeonHandler.AfterAWinIn(room).Map);
             }
         }
 
@@ -71,6 +71,20 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>«Fuji remplace la Kami Givrefoux dans le combat» (Dofus pour les noobs).</summary>
+        [Fact]
+        public void The_verified_forest_path_has_two_native_holes_to_the_outside()
+        {
+            Load();
+            Interactives.Initialize();
+            TeleportManager.Initialize();
+            Assert.True(TeleportManager.TryGet(ForestPath, 458460, out var first));
+            Assert.Equal(247, first.SourceCellId);
+            Assert.Equal(ExitRoom, first.DestinationMapId);
+            Assert.True(TeleportManager.TryGet(ExitRoom, 458461, out var second));
+            Assert.Equal(288, second.SourceCellId);
+            Assert.Equal(60031488L, second.DestinationMapId);
+        }
+
         [Fact]
         public void Tengu_comes_with_the_kami_and_fuji_takes_her_place()
         {

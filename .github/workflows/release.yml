@@ -22,6 +22,10 @@ on:
 permissions:
   contents: write
 
+env:
+  # GameVersion.Experimental's client.
+  EXPERIMENTAL: 3.8.2.5
+
 # Two releases at once would both read the same last tag and compute the same version.
 concurrency:
   group: release
@@ -64,6 +68,10 @@ jobs:
 
       - name: Build client mods
         uses: ./.github/actions/build-client-mods
+      - name: Build the experimental client's mod
+        uses: ./.github/actions/build-client-mods
+        with:
+          client: ${{ env.EXPERIMENTAL }}
 
       # The last vX.Y.Z tag in the repository, bumped. With no tag yet, the first one is 0.1.0.
       - name: Compute version
@@ -110,7 +118,8 @@ jobs:
         run: dotnet build Jondo.Unity.sln --configuration Release --no-restore -p:Version=${{ steps.version.outputs.version }}
 
       - name: Test
-        run: dotnet test Jondo.Unity.Tests/Jondo.Unity.Tests.csproj --configuration Release --no-build --logger "trx;LogFileName=tests.trx" --results-directory TestResults
+        shell: pwsh
+        run: ./.github/scripts/Test-General.ps1
       - name: Test optional server modules
         shell: pwsh
         run: ./.github/scripts/Test-ServerModules.ps1
@@ -144,6 +153,45 @@ jobs:
               'Jondo Server.exe' = 'Jondo Server.exe'
               'Jondo Studio.exe' = 'Jondo Studio.exe'
             }
+
+      # The other version of the game the launcher offers (GameVersion.Experimental): its data, made from that
+      # client's own tables and maps, fetched from Ankama's CDN, and the server built for its protocol. Their
+      # small zip and manifest are what the launcher installs beside the emulator. See the script.
+      - name: Install Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.14'
+      - name: Package the experimental version
+        shell: pwsh
+        run: |
+          $client = Join-Path $env:RUNNER_TEMP 'experimental-client'
+          $launcher = Join-Path $env:RUNNER_TEMP 'jondo-bootstrap/Jondo Emulator Launcher.dll'
+          dotnet $launcher --prepare-client-data $env:EXPERIMENTAL $client
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          python -m pip install --quiet -r AssetImport/requirements.txt
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Force host-artifacts/december-data | Out-Null
+          python AssetImport/import-beta.py --profile $env:EXPERIMENTAL --client $client
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          dotnet publish Jondo.Unity.Server/Jondo.Unity.Server.csproj --configuration Release -r win-x64 `
+            --artifacts-path host-artifacts/experimental -p:JondoProtocolTarget=$env:EXPERIMENTAL `
+            -p:Version=${{ steps.version.outputs.version }} -p:SkipTests=true -p:SkipRootDeploy=true --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./.github/scripts/New-JondoVersion.ps1 -Tag '${{ steps.version.outputs.tag }}' -Platform win-x64 -OutDir release `
+            -Key experimental -Client $env:EXPERIMENTAL -Staged "host-artifacts/december-data/$env:EXPERIMENTAL" `
+            -Server "host-artifacts/experimental/publish/Jondo.Unity.Server.protocol-$env:EXPERIMENTAL/release_win-x64/Jondo Server.exe" `
+            -ClientMod "JondoFix/Clients/$env:EXPERIMENTAL/JondoFix.dll"
+
+      # The Linux package takes the same data.
+      - name: Upload the experimental version's data
+        uses: actions/upload-artifact@v6
+        with:
+          name: experimental-data
+          path: |
+            host-artifacts/december-data/${{ env.EXPERIMENTAL }}/*-assets.json
+            host-artifacts/december-data/${{ env.EXPERIMENTAL }}/datos
+          retention-days: 1
+          if-no-files-found: error
 
       # The notes open with the one file to download for each system: the release also carries
       # what the launcher fetches by itself, and nothing on the page tells them apart otherwise.
@@ -181,13 +229,13 @@ jobs:
 
   # The Linux release: the same folder as the Windows one with the three tools built for
   # linux-x64 (the mods ride along unused: the native Linux client has no mod loader), its
-  # executables as assets, its setup and its manifest. The server's publish runs the whole test
-  # suite first, here on Linux. zip keeps the executables' Unix permissions, so they run as
+  # executables as assets, its setup and its manifest. The whole test suite runs first, here on
+  # Linux. zip keeps the executables' Unix permissions, so they run as
   # unpacked.
   linux:
     needs: release
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v5
         with:
@@ -195,6 +243,10 @@ jobs:
       - uses: actions/download-artifact@v6
         with:
           name: client-mods
+      - uses: actions/download-artifact@v6
+        with:
+          name: experimental-data
+          path: host-artifacts/experimental-data
       - uses: actions/setup-dotnet@v5
         with:
           dotnet-version: 10.0.x
@@ -203,11 +255,18 @@ jobs:
       - name: Test optional server modules
         shell: pwsh
         run: ./.github/scripts/Test-ServerModules.ps1 -ArtifactsPath host-artifacts
-      - name: Publish and test the Linux tools
+      - name: Test on Linux
+        shell: pwsh
         run: |
-          dotnet publish Jondo.Unity.Server/Jondo.Unity.Server.csproj --configuration Release -r linux-x64 \
-            --artifacts-path host-artifacts -p:Version=${{ needs.release.outputs.version }} -p:SkipRootDeploy=true --nologo
-          for project in Jondo.Unity.Launcher Jondo.Unity.Studio; do
+          ./.github/scripts/Test-General.ps1 -ArtifactsPath host-artifacts -Build
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($project in 'Jondo.Unity.Protocol.Connection.Tests', 'Jondo.Unity.Protocol.Game.Tests', 'Jondo.Unity.Server.Tests') {
+            dotnet test "$project/$project.csproj" --configuration Release --artifacts-path host-artifacts --nologo
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Publish the Linux tools
+        run: |
+          for project in Jondo.Unity.Server Jondo.Unity.Launcher Jondo.Unity.Studio; do
             dotnet publish "$project/$project.csproj" --configuration Release -r linux-x64 \
               --artifacts-path host-artifacts -p:Version=${{ needs.release.outputs.version }} \
               -p:JondoRepository=${{ github.repository }} \
@@ -223,6 +282,16 @@ jobs:
               'Jondo Emulator Launcher' = "$published/Jondo.Unity.Launcher/release_linux-x64/Jondo Emulator Launcher"
               'Jondo Studio' = "$published/Jondo.Unity.Studio/release_linux-x64/Jondo Studio"
             }
+      - name: Package the experimental version
+        shell: pwsh
+        run: |
+          dotnet publish Jondo.Unity.Server/Jondo.Unity.Server.csproj --configuration Release -r linux-x64 `
+            --artifacts-path host-artifacts -p:JondoProtocolTarget=$env:EXPERIMENTAL `
+            -p:Version=${{ needs.release.outputs.version }} -p:SkipTests=true -p:SkipRootDeploy=true --nologo
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./.github/scripts/New-JondoVersion.ps1 -Tag '${{ needs.release.outputs.tag }}' -Platform linux-x64 -OutDir host-artifacts/release `
+            -Key experimental -Client $env:EXPERIMENTAL -Staged host-artifacts/experimental-data `
+            -Server "host-artifacts/publish/Jondo.Unity.Server.protocol-$env:EXPERIMENTAL/release_linux-x64/Jondo Server"
       # By the draft's id, not its tag: a draft has no tag yet, so an older draft of the same
       # version (one never published) answers to it too, and `gh release upload <tag>` took the
       # first one -- whose Linux files were already there.

@@ -10,6 +10,10 @@ High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11)** writte
 > official launcher does not provide a client that works here — the [installer](#-quick-start)
 > downloads the right one. Ankama renames every protobuf message on some patches; the toolchain for that is in
 > [Surviving the next patch](#-surviving-the-next-patch). Roadmap: Migration to 3.8 is planned on January 2027.
+>
+> 🧪 **Experimental: client 3.8.2.5.** Choose it in the launcher, above the play button: it downloads that
+> client and sets up its server beside the usual one, with the same accounts and separate characters. Expect
+> things that do not work yet.
 
 ## 🧙 Class spells: debug status
 
@@ -134,7 +138,7 @@ The provider and repository are saved together in the installation's `install.js
 
 Each forge needs public releases whose links carry the same asset names and manifest as the GitHub ones.
 
-The launcher speaks Spanish, English, French and Portuguese and starts in the system's language; the game's own language is chosen apart in **Settings**.
+The launcher and the server window speak Spanish, English, French and Brazilian Portuguese and start in the system's language; the game's own language is chosen apart in **Settings**.
 
 ### The test account
 
@@ -631,7 +635,7 @@ played through.
 | Area | Played | Quests |
 |---|:---|:---:|
 | Frigost Island | `██████░░░░` **56%** | 127/228 |
-| World Quests | `████████░░` **81%** | 118/145 |
+| World Quests | `████████░░` **82%** | 119/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
 | Class Temple | `██████████` **100%** | 39/39 |
@@ -670,7 +674,7 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **72.6%** | **1435/1976** |
+| **All quests** | **72.7%** | **1436/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.

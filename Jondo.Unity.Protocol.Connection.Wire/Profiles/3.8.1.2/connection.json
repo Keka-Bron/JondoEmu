@@ -311,13 +311,11 @@
       "name": "CharacterSummary",
       "fields": {
         "gijd": "Name",
+        "gije": "Breed",
         "gijf": "Gender",
         "gijg": "Level",
         "gijh": "LastConnectionDate"
-      },
-      "ignoredStableMembers": [
-        "Breed"
-      ]
+      }
     },
     "mkd": {
       "name": "FriendListRequest",

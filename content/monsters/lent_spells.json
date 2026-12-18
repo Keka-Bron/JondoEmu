@@ -11,7 +11,8 @@
   "lent": [
     {
       "monster": 3370, "spell": 3449, "grade": 1,
-      "why": "The Crujidor de hielo (Frigost; «La marcha de la emperatriz» fights him) wraps himself in Cura Glacial (3443): Invulnerable (state 56) for good. Grieta (3449, French «Craquelure»: 4 AP, range 1, once every 5 turns) deactivates state 56 on him alone (952 on «A,F3370») for a turn, at the cost of 1 MP and 3 range to its caster. «Chaque personnage reçoit au début du combat le sort Craquelure» (JeuxOnLine, «Lumière sur l'ombre»)."
+      "why": "Quests 583 and 1286. https://www.dofuspourlesnoobs.com/lombre-et-la-glace.html links suit quality to Craquelure. INFERRED pairing in increasing order of the six client suits and spell levels 20556 and 20623-20627. The Crujidor de hielo (Frigost; «La marcha de la emperatriz» fights him) wraps himself in Cura Glacial (3443): Invulnerable (state 56) for good. Grieta (3449, French «Craquelure»: 4 AP, range 1, once every 5 turns) deactivates state 56 on him alone (952 on «A,F3370») for a turn, at the cost of 1 MP and 3 range to its caster. «Chaque personnage reçoit au début du combat le sort Craquelure» (JeuxOnLine, «Lumière sur l'ombre»).",
+      "gradeItems": [13965, 13966, 13967, 13968, 13969, 13970]
     },
     {
       "monster": 5842, "spell": 14407, "grade": 1,

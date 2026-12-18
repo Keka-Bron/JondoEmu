@@ -26,7 +26,19 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The file, relative to the content root.</summary>
         public const string AuthoredFile = "items/lifetimes.json";
 
+        internal sealed record Renewal(string Criterion, int[] GivesOneOf);
+
         private static Dictionary<int, int>? _minutes;
+        private static Dictionary<int, Renewal> _renewals = new();
+
+        internal static Renewal? RenewalOf(int template)
+        {
+            lock (_lock)
+            {
+                Table();
+                return _renewals.TryGetValue(template, out var renewal) ? renewal : null;
+            }
+        }
         private static readonly object _lock = new();
 
         /// <summary>The minutes an item of this template is held, or 0 for no limit.</summary>
@@ -73,6 +85,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     using var doc = JsonDocument.Parse(File.ReadAllText(path));
                     minutes = Parse(doc.RootElement);
+                    _renewals = ParseRenewals(doc.RootElement);
                 }
             }
             catch (Exception ex)
@@ -82,16 +95,48 @@ namespace Jondo.Unity.Server.Managers
             return _minutes = minutes;
         }
 
+        internal static Dictionary<int, Renewal> ParseRenewals(JsonElement root)
+        {
+            var renewals = new Dictionary<int, Renewal>();
+            if (!root.TryGetProperty("lifetimes", out var rows) || rows.ValueKind != JsonValueKind.Array) return renewals;
+            foreach (var row in rows.EnumerateArray())
+            {
+                if (row.ValueKind != JsonValueKind.Object
+                    || !row.TryGetProperty("item", out var item) || item.ValueKind != JsonValueKind.Number
+                    || !item.TryGetInt32(out int template) || template <= 0
+                    || !row.TryGetProperty("renewal", out var renewal) || renewal.ValueKind != JsonValueKind.Object
+                    || !renewal.TryGetProperty("givesOneOf", out var options) || options.ValueKind != JsonValueKind.Array)
+                    continue;
+                var items = new List<int>();
+                foreach (var option in options.EnumerateArray())
+                    if (option.ValueKind == JsonValueKind.Number && option.TryGetInt32(out int candidate) && candidate > 0)
+                        items.Add(candidate);
+                if (items.Count == 0) continue;
+                string criterion = renewal.TryGetProperty("criterion", out var gate) && gate.ValueKind == JsonValueKind.String
+                    ? gate.GetString() ?? "" : "";
+                renewals[template] = new(criterion, items.ToArray());
+            }
+            return renewals;
+        }
+
         /// <summary>Read the file again.</summary>
         public static void Forget()
         {
-            lock (_lock) _minutes = null;
+            lock (_lock)
+            {
+                _minutes = null;
+                _renewals = new();
+            }
         }
 
         /// <summary>For tests: this table instead of the file's, until <see cref="Forget"/>.</summary>
         internal static void Use(IReadOnlyDictionary<int, int> minutes)
         {
-            lock (_lock) _minutes = new Dictionary<int, int>(minutes);
+            lock (_lock)
+            {
+                _minutes = new Dictionary<int, int>(minutes);
+                _renewals = new();
+            }
         }
     }
 }

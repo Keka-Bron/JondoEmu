@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -28,8 +29,15 @@ namespace Jondo.Unity.Tests.World
         public void The_startup_registry_guard_accepts_the_actor_owned_portal_route()
         {
             Load();
-            InteractiveRegistry.Initialize();
-            RegressionGuardTests.AssertInteractiveRegistry();
+            // The registry belongs to the whole run: a test of another collection that fills it again
+            // meanwhile swaps the instances the guard compares, and that is no finding of the guard.
+            for (int left = 5; ; left--)
+            {
+                InteractiveRegistry.Initialize();
+                var before = InteractiveRegistry.OnMap(Astrub);
+                try { RegressionGuardTests.AssertInteractiveRegistry(); return; }
+                catch (InvalidOperationException) when (left > 0 && !ReferenceEquals(before, InteractiveRegistry.OnMap(Astrub))) { }
+            }
         }
 
         [Fact]

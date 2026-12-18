@@ -45,13 +45,20 @@ public partial class MainWindow
             await window.ShowDialog(this);
             if (window.Changed)
             {
-                await CargarLosRetratosAsync();
-                RefrescarFilasDeCuentas();
-                RefrescarResumen();
+                Ocupado(true);
+                try
+                {
+                    await CargarLosRetratosAsync(ControlClient.Base, _accountsStop.Token);
+                    RefrescarFilasDeCuentas();
+                    RefrescarResumen();
+                }
+                finally { Ocupado(false); }
             }
         }
-        catch
+        catch (OperationCanceledException) when (_accountsStop.IsCancellationRequested) { }
+        catch (Exception ex)
         {
+            Program.LogDebug($"[Accounts] Could not refresh account services: {ex.Message}");
             Avisar(texts.Error("service_unavailable"));
         }
         finally { _accountServicesWindow = null; }

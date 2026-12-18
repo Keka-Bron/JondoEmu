@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.World.Combat;
@@ -118,6 +119,26 @@ namespace Jondo.Unity.Tests.Combat
             var cast = Assert.Single(due);
             Assert.True(cast.Casts);
             Assert.Null(cast.Live);
+        }
+
+        [Fact]
+        public async Task Changing_the_Counts_phase_replaces_the_previous_damage_reaction()
+        {
+            if (SpellEffects.De(Alternancia, 1).Count == 0) return;
+            var fight = new FightInstance(1, 1);
+            var count = Count(300);
+            fight.AddMonster(count);
+            fight.AddPlayer(Person(10, 0, 330));
+
+            foreach (var phase in new[] { Alternancia, MedioTiempo, Alternancia })
+            {
+                await FightHandler.AplicarEfectosAsync(null, fight, count, phase, 1, count,
+                    EffectEngine.AlLanzar, count.CellId);
+
+                var hook = Assert.Single(count.Buffs.ActiveSpells,
+                    h => h.Hechizo is Alternancia or MedioTiempo);
+                Assert.Equal(phase, hook.Hechizo);
+            }
         }
 
         /// <summary>

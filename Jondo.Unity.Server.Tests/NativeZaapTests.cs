@@ -1,4 +1,6 @@
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Launcher;
+using System.Text.Json;
 using Thrift;
 using Thrift.Protocol;
 using Thrift.Transport;
@@ -33,4 +35,17 @@ public sealed class NativeZaapTests
     [Fact]
     public async Task Local_emulator_never_requires_an_official_client_update()
         => Assert.False(await new ZaapHandler().updater_isUpdateAvailable("local-session"));
+
+    [Fact]
+    public async Task Client_configuration_advertises_local_endpoints_not_public_destinations()
+    {
+        using var config = JsonDocument.Parse(HaapiServer.Dofus3ConfigResponse());
+        var root = config.RootElement;
+        Assert.Equal($"JMBouftou:127.0.0.1:{ClientPorts.Game}", root.GetProperty("connectionHosts")[0].GetString());
+        Assert.Equal(ClientPorts.Chat, root.GetProperty("chatServerPort").GetInt32());
+        Assert.Equal(ClientPorts.HaapiUrl + "/json/Ankama/v5/", root.GetProperty("haapiAnkamaUrl").GetString());
+        Assert.Equal(ClientPorts.Game, root.GetProperty("login").GetProperty("ports")[0].GetInt32());
+        Assert.Contains("{0}", root.GetProperty("avatarUrlFormat").GetString());
+        Assert.Equal(ClientPorts.Game.ToString(), await new ZaapHandler().settings_get("", "connectionPort"));
+    }
 }

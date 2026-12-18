@@ -217,6 +217,13 @@ namespace Jondo.Unity.Server.Network
         private static void CheckEnvelope(List<string> failures)
         {
             byte[] frame = ConnectionProtocol.Push(Op.Kvi, new byte[] { 0x08, 0x01 });
+            if (RawMessages.Available)
+            {
+                // Told in another version's letters: that version's own codec must take it for an event.
+                if (new GameCodec().ReadEnvelope(frame).Kind != GameMessageKind.Event)
+                    failures.Add("envelope: the dictionary's event is not an event to the codec");
+                return;
+            }
             var root = ProtoMessage.Parse(frame);
 
             var wrapper = Field(root, 1, 2);
@@ -255,6 +262,7 @@ namespace Jondo.Unity.Server.Network
             Same(failures, "kqy (heartbeat answer)", CapturedKqy, new GameCodec().Encode(new(new PongEvent(Quiet: true))));
 #endif
 
+#if !JONDO_MODERN_PROTOCOL   // written by the letters of 3.6.10.10, like the fixtures
             const string CapturedLva =
                 "0a170a150a13747970652e616e6b616d612e636f6d2f6c7661";
 
@@ -272,6 +280,7 @@ namespace Jondo.Unity.Server.Network
             string jsq = Hex(ConnectionProtocol.Answer(Op.Jsq, null, -1));
             if (jsq != CapturedJsq)
                 failures.Add($"jsq: the answer to jqi does not match the capture ({jsq})");
+#endif
 
             // And the two containers of kub that are not f4. The client throws a
             // NullReferenceException and drops the whole sheet when one of these goes out in the

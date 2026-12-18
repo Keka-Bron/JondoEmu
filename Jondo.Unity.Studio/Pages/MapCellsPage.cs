@@ -223,17 +223,17 @@ namespace Jondo.Unity.Studio.Pages
                 {
                     Layer.InFight => new CellPatch
                     {
-                        MapId = drawn, Cell = cell,
+                        MapId = drawn, Cell = cell, Why = patch.Why,
                         Walkable = patch.Walkable, WalkableInFight = to, BlocksSight = patch.BlocksSight,
                     },
                     Layer.Sight => new CellPatch
                     {
-                        MapId = drawn, Cell = cell,
+                        MapId = drawn, Cell = cell, Why = patch.Why,
                         Walkable = patch.Walkable, WalkableInFight = patch.WalkableInFight, BlocksSight = to,
                     },
                     _ => new CellPatch
                     {
-                        MapId = drawn, Cell = cell,
+                        MapId = drawn, Cell = cell, Why = patch.Why,
                         Walkable = to, WalkableInFight = patch.WalkableInFight, BlocksSight = patch.BlocksSight,
                     },
                 };

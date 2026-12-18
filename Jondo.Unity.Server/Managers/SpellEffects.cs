@@ -521,6 +521,35 @@ namespace Jondo.Unity.Server.Managers
                 else if (g.Count == 4)
                     for (int n = 0; n < 4; n++) g[n].DireccionFija = 2 * n + (forma == Jondo.Unity.World.Maps.Zone.Linea ? 1 : 0);
             }
+            FixTheWaysLeft(donde, inicio);
+        }
+
+        /// <summary>
+        /// The way of a forced line whose twin is not forced. The twin runs down and to the right, the way
+        /// a line aimed at its own caster does; the flag says «another way», not which.
+        ///
+        ///   one and one, same mask    the line runs both ways from its centre: the violet glyph of the
+        ///                             small wheels of «Ce qui sera» (11877), as the guide's picture has it.
+        ///   three and one             the four ways, one each: the steps of 17175 and 28471, drawn by lot,
+        ///                             and the one a small wheel takes when it is struck (11879), one way
+        ///                             for each of its four colours. Which colour goes which way is
+        ///                             INFERRED: in turn from the one that is not forced.
+        ///                             Rows that name their caster only: the balls of «Quemadura
+        ///                             celestial» (11664) take their way from the board's glyphs.
+        /// </summary>
+        private static void FixTheWaysLeft(List<SpellEffect> level, int start)
+        {
+            const int downRight = 1;
+            foreach (var lines in level.Skip(start).Where(e => e.Forma == Jondo.Unity.World.Maps.Zone.Linea)
+                                       .GroupBy(e => (e.EffectId, e.Tamano, e.DiceNum, e.DiceSide)).Select(g => g.ToList()))
+            {
+                int free = lines.FindIndex(e => !e.DireccionForzada);
+                if (free < 0 || lines.Count(e => !e.DireccionForzada) != 1) continue;
+                if (lines.Count == 2 && lines[0].TargetMask == lines[1].TargetMask)
+                    lines[1 - free].DireccionFija = downRight + 4;
+                else if (lines.Count == 4 && lines.All(e => e.TargetMask.Split(',').Contains("C")))
+                    for (int n = 0; n < 4; n++) lines[n].DireccionFija = downRight + 2 * ((n - free + 4) % 4);
+            }
         }
 
         private static int Entero(JsonElement e, string nombre)

@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "Spells an alteration casts as its bearer's fight starts, when the client's catalogue does not name them",
+    "(Managers.AlterationSpells). Those it names are in the alteration's own effect 1175.",
+    "",
+    "  alteration  the client's alteration",
+    "  spell       the spell its bearer casts at the start of the fight"
+  ],
+  "spells": [
+    {
+      "alteration": 92, "spell": 6550,
+      "why": "«Se piquer au jeu» (1713), the «Ecaflipuces parasites»: «une Ecaflipuce vous accompagnera dans chacun de vos combats mais elle ne vous aidera pas elle vous frappera». «Éclosion d'Ecaflipuce» (6550) is the only spell of the client that summons her (4367), and nothing in its data casts it; on the guide's picture 30 she is not there yet during the placement. Dofus pour les noobs («Se piquer au jeu»)."
+    }
+  ]
+}

@@ -41,6 +41,24 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void Forced_start_skips_criteria_but_not_quest_state()
+        {
+            if (!Available) return;
+
+            var log = LogAt(1, out var book);
+            Assert.False(log.CanStart(1463, out _));
+            Assert.Null(log.Start(1463));
+            var run = log.Start(1463, ignoreCriteria: true);
+            Assert.NotNull(run);
+            Assert.Equal(book.Of(1463)!.Steps[0].Id, run!.StepId);
+            Assert.True(log.Active(1463));
+            Assert.Null(log.Start(1463, ignoreCriteria: true));
+            log.Restore(1463, run.StepId, null, finished: true);
+            Assert.Null(log.Start(1463, ignoreCriteria: true));
+            Assert.Null(log.Start(int.MaxValue, ignoreCriteria: true));
+        }
+
+        [Fact]
         public void Starting_puts_it_on_the_first_step()
         {
             if (!Available) return;
@@ -239,6 +257,20 @@ namespace Jondo.Unity.Tests.Content
             QuestLog.Unpack("1,2|7:3", back);
             Assert.Equal(new[] { 1, 2 }, back.Done);
             Assert.Equal(3, back.Counted[7]);
+        }
+
+        [Fact]
+        public void A_timed_attempt_keeps_its_original_start_after_reload()
+        {
+            var run = new QuestRun(642, 1182) { AttemptStartedAt = 1_800_000_000 };
+            run.Done.Add(3887);
+
+            var reloaded = new QuestRun(642, 1182);
+            QuestLog.Unpack(QuestLog.Pack(run), reloaded);
+
+            Assert.Equal(run.AttemptStartedAt, reloaded.AttemptStartedAt);
+            Assert.Equal(new[] { 3887 }, reloaded.Done);
+            Assert.Empty(reloaded.Counted);
         }
 
         [Fact]

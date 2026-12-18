@@ -126,6 +126,14 @@
       <Setter Property="HorizontalAlignment" Value="Left" />
     </Style>
 
+    <!-- The flags of the top bar once installed: no letters, each names its language in its tip. -->
+    <Style Selector="Border.segment.solo Button.seg">
+      <Setter Property="Padding" Value="8,0" />
+    </Style>
+    <Style Selector="Border.segment.solo Button.seg TextBlock">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+
     <!-- A little state label: EN JUEGO, EN CURSO, HECHO. -->
     <Style Selector="Border.pill">
       <Setter Property="CornerRadius" Value="20" />
@@ -296,6 +304,10 @@
       <Setter Property="CornerRadius" Value="0" />
       <Setter Property="FontSize" Value="13.5" />
       <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- In a window near its minimum the sections stand closer, so that the flags and the status fit beside them. -->
+    <Style Selector="StackPanel.narrow > Button.nav">
+      <Setter Property="Padding" Value="10,0" />
     </Style>
     <Style Selector="Button.nav /template/ ContentPresenter">
       <Setter Property="Background" Value="Transparent" />
@@ -599,6 +611,73 @@
     </Style>
     <Style Selector="ComboBox.field ComboBoxItem:selected /template/ ContentPresenter">
       <Setter Property="Background" Value="#33D4AF37" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <!-- The version of the game: a card in the colour of the one chosen, gold for the stable and violet
+         for the experimental. -->
+    <Style Selector="ComboBox.version">
+      <Setter Property="Height" Value="66" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BorderThickness" Value="1.5" />
+      <Setter Property="Padding" Value="12,0,0,0" />
+    </Style>
+    <Style Selector="ComboBox.version /template/ Border#Background">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Offset="0" Color="#4DD4AF37" />
+          <GradientStop Offset="1" Color="#1A1A120A" />
+        </LinearGradientBrush>
+      </Setter>
+      <Setter Property="BorderBrush" Value="#B3D4AF37" />
+      <Setter Property="BoxShadow" Value="0 2 14 0 #33D4AF37" />
+    </Style>
+    <Style Selector="ComboBox.version:pointerover /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="#FFF0CE63" />
+      <Setter Property="BoxShadow" Value="0 2 20 1 #59D4AF37" />
+    </Style>
+    <Style Selector="ComboBox.version.experimental /template/ Border#Background">
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+          <GradientStop Offset="0" Color="#668B5CF6" />
+          <GradientStop Offset="1" Color="#1F1B0F2E" />
+        </LinearGradientBrush>
+      </Setter>
+      <Setter Property="BorderBrush" Value="#CCA78BFA" />
+      <Setter Property="BoxShadow" Value="0 2 14 0 #4D8B5CF6" />
+    </Style>
+    <Style Selector="ComboBox.version.experimental:pointerover /template/ Border#Background">
+      <Setter Property="BorderBrush" Value="#FFC4B5FD" />
+      <Setter Property="BoxShadow" Value="0 2 20 1 #808B5CF6" />
+    </Style>
+    <Style Selector="ComboBox.version /template/ PathIcon#DropDownGlyph">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="ComboBox.version /template/ Border#PopupBorder">
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="BoxShadow" Value="0 8 28 0 #99000000" />
+    </Style>
+    <Style Selector="ComboBox.version ComboBoxItem">
+      <Setter Property="Padding" Value="8,9" />
+      <Setter Property="Margin" Value="4,2" />
+      <Setter Property="CornerRadius" Value="9" />
+    </Style>
+
+    <!-- The call to look at the new version, beside the dropdown's title. -->
+    <Style Selector="Button.novelty">
+      <Setter Property="Padding" Value="10,3" />
+      <Setter Property="CornerRadius" Value="20" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#CCA78BFA" />
+      <Setter Property="Background" Value="#598B5CF6" />
+      <Setter Property="Foreground" Value="#FFEDE9FE" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.novelty:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#998B5CF6" />
+      <Setter Property="BorderBrush" Value="#FFC4B5FD" />
       <Setter Property="Foreground" Value="White" />
     </Style>
 

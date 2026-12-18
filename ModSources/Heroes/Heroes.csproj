@@ -20,6 +20,7 @@
   <ItemGroup>
     <Compile Remove="HeroesMod.cs" Condition="'$(JondoProtocolTarget)' == '3.8.2.5'" />
     <Compile Remove="HeroesMod.December.cs;ModernRendering.cs;DecemberIntegration.cs;LegacyLookWire.cs" Condition="'$(JondoProtocolTarget)' != '3.8.2.5'" />
+    <Compile Include="..\..\Jondo.Unity.Core\ClientPorts.cs" Link="ClientPorts.cs" />
     <Reference Include="$(DofusClientDir)\MelonLoader\net6\*.dll">
       <Private>false</Private>
     </Reference>

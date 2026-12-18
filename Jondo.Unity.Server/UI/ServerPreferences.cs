@@ -20,12 +20,7 @@ namespace Jondo.Unity.Server.UI
         /// </summary>
         public static Language Language
         {
-            get => ServerSettings.Load().WindowLanguage?.Trim().ToLowerInvariant() switch
-            {
-                "en" => Language.En,
-                "fr" => Language.Fr,
-                _ => Language.Es,
-            };
+            get => Of(ServerSettings.Load().WindowLanguage);
             set
             {
                 try
@@ -37,5 +32,13 @@ namespace Jondo.Unity.Server.UI
                 catch { }
             }
         }
+
+        /// <summary>
+        /// The language of a saved code. Nobody has chosen while it is empty: the system's then, as the
+        /// launcher does, when the window speaks it.
+        /// </summary>
+        internal static Language Of(string? saved) => LauncherTexts.Parse(string.IsNullOrWhiteSpace(saved)
+            ? System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName
+            : saved);
     }
 }

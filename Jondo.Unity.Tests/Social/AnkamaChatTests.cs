@@ -142,6 +142,19 @@ namespace Jondo.Unity.Tests.Social
         private static ProtoMessage Sub(ProtoMessage m, int field)
             => ProtoMessage.Parse(m.Fields.First(f => f.FieldNumber == field).BytesValue);
 
+        /// <summary>The 3.8 client asks whether anybody is there before it says who it is, after telling what it can do.</summary>
+        [Fact]
+        public async Task A_ping_is_answered_before_signing_in()
+        {
+            await using var client = await Client.ConnectAsync();
+            await client.SendAsync(5, [0, 1]); // what it can do: compression
+            var ping = Enumerable.Range(0, 56).Select(i => (byte)(200 - i)).ToArray();
+            await client.SendAsync(ChatServer.Ping, ping);
+            var (type, pong) = await client.ReadAsync();
+            Assert.Equal(ChatServer.Pong, type);
+            Assert.Equal(ping, pong);
+        }
+
         [Fact]
         public async Task A_token_nobody_was_given_is_refused()
         {

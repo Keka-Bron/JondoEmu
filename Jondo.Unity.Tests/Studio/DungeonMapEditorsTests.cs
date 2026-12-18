@@ -71,7 +71,7 @@ public sealed class DungeonMapEditorsTests
         using var maps = Maps();
         string value = "";
         var editor = new MapTagsEditor(maps, "10", true, text => value = text);
-        var first = editor.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "10  ×"));
+        var first = editor.GetLogicalDescendants().OfType<MapChip>().Single(b => b.Name == "MapChip_10");
         var search = editor.GetLogicalDescendants().OfType<MapField>().Single()
             .GetLogicalDescendants().OfType<TextBox>().Single();
         editor.Measure(new Size(350, 1000));
@@ -79,13 +79,13 @@ public sealed class DungeonMapEditorsTests
         Assert.Equal(350, search.Bounds.Width, 2);
         Assert.Equal(first.TranslatePoint(default, editor)!.Value.X,
             search.TranslatePoint(default, editor)!.Value.X, 2);
-        Assert.Equal("Library  [-15, -61]", ToolTip.GetTip(first));
+        Assert.StartsWith("Library  [-15, -61]", (string)ToolTip.GetTip(ChipButton(first, "MapChipCopy"))!);
         SelectMap(editor, "20");
         Assert.Equal("10, 20", value);
-        Assert.Equal("Annex  [4, 5]", ToolTip.GetTip(editor.GetLogicalDescendants().OfType<Button>()
-            .Single(b => Equals(b.Content, "20  ×"))));
-        first = editor.GetLogicalDescendants().OfType<Button>().Single(b => Equals(b.Content, "10  ×"));
-        first.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        Assert.StartsWith("Annex  [4, 5]", (string)ToolTip.GetTip(ChipButton(
+            editor.GetLogicalDescendants().OfType<MapChip>().Single(b => b.Name == "MapChip_20"), "MapChipCopy"))!);
+        first = editor.GetLogicalDescendants().OfType<MapChip>().Single(b => b.Name == "MapChip_10");
+        ChipButton(first, "MapChipRemove").RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Assert.Equal("20", value);
     }
 
@@ -101,8 +101,86 @@ public sealed class DungeonMapEditorsTests
         add.SelectedIndex = 0;
         Assert.Equal("10, 99, 20", value);
         editor.SetRooms("10");
-        Assert.Contains(editor.GetLogicalDescendants().OfType<Button>(), b => Equals(b.Content, "20  ×"));
+        Assert.Contains(editor.GetLogicalDescendants().OfType<MapChip>(), b => b.Name == "MapChip_20");
         Assert.Contains(editor.GetLogicalDescendants().OfType<TextBlock>(), t => t.Text == Words.T("dungeon.rosterNotRoom"));
+    }
+
+    [AvaloniaFact]
+    public async Task Map_clicks_copy_ids_and_only_the_cross_removes_a_chip()
+    {
+        using var maps = Maps();
+        string value = "";
+        var single = new MapIdEditor(maps, "10", true, _ => { });
+        var multiple = new MapTagsEditor(maps, "10, 20", true, changed => value = changed);
+        var empty = new DungeonEmptyRoomsEditor("20", "10, 20", true, maps, _ => { });
+        var readOnly = new MapTagsEditor(maps, "20", false, _ => { });
+        var standard = new MapField(maps);
+        standard.Set(20);
+        var window = new Window
+        {
+            Width = 700, Height = 800,
+            Content = new StackPanel { Children = { single, multiple, empty, readOnly, standard } },
+        };
+        window.Show();
+        try
+        {
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var clipboard = Assert.IsAssignableFrom<Avalonia.Input.Platform.IClipboard>(window.Clipboard);
+
+            void ClickControl(Control control)
+            {
+                window.UpdateLayout();
+                var point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+                window.MouseDown(point, MouseButton.Left, RawInputModifiers.None);
+                window.MouseUp(point, MouseButton.Left, RawInputModifiers.None);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            // The headless clipboard writes on the thread pool, so a copy may still be on its way when the click returns.
+            async Task<string?> Copied()
+            {
+                string? text = await clipboard.GetTextAsync();
+                for (int i = 0; text == "before" && i < 500; i++)
+                {
+                    await Task.Delay(10);
+                    text = await clipboard.GetTextAsync();
+                }
+                return text;
+            }
+
+            await clipboard.SetTextAsync("before");
+            ClickControl(single.Description);
+            Assert.Equal("10", await Copied());
+
+            var first = multiple.GetLogicalDescendants().OfType<MapChip>().Single(chip => chip.Name == "MapChip_10");
+            await clipboard.SetTextAsync("before");
+            ClickControl(ChipButton(first, "MapChipCopy"));
+            Assert.Equal("10", await Copied());
+            Assert.Equal("", value);
+            Assert.Equal(2, multiple.GetLogicalDescendants().OfType<MapChip>().Count());
+            ClickControl(ChipButton(first, "MapChipRemove"));
+            Assert.Equal("20", value);
+
+            var emptyChip = empty.GetLogicalDescendants().OfType<MapChip>().Single();
+            await clipboard.SetTextAsync("before");
+            ClickControl(ChipButton(emptyChip, "MapChipCopy"));
+            Assert.Equal("20", await Copied());
+            Assert.Single(empty.GetLogicalDescendants().OfType<MapChip>());
+
+            var readOnlyChip = readOnly.GetLogicalDescendants().OfType<MapChip>().Single();
+            Assert.DoesNotContain(readOnlyChip.GetLogicalDescendants().OfType<Button>(), b => b.Name == "MapChipRemove");
+            await clipboard.SetTextAsync("before");
+            ClickControl(ChipButton(readOnlyChip, "MapChipCopy"));
+            Assert.Equal("20", await Copied());
+
+            var showing = standard.GetLogicalDescendants().OfType<TextBlock>()
+                .Single(text => text.Text?.StartsWith("20  ·") == true);
+            await clipboard.SetTextAsync("before");
+            ClickControl(showing);
+            Assert.Equal("20", await Copied());
+        }
+        finally { window.Close(); }
     }
 
     [AvaloniaFact]
@@ -425,6 +503,9 @@ public sealed class DungeonMapEditorsTests
         list.SelectedIndex = 0;
         Dispatcher.UIThread.RunJobs();
     }
+
+    private static Button ChipButton(MapChip chip, string name)
+        => chip.GetLogicalDescendants().OfType<Button>().Single(button => button.Name == name);
 
     private static StackPanel RosterRoom(Control root, string id)
         => root.GetLogicalDescendants().OfType<StackPanel>().Single(panel => panel.Name == "RosterRoom_" + id);

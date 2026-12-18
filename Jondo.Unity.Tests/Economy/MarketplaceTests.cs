@@ -99,7 +99,7 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(22, house.Tax(1075));       // 21.5
             Assert.Equal(1, house.Tax(10));          // 0.2
             // A new price: the whole tax on a dearer one, 1 % on a cheaper or the same one.
-            Assert.Equal(40, house.ModificationTax(1000, 2000));
+            Assert.Equal(20, house.ModificationTax(1000, 2000));   // on the 1000 it goes up by, as the window shows
             Assert.Equal(9, house.ModificationTax(1000, 900));
             Assert.Equal(10, house.ModificationTax(1000, 1000));
             Assert.Equal(672, house.HoursOnSale);
@@ -292,21 +292,23 @@ namespace Jondo.Unity.Tests.Economy
 
 #if JONDO_PROTOCOL_DECEMBER
         [Fact]
-        public async Task DecemberProtocol_unmapped_reprice_leaves_an_open_sellers_listing_unchanged()
+        public async Task DecemberProtocol_reprices_every_lot_of_its_list()
         {
             using var scene = new Scene();
             var seller = scene.Player(9_000_000_186, 9_000_000_186, 1_000);
-            long ring = scene.Give(seller, 853, 1);
+            long ring = scene.Give(seller, 853, 2, "[[123,7,0,0]]");
             await OpenToSell(seller, 522691);
             await Sell(seller, 999, ring, 1);
-            var lot = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
-            scene.ClearMessages();
-            var any = Pb.New().Str(1, "type.ankama.com/keb").Msg(2, Pb.New().Msg(1, Pb.New().Var(1, lot.Id)));
-            var packet = Pb.New().Msg(2, Pb.New().Var(1, 1).Msg(2, any)).Build();
-            Assert.Equal(GameEntryResult.Unhandled, await GameNodeProxy.DispatchPacketAsync(seller, packet,
-                new(seller, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy dispatcher")));
-            Assert.Equal(999, Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId)).Price);
-            Assert.Empty(scene.Events(seller));
+            await Sell(seller, 990, ring, 1);
+            var lots = MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId);
+            Assert.Equal([990L, 999L], lots.Select(x => x.Price).Order());
+            // keb: the lots in f1, each with its listing in f2, its size in f3 and the new price in f4.
+            var asked = Pb.New();
+            foreach (var lot in lots) asked.Msg(1, Pb.New().Var(2, lot.Id).Var(3, 1).Var(4, lot.Price - 190));
+            var packet = Pb.New().Msg(2, Pb.New().Var(1, 1).Msg(2, Pb.New().Str(1, "type.ankama.com/keb").Msg(2, asked))).Build();
+            await GameNodeProxy.DispatchPacketAsync(seller, packet,
+                new(seller, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy dispatcher"));
+            Assert.Equal([800L, 809L], MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId).Select(x => x.Price).Order());
         }
 #endif
 
@@ -817,9 +819,9 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(800, offer.Prices[0]);
             Assert.Contains(scene.To(buyer), s => s.Opcode == Op.Kgp && s.Body.SequenceEqual(MarketplaceProtocol.BuildOfferUpdated(offer)));
 
-            // Dearer: the whole 2 % of 1500.
+            // Dearer: the 2 % of the 700 it goes up by.
             await ChangePrice(seller, listing.Id, 1500, 1);
-            Assert.Equal(972 - 30, seller.State.Kamas);
+            Assert.Equal(972 - 14, seller.State.Kamas);
             Assert.Equal(1500, MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId).Single().Price);
 
             // Not with a tax it cannot pay, not the same price, not a lot size it does not have,

@@ -35,6 +35,9 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public DateTime FinishedAt { get; internal set; }
 
+        /// <summary>The saved start of a timed attempt, in Unix seconds.</summary>
+        public long AttemptStartedAt { get; set; }
+
         /// <summary>
         /// The objectives ticked off on the step in hand.
         /// </summary>
@@ -208,7 +211,7 @@ namespace Jondo.Unity.World.Quests
         /// <summary>
         /// Whether the objective is done and at least that many minutes have gone by since. An
         /// objective done with no time against it -- before a logout, or on a step already left --
-        /// has waited long enough.
+        /// has waited long enough. One of a quest already finished waits from its end, which is kept.
         /// </summary>
         public bool WaitedSince(int objectiveId, int minutes)
         {
@@ -217,6 +220,8 @@ namespace Jondo.Unity.World.Quests
             {
                 if (run.DoneAt.TryGetValue(objectiveId, out var at))
                     return Clock() - at >= TimeSpan.FromMinutes(minutes);
+                if (run.Finished && run.FinishedAt != default && Passed(run, objectiveId))
+                    return Clock() - run.FinishedAt >= TimeSpan.FromMinutes(minutes);
             }
             return true;
         }
@@ -286,7 +291,7 @@ namespace Jondo.Unity.World.Quests
         /// repeat limit is not enforced here beyond that, because the count of how many times a
         /// character has done a quest is not kept — a deliberate gap, noted rather than faked.
         /// </remarks>
-        public bool CanStart(int questId, out CriterionVerdict verdict)
+        public bool CanStart(int questId, out CriterionVerdict verdict, bool ignoreCriteria = false)
         {
             verdict = new CriterionVerdict(false, Array.Empty<string>());
 
@@ -299,16 +304,18 @@ namespace Jondo.Unity.World.Quests
                 if (!quest.OpensAgain(run.FinishedAt, Clock())) return false;
             }
 
-            verdict = QuestCriterion.Judge(quest.Criterion, this);
+            verdict = ignoreCriteria
+                ? new CriterionVerdict(true, Array.Empty<string>())
+                : QuestCriterion.Judge(quest.Criterion, this);
             return verdict.Met;
         }
 
         /// <summary>
         /// Puts a quest in hand at its first step. Returns null when it could not be started.
         /// </summary>
-        public QuestRun? Start(int questId)
+        public QuestRun? Start(int questId, bool ignoreCriteria = false)
         {
-            if (!CanStart(questId, out _)) return null;
+            if (!CanStart(questId, out _, ignoreCriteria)) return null;
 
             var quest = _book.Of(questId)!;
             var run = new QuestRun(questId, quest.Steps[0].Id) { Seed = SeedSource() };
@@ -476,7 +483,7 @@ namespace Jondo.Unity.World.Quests
                 text.Append(objective);
             }
 
-            if (run.Counted.Count == 0 && run.Seed == 0) return text.ToString();
+            if (run.Counted.Count == 0 && run.Seed == 0 && run.AttemptStartedAt == 0) return text.ToString();
 
             text.Append('|');
             bool first = true;
@@ -487,7 +494,8 @@ namespace Jondo.Unity.World.Quests
                 first = false;
             }
 
-            if (run.Seed != 0) text.Append('|').Append(run.Seed);
+            if (run.Seed != 0 || run.AttemptStartedAt > 0) text.Append('|').Append(run.Seed);
+            if (run.AttemptStartedAt > 0) text.Append('|').Append(run.AttemptStartedAt);
 
             return text.ToString();
         }
@@ -513,6 +521,9 @@ namespace Jondo.Unity.World.Quests
             if (halves.Length >= 3 && int.TryParse(halves[2], out int seed)) into.Seed = seed;
 
             if (halves.Length < 2) return;
+
+            if (halves.Length >= 4 && long.TryParse(halves[3], out long started) && started > 0)
+                into.AttemptStartedAt = started;
 
             foreach (string piece in halves[1].Split(','))
             {

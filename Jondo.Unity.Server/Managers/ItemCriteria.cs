@@ -45,18 +45,20 @@ namespace Jondo.Unity.Server.Managers
         /// necesario» (371) when an achievement is what is missing, as the real server answers an
         /// ankla; «Tus características no te lo permiten.» (19) when it is the characteristics, as
         /// it answers a small agility scroll on a character past 25 («intentar usar pergamino
-        /// agilidad-rechazado por tener ya mas base», lqn { f1: 1, f2: 19 }); and «No cumples los
-        /// requisitos.» (1) otherwise, which no capture shows.
+        /// agilidad-rechazado por tener ya mas base», lqn { f1: 1, f2: 19 }); «No tienes el nivel de
+        /// oficio necesario.» (284) when it is a job; and «No cumples los requisitos.» (1) otherwise,
+        /// which no capture shows.
         /// </summary>
         public static int RefusalOf(string criterion)
         {
             if (Judge(criterion, Lenient.Achievements)) return InfoMessages.AchievementNeeded;
             if (Judge(criterion, Lenient.Characteristics)) return InfoMessages.CharacteristicsForbid;
+            if (Judge(criterion, Lenient.Jobs)) return InfoMessages.JobLevelTooLow;
             return InfoMessages.RequirementsNotMet;
         }
 
         /// <summary>What a judgement takes as met whatever the user has.</summary>
-        private enum Lenient { None, Achievements, Characteristics }
+        private enum Lenient { None, Achievements, Characteristics, Jobs }
 
         private static bool Judge(string criterion, Lenient lenient)
             => QuestCriterion.Judge(criterion, new UserFacts(lenient)).Met;
@@ -171,6 +173,9 @@ namespace Jondo.Unity.Server.Managers
                 // An alteration had: the mercenary's chew asks «HA!129», not while its own alteration
                 // is on, which is what keeps a dragobone or an elixir from being taken twice.
                 "HA" => Alterations.Has(S.CharacterId, (int)key) ? 1 : 0,
+
+                // Leniency leaves a job unanswered, which the reader lets through.
+                "PJ" or "Pj" when _lenient == Lenient.Jobs => null,
 
                 // A spell known: «PT!24006&PT!350» on Llamita's scroll, neither of its pair yet; and
                 // the soul stones' «PT=413», Captura de Almas.

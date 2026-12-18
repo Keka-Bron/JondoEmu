@@ -104,6 +104,27 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(store.Contains(new NpcSpawnKey(4, 13, 350)));
         }
 
+        [Fact]
+        public void A_copied_row_gives_way_to_the_quest_step_written_by_hand()
+        {
+            // "kept" is what was known when the list was made, not something the capture saw.
+            string authored = Write("authored.json",
+                "{\"spawns\":[{\"map\":4,\"npc\":11,\"cell\":354,\"orientation\":3,\"criterion\":\"Qa=7&Ue=-9\"}," +
+                "{\"map\":4,\"npc\":12,\"cell\":200}]}");
+            string official = Write("official.json",
+                "{\"maps\":[{\"map\":4,\"spawns\":[{\"npc\":11,\"cell\":287,\"criterion\":\"Qa=7\",\"kept\":\"authored\"}," +
+                "{\"npc\":12,\"cell\":250,\"criterion\":\"Qa=8\",\"kept\":\"authored\"}]}]}");
+
+            var store = NpcSpawnContent.Load(null, authored, null, null, official);
+
+            Assert.True(store.TryGet(new NpcSpawnKey(4, 11, 354), out var called));
+            Assert.Equal("Qa=7&Ue=-9", called.Value.Criterion);
+            Assert.False(store.Contains(new NpcSpawnKey(4, 11, 287)));
+            // A placement that names no step of a quest says nothing the copy does not.
+            Assert.True(store.Contains(new NpcSpawnKey(4, 12, 250)));
+            Assert.False(store.Contains(new NpcSpawnKey(4, 12, 200)));
+        }
+
         /// <summary>The shipped Mistigris on the Sramvil cliff, on a map the official layer lists.</summary>
         [Fact]
         public void Mistigris_on_the_cliff_survives_the_official_layer()

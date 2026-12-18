@@ -114,7 +114,8 @@ namespace Jondo.Unity.Server.Managers
                                 $"AND (json_extract(Data, '$.m_flags') & {CapabilityAllowMonsterRespawn}) != 0;",
                                 respawning);
                     }
-                    foreach (long skipped in combatMaps.Where(m => !respawning.Contains(m)))
+                    // A map of a newer client says nothing in an older one, which does not have it.
+                    foreach (long skipped in combatMaps.Where(m => !respawning.Contains(m) && MapManager.GetMapInfo(m) != null))
                         Console.WriteLine($"[MobSpawnManager] {IndoorCombatMapsFile}: map {skipped} does not let monsters respawn; left without groups.");
                     vetados.ExceptWith(respawning);
                     // A few quest interiors (notably the Xelorium outpost) are mislabeled
@@ -286,7 +287,7 @@ namespace Jondo.Unity.Server.Managers
             using (SessionContext.Push(session)) return PlayerCriteria.Met(group.Criterion, mapId);
         }
 
-        private static Dictionary<int, MonsterData> _monsters = new Dictionary<int, MonsterData>();
+        private static volatile Dictionary<int, MonsterData> _monsters = new Dictionary<int, MonsterData>();
 
         /// <summary>Every monster the server knows, with its grades: what the admin window lists levels from.</summary>
         public static IReadOnlyCollection<MonsterData> AllMonsters => _monsters.Values;
@@ -320,9 +321,10 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>How many maps are vetoed. Zero before the world is loaded.</summary>
         public static int VetoedCount => _vetados.Count;
 
-        /// <summary>The monsters and their grades, from the Monsters table.</summary>
+        /// <summary>The monsters and their grades, from the Monsters table. Published whole: whoever asks meanwhile never sees half of them.</summary>
         private static void LoadMonsterData(SqliteConnection connection)
         {
+            var monsters = new Dictionary<int, MonsterData>();
             var cmdMonsters = connection.CreateCommand();
             cmdMonsters.CommandText = "SELECT Id, NameId, Look, Grades FROM Monsters;";
             using (var reader = cmdMonsters.ExecuteReader())
@@ -351,9 +353,10 @@ namespace Jondo.Unity.Server.Managers
                             }
                         }
                     } catch {}
-                    _monsters[id] = data;
+                    monsters[id] = data;
                 }
             }
+            _monsters = monsters;
         }
 
         /// <summary>
@@ -391,6 +394,7 @@ namespace Jondo.Unity.Server.Managers
             lock (_candado)
             {
                 _mapMobs.Clear();
+                _village = VillageInvasion();
                 _fromTable.Clear();
                 _placedByFile.Clear();
                 _erasedByFile.Clear();
@@ -628,6 +632,8 @@ namespace Jondo.Unity.Server.Managers
 
             lock (_candado)
             {
+                if (subAreaId == _village.Area)
+                    WithdrawInvaders(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 foreach (long mapId in maps)
                 {
                     if (!_mapMobs.TryGetValue(mapId, out var groups)) continue;
@@ -1338,7 +1344,9 @@ namespace Jondo.Unity.Server.Managers
             lock (_candado)
             {
                 // The wanted criminals that may come back, back in a group of their zone.
-                PlaceCriminals(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+                long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                PlaceCriminals(now);
+                if (InRetreat(mapId)) WithdrawInvaders(now);
 
                 // And the unique monsters that are standing nowhere, each in a group of its maps.
                 PlaceUniques();
@@ -1356,6 +1364,7 @@ namespace Jondo.Unity.Server.Managers
                     return new List<MobGroup>(mobs);
                 }
 
+                if (InRetreat(mapId)) return new List<MobGroup>();
                 mobs = GenerateDynamicMobsForMap(mapId);
                 _mapMobs[mapId] = mobs;
                 DressForEvents(mapId, mobs);
@@ -1607,7 +1616,9 @@ namespace Jondo.Unity.Server.Managers
                 }
 
                 var usedCells = new HashSet<int>(mobs.Select(m => m.CellId));
-                var group = BuildRandomGroup(mapId, GetSpawnableMonsterIds(mapId), GetGroupCells(mapId), usedCells);
+                var pool = GetSpawnableMonsterIds(mapId);
+                if (InRetreat(mapId)) pool = pool.Except(_village.Invaders).ToList();
+                var group = BuildRandomGroup(mapId, pool, GetGroupCells(mapId), usedCells);
                 if (group == null) return null;
 
                 mobs.Add(group);
@@ -2372,6 +2383,58 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        // DPLN on-recherche-fuji-givrefoux.html and mise-a-jour-301.html.
+        // Client 2970 is the cave bounty. The dungeon boss and Rat Bougri are unrelated.
+        internal static BountyInvasion VillageInvasion()
+            => new(2970, 622, 603, [2888, 2889, 2890, 2891], TimeSpan.FromHours(1));
+
+        private static BountyInvasion _village = VillageInvasion();
+
+        private static bool InRetreat(long map)
+            => _village.RetreatAt.HasValue && _village.Withholding(MapManager.GetMapInfo(map)?.SubAreaId ?? 0);
+
+        // Only called by the once-per-victory world settlement. The poster must
+        // recognise this exact group. Reserving its absence grants no quest credit.
+        internal static bool RemoveDefeatedGroup(long mapId, long mobId, IEnumerable<int> beaten)
+        {
+            lock (_candado)
+            {
+                int zone = MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
+                bool hold = false;
+                if (_mapMobs.TryGetValue(mapId, out var groups) && groups.Find(g => g.MobId == mobId) is { } group)
+                {
+                    if (zone == _village.Home && group.Members.Any(m => m.Monster.Id == _village.Leader))
+                    {
+                        long now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                        _village.Defeated(zone, beaten, now,
+                            id => WantedPosters.Captured(id, mapId, mobId, now, _rand).HasValue);
+                    }
+                    if (_village.Withholding(zone))
+                        hold = _village.Cleared(zone, mapId, group.Members.Select(m => m.Monster.Id));
+                }
+                RemoveMobGroup(mapId, mobId);
+                return hold;
+            }
+        }
+
+        // Expire on a map read or delivery check, as with the wanted poster timer.
+        // A group still fighting stays until its fight has settled.
+        private static void WithdrawInvaders(long now)
+        {
+            if (!_village.Withdrawing(now)) return;
+            foreach (long map in DatabaseManager.MapsOfSubArea(_village.Area))
+            {
+                if (!_mapMobs.TryGetValue(map, out var groups)) continue;
+                for (int i = groups.Count - 1; i >= 0; i--)
+                {
+                    var g = groups[i];
+                    if (Handlers.FightHandler.IsGroupFighting(g.MobId)
+                        || !_village.Cleared(_village.Area, map, g.Members.Select(m => m.Monster.Id))) continue;
+                    TakeOff(map, groups, g.MobId);
+                }
+            }
+        }
+
         /// <summary>
         /// Removes a mob group from the map after it is defeated in combat.
         /// </summary>
@@ -2501,6 +2564,14 @@ namespace Jondo.Unity.Server.Managers
                 };
                 chosen.Members = members;
                 WantedPosters.Placed(criminal.Monster, where, chosen.MobId);
+                foreach (long villageMap in _village.Returned(criminal.Monster))
+                {
+                    if (!_mapMobs.TryGetValue(villageMap, out var live) || _emptiedByHand.Contains(villageMap)
+                        || live.Any(g => g.Members.Any(m => _village.Invaders.Contains(m.Monster.Id)))) continue;
+                    var group = BuildRandomGroup(villageMap, _village.Invaders.ToList(), GetGroupCells(villageMap),
+                        live.Select(g => g.CellId).ToHashSet());
+                    if (group != null) live.Add(group);
+                }
                 placed++;
             }
 

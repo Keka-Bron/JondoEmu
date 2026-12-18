@@ -24,7 +24,7 @@ namespace Jondo.Unity.Tests.Combat
         [InlineData(8, 4)]
         public void Her_grade_follows_the_party(int fighters, int grade)
         {
-            if (MobSpawnManager.GetMonsterData(Ilyzaelle) == null) MobSpawnManager.InitializeAndSpawnAll();
+            MobSpawnManager.EnsureMonsterData();
             if (MobSpawnManager.GetMonsterData(Ilyzaelle) == null) return;   // no world data
             MonsterPartyGrades.Reload();
 

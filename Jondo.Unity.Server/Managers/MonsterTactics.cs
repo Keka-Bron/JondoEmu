@@ -85,6 +85,12 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public bool BlowOnTheAim { get; init; }
 
+            /// <summary>
+            /// Whom its blow names when it is for the players of the caster's own side alone and the
+            /// caster has no other (<see cref="OwnSideBiters"/>): null for everybody else's spells.
+            /// </summary>
+            public string? OwnSideBlow { get; init; }
+
             /// <summary>Whether its blow also hurts the caster's side inside the zone.</summary>
             public bool HurtsAllies { get; init; }
 
@@ -183,6 +189,20 @@ namespace Jondo.Unity.Server.Managers
             /// cell: aimed at that one, as a step of the boss's script, and the blow round him on top.
             /// </summary>
             public bool NamedAllyStep { get; init; }
+
+            /// <summary>
+            /// Whether it eats a summon and rewards its caster (<see cref="Handlers.FightHandler.EatsSummons"/>):
+            /// aimed at an enemy's summon only, and as many times a turn as its level allows.
+            /// </summary>
+            public bool EatsSummons { get; init; }
+
+            /// <summary>
+            /// Whether it kills its caster and costs more than his own AP: what he ends with once the
+            /// fight has given him the rest, before anything else of the turn. The Famished Doll's
+            /// Digestión Explosiva (711) costs 8 and she has 4: «arrivée à 8 PA celle-ci explosera
+            /// d'elle-même» (Dofus pour les noobs, «Repaire de Skeunk»).
+            /// </summary>
+            public bool LastAct { get; init; }
 
             /// <summary>The level asks for a free cell: a leap lands NEXT to its target, never on him.</summary>
             public bool NeedsFreeCell { get; init; }
@@ -540,7 +560,15 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The enemies the monster sees: alive, of the other side, not invisible.</summary>
         internal static List<Fighter> Foes(Board board, Fighter monster)
-            => board.Fighters.Where(f => f.IsAlive && f.TeamId != monster.TeamId && !board.Hidden(f)).ToList();
+        {
+            var visible = board.Fighters.Where(f => f.IsAlive && f.TeamId != monster.TeamId && !board.Hidden(f)).ToList();
+            // The first phase of the palace ambush targets the devoted samurai. Each fallen
+            // samurai clears one of the three states that prevent the Ninja Execution.
+            if (monster.MonsterId == 6560 && monster.Buffs.TieneEstado(2161)
+                && visible.Exists(f => f.MonsterId == 6562))
+                visible.RemoveAll(f => f.MonsterId != 6562);
+            return visible;
+        }
 
         /// <summary>Whether a removal has points to take from him on his next turn: his full points, or more if buffed.</summary>
         internal static bool HoldsPoints(Fighter who)
@@ -606,6 +634,14 @@ namespace Jondo.Unity.Server.Managers
         public static Action? Next(Board board, Fighter monster, IReadOnlyList<Spell> spells,
                                    IReadOnlyList<Spell>? locked = null)
         {
+            if (spells.Any(s => s.OwnSideBlow != null)) return OwnSideBite(board, monster, spells);
+
+            if (spells.Any(s => s.LastAct && s.Cost <= monster.CurrentAP))
+            {
+                var last = Options(board, monster, spells.Where(s => s.LastAct).ToList()).MaxBy(o => o.Score);
+                if (last != null) return last;
+            }
+
             if (locked is { Count: > 0 })
             {
                 var opener = OpenerBefore(board, monster, spells, locked);
@@ -618,6 +654,21 @@ namespace Jondo.Unity.Server.Managers
                 if (best == null || option.Score > best.Score) best = option;
                 if (option.Spell.Summons && !option.Spell.Offensive && option.Score > 0
                     && (summon == null || option.Score > summon.Score)) summon = option;
+            }
+
+            // In the wreck the cannonball's blast is its only attack. A target on its cross
+            // is worth firing at even when the ordinary damage planner finds no profitable move.
+            if (best == null && monster.MonsterId == 2921
+                && board.Fighters.Any(f => f.IsAlive && f.MonsterId == 2918 && f.TeamId == monster.TeamId))
+            {
+                var blast = spells.FirstOrDefault(spell => spell.Id == 2438);
+                var origin = MapGeometry.CellToPoint(monster.CellId);
+                if (blast != null && blast.Cost <= monster.CurrentAP
+                    && board.Fighters.Any(f => f.IsAlive && f.TeamId != monster.TeamId
+                        && IsOnWreckBlastCross(origin, f.CellId))
+                    && CanCast(board, blast, monster, monster.CellId, monster.CellId, monster))
+                    return new Action(new[] { monster.CellId }, blast, monster, monster.CellId, TimerWorth,
+                        TimerWorth, monster.CurrentAP, monster.CurrentMP);
             }
 
             // Its creature before the blow that would leave no AP for it: one that comes out plays
@@ -639,6 +690,12 @@ namespace Jondo.Unity.Server.Managers
                 if (boost != null && boost.Score >= BoostShare * best.Score) return boost;
             }
             return best;
+        }
+
+        private static bool IsOnWreckBlastCross((int X, int Y) origin, int target)
+        {
+            var point = MapGeometry.CellToPoint(target);
+            return point.X == origin.X || point.Y == origin.Y;
         }
 
         /// <summary>
@@ -696,7 +753,8 @@ namespace Jondo.Unity.Server.Managers
                 if (spell.PerTurn > 0 && thisTurn >= spell.PerTurn) continue;
                 // Support once a turn: a monster that buffs itself three times has wasted two.
                 // And anything free once a turn too, or a free spell is cast until the cap.
-                if ((!spell.Offensive || spell.Cost == 0) && thisTurn > 0) continue;
+                // A meal is neither: the Famished Doll eats two summons a turn (710).
+                if ((!spell.Offensive || spell.Cost == 0) && thisTurn > 0 && !(spell.EatsSummons && spell.PerTurn > 1)) continue;
 
                 // Nearest cells first, and an aim weighed from the nearest cell it can be cast from:
                 // farther away it is worth the same and costs the walk -- unless where it is cast
@@ -724,6 +782,8 @@ namespace Jondo.Unity.Server.Managers
                         aims = aims.Concat(portalCells.Where(c => c != cell).Select(c => (monster, c))).ToList();
                     foreach (var (target, aim) in aims)
                     {
+                        // Without a summon to eat its reward is not worth the cast, nor given for it.
+                        if (spell.EatsSummons && !(target.EsInvocado && target.TeamId != monster.TeamId)) continue;
                         // A cell a cast from here lands somebody on is weighed from here, whatever
                         // nearer cell it was weighed from already: the telefrag needs both from here.
                         bool landing = landings != null && landings.Contains((aim, cell));
@@ -847,10 +907,45 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// The bite of a creature that only bites its own side (<see cref="OwnSideBiters"/>): the first
+        /// of them it can get to and bite with the points it has left there, by the shortest way; null
+        /// when it reaches nobody.
+        /// </summary>
+        private static Action? OwnSideBite(Board board, Fighter biter, IReadOnlyList<Spell> spells)
+        {
+            var routes = Routes(board, biter);
+            foreach (var prey in OwnSideBiters.Prey(board, biter, spells))
+                foreach (var spell in spells)
+                {
+                    if (spell.OwnSideBlow == null || !EffectEngine.CumpleLaMascara(biter, prey, spell.OwnSideBlow)) continue;
+                    if (spell.PerTurn > 0 && biter.LanzadosEsteTurno.GetValueOrDefault(spell.Id) >= spell.PerTurn) continue;
+                    var way = routes.Where(r => r.Value.ActionPoints >= spell.Cost
+                                                && CanCast(board, spell, biter, r.Key, prey.CellId, prey))
+                                    .OrderBy(r => r.Value.Steps).ThenBy(r => r.Key).Select(r => r.Value).FirstOrDefault();
+                    if (way != null)
+                        return new Action(way.Path, spell, prey, prey.CellId, 1, 1, way.ActionPoints, way.MovementPoints);
+                }
+            return null;
+        }
+
+        /// <summary>Where such a creature ends its turn: as near as it gets to whom it is after.</summary>
+        private static List<int> TowardsItsPrey(Board board, Fighter biter, IReadOnlyList<Spell> spells)
+        {
+            var prey = OwnSideBiters.Prey(board, biter, spells).FirstOrDefault();
+            if (prey == null) return new List<int> { biter.CellId };
+            var walk = WalkingDistances(board, prey.CellId);
+            return Reachable(board, biter).OrderBy(kv => walk.GetValueOrDefault(kv.Key, UnreachableSteps))
+                                          .ThenBy(kv => kv.Value.Count).First().Value;
+        }
+
+        /// <summary>
         /// Where to stand once the casting is done: the path there, or just the monster's own cell.
         /// </summary>
-        public static List<int> Reposition(Board board, Fighter monster, IReadOnlyList<Spell> spells)
+        public static List<int> Reposition(Board board, Fighter monster, IReadOnlyList<Spell> spells,
+                                           bool retreat = false)
         {
+            if (spells.Any(s => s.OwnSideBlow != null)) return TowardsItsPrey(board, monster, spells);
+
             var enemies = Foes(board, monster);
             // Where it can get to once the tackles of its way are paid: a monster held in melee
             // does not plan a retreat its MP will not cover.
@@ -865,8 +960,13 @@ namespace Jondo.Unity.Server.Managers
             bool Seen(int cell) => enemies.Any(e => board.Sees(e.CellId, cell));
             bool Stuck(int cell) => enemies.Any(e => MapGeometry.Distance(cell, e.CellId) == 1);
 
+            // Not the one who holds the key to the fight: with a quarter of his life left Artand went
+            // to a corner of the board and stayed there, and the two toys of fate that only his dice
+            // can make vulnerable (2050) could never be beaten.
+            bool holdsTheKey = enemies.Any(e => SpellStates.IsInvulnerable(e)
+                                                && spells.Any(s => TakesOffAnInvulnerability(s, monster, e)));
             bool dying = monster.MaxHP > 0 && monster.CurrentHP * 100 / monster.MaxHP < 25
-                         && !spells.Any(s => s.Heal > 0);
+                         && !spells.Any(s => s.Heal > 0) && !holdsTheKey;
             // Close-range self-centred blows (MaxRange 0 with a zone of 1 to 3 cells, not an
             // inverted circle) count as melee attacks: excluding every OnSelf spell hid melee
             // AoEs like the Zombruto's Cumul des Mandales (9452, G1) and left a weaker ranged
@@ -887,7 +987,7 @@ namespace Jondo.Unity.Server.Managers
             IEnumerable<KeyValuePair<int, List<int>>> cells = reach;
             KeyValuePair<int, List<int>> chosen;
 
-            if (dying)
+            if (retreat || dying)
             {
                 // Away from all of them, as far as its legs go, and out of their sight.
                 chosen = cells.OrderBy(kv => Seen(kv.Key) ? 1 : 0)
@@ -1227,6 +1327,12 @@ namespace Jondo.Unity.Server.Managers
         private static double Value(Spell spell, Fighter monster, Fighter target, int aim, int from,
                                     List<Fighter> enemies, List<Fighter> allies, Board board)
         {
+            // Tengu removes its own invulnerability once Fulguration and Floutage coexist.
+            // Treat Toison givrée as the encounter transition before ordinary attacks spend its AP.
+            if (monster.MonsterId == 2967 && spell.Id == 2684)
+                return monster.Buffs.TieneEstado(56) && monster.Buffs.TieneEstado(86)
+                    && monster.Buffs.TieneEstado(87) ? 10_000 : 0;
+
             double value = 0;
             bool onEnemy = target.TeamId != monster.TeamId;
 
@@ -1330,8 +1436,15 @@ namespace Jondo.Unity.Server.Managers
             }
             else if (spell.Utility > 0 && spell.UtilityOwnSideMasks.Count > 0)
             {
-                // Aimed at one of its side, never at itself: the Tynrils' Forca.
-                if (!onEnemy && spell.UtilityReachesOwnSide(monster, target))
+                // Aimed at one of its side, never at itself: the Tynrils' Forca. One without range is
+                // cast on itself and reaches its side by its zone: «Lo que será» sets its eight small
+                // wheels turning that way (11639, «g» over the whole board), and aimed at one of them
+                // it was refused, so they kept the colours they were born with.
+                if (spell.OnSelf
+                        ? target == monster && SpellEffects.De(spell.Id, spell.Grade).Any(row =>
+                              !row.ForClientOnly && !EffectEngine.EsMarcadorDeGuion(row.EffectId)
+                              && ReachOf(board, row, monster, from, aim).Any(who => spell.UtilityReachesOwnSide(monster, who)))
+                        : !onEnemy && spell.UtilityReachesOwnSide(monster, target))
                     value += spell.Utility;
             }
             else if (spell.Utility > 0 && (spell.UtilityOnEnemies ? onEnemy && spell.UtilityReachesEnemy(monster, target) : target == monster)
@@ -1372,11 +1485,22 @@ namespace Jondo.Unity.Server.Managers
             return worth;
         }
 
+        /// <summary>Whether a spell, thrown at him or at one of his, takes off a state that shields this enemy.</summary>
+        private static bool TakesOffAnInvulnerability(Spell spell, Fighter monster, Fighter enemy)
+            => spell.Strips.Concat(spell.StripsThroughChild.Select(child => child.Row))
+                    .Any(row => enemy.Buffs.TieneEstado(row.Value)
+                                && EffectEngine.CumpleLaMascara(monster, enemy, row.TargetMask ?? ""));
+
         private static double Worth(Spell spell, Fighter monster, Fighter enemy)
-            // Nothing gets through an invulnerability: a blow at the Bear-Man of «Woodcutters in
-            // Distress» (state 56) was weighed at its full damage, with a kill on top, and Artand
-            // spent every turn on it instead of casting the spell that takes the state off.
-            => SpellStates.IsInvulnerable(enemy) || !spell.DamagesByMask(monster, enemy) ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
+        {
+            // An opponent's summon must strike the Kolosso to trigger its vulnerability.
+            if (monster.EsInvocado && monster.TeamId != enemy.TeamId && enemy.MonsterId == 2986
+                && enemy.Buffs.TieneEstado(56) && spell.Damage > 0 && spell.DamagesByMask(monster, enemy))
+                return 150;
+
+            return SpellStates.IsInvulnerable(enemy) || !spell.DamagesByMask(monster, enemy)
+                ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
+        }
 
         private static double WorthOfBlow(double blow, Fighter enemy)
         {
@@ -1736,8 +1860,11 @@ namespace Jondo.Unity.Server.Managers
                             && !board.Occupied(castAim) && !board.Trapped(castAim) && EffectEngine.CasterMeets(caster, row))
                         {
                             double share = Math.Clamp(Math.Max(row.DiceNum, row.DiceSide), 1, 100) / 100.0;
+                            // Cycle gives Grolloum the zombie needed by White Jelly. Closing into
+                            // melee for a regular hit must not outrank starting that mechanic.
+                            double mechanic = monster.MonsterId == 2942 && spell.Id == 2403 ? 160 : 0;
                             value += p * ((150 + 1.5 * fallen.Level) * (0.3 + 0.7 * share)
-                                          + 15 * (Nearest(castFrom) - Nearest(castAim)));
+                                          + 15 * (Nearest(castFrom) - Nearest(castAim)) + mechanic);
                             summoned = true;
                         }
                         continue;
@@ -1884,7 +2011,9 @@ namespace Jondo.Unity.Server.Managers
                                         blows[enemy] = had + taken * echo.Share;
                                     }
                                 }
-                                else value -= blow * (who.EsInvocado ? 1.0 : 2.0);
+                                // In the wreck, cannonball fire can also damage the rebel spirit and nearby cannonballs.
+                                else if (caster.MonsterId != 2921 || spellId != 2438 || who.MonsterId is not (2918 or 2921))
+                                    value -= blow * (who.EsInvocado ? 1.0 : 2.0);
                             }
                         }
                         continue;
@@ -2635,9 +2764,11 @@ namespace Jondo.Unity.Server.Managers
             82 or 83 => 1,             // AP and MP withdrawal
             96 => 0.8,                 // shield points
             >= 33 and <= 37 => 3,      // resistance in percent: a point off every blow taken
+            101 => 3,                  // the same against every element (1076, Protección Goblina's)
             // The damage percentages, a point on every blow dealt; and the ones taken, which a
             // resistance lowers (DamagePercentages), a point on every blow taken.
             120 or 122 or 123 or 125 => 3,
+            107 => 3,                  // final damage in percent (1171, 1172)
             121 or 124 or 141 or 142 => -3,
             44 => 0.02,                // initiative
             0 or 97 => 0,              // life and its loss go by the blows and heals
@@ -2646,7 +2777,7 @@ namespace Jondo.Unity.Server.Managers
         };
 
         /// <summary>The characteristics that keep one standing: shield, resistances, vitality.</summary>
-        private static readonly HashSet<int> Defensive = new() { 96, 33, 34, 35, 36, 37, 11 };
+        private static readonly HashSet<int> Defensive = new() { 96, 33, 34, 35, 36, 37, 101, 11 };
 
         /// <summary>Whether a fighter already carries a row of this spell: a buff is not stacked on itself.</summary>
         private static bool AlreadyHas(Fighter who, int spellId)

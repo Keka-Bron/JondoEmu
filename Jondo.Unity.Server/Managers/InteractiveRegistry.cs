@@ -151,6 +151,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Crocuzko repellent preparation and application.</summary>
         RepellentRecipe,
         RepellentEgg,
+        Offering,
     }
 
     /// <summary>A skill offered by an interactive element.</summary>
@@ -730,6 +731,15 @@ namespace Jondo.Unity.Server.Managers
                     if (_byElement.ContainsKey((board.MapId, piece.Id))) continue;
                     Register(board.MapId, piece, GuildRaidEfedra.PieceType, InteractiveActionKind.RaidChessPiece, GuildRaidEfedra.PieceSkill);
                 }
+            }
+
+            foreach (var (map, elementId, altar) in InteractiveMessages.Altars())
+            {
+                var element = Interactives.ByElementId(map, elementId);
+                if (element.Id == 0) continue;
+                var registered = Declared(map, element, -1);
+                foreach (int name in altar.Offerings.Keys)
+                    registered.AddNamed(InteractiveActionKind.Offering, altar.Skill, name);
             }
 
             // Quest 2090: register native named options, with visibility resolved for each viewer.

@@ -1,0 +1,16 @@
+{
+  "_comment": [
+    "What using an item gives when the client's catalogue does not say it (Managers.ItemGains): most carry",
+    "«Gana x#2 #3» (193, 209) among their own effects; these carry none, and only their descriptions tell.",
+    "",
+    "  item   the item used, one of it spent",
+    "  gives  the item it gives: to its slot when it has one, to the bag otherwise",
+    "  count  how many, one when left out"
+  ],
+  "gains": [
+    {
+      "item": 13847, "gives": 13846,
+      "why": "The Perle d'Âme, swallowed, gives the «Chant de la Sirène»: «Après avoir gobé une perle d'âme, vous vous sentez comme un pichon dans l'eau» (the song's own description), a mermaid's look until the next fight. «El dragón de las aguas» (1787) needs it to be taken for one. Dofus pour les noobs («Le dragon des eaux»)."
+    }
+  ]
+}

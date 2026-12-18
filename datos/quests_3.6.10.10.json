@@ -7352,6 +7352,7 @@
 "category": 27,
 "levelMin": 190,
 "levelMax": 190,
+"repeatType": 1,
 "repeatLimit": 1,
 "followable": 1,
 "criterion": "PL>169&Sc=702",
@@ -109729,10 +109730,10 @@
 "4544": {
 "step": 1316,
 "type": 4,
-"map": 54164293,
+"map": 54164807,
 "coords": [
--61,
--69
+-62,
+-71
 ],
 "params": [
 55735
@@ -221707,6 +221708,8 @@
 },
 "322": {
 "step": 1282,
+"experienceRatio": 0.08,
+"kamasRatio": 0.1,
 "items": [
 [
 18652,

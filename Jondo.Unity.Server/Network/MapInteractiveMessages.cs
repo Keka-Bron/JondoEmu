@@ -22,10 +22,12 @@ internal static class MapInteractiveMessages
             .Where(fight => fight.ActiveSpell != 0
                 && (fight.ActiveSpell == leaving || fight.ActiveSpell == wanted))
             .Select(fight => fight.ElementId).ToHashSet();
-        if (affected.Count == 0) return;
+        await RefreshElementsAsync(session, affected);
+    }
 
-        // Snapshot applies every ordinary quest and active-spell condition, including the
-        // passive declaration with no skills when the selected half no longer enables a fight.
+    internal static async Task RefreshElementsAsync(GameSession session, IReadOnlySet<int> affected)
+    {
+        if (affected.Count == 0) return;
         var (elements, states) = Snapshot(session.MapId, session.AccountId);
         foreach (var state in states.Where(state => affected.Contains(state.ElementId)))
             await session.SendAsync(new StatedElementUpdatedEvent(state));
@@ -47,13 +49,13 @@ internal static class MapInteractiveMessages
             if (state != null) states.Add(state);
         }
 
-        void Add(int elementId, int skillId, int typeId)
+        void Add(int elementId, int skillId, int typeId, ResourceState state = ResourceState.Full, int? skillName = null)
         {
             var element = Interactives.ByElementId(mapId, elementId);
             if (element.Id == 0) return;
             elements.Add(Declaration(elementId, typeId,
-                [new(skillId, Interactives.SkillInstanceOf(elementId), null)], true));
-            states.Add(Placement(element, (int)ResourceState.Full));
+                [new(skillId, Interactives.SkillInstanceOf(elementId), skillName)], state == ResourceState.Full));
+            states.Add(Placement(element, (int)state));
         }
 
         // An element the registry already offers something to do on keeps that declaration: its
@@ -81,7 +83,9 @@ internal static class MapInteractiveMessages
                 }
                 continue;
             }
-            Add(elementId, binding.SkillId, binding.TypeId);
+            Add(elementId, binding.SkillId, binding.TypeId,
+                binding.GivesEach && binding.DepleteOnGather
+                    ? Resources.StateOf(mapId, elementId) : ResourceState.Full);
         }
         foreach (int elementId in Readables.OnMap(mapId))
         {
@@ -113,7 +117,8 @@ internal static class MapInteractiveMessages
             elements.RemoveAll(e => e.ElementId == elementId);
             states.RemoveAll(s => s.ElementId == elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
-            Add(elementId, said?.Skill ?? InteractiveMessages.Skill, said is { Type: not 0 } ? said.Type : QuestBinding.DefaultType);
+            Add(elementId, said?.Skill ?? InteractiveMessages.Skill, said is { Type: not 0 } ? said.Type : QuestBinding.DefaultType,
+                skillName: said is { SkillName: > 0 } && ItemCriteria.Holds(said.Criterion) ? said.SkillName : null);
         }
         // An element whose use starts a written fight (npc_fights.json «element»), while that fight
         // is still to be fought by this character: the Xelorium's old chest, «Old Chest XXIII» on hover.
@@ -172,6 +177,17 @@ internal static class MapInteractiveMessages
                 if (LinkedPlateCircuits.TryState(mapId, id, out int faceState)
                     || VictoryRespawnGates.TryState(mapId, id, out faceState)) states.Add(Placement(native, faceState));
             }
+        foreach (var binding in Quests.Bindings.OnMap(mapId).Where(b => b.GivesEach && b.DepleteOnGather))
+        {
+            foreach (var (_, id) in binding.Elements.Where(e => e.MapId == mapId))
+            {
+                var native = Interactives.ByElementId(mapId, id);
+                if (native.Id == 0 || states.Any(state => state.ElementId == id)) continue;
+                if (!elements.Any(element => element.ElementId == id))
+                    elements.Add(Declaration(id, Interactives.TypeOfGfx(native.Gfx), [], true));
+                states.Add(Placement(native, (int)Resources.StateOf(mapId, id)));
+            }
+        }
         ScriptedElementHarvests.ApplyDeclarations(mapId, elements, states);
         return (elements.ToArray(), states.ToArray());
     }
@@ -183,9 +199,20 @@ internal static class MapInteractiveMessages
             if (!Quests.ShouldSee(binding)) continue;
             bool ready = binding.AfterElement == 0 || SessionContext.State.ElementsUsed.Contains(binding.AfterElement);
             foreach (var (where, elementId) in ready ? binding.Elements.Concat(binding.Props) : binding.Props)
-                if (where == mapId && Interactives.ByElementId(mapId, elementId).Id != 0)
+                if (where == mapId && !binding.ElementActions.ContainsKey((where, elementId))
+                    && Interactives.ByElementId(mapId, elementId).Id != 0)
                     yield return (binding, elementId);
         }
+    }
+
+    internal static async Task RefreshQuestElementAsync(GameSession session, int elementId)
+    {
+        using var context = SessionContext.Push(session);
+        var (elements, states) = Snapshot(session.MapId, session.AccountId);
+        foreach (var state in states.Where(state => state.ElementId == elementId))
+            await session.SendAsync(new StatedElementUpdatedEvent(state));
+        foreach (var element in elements.Where(element => element.ElementId == elementId))
+            await session.SendAsync(new InteractiveElementUpdatedEvent(element));
     }
 
     internal static InteractiveElement Declaration(int elementId, int typeId, IReadOnlyList<InteractiveElementSkill> skills, bool usable, int? ageBonus = null)

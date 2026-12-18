@@ -55,11 +55,26 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Effects with no text that only go with a quest item's use, beside what it gives: 350 names
         /// NPCs (the precious ore shard of «La luz al final de las alcantarillas» names Temerius and
-        /// the «Haz de luz», 6626), 630 a number of the client's own (1437 for the shard), 3003 nothing
+        /// the «Haz de luz», 6626), 630 a line said as it is used (<see cref="SayAsync"/>), 3003 nothing
         /// at all (the reducer 31493 of quest 2520 carries it beside the look it gives). Nothing for
         /// the server to keep.
         /// </summary>
-        private static readonly HashSet<int> Shown = new() { 350, 630, 3003 };
+        private static readonly HashSet<int> Shown = new() { 350, SaysLine, 3003 };
+
+        /// <summary>
+        /// The line an item says when it is used: an information message (type 0) with its id in the
+        /// value, the same ones the interactives say (InteractiveMessages). The Third Eye of «The End...
+        /// or the Beginning» answers «La visión de una tumba encantada…» (20408, 1021), the precious ore
+        /// shard that its beam draws the kitten (1437).
+        /// </summary>
+        internal const int SaysLine = 630;
+
+        /// <summary>What the item says in the chat as it is used, if it says anything.</summary>
+        internal static async Task SayAsync(GameSession session, IReadOnlyList<DatabaseManager.ItemEffectData> effects)
+        {
+            foreach (var said in effects.Where(e => e.EffectId == SaysLine && e.Value > 0))
+                await WriteAsync(session.Stream!, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(said.Value)));
+        }
 
         /// <summary>
         /// The item used up (192), with the item in its first number. Naming the item itself, it is
@@ -210,7 +225,18 @@ namespace Jondo.Unity.Server.Handlers
             var spent = Spent(effects, item.Template, DatabaseManager.GetItemTemplateCriterion(item.Template));
             var given = GivenItems(spent.Count == 0 ? effects : effects.Where(e => e.EffectId != UsedUp).ToList(), item.Template)
                         ?? DrawnToSlots(effects, item.Template);
+            // One whose gift the client's catalogue leaves out: the Perle d'Âme (ItemGains).
+            if (effects.Count == 0 && ItemGains.Of(item.Template) is { } gain) given = new() { gain };
             if (given == null || given.Count == 0) return false;
+            // One that only gives itself back is looked at and kept: the Third Eye's visions.
+            if (spent.Count == 0 && KeepsItself(effects, item.Template) && given.All(g => g.Template == item.Template))
+            {
+                if (session.State.IsInFight || session.State.FightId != 0) return true;
+                if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
+                await SayAsync(session, effects);
+                await Quests.OnItemUsedAsync(session, item.Template);
+                return true;
+            }
             foreach (var (template, quantity) in spent)
             {
                 if (Equipment.HowMany(template) >= quantity) continue;
@@ -271,6 +297,7 @@ namespace Jondo.Unity.Server.Handlers
                                     .Select(e => (int)e.Value).ToList();
             if (objectives.Count > 0) await ItemUseHandler.TickQuestObjectivesAsync(session, objectives);
             // Or the one a binding ties to using it: the Élixir des Trépasseurs has no effect 30.
+            await SayAsync(session, effects);
             await Quests.OnItemUsedAsync(session, item.Template);
             await CriterionActors.RefreshAlterationsAsync(session, gains.Concat(losses).Distinct().ToArray());
 
@@ -344,6 +371,7 @@ namespace Jondo.Unity.Server.Handlers
                 await CharacteristicsMessages.Live.SendAsync(session);
             await InventoryMessages.WeighAsync(session);
             if (redraw) await SlotLookHandler.RedrawAsync(session);
+            await SayAsync(session, own);
 
             Console.WriteLine($"[Items] {me.CharacterName} uses {item.Template}: " +
                               string.Join(", ", typed.Select(g => $"{g.Quantity} x {g.Template}"))
@@ -392,6 +420,9 @@ namespace Jondo.Unity.Server.Handlers
             if (placed) await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
             await ItemUseHandler.WeighAsync(stream);
             if (redraw) await SlotLookHandler.RedrawAsync(SessionContext.Current);
+            // The map was drawn before the item arrived: Razarbok stood there to be caught again
+            // beside the one the fight had just caught («Un remedio draconiano», 1786).
+            await CriterionActors.RefreshAsync(SessionContext.Current, pending.ToHashSet());
             Console.WriteLine($"[Items] {me.CharacterName}: the fight's {string.Join(", ", pending)} to their slots.");
         }
 

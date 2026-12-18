@@ -254,4 +254,4 @@ internal sealed record ServerModCondition(string Key, [property: JsonPropertyNam
 /// <summary>A tab: its label, a description shown above its content, and its sub-tabs.</summary>
 internal sealed record ServerModTab(string Id, LocalizedModText? Label, ServerModTab[]? Tabs, LocalizedModText? Hint = null);
 
-internal sealed record LocalizedModText(string? Es, string? En, string? Fr);
+internal sealed record LocalizedModText(string? Es, string? En, string? Fr, string? Pt = null);

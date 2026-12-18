@@ -266,10 +266,10 @@
       "dungeon": 74,
       "bossRoom": 123212800,
       "room": 123213824,
-      "cell": 342,
+      "cell": 483,
       "npc": 2216,
       "replies": [19750, 19753, 19992],
-      "why": "Sombra's Pyramid: after Sombra (Fifth Room) the winners are in the pyramid's Exit room where he stands beaten, and «L'armée des ombres» has them chain him there before leaving («Une fois que vous avez vaincu Ombre parlez lui et attachez le avec les chaînes au sol de la Pyramide», Dofus pour les noobs); his three «Salir de la Pirámide de Sombra.» leave. INFERRED cell: two rows below his (314)."
+      "why": "Sombra's Pyramid: after Sombra (Fifth Room) the winners are in the pyramid's Exit room where he stands beaten, and «L'armée des ombres» has them chain him there before leaving («Une fois que vous avez vaincu Ombre parlez lui et attachez le avec les chaînes au sol de la Pyramide», Dofus pour les noobs); his three «Salir de la Pirámide de Sombra.» leave. The cell is where every picture of the guide has the character standing («Une ombre au tableau», Dofus pour les noobs)."
     },
     {
       "dungeon": 73,
@@ -476,11 +476,11 @@
     {
       "dungeon": 9007,
       "bossRoom": 205787160,
-      "room": 59518976,
-      "cell": 397,
+      "room": 59517952,
+      "cell": 261,
       "npc": 0,
       "replies": [],
-      "why": "After Tengu Snowfoux alone (dungeon 9007) the winners stand in map 59518976 'Exit to the Petrified Forest', which objective 4144 of «Hace fresco, pero no importa» (623) names; Dofus pour les noobs: «a la fin du combat, cliquez sur l'un des trous présents dans la salle afin de sortir». The hole (element 458461, cell 288) leaves for the forest. Landing cell 397 is the hole's own landing from the Path room."
+      "why": "After Tengu Snowfoux alone (dungeon 9007) the winners stand in map 59517952 «Path to the Petrified Forest», which the last-but-one objective of quest 699 (4538, «Fin du donjon») names; its hole leads to the exit room 59518976, the one objective 4144 of quest 623 names, so both quests are served."
     },
     {
       "dungeon": 9008,
@@ -700,8 +700,8 @@
    "room": 130549760,
    "cell": 344,
    "npc": 2352,
-   "replies": [21220],
-   "why": "Perfósil's gallery: after the boss the winners stand in the gallery's exit room (130549760, «Exit»), where Dian Perfosé (1500's 8437) offers the way up (17955, 21220). INFERRED cell."
+   "replies": [21438, 21536],
+   "why": "Perfósil's gallery: after the boss the winners stand in the gallery's exit room (130549760, «Exit»), where Dian Perfosé (1500's 8437) offers the way up: 17889 with 21438, or 17955 with 21536 at the end of «La pelle de la Phorrée». INFERRED cell."
   },
   {
    "dungeon": 82,
@@ -823,7 +823,12 @@
     {"dungeon": 15, "bossRoom": 155718656, "room": 155719680, "cell": 356, "npc": 0, "replies": [], "why": "Moowolf Lair: after the Moowolf the winners stand in «Moowolf Lair - Exit» (155719680), the room objective 5492 of «A Hysterical Judge» (155) asks to find. Dofus pour les noobs («Un juge hystérique»). INFERRED cell: open floor in the middle of the room."},
     {"dungeon": 50, "bossRoom": 96209926, "room": 96210950, "cell": 371, "npc": 0, "replies": [], "why": "Royal Tofu House: after the Royal Tofu the winners stand in «Royal Tofu House - Exit» (96210950), the room objective 5498 of «Dungeons and Yet More Dungeons» (156) asks to find. Dofus pour les noobs («Des donjons, encore des donjons»). INFERRED cell: open floor in the middle of the room."},
     {"dungeon": 46, "bossRoom": 107485184, "room": 107486208, "cell": 327, "npc": 0, "replies": [], "why": "Skeunk's Hideout: after Skeunk the winners stand in «Skeunk's Hideout - Exit» (107486208), the room objective 5500 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). INFERRED cell: open floor in the middle of the room."},
-    {"dungeon": 14, "bossRoom": 104333827, "room": 104334851, "cell": 371, "npc": 0, "replies": [], "why": "Bworker's Cave: after the Bworker the winners stand in «Bworker's Cave - Exit» (104334851), the room objective 5505 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). INFERRED cell: open floor in the middle of the room."}
+    {"dungeon": 14, "bossRoom": 104333827, "room": 104334851, "cell": 371, "npc": 0, "replies": [], "why": "Bworker's Cave: after the Bworker the winners stand in «Bworker's Cave - Exit» (104334851), the room objective 5505 of «The Warrior's Path» (157) asks to find. Dofus pour les noobs («La voie du guerrier»). INFERRED cell: open floor in the middle of the room."},
+    {"bossRoom": 56365056, "cell": 286, "dungeon": 56, "npc": 1357, "replies": [], "room": 56365058, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
+    {"bossRoom": 57155841, "cell": 286, "dungeon": 57, "npc": 1358, "replies": [], "room": 57157377, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
+    {"bossRoom": 57938689, "cell": 297, "dungeon": 62, "npc": 1363, "replies": [], "room": 57939713, "why": "The native quest catalogue names this exit map after the dungeon boss. The guard offers the destinations in his native dialogue."},
+    {"bossRoom": 140776448, "cell": 442, "dungeon": 84, "npc": 2635, "replies": [22729], "room": 140777472, "why": "After Protozorreur the winners land in the Whale’s exit chamber, where Kidibom offers a route outside and receives quest visitors."},
+    {"bossRoom": 195039232, "cell": 399, "dungeon": 110, "npc": 4500, "replies": [38736], "room": 195040256, "why": "Dazak Martegel's dungeon: the winners stand in the king's room 195040256, where quests 2011 and 2013 talk to him; reply 38736 of Dazak Martegel (4500) leads out. INFERRED cell."}
   ],
   "doors": [
     {"dungeon": 22, "map": 182193153, "cells": [310, 323], "why": "Temple of the Great Ougaa: the carved door in the left wall. INFERRED: the cells, from the room's drawing."},

@@ -13,13 +13,6 @@ using Il2CppCore.UILogic.Components;
 using Il2CppCore.UILogic.Components.Tooltips.Builder;
 using MelonLoader;
 using UnityEngine.UIElements;
-#if JONDO_PROTOCOL_DECEMBER
-using MonsterGroupInfo = Il2Cpp.eyc;
-using MonsterInfo = Il2Cpp.fh;
-#else
-using MonsterGroupInfo = Il2Cpp.ein;
-using MonsterInfo = Il2Cpp.fl;
-#endif
 
 namespace JondoFix
 {
@@ -227,25 +220,16 @@ namespace JondoFix
         }
 
         /// <summary>The group's leader and underlings, as (template, grade).</summary>
-        private static List<(int Monster, int Grade)> GroupOf(MonsterGroupInfo info)
+        private static List<(int Monster, int Grade)> GroupOf(MonsterGroup info)
         {
             var group = new List<(int, int)>();
             if (info == null) return group;
-            void Add(MonsterInfo monster)
+            void Add(MonsterOfGroup monster)
             {
-#if JONDO_PROTOCOL_DECEMBER
-                if (monster != null && monster.ddvr > 0) group.Add((monster.ddvr, monster.ddvs));
-#else
-                if (monster != null && monster.dbjj > 0) group.Add((monster.dbjj, monster.dbjk));
-#endif
+                if (monster != null && monster.MonsterId() > 0) group.Add((monster.MonsterId(), monster.Grade()));
             }
-#if JONDO_PROTOCOL_DECEMBER
-            Add(info.dsuq);
-            var others = info.dsur;
-#else
-            Add(info.dnmt);
-            var others = info.dnmu;
-#endif
+            Add(info.Leader());
+            var others = info.Underlings();
             if (others != null)
                 for (int i = 0; i < others.Count; i++) Add(others[i]);
             return group;
@@ -575,7 +559,7 @@ namespace JondoFix
 
         /// <summary>
         /// Where the achievements window keeps its icons («achievements/{0}.png», Picto/UI). The client
-        /// lists every kind of icon as a static of one obfuscated class (3.6.10.11's <c>rd</c>): the one
+        /// lists every kind of icon as a static of one class (<see cref="AddressableIcons"/>): the one
         /// whose path is the achievements' is taken by its path, not by its obfuscated name.
         /// </summary>
         private static Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntryType AchievementIcons()
@@ -584,7 +568,7 @@ namespace JondoFix
             _achievementIconsSought = true;
             try
             {
-                foreach (var property in typeof(Il2Cpp.rd).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                foreach (var property in typeof(AddressableIcons).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
                 {
                     if (property.PropertyType != typeof(Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntryType)) continue;
                     var type = property.GetValue(null) as Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntryType;

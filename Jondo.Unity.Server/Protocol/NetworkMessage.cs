@@ -92,6 +92,8 @@ namespace Jondo.Protocol
         public static async Task WriteFrameAsync(Stream? stream, byte[] payload)
         {
             if (stream == null) return;
+            // A message this client's dictionary does not have is an empty frame: nothing to say.
+            if (payload.Length == 0 && Jondo.Unity.Protocol.Game.Wire.RawMessages.Available) return;
             // Every item message goes out through here: the one place that can keep the client
             // from hearing about the invisible items (type 203) whoever built the frame.
             if (Jondo.Unity.Server.Managers.InvisibleItems.Hides(payload)) return;

@@ -4,6 +4,7 @@ using System.IO;
 using System.Text;
 using System.Collections.Generic;
 using Google.Protobuf;
+using Jondo.Unity.Protocol.Game.Wire;
 
 namespace Jondo.Unity.Server.Network
 {
@@ -19,6 +20,8 @@ namespace Jondo.Unity.Server.Network
                 Console.WriteLine($"[WARN] INVALID OPCODE LENGTH: '{opcode}' in '{typeUrl}' (length {opcode.Length} != 3). Dofus 3 opcodes MUST be 3 characters!");
                 Console.ResetColor();
             }
+
+            if (RawMessages.Available) return RawMessages.Event(opcode, payload) ?? [];
 
             // 1. Build Any-like msg (Field 1: string typeUrl, Field 2: bytes payload)
             using var anyMs = new MemoryStream();

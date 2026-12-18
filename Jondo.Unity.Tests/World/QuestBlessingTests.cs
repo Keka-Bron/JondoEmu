@@ -26,7 +26,7 @@ namespace Jondo.Unity.Tests.World
         {
             if (!File.Exists(Paths.WorldDb)) return;
             Assert.Equal(BonusSlots.BlessingType, Forgemagic.TemplateOf(Blessing)?.Type);
-            const long account = 8_900_000_318;
+            const long account = 8_970_000_318;
             long character = DatabaseManager.CreateCharacter(account, 1, "Soplo-Uno", 4, 0, 1,
                 new long[] { -1, -1, -1, -1, -1 }, 191105026, 100, 0, 0, Array.Empty<(int, int)>());
             Assert.True(character > 0);

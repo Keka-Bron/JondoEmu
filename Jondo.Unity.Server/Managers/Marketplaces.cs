@@ -93,11 +93,11 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>
             /// The tax to change the price of a lot on sale, the same window's other branch: the
-            /// whole tax on the new price when it goes up, the modification percentage (kdw f7,
-            /// 1.0) on the new price when it stays or goes down.
+            /// whole tax on what it goes up by, the modification percentage (kdw f7, 1.0) on the
+            /// new price when it stays or goes down.
             /// </summary>
             public long ModificationTax(long oldPrice, long newPrice)
-                => TaxAt(newPrice, oldPrice < newPrice ? TaxPercentage : TaxModificationPercentage);
+                => oldPrice < newPrice ? TaxAt(newPrice - oldPrice, TaxPercentage) : TaxAt(newPrice, TaxModificationPercentage);
 
             private static long TaxAt(long price, float percentage)
             {

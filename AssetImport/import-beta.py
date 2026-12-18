@@ -3,6 +3,7 @@
 import argparse
 import hashlib
 import json
+import os
 import shutil
 import sqlite3
 import struct
@@ -11,6 +12,7 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
+import catalogue
 from november_assets import extract
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -267,7 +269,8 @@ def stage(client, output, profile=VERSION):
     with tempfile.TemporaryDirectory(prefix=f'.{prefix}-import-', dir=output.parent) as directory:
         work = Path(directory)
         content = streaming / 'Content'
-        assets = extract(content, NEW_BREED)
+        assets = extract(content)
+        tables = catalogue.Tables(content / 'Data')
         target = work / 'root'
         data = target / 'datos'
         shutil.copytree(ROOT / 'datos', data, ignore=shutil.ignore_patterns('tmp', 'world.zip'))
@@ -275,6 +278,7 @@ def stage(client, output, profile=VERSION):
         shutil.copy2(ROOT / '.jondo-root', target / '.jondo-root')
         counts = appearances(data, assets)
         text = translations(content / 'I18n/es.bin')
+        counts['catalogues'] = catalogue.catalogues(data, tables, text)
         seed = ROOT / 'datos/world.zip'
         with zipfile.ZipFile(seed) as archive, archive.open('world.db') as src, (work / 'world.db').open('wb') as dst:
             shutil.copyfileobj(src, dst)
@@ -282,7 +286,7 @@ def stage(client, output, profile=VERSION):
             db.execute('PRAGMA journal_mode = DELETE')
             with db:
                 counts.update(merge_maps(data, db, assets, text, profile))
-                counts.update(add_breed_spells(data, db, assets))
+                counts.update(catalogue.world(db, tables, text))
                 # Keep baseline-only keys for catalogues deliberately carried forward.
                 db.executemany('INSERT OR REPLACE INTO Translations (Key,Text) VALUES (?,?)', text.items())
                 counts['november_translations' if profile == VERSION else 'december_translations'] = len(text)
@@ -292,9 +296,16 @@ def stage(client, output, profile=VERSION):
         with zipfile.ZipFile(data / 'world.zip', 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(work / 'world.db', 'world.db')
         (target / 'bases').mkdir()
+        # What this client changes of datos/: all a package of the version has to carry besides its server.
+        # The copies above keep their times, so anything with another one was written here.
+        changed = [path.relative_to(target).as_posix() for path in sorted(data.rglob('*')) if path.is_file()
+                   and path.stat().st_mtime_ns != (ROOT / path.relative_to(target)).stat().st_mtime_ns]
         write_json(target / f'{prefix}-assets.json', dict(target=profile, version=profile,
-                   build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts))
+                   build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts, changed=changed))
         # Reserve the name before moving the staged input. Never replace a beta save.
+        # Windows refuses to rename over a folder, even an empty one: the rename is the reservation.
+        if os.name != 'nt':
+            output.mkdir()
         target.rename(output)
         print(f'Staged {output}: {compact(counts)}')
 

@@ -134,7 +134,9 @@ namespace Jondo.Unity.World.Content
         /// <c>{"maps":[{"map":id,"spawns":[{"npc","cell","orientation","criterion"?}]}]}</c>.
         /// Every placement on a listed map that the list does not hold is taken out; the listed
         /// ones are put exactly as given. The generator keeps the quest-gated NPCs the capturing
-        /// character could not see, so a list is complete as written.
+        /// character could not see ("kept"), so a list is complete as written. Such a row is no
+        /// capture but a copy of what was known when the list was made: once spawns.json says for
+        /// which step of a quest that NPC stands there, and where, it is spawns.json that counts.
         /// </summary>
         private static void ReadOfficial(ContentStore<NpcSpawnKey, NpcSpawn> store, string? path,
                                          Action<string>? report)
@@ -152,12 +154,21 @@ namespace Jondo.Unity.World.Content
                     long mapId = Long(map, "map");
                     if (mapId == 0 || !map.TryGetProperty("spawns", out var list)) continue;
 
+                    var seen = new HashSet<int>();
+                    foreach (var entry in list.EnumerateArray())
+                        if (!entry.TryGetProperty("kept", out _)) seen.Add((int)Long(entry, "npc"));
+                    var placed = new HashSet<int>();
+                    foreach (var (key, row) in store.Rows)
+                        if (key.MapId == mapId && row.From.Layer == ContentLayer.Authored &&
+                            NamesAQuestState(row.Value.Criterion)) placed.Add(key.NpcId);
+
                     var wanted = new Dictionary<NpcSpawnKey, NpcSpawn>();
                     foreach (var entry in list.EnumerateArray())
                     {
                         int npcId = (int)Long(entry, "npc");
                         int cell = (int)Long(entry, "cell");
                         if (npcId == 0) continue;
+                        if (!seen.Contains(npcId) && placed.Contains(npcId)) continue;
                         wanted[new NpcSpawnKey(mapId, npcId, cell)] = new NpcSpawn
                         {
                             MapId = mapId,
