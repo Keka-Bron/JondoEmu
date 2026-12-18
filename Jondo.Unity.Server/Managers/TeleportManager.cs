@@ -147,6 +147,35 @@ namespace Jondo.Unity.Server.Managers
             if (taken > 0) Console.WriteLine($"[Teleport] {taken} statue route(s) left to their named ways.");
         }
 
+        /// <summary>
+        /// Ways an engine system answers itself keep their own declaration: the dimensions' portals
+        /// back, with stay and leave from the Travelers' Tower (TravelersTower.WaysBack), and the
+        /// door, grate and stairs of Gargandias's temple (GargandiasHandler.Ways, by cell). The 3.8
+        /// client's graph also links some of them as plain passages (131596288/539188,
+        /// 134351108/539191, 237240320/539273, 237241344/539272); such a route goes, as the statues'.
+        /// </summary>
+        private static void LeaveTheirWaysToTheTowerAndTheTemple(Dictionary<(long, int), InteractiveTeleport> byElement,
+                                                                 Dictionary<long, List<InteractiveTeleport>> byMap,
+                                                                 Dictionary<(long, int), InteractiveTeleport> byCell)
+        {
+            var owned = TravelersTower.WaysBack.ToHashSet();
+            var temple = Handlers.GargandiasHandler.Ways().ToHashSet();
+            var taken = byElement.Values
+                .Where(route => route.NpcId == 0 &&
+                                (owned.Contains((route.SourceMapId, route.ElementId)) ||
+                                 temple.Contains((route.SourceMapId, route.SourceCellId))))
+                .ToList();
+            foreach (var route in taken)
+            {
+                byElement.Remove((route.SourceMapId, route.ElementId));
+                if (byMap.TryGetValue(route.SourceMapId, out var list)) list.Remove(route);
+                if (byCell.TryGetValue((route.SourceMapId, route.SourceCellId), out var onCell) && ReferenceEquals(onCell, route))
+                    byCell.Remove((route.SourceMapId, route.SourceCellId));
+            }
+            if (taken.Count > 0)
+                Console.WriteLine($"[Teleport] {taken.Count} route(s) of the dimensions' portals back and Gargandias's temple left to their own ways.");
+        }
+
         public static bool TryGet(long mapId, int elementId, out InteractiveTeleport route)
             => _byElement.TryGetValue((mapId, elementId), out route!);
 
@@ -531,6 +560,7 @@ namespace Jondo.Unity.Server.Managers
             AddFloorPassages(byCell);
             LeaveTheTempleToToday(byElement, byMap, byCell);
             LeaveTheStatuesToTheirWays(byElement, byMap, byCell);
+            LeaveTheirWaysToTheTowerAndTheTemple(byElement, byMap, byCell);
 
             _byElement = byElement;
             _byMap = byMap.ToDictionary(x => x.Key, x => (IReadOnlyList<InteractiveTeleport>)x.Value);
