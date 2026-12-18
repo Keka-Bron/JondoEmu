@@ -212,7 +212,8 @@ namespace Jondo.Unity.Server
                     throw;
                 }
                 Console.WriteLine($"[Settings] {Paths.ServerSettingsFile} could not be read ({ex.Message}); the defaults stand.");
-                settings = new ServerSettings();
+                // The world's server ID is not a default: a save made now must not move the world back to 290.
+                settings = new ServerSettings { ServerId = _current?.ServerId ?? new ServerSettings().ServerId };
             }
             settings.ReadModFiles(Paths.ModConfigDirectory, Console.WriteLine, Paths.LegacyModConfigDirectory, migrateModFiles);
             return settings;

@@ -46,6 +46,14 @@ stops without merging data if more than one server is joinable, the destination 
 server data, or the migration cannot safely process existing data. If no server is joinable,
 startup also stops when it cannot identify the old server from the existing data.
 
+Changing the ID moves every character of the world to the new server. The open server is always
+advertised as a classic one (category 1), whatever its ID: in the official list 295 is mono-account
+(0), 350-352 pioneer, 353-355 pioneer mono-account, 99 tournament and 50 epic, and a mono-account
+category would limit how many accounts play at once. An older build cannot open a world moved to
+another ID: before going back to one, set `"ServerId": 290` and start this build once. If
+`server_settings.json` cannot be read at startup, the server stops rather than move the world back
+to 290; a save from the settings window keeps the ID the server started with.
+
 The client uses its own translations and artwork for the ID. The server-side name follows the
 server interface language. In a headless Docker deployment, set `"WindowLanguage": "fr"` in
 `config/server_settings.json` to select French explicitly.

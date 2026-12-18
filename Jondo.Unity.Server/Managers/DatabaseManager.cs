@@ -1963,8 +1963,10 @@ namespace Jondo.Unity.Server
             activate.CommandText = """
                 UPDATE Servers SET Joinable=0, IsDefault=0, Status=$closed
                     WHERE Id<>$id AND (Joinable<>0 OR IsDefault<>0);
-                UPDATE Servers SET Joinable=1, IsDefault=1, Status=$open, Name=$name WHERE Id=$id;
+                UPDATE Servers SET Joinable=1, IsDefault=1, Status=$open, Name=$name, Type=1 WHERE Id=$id;
                 """;
+            // The open server is always a classic one (category 1), whatever its ID: 295 is mono-account in the
+            // capture, and a mono-account server limits how many accounts play at once.
             activate.Parameters.AddWithValue("$id", serverId);
             activate.Parameters.AddWithValue("$closed", ServerStatusNoJoin);
             activate.Parameters.AddWithValue("$open", ServerStatusOnline);
