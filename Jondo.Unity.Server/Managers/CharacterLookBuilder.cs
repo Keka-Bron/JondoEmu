@@ -344,13 +344,31 @@ public static class CharacterLookBuilder
         _ => null,
     };
 
-    private static int HookNumber(SubEntityBindingPointCategory? category) => category switch
+    /// <summary>
+    /// The category number of a hook, the inverse of <see cref="HookOf"/>: every hook a look of the
+    /// client's data can carry (a lifted entity, a background, the bubbles...), not only the three a
+    /// character's own look builds. A look written for a party member's sheet carried one of the
+    /// others and the exception closed the client's connection.
+    /// </summary>
+    internal static int? HookNumberOf(SubEntityBindingPointCategory? category) => category switch
     {
         SubEntityBindingPointCategory.HookPointCategoryPet => 1,
         SubEntityBindingPointCategory.HookPointCategoryMountDriver => 2,
+        SubEntityBindingPointCategory.HookPointCategoryLiftedEntity => 3,
+        SubEntityBindingPointCategory.HookPointCategoryBaseBackground => 4,
         SubEntityBindingPointCategory.HookPointCategoryBaseForeground => 6,
-        _ => throw new InvalidOperationException("Unsupported composed appearance attachment."),
+        SubEntityBindingPointCategory.HookPointCategoryUnderwaterBubbles => 7,
+        SubEntityBindingPointCategory.Unknown9 => 9,
+        SubEntityBindingPointCategory.Unknown10 => 10,
+        SubEntityBindingPointCategory.Unknown11 => 11,
+        SubEntityBindingPointCategory.Unknown12 => 12,
+        SubEntityBindingPointCategory.Unknown13 => 13,
+        SubEntityBindingPointCategory.Unknown14 => 14,
+        _ => null,
     };
+
+    private static int HookNumber(SubEntityBindingPointCategory? category)
+        => HookNumberOf(category) ?? throw new InvalidOperationException("Unsupported composed appearance attachment.");
 
     /// <summary>The portrait is the shared on-foot body, formatted for the sprite reader.</summary>
     public static string Drawable(DbCharacter character)
@@ -415,7 +433,14 @@ public static class CharacterLookBuilder
         if (look.Skins.Count > 0) pb.Packed(6, look.Skins.Select(value => (long)value).ToArray());
         foreach (var child in look.SubEntities)
         {
-            int category = HookNumber(child.BindingPointCategory);
+            // A hook the client does not have (unused) is left out rather than failing the frame.
+#if JONDO_MODERN_PROTOCOL
+            int? number = child.BindingPointCategoryValue != 0 ? child.BindingPointCategoryValue
+                : HookNumberOf(child.BindingPointCategory);
+#else
+            int? number = HookNumberOf(child.BindingPointCategory);
+#endif
+            if (number is not int category) continue;
             pb.Msg(7, Pb.New().Msg(1, WriteLook(child.SubEntityLook))
                 .VarIfNotZero(3, child.BindingPointIndex).Var(4, category));
         }
