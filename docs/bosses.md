@@ -133,6 +133,14 @@ The kind letters `m`/`M` do not include the caster.
   arena 237241609, four people at most; the titan's NPC (7751) waits there with the way out. Open
   from Friday 19:00 to Monday 8:00 in Paris (world event 250, 3660 minutes). INFERRED: the altar's
   tree, the rooms' chaining and the cells; his phases are his starting spell's (31097).
+- **Zuhul's altar** (`Managers.ZuhulAltar`, `Handlers.ZuhulAltarHandler`): on the summit of his
+  terrace (243139584) the element 542525 offers the client's choice 112, «Elige uno o varios
+  fortalecimientos:». The reinforcements picked, alterations 907-912 (one fight each, 811), are borne
+  only with their «Revancha» (34630-34635, paired by colour), and they lend their spells 33093-33098
+  (`content/fights/alteration_spells.json`). The launch of a fight there spends one Revancha for each
+  reinforcement a fighter bears, won or lost; one with no Revancha left is taken off with its spell.
+  A world without the island has no altar. INFERRED: the element, and the answer read as the whole
+  set borne. Zuhul and the Dard stand off the board (npc_fights «offBoard»).
 
 ## Zones
 

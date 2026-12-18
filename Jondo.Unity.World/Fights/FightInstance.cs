@@ -1310,10 +1310,17 @@ namespace Jondo.Unity.World.Fights
 
             public UniformStateWin? UniformWin { get; init; }
 
+            /// <summary>
+            /// The monsters whose being the last ones standing ends the fight for the players
+            /// («endsWhenOnly»): Tiama's sisters fall until Utu alone is left, and the fight is
+            /// over then (Dofus pour les noobs, «La Bellaphone endormie»).
+            /// </summary>
+            public IReadOnlyList<int> EndsWhenOnly { get; init; } = Array.Empty<int>();
+
             /// <summary>Whether there is nothing to apply.</summary>
             public bool IsEmpty => Grants.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0
                                    && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0
-                                   && WinOnFall == 0 && UniformWin == null;
+                                   && WinOnFall == 0 && UniformWin == null && EndsWhenOnly.Count == 0;
         }
 
         /// <summary>The monster whose fall wins the fight, the others still standing (<see cref="QuestRules.WinOnFall"/>), or zero.</summary>
@@ -1361,9 +1368,24 @@ namespace Jondo.Unity.World.Fights
         public bool EnemiesAllHoldTheWinState()
         {
             if (FoeAtHalfLife()) return true;
+            if (OnlyTheLastOnesStand()) return true;
             if (WinState == 0) return false;
             var standing = Rojo.Where(f => f.IsAlive && !f.EsInvocado).ToList();
             return standing.Count > 0 && standing.All(f => f.Buffs.TieneEstado(WinState));
+        }
+
+        /// <summary>The monsters whose being the last ones standing ends the fight (<see cref="QuestRules.EndsWhenOnly"/>).</summary>
+        public HashSet<int> EndsWhenOnly { get; } = new HashSet<int>();
+
+        /// <summary>
+        /// Whether every enemy still standing, summons apart, is one of <see cref="EndsWhenOnly"/>:
+        /// the others have all fallen. False with no such monsters or nobody left.
+        /// </summary>
+        public bool OnlyTheLastOnesStand()
+        {
+            if (EndsWhenOnly.Count == 0) return false;
+            var standing = Rojo.Where(f => f.IsAlive && !f.EsInvocado).ToList();
+            return standing.Count > 0 && standing.All(f => f.IsMonster && EndsWhenOnly.Contains(f.MonsterId));
         }
 
         /// <summary>

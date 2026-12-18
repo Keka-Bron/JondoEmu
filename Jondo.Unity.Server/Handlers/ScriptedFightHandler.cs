@@ -32,9 +32,15 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> StartAsync(GameSession session, NpcFights.Fight fight, long mapId)
         {
             using var scope = SessionContext.Push(session);
-            IReadOnlyList<(int Monster, int Grade)> AtHisLevel(IReadOnlyList<(int Monster, int Grade)> members) => fight.ByLevel
-                ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
-                : members;
+            // On a map in adventure mode a monster with an adventure grade stands at it, whatever
+            // the row says: the engine's one rule (AdventureMode), as for the groups of the map.
+            long board = fight.ArenaMapId != 0 ? fight.ArenaMapId : mapId;
+            IReadOnlyList<(int Monster, int Grade)> AtHisLevel(IReadOnlyList<(int Monster, int Grade)> members)
+                => (fight.ByLevel
+                        ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
+                        : members)
+                   .Select(m => (m.Monster, AdventureMode.GradeOn(board, MobSpawnManager.GetMonsterData(m.Monster)) ?? m.Grade))
+                   .ToList();
             // His allies too: the bodyguard of «La bande des Toxines» has a grade every 20 levels.
             var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.DrawMonsters()));
             if (group == null) return false;
@@ -47,9 +53,8 @@ namespace Jondo.Unity.Server.Handlers
             // And the waves that come in later (Dark Vlad's chafers, the allies some bring), at his
             // level as the first ones are.
             if (fight.Waves.Count > 0)
-                FightHandler.WavesInNextFight(characterId, fight.ByLevel
-                    ? fight.Waves.Select(w => w with { Monsters = AtHisLevel(w.Monsters), Allies = AtHisLevel(w.Allies) }).ToList()
-                    : fight.Waves);
+                FightHandler.WavesInNextFight(characterId,
+                    fight.Waves.Select(w => w with { Monsters = AtHisLevel(w.Monsters), Allies = AtHisLevel(w.Allies) }).ToList());
             // And what the quest adds to it: the Yokai Nana lent, Kuatinbe's Pandasiman.
             if (!fight.Rules.IsEmpty) FightHandler.RulesInNextFight(characterId, fight.Rules);
             long before = SessionContext.State.FightId;
