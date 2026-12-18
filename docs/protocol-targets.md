@@ -114,9 +114,22 @@ On acceptance only the joining player gets a full roster. Lobby and dungeon form
 roster to everyone. Dungeon kicks use matchmaking ballots. [Invitation field omissions](populated-unmapped-fields.md#party-invitations)
 apply to all three profiles.
 
-Leader and named-member follow actions answer only the requester with the signed request UID.
-Movement notifications go to followers after the movement broadcast; zaap departure switches
-following off first. Party details, loyalty and leadership updates are events without UIDs.
+Leader autofollow starts enabled by default. Joining members receive the leader's current
+permission after the roster, and the client opts in with `PartyFollowLeaderRequest`. Only
+leader follow/unfollow answers carry signed request UIDs. Position updates follow movement
+broadcasts; a zaap interrupts active walks before departure.
+
+Tracking a named member is independent of walking. `PartyFollowStatusUpdateEvent` updates
+the party arrow and `CompassUpdateEvent` with a `Party` complement adds or removes that
+member's marker. Both are events without UIDs. Multiple markers can coexist and update on
+map changes, including zaap travel. Items and NPCs use the same event with no complement.
+
+| Reviewed identity | 3.6.10.10 | 3.8.1.2 | 3.8.2.5 |
+|---|---|---|---|
+| PartyFollowStatusUpdateEvent | `ikf` | `inc` | `imj` |
+| CompassUpdateEvent | `lsd` | `luc` | `lvr` |
+| CompassUpdateEvent.PartyMember | `lsd.lsc.lsa` | `luc.lub.ltz` | `lvr.lvq.lvo` |
+| CompassType | `lrw` | `ltw` | `lvl` |
 
 ### Matchmaking, lobby and ladder codec contracts
 

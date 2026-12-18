@@ -45,6 +45,7 @@ public sealed class PartyDetailsTests
             Assert.True(roster.Restricted);
             Assert.Equal(Parties.MaxMembers, roster.MaxParticipants);
             int id = roster.PartyId;
+            Assert.True((await host.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
             Assert.Equal(id, (await host.NextEvent<PartyNewGuestEvent>()).PartyId);
             Assert.Equal(new PartyInvitationEvent(leader, id, PartyType.Classical, "Party-Host"), await invited.NextEvent<PartyInvitationEvent>());
 
@@ -57,15 +58,19 @@ public sealed class PartyDetailsTests
             Assert.Equal(leader, Assert.Single(details.Members).Id);
             await invited.DispatchAsync(new PartyInvitationAcceptRequest(id), guestEntry);
             Assert.Equal(new[] { leader, guest }, (await invited.NextEvent<PartyJoinEvent>()).Members.Select(m => m.Id));
+            Assert.True((await invited.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
             Assert.Equal(guest, (await host.NextEvent<PartyNewMemberEvent>()).Member!.Id);
 
             await invited.DispatchAsync(new PartyAbdicateThroneRequest(leader, id), guestEntry);
             await host.DispatchAsync(new PartyFollowLeaderEnableRequest(true), hostEntry);
+            Assert.True((await host.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
             Assert.True((await invited.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
             await host.DispatchAsync(new PartyAbdicateThroneRequest(guest, id), hostEntry);
             Assert.False((await host.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
             foreach (var client in new[] { host, invited })
                 Assert.Equal(new PartyLeaderUpdateEvent(guest, id), await client.NextEvent<PartyLeaderUpdateEvent>());
+            Assert.True((await host.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            Assert.True((await invited.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
             await invited.DispatchAsync(new PartyLeaveRequest(id), guestEntry);
             Assert.Equal(id, (await invited.NextEvent<PartyLeaveEvent>()).PartyId);
             Assert.Equal(id, (await host.NextEvent<PartyDeletedEvent>()).PartyId);

@@ -240,6 +240,7 @@ public sealed class MatchmakingTests : IDisposable
             var roster = client.Next<PartyJoinEvent>();
             Assert.Equal(leader.Id, roster.LeaderId);
             Assert.Equal(new[] { leader.Id, other.Id }, roster.Members.Select(m => m.Id));
+            Assert.True(client.Next<PartyFollowLeaderEnabledEvent>().Enabled);
             var result = client.Next<DungeonMatchmakingResultEvent>().Result;
             Assert.Equal(8, Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>(result).Value.DungeonId);
             using var turn = await client.Session.TryEnterTurnAsync(TimeSpan.Zero);
@@ -280,6 +281,7 @@ public sealed class MatchmakingTests : IDisposable
             var roster = await client.WaitFor<PartyJoinEvent>();
             Assert.Equal(party.Id, roster.PartyId);
             Assert.Equal(new[] { leader.Id, member.Id, newcomer.Id }, roster.Members.Select(m => m.Id));
+            if (client == newcomer) Assert.True((await client.WaitFor<PartyFollowLeaderEnabledEvent>()).Enabled);
         }
         var success = Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>((await newcomer.WaitFor<DungeonMatchmakingResultEvent>()).Result);
         Assert.Equal(8, success.Value.DungeonId);

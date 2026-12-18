@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
@@ -66,25 +65,23 @@ public sealed class ArchmonsterFairyTests
             Assert.False(completion.IsCompleted);
             Assert.Equal(2, Equipment.ByUid(fairy.Uid)!.Quantity);
             Assert.Equal(2, PersistedFairyQuantity(character));
-            var start = ProtoMessage.Parse(await pipe.Next("hpp"));
-            Assert.Equal(CompassItemHandler.ArchmonsterFairy, Number(start, 1));
-            Assert.InRange(Number(start, 2), before + 3000, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 3000);
-            Assert.Equal((int)Jondo.Unity.Protocol.Game.DelayedActionType.ObjectUse, Number(start, 3));
-            Assert.Equal(character, Number(start, 5));
+            var start = await pipe.NextEvent<DelayedActionEvent>();
+            Assert.Equal(CompassItemHandler.ArchmonsterFairy, start.ObjectGid);
+            Assert.InRange(start.DelayedEndTime, before + 3000, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 3000);
+            Assert.Equal(DelayedActionType.ObjectUse, start.DelayedActionType);
+            Assert.Equal(character, start.CharacterId);
             await completion.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.True(elapsed.Elapsed >= TimeSpan.FromMilliseconds(2900), $"Use finished after {elapsed.Elapsed}.");
-            var finish = ProtoMessage.Parse(await pipe.Next("hpq"));
-            Assert.Equal(character, Number(finish, 1));
+            Assert.Equal(character, (await pipe.NextEvent<DelayedActionFinishedEvent>()).CharacterId);
             Assert.Equal(1, Equipment.ByUid(fairy.Uid)!.Quantity);
             Assert.Equal(1, PersistedFairyQuantity(character));
             await pipe.NextEvent<ObjectQuantityEvent>();
             await pipe.NextEvent<InventoryWeightEvent>();
             if (targetOffset >= 0)
             {
-                var compass = ProtoMessage.Parse(await pipe.Next("lsd"));
-                var coordinates = ProtoMessage.Parse(Assert.Single(compass.Fields, field => field.FieldNumber == 4).BytesValue);
                 var target = MapManager.GetMapInfo(map + targetOffset)!;
-                Assert.Equal(target.PosX, Assert.Single(coordinates.Fields, field => field.FieldNumber == 1).VarIntValue);
+                Assert.Equal(new CompassUpdateEvent(CompassType.Simple, new(target.PosX, target.PosY), new CompassUpdateEventCaseNone()),
+                    await pipe.NextEvent<CompassUpdateEvent>());
                 var notice = await pipe.NextEvent<TextInformationEvent>();
                 Assert.Equal(InfoMessages.MonsterDetected, notice.MessageId);
                 Assert.Equal(new[] { target.MapId.ToString() }, notice.Parameters);
@@ -129,8 +126,8 @@ public sealed class ArchmonsterFairyTests
             Assert.NotNull(fairy);
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)fairy.Uid)));
             var completion = Assert.IsAssignableFrom<Task>(pipe.Session.ArchmonsterFairyUse);
-            await pipe.Next("hpp");
-            Assert.Equal(character, Number(ProtoMessage.Parse(await observer.Next("hpp")), 5));
+            await pipe.NextEvent<DelayedActionEvent>();
+            Assert.Equal(character, (await observer.NextEvent<DelayedActionEvent>()).CharacterId);
 
             if (interruption == "movement")
             {
@@ -153,8 +150,8 @@ public sealed class ArchmonsterFairyTests
             else Assert.True(SessionRegistry.Unregister(pipe.Session));
 
             await completion.WaitAsync(TimeSpan.FromSeconds(10));
-            Assert.Equal(character, Number(ProtoMessage.Parse(await observer.Next("hpq")), 1));
-            if (interruption is "movement" or "map-return") await pipe.Next("hpq");
+            Assert.Equal(character, (await observer.NextEvent<DelayedActionFinishedEvent>()).CharacterId);
+            if (interruption is "movement" or "map-return") await pipe.NextEvent<DelayedActionFinishedEvent>();
             Assert.Equal(2, Equipment.ByUid(fairy.Uid)!.Quantity);
             Assert.Equal(2, PersistedFairyQuantity(character));
             Assert.False(pipe.FromServer.DataAvailable);
@@ -171,6 +168,4 @@ public sealed class ArchmonsterFairyTests
         => Assert.Single(DatabaseManager.LoadInventory(character),
             item => item.ItemId == CompassItemHandler.ArchmonsterFairy).Quantity;
 
-    private static long Number(ProtoMessage message, int field)
-        => Assert.Single(message.Fields, f => f.FieldNumber == field).VarIntValue;
 }

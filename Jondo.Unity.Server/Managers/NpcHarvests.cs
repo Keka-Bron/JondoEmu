@@ -7,7 +7,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.Server.Managers;
@@ -64,14 +64,12 @@ public static class NpcHarvests
     /// says there is none to gather. Nothing for a reply that is not a pact's.</summary>
     public static async Task PointAsync(GameSession session, long map, int npc, long reply)
     {
-        if (PactAt(map,npc) is not { } pact || pact.Reply != reply || session.Stream == null) return;
+        if (PactAt(map,npc) is not { } pact || pact.Reply != reply) return;
         if (Ready(State,_sites.Value.Values,session.CharacterId,pact.Item) is { } site
             && MapManager.GetMapInfo(site.Map) is { } there)
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.Push("lsd",
-                CompassItemHandler.BuildCompass(CompassItemHandler.PlainCompass, there.PosX, there.PosY)));
+            await session.SendAsync(CompassItemHandler.PointAt(there.PosX, there.PosY));
         else
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, pact.Empty)));
+            await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage, pact.Empty, []));
     }
     public static bool Eligible(GameSession session, Site site)
     {

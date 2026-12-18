@@ -37,8 +37,8 @@ public static class PartyHandler
             case PartyFollowLeaderEnableRequest enable: await PartyFollowHandler.LeaderSwitchAsync(session, enable.Enabled); break;
             case PartyFollowLeaderRequest: await PartyFollowHandler.FollowAsync(session, uid); break;
             case PartyUnfollowLeaderRequest: await PartyFollowHandler.UnfollowAsync(session, uid); break;
-            case PartyFollowMemberRequest follow: await PartyFollowHandler.FollowMemberAsync(session, follow, uid); break;
-            case PartyStopFollowMemberRequest stop: await PartyFollowHandler.UnfollowMemberAsync(session, stop, uid); break;
+            case PartyFollowMemberRequest follow: await PartyFollowHandler.TrackAsync(session, follow.PartyId, follow.PlayerId, true); break;
+            case PartyStopFollowMemberRequest stop: await PartyFollowHandler.TrackAsync(session, stop.PartyId, stop.PlayerId, false); break;
         }
         return true;
     }
@@ -73,7 +73,7 @@ public static class PartyHandler
             return;
         }
 
-        if (fresh) await actor.SendAsync(PartyMessages.Snapshot(party));
+        if (fresh) await SendPartyAsync(actor, party.Id);
         await actor.SendAsync(new PartyNewGuestEvent(party.Id, PartyMessages.Guest(id, host)));
         await guest.SendAsync(new PartyInvitationEvent(host, party.Id, PartyType.Classical, actor.State.CharacterName));
     }
@@ -84,7 +84,7 @@ public static class PartyHandler
         if (party == null || party.Id != partyId || !Parties.Accept(party, actor.CharacterId)) return;
         var roster = PartyMessages.Snapshot(party);
         await actor.SendAsync(roster);
-        // Only the joining player gets a full roster. Following is a separate request.
+        await PartyFollowHandler.SyncPermissionAsync(actor, party);
         var joined = roster.Members.FirstOrDefault(m => m.Id == actor.CharacterId);
         if (joined != null)
             await BroadcastAsync(roster.Members.Select(m => m.Id), new PartyNewMemberEvent(partyId, joined), joined.Id);
@@ -203,6 +203,7 @@ public static class PartyHandler
     {
         await (ServerModHooks.Get<IPartyMembershipPolicy>()?.LeavePartyAsync(party.Id, who) ?? Task.CompletedTask);
         var result = Parties.Leave(party, who);
+        await PartyFollowHandler.RemoveMarkersAsync(result.Removed);
         if (departing != null) await departing.SendAsync(new PartyLeaveEvent(party.Id));
         await AnnounceGoneAsync(party, result);
         await MatchmakingHandler.LeftAsync(party, who, result.Dissolved, penalised);
@@ -223,12 +224,12 @@ public static class PartyHandler
             return;
         }
         var result = Parties.Leave(party, characterId);
+        await PartyFollowHandler.RemoveMarkersAsync(result.Removed);
         await AnnounceGoneAsync(party, result);
         await MatchmakingHandler.LeftAsync(party, characterId, result.Dissolved, penalised: false);
     }
 
-    private static async Task AnnounceGoneAsync(Party party,
-        (IReadOnlyList<long> Remaining, bool Dissolved, long NewLeader) result)
+    private static async Task AnnounceGoneAsync(Party party, Parties.Departure result)
     {
         if (result.Dissolved)
         {
@@ -241,11 +242,11 @@ public static class PartyHandler
         if (result.NewLeader != 0) await PartyFollowHandler.LeaderChangedAsync(party);
     }
 
-    internal static Task BreakUpAsync(Party party)
+    internal static async Task BreakUpAsync(Party party)
     {
         var members = Parties.MembersOf(party);
-        Parties.Dissolve(party);
-        return BroadcastAsync(members, new PartyDeletedEvent(party.Id));
+        await PartyFollowHandler.RemoveMarkersAsync(Parties.Dissolve(party));
+        await BroadcastAsync(members, new PartyDeletedEvent(party.Id));
     }
 
     // Companions have no client of their own. A fresh roster goes to their master.
@@ -259,7 +260,7 @@ public static class PartyHandler
             else Parties.Refuse(party, memberId);
             return;
         }
-        if (partyId == null) await master.SendAsync(PartyMessages.Snapshot(party));
+        if (partyId == null) await SendPartyAsync(master, party.Id);
         else await BroadcastAsync(Parties.MembersOf(party), new PartyNewMemberEvent(party.Id, PartyMessages.Member(memberId)), memberId);
     }
 
@@ -286,7 +287,7 @@ public static class PartyHandler
     {
         var party = Parties.Of(master.CharacterId);
         if (party == null || !IsCompanionOnlyParty(master.CharacterId)) return;
-        Parties.Dissolve(party);
+        await PartyFollowHandler.RemoveMarkersAsync(Parties.Dissolve(party));
         await master.SendAsync(new PartyDeletedEvent(party.Id));
     }
 
@@ -298,8 +299,12 @@ public static class PartyHandler
         await PartyFollowHandler.LeaderChangedAsync(party);
     }
 
-    internal static Task SendPartyAsync(GameSession session, int partyId)
-        => Parties.Get(partyId) is { } party ? session.SendAsync(PartyMessages.Snapshot(party)) : Task.CompletedTask;
+    internal static async Task SendPartyAsync(GameSession session, int partyId)
+    {
+        if (Parties.Get(partyId) is not { } party) return;
+        await session.SendAsync(PartyMessages.Snapshot(party));
+        await PartyFollowHandler.SyncPermissionAsync(session, party);
+    }
 
     internal static Task RefreshMemberLifeAsync(long characterId)
         => Parties.Of(characterId) is { } party && Parties.IsInParty(characterId) ? SendRosterAsync(party) : Task.CompletedTask;
@@ -313,14 +318,19 @@ public static class PartyHandler
     /// <summary>Lobby and dungeon formation send the complete roster to every participant.</summary>
     internal static async Task<Party> FormAsync(IReadOnlyList<long> members)
     {
-        var party = members.Select(Parties.Of).FirstOrDefault(p => p != null && members.Contains(p.LeaderId))
-                    ?? Parties.Create(members[0]);
+        var existing = members.Select(Parties.Of).FirstOrDefault(p => p != null && members.Contains(p.LeaderId));
+        var party = existing ?? Parties.Create(members[0]);
+        var joined = new List<long>();
+        if (existing == null) joined.Add(party.LeaderId);
         foreach (long member in members)
         {
             if (Parties.IsInParty(member) && Parties.Of(member) == party) continue;
-            if (Parties.Invite(party, member, party.LeaderId)) Parties.Accept(party, member);
+            if (Parties.Invite(party, member, party.LeaderId) && Parties.Accept(party, member)) joined.Add(member);
         }
         await SendRosterAsync(party);
+        foreach (long id in joined)
+            if (SessionRegistry.FindByCharacter(id) is { } session)
+                await PartyFollowHandler.SyncPermissionAsync(session, party);
         return party;
     }
 }

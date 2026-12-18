@@ -271,7 +271,7 @@ internal sealed partial class SimulatedPlayer
                 _knownParty = party.Id;
                 _knownPartyLeader = party.LeaderId;
                 await EnsurePartyFightOptionsAsync();
-                if (party.LeaderId != _characterId) await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyFollowLeaderRequest(), -1)));
+                _nextPartyRoute = default;
                 foreach (long member in members)
                     if (member != _characterId && SessionRegistry.FindByCharacter(member) is { } companion)
                         await RememberCompanionAsync(companion);
@@ -284,11 +284,12 @@ internal sealed partial class SimulatedPlayer
             if (session.State.IsInFight) return true;
 
             long leaderId;
-            bool following;
+            bool following, allowed;
             lock (party.Gate)
             {
                 leaderId = party.LeaderId;
-                following = party.Followers.ContainsKey(_characterId);
+                allowed = party.AutoFollowEnabled;
+                following = party.AutoFollowers.Contains(_characterId);
             }
             if (leaderId == _characterId)
             {
@@ -306,7 +307,7 @@ internal sealed partial class SimulatedPlayer
             }
             var leader = SessionRegistry.FindByCharacter(leaderId);
             if (leader == null || !leader.IsInWorld) return true;
-            if (!following && now >= _nextPartyRoute)
+            if (allowed && !following && now >= _nextPartyRoute)
             {
                 _nextPartyRoute = now.AddSeconds(3);
                 await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyFollowLeaderRequest(), -1)));
@@ -325,6 +326,7 @@ internal sealed partial class SimulatedPlayer
                 return true;
             }
 
+            if (!allowed || !following) return true;
             if (leader.State.MapId == session.State.MapId)
             {
                 // Only move the formation in roleplay. Combat admission was

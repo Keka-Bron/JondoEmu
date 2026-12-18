@@ -2187,12 +2187,10 @@ namespace Jondo.Unity.Server.Handlers
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn,
                     ConnectionProtocol.BuildInfoMessage(Managers.InfoMessages.Info, elegidaAhora.Says)));
 
-            // Where the reply points the compass (effect 509): the flag on the world map, the same lsd
-            // a compass of the bag sends (CompassItemHandler).
+            // Effect 509: the optional third content value selects the quest marker.
             if (elegidaAhora != null && elegidaAhora.Compass.Count >= 2 && !sinPagar)
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push("lsd",
-                    CompassItemHandler.BuildCompass(elegidaAhora.Compass.Count > 2 ? elegidaAhora.Compass[2] : CompassItemHandler.PlainCompass,
-                                                    elegidaAhora.Compass[0], elegidaAhora.Compass[1])));
+                await session.SendAsync(CompassItemHandler.PointAt(elegidaAhora.Compass[0], elegidaAhora.Compass[1],
+                    elegidaAhora.Compass.Count > 2 && elegidaAhora.Compass[2] == 4 ? Game.CompassType.Quest : Game.CompassType.Simple));
             // A pact of Pandala points it at the next resource of its region (NpcHarvests).
             if (elegidaAhora != null && !sinPagar) await NpcHarvests.PointAsync(session, talkedOn, SessionContext.State.OpenDialogueNpcId, reply);
 
