@@ -132,7 +132,11 @@ namespace Jondo.Unity.Launcher.UI
             _textos = LauncherTexts.Get(_idioma);
 
             InitializeComponent();
-            SizeChanged += (_, _) => RefrescarEstado();
+            SizeChanged += (_, e) =>
+            {
+                AjustarBarraSuperior(e.NewSize.Width);
+                RefrescarEstado();
+            };
             CampoServidorAjustes.PropertyChanged += OnServerConnectionPropertyChanged;
             HaapiPortField.PropertyChanged += OnServerConnectionPropertyChanged;
             PrepareServerSelector();
@@ -451,6 +455,8 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>Shows the section due and switches off the other two.</summary>
         private void Recolocar()
         {
+            AjustarBarraSuperior(Bounds.Width > 0 ? Bounds.Width : Width);
+
             // The installer and the progress of an update take the whole card.
             if (RecolocarInstalador())
                 return;
@@ -507,6 +513,13 @@ namespace Jondo.Unity.Launcher.UI
             if (_seccion == Seccion.Ajustes)
                 RefrescarPacks();
             Recolocar();
+        }
+
+        private void AjustarBarraSuperior(double width)
+        {
+            Secciones.Classes.Set("narrow", width < 1200);
+            CurrentServerName.IsVisible = width >= 1320;
+            BotonMusica.Width = width >= 1200 ? double.NaN : 0;
         }
 
         private void AlPulsarIrACuentas(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
@@ -847,6 +860,7 @@ namespace Jondo.Unity.Launcher.UI
 
         private void RefrescarEstado()
         {
+            AjustarBarraSuperior(Bounds.Width > 0 ? Bounds.Width : Width);
             PuntoEstado.Online = _servidorEnLinea;
             string juego = _servidorEnLinea
                 ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? ""
