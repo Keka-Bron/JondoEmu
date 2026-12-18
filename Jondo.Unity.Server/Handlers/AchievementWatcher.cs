@@ -48,8 +48,10 @@ namespace Jondo.Unity.Server.Handlers
 
             bool atLeastPlayerLevel = Achievements.HighLevelChallengeGroup(
                 ChallengeHandler.GroupLevel(fight), SessionContext.State.CharacterLevel);
+            // La Source's adventure mode counts its own monsters beaten (Eb, Ek).
             Achievements.AfterFight(beaten, DungeonManager.IsRoom(fight.RoleplayMapId),
-                                    ChallengeWatcher.WonIn(fight), atLeastPlayerLevel);
+                                    ChallengeWatcher.WonIn(fight), atLeastPlayerLevel,
+                                    AdventureMode.IsAdventureMap(fight.RoleplayMapId));
         }
 
         /// <summary>

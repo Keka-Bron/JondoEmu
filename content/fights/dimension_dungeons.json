@@ -9,7 +9,12 @@
     "INFERRED: the state that makes them invulnerable (56, the client's own «Invulnerable»), the size of",
     "a wave for fewer than four people (the modular dungeons' four), and who comes in the later waves",
     "(drawn from the boss room's own monsters, as its group is). «beside»: the monsters a dungeon's boss",
-    "starts the fight with, once, right after him in the room's group, and never in the later waves."
+    "starts the fight with, once, right after him in the room's group, and never in the later waves.",
+    "A row may write its own: «waveCount» (the waves in all, the first included), «everyTurns» (the turns",
+    "between two drawn waves), «waveSizes» (the monsters every wave brings beside the boss, by fighters 1, 2,",
+    "3 and on, the last repeating; the room's first wave too), «lifePercentFromSecondWave» and «bossInWave»",
+    "(the wave the boss waits for, kept out of the room's first). La Source's rows (client 3.8: 209-212)",
+    "name dungeons a 3.6 catalogue does not have: there they never fight."
   ],
   "waves": 5,
   "everyTurns": 5,
@@ -46,6 +51,17 @@
         { "turns": 4, "monsters": [6477, 6475, 6475, 6474] },
         { "turns": 5, "monsters": [6476, 6473, 6473, 6475] }
       ],
-      "why": "Dofus pour les noobs («Souvenir d'Imagiro»): like the Memoria de Orukam, a single fight of three waves in the Dragon's dimension. For four people: Queen Amirukam with Fugokam, Rokoram and Tsunam (6477, 6474, 6476: «beside»); then Fugokam, Mabram, Mabram and Rokoram in 4 turns; then Tsunam, Shinlam, Shinlam and Mabram in 5 more. One more monster per fighter past four, drawn from the wave's own. Every monster has a 13 500 life bonus instead of a life cut, so the later waves come whole." }
+      "why": "Dofus pour les noobs («Souvenir d'Imagiro»): like the Memoria de Orukam, a single fight of three waves in the Dragon's dimension. For four people: Queen Amirukam with Fugokam, Rokoram and Tsunam (6477, 6474, 6476: «beside»); then Fugokam, Mabram, Mabram and Rokoram in 4 turns; then Tsunam, Shinlam, Shinlam and Mabram in 5 more. One more monster per fighter past four, drawn from the wave's own. Every monster has a 13 500 life bonus instead of a life cut, so the later waves come whole." },
+    { "dungeon": 212, "name": "Arena Vitrificada", "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 75,
+      "why": "Dofus pour les noobs («Arène Vitrifiée»): one room, a single fight in «3 vagues consécutives», on turns 1, 6 and 11 or at once when nobody is left in front; every newcomer invulnerable until the end of its first turn, and the monsters of waves 2 and 3 with «25% de PV en moins». The Colère de la Protectrice is there from the start. Client 3.8 only (La Source): a 3.6 catalogue has no dungeon 212. The page gives no count per wave: INFERRED, the rules' (as many as the fighters, four at least, the boss in the first), drawn from the room's Charbosaures." },
+    { "dungeon": 211, "name": "Arena Vitrificada (aventura)", "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 75,
+      "waveSizes": [3, 3, 4],
+      "why": "Dofus pour les noobs («Arène Vitrifiée (mode aventure)»): the same three waves on turns 1, 6 and 11, the same arrival shield and 25% less life for waves 2 and 3; «avec 1 ou 2 personnages, il n'y aura que 3 ennemis par vague», four from three characters. The boss comes on top of the first wave's count: «Une fois que vous avez éliminé les 3 monstres de la première vague», the page goes on, one can start on the Colère. «waveSizes» sizes the room's group too, so the first wave is the boss and three or four Charbosaures. Client 3.8 only." },
+    { "dungeon": 210, "name": "Pozo de las Sombralmas", "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 100,
+      "bossInWave": 3,
+      "why": "Dofus pour les noobs («Puits des Ombrâmes»): one room in three waves on turns 1, 6 and 11 or at once when nobody is left in front, newcomers invulnerable until the end of their first turn; «les monstres des vagues 2 et 3 n'ont pas le malus de 25% de PV»; «L'Amertume de la Psychopompe n'apparaît qu'à partir de la dernière vague». Client 3.8 only. The page gives no count per wave: INFERRED, the rules' count for every wave (as many as the fighters, four at least, drawn from the room's Ombrâmes), and the boss on top of the last one's, as the Arena's adventure boss is on top of its first wave's." },
+    { "dungeon": 209, "name": "Pozo de las Sombralmas", "waveCount": 3, "everyTurns": 5, "lifePercentFromSecondWave": 100,
+      "waveSizes": [3, 3, 4], "bossInWave": 3,
+      "why": "Dofus pour les noobs («Puits des Ombrâmes (mode aventure)»): the same three waves, no life cut, and the boss only with the last one («La vague 3 apparaît au tour 11 avec l'Amertume»); «avec 1 ou 2 personnages, il n'y aura que 3 ennemis par vague», four from three characters. INFERRED: the boss on top of the last wave's three or four, as the Arena's adventure boss is on top of its first wave's. Client 3.8 only: the adventure mode, which the catalogue names like 210 (minimum level 10, its room 246415620 in an evolutive subarea)." }
   ]
 }

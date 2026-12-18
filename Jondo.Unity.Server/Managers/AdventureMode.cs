@@ -29,7 +29,7 @@ namespace Jondo.Unity.Server.Managers
     /// </para>
     /// <para>
     /// The level the monsters fight at (the strongest character's) is not decided here: the
-    /// grade is the base the fight scales from.
+    /// grade is the base the fight scales from (<see cref="AdventureScaling"/>).
     /// </para>
     /// </remarks>
     public static class AdventureMode

@@ -268,6 +268,9 @@ namespace Jondo.Unity.Server.Handlers
             // On a dream's last room this is the Fin du rêve: its first wave at its level.
             DreamHandler.OnFightCreated(playerFighter.Id, fight);
 
+            // In La Source's adventure mode, its monsters at the level of the strongest character.
+            Managers.AdventureScaling.OnFightCreated(fight);
+
             // In the Gigalodón's abyss, the darkness of the floor makes its monsters stronger.
             Managers.GuildRaidDarkness.Boost(fight, GameState.CharacterId);
 
@@ -1506,7 +1509,12 @@ namespace Jondo.Unity.Server.Handlers
         /// dodges, standing on a cell. What a fight puts on the board -- and what a dream's
         /// bestiary shows before the fight, from this same method so the two never disagree.
         /// </summary>
-        internal static Fighter BuildMonsterFighter(MobSpawnManager.MobMember member, long monFighterId, int monCellId)
+        /// <param name="grade">
+        /// The grade's sheet when a rule changed it, instead of the world's: an adventure fight's
+        /// monster brought to the strongest character's level (Managers.AdventureScaling).
+        /// </param>
+        internal static Fighter BuildMonsterFighter(MobSpawnManager.MobMember member, long monFighterId, int monCellId,
+                                                    MonsterGradeStats? grade = null)
         {
             int boneId = 1;
             string look = member.Monster?.Look ?? "";
@@ -1524,7 +1532,7 @@ namespace Jondo.Unity.Server.Handlers
             int monsterId = member.Monster?.Id ?? 0;
             int gradeIdx = member.GradeIndex;
 
-            var dbStats = DatabaseManager.GetMonsterGradeStats(monsterId, gradeIdx);
+            var dbStats = grade ?? DatabaseManager.GetMonsterGradeStats(monsterId, gradeIdx);
 
             var monsterFighter = new Fighter
             {
@@ -3091,6 +3099,13 @@ namespace Jondo.Unity.Server.Handlers
         {
             // Once per fight, whether started by a ready, the placement clock or another caller.
             if (!fight.TryClaimStart()) return;
+
+            // An adventure fight's monsters at the level of the strongest of the people who fight,
+            // now that they are known: a join to an ordinary group rebuilds nothing during placement,
+            // and this start's jxb carries every sheet whole. Before the start, which keeps the
+            // turn list the scaled initiatives give.
+            Managers.AdventureScaling.Apply(fight);
+
             if (fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) fight.StartFight();
             fight.CancelPlacementTimer();
 
@@ -13311,6 +13326,9 @@ namespace Jondo.Unity.Server.Handlers
             int turnsBeforeNext = fight.TimedWaves.Count > 0 ? fight.TimedWaves[0].Turns : 0;
             int arrivals = await BringWaveAsync(stream, fight, group, wave, turnsBeforeNext, allies: allies, shape: monster =>
             {
+                // In adventure mode, at the level the fight's monsters were brought to (AdventureScaling).
+                Managers.AdventureScaling.OnArrival(fight, monster);
+
                 // A dimension dungeon's later waves come with a quarter less life.
                 if (fight.WaveLifePercent is > 0 and < 100)
                 {
@@ -13335,6 +13353,11 @@ namespace Jondo.Unity.Server.Handlers
         /// drawn from that group, the first of them five turns on. With them, the state every
         /// newcomer comes under and the life it comes with.
         /// </summary>
+        /// <remarks>
+        /// A dungeon's row may write its own (<see cref="Managers.DimensionDungeons.Row"/>): La
+        /// Source's three waves, each of three or four in adventure mode, and the Pozo de las
+        /// Sombralmas' boss, kept out of the room's first wave, at the head of its last.
+        /// </remarks>
         internal static void PlanDimensionWaves(FightInstance fight)
         {
             if (fight.TimedWaves.Count > 0 || !Managers.DimensionDungeons.FightsInWaves(fight.RoleplayMapId)) return;
@@ -13342,19 +13365,25 @@ namespace Jondo.Unity.Server.Handlers
             var dungeon = Managers.DungeonManager.OfRoom(fight.RoleplayMapId);
             if (dungeon == null) return;
 
-            int size = MobSpawnManager.MembersFor(where.Group, fight.CombatSlotsIn(FightInstance.Azules)).Count;
+            var rules = Managers.DimensionDungeons.Current;
+            int fighters = fight.CombatSlotsIn(FightInstance.Azules);
             int follows = Managers.DimensionDungeons.RulesOf(dungeon);
+            int size = rules.WaveSizeFor(follows, fighters) ?? MobSpawnManager.MembersFor(where.Group, fighters).Count;
             var once = dungeon.Bosses.Concat(Managers.DimensionDungeons.BesideTheBoss(follows)).ToList();
-            var waves = Managers.DimensionDungeons.Plan(where.Group.Members, once, size, fight.FightId, follows);
+            var waiting = MobSpawnManager.WaitingFor(where.Group, fighters).Where(m => m.Monster != null)
+                                         .Select(m => (m.Monster.Id, m.GradeIndex)).ToList();
+            // Drawn at the grade the first wave fights at: La Source's monsters follow the party.
+            var waves = Managers.DimensionDungeons.Plan(MobSpawnManager.PartyGraded(where.Group, fighters), once, size,
+                                                        fight.FightId, follows, waiting);
             if (waves.Count == 0) return;
 
-            var rules = Managers.DimensionDungeons.Current;
             fight.TimedWaves.AddRange(waves);
             fight.NextWaveRound = FirstRound + waves[0].Turns;
             fight.WaveArrivalState = rules.ArrivalState;
             fight.WaveLifePercent = rules.LifePercentFor(follows);
             Program.LogDebug($"[Dungeon] Fight #{fight.FightId} in {dungeon.Name}: {waves.Count} more wave(s) " +
-                             $"of {size}, every {waves[0].Turns} turns.");
+                             $"of {size}, every {waves[0].Turns} turns" +
+                             (waiting.Count > 0 ? $", {waiting.Count} boss(es) waiting for wave {rules.BossInWaveFor(follows)}." : "."));
         }
 
         /// <summary>
