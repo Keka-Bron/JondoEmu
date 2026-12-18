@@ -117,6 +117,40 @@ single time and at its highest grade, with seven of the dungeon's monsters behin
 
 **On winning**, the room is rebuilt the same way —its boss included— instead of being repopulated at random.
 
+### Composition: rooms counted beside the boss, adventure mode, strays (client 3.8)
+
+**Rooms counted beside the boss.** A catalogue dungeon's `_overrides` patch in
+`content/world/dungeons.json` may write `sizes`: room → how many monsters its fight brings *beside*
+its bosses, by fighters 1, 2, 3 and on, the last repeating (1 to 8 each). Such a room is composed
+with room for its bosses and its largest count, and the bosses come on top of the count: La
+Source's advanced boss rooms bring «le boss + 4 monstres» for one to four players up to «le boss + 8
+monstres» for eight, nine enemies (Dofus pour les noobs). Its `jss` alternatives are one per count,
+each for the fewest fighters that meet it. Every other room keeps `clamp(players, 4, 8)` with the
+boss inside it, as the capture shows. The patch may also write `empty`: the Zuhul terraces (208,
+221-225) hold nobody, as his fights are scripted NPC fights.
+
+**Adventure mode.** The client marks a subarea adventure mode with `isEvolutive` (new in 3.8; La
+Source's zones, adventure dungeon rooms and Zuhul's quest terraces). A monster's adventure grade is
+a sixth and last grade below its first: La Source's monsters are levels 200-212 on grades 1-5 (220
+for a boss) and 25 on grade 6 (30 for a boss). On an evolutive map, base groups, generated groups and
+composed rooms stand at that grade (`AdventureMode`). Zuhul (8427), whose sixth grade is his level-1600
+final, has none by his own data. A 3.6 world has no `isEvolutive`, so nothing changes there. The
+level a fight scales to is not decided here.
+
+**Party grades.** La Source's monsters and bosses follow the party from four players
+(`content/monsters/party_grades.json`): level 200 up to four, 212 for eight. The party grades never
+reach the adventure grade, and a member at its adventure grade keeps it.
+
+**Strays.** A dungeon room's board (the room + 4 with the board flags, or a board of
+`datos/mazmorras_colocacion.json`) and the room after a boss (`content/world/dungeon_exits.json`)
+carry no generated monsters, even with a world position: the 3.6 world had 78 groups on 27 positioned
+boards of Frigost's dungeons (subareas 790-794 and 893) and 3 on the Despedazadora's altar. A map
+that is itself a dungeon room keeps its group.
+
+**One content tree.** A patch for a dungeon the running client's catalogue lacks (La Source's
+208-225 on a 3.6 catalogue, which ends at 205) is left out with one log line, never thrown on; its
+shape is still checked.
+
 ---
 
 ## 4. How it differs from Ankama, and why

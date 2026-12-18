@@ -69,6 +69,16 @@ namespace Jondo.Unity.Server.Managers
                 : null;
         }
 
+        /// <summary>Every board the file gives a room: fight maps, never a place for a monster group (MobSpawnManager's veto).</summary>
+        public static IReadOnlyCollection<long> Boards
+        {
+            get
+            {
+                EnsureLoaded();
+                lock (_lock) return new List<long>(_boards.Keys);
+            }
+        }
+
         /// <summary>
         /// A board's blue (players') and red (monsters') cells, whichever map the fight started on, or
         /// null when the map is no room's board.

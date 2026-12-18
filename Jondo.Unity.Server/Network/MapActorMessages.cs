@@ -93,7 +93,18 @@ internal static class MapActorMessages
         var members = group.Members.ToArray();
         // One group actor, with exactly one leader. Its look belongs to the actor;
         // only underlings have individual looks, never leaders or alternatives.
-        var alternatives = group.Modular
+        // A room whose guide counts the monsters beside its boss (Sizes) has one alternative per
+        // count it reaches, each for the fewest fighters that meet it: 1 -> boss + 2 and 3 -> boss
+        // + 3 in an adventure boss room. A party size that keeps the count but moves the party
+        // grades (MonsterPartyGrades) has its own, or the client would show it the levels of a
+        // smaller party. The others keep the dungeon capture's 1 -> 4, 5 -> 5 ... 8 -> 8.
+        var alternatives = group.Modular && group.Sizes != null
+            ? Enumerable.Range(1, MobSpawnManager.DungeonGroupSize)
+                .Select(fighters => (Fighters: fighters, Members: MobSpawnManager.MembersFor(group, fighters)))
+                .DistinctBy(alternative => string.Join(",", alternative.Members.Select(member => $"{member.Monster.Id}:{member.GradeIndex}")))
+                .Select(alternative => new MonstersInGroupAlternativeInformation(
+                    alternative.Members.Select(member => Member(member, false)).ToArray(), alternative.Fighters)).ToArray()
+            : group.Modular
             ? Enumerable.Range(MobSpawnManager.DungeonMinimum,
                 Math.Max(0, Math.Min(members.Length, MobSpawnManager.DungeonGroupSize) - MobSpawnManager.DungeonMinimum + 1))
                 .DistinctBy(size => Math.Max(size, Math.Min(group.Leaders, members.Length)))

@@ -96,6 +96,13 @@ public sealed class DungeonSparseOverrideTests
     [InlineData("""{"_overrides":{"1":{"door":1}}}""")]
     [InlineData("""{"_overrides":{"1":{"name":"Changed"}},"2":{"rooms":7}}""")]
     [InlineData("""{"_overrides":""")]
+    [InlineData("""{"_overrides":{"1":{"empty":["x"]}}}""")]
+    [InlineData("""{"_overrides":{"1":{"sizes":[4]}}}""")]
+    [InlineData("""{"_overrides":{"1":{"sizes":{"2":[]}}}}""")]
+    [InlineData("""{"_overrides":{"1":{"sizes":{"2":[0]}}}}""")]
+    [InlineData("""{"_overrides":{"1":{"sizes":{"2":[4,9]}}}}""")]
+    [InlineData("""{"_overrides":{"1":{"sizes":{"x":[4]}}}}""")]
+    [InlineData("""{"_overrides":{"999":{"sizes":{"2":[0]}}}}""")]
     public void Invalid_overrides_fail_reload_without_publishing_or_persisting(string authored)
     {
         using var files = new Files();
@@ -125,12 +132,40 @@ public sealed class DungeonSparseOverrideTests
         Assert.Same(previous, DungeonManager.All);
     }
 
+    /// <summary>
+    /// One content tree serves every client: a patch for a dungeon this catalogue lacks (La
+    /// Source's 208-225 on a 3.6 one, which ends at 205) is left out and the rest loads.
+    /// </summary>
+    [Fact]
+    public void A_patch_for_a_dungeon_the_catalogue_lacks_is_left_out()
+    {
+        using var files = new Files();
+        File.WriteAllText(files.Authored, """{"_overrides":{"999":{"name":"Missing","empty":[5],"sizes":{"5":[2]}},"1":{"name":"Changed"}},"998":{"name":"Whole","rooms":[11]}}""");
+
+        var all = DungeonManager.ReadSnapshot(files.Base, files.Authored);
+
+        Assert.Equal("Changed", all[1].Name);
+        Assert.False(all.ContainsKey(999));
+        Assert.Equal("Whole", all[998].Name);
+    }
+
+    /// <summary>A catalogue dungeon's patch may empty its rooms and count a room beside its bosses.</summary>
+    [Fact]
+    public void A_patch_may_empty_rooms_and_count_a_room_beside_its_bosses()
+    {
+        using var files = new Files();
+        var dungeon = files.Load("""{"_overrides":{"1":{"empty":[3],"sizes":{"2":[2,2,3,4]}}}}""");
+        Assert.False(dungeon.Authored);
+        Assert.Contains(3L, dungeon.EmptyRooms);
+        Assert.Equal(new[] { 2, 2, 3, 4 }, dungeon.Sizes[2]);
+        Assert.Equal(new long[] { 3, 1, 2 }, dungeon.Rooms);
+    }
+
     [Theory]
-    [InlineData("999")]
     [InlineData("2147483648")]
     [InlineData("01")]
     [InlineData("-1")]
-    public void Unknown_or_invalid_numeric_override_ids_are_reported(string id)
+    public void Invalid_numeric_override_ids_are_reported(string id)
     {
         using var files = new Files();
         File.WriteAllText(files.Authored, "{\"_overrides\":{\"" + id + "\":{\"name\":\"Missing\"}},\"999\":{\"name\":\"Whole\",\"rooms\":[11]}}");
