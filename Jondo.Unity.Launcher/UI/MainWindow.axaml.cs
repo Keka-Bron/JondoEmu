@@ -75,7 +75,13 @@ namespace Jondo.Unity.Launcher.UI
         /// screen to show was decided with an «I have logged in or not» boolean. That leaves the
         /// settings —things touched once— competing for space with the play button.
         /// </remarks>
-        private enum Seccion { Jugar, Noticias, Cuentas, Ajustes }
+        private enum Seccion
+        {
+            Jugar,
+            Noticias,
+            Cuentas,
+            Ajustes
+        }
 
         private Seccion _seccion = Seccion.Jugar;
         private bool _servidorEnLinea;
@@ -97,21 +103,28 @@ namespace Jondo.Unity.Launcher.UI
         private bool _rellenandoIdiomas;
 
         /// <summary>The languages the launcher itself speaks, in the order its dropdown lists them.</summary>
-        private static readonly Language[] IdiomasDelLanzador = { Language.Es, Language.En, Language.Fr, Language.Pt };
+        private static readonly Language[] IdiomasDelLanzador =
+        {
+            Language.Es,
+            Language.En,
+            Language.Fr,
+            Language.Pt
+        };
 
         /// <summary>Whoever draws the portraits, taking them from the Dofus client's bones.</summary>
         /// <remarks>
         /// It is the same one Studio uses for the maps' NPCs. It keeps inside what it has already
         /// drawn, so one per window and not one per row. It is closed when the window closes.
         /// </remarks>
-        private readonly Jondo.Unity.Sprites.NpcSprites _retratos = new()
-        {
-            // Four times the slot. The drawer smooths nothing —one sample per pixel— so
-            // at the card's height the edges came out jagged; drawing big and letting
-            // Avalonia shrink it, the shrinking acts as smoothing. It sets the direction on its own:
-            // facing front, which is what is asked of a portrait.
-            Height = 256,
-        };
+        private readonly Jondo.Unity.Sprites.NpcSprites _retratos =
+            new()
+            {
+                // Four times the slot. The drawer smooths nothing —one sample per pixel— so
+                // at the card's height the edges came out jagged; drawing big and letting
+                // Avalonia shrink it, the shrinking acts as smoothing. It sets the direction on its own:
+                // facing front, which is what is asked of a portrait.
+                Height = 256,
+            };
 
         public MainWindow()
         {
@@ -119,7 +132,11 @@ namespace Jondo.Unity.Launcher.UI
             _textos = LauncherTexts.Get(_idioma);
 
             InitializeComponent();
-            SizeChanged += (_, _) => RefrescarEstado();
+            SizeChanged += (_, e) =>
+            {
+                AjustarBarraSuperior(e.NewSize.Width);
+                RefrescarEstado();
+            };
             CampoServidorAjustes.PropertyChanged += OnServerConnectionPropertyChanged;
             HaapiPortField.PropertyChanged += OnServerConnectionPropertyChanged;
             PrepareServerSelector();
@@ -129,23 +146,41 @@ namespace Jondo.Unity.Launcher.UI
 
             // The flag and the name; the same template draws the closed box, so the chosen one
             // shows with its flag too. Both dropdowns, the launcher's and the game's, share it.
-            var conBandera = new FuncDataTemplate<IdiomaDelJuego>((opcion, _) =>
-                new StackPanel
-                {
-                    Orientation = Avalonia.Layout.Orientation.Horizontal,
-                    Spacing = 8,
-                    Children =
+            var conBandera = new FuncDataTemplate<IdiomaDelJuego>(
+                (opcion, _) =>
+                    new StackPanel
                     {
-                        new FlagIcon { Code = opcion?.Bandera ?? "", VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
-                        new TextBlock { Text = opcion?.Nombre ?? "", FontSize = 13, VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center },
-                    },
-                });
+                        Orientation = Avalonia.Layout.Orientation.Horizontal,
+                        Spacing = 8,
+                        Children =
+                        {
+                            new FlagIcon
+                            {
+                                Code = opcion?.Bandera ?? "",
+                                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                            },
+                            new TextBlock
+                            {
+                                Text = opcion?.Nombre ?? "",
+                                FontSize = 13,
+                                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center
+                            },
+                        },
+                    }
+            );
             SelectorIdiomaJuego.ItemTemplate = conBandera;
             SelectorIdioma.ItemTemplate = conBandera;
             SelectorProveedor.ItemsSource = ProveedoresDeRelease;
             SelectorProveedorAjustes.ItemsSource = ProveedoresDeRelease.ToArray();
             SelectorIdioma.ItemsSource = IdiomasDelLanzador
-                .Select(l => new IdiomaDelJuego(LauncherTexts.Code(l), LauncherTexts.Code(l), Textos.NombreDelIdioma(l)))
+                .Select(
+                    l =>
+                        new IdiomaDelJuego(
+                            LauncherTexts.Code(l),
+                            LauncherTexts.Code(l),
+                            Textos.NombreDelIdioma(l)
+                        )
+                )
                 .ToList();
 
             PrepararSelectorDeVersion();
@@ -173,38 +208,49 @@ namespace Jondo.Unity.Launcher.UI
             string origin = Network.ControlClient.Base;
             var guardadas = await Task.Run(() => LauncherPreferences.LoadAccounts(), cancel);
             cancel.ThrowIfCancellationRequested();
-            if (guardadas.Count == 0) return;
+            if (guardadas.Count == 0)
+                return;
 
             var vivas = new HashSet<long>();
             foreach (var cuenta in guardadas)
             {
-                if (await LauncherService.RememberSessionAsync(origin, cuenta.AccountId, cuenta.Token, cancel))
+                if (
+                    await LauncherService.RememberSessionAsync(
+                        origin,
+                        cuenta.AccountId,
+                        cuenta.Token,
+                        cancel
+                    )
+                )
                     vivas.Add(cuenta.AccountId);
             }
             cancel.ThrowIfCancellationRequested();
 
             foreach (var guardada in guardadas)
             {
-                _cuentas.Add(new TeamAccount
-                {
-                    AccountId = guardada.AccountId,
-                    Login = guardada.Login,
-                    Nickname = guardada.Nickname,
-                    Token = guardada.Token,
-                    RefreshToken = guardada.RefreshToken,
-                    ExpiresAtUnix = guardada.ExpiresAtUnix,
-                    Selected = guardada.Selected,
-                    SessionExpired = !vivas.Contains(guardada.AccountId),
-                });
+                _cuentas.Add(
+                    new TeamAccount
+                    {
+                        AccountId = guardada.AccountId,
+                        Login = guardada.Login,
+                        Nickname = guardada.Nickname,
+                        Token = guardada.Token,
+                        RefreshToken = guardada.RefreshToken,
+                        ExpiresAtUnix = guardada.ExpiresAtUnix,
+                        Selected = guardada.Selected,
+                        SessionExpired = !vivas.Contains(guardada.AccountId),
+                    }
+                );
             }
 
             // The window's session: one the server took, a selected one first. With none, the
             // pulse asks without a token rather than with a dead one -- which it did every two
             // seconds, and every time the server wrote that it did not know it. Not over a login
             // made while this was asking, which already set its own.
-            var sesion = _cuentas.Where(a => !a.SessionExpired)
-                                 .OrderByDescending(a => a.Selected)
-                                 .FirstOrDefault();
+            var sesion = _cuentas
+                .Where(a => !a.SessionExpired)
+                .OrderByDescending(a => a.Selected)
+                .FirstOrDefault();
             if (sesion != null && Network.ControlClient.Token.Length == 0)
                 Network.ControlClient.Token = sesion.Token;
 
@@ -218,10 +264,12 @@ namespace Jondo.Unity.Launcher.UI
             else
             {
                 // Some of them: the team plays with the rest, and is told which to log in again.
-                var caducadas = _cuentas.Where(a => a.SessionExpired)
-                                        .Select(a => a.Nickname + " : " + _textos.SessionExpiredError)
-                                        .ToList();
-                if (caducadas.Count > 0) Avisar(string.Join(Environment.NewLine, caducadas));
+                var caducadas = _cuentas
+                    .Where(a => a.SessionExpired)
+                    .Select(a => a.Nickname + " : " + _textos.SessionExpiredError)
+                    .ToList();
+                if (caducadas.Count > 0)
+                    Avisar(string.Join(Environment.NewLine, caducadas));
             }
 
             RefrescarResumen();
@@ -250,14 +298,16 @@ namespace Jondo.Unity.Launcher.UI
             _cuentas.Clear();
             for (int i = 1; i <= cuantas; i++)
             {
-                _cuentas.Add(new TeamAccount
-                {
-                    AccountId = 188940900 + i,
-                    Login = "account" + i,
-                    Nickname = i == 1 ? "Keka" : "Account " + i,
-                    Token = "fake",
-                    Selected = i <= 2,
-                });
+                _cuentas.Add(
+                    new TeamAccount
+                    {
+                        AccountId = 188940900 + i,
+                        Login = "account" + i,
+                        Nickname = i == 1 ? "Keka" : "Account " + i,
+                        Token = "fake",
+                        Selected = i <= 2,
+                    }
+                );
             }
 
             _seccion = Seccion.Jugar;
@@ -284,11 +334,13 @@ namespace Jondo.Unity.Launcher.UI
         {
             foreach (var cuenta in _cuentas.ToArray())
             {
-                if (cuenta.SessionExpired) continue;
+                if (cuenta.SessionExpired)
+                    continue;
                 string token = cuenta.Token;
                 var personajes = await LauncherService.CharactersOfAsync(origin, token, cancel);
                 cancel.ThrowIfCancellationRequested();
-                if (personajes.Count == 0) continue;
+                if (personajes.Count == 0)
+                    continue;
 
                 // The highest level one: it is the one people recognise as «their» character.
                 personajes.Sort((a, b) => b.Level.CompareTo(a.Level));
@@ -301,7 +353,9 @@ namespace Jondo.Unity.Launcher.UI
                 catch (Exception ex)
                 {
                     // A look that cannot be drawn cannot leave the launcher without a team.
-                    Program.LogDebug($"[Launcher] No portrait for {personajes[0].Name}: {ex.Message}");
+                    Program.LogDebug(
+                        $"[Launcher] No portrait for {personajes[0].Name}: {ex.Message}"
+                    );
                 }
             }
 
@@ -320,8 +374,12 @@ namespace Jondo.Unity.Launcher.UI
             Recolocar();
 
             // The music starts on its own, just like the web interface's autoplay.
-            _musica = new MusicPlayer(LauncherSkin.AssetPath("theme.mp3") ?? Path.Combine(LauncherSkin.AssetsFolder, "theme.mp3"));
-            if (_musica.Available) _musica.Play();
+            _musica = new MusicPlayer(
+                LauncherSkin.AssetPath("theme.mp3")
+                    ?? Path.Combine(LauncherSkin.AssetsFolder, "theme.mp3")
+            );
+            if (_musica.Available)
+                _musica.Play();
             RefrescarBotonDeMusica();
 
             MirarElEstado();
@@ -352,7 +410,8 @@ namespace Jondo.Unity.Launcher.UI
         {
             try
             {
-                if (WindowState == WindowState.Minimized) WindowState = WindowState.Maximized;
+                if (WindowState == WindowState.Minimized)
+                    WindowState = WindowState.Maximized;
 
                 Topmost = true;
                 Activate();
@@ -396,8 +455,11 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>Shows the section due and switches off the other two.</summary>
         private void Recolocar()
         {
+            AjustarBarraSuperior(Bounds.Width > 0 ? Bounds.Width : Width);
+
             // The installer and the progress of an update take the whole card.
-            if (RecolocarInstalador()) return;
+            if (RecolocarInstalador())
+                return;
 
             PanelJugar.IsVisible = _seccion == Seccion.Jugar;
             PanelCuentas.IsVisible = _seccion == Seccion.Cuentas;
@@ -430,7 +492,8 @@ namespace Jondo.Unity.Launcher.UI
             AnadirOtra.Opacity = cabenMas ? 1 : 0.45;
             ToolTip.SetTip(AnadirOtra, cabenMas ? null : _textos.MaxAccountsError);
 
-            if (hayCuentas) RefrescarFilasDeCuentas();
+            if (hayCuentas)
+                RefrescarFilasDeCuentas();
         }
 
         private void AlPulsarSeccion(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
@@ -443,11 +506,20 @@ namespace Jondo.Unity.Launcher.UI
                 "ajustes" => Seccion.Ajustes,
                 _ => Seccion.Jugar,
             };
-            if (_seccion == Seccion.Noticias) AbrirNoticias();
+            if (_seccion == Seccion.Noticias)
+                AbrirNoticias();
             // The packs can change behind the launcher's back (a client update, a folder
             // deleted by hand), so their rows are read again each time the settings open.
-            if (_seccion == Seccion.Ajustes) RefrescarPacks();
+            if (_seccion == Seccion.Ajustes)
+                RefrescarPacks();
             Recolocar();
+        }
+
+        private void AjustarBarraSuperior(double width)
+        {
+            Secciones.Classes.Set("narrow", width < 1200);
+            CurrentServerName.IsVisible = width >= 1320;
+            BotonMusica.Width = width >= 1200 ? double.NaN : 0;
         }
 
         private void AlPulsarIrACuentas(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
@@ -460,8 +532,14 @@ namespace Jondo.Unity.Launcher.UI
         private void AplicarIdioma()
         {
             _rellenandoIdiomas = true;
-            try { SelectorIdioma.SelectedIndex = Array.IndexOf(IdiomasDelLanzador, _idioma); }
-            finally { _rellenandoIdiomas = false; }
+            try
+            {
+                SelectorIdioma.SelectedIndex = Array.IndexOf(IdiomasDelLanzador, _idioma);
+            }
+            finally
+            {
+                _rellenandoIdiomas = false;
+            }
 
             // The top bar's sections.
             TextoSeccionJugar.Text = Textos.Frase(Textos.Jugar(_idioma));
@@ -531,14 +609,19 @@ namespace Jondo.Unity.Launcher.UI
         private void RefrescarRutaDelCliente()
         {
             string ruta = LauncherService.ResolveClient();
-            string guardada = LauncherPreferences.ClientExecutableRaw(LauncherPreferences.GameVersion);
-            string idioma = GameLanguages.ForLaunch(_idioma, LauncherPreferences.GameLanguage, ruta).ToUpperInvariant();
+            string guardada = LauncherPreferences.ClientExecutableRaw(
+                LauncherPreferences.GameVersion
+            );
+            string idioma = GameLanguages
+                .ForLaunch(_idioma, LauncherPreferences.GameLanguage, ruta)
+                .ToUpperInvariant();
 
             if (ruta.Length == 0)
             {
-                TextoRuta.Text = guardada.Length > 0
-                    ? Textos.ClientMoved(_idioma)
-                    : Textos.ClientNotFound(_idioma);
+                TextoRuta.Text =
+                    guardada.Length > 0
+                        ? Textos.ClientMoved(_idioma)
+                        : Textos.ClientNotFound(_idioma);
                 TextoRuta.Foreground = new SolidColorBrush(LauncherSkin.Danger);
             }
             else
@@ -554,7 +637,8 @@ namespace Jondo.Unity.Launcher.UI
         private static string Recortar(string ruta)
         {
             const int tope = 40;
-            if (ruta.Length <= tope) return ruta;
+            if (ruta.Length <= tope)
+                return ruta;
             return ruta.Substring(0, 12) + "…" + ruta.Substring(ruta.Length - (tope - 13));
         }
 
@@ -567,9 +651,9 @@ namespace Jondo.Unity.Launcher.UI
             CuentaEquipo.IsVisible = _cuentas.Count > 0;
             // «2 seleccionado(s) · 0 activo(s)» did not say what «activo» was. Now it says.
             ResumenEquipo.Text = Textos.Resumen(_idioma, elegidas, LauncherService.ActiveCount);
-            TextoTodas.Text = Textos.Frase(elegidas == _cuentas.Count && elegidas > 0
-                ? _textos.DeselectAll
-                : _textos.SelectAll);
+            TextoTodas.Text = Textos.Frase(
+                elegidas == _cuentas.Count && elegidas > 0 ? _textos.DeselectAll : _textos.SelectAll
+            );
 
             // With a newer release out, the button updates instead: nothing is played on an old version.
             if (_actualizacion is { } nueva)
@@ -583,9 +667,11 @@ namespace Jondo.Unity.Launcher.UI
             if (!_estadoVersion.Ready)
             {
                 string cual = _estadoVersion.Game.Client;
-                TextoJugar.Text = !_estadoVersion.ClientReady ? VersionTexts.Download(_idioma, cual)
-                                : _estadoVersion.ServerThere ? VersionTexts.Update(_idioma, cual)
-                                : VersionTexts.Prepare(_idioma, cual);
+                TextoJugar.Text = !_estadoVersion.ClientReady
+                    ? VersionTexts.Download(_idioma, cual)
+                    : _estadoVersion.ServerThere
+                        ? VersionTexts.Update(_idioma, cual)
+                        : VersionTexts.Prepare(_idioma, cual);
                 IconoJugar.Kind = "download";
                 BotonJugar.IsVisible = true;
                 BotonJugar.IsEnabled = !_trabajando && !_ocupado;
@@ -641,7 +727,9 @@ namespace Jondo.Unity.Launcher.UI
                 Height = 20,
                 CornerRadius = new Avalonia.CornerRadius(6),
                 BorderThickness = new Avalonia.Thickness(1.5),
-                BorderBrush = new SolidColorBrush(cuenta.Selected ? LauncherSkin.Gold : LauncherSkin.TextTertiary),
+                BorderBrush = new SolidColorBrush(
+                    cuenta.Selected ? LauncherSkin.Gold : LauncherSkin.TextTertiary
+                ),
                 Background = cuenta.Selected
                     ? new SolidColorBrush(LauncherSkin.Gold)
                     : new SolidColorBrush(Color.FromArgb(0xB3, 7, 4, 2)),
@@ -649,7 +737,10 @@ namespace Jondo.Unity.Launcher.UI
                 Child = cuenta.Selected
                     ? new Icon
                     {
-                        Kind = "check", Width = 14, Height = 14, Stroke = 3,
+                        Kind = "check",
+                        Width = 14,
+                        Height = 14,
+                        Stroke = 3,
                         Foreground = new SolidColorBrush(Color.FromRgb(0x1A, 0x10, 0x05)),
                     }
                     : null,
@@ -676,22 +767,24 @@ namespace Jondo.Unity.Launcher.UI
                 },
                 ClipToBounds = true,
                 Margin = new Avalonia.Thickness(12, 0, 12, 0),
-                Child = cuenta.Retrato != null
-                    ? new Image
-                    {
-                        Source = cuenta.Retrato,
-                        Stretch = Avalonia.Media.Stretch.Uniform,
-                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                    }
-                    : (Control)new TextBlock
-                    {
-                        Text = Inicial(cuenta),
-                        FontSize = 20,
-                        FontWeight = FontWeight.SemiBold,
-                        Foreground = new SolidColorBrush(LauncherSkin.MutedGold),
-                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
-                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                    },
+                Child =
+                    cuenta.Retrato != null
+                        ? new Image
+                        {
+                            Source = cuenta.Retrato,
+                            Stretch = Avalonia.Media.Stretch.Uniform,
+                            VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                        }
+                        : (Control)
+                            new TextBlock
+                            {
+                                Text = Inicial(cuenta),
+                                FontSize = 20,
+                                FontWeight = FontWeight.SemiBold,
+                                Foreground = new SolidColorBrush(LauncherSkin.MutedGold),
+                                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
+                                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                            },
             };
 
             string nombre = cuenta.Personaje?.Name is { Length: > 0 } suyo ? suyo : cuenta.Nickname;
@@ -711,9 +804,10 @@ namespace Jondo.Unity.Launcher.UI
                     },
                     new TextBlock
                     {
-                        Text = cuenta.Personaje != null
-                            ? $"{Textos.Nivel(_idioma)} {cuenta.Personaje.Level}  ·  #{cuenta.AccountId}"
-                            : $"#{cuenta.AccountId}",
+                        Text =
+                            cuenta.Personaje != null
+                                ? $"{Textos.Nivel(_idioma)} {cuenta.Personaje.Level}  ·  #{cuenta.AccountId}"
+                                : $"#{cuenta.AccountId}",
                         FontSize = 11.5,
                         Foreground = new SolidColorBrush(LauncherSkin.TextSecondary),
                     },
@@ -731,8 +825,10 @@ namespace Jondo.Unity.Launcher.UI
             // What state the account is in, as a pill: playing, or a session to log in again.
             string? marca = null;
             Color color = default;
-            if (jugando) (marca, color) = (_textos.InGame, LauncherSkin.OnlineGreen);
-            else if (cuenta.SessionExpired) (marca, color) = (Textos.Caducada(_idioma), LauncherSkin.Warning);
+            if (jugando)
+                (marca, color) = (_textos.InGame, LauncherSkin.OnlineGreen);
+            else if (cuenta.SessionExpired)
+                (marca, color) = (Textos.Caducada(_idioma), LauncherSkin.Warning);
             if (marca != null)
             {
                 var pildora = new Border
@@ -756,49 +852,34 @@ namespace Jondo.Unity.Launcher.UI
             return de.Length > 0 ? de.Substring(0, 1).ToUpperInvariant() : "?";
         }
 
-        private string FirmaDeActivas()
-            => string.Join(",", _cuentas.Where(a => LauncherService.IsActive(a.AccountId))
-                                        .Select(a => a.AccountId));
+        private string FirmaDeActivas() =>
+            string.Join(
+                ",",
+                _cuentas.Where(a => LauncherService.IsActive(a.AccountId)).Select(a => a.AccountId)
+            );
 
         private void RefrescarEstado()
         {
+            AjustarBarraSuperior(Bounds.Width > 0 ? Bounds.Width : Width);
             PuntoEstado.Online = _servidorEnLinea;
-            string juego = _servidorEnLinea ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? "" : "";
-            var server = _savedServers?.Active ?? LauncherPreferences.ServerForRun;
-            string serverName = server.Name;
+            string juego = _servidorEnLinea
+                ? GameVersion.ByProtocol(_protocoloDelServidor)?.Client ?? ""
+                : "";
+            string serverName = _savedServers?.Active.Name ?? LauncherPreferences.ServerForRun.Name;
             CurrentServerName.Text = serverName;
-            // The server's name only tells something to whoever has several or plays on another machine.
-            FitTheBar(juego, _savedServers?.Servers.Count > 1 || !server.IsLocal);
-            TextoEstado.Foreground = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96));
-            PildoraEstado.BorderBrush = new SolidColorBrush(_servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger, 0.35);
-            ToolTip.SetTip(PildoraEstado, serverName + (juego.Length > 0 ? " · " + juego : "")
-                + Environment.NewLine + Network.ControlClient.Base);
-        }
-
-        /// <summary>
-        /// The bar holds the sections, the flags and the status: what matters least makes way, piece by piece, until
-        /// everything fits. Measured, not told by the window's width: the letters of Linux are wider than Windows'.
-        /// </summary>
-        private void FitTheBar(string version, bool named)
-        {
-            var bar = (Grid)BarraSuperior.Child!;
-            string status = Textos.Estado(_idioma, _servidorEnLinea), withVersion = version.Length > 0 ? status + " · " + version : status;
-            foreach (var (roomy, name, text) in new[]
-                     {
-                         (true, named, withVersion), (true, named, named ? status : withVersion), (false, named, named ? status : withVersion),
-                         (false, false, withVersion), (false, false, status), (false, false, ""),
-                     })
-            {
-                Secciones.Classes.Set("narrow", !roomy);
-                CurrentServerName.IsVisible = name;
-                TextoEstado.Text = text;
-                TextoEstado.IsVisible = text.Length > 0;
-                // A changed text does not tell its parents until the next layout: without this they answer the width they had.
-                foreach (var inside in bar.GetVisualDescendants().OfType<Avalonia.Layout.Layoutable>()) inside.InvalidateMeasure();
-                foreach (var piece in bar.Children) piece.Measure(Avalonia.Size.Infinity);
-                if (bar.Children.Sum(piece => piece.DesiredSize.Width) + bar.Margin.Left + bar.Margin.Right <= Bounds.Width) break;
-            }
-            bar.InvalidateMeasure();
+            TextoEstado.Text =
+                Textos.Estado(_idioma, _servidorEnLinea) + (juego.Length > 0 ? " · " + juego : "");
+            TextoEstado.Foreground = new SolidColorBrush(
+                _servidorEnLinea ? LauncherSkin.CardText : Color.FromRgb(0xF2, 0xA4, 0x96)
+            );
+            PildoraEstado.BorderBrush = new SolidColorBrush(
+                _servidorEnLinea ? LauncherSkin.OnlineGreen : LauncherSkin.Danger,
+                0.35
+            );
+            ToolTip.SetTip(
+                PildoraEstado,
+                serverName + Environment.NewLine + Network.ControlClient.Base
+            );
         }
 
         private void RefrescarBotonDeMusica()
@@ -806,14 +887,23 @@ namespace Jondo.Unity.Launcher.UI
             // The tip says what pressing it DOES, not how it is.
             bool sonando = _musica?.Playing ?? false;
             IconoAltavoz.Kind = sonando ? "sound" : "mute";
-            ToolTip.SetTip(BotonMusica, sonando ? Textos.ApagarMusica(_idioma) : Textos.EncenderMusica(_idioma));
+            ToolTip.SetTip(
+                BotonMusica,
+                sonando ? Textos.ApagarMusica(_idioma) : Textos.EncenderMusica(_idioma)
+            );
             BotonMusica.Classes.Set("on", sonando);
         }
 
         /// <summary>What a notice is: a stop, good news, or something to do.</summary>
-        private enum Tono { Error, Bien, Atencion }
+        private enum Tono
+        {
+            Error,
+            Bien,
+            Atencion
+        }
 
-        private void Avisar(string mensaje, bool bueno = false) => Avisar(mensaje, bueno ? Tono.Bien : Tono.Error);
+        private void Avisar(string mensaje, bool bueno = false) =>
+            Avisar(mensaje, bueno ? Tono.Bien : Tono.Error);
 
         /// <summary>The toast at the top: the message, and in its stripe and icon what kind it is.</summary>
         private void Avisar(string mensaje, Tono tono)
@@ -828,14 +918,20 @@ namespace Jondo.Unity.Launcher.UI
             var brocha = new SolidColorBrush(color);
             FranjaAviso.Background = brocha;
             IconoAviso.Foreground = brocha;
-            IconoAviso.Kind = tono switch { Tono.Bien => "check", Tono.Atencion => "info", _ => "alert" };
+            IconoAviso.Kind = tono switch
+            {
+                Tono.Bien => "check",
+                Tono.Atencion => "info",
+                _ => "alert"
+            };
             Aviso.BorderBrush = new SolidColorBrush(color, 0.45);
             Aviso.IsVisible = true;
         }
 
         private void QuitarElAviso() => Aviso.IsVisible = false;
 
-        private void AlCerrarAviso(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) => QuitarElAviso();
+        private void AlCerrarAviso(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) =>
+            QuitarElAviso();
 
         /// <summary>
         /// Greys out the fields while they cannot be used.
@@ -874,10 +970,13 @@ namespace Jondo.Unity.Launcher.UI
                 _statusTask = RefreshServerStatusAsync(LauncherService.GetStatusAsync);
         }
 
-        internal async Task RefreshServerStatusAsync(Func<CancellationToken, Task<LauncherService.ServicesStatus>> readStatus)
+        internal async Task RefreshServerStatusAsync(
+            Func<CancellationToken, Task<LauncherService.ServicesStatus>> readStatus
+        )
         {
             var source = _statusStop;
-            if (_statusPolling || source.IsCancellationRequested || _windowClosed) return;
+            if (_statusPolling || source.IsCancellationRequested || _windowClosed)
+                return;
             _statusPolling = true;
             try
             {
@@ -895,9 +994,15 @@ namespace Jondo.Unity.Launcher.UI
                     Program.LogDebug($"[Launcher] Status polling failed: {ex.Message}");
                     servidor = new LauncherService.ServicesStatus();
                 }
-                if (source.IsCancellationRequested || !ReferenceEquals(source, _statusStop) || _windowClosed) return;
+                if (
+                    source.IsCancellationRequested
+                    || !ReferenceEquals(source, _statusStop)
+                    || _windowClosed
+                )
+                    return;
                 bool enLinea = servidor.Online;
-                if (enLinea) _protocoloDelServidor = servidor.Protocol;
+                if (enLinea)
+                    _protocoloDelServidor = servidor.Protocol;
 
                 if (enLinea != _servidorEnLinea)
                 {
@@ -909,8 +1014,12 @@ namespace Jondo.Unity.Launcher.UI
                 _musica?.KeepLooping();
 
                 // Somebody else's server says which version it is; there is nothing to choose.
-                if (enLinea && !LauncherPreferences.ServerIsLocal && GameVersion.ByProtocol(_protocoloDelServidor) is { } suya
-                    && suya != LauncherPreferences.GameVersion)
+                if (
+                    enLinea
+                    && !LauncherPreferences.ServerIsLocal
+                    && GameVersion.ByProtocol(_protocoloDelServidor) is { } suya
+                    && suya != LauncherPreferences.GameVersion
+                )
                 {
                     LauncherPreferences.GameVersion = suya;
                     RefrescarIdiomasDelJuego();
@@ -921,10 +1030,15 @@ namespace Jondo.Unity.Launcher.UI
                 if (_cuentas.Count > 0)
                 {
                     RefrescarResumen();
-                    if (FirmaDeActivas() != _firmaDeActivas) RefrescarFilasDeCuentas();
+                    if (FirmaDeActivas() != _firmaDeActivas)
+                        RefrescarFilasDeCuentas();
                 }
             }
-            finally { if (ReferenceEquals(source, _statusStop)) _statusPolling = false; }
+            finally
+            {
+                if (ReferenceEquals(source, _statusStop))
+                    _statusPolling = false;
+            }
         }
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -933,10 +1047,13 @@ namespace Jondo.Unity.Launcher.UI
 
         private void AlPulsarMusica(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
         {
-            if (_musica == null || !_musica.Available) return;
+            if (_musica == null || !_musica.Available)
+                return;
 
-            if (_musica.Playing) _musica.Pause();
-            else _musica.Play();
+            if (_musica.Playing)
+                _musica.Pause();
+            else
+                _musica.Play();
 
             RefrescarBotonDeMusica();
         }
@@ -948,13 +1065,16 @@ namespace Jondo.Unity.Launcher.UI
 
         private void AlElegirIdioma(object? remitente, SelectionChangedEventArgs e)
         {
-            if (_rellenandoIdiomas) return;
-            if (SelectorIdioma.SelectedItem is IdiomaDelJuego opcion) CambiarDeIdioma(LauncherTexts.Parse(opcion.Codigo));
+            if (_rellenandoIdiomas)
+                return;
+            if (SelectorIdioma.SelectedItem is IdiomaDelJuego opcion)
+                CambiarDeIdioma(LauncherTexts.Parse(opcion.Codigo));
         }
 
         private void CambiarDeIdioma(Language nuevo)
         {
-            if (_idioma == nuevo) return;
+            if (_idioma == nuevo)
+                return;
 
             _idioma = nuevo;
             _textos = LauncherTexts.Get(nuevo);
@@ -979,7 +1099,11 @@ namespace Jondo.Unity.Launcher.UI
 
             var opciones = new List<IdiomaDelJuego>
             {
-                new("", codigoDelLanzador, Textos.ComoElLanzador(_idioma, GameLanguages.NameOf(codigoDelLanzador))),
+                new(
+                    "",
+                    codigoDelLanzador,
+                    Textos.ComoElLanzador(_idioma, GameLanguages.NameOf(codigoDelLanzador))
+                ),
             };
             foreach (string codigo in GameLanguages.Available(cliente))
                 opciones.Add(new(codigo, codigo, GameLanguages.NameOf(codigo)));
@@ -1001,19 +1125,26 @@ namespace Jondo.Unity.Launcher.UI
 
         private void AlElegirIdiomaDelJuego(object? remitente, SelectionChangedEventArgs e)
         {
-            if (_rellenandoIdiomas) return;
-            if (SelectorIdiomaJuego.SelectedItem is not IdiomaDelJuego opcion) return;
-            if (opcion.Codigo == LauncherPreferences.GameLanguage) return;
+            if (_rellenandoIdiomas)
+                return;
+            if (SelectorIdiomaJuego.SelectedItem is not IdiomaDelJuego opcion)
+                return;
+            if (opcion.Codigo == LauncherPreferences.GameLanguage)
+                return;
 
             LauncherPreferences.GameLanguage = opcion.Codigo;
             RefrescarRutaDelCliente();
         }
 
-        private void AlPulsarPestanaEntrar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-            => CambiarDePestana(false);
+        private void AlPulsarPestanaEntrar(
+            object? remitente,
+            Avalonia.Interactivity.RoutedEventArgs e
+        ) => CambiarDePestana(false);
 
-        private void AlPulsarPestanaRegistro(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-            => CambiarDePestana(true);
+        private void AlPulsarPestanaRegistro(
+            object? remitente,
+            Avalonia.Interactivity.RoutedEventArgs e
+        ) => CambiarDePestana(true);
 
         private void CambiarDePestana(bool registro)
         {
@@ -1024,28 +1155,40 @@ namespace Jondo.Unity.Launcher.UI
 
         private void AlPulsarTeclaEnEntrar(object? remitente, KeyEventArgs e)
         {
-            if (e.Key == Key.Return || e.Key == Key.Enter) _ = EntrarAsync();
+            if (e.Key == Key.Return || e.Key == Key.Enter)
+                _ = EntrarAsync();
         }
 
         private void AlPulsarTeclaEnRegistro(object? remitente, KeyEventArgs e)
         {
-            if (e.Key == Key.Return || e.Key == Key.Enter) _ = RegistrarAsync();
+            if (e.Key == Key.Return || e.Key == Key.Enter)
+                _ = RegistrarAsync();
         }
 
-        private void AlPulsarConectar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-            => _ = EntrarAsync();
+        private void AlPulsarConectar(
+            object? remitente,
+            Avalonia.Interactivity.RoutedEventArgs e
+        ) => _ = EntrarAsync();
 
-        private void AlPulsarCrear(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-            => _ = RegistrarAsync();
+        private void AlPulsarCrear(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) =>
+            _ = RegistrarAsync();
 
-        private void AlPulsarJugar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
-            => _ = _actualizacion != null ? ActualizarAsync()
-                 : !_estadoVersion.Ready ? PrepararLaVersionAsync()
-                 : JugarAsync();
+        private void AlPulsarJugar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) =>
+            _ =
+                _actualizacion != null
+                    ? ActualizarAsync()
+                    : !_estadoVersion.Ready
+                        ? PrepararLaVersionAsync()
+                        : JugarAsync();
 
-        private void AlPulsarQuitarCuentas(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
+        private void AlPulsarQuitarCuentas(
+            object? remitente,
+            Avalonia.Interactivity.RoutedEventArgs e
+        )
         {
-            int quitadas = _cuentas.RemoveAll(a => a.Selected && !LauncherService.IsActive(a.AccountId));
+            int quitadas = _cuentas.RemoveAll(
+                a => a.Selected && !LauncherService.IsActive(a.AccountId)
+            );
             if (quitadas == 0)
             {
                 Avisar(_textos.SelectAccountError);
@@ -1060,14 +1203,16 @@ namespace Jondo.Unity.Launcher.UI
         private void AlPulsarTodas(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
         {
             bool marcar = !_cuentas.All(a => a.Selected);
-            foreach (var cuenta in _cuentas) cuenta.Selected = marcar;
+            foreach (var cuenta in _cuentas)
+                cuenta.Selected = marcar;
 
             GuardarCuentas();
             RefrescarResumen();
             RefrescarFilasDeCuentas();
         }
 
-        private void AlPulsarRuta(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) => _ = ElegirClienteAsync();
+        private void AlPulsarRuta(object? remitente, Avalonia.Interactivity.RoutedEventArgs e) =>
+            _ = ElegirClienteAsync();
 
         /// <summary>Asks where the chosen version's client is, and takes it if it is one.</summary>
         private async Task ElegirClienteAsync()
@@ -1100,15 +1245,28 @@ namespace Jondo.Unity.Launcher.UI
 
             var elegidos = await StorageProvider.OpenFilePickerAsync(opciones);
             string? ruta = elegidos.Count > 0 ? elegidos[0].TryGetLocalPath() : null;
-            if (string.IsNullOrEmpty(ruta)) return;
+            if (string.IsNullOrEmpty(ruta))
+                return;
             // Linux clients are often pointed at by their start script; the launcher starts what it runs.
             ruta = Setup.ClientCdn.ExecutableChosen(ruta);
-            if (!Setup.ClientCdn.RunsHere(Setup.ClientCdn.PlatformOf(ruta))) { Avisar(SetupTexts.ClientCannotRunHere(_idioma)); return; }
+            if (!Setup.ClientCdn.RunsHere(Setup.ClientCdn.PlatformOf(ruta)))
+            {
+                Avisar(SetupTexts.ClientCannotRunHere(_idioma));
+                return;
+            }
 
-            string suVersion = Packs.ClientVersion.Read(Path.GetDirectoryName(Path.GetFullPath(ruta))!) ?? "";
+            string suVersion =
+                Packs.ClientVersion.Read(Path.GetDirectoryName(Path.GetFullPath(ruta))!) ?? "";
             if (suVersion.Length > 0 && !juego.Supports(suVersion))
-            { Avisar(VersionTexts.AnotherClient(_idioma, suVersion, juego.Client)); return; }
-            if (!juego.UsesClientMods && Setup.VersionSetup.IsAnkamas(ruta)) { Avisar(VersionTexts.AnkamasOwn(_idioma)); return; }
+            {
+                Avisar(VersionTexts.AnotherClient(_idioma, suVersion, juego.Client));
+                return;
+            }
+            if (!juego.UsesClientMods && Setup.VersionSetup.IsAnkamas(ruta))
+            {
+                Avisar(VersionTexts.AnkamasOwn(_idioma));
+                return;
+            }
 
             QuitarElAviso();
             LauncherPreferences.SetClientExecutable(ruta, juego);
@@ -1117,32 +1275,47 @@ namespace Jondo.Unity.Launcher.UI
             RefrescarPacks();
         }
 
-        private async void ConfigureNativeClient(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        private async void ConfigureNativeClient(
+            object? sender,
+            Avalonia.Interactivity.RoutedEventArgs e
+        )
         {
             string executable = LauncherService.ResolveClient();
-            if (executable.Length == 0) { Avisar(Textos.ClientNotFound(_idioma)); return; }
+            if (executable.Length == 0)
+            {
+                Avisar(Textos.ClientNotFound(_idioma));
+                return;
+            }
             try
             {
                 await Task.Run(() => new ClientInstallation(executable).Configure());
                 Avisar("ConfigUrl=" + ClientInstallation.ConfigUrl);
             }
-            catch (Exception error) { Avisar(error.Message); }
+            catch (Exception error)
+            {
+                Avisar(error.Message);
+            }
         }
 
-        private void SaveNativeClientMods(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
-            => LauncherPreferences.NativeClientModsEnabled = NativeClientMods.IsChecked == true;
+        private void SaveNativeClientMods(
+            object? sender,
+            Avalonia.Interactivity.RoutedEventArgs e
+        ) => LauncherPreferences.NativeClientModsEnabled = NativeClientMods.IsChecked == true;
 
         private void SaveClientConfigPath(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
             string path = ClientConfigPath.Text?.Trim() ?? "";
-            if (path.Length == 0) return;
+            if (path.Length == 0)
+                return;
             try
             {
                 LauncherPreferences.ClientConfigDirectory = Path.GetFullPath(path);
                 ClientConfigPath.Text = LauncherPreferences.ClientConfigDirectory;
             }
             catch (Exception error) when (error is ArgumentException or NotSupportedException)
-            { Avisar(error.Message); }
+            {
+                Avisar(error.Message);
+            }
         }
 
         // ═══════════════════════════════════════════════════════════════════════
@@ -1159,7 +1332,8 @@ namespace Jondo.Unity.Launcher.UI
         /// </remarks>
         private async Task EntrarAsync()
         {
-            if (!_servidorEnLinea || _ocupado) return;
+            if (!_servidorEnLinea || _ocupado)
+                return;
             QuitarElAviso();
 
             if (LauncherPreferences.HasWebSite)
@@ -1177,8 +1351,9 @@ namespace Jondo.Unity.Launcher.UI
             {
                 // Off the interface thread: it is a network request and it used to freeze the
                 // window while it lasted.
-                resultado = await Task.Run(() =>
-                    LauncherService.SignIn(usuario, clave, LauncherService.LocalIp));
+                resultado = await Task.Run(
+                    () => LauncherService.SignIn(usuario, clave, LauncherService.LocalIp)
+                );
             }
             catch (Exception ex)
             {
@@ -1199,9 +1374,14 @@ namespace Jondo.Unity.Launcher.UI
             CampoUsuario.Text = "";
             CampoClave.Text = "";
 
-            AnadirAlEquipo(resultado.AccountId, usuario,
-                           string.IsNullOrEmpty(resultado.Nickname) ? usuario : resultado.Nickname,
-                           resultado.Token, "", 0);
+            AnadirAlEquipo(
+                resultado.AccountId,
+                usuario,
+                string.IsNullOrEmpty(resultado.Nickname) ? usuario : resultado.Nickname,
+                resultado.Token,
+                "",
+                0
+            );
         }
 
         private async Task EntrarPorLaWebAsync()
@@ -1214,15 +1394,23 @@ namespace Jondo.Unity.Launcher.UI
 
                 // The website returns a voucher; the game server is the one that says which account it
                 // belongs to. With that the team card can now be built.
-                var quien = await Task.Run(() => LauncherService.SignInWithToken(sesion.AccessToken));
+                var quien = await Task.Run(
+                    () => LauncherService.SignInWithToken(sesion.AccessToken)
+                );
                 if (!quien.Success)
                 {
                     Avisar(quien.Message);
                     return;
                 }
 
-                AnadirAlEquipo(quien.AccountId, quien.Nickname, quien.Nickname, sesion.AccessToken,
-                               sesion.RefreshToken, sesion.ExpiresAt.ToUnixTimeSeconds());
+                AnadirAlEquipo(
+                    quien.AccountId,
+                    quien.Nickname,
+                    quien.Nickname,
+                    sesion.AccessToken,
+                    sesion.RefreshToken,
+                    sesion.ExpiresAt.ToUnixTimeSeconds()
+                );
             }
             catch (Security.OAuthFlow.OAuthException ex)
             {
@@ -1238,8 +1426,14 @@ namespace Jondo.Unity.Launcher.UI
             }
         }
 
-        private void AnadirAlEquipo(long id, string login, string apodo, string token,
-                                    string refresco, long caduca)
+        private void AnadirAlEquipo(
+            long id,
+            string login,
+            string apodo,
+            string token,
+            string refresco,
+            long caduca
+        )
         {
             int yaEsta = _cuentas.FindIndex(a => a.AccountId == id);
             if (yaEsta < 0 && _cuentas.Count >= LauncherService.MaximumClients)
@@ -1264,7 +1458,8 @@ namespace Jondo.Unity.Launcher.UI
                 ficha.Selected = _cuentas[yaEsta].Selected;
                 _cuentas[yaEsta] = ficha;
             }
-            else _cuentas.Add(ficha);
+            else
+                _cuentas.Add(ficha);
 
             // Just logged in, what one wants is to play.
             _seccion = Seccion.Jugar;
@@ -1275,7 +1470,8 @@ namespace Jondo.Unity.Launcher.UI
 
         private async Task RegistrarAsync()
         {
-            if (!_servidorEnLinea || _ocupado) return;
+            if (!_servidorEnLinea || _ocupado)
+                return;
             QuitarElAviso();
 
             string usuario = CampoNuevoUsuario.Text?.Trim() ?? "";
@@ -1286,8 +1482,15 @@ namespace Jondo.Unity.Launcher.UI
             LauncherService.Result resultado;
             try
             {
-                resultado = await Task.Run(() =>
-                    LauncherService.RegisterAccount(usuario, clave, apodo, LauncherService.LocalIp));
+                resultado = await Task.Run(
+                    () =>
+                        LauncherService.RegisterAccount(
+                            usuario,
+                            clave,
+                            apodo,
+                            LauncherService.LocalIp
+                        )
+                );
             }
             finally
             {
@@ -1304,8 +1507,12 @@ namespace Jondo.Unity.Launcher.UI
             CampoNuevaClave.Text = "";
             CampoApodo.Text = "";
 
-            await Dialogs.ShowAsync(this, Title ?? "Jondo", _textos.AccountCreatedMessage,
-                                    _textos.DialogAccept);
+            await Dialogs.ShowAsync(
+                this,
+                Title ?? "Jondo",
+                _textos.AccountCreatedMessage,
+                _textos.DialogAccept
+            );
             CambiarDePestana(false);
         }
 
@@ -1319,7 +1526,8 @@ namespace Jondo.Unity.Launcher.UI
             }
             // What was said of an earlier try is over.
             QuitarElAviso();
-            if (!await AbrirElServidorDeLaVersionAsync()) return;
+            if (!await AbrirElServidorDeLaVersionAsync())
+                return;
 
             Ocupado(true);
             (List<string> fallos, bool launched, bool restricted) outcome;
@@ -1328,27 +1536,33 @@ namespace Jondo.Unity.Launcher.UI
                 outcome = await Task.Run(() =>
                 {
                     var malos = new List<string>();
-                    bool launched = false, restricted = false;
-                    bool ApproveMods(string host, ClientModManifest manifest, string fingerprint)
-                        => Dispatcher.UIThread.InvokeAsync(() => ConfirmClientModsAsync(host, manifest, fingerprint))
-                            .GetAwaiter().GetResult();
+                    bool launched = false,
+                        restricted = false;
+                    bool ApproveMods(string host, ClientModManifest manifest, string fingerprint) =>
+                        Dispatcher.UIThread
+                            .InvokeAsync(() => ConfirmClientModsAsync(host, manifest, fingerprint))
+                            .GetAwaiter()
+                            .GetResult();
 
                     foreach (var cuenta in elegidas)
                     {
-                        if (LauncherService.IsActive(cuenta.AccountId)) continue;
+                        if (LauncherService.IsActive(cuenta.AccountId))
+                            continue;
                         if (cuenta.SessionExpired)
                         {
                             malos.Add(cuenta.Nickname + " : " + _textos.SessionExpiredError);
                             continue;
                         }
                         var resultado = LauncherService.LaunchClient(cuenta.Token, ApproveMods);
-                        if (resultado.ModApprovalDeclined) break;
+                        if (resultado.ModApprovalDeclined)
+                            break;
                         if (resultado.Success)
                         {
                             launched = true;
                             restricted |= resultado.ModSessionRestricted;
                         }
-                        else malos.Add(cuenta.Nickname + " : " + resultado.Message);
+                        else
+                            malos.Add(cuenta.Nickname + " : " + resultado.Message);
                     }
                     return (malos, launched, restricted);
                 });
@@ -1358,15 +1572,23 @@ namespace Jondo.Unity.Launcher.UI
                 Ocupado(false);
             }
 
-            if (outcome.fallos.Count > 0) Avisar(string.Join(Environment.NewLine, outcome.fallos));
+            if (outcome.fallos.Count > 0)
+                Avisar(string.Join(Environment.NewLine, outcome.fallos));
             else if (outcome.restricted)
-                Avisar(_idioma switch
-                {
-                    Language.En => "The server mods differ from your installed kit. Heroes and other session-backed features are disabled. Update to the matching kit from the server operator, then relaunch.",
-                    Language.Fr => "Les mods du serveur diffèrent de votre kit installé. Le mode Héros et les autres fonctions liées à la session sont désactivés. Installez le kit correspondant fourni par le serveur, puis relancez le jeu.",
-                    Language.Pt => "Os mods do servidor diferem do kit instalado. Heróis e outros recursos de sessão estão desativados. Atualize para o kit correspondente do servidor e reinicie o jogo.",
-                    _ => "Los mods del servidor no coinciden con el kit instalado. Héroes y otras funciones de sesión están desactivados. Instala el kit correspondiente del servidor y vuelve a iniciar el juego."
-                }, Tono.Atencion);
+                Avisar(
+                    _idioma switch
+                    {
+                        Language.En
+                            => "The server mods differ from your installed kit. Heroes and other session-backed features are disabled. Update to the matching kit from the server operator, then relaunch.",
+                        Language.Fr
+                            => "Les mods du serveur diffèrent de votre kit installé. Le mode Héros et les autres fonctions liées à la session sont désactivés. Installez le kit correspondant fourni par le serveur, puis relancez le jeu.",
+                        Language.Pt
+                            => "Os mods do servidor diferem do kit instalado. Heróis e outros recursos de sessão estão desativados. Atualize para o kit correspondente do servidor e reinicie o jogo.",
+                        _
+                            => "Los mods del servidor no coinciden con el kit instalado. Héroes y otras funciones de sesión están desactivados. Instala el kit correspondiente del servidor y vuelve a iniciar el juego."
+                    },
+                    Tono.Atencion
+                );
 
             // Starting the client silences the launcher's music.
             if (outcome.launched && _musica != null && _musica.Playing)
@@ -1382,35 +1604,68 @@ namespace Jondo.Unity.Launcher.UI
             // dialog would stay on top of the game waiting for someone to close it.
         }
 
-        private Task<bool> ConfirmClientModsAsync(string host, ClientModManifest manifest, string fingerprint)
+        private Task<bool> ConfirmClientModsAsync(
+            string host,
+            ClientModManifest manifest,
+            string fingerprint
+        )
         {
-            if (!IsVisible) return Task.FromResult(false);
+            if (!IsVisible)
+                return Task.FromResult(false);
             var words = _idioma switch
             {
-                Language.En => (
-                    Title: "Approve server mods",
-                    Description: "Approving these mods lets the server {0} run code on your computer with your operating system account’s permissions, including reading the sessions this launcher has saved. While they run, the game session is not handed to the client mods. Verify the fingerprint with the server operator before approving.",
-                    Fingerprint: "Manifest fingerprint", Approve: "Trust and play", Cancel: "Cancel"),
-                Language.Fr => (
-                    Title: "Approuver les mods du serveur",
-                    Description: "En approuvant ces mods, vous autorisez le serveur {0} à exécuter du code sur votre ordinateur avec les droits de votre compte système, y compris lire les sessions enregistrées par ce lanceur. Pendant qu’ils tournent, la session de jeu n’est pas transmise aux mods du client. Vérifiez l’empreinte auprès du responsable du serveur avant d’approuver.",
-                    Fingerprint: "Empreinte du manifeste", Approve: "Approuver et jouer", Cancel: "Annuler"),
-                Language.Pt => (
-                    Title: "Aprovar mods do servidor",
-                    Description: "Ao aprovar estes mods, você permite que o servidor {0} execute código no seu computador com as permissões da sua conta no sistema operacional, incluindo ler as sessões salvas por este inicializador. Enquanto eles rodam, a sessão de jogo não é passada aos mods do cliente. Confira a impressão digital com o responsável pelo servidor antes de aprovar.",
-                    Fingerprint: "Impressão digital do manifesto", Approve: "Confiar e jogar", Cancel: "Cancelar"),
-                _ => (
-                    Title: "Aprobar mods del servidor",
-                    Description: "Al aprobar estos mods, permites que el servidor {0} ejecute código en tu ordenador con los permisos de tu cuenta del sistema operativo, incluida la lectura de las sesiones que guarda este lanzador. Mientras se ejecutan, la sesión de juego no se entrega a los mods del cliente. Verifica la huella con el responsable del servidor antes de aprobar.",
-                    Fingerprint: "Huella del manifiesto", Approve: "Confiar y jugar", Cancel: "Cancelar")
+                Language.En
+                    => (
+                        Title: "Approve server mods",
+                        Description: "Approving these mods lets the server {0} run code on your computer with your operating system account’s permissions, including reading the sessions this launcher has saved. While they run, the game session is not handed to the client mods. Verify the fingerprint with the server operator before approving.",
+                        Fingerprint: "Manifest fingerprint",
+                        Approve: "Trust and play",
+                        Cancel: "Cancel"
+                    ),
+                Language.Fr
+                    => (
+                        Title: "Approuver les mods du serveur",
+                        Description: "En approuvant ces mods, vous autorisez le serveur {0} à exécuter du code sur votre ordinateur avec les droits de votre compte système, y compris lire les sessions enregistrées par ce lanceur. Pendant qu’ils tournent, la session de jeu n’est pas transmise aux mods du client. Vérifiez l’empreinte auprès du responsable du serveur avant d’approuver.",
+                        Fingerprint: "Empreinte du manifeste",
+                        Approve: "Approuver et jouer",
+                        Cancel: "Annuler"
+                    ),
+                Language.Pt
+                    => (
+                        Title: "Aprovar mods do servidor",
+                        Description: "Ao aprovar estes mods, você permite que o servidor {0} execute código no seu computador com as permissões da sua conta no sistema operacional, incluindo ler as sessões salvas por este inicializador. Enquanto eles rodam, a sessão de jogo não é passada aos mods do cliente. Confira a impressão digital com o responsável pelo servidor antes de aprovar.",
+                        Fingerprint: "Impressão digital do manifesto",
+                        Approve: "Confiar e jogar",
+                        Cancel: "Cancelar"
+                    ),
+                _
+                    => (
+                        Title: "Aprobar mods del servidor",
+                        Description: "Al aprobar estos mods, permites que el servidor {0} ejecute código en tu ordenador con los permisos de tu cuenta del sistema operativo, incluida la lectura de las sesiones que guarda este lanzador. Mientras se ejecutan, la sesión de juego no se entrega a los mods del cliente. Verifica la huella con el responsable del servidor antes de aprobar.",
+                        Fingerprint: "Huella del manifiesto",
+                        Approve: "Confiar y jugar",
+                        Cancel: "Cancelar"
+                    )
             };
             var lines = new List<string>
             {
-                string.Format(words.Description, host), "", $"{words.Fingerprint} (SHA-256)", fingerprint, ""
+                string.Format(words.Description, host),
+                "",
+                $"{words.Fingerprint} (SHA-256)",
+                fingerprint,
+                ""
             };
-            lines.AddRange(manifest.Mods.Select(entry => $"{entry.Name}{Environment.NewLine}{entry.Sha256}"));
-            return Dialogs.ConfirmAsync(this, words.Title, string.Join(Environment.NewLine, lines),
-                words.Approve, words.Cancel, scrollMessage: true);
+            lines.AddRange(
+                manifest.Mods.Select(entry => $"{entry.Name}{Environment.NewLine}{entry.Sha256}")
+            );
+            return Dialogs.ConfirmAsync(
+                this,
+                words.Title,
+                string.Join(Environment.NewLine, lines),
+                words.Approve,
+                words.Cancel,
+                scrollMessage: true
+            );
         }
 
         private void Ocupado(bool si)
@@ -1425,18 +1680,29 @@ namespace Jondo.Unity.Launcher.UI
         {
             try
             {
-                LauncherPreferences.SaveAccounts(_cuentas.Select(a => new LauncherPreferences.SavedAccount
-                {
-                    AccountId = a.AccountId,
-                    Login = a.Login,
-                    Nickname = a.Nickname,
-                    Token = a.Token,
-                    RefreshToken = a.RefreshToken,
-                    ExpiresAtUnix = a.ExpiresAtUnix,
-                    Selected = a.Selected,
-                }));
+                LauncherPreferences.SaveAccounts(
+                    _cuentas.Select(
+                        a =>
+                            new LauncherPreferences.SavedAccount
+                            {
+                                AccountId = a.AccountId,
+                                Login = a.Login,
+                                Nickname = a.Nickname,
+                                Token = a.Token,
+                                RefreshToken = a.RefreshToken,
+                                ExpiresAtUnix = a.ExpiresAtUnix,
+                                Selected = a.Selected,
+                            }
+                    )
+                );
             }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException)
+            catch (Exception ex)
+                when (ex
+                        is IOException
+                            or UnauthorizedAccessException
+                            or InvalidOperationException
+                            or ArgumentException
+                )
             {
                 Program.LogDebug($"[Launcher] Accounts could not be saved: {ex.Message}");
                 Avisar(SetupTexts.AccountsSaveFailed(_idioma, ex.Message));
