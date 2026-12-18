@@ -206,6 +206,42 @@ La Source (client 3.8, Dofus pour les noobs' pages of each dungeon and mode): th
 The Twelve's and the Dragon's dungeons keep every number they had (`WaveRowTests`). A 3.6
 catalogue has no 209-212: their rows are inert there, with one log line.
 
+### Doors that name their dungeon: two modes, resume, party call (client 3.8)
+
+Each Source keeper guards two dungeons behind one door: an adventure-mode one («(aventura)», level
+10: 209, 211, 213, 215, 217, 219) and its normal-mode twin (level 190: 210, 212, ...). The wording of a
+reply cannot tell them apart -- the Well's two are both «Pozo de las Sombralmas» -- so the keeper's
+written reply names its dungeon (`content/npcs/dialogues.json`):
+
+    { "reply": 94304, "criterion": "OA=9104", "door": "key", "dungeon": 212 }
+
+- `dungeon` (`DialogueChoice.Dungeon`): the dungeon the reply's door opens. It has to be one whose
+  entrance is the map of the conversation, and one this world has: otherwise the reply opens nothing,
+  with a line in the log (`DungeonHandler.WrittenDungeon`). Without it, the door is the one
+  `DungeonManager.AtEntrance` picks, as before. A `dungeon` without a `door` is a complaint.
+- `"door": "resume"`: back to the room of that dungeon where the run stopped (`DungeonProgress`, kept
+  per character and dungeon, so each mode resumes on its own). It is offered only while there is such a
+  room (`NpcHandler.ChoiceBlocker`). With a `next` it is a step of the talk: the keepers' «Retomar la
+  arena donde la dejaste» shows «*un lugar aparece en tu mente: mapa#1 *» first, and that line's
+  «Regresar a este lugar» goes. A keeper whose tree has resume replies of its own is not offered the
+  template's, found by its wording (`DungeonHandler.WritesItsResume`).
+- «mapa#1»: the client's French text is «$map#1», a map id the client names; the Spanish and English
+  ones lost the «$» and the bare «mapa#1» went out as the character's name. `LinePlaceholders.Kind.Map`
+  reads both, and a written line with a resume reply fills it with the room that reply goes back to.
+  INFERRED (source38 critic C15): no capture shows what the keepers send there.
+- The normal mode of every Source dungeon opens with the achievement «Le héraut des siècles»
+  (`OA=9104`); the adventure mode during the zone's quest, and again once its boss is beaten.
+- **Party call.** «Teletransportar a los miembros del grupo» brings the party to the door. A keeper may
+  declare several (`DungeonDoor.Options.PartyCalls`): Joris (8035) one per stage of Zuhul's story, Zuhul
+  (8093) two. They keep no key and no keyring, and they count as keepers all the same. An NPC whose
+  template is read after the boot (placed while the server runs) is read the same way the first time
+  it is asked about.
+- **A door that is its own room** (Zuhul's summit 208 and the five terraces 221-225) is never gone into
+  by a reply that names no door: the keeper's fight is the way in (`content/fights/npc_fights.json`).
+- **Exit rooms.** Twelve rows of `content/world/dungeon_exits.json` leave the winners of each Source
+  dungeon by its golem's remains (or by Tiama), where the keeper's «Abandonar ...» sees them out by the
+  entrance. Their landing cells are inferred (open floor in the middle of the room).
+
 ---
 
 ## 4. How it differs from Ankama, and why
@@ -263,7 +299,8 @@ invulnerability in Ilyzaelle and Bzupervibzor.
 
 Already implemented:
 - the guardian's replies: only the key's and the keyring's let one in (`DungeonHandler.DoorReplies`,
-  `DungeonDoor`), any other answer leaves the player outside;
+  `DungeonDoor`), or a written reply that names its door, its dungeon or a resume; any other answer
+  leaves the player outside;
 - the group search: the announcements and the automatic matchmaking of the dungeons' lobby.
 
 - **The internal passages**, in part. The 2.73 world graph's cell passages no route covered -- 510 stairs,

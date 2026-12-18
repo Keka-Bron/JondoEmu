@@ -147,11 +147,21 @@ namespace Jondo.Unity.Server.Handlers
         /// When the guardian offers a key or keyring reply, only those replies select an entry
         /// method and other dialogue answers do not open the dungeon. When it offers neither, any
         /// answer opens, as it always did; see <see cref="Chosen"/>.
+        ///
+        /// A written reply can name the dungeon it opens (<paramref name="dungeonId"/>,
+        /// DialogueChoice.Dungeon): two dungeons behind one door are told apart by it, the Source
+        /// keepers' adventure-mode dungeon and its normal-mode twin. Without it the door is the one
+        /// <see cref="DungeonManager.AtEntrance"/> picks.
         /// </remarks>
-        public static async Task<bool> AtTheDoorAsync(NetworkStream stream, long mapId, long reply = 0, string door = "")
+        public static async Task<bool> AtTheDoorAsync(NetworkStream stream, long mapId, long reply = 0, string door = "",
+                                                      int dungeonId = 0)
         {
-            var dungeon = DungeonManager.AtEntrance(mapId, SessionContext.State.OpenDialogueNpcId);
+            var dungeon = dungeonId != 0
+                ? WrittenDungeon(dungeonId, mapId)
+                : DungeonManager.AtEntrance(mapId, SessionContext.State.OpenDialogueNpcId);
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
+            // A written resume reply goes back to where the run stopped, not in by the door.
+            if (door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor) return await ResumeAsync(stream, dungeon);
             // Before the key is spent.
             if (await Managers.Jail.KeepsInAsync(stream)) return false;
             if (await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon)) return false;
@@ -175,6 +185,11 @@ namespace Jondo.Unity.Server.Handlers
             // A written reply that names its door goes in by it (DialogueChoice.Door); any other
             // reply is one of the door's own or none.
             var written = WrittenDoor(door);
+            // A dungeon whose door is its own room -- Zuhul's summit and the Source's five terraces,
+            // where the keeper's fight is the way in (client 3.8) -- is never gone into by a reply
+            // that names no door: «any answer opens» would only move the character onto the map they
+            // stand on and start a run there.
+            if (written == null && dungeon.FirstRoom == mapId) return false;
             if (written == null && NamesItsDoors(state.OpenDialogueNpcId, mapId)) return false;
             if ((written ?? Chosen(dungeon, options, reply, freeEntryLeft)) is not EntryMethod method) return false;
 
@@ -267,6 +282,8 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static long ResumeReply(int npcId, long mapId, long characterId)
         {
+            // A keeper whose written conversation has its own resume replies offers those alone.
+            if (WritesItsResume(npcId, mapId)) return 0;
             var dungeon = DungeonManager.AtEntrance(mapId, npcId);
             long reply = DungeonDoor.ResumeFor(npcId, dungeon?.Name);
             return reply != 0 && dungeon != null && ResumeRoom(dungeon, characterId) != 0 ? reply : 0;
@@ -285,7 +302,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var state = SessionContext.State;
             if (reply == 0 || state.OpenDialogueNpcId == 0) return false;
-            if (reply != DungeonDoor.For(state.OpenDialogueNpcId).PartyCall) return false;
+            if (!DungeonDoor.For(state.OpenDialogueNpcId).PartyCalls.Contains(reply)) return false;
             long door = state.OpenDialogueMapId != 0 ? state.OpenDialogueMapId : state.MapId;
             if (DungeonManager.AtEntrance(door, state.OpenDialogueNpcId) == null) return false;
 
@@ -314,9 +331,23 @@ namespace Jondo.Unity.Server.Handlers
         {
             var state = SessionContext.State;
             if (reply == 0) return false;
+            // A written resume reply is the written door's (AtTheDoorAsync): the Source keepers'
+            // «Retomar ... donde la dejaste» leads to a line, and their «Regresar a este lugar» goes.
+            if (WritesItsResume(state.OpenDialogueNpcId, state.OpenDialogueMapId)) return false;
             var dungeon = DungeonManager.AtEntrance(state.OpenDialogueMapId, state.OpenDialogueNpcId);
             if (reply != DungeonDoor.ResumeFor(state.OpenDialogueNpcId, dungeon?.Name)) return false;
             if (dungeon == null) return false;
+            return await ResumeAsync(stream, dungeon);
+        }
+
+        /// <summary>
+        /// Takes the character, and the companions admitted with them, back to the room of
+        /// <paramref name="dungeon"/> where the run stopped. True when the reply was this one,
+        /// whether or not anybody moved.
+        /// </summary>
+        private static async Task<bool> ResumeAsync(NetworkStream stream, DungeonManager.Dungeon dungeon)
+        {
+            var state = SessionContext.State;
             if (state.IsInFight || state.OpenDialogueMapId != state.MapId) return true;
 
             long room = ResumeRoom(dungeon, state.CharacterId);
@@ -595,6 +626,48 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         internal static bool NamesItsDoors(int npcId, long mapId)
             => NpcDialogues.For(npcId, mapId)?.Lines.Any(line => line.Choices.Any(c => c.Door.Length > 0)) == true;
+
+        /// <summary>
+        /// Whether the guardian's written conversation on that map has resume replies of its own
+        /// (DialogueChoice.ResumeDoor): then the template's resume reply, found by its wording, is
+        /// neither offered nor taken.
+        /// </summary>
+        internal static bool WritesItsResume(int npcId, long mapId)
+            => npcId != 0 && NpcDialogues.For(npcId, mapId)?.Lines.Any(line => line.Choices.Any(
+                   c => c.Door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor)) == true;
+
+        /// <summary>
+        /// The room a written resume reply would take the character of the session back to: in the
+        /// dungeon it names, or else in the one whose door this guardian keeps on that map. Zero
+        /// when there is none.
+        /// </summary>
+        internal static long ResumeRoomFor(int dungeonId, long mapId, int npcId)
+        {
+            var dungeon = dungeonId != 0 ? DungeonManager.Get(dungeonId) : DungeonManager.AtEntrance(mapId, npcId);
+            return dungeon == null ? 0 : ResumeRoom(dungeon, SessionContext.State.CharacterId);
+        }
+
+        /// <summary>
+        /// The dungeon a written reply names, when its door is the map the conversation is on. A
+        /// written id this world lacks (a 3.8 dungeon on an older base) or whose door is elsewhere
+        /// opens nothing, with a line in the log.
+        /// </summary>
+        internal static DungeonManager.Dungeon? WrittenDungeon(int dungeonId, long mapId)
+        {
+            var dungeon = DungeonManager.Get(dungeonId);
+            if (dungeon == null)
+            {
+                Console.WriteLine($"[Dungeon] A written reply names dungeon {dungeonId}, which this world lacks.");
+                return null;
+            }
+            if (dungeon.EntranceMapId != mapId)
+            {
+                Console.WriteLine($"[Dungeon] A written reply names {dungeon.Name} ({dungeonId}), whose door is " +
+                                  $"{dungeon.EntranceMapId}, from map {mapId}. It does not open.");
+                return null;
+            }
+            return dungeon;
+        }
 
         /// <summary>The entry method a written reply's door names, or null when it names none.</summary>
         internal static EntryMethod? WrittenDoor(string door) => door switch

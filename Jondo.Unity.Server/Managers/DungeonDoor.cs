@@ -132,6 +132,13 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>"Teletransportar a los miembros del grupo.", or zero.</summary>
             public long PartyCall { get; init; }
 
+            /// <summary>
+            /// Every reply of his with the party call's wording, <see cref="PartyCall"/> among them.
+            /// Joris (8035) declares four and Zuhul (8093) two, one per stage of the Source's story,
+            /// and each one a written line offers has to call the party.
+            /// </summary>
+            public IReadOnlySet<long> PartyCalls { get; init; } = new HashSet<long>();
+
             /// <summary>Whether the guardian declared more than one of either, so the pick is a guess.</summary>
             public bool Ambiguous { get; init; }
 
@@ -150,12 +157,40 @@ namespace Jondo.Unity.Server.Managers
         private sealed record DoorSnapshot(
             Dictionary<int, Options> ByNpc,
             Dictionary<int, List<(long Reply, string Words)>> ResumesByNpc,
-            Dictionary<int, List<string>> DoorWordsByNpc);
+            Dictionary<int, List<string>> DoorWordsByNpc)
+        {
+            /// <summary>The NPCs whose templates were read at boot, guardians or not.</summary>
+            public HashSet<int> Seen { get; init; } = new();
+
+            /// <summary>The text keys of each wording, for templates read later.</summary>
+            public Wordings? Words { get; init; }
+
+            /// <summary>What the templates read later offer, worked out once each.</summary>
+            public System.Collections.Concurrent.ConcurrentDictionary<int, Options> Late { get; } = new();
+        }
+
+        private sealed record Wordings(ISet<long> Keyring, ISet<long> Key, ISet<long> Yes, ISet<long> Resume, ISet<long> PartyCall);
+
         private static volatile DoorSnapshot _snapshot = new(new(), new(), new());
 
         /// <summary>What this guardian can offer. Never null; both ids zero when it is not one.</summary>
+        /// <remarks>
+        /// A template read after the boot -- an NPC an administrator, a test or a quest places while
+        /// the server runs (Npcs.EnsureTemplate) -- is worked out the first time it is asked about,
+        /// from the same wordings: Joris (8035) and the Source keepers keep their party call and
+        /// their resume wherever they are put.
+        /// </remarks>
         public static Options For(int npcId)
-            => _snapshot.ByNpc.TryGetValue(npcId, out var options) ? options : Empty;
+        {
+            var snapshot = _snapshot;
+            if (snapshot.ByNpc.TryGetValue(npcId, out var options)) return options;
+            if (snapshot.Seen.Contains(npcId) || snapshot.Words is not { } words) return Empty;
+            if (snapshot.Late.TryGetValue(npcId, out var late)) return late;
+            var template = Npcs.TemplateOf(npcId);
+            if (template == null) return Empty;
+            return snapshot.Late.GetOrAdd(npcId, _ => Pick(template.Replies, template.ReplyTexts, words.Keyring, words.Key,
+                                                         words.Yes, words.Resume, words.PartyCall) ?? Empty);
+        }
 
         private static readonly Options Empty = new Options();
 
@@ -231,8 +266,10 @@ namespace Jondo.Unity.Server.Managers
             resume.UnionWith(TextKeysSaying("Volver al % donde % dejaste"));
 
             int ambiguos = 0;
+            var seen = new HashSet<int>();
             foreach (var template in Npcs.Templates)
             {
+                seen.Add(template.Id);
                 var options = Pick(template.Replies, template.ReplyTexts, keyring, key, yes, resume, partyCall);
                 if (options == null) continue;
 
@@ -256,7 +293,11 @@ namespace Jondo.Unity.Server.Managers
                 if (doorWords.Count > 0) doorWordsByNpc[template.Id] = doorWords;
             }
 
-            _snapshot = new DoorSnapshot(byNpc, resumesByNpc, doorWordsByNpc);
+            _snapshot = new DoorSnapshot(byNpc, resumesByNpc, doorWordsByNpc)
+            {
+                Seen = seen,
+                Words = new Wordings(keyring, key, yes, resume, partyCall),
+            };
             Console.WriteLine($"[Dungeon] {byNpc.Count} guardians with a door to open" +
                               (ambiguos > 0
                                   ? $", {ambiguos} of them guard several and the first is taken."
@@ -282,6 +323,7 @@ namespace Jondo.Unity.Server.Managers
             long resume = 0, partyCall = 0;
             int cuantosManojo = 0, cuantasLlaves = 0;
             var yes = new HashSet<long>();
+            var partyCalls = new HashSet<long>();
 
             // The newer generation counts only for a kind the guardian has no older reply of: the
             // Coto del Venerable's and the Altar de la Despedida's keepers came with it and say
@@ -296,8 +338,11 @@ namespace Jondo.Unity.Server.Managers
                 long text = texts![i];
                 if (yesTexts != null && yesTexts.Contains(text)) yes.Add(reply);
                 bool newer = reply >= Expedition;
-                if (partyCallTexts?.Contains(text) == true && (partyCall == 0 || (!newer && reply < partyCall)))
-                    partyCall = reply;
+                if (partyCallTexts?.Contains(text) == true)
+                {
+                    partyCalls.Add(reply);
+                    if (partyCall == 0 || (!newer && reply < partyCall)) partyCall = reply;
+                }
 
                 if (resumeTexts?.Contains(text) == true)
                 {
@@ -321,7 +366,9 @@ namespace Jondo.Unity.Server.Managers
             if (conLlave == 0) { conLlave = newLlave; cuantasLlaves = newLlaves; }
             if (resume == 0) resume = newResume;
 
-            if (conManojo == 0 && conLlave == 0 && resume == 0) return null;
+            // A keeper who only calls the party still keeps a door: Joris and Zuhul bring the party
+            // to the Source's terraces and summit, where the fight is the way in (client 3.8).
+            if (conManojo == 0 && conLlave == 0 && resume == 0 && partyCall == 0) return null;
 
             return new Options
             {
@@ -329,6 +376,7 @@ namespace Jondo.Unity.Server.Managers
                 Key = conLlave,
                 Resume = resume,
                 PartyCall = partyCall,
+                PartyCalls = partyCalls,
                 Ambiguous = cuantosManojo > 1 || cuantasLlaves > 1,
                 Yes = yes,
             };
