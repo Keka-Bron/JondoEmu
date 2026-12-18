@@ -197,6 +197,7 @@ def stage(client, output, profile=VERSION):
         counts = appearances(data, assets)
         text = translations(content / 'I18n/es.bin')
         counts['catalogues'] = catalogue.catalogues(data, tables, text)
+        counts.update(catalogue.from_maps(data, tables, assets, streaming, read_json(ROOT / 'datos/dungeons.json').keys()))
         seed = ROOT / 'datos/world.zip'
         with zipfile.ZipFile(seed) as archive, archive.open('world.db') as src, (work / 'world.db').open('wb') as dst:
             shutil.copyfileobj(src, dst)
@@ -215,9 +216,10 @@ def stage(client, output, profile=VERSION):
             archive.write(work / 'world.db', 'world.db')
         (target / 'bases').mkdir()
         # What this client changes of datos/: all a package of the version has to carry besides its server.
-        # The copies above keep their times, so anything with another one was written here.
+        # The copies above keep their times, so anything with another one, or new, was written here.
         changed = [path.relative_to(target).as_posix() for path in sorted(data.rglob('*')) if path.is_file()
-                   and path.stat().st_mtime_ns != (ROOT / path.relative_to(target)).stat().st_mtime_ns]
+                   and (not (ROOT / path.relative_to(target)).is_file()
+                        or path.stat().st_mtime_ns != (ROOT / path.relative_to(target)).stat().st_mtime_ns)]
         write_json(target / f'{prefix}-assets.json', dict(target=profile, version=profile,
                    build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts, changed=changed))
         # Reserve the name before moving the staged input. Never replace a beta save.
