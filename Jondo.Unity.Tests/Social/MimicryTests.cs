@@ -15,7 +15,10 @@ namespace Jondo.Unity.Tests.Social
     /// </summary>
     public sealed class MimicryTests
     {
-        private const long Account = 8_900_000_075;
+        private const long Account = 8_900_112_075;
+        // This test checks the exact order of the owner's frames. Other sessions on the
+        // starting map can broadcast actor updates between the request and its replies.
+        private const long Map = 990_112_075;
         private const int Mimobionte = 14485, RealHat = 629;
 
         [Fact]
@@ -25,13 +28,13 @@ namespace Jondo.Unity.Tests.Social
             CosmeticCollection.Initialize();
             CosmeticCollection.Take(Account, RealHat);
             long me = DatabaseManager.CreateCharacter(Account, 1, "Mimo-Uno", 5, 0, 1,
-                new long[] { -1, -1, -1, -1, -1 }, 191105026, 100, 0, 0, Array.Empty<(int, int)>());
+                new long[] { -1, -1, -1, -1, -1 }, Map, 100, 0, 0, Array.Empty<(int, int)>());
             Assert.True(me > 0);
             try
             {
                 var mimic = DatabaseManager.AddItemToInventory(me, Mimobionte, 1);
                 var hat = DatabaseManager.AddItemToInventory(me, RealHat, 1);
-                await using var pipe = await ClientPipe.OpenAsync(Account, me, 191105026, "Mimo-Uno");
+                await using var pipe = await ClientPipe.OpenAsync(Account, me, Map, "Mimo-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.SetInventory(DatabaseManager.LoadInventory(me));

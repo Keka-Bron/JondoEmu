@@ -34,7 +34,7 @@ namespace Jondo.Unity.Tests.Economy
         }
 
         public static async Task<ClientPipe> OpenAsync(long accountId, long characterId, long mapId, string name = "", IGameCodec? codec = null,
-                                                       bool enterWorld = true)
+                                                       bool enterWorld = true, int serverId = 1)
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -43,7 +43,7 @@ namespace Jondo.Unity.Tests.Economy
             var server = await listener.AcceptTcpClientAsync();
 
             var pipe = new ClientPipe(listener, client, server, codec);
-            pipe.Session.BindAccount(accountId, 1);
+            pipe.Session.BindAccount(accountId, serverId);
             pipe.Session.State.CharacterId = characterId;
             pipe.Session.State.CharacterName = name;
             pipe.Session.State.MapId = mapId;

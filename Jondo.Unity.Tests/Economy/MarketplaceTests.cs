@@ -194,6 +194,9 @@ namespace Jondo.Unity.Tests.Economy
 
         private sealed class Scene : IDisposable
         {
+            // The mod seller has no session, but its unsold lots participate in the same
+            // expiry sweep as players' lots. Own it for the full lifetime of the scene.
+            public ServerMods.MarketplaceSeller SystemSeller { get; } = new(9_000_000_190, 9_000_000_190);
             private readonly List<(GameSession To, byte[] Packet)> _sent = new();
             private readonly Jondo.Unity.Protocol.Game.Wire.GameCodec _codec = new();
             private readonly List<GameSession> _sessions = new();
@@ -202,6 +205,7 @@ namespace Jondo.Unity.Tests.Economy
             {
                 Marketplaces.Initialize();
                 MarketplaceListings.Initialize();
+                MarketplaceListings.EraseAccount(SystemSeller.AccountId);
                 var now = DateTime.UtcNow;
                 MarketplaceHandler.Clock = () => now;
                 using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -260,6 +264,7 @@ namespace Jondo.Unity.Tests.Economy
             public void Dispose()
             {
                 MarketplaceHandler.Clock = () => DateTime.UtcNow;
+                MarketplaceListings.EraseAccount(SystemSeller.AccountId);
                 foreach (var session in _sessions)
                 {
                     using (SessionContext.Push(session))
@@ -940,8 +945,8 @@ namespace Jondo.Unity.Tests.Economy
             using var scene = new Scene();
             var world = new Server.Mods.MarketplaceWorld();
             // A system seller's account lives in auth.db, absent from the test databases: a fixed seller stands in.
-            var system = new ServerMods.MarketplaceSeller(9_000_000_190, 9_000_000_190);
-            MarketplaceListings.EraseAccount(system.AccountId);
+            var system = scene.SystemSeller;
+            ClearBank(system.AccountId);
 
             var results = world.Publish(system, new ServerMods.MarketplaceNewListing[]
             {
@@ -982,8 +987,6 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Empty(Bank.ItemsOf(system.AccountId));
             Assert.Null(world.BuyForMarket(lot.Id, 1900, system));          // gone
             Assert.Null(world.BuyForMarket(world.ListingsOf(system.AccountId).Single().Id, 210, system)); // its own
-
-            MarketplaceListings.EraseAccount(system.AccountId);
         }
 
         /// <summary>
@@ -1019,7 +1022,7 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal((listing.Id, buyer.CharacterId), (heard.Bought.Single().Listing.Id, heard.Bought[0].Buyer));
 
                 var world = new Server.Mods.MarketplaceWorld();
-                var system = new ServerMods.MarketplaceSeller(9_000_000_190, 9_000_000_190);
+                var system = scene.SystemSeller;
                 var published = world.Publish(system, new ServerMods.MarketplaceNewListing[] { new(RuneHouse, 1523, 10, 2000) });
                 world.Withdraw(system, published.Select(r => r.ListingId).ToArray());
                 Assert.Single(heard.Added);
