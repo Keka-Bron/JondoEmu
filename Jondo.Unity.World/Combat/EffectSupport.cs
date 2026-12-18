@@ -188,6 +188,12 @@ namespace Jondo.Unity.World.Combat
         public const int SpellImmunity = 1044;
 
         /// <summary>
+        /// 2877, FightInvalidateChallenge: the challenge in the row's value fails (ChallengeWatcher.FailAsync).
+        /// Its pair 2876, FightValidateChallenge, is not read.
+        /// </summary>
+        public const int InvalidateChallenge = 2877;
+
+        /// <summary>
         /// 2191 and 2193, CasterCreateHitbox and CasterRemoveHitbox: by their names, the caster's
         /// body takes the zone's cells besides its own and gives them back. Left to the panel like
         /// 2189 (CharacterChangeAnimation), not handled: the frame that tells the client about a

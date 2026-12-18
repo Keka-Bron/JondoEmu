@@ -245,6 +245,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The cells this outcome took off the board (4076) or gave back to it (4075).</summary>
         public IReadOnlyList<int> CellsSwitched { get; init; }
 
+        /// <summary>The challenge this outcome fails (2877, FightInvalidateChallenge); zero for any other.</summary>
+        public int InvalidatesChallenge { get; init; }
+
         /// <summary>
         /// A script marker going off now: 3793, or 3792 for a Forgelance, travels as an action with the
         /// spell, its grade, its value and the cell of <see cref="Sobre"/>, and leaves no row.
@@ -5564,6 +5567,23 @@ namespace Jondo.Unity.Server.Managers
             // jxm 666 in any capture, while the panel path sent one that the client had to
             // draw as a row of nothing.
             if (efecto.EffectId == SinEfectoAdicional) return null;
+
+            // "FightInvalidateChallenge" (2877) fails the challenge in its value, on whoever its
+            // zone and mask name like any row -- a point on the one the sub-cast was cast on, for
+            // the Soplido del Trankitronko's 25972 --, the caster's '*' conditions included:
+            // Zuhul's 33698 fails 2165 under "*e7407..*e7412", none of his upgrade states. It is
+            // not a row on anybody (no text, not for the fight's panel), and has nothing to last
+            // on: 17032 grade 9 and 17613 grade 2 carry a duration of 1.
+            if (efecto.EffectId == EffectSupport.InvalidateChallenge)
+            {
+                if (efecto.Value <= 0) return null;
+                return new Outcome
+                {
+                    Sobre = sobre, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    InvalidatesChallenge = efecto.Value,
+                };
+            }
 
             if (Halos.IsRow(efecto.EffectId) && efecto.Delay <= 0) return HaloRow(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);
             if (Counters.IsRow(efecto.EffectId) && efecto.Delay <= 0) return CounterRow(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);

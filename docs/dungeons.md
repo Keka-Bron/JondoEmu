@@ -188,18 +188,23 @@ They now go in the right order.
 ## 6. What is missing
 
 Boss rooms impose the achievement challenges that the fight can judge for the monsters present
-(`ChallengeHandler.ImposeAsync`). These have a zero combat bonus and are omitted once completed.
+(`ChallengeHandler.ImposeAsync`). The 3.8.2.5 dungeons' challenges name the normal mode's boss room
+instead (`Gm=id,<map>&Gm=d`) and are imposed on that map only. These have a zero combat bonus and are
+omitted once completed.
 Kardorim's Special checks the boss's position at the end of its turn and protects its Chadaribs
 from damage and pushback.
 
 Across the 136 achievements titled “(especial)” in the 3.6.10.10 client catalogue, 100 have both a
 fight rule and a matching boss in the emulator's dungeon data. Of the rest, 32 need complete fight
 rules, and the four Grozilla and Grasmera variants have rules but lack matching dungeon boss entries.
-The extracted spell data contains the original Special scripts. Their failure effects carry the
-challenge ID, and their trigger and target fields identify conditions such as state entry and
-specific monster templates. Some checks still need engine support, including ability-linked targets,
-failed displacement attempts, and the encounter-specific waves or invulnerability in Ilyzaelle and
-Bzupervibzor.
+The extracted spell data contains the original Special scripts. Their failure effects (2877,
+FightInvalidateChallenge) carry the challenge ID, and their trigger and target fields identify
+conditions such as state entry and specific monster templates. A 2877 that resolves in a fight breaks
+its challenge when the fight has it fixed and no rule of its own judges it (`ChallengeWatcher.FailAsync`);
+the scripts the official server applies from its own code are cast by nothing here, so a "Ma=1"
+challenge with no other judge is still not imposed. Some checks still need engine support,
+including ability-linked targets, failed displacement attempts, and the encounter-specific waves or
+invulnerability in Ilyzaelle and Bzupervibzor.
 
 Already implemented:
 - the guardian's replies: only the key's and the keyring's let one in (`DungeonHandler.DoorReplies`,

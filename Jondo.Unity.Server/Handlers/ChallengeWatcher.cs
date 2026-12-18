@@ -1184,7 +1184,7 @@ namespace Jondo.Unity.Server.Handlers
                 end.Won.Add(id);
 
                 // The ones the place imposes are the ones carrying an achievement.
-                if (reto != null && reto.NeedsMonster)
+                if (reto != null && reto.ImposedByContent)
                 {
                     end.Achievements.Add(id);
                     DatabaseManager.MarkChallengeDone(GameState.CharacterId, id);
@@ -1427,6 +1427,32 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Is that fighter pointed out for that challenge?</summary>
         private static bool EsElSenalado(FightInstance fight, int reto, long quien)
             => fight.ChallengeTargets.TryGetValue(reto, out long suyo) && suyo == quien;
+
+        /// <summary>
+        /// A spell of the client fails a challenge: effect 2877, FightInvalidateChallenge, its value
+        /// the challenge (2876, FightValidateChallenge, is its pair: the two names stand side by side
+        /// in the client's ActionId list, between "Enseña el hechizo" 2875 and 2880). The bosses'
+        /// own scripts carry it -- the Dojo del Viento disciples' 17028/17029 when one falls, Zuhul's
+        /// 33698 by the upgrades he holds --, so nothing is wired here for any one
+        /// challenge: whatever the script names breaks, if this fight has it fixed and it still
+        /// stands, the way any rule breaks it. A challenge the fight does not have is not touched.
+        ///
+        /// One with a rule of its own (<see cref="Challenges.BossRule"/>) is judged by that rule
+        /// alone: the rule reads the challenge's whole text, the script not always. The yokianzhis'
+        /// 18867 (Memoria de Orukam, Recuerdo de Imagiro) fails 525 and 528 on any death of its
+        /// bearer, while their text -- "antes del inicio del turno 6" -- and their rule stop at
+        /// round 6: a yokianzhi falling in round 7 would break what is already won.
+        /// </summary>
+        public static async Task FailAsync(NetworkStream stream, FightInstance fight, int id, string why)
+        {
+            if (id <= 0 || !fight.ChallengesFixed.Any(challenge => challenge.Id == id)) return;
+            if (Challenges.Get(id) is { Rule: not Challenges.BossRule.None } ruled)
+            {
+                Program.LogDebug($"[Challenges] «{ruled.Name}» is left to its rule {ruled.Rule}: {why}.");
+                return;
+            }
+            await BreakOneAsync(stream, fight, id, why);
+        }
 
         /// <summary>«No se ha conseguido el reto $challenge{1} por culpa de <b>{0}</b>.»</summary>
         private const int ChallengeFailedMessage = 188;

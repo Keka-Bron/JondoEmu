@@ -3102,6 +3102,12 @@ namespace Jondo.Unity.Server.Handlers
             // Crujidor de hielo's Grieta, before the bursts that carry each bar.
             Managers.MonsterLentSpells.OnFightStarts(fight);
 
+            // On Zuhul's summit the launch spends a Revancha for each reinforcement a fighter bears,
+            // before the bursts that carry the fighters' attitudes (ZuhulAltar).
+            if (fight.RoleplayMapId == Managers.ZuhulAltar.Map)
+                foreach (var sesion in Publico(fight))
+                    await ZuhulAltarHandler.SpendAtLaunchAsync(sesion, fight);
+
             // The placement is over: the swords go from the map (hpr). Nobody joins any more.
             await SwordsGoneAsync(fight);
 
@@ -8364,12 +8370,28 @@ namespace Jondo.Unity.Server.Handlers
         /// «allyCells», a monster's «cell»): the cell joins his side's placement, leaves the other
         /// side's, and whoever stood there takes his old cell -- or, from the other side, a free
         /// cell of his own side. A cell the board cannot be stood on is left to the board, said in
-        /// the log.
+        /// the log. A monster the row starts off the board («offBoard») stands on its cell, a cell
+        /// of the map the fight's ground does not hold, and takes no placement cell from either
+        /// side: Zuhul behind the edge of the terrace.
         /// </summary>
         internal static void PinStartCells(FightInstance fight, Fighter player, IReadOnlyList<Fighter> allies,
                                            IReadOnlyList<Fighter> monsters, Managers.NpcFights.StartCells cells,
                                            IReadOnlySet<int>? walkable)
         {
+            void PinOffBoard(Fighter who, int cell)
+            {
+                if (cell <= 0) return;
+                if (!MapGeometry.IsValid(cell) || fight.Todos.Any(o => o != who && o.CellId == cell))
+                {
+                    Console.WriteLine($"[Fight] Off-board cell {cell} is not on the map or taken in board {fight.ArenaMapId}; " +
+                                      $"fighter {who.Id} is placed by the board.");
+                    return;
+                }
+                who.CellId = cell;
+                fight.BluePlacementCells.Remove(cell);
+                fight.RedPlacementCells.Remove(cell);
+            }
+
             void Pin(Fighter who, int cell)
             {
                 if (cell <= 0) return;
@@ -8397,7 +8419,11 @@ namespace Jondo.Unity.Server.Handlers
                 if (!own.Contains(cell)) own.Add(cell);
             }
 
-            for (int i = 0; i < monsters.Count && i < cells.Monsters.Count; i++) Pin(monsters[i], cells.Monsters[i]);
+            for (int i = 0; i < monsters.Count && i < cells.Monsters.Count; i++)
+            {
+                if (cells.OffBoard(i)) PinOffBoard(monsters[i], cells.Monsters[i]);
+                else Pin(monsters[i], cells.Monsters[i]);
+            }
             Pin(player, cells.Player);
             for (int i = 0; i < allies.Count && i < cells.Allies.Count; i++) Pin(allies[i], cells.Allies[i]);
         }
@@ -9035,6 +9061,15 @@ namespace Jondo.Unity.Server.Handlers
                 }
 
                 if (c.EnganchePendiente) continue;
+
+                // A client script failing a challenge (2877): broken if this fight has it fixed,
+                // with the kwl and the notice any broken challenge sends; the row itself sends nothing.
+                if (c.InvalidatesChallenge != 0)
+                {
+                    await ChallengeWatcher.FailAsync(stream, fight, c.InvalidatesChallenge,
+                        $"spell {c.HechizoOrigen} grade {c.NivelOrigen} of {(c.Caster ?? quienLanza).Id} fails it (2877)");
+                    continue;
+                }
 
                 if (c.Sobre is { IsAlive: true } && c.Buff is not { Pendiente: true })
                     await ChallengeWatcher.MidSpecialEffectAppliedAsync(stream, fight, c.Sobre, c.HechizoOrigen);

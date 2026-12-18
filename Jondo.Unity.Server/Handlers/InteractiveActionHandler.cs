@@ -188,6 +188,9 @@ namespace Jondo.Unity.Server.Handlers
             // click that comes once the fights are won.
             if (await ScriptedFightHandler.TryElementAsync(session, mapId, elementId)) return;
 
+            // Zuhul's altar: the reinforcements for the summit's fight (ZuhulAltar).
+            if (await ZuhulAltarHandler.OnUsedAsync(session, mapId, elementId)) return;
+
             // The Protector's four prayers are independent of the daily offering.
             bool protectorPrayer = await ProtectorBlessingHandler.TryRecordAsync(session, mapId, elementId);
             // Preserve the ordinary daily prayer, including when both quests are active.

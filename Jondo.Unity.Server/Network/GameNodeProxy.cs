@@ -1378,13 +1378,17 @@ namespace Jondo.Unity.Server.Network
                 case Game.ChoiceSelectionCancelRequest cancel:
                     // Closing a fight picker leaves its normal timeout in charge of the reward.
                     if (GameEntryDispatch.IsAllowed(session, cancel) && !session.State.IsInFight)
+                    {
                         session.State.ItemChoice = null;
+                        ZuhulAltarHandler.Cancel(session);
+                    }
                     break;
                 case Game.ChoiceAnswerRequest choice:
                     if (GameEntryDispatch.IsAllowed(session, choice))
                     {
                         using var context = SessionContext.Push(session);
-                        if (!await FightHandler.AnswerChoiceAsync(session, choice) && !session.State.IsInFight)
+                        if (!await FightHandler.AnswerChoiceAsync(session, choice) && !session.State.IsInFight
+                            && !await ZuhulAltarHandler.AnswerAsync(session, choice))
                             await TravelItemHandler.ChooseAsync(session, choice);
                     }
                     break;
