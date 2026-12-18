@@ -202065,7 +202065,7 @@
             { "reply": 94333, "criterion": "OA=9104", "door": "key", "dungeon": 216 },
             { "reply": 94334 },
             { "reply": 94394, "criterion": "Qa=2570&Qo>19709&Qo<19710", "teleport": 246157572, "cell": 328 },
-            { "reply": 94508, "criterion": "Qa=2570&Qo>19710&Qo<19745", "teleport": 246157572, "cell": 328 }
+            { "reply": 94508, "criterion": "Qa=2570&Qo>19710&Qo<19747", "teleport": 246157572, "cell": 328 }
           ]
         },
         {
@@ -202324,7 +202324,11 @@
             { "reply": 83641 },
             { "reply": 83586 }
           ]
-        }
+        },
+        { "message": 71590, "choices": [ { "reply": 94558, "teleport": 243139843, "cell": 268 } ] }
+      ],
+      "openings": [
+        { "criterion": "Qa=2570&Qo>19713", "message": 71590 }
       ],
       "why": "Joris (8035) on the third terrace (quest «2570»): «Enfrentarte a Zuhul con la ayuda de Joris» (83638) while objective 19713 is to be done, «Esperar antes de iniciar hostilidades» (83641) and «Teletransportar a los miembros del grupo» (83586), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
     },
@@ -202666,7 +202670,7 @@
       "map": 243139843,
       "opening": 71502,
       "lines": [
-        {"message": 71502, "choices": [{"reply": 94448, "next": 71512, "criterion": "Qa=2568&Qo<19689"}, {"reply": 94454, "next": 71511, "criterion": "Qa=2568&Qo>19695&Qo<19696"}, {"reply": 94468, "next": 71500, "criterion": "Qa=2568&Qo>19697&Qo<19698"}, {"reply": 94487, "next": 71524, "criterion": "Qa=2569&Qo>19705&Qo<19706", "quest": 2569, "completes": 19706, "params": [[30, 19706]]}]},
+        {"message": 71502, "choices": [{"reply": 94448, "next": 71512, "criterion": "Qa=2568&Qo<19689"}, {"reply": 94454, "next": 71511, "criterion": "Qa=2568&Qo>19695&Qo<19696"}, {"reply": 94468, "next": 71500, "criterion": "Qa=2568&Qo>19697&Qo<19698"}, {"reply": 94487, "next": 71524, "criterion": "Qa=2569&Qo>19705&Qo<19706", "quest": 2569, "completes": 19706, "params": [[30, 19706]]}, {"reply": 94489, "next": 71527, "criterion": "Qf=2569&Qa!2570&Qf!2570"}, {"reply": 94550, "next": 71582, "criterion": "Qa=2570&Qo>19713&Qo<19714", "quest": 2570, "completes": 19714, "params": [[30, 19714]]}]},
         {"message": 71512, "choices": [{"reply": 94473, "next": 71514}]},
         {"message": 71514, "choices": [{"reply": 94471, "next": 71515}]},
         {"message": 71515, "choices": [{"reply": 94472, "quest": 2568, "completes": 19689, "params": [[30, 19689]]}]},
@@ -202676,13 +202680,30 @@
         {"message": 71517, "choices": [{"reply": 94475, "next": 71518}]},
         {"message": 71518, "choices": [{"reply": 94479, "next": 71519}]},
         {"message": 71519, "choices": [{"reply": 94478, "startsQuest": 2569, "params": [[34, 2569]]}]},
-        {"message": 71524, "choices": []}
+        {"message": 71524, "choices": []},
+        {"message": 71527, "choices": [{"reply": 94491, "next": 71528}]},
+        {"message": 71528, "choices": [{"reply": 94490, "startsQuest": 2570, "params": [[34, 2570]]}]},
+        {"message": 71582, "choices": []},
+        {"message": 71570, "choices": [{"reply": 94536, "next": 71572}]},
+        {"message": 71572, "choices": [{"reply": 94540, "next": 71573}]},
+        {"message": 71573, "choices": [{"reply": 94539, "next": 71574}]},
+        {"message": 71574, "choices": [{"reply": 94538, "next": 71578}]},
+        {"message": 71578, "choices": [{"reply": 94544, "next": 71575}]},
+        {"message": 71575, "choices": [{"reply": 94543, "next": 71576}]},
+        {"message": 71576, "choices": [{"reply": 94542, "next": 71579}]},
+        {"message": 71579, "choices": [{"reply": 94545, "next": 71577}]},
+        {"message": 71577, "choices": [{"reply": 94541, "next": 71580}]},
+        {"message": 71580, "choices": [{"reply": 94547, "next": 71581}]},
+        {"message": 71581, "choices": [{"reply": 94546, "quest": 2570, "completes": 19749, "params": [[30, 19749]], "teleport": 243015174, "cell": 213}]}
       ],
       "openings": [
         {"criterion": "Qa=2568&Qo<19689", "message": 71502},
         {"criterion": "Qa=2568", "message": 71502},
         {"criterion": "Qa=2569&Qo>19705&Qo<19706", "message": 71502},
-        {"criterion": "Qf=2552&Qa!2568&Qf!2568", "message": 71502}
+        {"criterion": "Qf=2552&Qa!2568&Qf!2568", "message": 71502},
+        {"criterion": "Qf=2569&Qa!2570&Qf!2570", "message": 71502},
+        {"criterion": "Qa=2570&Qo>19748&Qo<19749", "message": 71570},
+        {"criterion": "Qa=2570&Qo>19713&Qo<19714", "message": 71502}
       ],
       "why": "Tiama (8079) at the statues' square [21,61]: «El furor de la protectora» (2568) objectives 19689 «Conversa con Tiama» (71512, 71514, 71515, «Salir de caza» 94472), 19696 «Habla de nuevo con Tiama y Joris» (94454 «Hemos conseguido destruir la primera barrera», 71511, «Dirigirte a Joris» 94453, 71506) and 19698 «Habla con Tiama» (94468 «La primera purificación de Zuhul ha sido un éxito», 71500, the next barrier 94486, 71517) which hands over «Un viento de libertad» (2569, step dialog 71519, started by «Dirigirte hacia la puerta esmeralda» 94478). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La fureur de la protectrice» (agents/results/source38_guides.md 2.3); the pairing of reply to line is inferred from the sense of the texts and the template order."
     },
@@ -202817,7 +202838,7 @@
         {"message": 60876, "choices": [{"reply": 83942, "quest": 2566}]},
         {"message": 60880, "choices": [{"reply": 83945, "next": 60881, "quest": 2566, "completes": 19684, "params": [[30, 19684]]}]},
         {"message": 60881, "choices": [{"reply": 83946}]},
-        {"message": 60877, "choices": [{"reply": 83948, "next": 60883, "quest": 2566, "completes": 19686, "params": [[30, 19686]], "takes": 6827}]},
+        {"message": 60877, "choices": [{"reply": 83948, "next": 60883, "quest": 2566, "completes": 19686, "params": [[30, 19686]]}]},
         {"message": 60883, "choices": [{"reply": 94672}, {"reply": 83949}]}
       ],
       "openings": [
@@ -202842,6 +202863,77 @@
         {"criterion": "Qa=2566&Qo>19685", "message": 60878}
       ],
       "why": "Rocky's ghost, a wauwau in the cemetery (NPC 8085, 2566 objectives 19679-19685): «¡Guau!» 60873 with «Mirar a Skay» (83939); once the stolen meat is carried 60875 «Guau…» and «Ofrecerle el trozo de carne de Saketsú» (83944) closes the show objective 19683 (Rocky refuses it raw); with the caramelized meat 60878 «*mueve su cola fantasmagórica*» and «Mirar a Skay» (83947). Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8100,
+      "map": 243270407,
+      "opening": 71530,
+      "lines": [
+        {"message": 71530, "choices": [{"reply": 94498, "next": 71531, "criterion": "Qa=2570&Qo<19709"}, {"reply": 94507, "next": 71541, "criterion": "Qa=2570&Qo>19745&Qo<19747"}]},
+        {"message": 71531, "choices": [{"reply": 94499, "next": 71534}]},
+        {"message": 71534, "choices": [{"reply": 94494, "next": 71535}]},
+        {"message": 71535, "choices": [{"reply": 94493, "next": 71536}]},
+        {"message": 71536, "choices": [{"reply": 94492}]},
+        {"message": 71541, "choices": [{"reply": 94506, "next": 71542}]},
+        {"message": 71542, "choices": [{"reply": 94505}]}
+      ],
+      "why": "The nostalgic champion (8100) at the Jardín Ocre [23,57] (2570): he studies an inscription (71530); «Llamar la atención del personaje de la armadura» (94498) turns him (71531); his answers 71534/71535/71536 are the keeper's statue and his family medallion that clears the roots (94494, 94493, 94492). After the dungeon «He descubierto una estela...» (94507) tells him of the stone (71541, 94506, 71542, «Llevarlo hasta la piedra» 94505); the Historiadora's statue then takes the player to the stone. The pairing of replies and lines is INFERRED from the template order. Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8100,
+      "map": 246157572,
+      "opening": 71543,
+      "lines": [
+        {"message": 71543, "choices": [{"reply": 94511, "next": 71544}]},
+        {"message": 71544, "choices": [{"reply": 94510, "next": 71545}]},
+        {"message": 71545, "choices": [{"reply": 94509, "quest": 2570, "completes": 19746, "params": [[30, 19746]]}]}
+      ],
+      "why": "The nostalgic champion (8100) at the great black stone of the Archivos exit room (2570 objective 19746): he feels its warmth (71543, «Observar al campeón...» 94511), recognises the archaic words (71544, «Sentir la energía que emana del corazón del gólem ocre» 94510) and memories come back (71545, «Percibir una presencia» 94509). Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8120,
+      "map": 246157572,
+      "opening": 71546,
+      "lines": [
+        {"message": 71546, "choices": [{"reply": 94518, "next": 71547}]},
+        {"message": 71547, "choices": [{"reply": 94517, "next": 71548}]},
+        {"message": 71548, "choices": [{"reply": 94516, "next": 71549}]},
+        {"message": 71549, "choices": [{"reply": 94515, "next": 71550}]},
+        {"message": 71550, "choices": [{"reply": 94514, "next": 71551}]},
+        {"message": 71551, "choices": [{"reply": 94513, "next": 71552}]},
+        {"message": 71552, "choices": [{"reply": 94512, "quest": 2570, "completes": 19747, "params": [[30, 19747]], "teleport": 243270407, "cell": 327}]}
+      ],
+      "why": "Ninartu (8120), the champion renamed, at the black stone (2570 objective 19747): the voice that says his name (71546), his bond with the dragons and his Beliade lineage (71547), the stele addressed to him (71548), the stone tablet he copies the text with (71549-71551, «Darle las gracias y tomar el objeto» 94513) and his farewell (71552, «Decirle que seguramente volváis a veros y salir de los Archivos» 94512, which leads out of the Archives). Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8120,
+      "map": 243270407,
+      "opening": 71554,
+      "lines": [
+        {"message": 71554, "choices": [{"reply": 94531, "next": 71562, "criterion": "Qa=2570&Qo>19712&Qo<19748"}, {"reply": 94525}]},
+        {"message": 71562, "choices": [{"reply": 94530, "next": 71563}]},
+        {"message": 71563, "choices": [{"reply": 94529, "next": 71564}]},
+        {"message": 71564, "choices": [{"reply": 94528, "quest": 2570, "completes": 19748, "params": [[30, 19748]], "teleport": 243139843, "cell": 268}, {"reply": 94527, "next": 71565}]},
+        {"message": 71565, "choices": [{"reply": 94526, "quest": 2570, "completes": 19748, "params": [[30, 19748]], "teleport": 243139843, "cell": 268}]}
+      ],
+      "why": "Ninartu (8120) back at the Jardín Ocre [23,57] (2570 objective 19748 «Vuelve a ver a Ninartu»): «Tengo algo importante que contarte» (94531), «He conseguido comunicarme con el espíritu de tu antepasada» (94530), his doubt (71563, 94529) and his request «Llévame ante Tiama» (71564), answered with the ocarina (94528 / 94526) that takes both to the sisters' statues [21,61]. Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8096,
+      "map": 243139330,
+      "opening": 71475,
+      "lines": [
+        {"message": 71475, "choices": [{"reply": 94520, "next": 71555}]},
+        {"message": 71555, "choices": [{"reply": 94519, "next": 71556}]},
+        {"message": 71556, "choices": [{"reply": 94524, "next": 71557}]},
+        {"message": 71557, "choices": [{"reply": 94523, "next": 71558}]},
+        {"message": 71558, "choices": [{"reply": 94589, "next": 71620}]},
+        {"message": 71620, "choices": [{"reply": 94522, "next": 71621}]},
+        {"message": 71621, "choices": [{"reply": 94521, "next": 71559}]},
+        {"message": 71559, "choices": [{"reply": 94533, "next": 71560, "quest": 2570, "completes": 19712, "params": [[30, 19712]]}]},
+        {"message": 71560, "choices": []}
+      ],
+      "why": "The spirit of Ninma (8096) at the third dam [22,62] (2570 objective 19712 «Comunícate con el espíritu de Ninma»): she bears her burden (71475), floats like a tree on the current (71555), holds out her hands (71556), says «... Ni... nar... tu...» (71557/71558), shows her past as a mother (71620, 71621, 71559) and fades (71560). The reply order is INFERRED from the template order. Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
     }
   ]
 }
