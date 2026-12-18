@@ -54,7 +54,8 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>The most pieces it crafts on one errand, and lots it puts on sale.</summary>
         private const int CraftsPerErrand = 9, SalesPerErrand = 6;
 
-        private Outfitter.Element MyElement => (Outfitter.Element)(_number % Elements.Length);
+        private Outfitter.Element MyElement => IsPlayerbotManaged && PartyBreed == 7
+            ? Outfitter.Element.Intelligence : (Outfitter.Element)(_number % Elements.Length);
 
         /// <summary>Its trades raised to its level before it comes in, the way its level was drawn.</summary>
         internal static void RaiseTradesOffline(long character, int level)
@@ -273,7 +274,7 @@ namespace Jondo.Unity.Server.Bots
                 var item = InBag(session, piece.Gid);
                 if (item == null) continue;
                 await SendAsync(Op.Iuk, Pb.New().Var(1, 1).Var(2, item.Uid).Var(3, slot).Build());
-                await Task.Delay(400, stop);
+                await Task.Delay(IsLobbyBot ? 120 : 400, stop);
             }
         }
 
