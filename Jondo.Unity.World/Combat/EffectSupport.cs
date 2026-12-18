@@ -194,13 +194,16 @@ namespace Jondo.Unity.World.Combat
         public const int InvalidateChallenge = 2877;
 
         /// <summary>
-        /// 2191 and 2193, CasterCreateHitbox and CasterRemoveHitbox: by their names, the caster's
-        /// body takes the zone's cells besides its own and gives them back. Left to the panel like
-        /// 2189 (CharacterChangeAnimation), not handled: the frame that tells the client about a
-        /// body's cells is not measured, and a body only the server knew would refuse the walks the
-        /// client offers -- the 3.6 data casts them in played fights (Gargandyas's 31309 and 31362,
-        /// Gigalodoom's 32015 over twenty cells, the Flor Maldita's 32006, whose cells
-        /// GuildRaidPrincesa already gives it by hand).
+        /// 2191 and 2193, CasterCreateHitbox and CasterRemoveHitbox: the caster's body takes the
+        /// zone's cells besides its own, and gives them back (<see cref="Jondo.Unity.World.Fights.Fighter.ExtraCells"/>):
+        /// a blow on any of them is a blow on it, once, and nobody walks onto them. The guide says it
+        /// of Zuhul, «comme pour Gargandyas (ou le Gigalodon)»: hit any cell of his red glyph, and an
+        /// area blow counts once (Dofus pour les noobs, «Zuhul, gardien de la Source»); a blow from a
+        /// cell next to the Dard's glyph is a melee blow, so the glyph is a body, not a floor. His
+        /// quest fights draw it with 33182, fifteen by three cells in front of him -- «la zone rouge
+        /// qui se trouve juste devant Zuhul» («Un vent de liberté»). The client is told each cell
+        /// with the fight action of the same name (FightActionCreateHitbox / RemoveHitbox, one cell
+        /// each, in both clients' dictionaries).
         /// </summary>
         public const int CreateHitbox = 2191;
         public const int RemoveHitbox = 2193;
@@ -393,6 +396,7 @@ namespace Jondo.Unity.World.Combat
                 DisableState,
                 PrisonGlyph, PreviewMark, DispelPreviewMarks, DispelGlyphsOnCell, CasterFollowsTarget,
                 TeleportFacing, EnableCell, DisableCell, SpellImmunity,
+                CreateHitbox, RemoveHitbox,
             };
 
             for (int damage = FirstDamage; damage <= LastDamage; damage++) known.Add(damage);

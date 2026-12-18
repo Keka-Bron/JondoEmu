@@ -1834,11 +1834,16 @@ namespace Jondo.Unity.Server.Managers
         public static Task OnItemUsedAsync(GameSession session, int itemId)
             => OnItemAsync(session, itemId, QuestBindingKind.Use);
 
-        private static async Task OnItemAsync(GameSession session, int itemId, QuestBindingKind kind)
+        /// <summary>The same, saying whether an objective closed.</summary>
+        public static Task<bool> ItemUsedAsync(GameSession session, int itemId)
+            => OnItemAsync(session, itemId, QuestBindingKind.Use);
+
+        private static async Task<bool> OnItemAsync(GameSession session, int itemId, QuestBindingKind kind)
         {
             using var context = SessionContext.Push(session);
             var log = Log;
-            if (log == null || _book == null || itemId == 0) return;
+            bool closed = false;
+            if (log == null || _book == null || itemId == 0) return false;
             foreach (var run in new List<QuestRun>(log.Doing()))
             {
                 var step = _book.Step(run.StepId);
@@ -1849,6 +1854,7 @@ namespace Jondo.Unity.Server.Managers
                     if (binding == null || binding.Kind != kind || binding.ItemId != itemId) continue;
                     if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                     if (!await CloseAsync(session, binding)) continue;
+                    closed = true;
                     // And by the companions beside him who carry the book too, each his own copy: as the
                     // recipe of Incarnam's cake (ReadingItemHandler).
                     int stepId = run.StepId;
@@ -1862,6 +1868,7 @@ namespace Jondo.Unity.Server.Managers
                         : new LagCause(QuestLagReason.MissingItems, itemId, 1));
                 }
             }
+            return closed;
         }
 
         /// <summary>

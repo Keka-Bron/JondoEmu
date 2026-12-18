@@ -257,6 +257,7 @@ namespace Jondo.Unity.Server.Handlers
                 inFront.Add(monster);
                 fight.AddMonster(monster);
             }
+            StandWhereTheirBehaviourTakesThem(fight, inFront);
 
             // And where a quest's fight says each one starts (npc_fights «playerCell», «allyCells»,
             // a monster's «cell»), over the board's placement.
@@ -1678,6 +1679,39 @@ namespace Jondo.Unity.Server.Handlers
             // on a room's board, and on that board's own cells too.
             if (Managers.DungeonPlacements.OnBoard(arenaMapId) is { } board) return (board.Blue, board.Red);
             return _nextPlacement.GetOrAdd(arenaMapId, arena => Drawn(mapId, arena, Random.Shared));
+        }
+
+        /// <summary>
+        /// A monster whose behaviour takes it to a cell of its side's placement and lays its body
+        /// round it (EffectEngine.WhereTheBehaviourStands) starts the fight on that cell, and the rest
+        /// of its group on the side's other cells, off that body.
+        /// </summary>
+        /// <remarks>
+        /// The Cólera de la Protectora (32881) teleports to cell 261 at the back of her board and lays
+        /// her «hitbox» on the eight cells round it; Dofus pour les noobs' placement picture has her
+        /// there already, her Charbosaures in front. Her board's monster cells begin 246, 260, 261,
+        /// two of her body's and her own: a Charbosaure placed on 261 left her teleport undone, and
+        /// her body was short of the cells they stood on.
+        /// </remarks>
+        internal static void StandWhereTheirBehaviourTakesThem(FightInstance fight, IReadOnlyList<Fighter> monsters)
+        {
+            var side = fight.RedPlacementCells;
+            if (side == null || side.Count == 0) return;
+            foreach (var boss in monsters)
+            {
+                if (boss.Conducta.Spell == 0) continue;
+                var (home, body) = Managers.EffectEngine.WhereTheBehaviourStands(boss.Conducta.Spell, boss.Conducta.Grade);
+                if (home < 0 || !side.Contains(home)) continue;
+                var claimed = new HashSet<int>(body) { home };
+                if (monsters.FirstOrDefault(m => m != boss && m.CellId == home) is { } onHome) onHome.CellId = boss.CellId;
+                boss.CellId = home;
+                foreach (var other in monsters)
+                {
+                    if (other == boss || !claimed.Contains(other.CellId)) continue;
+                    int free = side.FirstOrDefault(c => !claimed.Contains(c) && !monsters.Any(m => m.CellId == c), -1);
+                    if (free >= 0) other.CellId = free;
+                }
+            }
         }
 
         /// <summary>A fight takes its arena's next placement; the one after is drawn when next asked for.</summary>
@@ -8653,11 +8687,21 @@ namespace Jondo.Unity.Server.Handlers
         /// not travel. Who the effect reaches is decided afterwards by the spell's own mask, which is
         /// what it is there for.
         /// </summary>
-        private static Fighter VictimAt(FightInstance fight, Fighter caster, int cell)
+        /// <remarks>
+        /// A cell of a big body is that fighter's: the Cólera de la Protectora's «hitbox», «vous
+        /// pouvez cibler vos sorts sur n'importe quelle case de la zone et elle prendra les dégâts»
+        /// (Dofus pour les noobs). Aimed at one of her eight cells, a spell that wants somebody on
+        /// its cell found nobody there and was refused, and nothing counted against her caps.
+        /// </remarks>
+        internal static Fighter VictimAt(FightInstance fight, Fighter caster, int cell)
         {
             foreach (var uno in TodosLosCombatientes(fight))
             {
                 if (uno.CellId == cell && uno.IsAlive && !uno.EstaCargado) return uno;
+            }
+            foreach (var uno in TodosLosCombatientes(fight))
+            {
+                if (uno.IsAlive && !uno.EstaCargado && uno.ExtraCells.Count > 0 && uno.ExtraCells.Contains(cell)) return uno;
             }
             return null;
         }
@@ -9304,6 +9348,21 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     Program.LogDebug($"[Fight] Effect {c.Efecto.EffectId} of spell {hechizo} by {(c.Caster ?? quienLanza).Id}: " +
                                      $"cells [{string.Join(",", c.CellsSwitched)}]; off the board now [{string.Join(",", fight.DisabledCells)}].");
+                    continue;
+                }
+
+                // A body's cells taken or given back (2191/2193): the fight holds them already
+                // (Fighter.ExtraCells); the client is told each one, as the action carries a cell.
+                if (c.HitboxCells != null)
+                {
+                    var owner = c.Caster ?? quienLanza;
+                    bool taken = c.Efecto.EffectId == Jondo.Unity.World.Combat.EffectSupport.CreateHitbox;
+                    foreach (int bodyCell in c.HitboxCells)
+                        await ATodosAsync(fight, taken ? CombatActions.CreateHitbox(owner.Id, bodyCell)
+                                                       : CombatActions.RemoveHitbox(owner.Id, bodyCell));
+                    Program.LogDebug($"[Fight] Effect {c.Efecto.EffectId} of spell {hechizo}: {owner.Id}'s body " +
+                                     $"{(taken ? "takes" : "gives back")} [{string.Join(",", c.HitboxCells)}]; " +
+                                     $"it holds [{string.Join(",", owner.ExtraCells)}] besides {owner.CellId}.");
                     continue;
                 }
 

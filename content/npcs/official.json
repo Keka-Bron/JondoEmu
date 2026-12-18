@@ -20730,6 +20730,13 @@
      "cell": 403,
      "orientation": 1,
      "name": "Rok Elruss"
+    },
+    {
+     "npc": 8080,
+     "cell": 339,
+     "orientation": 3,
+     "name": "Kanino",
+     "kept": "authored in Jondo: Kanino, the militia leader of Astrub [5,-19] (2566 giver 8080 @191105024, QJ). No source gives his cell: a visible walkable cell, not next to the map's other NPCs (395, 403), facing the player."
     }
    ]
   },

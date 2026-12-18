@@ -88,6 +88,7 @@ Besides everything the classes use:
 | 4074, 2048 | Preview mark (fires nothing; drawn only by a protocol with a preview kind) and its dispel, of the die's spell (Gardien de la Source 33103, Huracán Esmeralda 33105) |
 | 2118 | Dispels the glyphs on the aimed cell, of the die's spell; not traps, runes, walls or previews (Amalgalma 32954) |
 | 4075, 4076 | Gives back / takes off the board the zone's cells: nobody walks, is put or teleported there (Titan's previews 33303/33304, Ruptura Ébano) |
+| 2191, 2193 | The caster's body takes / gives back the zone's cells besides his own: a blow aimed at any of them is a blow on him, once, they block walks and sight, and the client is told cell by cell (FightActionCreateHitbox / RemoveHitbox). A 2960 whose one target is the caster casts its child at every one of its fixed cells, wherever he stands: the Cólera de la Protectora's eight cells round 261 (32972), the Flor Maldita's (32006), Gigalodoom's (32015) |
 | 4080 | Teleports the caster to the aimed cell, facing the die's side (the Dard's Túnel 33279-33281) |
 | 2187 | The caster walks up to the target with the MP it holds, spending them (Dragoprismas, Posesombra 32945, 31280) |
 | 1044 | Immunity to the die's spell: its rows no longer name the bearer (Matriz Turquesa 33090, Defensa de los Reyes 9048) |
@@ -161,8 +162,5 @@ for ways 5, 7 and 1, lie on the board only from the posts its Túnel sends it to
 
 Waves and altars of the newest dungeons; effects 202, 2020, 786, 107 (damage returned), 1189, 2184, 2188, 2027, 2194; the
 confusion effects 770-775 are shown but do not turn a player's aim. Cells taken off the board
-(4076) are not announced to the client (the frame is not measured); 2189 (an animation) and 2191 /
-2193 (the caster's body taking / giving back the zone's cells, by the client's names) only reach the
-panel: a body the client is not told about would refuse the walks it offers, and the 3.6 data casts
-them in played fights (Gargandyas 31309/31362, Gigalodoom 32015); a prison glyph does not hold
-anybody in (the spells' `ignorePrisonGlyph` is not read).
+(4076) are not announced to the client (the frame is not measured); 2189 (an animation) only reaches
+the panel; a prison glyph does not hold anybody in (the spells' `ignorePrisonGlyph` is not read).

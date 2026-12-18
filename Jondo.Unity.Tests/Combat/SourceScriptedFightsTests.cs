@@ -237,6 +237,28 @@ namespace Jondo.Unity.Tests.Combat
             }
         }
 
+        /// <summary>
+        /// Zuhul's fights are fought on the hidden board of their own subarea, not on the generic
+        /// fight board the island would otherwise fall to: the terraces' board for the five
+        /// terraces, the summit's for the final fight. Where the island is, the board is ground and
+        /// shares the subarea of the map the fight starts on.
+        /// </summary>
+        [Theory]
+        [InlineData(8035, 243013126L, 94414L, 243019270L)]
+        [InlineData(8035, 243014150L, 83637L, 243019270L)]
+        [InlineData(8035, 243015174L, 83638L, 243019270L)]
+        [InlineData(8035, 243016198L, 83639L, 243019270L)]
+        [InlineData(8035, 243017222L, 94411L, 243019270L)]
+        [InlineData(8093, 243139584L, 94296L, 243015170L)]
+        public void Zuhul_is_fought_on_his_subarea_s_own_board(int npc, long map, long reply, long board)
+        {
+            Assert.Equal(board, NpcFights.Parse(RawRow(npc, map, reply)).ArenaMapId);
+            if (!SourceWorld()) return;
+            Assert.Equal(DatabaseManager.SubAreaOfMap(map), DatabaseManager.SubAreaOfMap(board));
+            if (!MapManager.WalkableCells.ContainsKey(board)) MapManager.Initialize();
+            Assert.NotEmpty(MapManager.GetFightWalkable(board) ?? new HashSet<int>());
+        }
+
         /// <summary>How many grades the running world gives a monster.</summary>
         private static int GradesOf(int monster)
         {

@@ -245,6 +245,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The cells this outcome took off the board (4076) or gave back to it (4075).</summary>
         public IReadOnlyList<int> CellsSwitched { get; init; }
 
+        /// <summary>The cells this outcome added to the caster's body (2191) or took from it (2193), by <see cref="Efecto"/>.</summary>
+        public IReadOnlyList<int> HitboxCells { get; init; }
+
         /// <summary>The challenge this outcome fails (2877, FightInvalidateChallenge); zero for any other.</summary>
         public int InvalidatesChallenge { get; init; }
 
@@ -699,7 +702,7 @@ namespace Jondo.Unity.Server.Managers
                     // How many cells of falloff he is from the centre of the area, measured the
                     // way the zone's shape measures them. Damage drops with each, and the spell
                     // itself says by how much.
-                    int lejos = FalloffCells(efecto, lineFrom >= 0 ? lineFrom : quienLanza.CellId, celdaApuntada, sobre.CellId);
+                    int lejos = FalloffOn(efecto, quienLanza, lineFrom >= 0 ? lineFrom : quienLanza.CellId, celdaApuntada, sobre);
                     fuera.Add((fila, elemento, sobre, lejos));
                 }
             }
@@ -795,6 +798,22 @@ namespace Jondo.Unity.Server.Managers
             => aimedCell < 0 ? 0
              : Jondo.Unity.World.Maps.Zone.FalloffCells(efecto.Forma, efecto.Tamano, efecto.TamanoMinimo,
                                                          casterCell, aimedCell, cell);
+
+        /// <summary>
+        /// The cells of falloff a blow counts against <paramref name="sobre"/>: from his own cell,
+        /// and for a big body (<see cref="Fighter.ExtraCells"/>, effect 2191) from the nearest of
+        /// its cells the zone takes. INFERRED: the blow lands where the zone touches him -- an
+        /// area aimed at a cell of Zuhul's red zone is aimed at him, not at his post seven
+        /// cells behind it.
+        /// </summary>
+        private static int FalloffOn(SpellEffect efecto, Fighter quienLanza, int desde, int celdaApuntada, Fighter sobre)
+        {
+            int lejos = FalloffCells(efecto, desde, celdaApuntada, sobre.CellId);
+            if (sobre.ExtraCells.Count == 0 || celdaApuntada < 0) return lejos;
+            var zona = CasillasDelEfecto(efecto, desde, celdaApuntada, quienLanza.LastFacing);
+            var tocadas = sobre.ExtraCells.Prepend(sobre.CellId).Where(zona.Contains).ToList();
+            return tocadas.Count == 0 ? lejos : tocadas.Min(celda => FalloffCells(efecto, desde, celdaApuntada, celda));
+        }
         private const int Empujar = EffectSupport.Push;
 
         /// <summary>84, «Empuje» (push): the pusher's FLAT addition. The percentage is 158.</summary>
@@ -2312,7 +2331,8 @@ namespace Jondo.Unity.Server.Managers
                                // The 3.8 bosses' cell effects: what they do is to the aimed cell or
                                // the zone round it, once a cast, whoever stands there.
                                EffectSupport.PrisonGlyph, EffectSupport.PreviewMark, EffectSupport.DispelGlyphsOnCell,
-                               EffectSupport.TeleportFacing, EffectSupport.EnableCell, EffectSupport.DisableCell };
+                               EffectSupport.TeleportFacing, EffectSupport.EnableCell, EffectSupport.DisableCell,
+                               EffectSupport.CreateHitbox, EffectSupport.RemoveHitbox };
 
         /// <summary>«Invoca un doble del lanzador»: the Sram's Doble and Conspirador.</summary>
         public const int InvocaUnDoble = 180;
@@ -4176,13 +4196,21 @@ namespace Jondo.Unity.Server.Managers
                     {
                         if (!CasterQualifies(caster, efecto.TargetMask, estadosAlEmpezar)) continue;
                         bool anyone = efecto.TargetMask.Split(',').All(t => t is "a" or "A" || t.StartsWith("*"));
+                        // A row whose one target is its caster ("C", his own conditions met) has
+                        // him cast the child at each of its cells wherever he stands, whoever stands
+                        // there: the bodies laid round a boss cell by cell, the Cólera de la
+                        // Protectora's eight (32972), the Flor Maldita's three (32006), each
+                        // Floráculo's own (31936, "C,*F8289"...). Waiting for him on the named
+                        // cells, the body was never laid: he stands on one cell only.
+                        bool hisOwn = OnlyTheCaster(efecto.TargetMask)
+                                      && TheRowIsTheCasters(caster, efecto.TargetMask, estadosAlEmpezar);
                         var reached = new HashSet<Fighter>(
                             AQuien(combat, caster, target, efecto, aimedCell, estadosAlEmpezar, celdasAlEmpezar,
                                    soloAlObjetivo: soloAlObjetivo).Where(f => f != null && f.IsAlive));
                         foreach (int cell in efecto.CeldasFijas)
                         {
                             var on = EnLaCasilla(combat, cell);
-                            if (on != null ? !reached.Contains(on) : !anyone) continue;
+                            if (!hisOwn && (on != null ? !reached.Contains(on) : !anyone)) continue;
                             if (efecto.Delay > 0 && string.Equals(trigger, AlLanzar, StringComparison.OrdinalIgnoreCase))
                             {
                                 fuera.Add(Pendiente(combat, caster, caster, spell, grade, efecto, round,
@@ -4598,6 +4626,47 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
             return !hasTemplate || matchesTemplate;
+        }
+
+        /// <summary>
+        /// Where a behaviour spell takes its caster as the fight starts -- the fixed cell of a
+        /// teleport (4) it casts on itself -- and the cells round it it lays his body on (a 2960 of
+        /// his own whose spell is a 2191), following its casts (792) made on the cast; -1 and none
+        /// for a behaviour that does neither. The Cólera de la Protectora's (32881): cell 261 and
+        /// the eight round it.
+        /// </summary>
+        internal static (int Home, List<int> Body) WhereTheBehaviourStands(int spell, int grade)
+        {
+            int home = -1;
+            var body = new List<int>();
+            var walked = new HashSet<(int, int)>();
+            void Walk(int hechizo, int grado, int hondo)
+            {
+                if (hondo > 4 || hechizo <= 0 || !walked.Add((hechizo, grado))) return;
+                foreach (var e in SpellEffects.De(hechizo, grado))
+                {
+                    if (!e.Triggers.Split('|').Contains(AlLanzar)) continue;
+                    if (e.EffectId == Teletransportar && e.Forma == FormaDeCeldasFijas && e.CeldasFijas.Count > 0)
+                    {
+                        if (home < 0) home = e.CeldasFijas[0];
+                    }
+                    else if (e.EffectId == EffectSupport.CastSpell && OnlyTheCaster(e.TargetMask))
+                        Walk(e.DiceNum, Math.Max(1, e.DiceSide), hondo + 1);
+                    else if (e.EffectId == 2960 && e.Forma == FormaDeCeldasFijas && OnlyTheCaster(e.TargetMask)
+                             && SpellEffects.De(e.DiceNum, Math.Max(1, e.DiceSide)).Any(x => x.EffectId == EffectSupport.CreateHitbox))
+                        body.AddRange(e.CeldasFijas.Where(c => !body.Contains(c)));
+                }
+            }
+            Walk(spell, grade, 0);
+            return (home, body);
+        }
+
+        /// <summary>Whether a mask's one target is the caster: "C", and conditions besides it.</summary>
+        internal static bool OnlyTheCaster(string mask)
+        {
+            if (string.IsNullOrEmpty(mask)) return false;
+            var tokens = mask.Split(',').Select(t => t.Trim()).ToList();
+            return tokens.Contains("C") && !tokens.Any(t => t.Length == 1 && t != "C");
         }
 
         /// <summary>
@@ -5972,6 +6041,36 @@ namespace Jondo.Unity.Server.Managers
                     Sobre = quienLanza, Caster = quienLanza, Efecto = efecto,
                     HechizoOrigen = hechizo, NivelOrigen = grado,
                     CellsSwitched = cambiadas,
+                };
+            }
+
+            // "CasterCreateHitbox" (2191) and its way back (2193): the zone's cells, round the
+            // aimed one, are the caster's body besides his own cell until a 2193 gives them back
+            // (EffectSupport.CreateHitbox). Zuhul's 33182, cast on himself at the fight's start,
+            // lays fifteen by three cells in front of him; Gargandyas's and the Flor's scripts
+            // lay one cell at a time, through the 2960 that casts them on each.
+            if (efecto.EffectId == EffectSupport.CreateHitbox || efecto.EffectId == EffectSupport.RemoveHitbox)
+            {
+                if (celdaApuntada < 0 || !quienLanza.IsAlive) return null;
+                var celdas = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada, quienLanza.LastFacing)
+                    .Where(Jondo.Unity.World.Maps.MapGeometry.IsValid).Distinct().ToList();
+                if (celdas.Count == 0 && Jondo.Unity.World.Maps.MapGeometry.IsValid(celdaApuntada)) celdas.Add(celdaApuntada);
+                bool toma = efecto.EffectId == EffectSupport.CreateHitbox;
+                var cambiadas = new List<int>();
+                foreach (int celda in celdas)
+                {
+                    if (celda == quienLanza.CellId) continue;
+                    bool cambia = toma ? !quienLanza.ExtraCells.Contains(celda) : quienLanza.ExtraCells.Remove(celda);
+                    if (!cambia) continue;
+                    if (toma) quienLanza.ExtraCells.Add(celda);
+                    cambiadas.Add(celda);
+                }
+                if (cambiadas.Count == 0) return null;
+                return new Outcome
+                {
+                    Sobre = quienLanza, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    HitboxCells = cambiadas,
                 };
             }
 
