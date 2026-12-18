@@ -816,6 +816,23 @@ missing" line.
 For 3.8.2.5 it covers the whole world, and it is where La Source's routes come from, since no older
 dump knows those maps.
 
+`AssetImport/world_graph.py` reads `Pm` as the map the player stands on, as the six Keleto rows
+above do. The client hangs a shared door network's transitions on each map's element, each gated by
+`Pm=<its map>`: a transition gated to another map is neither a route nor a way back there
+(`otherMapsTransitions`, 66 in 3.8.2.5), and of an element's several destinations the one gated to
+its own map is an enabled route. Only the destinations left beside it stay `ambiguous` (802 rows
+became 714; the 22 routes enabled, the Keleto canals' and the doors between 139198464/139198468
+and 139202560/139202562, are the same as the 2.73 rows give, arrival cells included).
+
+The Source's passages that have no way back in the graph, and so no arrival, are hand rows in
+`content/interactives/teleports.json` (the Amakna portal, Tiama's memories' stairs, the statues of
+[21,61] and the rest, 25 rows); its elements with several destinations are in `ways.json` (the
+terraces' teleporter 542682, the Forgelance's statue 543082 and the gods' statue's way to their
+temple). Their landings are the client's map references where one exists, else the map's centre
+as `TeleportHandler.MapCentre` lands, and each row's `why` says which. A row of either file whose
+map (or NPC, or element) is not in the running world is left out by its loader with one log line,
+so on 3.6 none of them is loaded.
+
 ### The client's own graph: where it is
 
 An earlier search looked for the graph among the client's `DataRoot` assets (about 200), which

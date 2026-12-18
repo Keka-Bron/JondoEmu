@@ -14,7 +14,14 @@ row says so (arrivalCellIsApproximate, confidence). A passage with no way back h
 (withoutReturnPath) and left out. An element with several destinations (a lift, a dungeon's instanced rooms, a
 terrace per quest) is not one teleport: its rows come switched off as "ambiguous", for the importer to store
 without choosing one; the ways it opens are written in content/interactives/ways.json.
+
+Pm in a criterion is the map the player stands on. Where several maps share one network of doors (the Keleto
+canals of Srambad), the client hangs every map's transition on each map's element, each gated by Pm=<its map>:
+a transition gated to another map can never be taken from this one, so it is neither a route nor a way back
+(otherMapsTransitions), and the one gated to this very map is the element's route here, enabled; only the
+destinations left beside it stay "ambiguous".
 """
+import re
 from collections import defaultdict
 
 BUNDLE = 'aa/StandaloneWindows64/worldassets_assets_all.bundle'
@@ -40,6 +47,63 @@ def read(streaming):
             for targets in tree['m_edges']['m_values'] for edge in targets['m_values']]
 
 
+ATOM = re.compile(r'\s*Pm([=!])(\d+)\s*$')
+NO_MAP = 0  # stands on no map at all: what a criterion gated to one map refuses
+
+
+def on_map(criterion, map_id):
+    """Whether a criterion lets through somebody standing on map_id, judged by its Pm terms alone: False when
+    they shut this map out, True when they let it through, None when the other terms decide. & binds tighter
+    than |, as the server's reader has it; a criterion that does not parse decides nothing."""
+    tokens = [token for token in re.split(r'([()&|])', criterion or '') if token.strip()]
+    at = 0
+
+    def either():
+        nonlocal at
+        value = both()
+        while at < len(tokens) and tokens[at] == '|':
+            at += 1
+            right = both()
+            value = True if True in (value, right) else None if None in (value, right) else False
+        return value
+
+    def both():
+        nonlocal at
+        value = term()
+        while at < len(tokens) and tokens[at] == '&':
+            at += 1
+            right = term()
+            value = False if False in (value, right) else None if None in (value, right) else True
+        return value
+
+    def term():
+        nonlocal at
+        if at >= len(tokens):
+            raise ValueError(criterion)
+        token = tokens[at]
+        at += 1
+        if token == '(':
+            value = either()
+            if at >= len(tokens) or tokens[at] != ')':
+                raise ValueError(criterion)
+            at += 1
+            return value
+        if token in (')', '&', '|'):
+            raise ValueError(criterion)
+        atom = ATOM.match(token)
+        if not atom:
+            return None
+        return (int(atom.group(2)) == map_id) == (atom.group(1) == '=')
+
+    if not tokens:
+        return None
+    try:
+        value = either()
+        return value if at == len(tokens) else None
+    except ValueError:
+        return None
+
+
 def neighbours(cell):
     """The four cells touching this one diagonally: the other half of a two-cell sun is one of them."""
     if (cell // 14) % 2 == 0:
@@ -61,6 +125,14 @@ def teleports(edges, elements, walkable, maps, rooms, version):
     elements: {map: [{e, c, g}]}, the client's own (datos/interactive_elements.json); walkable: {map: [cells]};
     maps: the ids of the client's maps; rooms: the dungeon rooms, where a new passage is not taken from the
     graph (the end of a fight moves between rooms)."""
+    count = defaultdict(int)
+    # A transition gated to another map (Pm) is that map's: from this one it is neither a route nor a way back.
+    raw, edges = edges, []
+    for source, target, transitions in raw:
+        mine = [t for t in transitions if on_map(t['criterion'], source) is not False]
+        count['otherMapsTransitions'] += sum(1 for t in transitions if t['type'] == INTERACTIVE) - \
+            sum(1 for t in mine if t['type'] == INTERACTIVE)
+        edges.append((source, target, mine))
     placed = {(int(key), element['e']): element for key, row in elements.items() for element in row}
     by_map = defaultdict(list)
     for (key, _), element in placed.items():
@@ -101,22 +173,26 @@ def teleports(edges, elements, walkable, maps, rooms, version):
                     destinationCellId=cell, sourceVersion=source_version, confidence=confidence, enabled=enabled,
                     criterion=criterion, **extra)
 
-    # Each used element's destinations, in the graph's order, each with its criteria and the client's skill.
+    # Each used element's destinations, in the graph's order, each with its criteria and the client's skill, and
+    # whether its criteria let through only who stands on this very map (Pm=<source>).
     ways = defaultdict(dict)
     for source, target, transitions in edges:
         for t in transitions:
             if t['type'] == INTERACTIVE and t['element'] > 0:
-                way = ways[(source, t['element'])].setdefault(target, dict(criteria=[], skill=t['skill'], cell=t['cell']))
+                way = ways[(source, t['element'])].setdefault(target, dict(criteria=[], skill=t['skill'], cell=t['cell'],
+                                                                           own=True))
                 if t['criterion'] not in way['criteria']:
                     way['criteria'].append(t['criterion'])
+                way['own'] = way['own'] and on_map(t['criterion'], NO_MAP) is False
 
-    count = defaultdict(int)
     routes, seen = [], set()
     for (source, element_id), destinations in ways.items():
         element = placed.get((source, element_id))
         if source not in maps or element is None:
             continue
         seen.add((source, element_id))
+        # Of several destinations, the one gated to this map is the element's route here.
+        own = [target for target, way in destinations.items() if way['own']]
         for target, way in destinations.items():
             if target not in maps:
                 continue
@@ -127,7 +203,7 @@ def teleports(edges, elements, walkable, maps, rooms, version):
             if way['cell'] != element['c']:
                 extra['graphCellId'] = way['cell']
             cells = back.get((target, source))
-            if len(destinations) > 1:
+            if len(destinations) > 1 and own != [target]:
                 count['ambiguous'] += 1
                 routes.append(route(source, element, target, arrival(target, cells) if cells else -1, GENERIC_TYPE,
                                     criterion, 'ambiguous', enabled=False, **extra))
@@ -171,11 +247,13 @@ def teleports(edges, elements, walkable, maps, rooms, version):
             'reverse-element-approx, the cell of the element (or the free cell nearest the star) leading back;',
             'cell-transition-approx, a sun stepped on, the same. ambiguous: one element, several destinations;',
             'switched off, -1 where no way back gives an arrival. criterion is the client\'s, as it writes it.',
+            'Pm is the map the player stands on: a transition gated to another map is left out (otherMapsTransitions),',
+            'and of an element\'s destinations the one gated to its own map is enabled, the rest stay ambiguous.',
             'graphSkillId is the client\'s skill; graphCellId the graph\'s cell where it is not the element\'s.'],
-        'graphEdges': len(edges),
-        'graphTransitions': sum(len(transitions) for _, _, transitions in edges),
-        'interactiveTransitions': sum(1 for _, _, transitions in edges for t in transitions if t['type'] == INTERACTIVE),
-        **{key: count[key] for key in ('withoutReturnPath', 'ambiguous', 'enabledRoutes')},
+        'graphEdges': len(raw),
+        'graphTransitions': sum(len(transitions) for _, _, transitions in raw),
+        'interactiveTransitions': sum(1 for _, _, transitions in raw for t in transitions if t['type'] == INTERACTIVE),
+        **{key: count[key] for key in ('withoutReturnPath', 'ambiguous', 'otherMapsTransitions', 'enabledRoutes')},
         'arrivalCellIsApproximate': True,
         'routes': routes,
     }

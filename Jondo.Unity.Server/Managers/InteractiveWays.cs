@@ -134,6 +134,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(path));
                 if (!doc.RootElement.TryGetProperty("elements", out var list) || list.ValueKind != JsonValueKind.Array) return;
+                var absent = new List<string>();
                 foreach (var row in list.EnumerateArray())
                 {
                     var ways = new List<Way>();
@@ -165,10 +166,23 @@ namespace Jondo.Unity.Server.Managers
                         Skill = (int)Number(row, "skill"),
                         Ways = ways,
                     };
+                    // A map this world does not have (one only client 3.8 ships, the Forgelance's temple):
+                    // the element standing on it, or the way leading to it, is another version's and is
+                    // left out. No maps read at all (a base without them) judges nothing.
+                    var world = MapManager.Maps;
+                    if (world.Count > 0 && element.MapId != 0 && !world.ContainsKey(element.MapId))
+                    {
+                        absent.Add($"{element.ElementId}@{element.MapId}");
+                        continue;
+                    }
+                    if (world.Count > 0 && ways.RemoveAll(way => way.ToMap != 0 && !world.ContainsKey(way.ToMap)) > 0)
+                        absent.Add($"a way of {element.ElementId}@{element.MapId}");
                     if (element.MapId == 0 || element.ElementId == 0 || ways.Count == 0) continue;
                     into[(element.MapId, element.ElementId)] = element;
                 }
                 Console.WriteLine($"[Ways] {into.Count} element(s) with named ways.");
+                if (absent.Count > 0)
+                    Console.WriteLine($"[Ways] {absent.Count} left out, their map is not in this world: {string.Join(", ", absent)}.");
             }
             catch (Exception ex)
             {
