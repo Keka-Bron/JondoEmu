@@ -108,6 +108,30 @@ class NovemberAssetsTests(unittest.TestCase):
         # 12 has no way back: no arrival, no route.
         self.assertEqual([graph[k] for k in ('withoutReturnPath', 'ambiguous', 'enabledRoutes')], [1, 2, 4])
 
+    def test_a_shared_door_takes_the_transition_gated_to_its_own_map(self):
+        # Pm is the map the player stands on (the Keleto canals hang every map's door on each map's element).
+        self.assertEqual([world_graph.on_map(c, 8) for c in ('Pm=8', 'IS=0&IS=0&Pm=7', '(Pm=7|Pm=8)&Qf=1', 'Pm!8', 'SR=5', '')],
+                         [True, False, None, False, None, None])
+
+        def used(element, cell, criterion=''):
+            return dict(type=world_graph.INTERACTIVE, skill=184, criterion=criterion, cell=cell, element=element)
+        edges = [(7, 8, [used(70, 100, 'IS=0&Pm=7')]), (7, 9, [used(70, 100, 'Pm=10')]), (7, 11, [used(70, 100, 'SR=5')]),
+                 (10, 9, [used(71, 200, 'Pm=10')]), (10, 8, [used(71, 200, 'Pm=7')]),
+                 (8, 7, [used(80, 400)]), (9, 10, [used(90, 410)]), (9, 7, [used(91, 430, 'Pm=10')]), (11, 7, [used(110, 420)])]
+        elements = {'7': [dict(e=70, c=100, g=5)], '10': [dict(e=71, c=200, g=5)], '8': [dict(e=80, c=400, g=5)],
+                    '9': [dict(e=90, c=410, g=5), dict(e=91, c=430, g=5)], '11': [dict(e=110, c=420, g=5)]}
+        graph = world_graph.teleports(edges, elements, {}, set(range(1, 12)), set(), '9.9')
+        routes = {(r['sourceMapId'], r['elementId'], r['destinationMapId']): r for r in graph['routes']}
+        # Another map's transition is neither a route (7 -> 9, 10 -> 8, 9 -> 7) nor a way back (9 -> 7 for 7 -> 9).
+        self.assertEqual(sorted(routes), [(7, 70, 8), (7, 70, 11), (8, 80, 7), (9, 90, 10), (10, 71, 9), (11, 110, 7)])
+        # The one gated to this map is enabled, criterion as written; what is left beside it stays ambiguous.
+        self.assertEqual([routes[7, 70, 8][k] for k in ('enabled', 'confidence', 'criterion', 'destinationCellId')],
+                         [True, 'reverse-element-approx', 'IS=0&Pm=7', 400])
+        self.assertEqual([routes[7, 70, 11][k] for k in ('enabled', 'confidence')], [False, 'ambiguous'])
+        self.assertTrue(routes[10, 71, 9]['enabled'])
+        self.assertEqual([graph[k] for k in ('withoutReturnPath', 'ambiguous', 'otherMapsTransitions', 'enabledRoutes')],
+                         [0, 1, 3, 5])
+
     def test_challenges_keep_what_was_seen_on_the_wire(self):
         tables = Tables(challenges=({2: dict(nameId=1, descriptionId=2, incompatibleChallenges=[3], categoryId=3, iconId=4,
                                              completionCriterion='Ma=1', activationCriterion='GN<3,0&GM>0,77,1&Gm=d&Gm=id,500',

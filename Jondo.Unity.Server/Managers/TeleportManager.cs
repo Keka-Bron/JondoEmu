@@ -638,16 +638,37 @@ namespace Jondo.Unity.Server.Managers
                 Confidence = "authored",
             };
 
+            // A row of another client version: a map, the NPC or the element it names is not in this world
+            // (the Source of client 3.8 on a 3.6 base). It is left out, and all of them named in one line;
+            // an element's other rows still lead. Nothing read at all (a base without maps, templates or
+            // elements) judges nothing.
+            var templates = NpcTemplateIds(nuestros.Rows.Any(r => r.Value.Value.NpcId != 0));
+            var absent = new List<string>();
+            bool InThisWorld(Passage passage)
+            {
+                var maps = MapManager.Maps;
+                bool Here(long map) => map == 0 || maps.Count == 0 || maps.ContainsKey(map);
+                bool present = Here(passage.SourceMapId) && Here(passage.DestinationMapId) && Here(passage.InsteadMapId) &&
+                               (passage.NpcId == 0 || templates.Count == 0 || templates.Contains(passage.NpcId)) &&
+                               (passage.NpcId != 0 || Interactives.ElementsOf(passage.SourceMapId).Count == 0 ||
+                                Interactives.ElementsOf(passage.SourceMapId).Any(e => e.Id == passage.ElementId));
+                if (!present) absent.Add($"{passage.SourceMapId}/{passage.ElementId}->{passage.DestinationMapId}");
+                return present;
+            }
+
             foreach (var fila in nuestros.Rows)
             {
-                var passage = fila.Value.Value;
+                var filas = new[] { fila.Value.Value }.Concat(fila.Value.Value.Alternatives ?? Array.Empty<Passage>())
+                    .Where(InThisWorld).ToList();
+                if (filas.Count == 0) continue;
+                var passage = filas[0];
                 int elemento = (int)passage.ElementId;
 
                 var ruta = Route(passage);
 
                 // The element's further rows, each with its criterion: the first that holds leads.
                 var cola = ruta;
-                foreach (var otra in passage.Alternatives ?? Array.Empty<Passage>())
+                foreach (var otra in filas.Skip(1))
                 {
                     cola.Otherwise = Route(otra);
                     cola = cola.Otherwise;
@@ -676,6 +697,36 @@ namespace Jondo.Unity.Server.Managers
                 Console.WriteLine($"[Teleports] {puestos} passage(s) placed by hand and {quitados} removed, " +
                                   "from content/interactives/teleports.json.");
             }
+            if (absent.Count > 0)
+            {
+                Console.WriteLine($"[Teleports] {absent.Count} passage(s) left out, a map, NPC or element of theirs " +
+                                  $"is not in this world: {string.Join(", ", absent)}.");
+            }
+        }
+
+        /// <summary>
+        /// The NPC templates of this world, when some passage is an NPC's; none if not needed or if the
+        /// table cannot be read (a test base without it), and then no NPC is judged absent.
+        /// </summary>
+        private static HashSet<long> NpcTemplateIds(bool needed)
+        {
+            var ids = new HashSet<long>();
+            if (!needed) return ids;
+            try
+            {
+                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id FROM NpcTemplates;";
+                using var reader = command.ExecuteReader();
+                while (reader.Read()) ids.Add(reader.GetInt64(0));
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[Teleports] The NPC templates could not be read: {ex.Message}");
+                ids.Clear();
+            }
+            return ids;
         }
 
         /// <summary>
