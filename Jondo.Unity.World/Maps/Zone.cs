@@ -119,6 +119,16 @@ namespace Jondo.Unity.World.Maps
         public const int LineaPerpendicular = '-';
 
         /// <summary>
+        /// The relative zone (the client's SpellZoneShape.Relative, 99): its <c>cellIds</c> are not
+        /// map cells but (dx, dy) pairs from the zone's centre, in map coordinates. The 3.8 client
+        /// builds it in dzl: each pair is added to the centre's point, a pair off the map is
+        /// dropped, and a zone written for one way (its <c>forcedDirection</c>, -1 for none) is
+        /// turned by quarter turns to the way it is cast (dzl.vbm). 246 rows of the 3.8 data
+        /// carry it, Zuhul's area attacks and the Dards' kill lines among them.
+        /// </summary>
+        public const int Relative = 'c';
+
+        /// <summary>
         /// The cells the effect touches.
         ///
         /// <paramref name="desde"/> is the caster's cell, which is needed for the shapes
@@ -151,7 +161,7 @@ namespace Jondo.Unity.World.Maps
                      or MedioCirculo or Segmento or Anillo or LineaPerpendicular or DiagonalCross
                      or DiagonalCrossWithoutCentre or Star or DiagonalLine or OutsideCircle or Square
                      or SquareWithoutDiagonals or Cone or Fork or Boomerang or Checkerboard or Rectangle
-                     or OutsideComplexCircle or FormaDeCeldasFijas;
+                     or OutsideComplexCircle or FormaDeCeldasFijas or Relative;
 
         /// <summary>The zone whose cells the effect names outright (<c>cellIds</c>).</summary>
         public const int FormaDeCeldasFijas = ';';
@@ -271,6 +281,48 @@ namespace Jondo.Unity.World.Maps
         {
             var d = DireccionEntre(desde, centro);
             return d.HasValue ? Array.IndexOf(Direcciones, d.Value) : 1;
+        }
+
+        /// <summary>
+        /// The cells of a relative zone ('c'): the centre's point plus each (dx, dy) pair of
+        /// <paramref name="offsets"/>, the pairs that fall off the map left out.
+        /// </summary>
+        /// <remarks>
+        /// As the 3.8 client's dzl.vbm does it: a zone written for one way
+        /// (<paramref name="writtenFor"/>, -1 for none) and cast another way is turned by
+        /// round(signed angle from the written way to the cast's / 90) quarter turns, each one
+        /// (dx, dy) to (-dy, dx). The way it is cast is the caster-to-centre heading; cast on his
+        /// own cell, the way the caster faces (<paramref name="facing"/>, -1 when unknown, and then
+        /// nothing turns). INFERRED for the cast on one's own cell: the client asks an orientation
+        /// helper this build does not trace. The facing is what makes the Dards' self-cast lines
+        /// (33187, 33195: written for 5, 7 and 1, one per post) land on the board from the posts
+        /// 545, 518 and 126, where their 4080 turns them that way; turned by the caster-to-centre
+        /// helper's answer for two equal cells, the line written for 5 falls off the map. The
+        /// client's rounding helper is not traced either: a 45-degree tie rounds half to even, as
+        /// Mathf.RoundToInt does.
+        /// </remarks>
+        public static List<int> RelativeCells(int desde, int centro, IReadOnlyList<int> offsets, int writtenFor, int facing)
+        {
+            var cells = new List<int>();
+            if (!MapGeometry.IsValid(centro) || offsets == null) return cells;
+            int castWay = desde != centro && MapGeometry.IsValid(desde) ? Heading(desde, centro) : facing;
+            int quarterTurns = 0;
+            if (writtenFor is >= 0 and < 8 && castWay is >= 0 and < 8 && writtenFor != castWay)
+            {
+                var (fx, fy) = Direcciones[writtenFor];
+                var (tx, ty) = Direcciones[castWay];
+                double degrees = Math.Atan2(fx * ty - fy * tx, fx * tx + fy * ty) * 180.0 / Math.PI;
+                quarterTurns = ((int)Math.Round(degrees / 90.0, MidpointRounding.ToEven) % 4 + 4) % 4;
+            }
+            var (cx, cy) = MapGeometry.CellToPoint(centro);
+            for (int i = 0; i + 1 < offsets.Count; i += 2)
+            {
+                int dx = offsets[i], dy = offsets[i + 1];
+                for (int n = 0; n < quarterTurns; n++) (dx, dy) = (-dy, dx);
+                int cell = At(cx + dx, cy + dy);
+                if (cell >= 0 && !cells.Contains(cell)) cells.Add(cell);
+            }
+            return cells;
         }
 
         private static (int Dx, int Dy) Turn(int heading, int by) => Direcciones[((heading + by) % 8 + 8) % 8];

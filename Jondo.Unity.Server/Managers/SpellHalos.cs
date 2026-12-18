@@ -182,6 +182,16 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>What goes off when a counter comes to a value: the rows under "CTT" and its number.</summary>
         public static string CounterTrigger(int counter, int value) => $"CTT{counter}={value}";
 
+        /// <summary>
+        /// What goes off when a counter goes down, whatever it comes to: the rows under "CTD" and
+        /// its number. The 3.8 client's trigger parser (dzc.uyj) reads "CTD" right beside "CTT"
+        /// (its values 100 and 101). INFERRED that it is the counter going down: its one row, the
+        /// Matriz Turquesa's (33090: its counter opened at 5, "792 33091 grade 2" under
+        /// CTD33090), is answered by rows that set its state by the counter's value (33091 grade
+        /// 2, Ct33090=4 down to 0), and only 33091 grade 1's "take one" (4072) moves it.
+        /// </summary>
+        public static string CounterWentDown(int counter) => $"CTD{counter}";
+
         private static readonly Regex CounterTriggerShape = new(@"^CTT(?<id>\d+)(?<op>[=<>!])(?<n>-?\d+)$", RegexOptions.Compiled);
 
         /// <summary>Whether a row's trigger, "CTT33276>0", answers the one that went off, "CTT33276=2".</summary>

@@ -342,7 +342,7 @@ namespace Jondo.Unity.Server.Handlers
             if (EffectEngine.NoSeDejaMover(follower)) return;
 
             var walkable = MapManager.GetFightWalkable(fight.ArenaMapId);
-            var occupied = new HashSet<int>();
+            var occupied = new HashSet<int>(fight.DisabledCells);
             foreach (var other in fight.Todos)
                 if (other != null && other.IsAlive && !other.EstaCargado && other != follower) occupied.Add(other.CellId);
 
@@ -370,6 +370,62 @@ namespace Jondo.Unity.Server.Handlers
             CarriedFollows(fight, follower);
             Program.LogDebug($"[Fight] {follower.Id} follows {leader.Id}: {best[0]} to {best[best.Count - 1]}.");
             await RefreshPortalsAsync(fight);
+        }
+
+        /// <summary>
+        /// "Sigue al objetivo" (2187): the walker goes up to the target by the shortest way to a
+        /// free cell beside him, as far as the MP he holds, and spends them: his own walk
+        /// (WalkPathAsync -- tackles paid, the MP left told). The guide's Prismantique "dépense
+        /// ses PM pour se rapprocher de l'attaquant". Not his being moved: a statue that cannot
+        /// be moved still walks (its 7185 is cantBeMoved).
+        /// </summary>
+        /// <remarks>
+        /// It goes off when he is hit (DBE), in somebody else's turn, where the MP in his hand are
+        /// what his last turn left: he walks with the MP that count for him then, the ones his
+        /// next turn starts with (EffectEngine.PuntosQueCuentan). INFERRED: whether MP spent
+        /// out of his turn are owed by the next one -- the guide's "puis récupère ses PM de base",
+        /// the +100 % MP row (2848) that follows, says they are -- is not known; here they are not.
+        /// </remarks>
+        internal static async Task ApproachAsync(NetworkStream stream, FightInstance fight, Fighter walker, Fighter target)
+        {
+            if (walker == null || target == null || !walker.IsAlive || !target.IsAlive || walker == target) return;
+            if (walker.EstaCargado) return;
+            if (fight.CurrentFighter != walker)
+                walker.CurrentMP = Managers.EffectEngine.PuntosQueCuentan(fight, walker, Fighter.CaracteristicaDePuntosDeMovimiento, fight.RoundNumber);
+            if (walker.CurrentMP <= 0) return;
+            if (MapGeometry.Distance(walker.CellId, target.CellId) <= 1
+                || target.ExtraCells.Any(c => MapGeometry.Distance(walker.CellId, c) <= 1)) return;
+
+            var path = ApproachPath(fight, walker, target);
+            if (path == null) return;
+            if (path.Count - 1 > walker.CurrentMP) path = path.Take(walker.CurrentMP + 1).ToList();
+            var walked = await WalkPathAsync(fight, walker, path, stream: stream);
+            Program.LogDebug($"[Fight] {walker.Id} goes up to {target.Id} (2187): {path[0]} to {walked[walked.Count - 1]}.");
+        }
+
+        /// <summary>The shortest way from the walker to a free ground cell beside the target, or null.</summary>
+        internal static List<int> ApproachPath(FightInstance fight, Fighter walker, Fighter target)
+        {
+            var walkable = MapManager.GetFightWalkable(fight.ArenaMapId);
+            var occupied = new HashSet<int>(fight.DisabledCells);
+            foreach (var other in fight.Todos)
+                if (other != null && other.IsAlive && !other.EstaCargado && other != walker)
+                {
+                    occupied.Add(other.CellId);
+                    occupied.UnionWith(other.ExtraCells);
+                }
+
+            List<int> best = null;
+            foreach (int body in target.ExtraCells.Prepend(target.CellId))
+                foreach (int beside in MapGeometry.GetNeighbors(body))
+                {
+                    if (occupied.Contains(beside)) continue;
+                    if (walkable != null && !walkable.Contains(beside)) continue;
+                    var path = MapGeometry.FindShortestPath(walker.CellId, beside, walkable, occupied);
+                    if (path.Count < 2) continue;
+                    if (best == null || path.Count < best.Count) best = path;
+                }
+            return best;
         }
     }
 }

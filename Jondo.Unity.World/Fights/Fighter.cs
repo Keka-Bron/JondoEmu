@@ -645,7 +645,7 @@ namespace Jondo.Unity.World.Fights
         public void StartTurn(int ronda)
         {
             CurrentAP = Math.Max(0, MaxAP + Buffs.De(CaracteristicaDePuntosDeAccion, ronda));
-            CurrentMP = Math.Max(0, MaxMP + Buffs.De(CaracteristicaDePuntosDeMovimiento, ronda));
+            CurrentMP = Math.Max(0, MaxMP + Buffs.De(CaracteristicaDePuntosDeMovimiento, ronda) + MovementPointsFromPercent(ronda));
             APAtTurnStart = CurrentAP;
             MPAtTurnStart = CurrentMP;
             AccumulatedMpLoss = 0;
@@ -671,6 +671,18 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The catalogue's numbers for the two kinds of points.</summary>
         public const int CaracteristicaDePuntosDeAccion = 1;
         public const int CaracteristicaDePuntosDeMovimiento = 23;
+
+        /// <summary>
+        /// 135, movementPointsInitialPercent (the 3.8 client's characteristics): the rows of
+        /// "+#1 % PM" (2848) and "-#1 % PM" (2849) add that share of his own MP to a turn's.
+        /// </summary>
+        public const int MovementPointsPercent = 135;
+
+        /// <summary>
+        /// The MP his "% PM" rows add to a turn: that share of his own (MaxMP), rounded down.
+        /// The Prismantique "récupère ses PM de base" for a turn with its +100 % (the guide).
+        /// </summary>
+        public int MovementPointsFromPercent(int ronda) => MaxMP * Buffs.De(MovementPointsPercent, ronda) / 100;
 
         /// <summary>Where it was before the last movement. Minus one if it has not moved.</summary>
         /// <remarks>

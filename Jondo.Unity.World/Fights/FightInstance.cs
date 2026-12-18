@@ -1164,6 +1164,12 @@ namespace Jondo.Unity.World.Fights
         public List<Glifo> Glifos { get; } = new List<Glifo>();
 
         /// <summary>
+        /// The cells taken off this fight's board ("Desactiva la casilla objetivo", 4076) until a
+        /// 4075 gives them back: nobody walks onto them, nothing is put or sent there.
+        /// </summary>
+        public HashSet<int> DisabledCells { get; } = new HashSet<int>();
+
+        /// <summary>
         /// Who a bomb wall has already caught during the turn in progress.
         /// </summary>
         /// <remarks>

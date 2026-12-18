@@ -1465,6 +1465,9 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>87, CriticalDamageReduction: the target's, taken off a critical blow (ham.bndh).</summary>
         private const int ReduccionCritica = 87;
 
+        /// <summary>197, the characteristic of "#1% de daños" (4041) in the Effects table: a percentage of all he deals.</summary>
+        internal const int AllDamagePercent = 197;
+
         /// <summary>The characteristic that feeds each element in the damage formula.</summary>
         private static int CaracteristicaDelElemento(Jondo.Unity.World.Fights.ElementType elemento)
             => elemento switch
@@ -2892,6 +2895,11 @@ namespace Jondo.Unity.Server.Handlers
                 if (mark.Tipo == Managers.EffectEngine.ColocaUnaTrampa)
                 {
                     yield return CombatMarks.Trap(mark, cell, mark.HechizoQueLoPuso, mark.GradoQueLoPuso);
+                    continue;
+                }
+                if (CombatMarks.IsShownOnly(mark))
+                {
+                    if (CombatMarks.Shown(mark) is { } shown) yield return shown;
                     continue;
                 }
                 bool aura = Managers.ForgelanceCombat.IsAura(fight, mark)
@@ -4654,6 +4662,8 @@ namespace Jondo.Unity.Server.Handlers
             var ocupadas = new HashSet<int>();
             foreach (var otro in fight.Azul) if (otro.IsAlive && otro != walker) { ocupadas.Add(otro.CellId); ocupadas.UnionWith(otro.ExtraCells); }
             foreach (var otro in fight.Rojo) if (otro.IsAlive && otro != walker) { ocupadas.Add(otro.CellId); ocupadas.UnionWith(otro.ExtraCells); }
+            // And the cells taken off the board (4076): no path crosses them.
+            ocupadas.UnionWith(fight.DisabledCells);
             if (ocupadas.Contains(destination)) return;
 
             // The WHOLE path, cell by cell.
@@ -8584,7 +8594,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The moves that travel as a jwe 4: the plain teleport and the symmetric ones.</summary>
         private static bool EsTeletransporte(int efecto)
             => efecto is Jondo.Unity.World.Combat.EffectSupport.Teleport or 1099 or 1100 or 1101 or 1104 or 1105 or 1106
-                      or Jondo.Unity.World.Combat.EffectSupport.OutOfPrison;
+                      or Jondo.Unity.World.Combat.EffectSupport.OutOfPrison or Jondo.Unity.World.Combat.EffectSupport.TeleportFacing;
 
         /// <summary>
         /// The copies of a fighter go: the switch back to visible and one 1029 per copy, in a
@@ -9195,6 +9205,28 @@ namespace Jondo.Unity.Server.Handlers
                     continue;
                 }
 
+                // A mark that only shows (4040 prison glyph, 4074 preview): drawn, nothing fired.
+                if (c.ShownMark != null)
+                {
+                    var shown = CombatMarks.Shown(c.ShownMark);
+                    if (shown != null) await ATodosAsync(fight, shown);
+                    // Never drawn, never taken off: no "mark gone" for an id the client never had.
+                    else c.ShownMark.QuitadaAvisada = true;
+                    Program.LogDebug($"[Fight] Mark {c.ShownMark.Id} ({c.Efecto.EffectId}) of {(c.Caster ?? quienLanza).Id}: " +
+                                     $"{c.ShownMark.Casillas.Count} cell(s) [{string.Join(",", c.ShownMark.Casillas)}], value {c.ShownMark.Color}" +
+                                     (shown == null ? ", not drawn (this protocol has no kind for it)." : "."));
+                    continue;
+                }
+
+                // Cells taken off the board or given back (4076/4075): the fight's state is
+                // already changed, nothing measured goes out for them.
+                if (c.CellsSwitched != null)
+                {
+                    Program.LogDebug($"[Fight] Effect {c.Efecto.EffectId} of spell {hechizo} by {(c.Caster ?? quienLanza).Id}: " +
+                                     $"cells [{string.Join(",", c.CellsSwitched)}]; off the board now [{string.Join(",", fight.DisabledCells)}].");
+                    continue;
+                }
+
                 // The portals (FightPortals.cs): laid, switched off, gone through.
                 if (c.PortalAt >= 0)
                 {
@@ -9221,6 +9253,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (c.Follows > 0)
                 {
                     await FollowAsync(fight, c.Sobre, c.Caster ?? quienLanza, c.Follows);
+                    continue;
+                }
+
+                // "Sigue al objetivo" (2187): the caster walks up to the target with his MP.
+                if (c.ApproachesTarget)
+                {
+                    await ApproachAsync(stream, fight, c.Caster ?? quienLanza, c.Sobre);
                     continue;
                 }
 
@@ -9876,7 +9915,12 @@ namespace Jondo.Unity.Server.Handlers
                 }
 
                 if (c.CounterChanged is { } moved)
+                {
                     Disparo(c.Sobre, Managers.SpellHalos.CounterTrigger(moved.Counter, moved.Value), quienLanza);
+                    // And a counter that went down sets off its "CTD" rows (SpellHalos.CounterWentDown).
+                    if (moved.Value < c.CounterBefore)
+                        Disparo(c.Sobre, Managers.SpellHalos.CounterWentDown(moved.Counter), quienLanza);
+                }
 
                 // A state being removed, or effect 406 ("removes the spell's effects"). This is what
                 // brings Rage back down cleanly, and what takes the beast form off at once with
@@ -11337,7 +11381,8 @@ namespace Jondo.Unity.Server.Handlers
             // A characteristic's total is the base, plus scrolls and equipment -- which already
             // came in the Fighter --, plus whatever the spells add while the fight lasts.
             int elementoDelPersonaje = ConBonos(fuente, CaracteristicaDelElemento(element),
-                                                fuente.GetStatForElement(element), fight.RoundNumber);
+                                                fuente.GetStatForElement(element), fight.RoundNumber)
+                                       + Managers.EffectEngine.PercentOfOwnPoints(fuente, CaracteristicaDelElemento(element), fight.RoundNumber);
             int potencia = ConBonos(fuente, PotenciaCaracteristica, fuente.Power, fight.RoundNumber);
 
             // The client's own preview reads the rest of the blow in this order, rounding down at
@@ -11451,11 +11496,14 @@ namespace Jondo.Unity.Server.Handlers
 
             // What the caster deals, in percent, multiplying everything above: a dream's "%
             // damage". Its guide: every bonus adds up first, and the % of damage multiplies last.
-            if (caster.DamageDealtPercent != 100 && damage > 0)
+            // The same "#1% de daños" (4041) cast in a fight is a row on characteristic 197
+            // (Effects), which nothing else reads: the Carbosaurios' +50 % (32795 grade 6).
+            int porcentajeDelGolpe = caster.DamageDealtPercent + caster.Buffs.De(AllDamagePercent, fight.RoundNumber);
+            if (porcentajeDelGolpe != 100 && damage > 0)
             {
                 int antesDelPorcentaje = damage;
-                damage = Math.Max(0, (int)Math.Round(damage * caster.DamageDealtPercent / 100.0));
-                Program.LogDebug($"[Fight] {caster.Id} deals {caster.DamageDealtPercent}% damage: " +
+                damage = Math.Max(0, (int)Math.Round(damage * Math.Max(0, porcentajeDelGolpe) / 100.0));
+                Program.LogDebug($"[Fight] {caster.Id} deals {porcentajeDelGolpe}% damage: " +
                                  $"{antesDelPorcentaje} becomes {damage}.");
             }
 
@@ -13439,6 +13487,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static bool PisableEnCombate(FightInstance fight, int cell)
         {
+            // A cell taken off the board (4076) is no ground until it is given back.
+            if (fight.DisabledCells.Contains(cell)) return false;
             var pisables = MapManager.GetFightWalkable(fight.MapId);
             if (pisables != null) return pisables.Contains(cell);
             return MapManager.IsCellWalkable(fight.MapId, cell);
