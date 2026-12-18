@@ -2426,9 +2426,12 @@ namespace Jondo.Unity.Server.Managers
             if (questId == SnowmanContestQuest)
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
             // 2528's only pick is the recipe. Keep the actual choice, including an
-            // operator's season override. Zero is reserved for old saves.
+            // operator's season override. Zero is reserved for old saves. The season is read on
+            // the server's clock, the one the season's world event of its start condition (WE=228,
+            // 229 or 230, or 252, 254 or 255) was just judged on (Achievements.CharacterFacts), or
+            // a moved clock hands one season's quest over with another season's recipe.
             if (questId == 2528)
-                run.Seed = 1 + (int)OsavoraSeasons.At(new DateTimeOffset(QuestLog.Clock()));
+                run.Seed = 1 + (int)OsavoraSeasons.At(new DateTimeOffset(Almanax.Clock()));
 
             // A quest taken again gathers afresh: the fresh carrots of a daily are there for the
             // picking the next day too, and were remembered as taken for the whole session.
