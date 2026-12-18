@@ -127,6 +127,8 @@ internal sealed partial class SimulatedPlayer
                 if (!_lobbyOutfitted)
                 {
                     if (session.State.IsInFight) return 1_000;
+                    // Tried once: a kit that keeps failing must not keep the companion from following its leader.
+                    _lobbyOutfitted = true;
                     await OutfitLobbyAsync(session, stop);
                     _lobbyOutfitted = !session.State.IsInFight && _cosmeticsOutfitted;
                 }

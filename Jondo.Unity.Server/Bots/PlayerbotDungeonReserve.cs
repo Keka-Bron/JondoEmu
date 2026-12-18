@@ -15,7 +15,8 @@ namespace Jondo.Unity.Server.Bots;
 /// </summary>
 internal static class PlayerbotDungeonReserve
 {
-    internal sealed record Assignment(long HumanLeaderId, int DungeonId, DateTime Since);
+    /// <param name="WithHealer">The planned group has a healer, so a roster without one is not the planned group.</param>
+    internal sealed record Assignment(long HumanLeaderId, int DungeonId, DateTime Since, bool WithHealer = false);
     private static readonly SemaphoreSlim Gate = new(1, 1);
     // A random search offers over a hundred dungeons: each pass weighs only the closest few.
     private const int DungeonsPerSearch = 10;
@@ -140,14 +141,17 @@ internal static class PlayerbotDungeonReserve
                 // Prefer a specialist Eniripsa; keep tank and damage classes varied.
                 var balanced = PlayerbotPartyComposition.Select(plan.Candidates, existingBreeds,
                     count, b => b.PartyBreed);
+                bool withHealer = existingBreeds.Any(PlayerbotPartyComposition.IsHealer)
+                    || balanced.Any(b => PlayerbotPartyComposition.IsHealer(b.PartyBreed));
                 int taken = 0;
                 foreach (var bot in balanced)
                 {
                     if (Matchmaking.SeekerOf(request.LeaderId) == null) break;
-                    if (!bot.ReserveDungeon(new Assignment(request.LeaderId, plan.Dungeon.Id, now)))
+                    if (!bot.ReserveDungeon(new Assignment(request.LeaderId, plan.Dungeon.Id, now, withHealer)))
                     {
                         // A concurrent claim of our first healer must not leave the damage slots committed alone.
-                        if (taken == 0 && !existingBreeds.Any(PlayerbotPartyComposition.IsHealer)) break;
+                        if (taken == 0 && PlayerbotPartyComposition.IsHealer(bot.PartyBreed)
+                            && !existingBreeds.Any(PlayerbotPartyComposition.IsHealer)) break;
                         continue;
                     }
                     available.Remove(bot);

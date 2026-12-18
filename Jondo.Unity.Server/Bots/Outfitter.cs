@@ -293,7 +293,8 @@ namespace Jondo.Unity.Server.Bots
             foreach (var (slot, piece) in baseline.Slots) result.Slots[slot] = piece;
             result.Score = baseline.Score;
 
-            foreach (int slot in new[] { Hat, Cloak, Boots, Belt, Shield })
+            // Only what the look shows: boots and belt are not drawn, so trading their power buys nothing.
+            foreach (int slot in new[] { Hat, Cloak, Shield })
             {
                 if (!result.Slots.TryGetValue(slot, out var current)) continue;
                 double before = Score(current, element);

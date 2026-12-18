@@ -192,7 +192,7 @@ internal sealed partial class SimulatedPlayer
             // The common queue can mix two searches between reservation and acceptance.
             // Check the actual roster, including humans, before confirming a reserve seat.
             if (humans.Length == 0 || DungeonManager.Get(offer.DungeonId) is not { } dungeon
-                || (DungeonAssignment != null && !members.Any(id =>
+                || (DungeonAssignment is { WithHealer: true } && !members.Any(id =>
                     PlayerbotPartyComposition.IsHealer(SessionRegistry.FindByCharacter(id)?.State.Breed ?? 0)))
                 || !PlayerbotPartyRules.DungeonLevelFits(session.State.CharacterLevel,
                     humans.Min(other => other!.State.CharacterLevel), dungeon.MinLevel)

@@ -50,7 +50,7 @@ internal static class PlayerbotPartyComposition
             }).ToArray();
     }
 
-    private static bool IsRanged(int breed) => breed is 2 or 3 or 8 or 13 or 17 or 20;
+    private static bool IsRanged(int breed) => breed is 2 or 3 or 9 or 13 or 17 or 20;
 
     internal static IReadOnlyList<T> Select<T>(IEnumerable<T> orderedCandidates,
         IEnumerable<int> existingBreeds, int slots, Func<T, int> breedOf) where T : class
@@ -67,7 +67,8 @@ internal static class PlayerbotPartyComposition
             candidates.Remove(bot);
         }
 
-        // Do not knowingly finalize a group without at least one healer.
+        // A healer comes first when one can be had. It is a preference, not a condition: with no healer of
+        // the level bracket the group still forms, or the player's search would wait for ever.
         if (!party.Any(IsHealer))
         {
             var healer = candidates
@@ -76,8 +77,7 @@ internal static class PlayerbotPartyComposition
                 .OrderBy(x => HealerRank(breedOf(x.bot)))
                 .ThenBy(x => x.index)
                 .Select(x => x.bot).FirstOrDefault();
-            if (healer == null) return Array.Empty<T>();
-            Take(healer);
+            if (healer != null) Take(healer);
         }
 
         if (result.Count < slots && !party.Any(IsFrontliner))

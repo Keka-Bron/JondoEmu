@@ -1,5 +1,5 @@
 using System;
-using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server;
 using Microsoft.Data.Sqlite;
 using Xunit;
 

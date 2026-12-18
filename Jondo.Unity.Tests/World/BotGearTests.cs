@@ -68,13 +68,17 @@ namespace Jondo.Unity.Tests.World
                 Piece(910005, 17, 50, (118, 42)), Piece(910006, 17, 49, (118, 40)),
                 Piece(910007, 17, 48, (118, 38)), Piece(910008, 17, 47, (118, 36)),
                 Piece(910009, 1, 50, (118, 30)), Piece(910010, 10, 50, (125, 20)),
-                Piece(910011, 11, 50, (125, 20))
+                Piece(910011, 11, 50, (125, 20)), Piece(910012, 10, 50, (125, 19)),
+                Piece(910013, 11, 50, (125, 19))
             };
             var best = Outfitter.Best(50, Outfitter.Element.Strength, pieces);
             var looks = Enumerable.Range(1, 24)
                 .Select(seed => Outfitter.Diverse(50, Outfitter.Element.Strength, pieces, seed)).ToArray();
             Assert.True(looks.Select(p => p.Slots[Outfitter.Hat].Gid).Distinct().Count() >= 3);
             Assert.True(looks.Select(p => p.Slots[Outfitter.Cloak].Gid).Distinct().Count() >= 3);
+            // Boots and belt are not drawn on the character: they stay the strongest ones.
+            Assert.All(looks, plan => Assert.Equal(best.Slots[Outfitter.Belt].Gid, plan.Slots[Outfitter.Belt].Gid));
+            Assert.All(looks, plan => Assert.Equal(best.Slots[Outfitter.Boots].Gid, plan.Slots[Outfitter.Boots].Gid));
             Assert.All(looks, plan =>
             {
                 Assert.True(plan.Score >= best.Score * 0.78);

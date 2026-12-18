@@ -29,11 +29,13 @@ public sealed class PlayerbotPartyCompositionTests
     }
 
     [Fact]
-    public void A_full_dungeon_group_is_never_filled_by_bots_without_a_healer()
+    public void With_no_healer_to_be_had_the_group_still_forms_tank_first()
     {
+        // A healer is a preference: without one in the bracket the player's search must not wait for ever.
         var pool = new[] { new Candidate(1, 8), new Candidate(2, 9),
             new Candidate(3, 11), new Candidate(4, 1) };
-        Assert.Empty(PlayerbotPartyComposition.Select(pool, new[] { 8 }, 3, x => x.Breed));
+        var chosen = PlayerbotPartyComposition.Select(pool, new[] { 8 }, 3, x => x.Breed);
+        Assert.Equal(new[] { 11, 9, 1 }, chosen.Select(x => x.Breed));
     }
 
     [Fact]
