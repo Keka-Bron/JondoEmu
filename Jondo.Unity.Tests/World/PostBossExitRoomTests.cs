@@ -107,6 +107,8 @@ namespace Jondo.Unity.Tests.World
             131,  // Kumijo: the quest's own template stands in for him while «Quand les esprits s'échauffent» runs.
             139,  // Hell Mina: away while she is sent after Karnhell («Pas de fumée sans feu»).
             108, 109,   // under review: the Brotherhood towers' heart rooms have no NPC of the row.
+            213, 214,   // Source (3.8): La Vagabunda (8088) is not placed yet, at her door either, so nobody gets in.
+            219, 220,   // Source (3.8): Tiama (8102) and her Vengeance (8099) are not placed yet, nor La Decana at the door.
         };
 
         /// <summary>

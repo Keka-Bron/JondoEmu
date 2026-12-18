@@ -798,6 +798,23 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// The room a written line's resume reply goes back to, as the line's «#1», when the line's
+        /// text names a map there; null otherwise.
+        /// </summary>
+        internal static IReadOnlyList<string>? ResumeRoomNamed(long pregunta, Jondo.Unity.World.Content.DialogueLine frase, int npcId)
+        {
+            if (Managers.LinePlaceholders.KindFor(pregunta, npcId) != Managers.LinePlaceholders.Kind.Map) return null;
+            long mapa = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;
+            foreach (var choice in frase.Choices)
+            {
+                if (choice.Door != Jondo.Unity.World.Content.DialogueChoice.ResumeDoor) continue;
+                long room = DungeonHandler.ResumeRoomFor(choice.Dungeon, mapa, npcId);
+                if (room != 0) return new[] { room.ToString(System.Globalization.CultureInfo.InvariantCulture) };
+            }
+            return null;
+        }
+
+        /// <summary>
         /// Sends a question with its answers, and makes sure there is at least one.
         /// </summary>
         /// <remarks>
@@ -824,6 +841,12 @@ namespace Jondo.Unity.Server.Handlers
             // A written line that names the character carries his name (Curro's 20681).
             if ((lineParameters == null || lineParameters.Count == 0) && frase?.NamesTheCharacter == true)
                 lineParameters = new[] { SessionContext.State.CharacterName ?? "" };
+
+            // A line that names a map («$map#1», the Source keepers' «mapa#1») names the room its
+            // resume reply goes back to: «*un lugar aparece en tu mente: mapa#1 *» before «Regresar a
+            // este lugar». Inferred from the texts: no capture shows what the keepers send there.
+            if ((lineParameters == null || lineParameters.Count == 0) && frase != null && banker == null)
+                lineParameters = ResumeRoomNamed(pregunta, frase, plantilla?.Id ?? SessionContext.State.OpenDialogueNpcId);
 
             // Any other line's «#1», read off its own text: the character's name, breed or level
             // (Hal Ylanza's «¡Te doy la bienvenida, #1!» went out with an empty gap). A banker's
@@ -1176,6 +1199,10 @@ namespace Jondo.Unity.Server.Handlers
             // The keyring's door only while the keyring can open it, as the guardians' own reply.
             if (choice.Door == Jondo.Unity.World.Content.DialogueChoice.KeyringDoor
                 && DungeonHandler.KeyringCannotOpen(SessionContext.State.MapId, npcId)) return "door keyring unavailable";
+            // A resume reply only while there is a room to go back to: the template's is offered the same way.
+            if (choice.Door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor
+                && DungeonHandler.ResumeRoomFor(choice.Dungeon, SessionContext.State.MapId, npcId) == 0)
+                return $"door resume (no saved room in dungeon {choice.Dungeon})";
             // A colour dungeon's boss room only for the colours won (the Gelatinous Dimension's puddles).
             if (choice.TeleportsTo != 0 && !Managers.DungeonPuddles.Opens(SessionContext.State.CharacterId, choice.TeleportsTo)) return $"teleport {choice.TeleportsTo} (dungeon conditions)";
             if (choice.Cells.Count > 0 && !choice.Cells.Contains(SessionContext.State.CellId)) return $"cells {string.Join(",", choice.Cells)} (current {SessionContext.State.CellId})";
@@ -2207,7 +2234,13 @@ namespace Jondo.Unity.Server.Handlers
             // map change and there is nothing more to tell him.
             long dondeHabla = SessionContext.State.OpenDialogueMapId;
             if (dondeHabla == 0) dondeHabla = SessionContext.State.MapId;
-            if (await DungeonHandler.AtTheDoorAsync(stream, dondeHabla, reply, elegidaAhora?.Door ?? ""))
+            // A resume reply that leads to a line is a step of the talk, not the door: the Source
+            // keepers show where the run stopped («mapa#1») before «Regresar a este lugar» goes.
+            string puertaEscrita = elegidaAhora == null
+                                   || (elegidaAhora.Door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor && elegidaAhora.Next != 0)
+                ? "" : elegidaAhora.Door;
+            if (await DungeonHandler.AtTheDoorAsync(stream, dondeHabla, reply, puertaEscrita,
+                    puertaEscrita.Length > 0 ? elegidaAhora!.Dungeon : 0))
             {
                 CerrarConversacion();
                 if (elegidaAhora != null && elegidaAhora.Door.Length > 0 && elegidaAhora.TakesAll.Count > 0)

@@ -68,6 +68,9 @@ namespace Jondo.Unity.Tests.Content
                         int step = int.Parse(bound.Groups[2].Value);
                         int its = owner.GetValueOrDefault(step);
                         if (its != 0 && named.Contains(its)) continue;
+                        // A row about quests this world has not got (the Source's, client 3.8, on the 3.6
+                        // base) is checked by the world that has them, where its steps have an owner.
+                        if (its == 0 && named.Count > 0 && named.All(q => !starts.ContainsKey(q))) continue;
                         // Right beside a step of the quest the row is about, so that one was meant.
                         int meant = new[] { step - 1, step + 1 }.Select(id => owner.GetValueOrDefault(id)).FirstOrDefault(q => q != 0 && named.Contains(q));
                         if (its != 0 && (meant == 0 || Needs(meant, its, new()) || Needs(its, meant, new()))) continue;

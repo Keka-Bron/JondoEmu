@@ -22,8 +22,21 @@ namespace Jondo.Unity.Tests.Content
         public void What_the_line_says_is_filled(string text, Kind kind)
             => Assert.Equal(kind, LinePlaceholders.KindOf(text));
 
+        /// <summary>
+        /// A map: «$map#1», and the Source keepers' «mapa#1» / «map#1», whose Spanish and English
+        /// texts lost the «$» the French one has. Never the character's name; the conversation fills it.
+        /// </summary>
         [Theory]
         [InlineData("¿Quieres volver a $map#1?")]
+        [InlineData("*un lugar aparece en tu mente: mapa#1 *")]
+        [InlineData("*a place springs to mind: map#1 *")]
+        public void A_map_is_not_the_character(string text)
+        {
+            Assert.Equal(Kind.Map, LinePlaceholders.KindOf(text));
+            Assert.Null(LinePlaceholders.ValueOf(Kind.Map, "Someone", 9, 135));
+        }
+
+        [Theory]
         [InlineData("vuelve dentro de #1 hora/s si quieres seguir")]
         [InlineData("Vuelve dentro de #1 h, ya veremos")]
         [InlineData("te costará #1 kamas")]

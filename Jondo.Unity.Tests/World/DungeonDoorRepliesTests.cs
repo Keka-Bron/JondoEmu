@@ -66,6 +66,29 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void A_keeper_who_only_calls_the_party_keeps_every_call()
+        {
+            // Joris (8035) keeps no key and no keyring: «Teletransportar a los miembros del grupo»
+            // brings the party to each of the Source's terraces, and he declares it four times
+            // (client 3.8), one per stage of Zuhul's story. Each one a line offers has to work.
+            var partyTexts = new HashSet<long> { 1202090, 1231836, 1232193, 1233486 };
+            (long, long)[] joris =
+            {
+                (83586, 1202090), (83637, 1231814), (83641, 1231818), (94410, 1231836),
+                (94413, 1232193), (94577, 1233486),
+            };
+            var options = DungeonDoor.Pick(joris.Select(r => r.Item1).ToArray(),
+                                           joris.Select(r => r.Item2).ToArray(),
+                                           KeyringTexts, KeyTexts, partyCallTexts: partyTexts);
+
+            Assert.NotNull(options);
+            Assert.False(options!.Asks);
+            Assert.Equal(83586, options.PartyCall);
+            Assert.Equal(new long[] { 83586, 94410, 94413, 94577 }, options.PartyCalls.OrderBy(r => r));
+            Assert.Equal(0, options.Key + options.Keyring + options.Resume);
+        }
+
+        [Fact]
         public void Mawy_offers_the_keyring_and_the_key_of_her_own_dungeon()
         {
             var options = PickFrom(Mawy);

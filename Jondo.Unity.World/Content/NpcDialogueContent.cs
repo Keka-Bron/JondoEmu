@@ -274,9 +274,10 @@ namespace Jondo.Unity.World.Content
         public int TeleportPassage { get; init; }
 
         /// <summary>
-        /// The dungeon door this reply opens, «key» or «keyring», or empty: the reply goes in by
-        /// the dungeon's key or by the keyring, spent and checked as at any guardian's door
-        /// (DungeonHandler). For the replies the door cannot find by their wording -- Virgil's
+        /// The dungeon door this reply opens, «key», «keyring» or «resume», or empty: the reply goes
+        /// in by the dungeon's key or by the keyring, spent and checked as at any guardian's door
+        /// (DungeonHandler), or back to the room where the run stopped (<see cref="ResumeDoor"/>).
+        /// For the replies the door cannot find by their wording -- Virgil's
         /// «Enseñar las plumas, darle la llave y entrar.» in the first room of Lord Crow's library.
         /// </summary>
         public string Door { get; init; } = "";
@@ -286,6 +287,25 @@ namespace Jondo.Unity.World.Content
 
         /// <summary>The keyring door, <see cref="Door"/>.</summary>
         public const string KeyringDoor = "keyring";
+
+        /// <summary>
+        /// The resume door, <see cref="Door"/>: the reply takes the character back to the room of
+        /// the dungeon where the run stopped, the checkpoint DungeonProgress keeps per character and
+        /// dungeon. With a <see cref="Next"/> it is a step of the conversation instead, offered only
+        /// while there is a room to go back to: the Source keepers' «Retomar la arena donde la
+        /// dejaste» shows «*un lugar aparece en tu mente: mapa#1 *» first, and its «Regresar a este
+        /// lugar» is the reply that goes.
+        /// </summary>
+        public const string ResumeDoor = "resume";
+
+        /// <summary>
+        /// The dungeon this reply's <see cref="Door"/> opens or resumes, by its id, or zero for the one
+        /// whose entrance the conversation is on. Two dungeons can share an entrance and a keeper:
+        /// each Source keeper guards an adventure-mode dungeon and its normal-mode twin behind one
+        /// door, and the reply's wording («Entrar en la arena (modo aventura)», «Entrar en la arena»)
+        /// is not something the server should read.
+        /// </summary>
+        public int Dungeon { get; init; }
 
         /// <summary>
         /// The numbers this reply carries inside its own message, for the client to read into
@@ -1744,6 +1764,7 @@ namespace Jondo.Unity.World.Content
                             TeleportPassage = (int)Number(choice, "passage"),
                             Door = choice.TryGetProperty("door", out var door) && door.ValueKind == JsonValueKind.String
                                    ? door.GetString() ?? "" : "",
+                            Dungeon = (int)Number(choice, "dungeon"),
                             Parameters = Numbers(choice, "params"),
                             ParameterArgs = ParameterArguments(choice),
                             DreamPointsPercent = (int)Number(choice, "dreamPointsPercent"),
@@ -2181,6 +2202,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.WalksOff) writer.WriteBoolean("walksOff", true);
                             if (choice.Criterion.Length > 0) writer.WriteString("criterion", choice.Criterion);
                             if (choice.Door.Length > 0) writer.WriteString("door", choice.Door);
+                            if (choice.Dungeon != 0) writer.WriteNumber("dungeon", choice.Dungeon);
                             WriteIds(writer, "stagings", choice.Stagings);
                             WriteIds(writer, "cells", choice.Cells);
                             writer.WriteEndObject();
@@ -2372,10 +2394,20 @@ namespace Jondo.Unity.World.Content
                                   "not one of its lines.");
                     }
 
-                    if (choice.Door.Length > 0 && choice.Door != DialogueChoice.KeyDoor && choice.Door != DialogueChoice.KeyringDoor)
+                    if (choice.Door.Length > 0 && choice.Door != DialogueChoice.KeyDoor && choice.Door != DialogueChoice.KeyringDoor
+                        && choice.Door != DialogueChoice.ResumeDoor)
                     {
-                        wrong.Add($"reply {choice.Reply} opens door «{choice.Door}», which is neither " +
-                                  $"«{DialogueChoice.KeyDoor}» nor «{DialogueChoice.KeyringDoor}».");
+                        wrong.Add($"reply {choice.Reply} opens door «{choice.Door}», which is none of " +
+                                  $"«{DialogueChoice.KeyDoor}», «{DialogueChoice.KeyringDoor}» and «{DialogueChoice.ResumeDoor}».");
+                    }
+
+                    if (choice.Dungeon < 0)
+                    {
+                        wrong.Add($"reply {choice.Reply} names dungeon {choice.Dungeon}, which is no dungeon id.");
+                    }
+                    else if (choice.Dungeon != 0 && choice.Door.Length == 0)
+                    {
+                        wrong.Add($"reply {choice.Reply} names dungeon {choice.Dungeon} and no door to open it by.");
                     }
                 }
             }
@@ -2388,7 +2420,7 @@ namespace Jondo.Unity.World.Content
             "giftPicks",
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
-            "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",
+            "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door", "dungeon",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",

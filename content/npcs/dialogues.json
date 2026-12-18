@@ -201872,6 +201872,439 @@
         }
       ],
       "why": "The koalak keeper of the Koulosse's dungeon (Cueva del Trankitronko, dungeon 30), who stands on cell 81. From afar he only says «Approche... Viens me voir en face» (3161); face to face, on one of the two cells in front of him (95, 96), he speaks his mind (3119) and offers the keyring, the key, «Demander plus d'informations» (2743, his only other sentence, 3120) and the party's call (11176). INFERRED: that 3120 offers the door again."
+    },
+    {
+      "npc": 8087,
+      "map": 244974849,
+      "opening": 71425,
+      "lines": [
+        {
+          "message": 71425,
+          "choices": [
+            { "reply": 94297, "next": 71428, "criterion": "Qa=2568&Qo<19692" },
+            { "reply": 94300, "next": 71426, "door": "resume", "dungeon": 211 },
+            { "reply": 94301, "criterion": "Qf=2568|(Qa=2568&Qo>19692)", "door": "key", "dungeon": 211 },
+            { "reply": 94303, "next": 71427, "door": "resume", "dungeon": 212 },
+            { "reply": 94304, "criterion": "OA=9104", "door": "key", "dungeon": 212 },
+            { "reply": 94305 },
+            { "reply": 94392, "criterion": "Qa=2568&Qo>19692&Qo<19693", "teleport": 245631236, "cell": 259 }
+          ]
+        },
+        {
+          "message": 71428,
+          "choices": [
+            { "reply": 94311, "criterion": "Qa=2568&Qo<19692", "door": "key", "dungeon": 211 },
+            { "reply": 94312 }
+          ]
+        },
+        {
+          "message": 71426,
+          "choices": [
+            { "reply": 94299, "door": "resume", "dungeon": 211 }
+          ]
+        },
+        {
+          "message": 71427,
+          "choices": [
+            { "reply": 94302, "door": "resume", "dungeon": 212 }
+          ]
+        }
+      ],
+      "why": "La Protectora (8087), keeper of the Arena Vitrificada, at the door of the Arena (244974849); she guards the adventure-mode dungeon 211 and its normal-mode twin 212 (client 3.8 NpcTemplates, dungeons). Words and ids are the client's; the wiring is INFERRED from the texts, the order of their text keys and the guides, no capture shows it. During «2568» and until its boss is beaten (objective 19692), «Buscar una forma de entrar» (94297) gets the sensory line (71428), whose «sin perder un minuto» (94311) enters adventure mode and «Quedarte donde estás» (94312) does nothing: the first dungeon of each zone is done in adventure mode during its quest and cannot be entered before (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update). Once that boss is beaten or the quest is done, «Entrar (modo aventura)» (94301) enters it again; the normal mode (94304) opens with the achievement «Le héraut des siècles» (OA=9104), which unlocks the advanced mode of every Source dungeon at once (same source). «Retomar ... donde la dejaste» (94300 adventure, 94303 normal) shows only with a saved room of that dungeon and leads to «*un lugar aparece en tu mente: mapa#1 *» (71426, 71427: the lower message is the adventure one, from the text-key order), whose #1 is that room (source38 critic C15, unconfirmed); its «Regresar a este lugar» (94299, 94302) goes back there. «Teletransportar a los miembros del grupo» (94305) brings the party to the door. «Volver junto a los restos del gólem» (94392) takes whoever beat the boss and left without the golem heart (objective 19693) back to the remains in 245631236, landing on cell 259, INFERRED: open floor in the middle of the room (3.8 map data). «Conseguir acceso» is left out: nothing says where it leads."
+    },
+    {
+      "npc": 8087,
+      "map": 0,
+      "opening": 71450,
+      "lines": [
+        {
+          "message": 71450,
+          "choices": [
+            { "reply": 94371 },
+            { "reply": 94372 }
+          ]
+        }
+      ],
+      "why": "La Protectora (8087), keeper of the Arena Vitrificada, standing as a statue in the dungeon's exit rooms (245631236 adventure mode, 245630976 normal mode; content/world/dungeon_exits.json): «*te observa con una mirada de piedra*» (71450), her second opening in the client, with «Abandonar» (94371), the exit reply that sees the winners out through the dungeon's way out, and «Quedarte un poco más» (94372), which does nothing. Any map: her door has its own tree."
+    },
+    {
+      "npc": 8088,
+      "map": 244191495,
+      "opening": 71429,
+      "lines": [
+        {
+          "message": 71429,
+          "choices": [
+            { "reply": 94313, "next": 71430, "criterion": "Qa=2569&Qo<19701" },
+            { "reply": 94318, "next": 71431, "door": "resume", "dungeon": 213 },
+            { "reply": 94319, "criterion": "Qf=2569|(Qa=2569&Qo>19701)", "door": "key", "dungeon": 213 },
+            { "reply": 94321, "next": 71432, "door": "resume", "dungeon": 214 },
+            { "reply": 94322, "criterion": "OA=9104", "door": "key", "dungeon": 214 },
+            { "reply": 94323 },
+            { "reply": 94393, "criterion": "Qa=2569&Qo>19701&Qo<19702", "teleport": 245895428, "cell": 272 }
+          ]
+        },
+        {
+          "message": 71430,
+          "choices": [
+            { "reply": 94314, "criterion": "Qa=2569&Qo<19701", "door": "key", "dungeon": 213 },
+            { "reply": 94315 }
+          ]
+        },
+        {
+          "message": 71431,
+          "choices": [
+            { "reply": 94317, "door": "resume", "dungeon": 213 }
+          ]
+        },
+        {
+          "message": 71432,
+          "choices": [
+            { "reply": 94320, "door": "resume", "dungeon": 214 }
+          ]
+        }
+      ],
+      "why": "La Vagabunda (8088), keeper of the Escondite del Viento Viajero, at the door of the Hideout (244191495); she guards the adventure-mode dungeon 213 and its normal-mode twin 214 (client 3.8 NpcTemplates, dungeons). Words and ids are the client's; the wiring is INFERRED from the texts, the order of their text keys and the guides, no capture shows it. During «2569» and until its boss is beaten (objective 19701), «Buscar una forma de entrar» (94313) gets the sensory line (71430), whose «sin perder un minuto» (94314) enters adventure mode and «Quedarte donde estás» (94315) does nothing: the first dungeon of each zone is done in adventure mode during its quest and cannot be entered before (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update). Once that boss is beaten or the quest is done, «Entrar (modo aventura)» (94319) enters it again; the normal mode (94322) opens with the achievement «Le héraut des siècles» (OA=9104), which unlocks the advanced mode of every Source dungeon at once (same source). «Retomar ... donde la dejaste» (94318 adventure, 94321 normal) shows only with a saved room of that dungeon and leads to «*un lugar aparece en tu mente: mapa#1 *» (71431, 71432: the lower message is the adventure one, from the text-key order), whose #1 is that room (source38 critic C15, unconfirmed); its «Regresar a este lugar» (94317, 94320) goes back there. «Teletransportar a los miembros del grupo» (94323) brings the party to the door. «Volver junto a los restos del gólem» (94393) takes whoever beat the boss and left without the golem heart (objective 19702) back to the remains in 245895428, landing on cell 272, INFERRED: open floor in the middle of the room (3.8 map data). «Conseguir acceso» is left out: nothing says where it leads."
+    },
+    {
+      "npc": 8088,
+      "map": 0,
+      "opening": 71451,
+      "lines": [
+        {
+          "message": 71451,
+          "choices": [
+            { "reply": 94373 },
+            { "reply": 94374 }
+          ]
+        }
+      ],
+      "why": "La Vagabunda (8088), keeper of the Escondite del Viento Viajero, standing as a statue in the dungeon's exit rooms (245895428 adventure mode, 245895168 normal mode; content/world/dungeon_exits.json): «*te observa con una mirada de piedra*» (71451), her second opening in the client, with «Abandonar» (94373), the exit reply that sees the winners out through the dungeon's way out, and «Quedarte un poco más» (94374), which does nothing. Any map: her door has its own tree."
+    },
+    {
+      "npc": 8089,
+      "map": 243270407,
+      "opening": 71433,
+      "lines": [
+        {
+          "message": 71433,
+          "choices": [
+            { "reply": 94324, "next": 71434, "criterion": "Qa=2570&Qo<19709" },
+            { "reply": 94329, "next": 71435, "door": "resume", "dungeon": 215 },
+            { "reply": 94330, "criterion": "Qf=2570|(Qa=2570&Qo>19709)", "door": "key", "dungeon": 215 },
+            { "reply": 94332, "next": 71436, "door": "resume", "dungeon": 216 },
+            { "reply": 94333, "criterion": "OA=9104", "door": "key", "dungeon": 216 },
+            { "reply": 94334 },
+            { "reply": 94394, "criterion": "Qa=2570&Qo>19709&Qo<19710", "teleport": 246157572, "cell": 328 },
+            { "reply": 94508, "criterion": "Qa=2570&Qo>19710&Qo<19745", "teleport": 246157572, "cell": 328 }
+          ]
+        },
+        {
+          "message": 71434,
+          "choices": [
+            { "reply": 94325, "criterion": "Qa=2570&Qo<19709", "door": "key", "dungeon": 215 },
+            { "reply": 94326 }
+          ]
+        },
+        {
+          "message": 71435,
+          "choices": [
+            { "reply": 94328, "door": "resume", "dungeon": 215 }
+          ]
+        },
+        {
+          "message": 71436,
+          "choices": [
+            { "reply": 94331, "door": "resume", "dungeon": 216 }
+          ]
+        }
+      ],
+      "why": "La Historiadora (8089), keeper of the Archivos de la Corteza, at the door of the Archives (243270407); she guards the adventure-mode dungeon 215 and its normal-mode twin 216 (client 3.8 NpcTemplates, dungeons). Words and ids are the client's; the wiring is INFERRED from the texts, the order of their text keys and the guides, no capture shows it. During «2570» and until its boss is beaten (objective 19709), «Buscar una forma de entrar» (94324) gets the sensory line (71434), whose «sin perder un minuto» (94325) enters adventure mode and «Quedarte donde estás» (94326) does nothing: the first dungeon of each zone is done in adventure mode during its quest and cannot be entered before (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update). Once that boss is beaten or the quest is done, «Entrar (modo aventura)» (94330) enters it again; the normal mode (94333) opens with the achievement «Le héraut des siècles» (OA=9104), which unlocks the advanced mode of every Source dungeon at once (same source). «Retomar ... donde la dejaste» (94329 adventure, 94332 normal) shows only with a saved room of that dungeon and leads to «*un lugar aparece en tu mente: mapa#1 *» (71435, 71436: the lower message is the adventure one, from the text-key order), whose #1 is that room (source38 critic C15, unconfirmed); its «Regresar a este lugar» (94328, 94331) goes back there. «Teletransportar a los miembros del grupo» (94334) brings the party to the door. «Volver junto a los restos del gólem» (94394) takes whoever beat the boss and left without the golem heart (objective 19710) back to the remains in 246157572; «Volver junto a la piedra negra» (94508) does the same for the black stone (objective 19745, after the heart), landing on cell 328, INFERRED: open floor in the middle of the room (3.8 map data). «Conseguir acceso» is left out: nothing says where it leads."
+    },
+    {
+      "npc": 8089,
+      "map": 0,
+      "opening": 71452,
+      "lines": [
+        {
+          "message": 71452,
+          "choices": [
+            { "reply": 94375 },
+            { "reply": 94376 }
+          ]
+        }
+      ],
+      "why": "La Historiadora (8089), keeper of the Archivos de la Corteza, standing as a statue in the dungeon's exit rooms (246157572 adventure mode, 246157312 normal mode; content/world/dungeon_exits.json): «*te observa con una mirada de piedra*» (71452), her second opening in the client, with «Abandonar» (94375), the exit reply that sees the winners out through the dungeon's way out, and «Quedarte un poco más» (94376), which does nothing. Any map: her door has its own tree."
+    },
+    {
+      "npc": 8090,
+      "map": 241972244,
+      "opening": 71437,
+      "lines": [
+        {
+          "message": 71437,
+          "choices": [
+            { "reply": 94335, "next": 71438, "criterion": "Qa=2571&Qo<19717" },
+            { "reply": 94340, "next": 71439, "door": "resume", "dungeon": 209 },
+            { "reply": 94341, "criterion": "Qf=2571|(Qa=2571&Qo>19717)", "door": "key", "dungeon": 209 },
+            { "reply": 94343, "next": 71440, "door": "resume", "dungeon": 210 },
+            { "reply": 94344, "criterion": "OA=9104", "door": "key", "dungeon": 210 },
+            { "reply": 94345 },
+            { "reply": 94395, "criterion": "Qa=2571&Qo>19717&Qo<19718", "teleport": 246417668, "cell": 272 }
+          ]
+        },
+        {
+          "message": 71438,
+          "choices": [
+            { "reply": 94336, "criterion": "Qa=2571&Qo<19717", "door": "key", "dungeon": 209 },
+            { "reply": 94337 }
+          ]
+        },
+        {
+          "message": 71439,
+          "choices": [
+            { "reply": 94339, "door": "resume", "dungeon": 209 }
+          ]
+        },
+        {
+          "message": 71440,
+          "choices": [
+            { "reply": 94342, "door": "resume", "dungeon": 210 }
+          ]
+        }
+      ],
+      "why": "La Psicopompa (8090), keeper of the Pozo de las Sombralmas, at the door of the Well (241972244); she guards the adventure-mode dungeon 209 and its normal-mode twin 210 (client 3.8 NpcTemplates, dungeons). Words and ids are the client's; the wiring is INFERRED from the texts, the order of their text keys and the guides, no capture shows it. During «2571» and until its boss is beaten (objective 19717), «Buscar una forma de entrar» (94335) gets the sensory line (71438), whose «sin perder un minuto» (94336) enters adventure mode and «Quedarte donde estás» (94337) does nothing: the first dungeon of each zone is done in adventure mode during its quest and cannot be entered before (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update). Once that boss is beaten or the quest is done, «Entrar (modo aventura)» (94341) enters it again; the normal mode (94344) opens with the achievement «Le héraut des siècles» (OA=9104), which unlocks the advanced mode of every Source dungeon at once (same source). «Retomar ... donde la dejaste» (94340 adventure, 94343 normal) shows only with a saved room of that dungeon and leads to «*un lugar aparece en tu mente: mapa#1 *» (71439, 71440: the lower message is the adventure one, from the text-key order), whose #1 is that room (source38 critic C15, unconfirmed); its «Regresar a este lugar» (94339, 94342) goes back there. «Teletransportar a los miembros del grupo» (94345) brings the party to the door. «Volver junto a los restos del gólem» (94395) takes whoever beat the boss and left without the golem heart (objective 19718) back to the remains in 246417668, landing on cell 272, INFERRED: open floor in the middle of the room (3.8 map data). «Conseguir acceso» is left out: nothing says where it leads."
+    },
+    {
+      "npc": 8090,
+      "map": 0,
+      "opening": 71453,
+      "lines": [
+        {
+          "message": 71453,
+          "choices": [
+            { "reply": 94377 },
+            { "reply": 94378 }
+          ]
+        }
+      ],
+      "why": "La Psicopompa (8090), keeper of the Pozo de las Sombralmas, standing as a statue in the dungeon's exit rooms (246417668 adventure mode, 246417408 normal mode; content/world/dungeon_exits.json): «*te observa con una mirada de piedra*» (71453), her second opening in the client, with «Abandonar» (94377), the exit reply that sees the winners out through the dungeon's way out, and «Quedarte un poco más» (94378), which does nothing. Any map: her door has its own tree."
+    },
+    {
+      "npc": 8091,
+      "map": 241973515,
+      "opening": 71441,
+      "lines": [
+        {
+          "message": 71441,
+          "choices": [
+            { "reply": 94346, "next": 71442, "criterion": "Qa=2572&Qo<19725" },
+            { "reply": 94351, "next": 71443, "door": "resume", "dungeon": 217 },
+            { "reply": 94352, "criterion": "Qf=2572|(Qa=2572&Qo>19725)", "door": "key", "dungeon": 217 },
+            { "reply": 94354, "next": 71444, "door": "resume", "dungeon": 218 },
+            { "reply": 94355, "criterion": "OA=9104", "door": "key", "dungeon": 218 },
+            { "reply": 94356 },
+            { "reply": 94396, "criterion": "Qa=2572&Qo>19725&Qo<19726", "teleport": 246681860, "cell": 286 }
+          ]
+        },
+        {
+          "message": 71442,
+          "choices": [
+            { "reply": 94347, "criterion": "Qa=2572&Qo<19725", "door": "key", "dungeon": 217 },
+            { "reply": 94348 }
+          ]
+        },
+        {
+          "message": 71443,
+          "choices": [
+            { "reply": 94350, "door": "resume", "dungeon": 217 }
+          ]
+        },
+        {
+          "message": 71444,
+          "choices": [
+            { "reply": 94353, "door": "resume", "dungeon": 218 }
+          ]
+        }
+      ],
+      "why": "La Jueza (8091), keeper of the Ordalía de los Justos, at the door of the Ordeal (241973515); she guards the adventure-mode dungeon 217 and its normal-mode twin 218 (client 3.8 NpcTemplates, dungeons). Words and ids are the client's; the wiring is INFERRED from the texts, the order of their text keys and the guides, no capture shows it. During «2572» and until its boss is beaten (objective 19725), «Buscar una forma de entrar» (94346) gets the sensory line (71442), whose «sin perder un minuto» (94347) enters adventure mode and «Quedarte donde estás» (94348) does nothing: the first dungeon of each zone is done in adventure mode during its quest and cannot be entered before (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update). Once that boss is beaten or the quest is done, «Entrar (modo aventura)» (94352) enters it again; the normal mode (94355) opens with the achievement «Le héraut des siècles» (OA=9104), which unlocks the advanced mode of every Source dungeon at once (same source). «Retomar ... donde la dejaste» (94351 adventure, 94354 normal) shows only with a saved room of that dungeon and leads to «*un lugar aparece en tu mente: mapa#1 *» (71443, 71444: the lower message is the adventure one, from the text-key order), whose #1 is that room (source38 critic C15, unconfirmed); its «Regresar a este lugar» (94350, 94353) goes back there. «Teletransportar a los miembros del grupo» (94356) brings the party to the door. «Volver junto a los restos del gólem» (94396) takes whoever beat the boss and left without the golem heart (objective 19726) back to the remains in 246681860, landing on cell 286, INFERRED: open floor in the middle of the room (3.8 map data). «Conseguir acceso» is left out: nothing says where it leads."
+    },
+    {
+      "npc": 8091,
+      "map": 0,
+      "opening": 71454,
+      "lines": [
+        {
+          "message": 71454,
+          "choices": [
+            { "reply": 94379 },
+            { "reply": 94380 }
+          ]
+        }
+      ],
+      "why": "La Jueza (8091), keeper of the Ordalía de los Justos, standing as a statue in the dungeon's exit rooms (246681860 adventure mode, 246681600 normal mode; content/world/dungeon_exits.json): «*te observa con una mirada de piedra*» (71454), her second opening in the client, with «Abandonar» (94379), the exit reply that sees the winners out through the dungeon's way out, and «Quedarte un poco más» (94380), which does nothing. Any map: her door has its own tree."
+    },
+    {
+      "npc": 8092,
+      "map": 245367305,
+      "opening": 71445,
+      "lines": [
+        {
+          "message": 71445,
+          "choices": [
+            { "reply": 94357, "next": 71446, "criterion": "Qa=2573&Qo<19739" },
+            { "reply": 94362, "next": 71447, "door": "resume", "dungeon": 219 },
+            { "reply": 94363, "criterion": "Qf=2573|(Qa=2573&Qo>19739)", "door": "key", "dungeon": 219 },
+            { "reply": 94365, "next": 71448, "door": "resume", "dungeon": 220 },
+            { "reply": 94366, "criterion": "OA=9104", "door": "key", "dungeon": 220 },
+            { "reply": 94367 },
+            { "reply": 94397, "criterion": "Qa=2573&Qo>19739&Qo<19740", "teleport": 246946052, "cell": 259 }
+          ]
+        },
+        {
+          "message": 71446,
+          "choices": [
+            { "reply": 94358, "criterion": "Qa=2573&Qo<19739", "door": "key", "dungeon": 219 },
+            { "reply": 94359 }
+          ]
+        },
+        {
+          "message": 71447,
+          "choices": [
+            { "reply": 94361, "door": "resume", "dungeon": 219 }
+          ]
+        },
+        {
+          "message": 71448,
+          "choices": [
+            { "reply": 94364, "door": "resume", "dungeon": 220 }
+          ]
+        }
+      ],
+      "why": "La Decana (8092), keeper of the Ecos Hieráticos, at the door of the Echoes (245367305); she guards the adventure-mode dungeon 219 and its normal-mode twin 220 (client 3.8 NpcTemplates, dungeons). Words and ids are the client's; the wiring is INFERRED from the texts, the order of their text keys and the guides, no capture shows it. During «2573» and until its boss is beaten (objective 19739), «Buscar una forma de entrar» (94357) gets the sensory line (71446), whose «sin perder un minuto» (94358) enters adventure mode and «Quedarte donde estás» (94359) does nothing: the first dungeon of each zone is done in adventure mode during its quest and cannot be entered before (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update). Once that boss is beaten or the quest is done, «Entrar (modo aventura)» (94363) enters it again; the normal mode (94366) opens with the achievement «Le héraut des siècles» (OA=9104), which unlocks the advanced mode of every Source dungeon at once (same source). «Retomar ... donde la dejaste» (94362 adventure, 94365 normal) shows only with a saved room of that dungeon and leads to «*un lugar aparece en tu mente: mapa#1 *» (71447, 71448: the lower message is the adventure one, from the text-key order), whose #1 is that room (source38 critic C15, unconfirmed); its «Regresar a este lugar» (94361, 94364) goes back there. «Teletransportar a los miembros del grupo» (94367) brings the party to the door. «Volver junto a Tiama» (94397) takes whoever beat Tiama and left before witnessing what follows (objective 19740) back to 246946052, landing on cell 259, INFERRED: open floor in the middle of the room (3.8 map data). «Conseguir acceso» is left out: nothing says where it leads."
+    },
+    {
+      "npc": 8102,
+      "map": 246946052,
+      "opening": 71472,
+      "lines": [
+        {
+          "message": 71472,
+          "choices": [
+            { "reply": 94421 }
+          ]
+        }
+      ],
+      "why": "Tiama (8102) in the exit room of the Ecos Hieráticos in adventure mode (246946052), after quest «2573» has her beaten in the room before: «*siente un rencor y un odio eternos*» (71472), one of her three openings in the client, with «Abandonar los Ecos» (94421), the exit reply of content/world/dungeon_exits.json. Her quest lines (71468-71471, 94416-94420) belong to the quest's content."
+    },
+    {
+      "npc": 8099,
+      "map": 246945792,
+      "opening": 71685,
+      "lines": [
+        {
+          "message": 71685,
+          "choices": [
+            { "reply": 94665 }
+          ]
+        }
+      ],
+      "why": "La Venganza de Tiama (8099) in the exit room of the Ecos Hieráticos in normal mode (246945792): her only line «*siente un rencor y un odio eternos*» (71685) and her only reply «Abandonar los Ecos» (94665), the exit reply of content/world/dungeon_exits.json (client 3.8 NpcTemplates). INFERRED: which exit room is hers -- the adventure one has Tiama (8102), who says the same line."
+    },
+    {
+      "npc": 8035,
+      "map": 243013126,
+      "opening": 71467,
+      "lines": [
+        {
+          "message": 71467,
+          "choices": [
+            { "reply": 94414, "criterion": "Qa=2568&Qo<19697" },
+            { "reply": 94415 },
+            { "reply": 94413 }
+          ]
+        }
+      ],
+      "why": "Joris (8035) on the first terrace, where quest «2568» begins Zuhul's purification («Debemos iniciar su purificación», 71467): «Enfrentarte a Zuhul con la ayuda de Joris» (94414) while objective 19697 is to be done, «Esperar antes de iniciar hostilidades» (94415) and «Teletransportar a los miembros del grupo» (94413), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
+    },
+    {
+      "npc": 8035,
+      "map": 243014150,
+      "opening": 60628,
+      "lines": [
+        {
+          "message": 60628,
+          "choices": [
+            { "reply": 83637, "criterion": "Qa=2569&Qo<19705" },
+            { "reply": 83641 },
+            { "reply": 83586 }
+          ]
+        }
+      ],
+      "why": "Joris (8035) on the second terrace (quest «2569»): «Enfrentarte a Zuhul con la ayuda de Joris» (83637) while objective 19705 is to be done, «Esperar antes de iniciar hostilidades» (83641) and «Teletransportar a los miembros del grupo» (83586), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
+    },
+    {
+      "npc": 8035,
+      "map": 243015174,
+      "opening": 60628,
+      "lines": [
+        {
+          "message": 60628,
+          "choices": [
+            { "reply": 83638, "criterion": "Qa=2570&Qo<19713" },
+            { "reply": 83641 },
+            { "reply": 83586 }
+          ]
+        }
+      ],
+      "why": "Joris (8035) on the third terrace (quest «2570»): «Enfrentarte a Zuhul con la ayuda de Joris» (83638) while objective 19713 is to be done, «Esperar antes de iniciar hostilidades» (83641) and «Teletransportar a los miembros del grupo» (83586), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
+    },
+    {
+      "npc": 8035,
+      "map": 243016198,
+      "opening": 60628,
+      "lines": [
+        {
+          "message": 60628,
+          "choices": [
+            { "reply": 83639, "criterion": "Qa=2571&Qo<19721" },
+            { "reply": 83641 },
+            { "reply": 83586 }
+          ]
+        }
+      ],
+      "why": "Joris (8035) on the fourth terrace (quest «2571»): «Enfrentarte a Zuhul con la ayuda de Joris» (83639) while objective 19721 is to be done, «Esperar antes de iniciar hostilidades» (83641) and «Teletransportar a los miembros del grupo» (83586), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
+    },
+    {
+      "npc": 8035,
+      "map": 243017222,
+      "opening": 71466,
+      "lines": [
+        {
+          "message": 71466,
+          "choices": [
+            { "reply": 94411, "criterion": "Qa=2572&Qo<19729" },
+            { "reply": 94412 },
+            { "reply": 94410 }
+          ]
+        }
+      ],
+      "why": "Joris (8035) on the fifth terrace, where quest «2572» asks to face Zuhul and not to purify him («sino neutralizarlo», 71466): «Enfrentarte a Zuhul con la ayuda de Joris» (94411) while objective 19729 is to be done, «Esperar antes de iniciar hostilidades» (94412) and «Teletransportar a los miembros del grupo» (94410), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
+    },
+    {
+      "npc": 8093,
+      "map": 243139584,
+      "opening": 71424,
+      "lines": [
+        {
+          "message": 71424,
+          "choices": [
+            { "reply": 94296, "criterion": "OA=9104" },
+            { "reply": 94295 }
+          ]
+        }
+      ],
+      "why": "Zuhul, Guardián de la Fuente (8093), on the Pinnacle of the Temple (243139584, dungeon 208): «*vibra con una energía titánica*» (71424), with «Enfrentarte a Zuhul.» (94296), the final fight of content/fights/npc_fights.json, open with «Le héraut des siècles» (OA=9104) like every normal-mode Source fight (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update), and «Teletransportar a los miembros del grupo» (94295), which brings the party to the summit. His «*no reacciona*» (71717) with 94707 and «Obtener las revanchas que te faltan» (94708) is left out: nothing says when it shows or what 94708 gives."
     }
   ]
 }
