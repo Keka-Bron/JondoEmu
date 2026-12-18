@@ -65,13 +65,13 @@ public static class Op
     /// <summary>The title worn now; empty means none, not a zero inside.</summary>
     public const string Hid = "hid";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>OrnamentSelectErrorEvent.</summary>
     public const string Hie = "hie";
 
     /// <summary>The ornament worn now, with the same rule.</summary>
     public const string Hif = "hif";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>TitleSelectionErrorEvent.</summary>
     public const string Hii = "hii";
 
     /// <summary>Destino elegido.</summary>
@@ -107,13 +107,13 @@ public static class Op
     /// <summary>The builder is never called; the hmv branch uses a raw payload and hmv never arrives. 243 messages in 9 files.</summary>
     public const string Hnk = "hnk";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>ForgettableSpellActionRequest.</summary>
     public const string Hnn = "hnn";
 
     /// <summary>Unidentified. 1 use in the emulator.</summary>
     public const string Hnp = "hnp";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>SpouseStatusEvent.</summary>
     public const string Hnv = "hnv";
 
     /// <summary>Spouse and guild of the recorded account; it is discarded. 4 messages.</summary>
@@ -137,7 +137,7 @@ public static class Op
     /// <summary>The game server's greeting; f5 is omitted on purpose because it does not appear in any of the three startup captures.</summary>
     public const string Hoy = "hoy";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>TrustStatusEvent.</summary>
     public const string Hpd = "hpd";
 
     /// <summary>
@@ -287,7 +287,7 @@ public static class Op
     /// <summary>How the challenge ended. f3 at one means it was accepted.</summary>
     public const string Hpv = "hpv";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>AttackMonsterRequest.</summary>
     public const string Hqa = "hqa";
 
     /// <summary>S→C: a guild raid invitation, to the invited player. f2 the raid's guild, f3 the raid, f4 who invites.</summary>
@@ -548,10 +548,10 @@ public static class Op
     /// </summary>
     public const string Kab = "kab";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>NpcDialogCreationEvent.</summary>
     public const string Ioc = "ioc";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>NpcDialogQuestionEvent.</summary>
     public const string Ios = "ios";
 
     /// <summary>
@@ -574,7 +574,7 @@ public static class Op
     /// </remarks>
     public const string Iom = "iom";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>NpcDialogReplyRequest.</summary>
     public const string Ioy = "ioy";
 
     /// <summary>Unidentified. 1 use in the emulator.</summary>
@@ -583,16 +583,16 @@ public static class Op
     /// <summary>Unidentified. 1 use in the emulator.</summary>
     public const string Ipw = "ipw";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>JobBookSubscription. Nested in other messages, never sent on its own.</summary>
     public const string Irm = "irm";
 
     /// <summary>The professions; the list of ids is kept (it is game data) and the captured progress is thrown away: all come out at level 1.</summary>
     public const string Irq = "irq";
 
-    /// <summary>Unidentified. 3 uses in the emulator.</summary>
+    /// <summary>JobSkillAction. Nested in other messages, never sent on its own.</summary>
     public const string Iry = "iry";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>JobExperience. Nested in other messages, never sent on its own.</summary>
     public const string Ise = "ise";
 
     /// <summary>
@@ -617,7 +617,7 @@ public static class Op
     /// <summary>Part of the 3.6.4.3 final burst that ibt fires (icg is sent three times). It does not appear in any of the 242 captures.</summary>
     public const string Ith = "ith";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>MarketPriceHistoryRequest.</summary>
     public const string Itj = "itj";
 
     /// <summary>Part of the 3.6.4.3 initialisation burst that kkn fires. It does not appear in any of the 242 captures.</summary>
@@ -703,7 +703,7 @@ public static class Op
     /// <summary>Changes the quantity of an item that was already in the bag: { f3 { f2: uid, f3: total } }.</summary>
     public const string Ivj = "ivj";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>MarketPriceHistoryResponse.</summary>
     public const string Iue = "iue";
 
     /// <summary>Moving an item to a slot or back to the bag; position zero is the amulet, not the bag, and proto3 omits it.</summary>
@@ -765,7 +765,7 @@ public static class Op
     /// <summary>Click on an interactive element; the zaap, the chest and the lottery all arrive through here.</summary>
     public const string Iwo = "iwo";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>InfiniteDreamEndEvent.</summary>
     public const string Iya = "iya";
 
     /// <summary>The ASTRAL STORM of the Infinite Dreams. It travels empty.</summary>
@@ -1724,7 +1724,7 @@ public static class Op
     public const string Jik = "jik";
 
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>LobbyPlayerInfo. Nested in other messages, never sent on its own.</summary>
     public const string Joa = "joa";
 
     /// <summary>C→S: party search, taking one's announcement down: f1 its uid. Answered with <see cref="Jnk"/>.</summary>
@@ -1772,7 +1772,7 @@ public static class Op
     public const string Hnd = "hnd";
 
 
-    /// <summary>Old map change (3.6.4.3), replaced by jqk. It appears in no capture.</summary>
+    /// <summary>LobbyAnnouncement: one announcement of the lobby board. Nested in other messages, never sent on its own.</summary>
     public const string Jos = "jos";
 
     /// <summary>S→C: party search, the answer to <see cref="Joh"/>: f1 { f1 each { f1 character, f2 done, f3 uid } }.</summary>
@@ -1857,7 +1857,7 @@ public static class Op
     /// <summary>S→C: party search, the answer to editing one's announcement (<see cref="Jov"/>): f1 the code.</summary>
     public const string Jps = "jps";
 
-    /// <summary>Unidentified. 3 uses in the emulator.</summary>
+    /// <summary>LobbyBoard. Nested in other messages, never sent on its own.</summary>
     public const string Jpv = "jpv";
 
     /// <summary>Unidentified. 1 use in the emulator.</summary>
@@ -1866,7 +1866,7 @@ public static class Op
     /// <summary>The map it wants to go to; the arrival cell and orientation are computed from the exit side (13 of a side cell, 532 vertically), measured in the captures.</summary>
     public const string Jqk = "jqk";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>FightMapInformation.</summary>
     public const string Jrk = "jrk";
 
     /// <summary>
@@ -1929,16 +1929,16 @@ public static class Op
     /// </summary>
     public const string Jwn = "jwn";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FightEffectsRefreshEvent.</summary>
     public const string Jwq = "jwq";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FightSynchronizeEvent.</summary>
     public const string Jxb = "jxb";
 
     /// <summary>Combate. 739 mensajes, 23 ficheros.</summary>
     public const string Jxc = "jxc";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>FightFighterShowEvent.</summary>
     public const string Jxg = "jxg";
 
     /// <summary>Combate. 514 mensajes, 23 ficheros.</summary>
@@ -1958,7 +1958,7 @@ public static class Op
     /// <summary>The server sends it but the emulator uses it as a client trigger. 4933 messages in 23 files.</summary>
     public const string Jxw = "jxw";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>FightNewRoundEvent.</summary>
     public const string Jxz = "jxz";
 
     /// <summary>Only reachable from the dead fight dispatch. 3962 messages in 20 files.</summary>
@@ -1981,34 +1981,34 @@ public static class Op
     /// <summary>Combate. 503 mensajes, 20 ficheros.</summary>
     public const string Jyt = "jyt";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FightActorContextEvent.</summary>
     public const string Jyy = "jyy";
 
     /// <summary>Combate. 538 mensajes, 23 ficheros.</summary>
     public const string Jzc = "jzc";
 
-    /// <summary>Unidentified. 3 uses in the emulator.</summary>
+    /// <summary>FightTurnListEvent.</summary>
     public const string Jzu = "jzu";
 
-    /// <summary>Unidentified. 3 uses in the emulator.</summary>
+    /// <summary>FightPlacementPositionRequest.</summary>
     public const string Jzy = "jzy";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FightJoinEvent.</summary>
     public const string Kaa = "kaa";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FightTeamUpdateEvent.</summary>
     public const string Kae = "kae";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>FightHumanReadyStateEvent.</summary>
     public const string Kah = "kah";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FightStartEvent.</summary>
     public const string Kai = "kai";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FightStartingEvent.</summary>
     public const string Kam = "kam";
 
-    /// <summary>Unidentified. 3 uses in the emulator.</summary>
+    /// <summary>FightReadyRequest.</summary>
     public const string Kaq = "kaq";
 
     /// <summary>
@@ -2017,10 +2017,10 @@ public static class Op
     /// </summary>
     public const string Kau = "kau";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>FightPlacementPossiblePositionsEvent.</summary>
     public const string Kba = "kba";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>ExchangeNpcShopStartedEvent.</summary>
     public const string Kbd = "kbd";
 
     /// <summary>
@@ -2078,7 +2078,7 @@ public static class Op
     /// </summary>
     public const string Kda = "kda";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>ExchangeBoughtEvent.</summary>
     public const string Kdg = "kdg";
 
     /// <summary>
@@ -2283,7 +2283,7 @@ public static class Op
     /// <summary>An artisan gone from a job's list: { f1: who, f2: job }.</summary>
     public const string Isq = "isq";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>ExchangeBuyRequest.</summary>
     public const string Kea = "kea";
 
     /// <summary>Selling to a vendor: { f2 (repeated): { f1: how many, f2: uid } }. NpcHandler.SellAsync.</summary>
@@ -2617,10 +2617,10 @@ public static class Op
     /// <summary>Combate. 264 mensajes, 22 ficheros.</summary>
     public const string Kmk = "kmk";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>ContextDestroyEvent.</summary>
     public const string Kml = "kml";
 
-    /// <summary>Unidentified. 3 uses in the emulator.</summary>
+    /// <summary>ContextCreationEvent.</summary>
     public const string Kmp = "kmp";
 
     /// <summary>Present in 25 of the 31 capture folders (399 messages, 90 files). Nothing established.</summary>
@@ -2703,7 +2703,7 @@ public static class Op
     /// <summary>Unidentified. 1 use in the emulator.</summary>
     public const string Kmw = "kmw";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FriendSetWarnOnLevelGainRequest.</summary>
     public const string Knc = "knc";
 
     /// <summary>The answer to the 3.6.4.3 kod ping. It does not appear in any of the 242 captures.</summary>
@@ -2727,7 +2727,7 @@ public static class Op
     /// <summary>The recorded account's contact list; it is recognised by opcode and discarded. 28 messages.</summary>
     public const string Kqg = "kqg";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>FriendOnlineInformation. Nested in other messages, never sent on its own.</summary>
     public const string Kqk = "kqk";
 
     /// <summary>The list the 3.6.4.3 hmv branch sends, together with hnk. It does not appear in any of the 242 captures.</summary>
@@ -2757,13 +2757,13 @@ public static class Op
     /// <summary>Old characteristics raise (3.6.4.3), replaced by kum. It appears in no capture.</summary>
     public const string Krc = "krc";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>GuildConfiguration. Nested in other messages, never sent on its own.</summary>
     public const string Krh = "krh";
 
     /// <summary>Part of the 3.6.4.3 initialisation burst that kkn fires. It does not appear in any of the 242 captures.</summary>
     public const string Kri = "kri";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>ServerSessionReadyEvent.</summary>
     public const string Krs = "krs";
 
     /// <summary>Unidentified. 4 uses in the emulator.</summary>
@@ -2841,7 +2841,7 @@ public static class Op
     /// <summary>The character sheet; the container field is not the same for each characteristic and getting it wrong kills the whole sheet with a NullReferenceException. It is sent twice (with the character and with the map) and the client keeps the second.</summary>
     public const string Kub = "kub";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>CharacterExperienceGainEvent.</summary>
     public const string Kuf = "kuf";
 
     /// <summary>
@@ -3053,22 +3053,22 @@ public static class Op
     /// <summary>Unidentified. 1 use in the emulator.</summary>
     public const string Lcj = "lcj";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>PrismInformation. Nested in other messages, never sent on its own.</summary>
     public const string Ley = "ley";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>ShortcutOutfit. Nested in other messages, never sent on its own.</summary>
     public const string Lfj = "lfj";
 
     /// <summary>Unidentified. 1 use in the emulator.</summary>
     public const string Lfo = "lfo";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>PartyEntity. Nested in other messages, never sent on its own.</summary>
     public const string Lfx = "lfx";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>SocialFight. Nested in other messages, never sent on its own.</summary>
     public const string Lgz = "lgz";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>PresetCharacteristicsDetails. Nested in other messages, never sent on its own.</summary>
     public const string Lhi = "lhi";
 
     /// <summary>Unidentified. 1 use in the emulator.</summary>
@@ -3080,13 +3080,13 @@ public static class Op
     /// <summary>Unidentified. 1 use in the emulator.</summary>
     public const string Lkt = "lkt";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>PartyUpdateCommonsInformation. Nested in other messages, never sent on its own.</summary>
     public const string Lnk = "lnk";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>GuildMember. Nested in other messages, never sent on its own.</summary>
     public const string Lol = "lol";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>PartyMemberInformation. Nested in other messages, never sent on its own.</summary>
     public const string Lou = "lou";
 
     /// <summary>3.6.4.3 branch: sends hard-coded lok and jdj frames. It does not appear in any of the 242 captures.</summary>
@@ -3118,18 +3118,17 @@ public static class Op
     /// <summary>Unidentified. 2 uses in the emulator.</summary>
     public const string Lsy = "lsy";
 
-    /// <summary>Unidentified. 2 uses in the emulator.</summary>
+    /// <summary>ArenaFighterStatusEvent.</summary>
     public const string Ltk = "ltk";
 
-    /// <summary>Unidentified. 4 uses in the emulator.</summary>
+    /// <summary>SurrenderVoteBeforeTurn. Nested in other messages, never sent on its own.</summary>
     public const string Luq = "luq";
 
     /// <summary>
-    /// Signing up for a koliseo mode. Field 2 is its index in the ltd.
+    /// ArenaFightAnswerRequest. Signing up for a koliseo mode. Field 2 is its index in the ltd.
     /// </summary>
     /// <remarks>
-    /// The mappings file calls it JobDescriptionMessage and that is false, as the earlier
-    /// comment already said. What it is, measured in «koliseo completo con invitacion-koli 2vs2»:
+    /// An older mappings file called it JobDescriptionMessage, which was false. What it is, measured in «koliseo completo con invitacion-koli 2vs2»:
     /// the client sends it only once, with «1001» -- f2=1 --, and that capture is of a TWO versus
     /// two. Index 1 of the ltd is exactly the two-player teams entry, so the field is the
     /// mode and it fits without forcing anything.
@@ -3236,7 +3235,7 @@ public static class Op
     /// <summary>The window's state; f7 is the same uuid the lxc preview carries and f12 its same look, which is how the panel knows the answer is its own.</summary>
     public const string Lxo = "lxo";
 
-    /// <summary>Save: here the draft becomes what is worn and the look reaches the rest of the map. The mappings file calls it AlignmentSubAreaUpdate, and that is false.</summary>
+    /// <summary>OutfitSaveRequest. Save: here the draft becomes what is worn and the look reaches the rest of the map.</summary>
     public const string Lxs = "lxs";
 
     /// <summary>The aura.</summary>
@@ -3628,10 +3627,10 @@ public static class Op
     /// <summary>Unidentified. 1 use in the emulator.</summary>
     public const string Mfa = "mfa";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>AccountCapabilitiesEvent.</summary>
     public const string Mgq = "mgq";
 
-    /// <summary>Unidentified. 1 use in the emulator.</summary>
+    /// <summary>AccountRightsEvent.</summary>
     public const string Mgt = "mgt";
 
     /// <summary>Content catalogue identifier; opaque, the client only compares it with itself.</summary>
