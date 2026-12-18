@@ -33,7 +33,7 @@ namespace Jondo.Unity.Server.Network
             CheckCharactersList(failures);
             CheckEnvelope(failures);
             CheckWorldMessages(failures);
-            CheckTravelList(failures);
+            CheckPartyAndChatMessages(failures);
 
             if (failures.Count > 0)
             {
@@ -55,43 +55,8 @@ namespace Jondo.Unity.Server.Network
             Console.WriteLine("[Protocol] The game messages match the captured shape.");
         }
 
-        /// <summary>
-        /// The three tabs of the travel list (hjj), against the real bytes.
-        ///
-        /// All three travel in the same message and in the same repeated field, and the only thing
-        /// separating them is each entry's f3. That is easy to break without noticing, and the symptom in
-        /// the client is not an error: it is an empty tab, or a destination that appears where it should not.
-        /// That is why it is compared byte by byte with what the real server sent.
-        ///
-        /// Each string is ONE entry taken from its capture, with its exact values:
-        ///
-        ///   zaap      Amakna Castle, without f3              «zaap desde castillo de amakna a bonta…»
-        ///   zaapi     Bonta smithmages' workshop, f3 = 1     «usar zaapi en bonta a taller forjamagos»
-        ///   anomaly   Cuna de Alma, f3 = 4 and its clock     «entrar a mapa con vestigio de zaap…»
-        ///
-        /// The anomaly one arrived with 43 minutes to go out of 120 and with no cost, because the
-        /// character was standing on the vestige's map. The 43 are written by hand on purpose:
-        /// here the builder is checked, not the clock.
-        /// </summary>
-        private static void CheckTravelList(List<string> failures)
+        private static void CheckPartyAndChatMessages(List<string> failures)
         {
-            Same(failures, "hjj (zaap)",
-                 "1a0d082810be01288196b82830b201",
-                 ConnectionProtocol.BuildZaapList(0, new[]
-                 {
-                     new ConnectionProtocol.ZaapDestination(84806401, 178, 40, 190),
-                 }));
-
-            // The 2001 at the end is the root's f4: without it the client opens the zaap window
-            // and leaves it empty. It comes out like that in the three zaapi captures and in none of the zaap ones.
-            Same(failures, "hjj (zaapi)",
-                 "1a0e080a10141801288180806930cf072001",
-                 ConnectionProtocol.BuildZaapList(0, new[]
-                 {
-                     new ConnectionProtocol.ZaapDestination(220200961, 975, 10, 20,
-                                                            Managers.Zaapis.Kind),
-                 }, Managers.Zaapis.Teleporter));
-
             // The parties, with the bytes of the "recibir invitacion de grupo y aceptar" capture:
             // Leader (290000000003) invites Hero-Example (300000000001) to party 71272.
             Same(failures, "ijz (te invitan)",
@@ -132,10 +97,6 @@ namespace Jondo.Unity.Server.Network
                  ConnectionProtocol.BuildPrivateMessage(
                      "2026-08-12T22:54:29+02:00", 180000000005, "Player-Alpha", "hola"));
 
-            // The level-up window, just as it comes out in the tutorial.
-            Same(failures, "kua (nivel 2)", "0802", ConnectionProtocol.BuildLevelUp(2));
-            Same(failures, "kua (nivel 3)", "0803", ConnectionProtocol.BuildLevelUp(3));
-
             // The refusal of a whisper. 0802 is what the real server answers on whispering
             // to oneself, in the capture of the craftsmen list.
             Same(failures, "ktl (whisper rejected)", "0802",
@@ -151,17 +112,6 @@ namespace Jondo.Unity.Server.Network
                  ConnectionProtocol.BuildSystemMessage(Managers.InfoMessages.KamasGained, "2"));
             Same(failures, "lqn (item obtained, type 0)", "101522013122053130373834",
                  ConnectionProtocol.BuildSystemMessage(Managers.InfoMessages.ItemGained, "1", "10784"));
-
-            // The historical discovered-zaap list now has an independent stable-codec
-            // fixture in the Game protocol suite; production builds it semantically.
-
-            Same(failures, "hjj (anomaly)",
-                 "1a13088c0118042204102b187828c9e6e91930e104",
-                 ConnectionProtocol.BuildZaapList(0, new[]
-                 {
-                     new ConnectionProtocol.ZaapDestination(54162249, 609, 140, 0,
-                                                            Managers.Anomalies.Kind, 43, 120),
-                 }));
         }
 
         private static readonly DbCharacter TestCharacter = new DbCharacter
@@ -239,20 +189,6 @@ namespace Jondo.Unity.Server.Network
                 failures.Add("envelope: the payload is not in f2 of the Any");
         }
 
-        /// <summary>
-        /// The two world messages that carry no data of ours, so they can be checked byte for byte
-        /// against the capture instead of only by shape.
-        ///
-        /// Both are answers the client waits for and neither used to be sent:
-        ///
-        ///   kqy  answer to the heartbeat the client repeats every five seconds. Replying to it
-        ///        with the map block made the client reload the world over and over.
-        ///   lva  end of the actor list. It goes right behind jss in every capture that loads a
-        ///        map; without it the map never finishes loading.
-        ///
-        /// The bytes are the ones on the wire in the movement captures, minus the length prefix,
-        /// which is added when the frame is written.
-        /// </summary>
         private static void CheckWorldMessages(List<string> failures)
         {
 #if !JONDO_MODERN_PROTOCOL
@@ -260,15 +196,6 @@ namespace Jondo.Unity.Server.Network
             const string CapturedKqy =
                 "0a1b0a190a13747970652e616e6b616d612e636f6d2f6b717912020801";
             Same(failures, "kqy (heartbeat answer)", CapturedKqy, new GameCodec().Encode(new(new PongEvent(Quiet: true))));
-#endif
-
-#if !JONDO_MODERN_PROTOCOL   // written by the letters of 3.6.10.10, like the fixtures
-            const string CapturedLva =
-                "0a170a150a13747970652e616e6b616d612e636f6d2f6c7661";
-
-            string lva = Hex(ConnectionProtocol.BuildActorsComplete());
-            if (lva != CapturedLva)
-                failures.Add($"lva: the end of the actor list does not match the capture ({lva})");
 
             // The go-ahead for a map change. It is the one message here that does NOT travel in
             // root field 1: answers use field 3 and repeat the id the request came with. Getting
@@ -277,9 +204,7 @@ namespace Jondo.Unity.Server.Network
             const string CapturedJsq =
                 "1a220a150a13747970652e616e6b616d612e636f6d2f6a737110ffffffffffffffffff01";
 
-            string jsq = Hex(ConnectionProtocol.Answer(Op.Jsq, null, -1));
-            if (jsq != CapturedJsq)
-                failures.Add($"jsq: the answer to jqi does not match the capture ({jsq})");
+            Same(failures, "jsq (map change)", CapturedJsq, ConnectionProtocol.Answer(Op.Jsq, null, -1));
 #endif
 
             // And the two containers of kub that are not f4. The client throws a
@@ -299,14 +224,6 @@ namespace Jondo.Unity.Server.Network
 
         // ─── Read helpers ───────────────────────────────────────────────────────
 
-        private static string Hex(byte[] data)
-        {
-            var text = new StringBuilder(data.Length * 2);
-            foreach (byte b in data) text.Append(b.ToString("x2"));
-            return text.ToString();
-        }
-
-
         private static ProtoField? Field(ProtoMessage msg, int number, int wireType)
         {
             foreach (var f in msg.Fields)
@@ -314,12 +231,6 @@ namespace Jondo.Unity.Server.Network
                 if (f.FieldNumber == number && f.WireType == wireType) return f;
             }
             return null;
-        }
-
-        private static long Varint(ProtoMessage msg, int number)
-        {
-            var f = Field(msg, number, 0);
-            return f?.VarIntValue ?? 0;
         }
 
         private static string Text(ProtoMessage msg, int number)

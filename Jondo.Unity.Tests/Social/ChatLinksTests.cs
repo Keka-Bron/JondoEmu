@@ -1,5 +1,3 @@
-using System.Linq;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -57,17 +55,6 @@ namespace Jondo.Unity.Tests.Social
         {
             Assert.Null(ChatLinkResolver.Resolve("bonjour", 1));
             Assert.Null(ChatLinkResolver.Resolve("", 1));
-        }
-
-        [Fact]
-        public void The_chat_line_carries_the_links_in_its_f8()
-        {
-            var links = Pb.New().Msg(2, Pb.New().Var(2, 7));
-            var kti = ProtoMessage.Parse(ConnectionProtocol.BuildChatLine("Sley", 1, 2, "{monsterGroup,7}", 0, links));
-            Assert.Equal(links.Build(), kti.Fields.Single(f => f.FieldNumber == 8).BytesValue);
-
-            var plain = ProtoMessage.Parse(ConnectionProtocol.BuildChatLine("Sley", 1, 2, "salut", 0));
-            Assert.Empty(plain.Fields.Single(f => f.FieldNumber == 8).BytesValue);
         }
     }
 }

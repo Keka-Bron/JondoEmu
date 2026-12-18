@@ -53,7 +53,7 @@ namespace Jondo.Unity.Server.Handlers
     /// uses to put kamas in an exchange (the trade captures, see <see cref="TradeHandler"/>), and
     /// here it is read as kcr is: positive in, negative out. That is an inference; so is the
     /// answer, the purse (ivf) and the bank's content again with its new total in f2 (see
-    /// <see cref="BankProtocol.BuildContent"/>), because the message the client may have for the
+    /// <see cref="InventoryMessages.Storage"/>), because the message the client may have for the
     /// bank's total alone was never seen on the wire.
     /// </para>
     /// </remarks>

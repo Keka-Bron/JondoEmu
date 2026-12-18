@@ -118,8 +118,15 @@ namespace Jondo.Unity.Tests.Economy
             // R 6: the runes' counter, the same but for f4 and f9.
             Assert.Equal(Hex("0a3408ffffffffffffffffff0110c80118c40520f0092d0000004030a0053d0000803f4a0a8202d301e9011abd014e5205010a64e807"),
                          MarketplaceProtocol.BuildBuyerOpened(House(RuneHouse)));
-            // Closing, R 309.
-            Assert.Equal(Hex("180b"), ConnectionProtocol.BuildShopClosed());
+        }
+
+        [Fact]
+        public async Task Closing_the_marketplace_leaves_the_exchange_before_refreshing_inventory()
+        {
+            var capture = new EventCapture();
+            await MarketplaceHandler.CloseAsync(capture.Session);
+            Assert.Equal(new ExchangeLeaveEvent(false, DialogType.DialogExchange), capture.Events[0]);
+            Assert.IsType<InventoryContentEvent>(capture.Events[1]);
         }
 
         [Fact]
