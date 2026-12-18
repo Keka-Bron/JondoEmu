@@ -1,9 +1,12 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -138,6 +141,72 @@ namespace Jondo.Unity.Tests.World
             var consumable = Assert.Single(given.Where(item => item.ItemId != 32387));
             Assert.Contains(consumable.ItemId, new[] { 32398, 32399, 32400, 32401, 32402, 32404, 32408, 32434 });
             Assert.InRange(consumable.Quantity, 1, 2);
+        }
+
+        /// <summary>
+        /// A box opens only under its own criterion, as every other item used, not only when it also
+        /// validates an objective: the Dragopavo con armadura (30467, «PL&gt;59») stays shut and unspent
+        /// at level 50, and at 60 is spent and gives what it holds.
+        /// </summary>
+        [Fact]
+        public Task A_box_opens_only_under_its_own_criterion() => WithBox(30467, "PL>59", 8_900_030_467, async (pipe, uid, inside) =>
+        {
+            pipe.Session.State.CharacterLevel = 50;
+            await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
+            Assert.Equal(1, Equipment.ByUid(uid)?.Quantity);
+            Assert.Equal(0, Equipment.HowMany(inside));
+
+            pipe.Session.State.CharacterLevel = 60;
+            await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
+            Assert.Null(Equipment.ByUid(uid));
+            Assert.Equal(1, Equipment.HowMany(inside));
+        });
+
+        /// <summary>
+        /// The Corazón del gólem turquesa (34980, client 3.8) asks «Qo=19736&amp;PO=26075&amp;PO!34990»
+        /// and has no effect 30: out of its step it stays shut and unspent, its shell (34990) not given.
+        /// A world without the Source (3.6) has no such item.
+        /// </summary>
+        [Fact]
+        public Task The_turquoise_heart_stays_shut_out_of_its_step()
+            => WithBox(34980, "Qo=19736&PO=26075&PO!34990", 8_900_034_980, async (pipe, uid, inside) =>
+        {
+            Assert.Equal(34990, inside);
+            await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
+            Assert.Equal(1, Equipment.ByUid(uid)?.Quantity);
+            Assert.Equal(0, Equipment.HowMany(inside));
+        });
+
+        /// <summary>
+        /// A character holding one box, for <paramref name="use"/>; nothing when the running world does not
+        /// have the box at all.
+        /// </summary>
+        private static async Task WithBox(int box, string criterion, long account,
+                                          Func<ClientPipe, long, int, Task> use)
+        {
+            if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            if (DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(box)).Count == 0) return;
+            Assert.Equal(criterion, DatabaseManager.GetItemTemplateCriterion(box));
+            var opened = LootBoxes.BoxOf(box);
+            Assert.NotNull(opened);
+            int inside = opened.Value.Group.Items[0].ItemId;
+
+            string name = "Caja-" + box;
+            long character = DatabaseManager.CreateCharacter(account, 1, name, 1, 0, 1,
+                new long[] { -1, -1, -1, -1, -1 }, 191105026, 50, 0, 0, Array.Empty<(int, int)>());
+            Assert.True(character > 0);
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(account, character, 990_000_000 + box, name);
+                using (SessionContext.Push(pipe.Session))
+                {
+                    long uid = DatabaseManager.NextItemUid();
+                    Assert.True(DatabaseManager.InsertCharacterItem(uid, character, box, 1, Equipment.Bag, ""));
+                    Equipment.Add(uid, box, 1, Equipment.Bag, "");
+                    await use(pipe, uid, inside);
+                }
+            }
+            finally { DatabaseManager.DeleteCharacter(character, account); }
         }
     }
 }

@@ -828,6 +828,11 @@ namespace Jondo.Unity.Server.Managers
                 // His class: «The Tymador Job» asks PG=13, the class quests and items theirs.
                 "PG" => S.Breed,
 
+                // The lineage he follows, by its id, 0 for none (Lineages): the Carne suprema de Saketsú's
+                // «Qo=19685&BL=5&PO!6827» (34871, client 3.8). The client itself drops the term as
+                // «unknown or unused» (PlayerCriteria, BL), so only the server judges it.
+                "BL" => Lineages.FollowedBy(S.CharacterId, S.Breed),
+
                 // His alignment (Alignments): the side, 0 neutral, 1 Bonta, 2 Brakmar; the level
                 // its quests have raised; the rank its orders' apprenticeships have given.
                 "Ps" => Alignments.CriterionSide(S.CharacterId),

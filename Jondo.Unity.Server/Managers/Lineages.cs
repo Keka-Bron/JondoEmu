@@ -127,6 +127,12 @@ namespace Jondo.Unity.Server.Managers
             return _known[characterId] = Read(characterId, his);
         }
 
+        /// <summary>
+        /// The id of the lineage a character follows, what the criterion «BL» compares; 0 for a class
+        /// without lineages, and for every class on a client without them (3.6).
+        /// </summary>
+        public static int FollowedBy(long characterId, int breed) => For(characterId, breed)?.Current?.Id ?? 0;
+
         /// <summary>The spells a character can cast for his lineage.</summary>
         public static IReadOnlyList<(int Spell, int Grade)> CastableBy(long characterId, int breed)
             => For(characterId, breed) is { } his ? CastableAt(his.Current, his.Level) : [];

@@ -55,6 +55,31 @@ namespace Jondo.Unity.Tests.Content
             Assert.Equal(Answer.Unknown, Criterion.Evaluate("PX=A", condition => PlayerCriteria.Resolve(condition, facts with { IsAdministrator = null })));
         }
 
+        /// <summary>
+        /// «BL», the lineage a Beliade follows (client 3.8), by its id: the Carne suprema de Saketsú
+        /// (34871) asks «Qo=19685&amp;BL=5&amp;PO!6827», Ignemikhal. A class without lineages follows
+        /// none, 0; with nobody to ask, the term is not answered.
+        /// </summary>
+        [Fact]
+        public void BL_compares_the_lineage_followed()
+        {
+            var ignemikhal = new PlayerCriteria.Facts(null, null, null, 0, _ => 0, FollowedLineage: () => 5);
+            Assert.True(Met("BL=5", ignemikhal));
+            Assert.False(Met("BL=6", ignemikhal));
+            Assert.False(Met("BL!5", ignemikhal));
+            Assert.True(Met("BL!6", ignemikhal));
+            Assert.True(Met("BL=5&PO!6827", ignemikhal));
+            Assert.False(Met("BL=5&PO!6827", ignemikhal with { Held = _ => 1 }));
+
+            var none = ignemikhal with { FollowedLineage = () => 0 };
+            Assert.False(Met("BL=5", none));
+            Assert.True(Met("BL!5", none));
+            Assert.True(Met("BL=0", none));
+
+            Assert.Equal(Answer.Unknown, Criterion.Evaluate("BL=5",
+                condition => PlayerCriteria.Resolve(condition, ignemikhal with { FollowedLineage = null })));
+        }
+
         [Fact]
         public void Ot_checks_character_title_ownership_and_keeps_unavailable_state_unknown()
         {
