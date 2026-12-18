@@ -14,7 +14,9 @@ namespace Jondo.Unity.Server.Managers
     /// dungeon capture shows. Some keep one level on every grade and change only their life, and
     /// their guide ties that life to the party: Ilyzaelle has 42 000 life for four characters or
     /// fewer and 60 000 for eight. Nothing in the client says which bosses do, so each is written
-    /// from its guide.
+    /// from its guide. A row applies to any member of a dungeon room's group, not only a boss: La
+    /// Source's monsters climb from level 200 for four players to 212 for eight. A monster's
+    /// adventure grade is left out of the grades counted here (<see cref="AdventureMode.PartyGrades"/>).
     /// </remarks>
     public static class MonsterPartyGrades
     {

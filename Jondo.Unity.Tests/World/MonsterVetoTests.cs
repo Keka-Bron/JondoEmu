@@ -82,6 +82,24 @@ namespace Jondo.Unity.Tests.World
             Assert.False(MapManager.IsArena(99090957));
         }
 
+        /// <summary>
+        /// A dungeon room's board, even one with a world position, and the room after a boss
+        /// (content/world/dungeon_exits.json) carry no generated monsters; a room that is also
+        /// an exit room keeps its composed group.
+        /// </summary>
+        [Fact]
+        public void A_dungeon_board_and_the_room_after_a_boss_are_vetoed_and_a_room_is_not()
+        {
+            if (!World()) return;
+
+            // The board of a Frigost III room (109576707 + 4), outdoors at [-59, -74] with two groups in the base.
+            Assert.True(MobSpawnManager.IsVetoed(109576711), "a dungeon room's board is a fight's board");
+            // The Despedazadora's altar after her fight (dungeon 165), outdoors with three groups in the base.
+            Assert.True(MobSpawnManager.IsVetoed(236716546), "the room after a boss holds no monsters");
+            // A room is a room, even where dungeon_exits.json leads out of it.
+            Assert.False(MobSpawnManager.IsVetoed(181670912));
+        }
+
         [Fact]
         public void The_smithy_is_vetoed_and_the_map_outside_it_is_not()
         {

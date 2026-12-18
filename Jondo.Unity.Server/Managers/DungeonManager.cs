@@ -163,8 +163,19 @@ namespace Jondo.Unity.Server.Managers
             /// «empty»): nobody is put in them, and the door at their far side leads on. The Dragon
             /// Pig's Den alternates them with its fights -- «Rien de spécial dans cette salle
             /// continuez jusque la prochaine» (Dofus pour les noobs, «Antre du Dragon Cochon»).
+            /// A catalogue dungeon takes it from its «_overrides» patch: the Zuhul terraces (208,
+            /// 221-225), whose fights are scripted and never a group standing on the map.
             /// </summary>
             public HashSet<long> EmptyRooms { get; } = new();
+
+            /// <summary>
+            /// The rooms whose guide counts the monsters beside the boss (content/world/dungeons.json
+            /// «sizes»): room → how many by fighters, 1, 2, 3 and on, the last repeating. Such a room
+            /// fights its bosses ON TOP of that many -- «il y aura le boss + 4 monstres», nine
+            /// enemies for eight players (Dofus pour les noobs, «Archives d'Écorce») -- where every
+            /// other room counts them among clamp(fighters, 4, 8), as the jalatós capture shows.
+            /// </summary>
+            public Dictionary<long, int[]> Sizes { get; } = new();
 
             /// <summary>
             /// Where a win in a room of a hand-written dungeon leads when it is not the next room of
@@ -1036,6 +1047,12 @@ namespace Jondo.Unity.Server.Managers
                     var catalogue = JsonNode.Parse(json) as JsonObject
                         ?? throw new InvalidDataException("Dungeon catalogue must be an object.");
                     json = DungeonOverrideContent.ApplyCatalogue(catalogue, overrides).ToJsonString();
+                    // One content tree for every client: a patch for a dungeon this client's
+                    // catalogue lacks (La Source's 208-225 on a 3.6 one) is left out, not thrown on.
+                    var absent = DungeonOverrideContent.MissingTargets(catalogue, overrides);
+                    if (absent.Count > 0)
+                        Console.WriteLine($"[DungeonManager] {DungeonOverrideContent.Property} for {absent.Count} dungeon(s) " +
+                                          $"this client's catalogue does not have, left out: {string.Join(", ", absent)}.");
                 }
                 using var doc = JsonDocument.Parse(json);
                 foreach (var entry in doc.RootElement.EnumerateObject())
@@ -1091,10 +1108,24 @@ namespace Jondo.Unity.Server.Managers
                         }
                     }
 
-                    if (authored && entry.Value.TryGetProperty("empty", out var empty) && empty.ValueKind == JsonValueKind.Array)
+                    // A whole record's, or a catalogue dungeon's through its «_overrides» patch.
+                    if (entry.Value.TryGetProperty("empty", out var empty) && empty.ValueKind == JsonValueKind.Array)
                     {
                         foreach (var room in empty.EnumerateArray())
                             if (room.TryGetInt64(out long map)) dungeon.EmptyRooms.Add(map);
+                    }
+
+                    if (entry.Value.TryGetProperty("sizes", out var sizes) && sizes.ValueKind == JsonValueKind.Object)
+                    {
+                        foreach (var room in sizes.EnumerateObject())
+                        {
+                            if (!long.TryParse(room.Name, out long map) || room.Value.ValueKind != JsonValueKind.Array) continue;
+                            var counts = room.Value.EnumerateArray()
+                                .Select(n => n.TryGetInt32(out int count) ? count : 0)
+                                .ToArray();
+                            if (counts.Length > 0 && counts.All(n => n is >= 1 and <= DungeonOverrideContent.MaxRoomSize))
+                                dungeon.Sizes[map] = counts;
+                        }
                     }
 
                     if (authored && entry.Value.TryGetProperty("next", out var nextRooms) && nextRooms.ValueKind == JsonValueKind.Object)
