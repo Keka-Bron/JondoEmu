@@ -7408,6 +7408,17 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        /// <summary>A state's coming for its going, and its going for its coming (EON and EOFF); null for any other trigger.</summary>
+        internal static string EstadoContrario(string disparador)
+        {
+            if (string.IsNullOrEmpty(disparador)) return null;
+            if (disparador.StartsWith("EOFF", StringComparison.Ordinal) && int.TryParse(disparador.AsSpan(4), out int quitado))
+                return Managers.EffectEngine.AlPonerseElEstado(quitado);
+            if (disparador.StartsWith("EON", StringComparison.Ordinal) && int.TryParse(disparador.AsSpan(3), out int puesto))
+                return Managers.EffectEngine.AlQuitarseElEstado(puesto);
+            return null;
+        }
+
         /// <summary>The Zombi state a fighter brought back carries: 74, which the dungeons' spells read.</summary>
         private const int EstadoZombi = 74;
 
@@ -9011,11 +9022,16 @@ namespace Jondo.Unity.Server.Handlers
             var disparos = new List<(Fighter Quien, string Disparador, Fighter Fuente)>();
             var yaDisparados = new HashSet<(long, string)>();
             // Once per bearer and trigger; per bearer, trigger and source for the ones that count
-            // each fighter they touched.
+            // each fighter they touched. A state that comes back after it went (or goes after it
+            // came) in the same cast changes again, and its trigger goes off again: the
+            // Historiadora's two form picks at her turn start (33645) can draw the same form, and
+            // its count (33571, under EON and EOFF) was taken down with nothing to put it back.
             void Disparo(Fighter quienSalta, string queSalta, Fighter fuente, bool unaVezPorFuente = false)
             {
                 string clave = unaVezPorFuente && fuente != null ? queSalta + "@" + fuente.Id : queSalta;
-                if (quienSalta != null && yaDisparados.Add((quienSalta.Id, clave))) disparos.Add((quienSalta, queSalta, fuente));
+                if (quienSalta == null || !yaDisparados.Add((quienSalta.Id, clave))) return;
+                disparos.Add((quienSalta, queSalta, fuente));
+                if (EstadoContrario(queSalta) is { } contrario) yaDisparados.Remove((quienSalta.Id, contrario));
             }
 
             // EVERY CHAINED CAST IS ANNOUNCED, once, before the first thing it does: the real
@@ -10072,8 +10088,10 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, quitado.Numero));
                     if (quitado.EffectId == Jondo.Unity.World.Combat.EffectSupport.Visibility) quitaInvisibilidad = true;
+                    // Gone as the 951 took it (Outcome.EstadoPerdido), even if a row of the same
+                    // spell has put it back since: the loss goes off, and then the return.
                     if (quitado.Estado != 0 && quitado.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState
-                        && !c.Sobre.Buffs.TieneEstado(quitado.Estado))
+                        && (!c.Sobre.Buffs.TieneEstado(quitado.Estado) || quitado.Estado == c.EstadoPerdido))
                         Disparo(c.Sobre, Managers.EffectEngine.AlQuitarseElEstado(quitado.Estado), quienLanza);
                     if (quitado.Apariencia != 0) quitaApariencia = true;
                     // A shield row taken -- a dispel of the Ecaflip's Castillo de Naipes -- takes
@@ -12256,6 +12274,8 @@ namespace Jondo.Unity.Server.Handlers
                                                         Fighter muerto)
         {
             if (muerto != null && !fight.Muertos.Contains(muerto)) fight.Muertos.Add(muerto);
+            // The scene outlives whoever stood for it, and so do the counters it keeps.
+            Managers.EffectEngine.PassTheScene(fight, muerto);
 
             // A monster's doing goes with it: its rows on everybody, the states only they held and
             // the rows it armed. A Pépite's mark on Crunchidor, an Éclat's invulnerability on its

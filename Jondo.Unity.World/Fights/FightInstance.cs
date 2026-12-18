@@ -431,6 +431,14 @@ namespace Jondo.Unity.World.Fights
         /// (Managers.OsavoraFights), which its monsters' spells read off the scene.
         /// </summary>
         public HashSet<int> SceneStates { get; } = new HashSet<int>();
+
+        /// <summary>
+        /// The counters the fight's scene keeps (a 4070-4073 on "Sce"), by number. They are the
+        /// scene's and not its stand-in's, so they go over to whoever stands for it next when he dies
+        /// (Managers.EffectEngine.PassTheScene). The Archivos de la Corteza count their monsters'
+        /// forms so (33571, 33574-33576).
+        /// </summary>
+        public HashSet<int> SceneCounters { get; } = new HashSet<int>();
         public long ArenaMapId { get; set; }
 
         /// <summary>

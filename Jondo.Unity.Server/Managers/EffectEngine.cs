@@ -387,6 +387,16 @@ namespace Jondo.Unity.Server.Managers
         public bool EstadoNuevo { get; init; }
 
         /// <summary>
+        /// For a 951: the state, when the bearer was left with no row of it as it was taken; zero
+        /// when he still holds one. Read at the removal, as <see cref="EstadoNuevo"/> is at the put:
+        /// a 950 of the same state behind it in the same spell puts it back before the spell's
+        /// triggers go off, and its loss went untold while its return was told. The Archivos de la Corteza's form spells (33418-33421)
+        /// take every form, their own too, and put their own back: their counters (33571, under
+        /// EON and EOFF of each form) went up a second time with nothing taken.
+        /// </summary>
+        public int EstadoPerdido { get; init; }
+
+        /// <summary>
         /// The rows the new row REPLACED on the bearer -- the old copy of a spell that does not
         /// stack, the oldest of one that stacks to a cap. Announced gone, jya and jwe 514, before
         /// the new row, as the real server does when Espada del Juicio is cast again.
@@ -2838,8 +2848,14 @@ namespace Jondo.Unity.Server.Managers
         /// 13852-3, 13852-4, 13852-1), and its sending the other turret at III back to II
         /// (13851-4, 13851-1, and its 792 13852-2) the next three. Cut at six, two turrets stood at
         /// Evolución III, which the game never allows.
+        /// Ten: a Mandragon of the Archivos de la Corteza whose Syncrise hits changes form ten links
+        /// from his turn start (33429-1, 33429-3, 33423-1, 33577-1, the scene's 33577-2, 33423-2,
+        /// 33423-6, 33409-1, the form spell 33418-33421, and 33651-33654, which puts the new form).
+        /// Cut at eight, it took his form off and never put the next one on; and the Historiadora's
+        /// second form pick at her turn start (33645-1 casting itself again «on c,e7404») was cut the
+        /// same way, after her form was gone.
         /// </remarks>
-        private const int HondoMaximo = 8;
+        private const int HondoMaximo = 10;
 
         /// <summary>
         /// Whether a row passes its own spell on from fighter to fighter and its data end the chain:
@@ -5159,7 +5175,7 @@ namespace Jondo.Unity.Server.Managers
                 if (invocador != null && invocador.IsAlive && !candidatos.Contains(invocador)) candidatos.Add(invocador);
             }
 
-            if (theScene && combate.SceneStandIn is { IsAlive: true } escena && !candidatos.Contains(escena))
+            if (theScene && TheScene(combate, quienLanza, efecto) is { } escena && !candidatos.Contains(escena))
                 candidatos.Add(escena);
 
             if (!soloAlObjetivo && (aLosMios || aLosDeEnfrente || aLosOtrosAliados || algunaClase
@@ -5275,6 +5291,89 @@ namespace Jondo.Unity.Server.Managers
                 if (soloTeleportFallido && !combate.TeleportsFallidos.Contains(quien.Id)) vale = false;
                 if (vale && SpellHalos.TargetMeets(combate, quienLanza, quien, mascara)) yield return quien;
             }
+        }
+
+        /// <summary>
+        /// Who a row naming the fight's scene ("Sce") reaches: the fighter the fight set to stand for
+        /// it (<see cref="FightInstance.SceneStandIn"/>) while he lives. A row that keeps the
+        /// scene's counters -- moves one (4070-4073) or asks one (Ct) -- finds somebody even in a
+        /// fight no script set a stand-in for: the first living fighter of the caster's side who is
+        /// nobody's summon, who then stands for the scene for the rest of the fight. The Archivos de
+        /// la Corteza count the forms of their Mandragons on the scene (each form's 4071 under EON
+        /// and 4072 under EOFF, 33571 and 33574-33576), and the boss copies a form (33645 grades
+        /// 2-5, «Sce,Ct33571>0»), the monsters sharing one cast their Syncrise (33423, «Sce,Ct>1»)
+        /// and the lone one summons a companion (33650, «Sce,Ct=1»...) by those counts. With
+        /// nobody named by "Sce", every count stayed at nothing: the boss never took a form, so his
+        /// Polymorphose (32989, 33750: each element on «*E7321»-«*E7324») did no damage, and no
+        /// Syncrise ever lifted the invulnerability (56) the normal mode starts with. The rows that
+        /// only put states on the scene are left to the fights that script it.
+        /// </summary>
+        internal static Fighter TheScene(FightInstance combate, Fighter quienLanza, SpellEffect efecto)
+        {
+            if (combate.SceneStandIn is { IsAlive: true } escena) return escena;
+            if (quienLanza == null || !KeepsTheScenesCounters(efecto)) return null;
+            var antes = combate.SceneStandIn;
+            var nuevo = NextStandInForTheScene(combate, quienLanza, antes);
+            if (nuevo == null) return null;
+            combate.SceneStandIn = nuevo;
+            if (antes != null) HandTheScenesCountersOver(combate, antes, nuevo);
+            Program.LogDebug($"[Fight] Fight #{combate.FightId}: {nuevo.Id} stands for the scene and its counters.");
+            return nuevo;
+        }
+
+        /// <summary>Whether a row naming the scene moves one of its counters or asks for one.</summary>
+        internal static bool KeepsTheScenesCounters(SpellEffect efecto)
+            => efecto != null && (Counters.IsRow(efecto.EffectId)
+                                  || (efecto.TargetMask ?? "").Split(',').Select(t => t.Trim())
+                                         .Any(t => t.Length > 2 && (t[0] is 'C' or 'c') && t[1] == 't' && char.IsDigit(t[2])));
+
+        /// <summary>Whether a mask names the fight's scene.</summary>
+        private static bool NamesTheScene(string mascara)
+            => !string.IsNullOrEmpty(mascara) && mascara.Split(',').Any(t => t.Trim() == "Sce");
+
+        /// <summary>The first living fighter of that side who is nobody's summon, or of the other side.</summary>
+        private static Fighter NextStandInForTheScene(FightInstance combate, Fighter lado, Fighter antes)
+            => Todos(combate).Where(f => f != null && f != antes && f.IsAlive && !f.Muriendo && !f.EsInvocado)
+                             .OrderBy(f => f.TeamId == lado.TeamId ? 0 : 1)
+                             .FirstOrDefault();
+
+        /// <summary>
+        /// The scene's stand-in has died: the scene and the counters it keeps go over to the next one
+        /// (see <see cref="TheScene"/>). The scene is not killed with him -- it is on neither side --,
+        /// and a Mandragon of the Archivos de la Corteza falling took every form's count with it.
+        /// Nothing is done for a scene that keeps no counters: its scripted fights handle their own.
+        /// </summary>
+        internal static void PassTheScene(FightInstance combate, Fighter muerto)
+        {
+            if (combate == null || muerto == null || combate.SceneStandIn != muerto
+                || combate.SceneCounters.Count == 0) return;
+            var nuevo = NextStandInForTheScene(combate, muerto, muerto);
+            if (nuevo == null) return;
+            combate.SceneStandIn = nuevo;
+            HandTheScenesCountersOver(combate, muerto, nuevo);
+            Program.LogDebug($"[Fight] Fight #{combate.FightId}: {muerto.Id} has fallen; {nuevo.Id} stands for the scene now.");
+        }
+
+        /// <summary>The rows of the scene's counters leave the old stand-in for the new one, as they were.</summary>
+        private static void HandTheScenesCountersOver(FightInstance combate, Fighter antes, Fighter nuevo)
+        {
+            var filas = antes.Buffs.Puestos
+                .Where(b => Counters.IsRow(b.EffectId)
+                            && combate.SceneCounters.Contains(b.EffectId == Counters.Open ? b.HechizoOrigen : b.Dado))
+                .ToList();
+            foreach (var fila in filas)
+            {
+                antes.Buffs.QuitarFila(fila);
+                nuevo.Buffs.Poner(new Buff
+                {
+                    EffectId = fila.EffectId, EffectUid = fila.EffectUid, MaxStacks = -1,
+                    HechizoOrigen = fila.HechizoOrigen, NivelOrigen = fila.NivelOrigen,
+                    Quien = nuevo.Id, Disparador = fila.Disparador, Dispellable = fila.Dispellable,
+                    CaducaEnRonda = fila.CaducaEnRonda, EmpiezaEnRonda = fila.EmpiezaEnRonda,
+                    Dado = fila.Dado, Cara = fila.Cara, Valor = fila.Valor,
+                }, combate.SiguienteEmbrujo);
+            }
+            if (filas.Count > 0) combate.HasHalosOrCounters = true;
         }
 
         /// <summary>
@@ -7030,6 +7129,8 @@ namespace Jondo.Unity.Server.Managers
                 {
                     barridos.AddRange(sobre.Buffs.QuitarEstadoConEmbrujos(estado));
                 }
+                int estadoPerdido = efecto.EffectId == QuitarEstado && barridos.Any(b => b.Estado == estado)
+                                    && !sobre.Buffs.TieneEstado(estado) ? estado : 0;
                 IReadOnlyList<Buff> quitados = barridos;
 
                 return new Outcome
@@ -7039,6 +7140,7 @@ namespace Jondo.Unity.Server.Managers
                     HechizoOrigen = hechizo,
                     NivelOrigen = grado,
                     EstadoNuevo = estadoNuevo,
+                    EstadoPerdido = estadoPerdido,
                     Buff = efecto.EffectId == PonerEstado
                         ? sobre.Buffs.Poner(new Buff
                         {
@@ -7527,8 +7629,15 @@ namespace Jondo.Unity.Server.Managers
             if (sobre == null) return null;
             bool opens = efecto.EffectId == Counters.Open;
             int counter = opens ? hechizo : efecto.DiceNum;
+            // The scene's counters are the scene's: nobody's death or dispel reaches them, and they
+            // go with the scene when its stand-in dies (PassTheScene). Put in the name of whoever
+            // moved them, they went with the first Mandragon of that form to fall, and a dispel
+            // on the stand-in wiped every form's count.
+            bool delEscenario = sobre == combate.SceneStandIn && NamesTheScene(efecto.TargetMask);
+            long autor = delEscenario ? sobre.Id : quienLanza.Id;
+            if (delEscenario) combate.SceneCounters.Add(counter);
             var opened = Counters.Opened(sobre.Buffs, counter, ronda);
-            if (opened == null && !opens) return null;
+            if (opened == null && !opens) opened = OpenedOnItsFirstMove(combate, sobre, counter, efecto, ronda, autor, delEscenario);
 
             int was = Counters.Of(sobre.Buffs, counter, ronda) ?? 0;
             int now = opens ? efecto.DiceNum : Counters.After(opened, was, efecto.EffectId, efecto.DiceSide, efecto.Value);
@@ -7551,9 +7660,10 @@ namespace Jondo.Unity.Server.Managers
                     MaxStacks = -1,
                     HechizoOrigen = hechizo,
                     NivelOrigen = grado,
-                    Quien = quienLanza.Id,
+                    Quien = autor,
                     Disparador = AlLanzar,
-                    Dispellable = opens ? efecto.Dispellable : opened.Dispellable,
+                    Dispellable = delEscenario ? Jondo.Unity.World.Fights.Buffs.NeverDispellable
+                                : opens ? efecto.Dispellable : opened.Dispellable,
                     CaducaEnRonda = opens ? Caduca(efecto, ronda) : opened.CaducaEnRonda,
                     EmpiezaEnRonda = Empieza(efecto, ronda),
                     Dado = shown.DiceNum, Cara = shown.DiceSide, Valor = shown.Value,
@@ -7568,6 +7678,51 @@ namespace Jondo.Unity.Server.Managers
                 CounterBefore = was,
             };
         }
+
+        /// <summary>
+        /// A counter moved before anything opened it opens on that first move, where its own opening
+        /// row (the 4070 of the spell that names it) would have put it, or at zero with no bounds
+        /// when it has none; the move then counts from there. Nothing casts the opening rows of the
+        /// Archivos de la Corteza's form counters (33571 and 33574-33576, grade 1, «4070 0,0,20 on
+        /// Sce»), and the Espejo Roto's 33789 has none at all, yet their 4071 and 4072 move them and
+        /// their masks ask them («Ct33571>1», «Ct33789=0»). Dropped for want of an opening, every
+        /// move was lost. INFERRED from those rows: no capture shows a counter's first move. The
+        /// opening row is not announced: only the move is, as the rows that nothing opens show.
+        /// </summary>
+        private static Buff OpenedOnItsFirstMove(FightInstance combate, Fighter sobre, int counter, SpellEffect efecto,
+                                                 int ronda, long autor, bool delEscenario)
+        {
+            var (apertura, grado) = OpeningRowOf(counter);
+            return sobre.Buffs.Poner(new Buff
+            {
+                EffectId = Counters.Open,
+                EffectUid = apertura?.EffectUid ?? 0,
+                MaxStacks = -1,
+                HechizoOrigen = counter,
+                NivelOrigen = Math.Max(1, grado),
+                Quien = autor,
+                Disparador = AlLanzar,
+                Dispellable = delEscenario ? Jondo.Unity.World.Fights.Buffs.NeverDispellable
+                            : apertura?.Dispellable ?? efecto.Dispellable,
+                CaducaEnRonda = apertura != null ? Caduca(apertura, ronda) : -1,
+                EmpiezaEnRonda = ronda,
+                Dado = apertura?.DiceNum ?? 0, Cara = apertura?.DiceSide ?? 0, Valor = apertura?.Value ?? 0,
+            }, combate.SiguienteEmbrujo);
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (SpellEffect Row, int Grade)> _openingRows = new();
+
+        /// <summary>The 4070 a counter's own spell opens it with, and its grade; none when it writes none.</summary>
+        private static (SpellEffect Row, int Grade) OpeningRowOf(int counter)
+            => _openingRows.GetOrAdd(counter, static id =>
+            {
+                for (int grado = 1; grado <= 20; grado++)
+                {
+                    var fila = SpellEffects.De(id, grado).FirstOrDefault(row => row.EffectId == Counters.Open);
+                    if (fila != null) return (fila, grado);
+                }
+                return (null, 0);
+            });
 
         /// <summary>
         /// One steal on one target: the points leave him as the characteristic's malus row and
