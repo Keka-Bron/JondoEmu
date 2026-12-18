@@ -199,12 +199,21 @@ namespace Jondo.Unity.Replay.Tests
             return sure;
         }
 
-        /// <summary>A draw can go the wrong way: only what fails three times over is a step lost.</summary>
+        /// <summary>
+        /// A draw can go the wrong way: only what fails three times over is a step lost. And a week
+        /// can be the wrong season: what still fails is tried in the two weeks after.
+        /// </summary>
         private static async Task<QuestReplay.Outcome> ReplayAsync(int quest, long character, QuestReplay.Outcome? expected, bool last = false)
         {
             var best = await TryAsync();
-            for (int again = 0; again < 2 && Worse(expected, best).Any(); again++)
+            for (int again = 0; again < 4 && Worse(expected, best).Any(); again++)
             {
+                // Then a week later, and two: each of Osavora's three seasons has its own quests and recipe.
+                using var week = again < 2 ? null : QuestReplay.InWeek(again - 1);
+                // And each with a draw of its own, in turn: «To Follow One's Instinct» draws one prey of nine
+                // from its run's seed (OsavoraSeasons.HuntApplies), and left to chance three tries
+                // missed one of its three crafts (19382-19384) more often than not.
+                using var draw = QuestReplay.Drawing(5 + 4 * again);
                 var other = await TryAsync();
                 best = new QuestReplay.Outcome(quest, best.Taken || other.Taken, Better(best.Objectives, other.Objectives), other.Trouble,
                                                best.Leans.Intersect(other.Leans).ToHashSet());

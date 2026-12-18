@@ -44,6 +44,14 @@ namespace Jondo.Unity.Tests.Commands
 
         private static string MenuPath(string language)
         {
+            // A build put outside the repository (BaseOutputPath) has no JondoFix above it: the
+            // repository it tests is the one JONDO_EMULATOR_ROOT names, as for SetupTests' README.
+            string? configured = Environment.GetEnvironmentVariable("JONDO_EMULATOR_ROOT");
+            if (!string.IsNullOrEmpty(configured))
+            {
+                string named = Path.Combine(configured, "JondoFix", "Admin", $"menuadmin.{language}.xml");
+                if (File.Exists(named)) return named;
+            }
             for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir != null; dir = dir.Parent)
             {
                 string candidate = Path.Combine(dir.FullName, "JondoFix", "Admin", $"menuadmin.{language}.xml");

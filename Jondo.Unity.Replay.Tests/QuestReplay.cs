@@ -56,7 +56,31 @@ namespace Jondo.Unity.Replay.Tests
         private static readonly long Account = 8_907_171_201 + (Environment.GetEnvironmentVariable("JONDO_REPLAY_LAST") == "1" ? 1 : 0);
 
         /// <summary>The same moment every time, or a quest of the evening would pass or fail with the hour the suite runs at.</summary>
-        public static readonly DateTime Noon = new(2026, 6, 10, 12, 0, 0), Night = new(2026, 6, 10, 22, 0, 0);
+        public static DateTime Noon => new DateTime(2026, 6, 10, 12, 0, 0).AddDays(7 * Week);
+        public static DateTime Night => Noon.Date.AddHours(22);
+
+        /// <summary>
+        /// The week it is played in, counted from the first. Osavora has one season a week
+        /// (OsavoraSeasons): «The Hunt Is On!» (2526) is only handed over in Naissance, and «The Lone
+        /// Foodie» (2528) draws the season's recipe, so a quest is tried again in the next weeks.
+        /// </summary>
+        public static int Week { get; private set; }
+
+        /// <summary>The clock at noon of that week, until it is given back to the first.</summary>
+        public static IDisposable InWeek(int week)
+        {
+            Week = week;
+            QuestCriterion.ShiftClockTo(Noon);
+            return new Undo(() => { Week = 0; QuestCriterion.ShiftClockTo(Noon); });
+        }
+
+        /// <summary>The draws of the quests started until it is given back, all from this seed (QuestLog.SeedSource).</summary>
+        public static IDisposable Drawing(int seed)
+        {
+            var before = QuestLog.SeedSource;
+            QuestLog.SeedSource = () => seed;
+            return new Undo(() => QuestLog.SeedSource = before);
+        }
 
         private sealed class Undo : IDisposable
         {
@@ -99,6 +123,7 @@ namespace Jondo.Unity.Replay.Tests
         private int _playing;
         private bool _owed;   // past the quest's own start condition: no other quest is owed from here on
         private readonly HashSet<string> _leans = new();
+        private Dictionary<(string Code, long Key), long>? _pretended;   // with no character: what he is only taken to carry or be under
 
         private QuestReplay(GameSession session, long character)
         {
@@ -421,25 +446,69 @@ namespace Jondo.Unity.Replay.Tests
                 if (places.Length == 0) continue;
                 // Somebody always there says everything he has to say.
                 if (places.Any(map => Npcs.Of(map).Any(n => n.NpcId == npc && string.IsNullOrEmpty(n.Criterion)))) continue;
-                foreach (var choice in tree.Lines.SelectMany(line => line.Choices))
+                var doors = Doors(tree);
+                foreach (var line in tree.Lines)
+                foreach (var choice in line.Choices)
                 {
                     if (choice.Quest == 0 && choice.Criterion.Length == 0 && !choice.QuestsItStarts().Any()) continue;
+                    var through = (doors.GetValueOrDefault(line.Message) ?? new List<string>()).Where(door => door.Length > 0)
+                        .Select(door => Ways(door).FirstOrDefault() ?? new List<Condition>()).Where(door => door.Count > 0).Take(4).ToList();
                     foreach (var way in Ways(choice.Criterion).Take(8))
                     {
                         if (Contradicts(way)) continue;
-                        if (places.Any(map => StandsThere(npc, map, choice, way))) continue;
+                        if (places.Any(map => StandsThere(npc, map, choice, way, through))) continue;
                         yield return $"{npc}@{treeMap} {choice.Reply}" + (way.Count == 0 ? "" : " " + string.Join("&", way));
                     }
                 }
             }
         }
 
+        /// <summary>
+        /// What the way to each line asks, one entry for each opening that leads there: the opening's
+        /// own condition and those of the replies on the shortest way from it. A reply said further
+        /// in is said only to whoever came that way: the tastings of «Divine Nectar» (2527, NPC 7698,
+        /// 81364-81367) follow an opening that asks for alteration 762, which they do not repeat.
+        /// </summary>
+        private static Dictionary<long, List<string>> Doors(NpcDialogue tree)
+        {
+            var doors = new Dictionary<long, List<string>>();
+            var starts = tree.Openings.Select(opening => (opening.Message, Asked: Both(Both(Both(
+                    opening.Quest != 0 ? "Qa=" + opening.Quest : "", opening.Objective != 0 ? "Qo>" + opening.Objective : ""),
+                    Both(opening.After != 0 ? "Qf=" + opening.After : "", opening.HoldsItem != 0 ? "PO=" + opening.HoldsItem : "")), opening.Criterion)))
+                .Append((tree.First()?.Message ?? 0, ""));
+            foreach (var (message, asked) in starts)
+            {
+                var seen = new HashSet<long>();
+                var from = new Queue<(long Line, string Asked)>();
+                from.Enqueue((message, asked));
+                while (from.TryDequeue(out var here))
+                {
+                    if (!seen.Add(here.Line) || tree.Line(here.Line) is not { } line) continue;
+                    if (!doors.TryGetValue(here.Line, out var known)) doors[here.Line] = known = new List<string>();
+                    if (!known.Contains(here.Asked)) known.Add(here.Asked);
+                    foreach (var choice in line.Choices)
+                        if (choice.Next != 0) from.Enqueue((choice.Next, Both(here.Asked, choice.Criterion)));
+                }
+            }
+            return doors;
+
+            static string Both(string one, string other)
+                => one.Length == 0 ? other : other.Length == 0 ? one : "(" + one + ")&(" + other + ")";
+        }
+
         private static bool Contradicts(List<Condition> way)
             => way.Any(a => a.Operator == '=' && way.Any(b => b.Operator == '!' && a.Code == b.Code && a.Value == b.Value));
 
-        private static bool StandsThere(int npc, long map, DialogueChoice choice, List<Condition> way)
+        private static bool StandsThere(int npc, long map, DialogueChoice choice, List<Condition> way, IReadOnlyList<List<Condition>> through)
         {
             if (way.Any(one => one.Code == "Pm" && (one.Operator == '=' ? one.Value != map : one.Operator == '!' && one.Value == map))) return false;
+            if (StandsThere(npc, map, choice, way, new List<Condition>())) return true;
+            // Said further in a talk: whoever says it came the way to its line, with what that asked.
+            return through.Any(door => !Contradicts(way.Concat(door).ToList()) && StandsThere(npc, map, choice, way, door));
+        }
+
+        private static bool StandsThere(int npc, long map, DialogueChoice choice, List<Condition> way, List<Condition> door)
+        {
             var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
             using var context = SessionContext.Push(session);
             var state = session.State;
@@ -447,12 +516,16 @@ namespace Jondo.Unity.Replay.Tests
             state.MapId = map;
             state.Breed = 8;
             var facts = new Achievements.CharacterFacts();
+            // There is no character to put things on: what he carries, the alteration he is under and
+            // the world event going on are pretended, and asked here first.
+            var pretended = new Dictionary<(string Code, long Key), long>();
             state.Achievements = new Jondo.Unity.World.Achievements.AchievementLog(Achievements.Book!, facts);
             state.Quests = new QuestLog(Book, () => state.CharacterLevel, () => state.MapId, op => facts.Scalar(op),
-                                        id => state.Achievements?.Has(id) ?? false, (op, key, flag) => facts.Count(op, key, flag));
-            var replay = new QuestReplay(session, 0);
+                                        id => state.Achievements?.Has(id) ?? false,
+                                        (op, key, flag) => pretended.TryGetValue((op, key), out long held) ? held : facts.Count(op, key, flag));
+            var replay = new QuestReplay(session, 0) { _pretended = pretended };
             using var day = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
-            replay.Prepare(choice, way);
+            replay.Prepare(choice, way.Concat(door).ToList());
             if (Stands()) return true;
             if (way.Any(one => one.Code == "SH")) return false;
             // Some come only at night, or go round the clock from place to place.
@@ -463,7 +536,21 @@ namespace Jondo.Unity.Replay.Tests
             }
             return false;
 
-            bool Stands() => Npcs.Of(map).Any(spawn => spawn.NpcId == npc && Npcs.VisibleNow(spawn));
+            // Or whoever passes him the word there: the companions of the «Destroyer of Worlds»
+            // (2519) scene only speak through the one who stands there, never on their own.
+            bool Stands() => Npcs.Of(map).Any(spawn => (spawn.NpcId == npc || Passers(npc, map).Contains(spawn.NpcId)) && Npcs.VisibleNow(spawn));
+        }
+
+        /// <summary>Who passes the word to this NPC on the map, or to whoever passes it to him.</summary>
+        private static HashSet<int> Passers(int npc, long map)
+        {
+            var found = new HashSet<int>();
+            var next = new Queue<int>();
+            next.Enqueue(npc);
+            while (next.TryDequeue(out int one) && found.Count < 12)
+                foreach (var by in PassesTo.Value[one])
+                    if ((by.Map == 0 || by.Map == map) && by.Npc != npc && found.Add(by.Npc)) next.Enqueue(by.Npc);
+            return found;
         }
 
         /// <summary>The character as the reply wants him: its quest at the point it is said, and what its criterion asks.</summary>
@@ -519,6 +606,15 @@ namespace Jondo.Unity.Replay.Tests
         private void Grant(Condition one, int forQuest)
         {
             int value = (int)one.Value;
+            if (_pretended != null && one.Code is "PO" or "HA" or "WE" && one.Operator is '=' or '>')
+            {
+                bool counted = one.Code == "PO" && one.Args.Count > 1;
+                long key = counted && int.TryParse(one.Args[0], out int named) ? named : value;
+                long some = counted && int.TryParse(one.Args[1], out int asked) ? asked + (one.Operator == '>' ? 1 : 0) : 1;
+                _pretended[(one.Code, key)] = Math.Max(some, _pretended.GetValueOrDefault((one.Code, key)));
+                return;
+            }
+            if (_pretended != null && one.Code == "Qo" && one.Operator == '>' && LeftOut(value)) return;
             switch (one.Code)
             {
                 case "Qf" when one.Operator == '=': Finish(value); break;
@@ -570,6 +666,24 @@ namespace Jondo.Unity.Replay.Tests
                         if (done != forQuest && at.Side == Alignments.CriterionSide(_character) && at.Rank == value) { Sworn(done); break; }
                     break;
             }
+        }
+
+        /// <summary>
+        /// An objective the quest's own draw can leave out is done from the start for whoever it was
+        /// left out for, whatever is still to do before it: «To Follow One's Instinct» (2525) draws one prey of nine
+        /// (OsavoraSeasons.HuntApplies), and the wrong animal answers the ones whose prey it is not
+        /// while the search is still on. The run is given a draw that leaves it out.
+        /// </summary>
+        private bool LeftOut(int objectiveId)
+        {
+            int questId = Book.Step(Book.Objective(objectiveId)?.StepId ?? 0)?.QuestId ?? 0;
+            if (Log.Run(questId) is not { Finished: false } run || run.Done.Contains(objectiveId)) return false;
+            int seed = run.Seed;
+            var leftOut = Enumerable.Range(0, 9).Where(draw => { run.Seed = draw; return !Quests.AppliesTo(Log, objectiveId); }).ToList();
+            if (leftOut.Count is 0 or 9) { run.Seed = seed; return false; }
+            run.Seed = leftOut[0];
+            run.Done.Add(objectiveId);
+            return true;
         }
 
         private void Sworn(int questId)
@@ -698,6 +812,14 @@ namespace Jondo.Unity.Replay.Tests
                 // Whoever only comes out after dark: the same again, at night.
                 if (round == 2 + replies.Count) QuestCriterion.ShiftClockTo(Night);
                 using var dawn = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+                // Before anything is put in the bag, what the quest's own replies hand over for it,
+                // fetched by talking, and what another quest in hand still has to do before its
+                // replies: that is still played with what the quests give.
+                if (round == 1)
+                {
+                    How fetched = _handed ? How.WithItems : How.Played;
+                    if ((await FetchAsync(quest, objective, binding) | await AdvanceAsync(objective)) && await PlaysAsync()) return fetched;
+                }
                 if (round == 1 && !await HandOverAsync(objective, binding) & !ShowThem(objective, binding)) continue;
                 if (round > 1 && round < 2 + replies.Count)
                 {
@@ -705,21 +827,90 @@ namespace Jondo.Unity.Replay.Tests
                     ShowThem(objective, binding);
                 }
                 How good = _handed ? How.WithItems : How.Played;
+                if (await PlaysAsync()) return good;
+            }
+            return await ByBeatingAsync(objective, binding, Closed) ? How.LooseFight : null;
+
+            async Task<bool> PlaysAsync()
+            {
                 try
                 {
-                    if (await ByTalkingAsync(quest, objective, binding, Closed)) return good;
-                    if (await ByClickingAsync(binding, Closed)) return good;
-                    if (await ByGoingAsync(objective, binding, Closed)) return good;
-                    if (await ByUsingAsync(objective, binding, Closed)) return good;
+                    if (await ByTalkingAsync(quest, objective, binding, Closed)) return true;
+                    if (await ByClickingAsync(binding, Closed)) return true;
+                    if (await ByGoingAsync(objective, binding, Closed)) return true;
+                    if (await ByUsingAsync(objective, binding, Closed)) return true;
                 }
                 catch (Exception error)
                 {
                     Trouble($"{objective.Id}: {error.GetType().Name} {error.Message}");
                     await LeaveFightAsync();
                 }
-                if (Closed()) return good;
+                return Closed();
             }
-            return await ByBeatingAsync(objective, binding, Closed) ? How.LooseFight : null;
+        }
+
+        /// <summary>The replies that hand an item over, by the item.</summary>
+        private static readonly Lazy<ILookup<int, (int Npc, long Map, DialogueChoice Choice)>> Handing = new(() =>
+            Written.Value.SelectMany(row => row.Tree.Lines.SelectMany(line => line.Choices)
+                    .SelectMany(choice => choice.AlsoGives.Prepend(choice.Gives).Where(item => item > 0).Select(item => (item, one: (row.NpcId, row.MapId, choice)))))
+                .ToLookup(p => p.item, p => p.one));
+
+        /// <summary>
+        /// What the objective asks to carry, fetched from the replies of its own quest that hand it
+        /// over: Ecalice follows as an item another reply of «A Gamockery of Justice» (1701) gives
+        /// (27699) before the refuge is reached with her. True when something was fetched.
+        /// </summary>
+        private async Task<bool> FetchAsync(Quest quest, QuestObjective objective, QuestBinding? binding)
+        {
+            var wanted = new List<int>();
+            if (objective.ItemId > 0) wanted.Add(objective.ItemId);
+            if (binding != null) wanted.AddRange(binding.Requires.Select(need => need.Item));
+            foreach (var (_, _, choice) in RepliesFor(objective.Id))
+            {
+                if (choice.Takes != 0) wanted.Add(choice.Takes);
+                wanted.AddRange(choice.TakesAll);
+                if (choice.Holds != 0) wanted.Add(choice.Holds);
+                foreach (var one in Ways(choice.Criterion).FirstOrDefault() ?? new List<Condition>())
+                    if (one.Code == "PO" && one.Operator == '=' && one.Args.Count <= 1) wanted.Add((int)one.Value);
+            }
+            bool fetched = false;
+            foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(item) == 0).Take(6).ToList())
+                foreach (var (npc, map, _) in Handing.Value[item].Where(one => one.Choice.Quest == quest.Id).Distinct().Take(3))
+                {
+                    bool Holds() => Equipment.HowMany(item) > 0;
+                    await TalkAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, 0),
+                                    choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
+                    if (Holds()) { fetched = true; break; }
+                }
+            return fetched;
+        }
+
+        /// <summary>
+        /// The objectives another quest in hand still has to do, up to the one a reply of this
+        /// objective asks for, played by talking: the queens of «Laying Leaders» (2522) only negotiate
+        /// (79827) once «Flight of the Bumblebees» (2516) has warned them of the machine (79814). True when
+        /// something was done.
+        /// </summary>
+        private async Task<bool> AdvanceAsync(QuestObjective objective)
+        {
+            bool moved = false;
+            var asked = RepliesFor(objective.Id).SelectMany(one => Ways(one.Choice.Criterion).FirstOrDefault() ?? new List<Condition>())
+                .Where(one => one.Code == "Qo" && one.Operator == '>').Select(one => (int)one.Value).Distinct().Take(4).ToList();
+            foreach (int wanted in asked)
+            {
+                var other = Book.Of(Book.Step(Book.Objective(wanted)?.StepId ?? 0)?.QuestId ?? 0);
+                if (other == null || other.Id == _playing || Log.ObjectiveDone(wanted)) continue;
+                if (Log.Run(other.Id) is not { Finished: false } run || Book.Step(run.StepId) is not { } step) continue;
+                if (!step.Objectives.Any(o => o.Id == wanted)) continue;
+                foreach (var before in step.Objectives.TakeWhile(o => o.Id != wanted).Concat(step.Objectives.Where(o => o.Id == wanted)).ToList())
+                {
+                    if (Log.ObjectiveDone(before.Id)) continue;
+                    bool Closed() => Log.ObjectiveDone(before.Id);
+                    if (!await ByTalkingAsync(other, before, QuestEngine.Bindings.Of(before.Id), Closed)) break;
+                    moved = true;
+                }
+            }
+            return moved;
         }
 
         /// <summary>What had to wait a day has waited a month.</summary>
@@ -874,6 +1065,12 @@ namespace Jondo.Unity.Replay.Tests
                         // Another quest he insists on first: taken, he goes back to the rest.
                         if (reply == 0 && tree != null && !did)
                             reply = Towards(tree, question, offered, c => c.QuestsItStarts().Any(QuestEngine.MayTake), visited);
+                        // A reply that draws, as it is said, the item the wanted one right after it asks to
+                        // carry: the poachers' camp marker of «The Hunt Is On!» (79858). Which one
+                        // is only known once drawn, so no way through it is seen beforehand.
+                        if (reply == 0 && tree != null && !did)
+                            reply = Towards(tree, question, offered, c => c.Next != 0 && c.GivesOneOf.Count > 0
+                                                                          && tree.Line(c.Next)?.Choices.Any(after => goal(map, after)) == true, visited);
                         if (reply == 0 || !visited.Add((question, reply))) break;
                         did = true;
                         await NpcHandler.ReplyAsync(_session, new NpcDialogReplyRequest(checked((int)reply)));

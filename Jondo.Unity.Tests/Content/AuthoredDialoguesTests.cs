@@ -252,7 +252,11 @@ namespace Jondo.Unity.Tests.Content
         // «Mazmorra veraniega» (896) names 11444, and Penelop says 11445, a line with the same text.
         // 2519 starts with reply 80838 on 59050. The step's 59060 sends the player to
         // the temple after the conversation with Mûnir (19460), inside that same step.
-        private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447, [896] = 11445, [2519] = 59050 };
+        // «Meanwhile, a Rebirth» (2420) names 49163, and Draconiros says 49176, a line with
+        // the same text: the talk follows the reply of the guide's picture (65669 -> 49171 -> 65668
+        // -> 49176), the copy the client's template files with it; 49162 and 49163 close the talk
+        // of 2422 (https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html).
+        private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447, [896] = 11445, [2519] = 59050, [2420] = 49176 };
 
         /// <summary>
         /// Quests whose declared line sits on a branch the tree does not author yet.
