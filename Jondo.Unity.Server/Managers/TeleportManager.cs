@@ -153,6 +153,8 @@ namespace Jondo.Unity.Server.Managers
         /// door, grate and stairs of Gargandias's temple (GargandiasHandler.Ways, by cell). The 3.8
         /// client's graph also links some of them as plain passages (131596288/539188,
         /// 134351108/539191, 237240320/539273, 237241344/539272); such a route goes, as the statues'.
+        /// A passage written by hand in teleports.json stays: 1595's on the Xelorium portal back
+        /// (145100034/539196) is declared with the tower's own type and is part of the quest.
         /// </summary>
         private static void LeaveTheirWaysToTheTowerAndTheTemple(Dictionary<(long, int), InteractiveTeleport> byElement,
                                                                  Dictionary<long, List<InteractiveTeleport>> byMap,
@@ -161,7 +163,7 @@ namespace Jondo.Unity.Server.Managers
             var owned = TravelersTower.WaysBack.ToHashSet();
             var temple = Handlers.GargandiasHandler.Ways().ToHashSet();
             var taken = byElement.Values
-                .Where(route => route.NpcId == 0 &&
+                .Where(route => route.NpcId == 0 && route.Confidence != "authored" &&
                                 (owned.Contains((route.SourceMapId, route.ElementId)) ||
                                  temple.Contains((route.SourceMapId, route.SourceCellId))))
                 .ToList();
