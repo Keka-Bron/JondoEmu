@@ -1962,6 +1962,15 @@ namespace Jondo.Unity.Server.Network
                     verdict = "conditional";
                     observed = $"the caster's condition did not hold (mask {e.TargetMask}); the rows seen are another variant's";
                 }
+                // The same for what it asks of his counters and of the halos he carries (*Ct, *HCH),
+                // as the cast found them: Inspiración's +120 at counter 33276 = 3 was read off the
+                // +80 its Ct = 2 sibling left, and the client, which showed the 80, as not showing the 120.
+                else if (depth == 0 && verdict != "missing" && halosBefore != null && !SpellHalos.CasterMetIn(halosBefore, me, e.TargetMask))
+                {
+                    verdict = "conditional";
+                    observed = $"the caster's condition did not hold (mask {e.TargetMask}; {HalosAndCountersFound(me, e.TargetMask, halosBefore, roleOf)}); "
+                               + "the rows seen are another variant's";
+                }
                 if ((e.Probabilidad > 0 && e.Probabilidad < 100 || gate == "chance") && verdict == "missing") verdict = "chance";
                 // An effect whose mask asks for a state (E, *E: the target's or the caster's) that
                 // nobody had did right not to go off.

@@ -138,6 +138,25 @@ namespace Jondo.Unity.Server.Managers
         public static bool TargetMeets(FightInstance fight, Fighter caster, Fighter target, string mask)
             => Meets(fight, caster, target, mask, ofTheCaster: false);
 
+        /// <summary>
+        /// Whether the caster met what the mask asks of him about his counters and the halos he
+        /// carries (*Ct33276=3, *HCH14) as a snapshot taken before a cast found them. Whether he
+        /// stood inside a halo (*ICH) needs the cells and is not judged here: it counts as met.
+        /// </summary>
+        public static bool CasterMetIn(HalosFound found, Fighter caster, string mask)
+        {
+            if (found == null || caster == null) return true;
+            foreach (var condition in ConditionsOf(mask))
+            {
+                if (!condition.OfTheCaster || condition.What == Asks.Inside) continue;
+                bool holds = condition.What == Asks.Carries
+                    ? found.On(caster).Any(h => h.Caster == caster.Id && condition.Ids.Contains(h.Id))
+                    : Compares(found.Counter(caster, condition.Ids[0]), condition);
+                if (holds != condition.Holds) return false;
+            }
+            return true;
+        }
+
         private static bool Meets(FightInstance fight, Fighter caster, Fighter who, string mask, bool ofTheCaster)
         {
             var conditions = ConditionsOf(mask);

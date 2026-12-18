@@ -265,5 +265,36 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains("counter 33276 at 2", found);
             Assert.Contains("not taken", ControlApi.HalosAndCountersFound(me, "a,A,HCH{11}", null, _ => "caster"));
         }
+
+        /// <summary>
+        /// Inspiración (33235) holds +80 power at counter 33276 = 2 and +120 at 3. Cast at 2, the
+        /// +120 row was read off the +80 its sibling left and reported applied. What a row asks of
+        /// its caster's counters and carried halos is judged against the snapshot before the cast.
+        /// </summary>
+        [Theory]
+        [InlineData("C,*Ct33276=2", true)]
+        [InlineData("C,*Ct33276=3", false)]
+        [InlineData("C,*Ct33276>1,*Ct33276<4", true)]
+        [InlineData("C,*Ct33276!2", false)]
+        [InlineData("C,*ct33276", false)]
+        [InlineData("C,*Ct33408>0", false)]       // a counter he has not got compares as a zero
+        [InlineData("C,*HCH{14}", true)]
+        [InlineData("C,*HCH{11,12}", false)]
+        [InlineData("C,*hch14", false)]
+        [InlineData("a,A,ICH{11,12,13,14,15,16}", true)]   // asked of the target: not the caster's
+        [InlineData("C,*ICH{11}", true)]           // inside a halo needs the cells: counts as met
+        [InlineData("C,*E7288", true)]             // a state: CasterConditionFailed's
+        public void What_a_row_asks_of_its_casters_counters_and_halos_is_judged_as_the_cast_found_them(string mask, bool met)
+        {
+            var fight = new FightInstance(11, 990_021_011);
+            var me = Person(54_000_021_011, 0, 300);
+            fight.AddPlayer(me);
+            Row(me, Halos.Shape, 33264, me.Id, Belaura, 1);
+            Row(me, Counters.Open, BelauraSize, me.Id, 2, 1, 4);   // opens at 2
+            var before = new HalosFound(fight.Todos, fight.RoundNumber);
+
+            Assert.Equal(met, SpellHalos.CasterMetIn(before, me, mask));
+            Assert.True(SpellHalos.CasterMetIn(null, me, mask));
+        }
     }
 }

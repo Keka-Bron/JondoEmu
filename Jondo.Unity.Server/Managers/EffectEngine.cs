@@ -690,19 +690,36 @@ namespace Jondo.Unity.Server.Managers
                     int suyo = DelElemento(efecto.EffectId, elemento);
                     if (suyo != efecto.EffectId) fila = efecto.ComoEfecto(suyo);
                 }
+                int lineFrom = LineFromWhereHeStood(combate, quienLanza, hechizo, efecto);
                 foreach (var sobre in AQuien(combate, quienLanza, objetivo, efecto, celdaApuntada,
-                                             soloAlObjetivo: soloAlObjetivo))
+                                             soloAlObjetivo: soloAlObjetivo, lineFrom: lineFrom))
                 {
                     if (sobre == null || !sobre.IsAlive) continue;
 
                     // How many cells of falloff he is from the centre of the area, measured the
                     // way the zone's shape measures them. Damage drops with each, and the spell
                     // itself says by how much.
-                    int lejos = FalloffCells(efecto, quienLanza.CellId, celdaApuntada, sobre.CellId);
+                    int lejos = FalloffCells(efecto, lineFrom >= 0 ? lineFrom : quienLanza.CellId, celdaApuntada, sobre.CellId);
                     fuera.Add((fila, elemento, sobre, lejos));
                 }
             }
             return fuera;
+        }
+
+        /// <summary>
+        /// Where the line from the caster (zone 'l') of a cast's blows starts when a row before them
+        /// has moved him: the cell he stood on as the cast landed; -1 when he has not moved, or for
+        /// any other zone. Zancada Rubicunda is "teleport to the aimed cell" and then "fire steal on
+        /// l1/63, stopping at the target": the blows go after the teleport (TeleportsBeforeTheBlows),
+        /// and drawn from where he had landed the line ran from the aimed cell to itself, and the
+        /// enemies on the way he had dashed through lost nothing.
+        /// </summary>
+        internal static int LineFromWhereHeStood(FightInstance combate, Fighter quienLanza, int hechizo, SpellEffect efecto)
+        {
+            if (efecto.Forma != Jondo.Unity.World.Maps.Zone.Segmento || hechizo == 0) return -1;
+            var landed = combate.CellsAtCast(quienLanza.Id, hechizo);
+            return landed != null && landed.TryGetValue(quienLanza.Id, out int stood) && stood >= 0 && stood != quienLanza.CellId
+                ? stood : -1;
         }
 
         /// <summary>
@@ -4677,10 +4694,11 @@ namespace Jondo.Unity.Server.Managers
                                                    IReadOnlyDictionary<Fighter, HashSet<int>> estados = null,
                                                    IReadOnlyDictionary<Fighter, int> celdas = null,
                                                    bool soloAlObjetivo = false,
-                                                   bool includeDeadTarget = false)
+                                                   bool includeDeadTarget = false,
+                                                   int lineFrom = -1)
         {
             var named = NamedByTheMask(combate, quienLanza, objetivo, efecto, celdaApuntada, estados, celdas,
-                                       soloAlObjetivo, includeDeadTarget);
+                                       soloAlObjetivo, includeDeadTarget, lineFrom);
             int spell = _spellOfTheRows;
             return spell == 0 ? named
                 : named.Where(f => f == null || (!f.SpellImmunities.Contains(spell) && !ImmuneToTheSpell(f, spell, combate.RoundNumber)));
@@ -4692,7 +4710,8 @@ namespace Jondo.Unity.Server.Managers
                                                    IReadOnlyDictionary<Fighter, HashSet<int>> estados,
                                                    IReadOnlyDictionary<Fighter, int> celdas,
                                                    bool soloAlObjetivo,
-                                                   bool includeDeadTarget)
+                                                   bool includeDeadTarget,
+                                                   int lineFrom = -1)
         {
             var mascara = efecto.TargetMask ?? "";
 
@@ -5089,7 +5108,7 @@ namespace Jondo.Unity.Server.Managers
                     : soloTeleportFallido
                         ? combate.TeleportsFallidos.Select(combate.Buscar).Where(f => f != null && f.IsAlive).ToList()
                         : EnLaZona(combate, quienLanza, objetivo, efecto, celdaApuntada, celdas,
-                                   includeDeadTarget);
+                                   includeDeadTarget, lineFrom);
                 foreach (var quien in enJuego)
                 {
                     bool suyo = quien.TeamId == quienLanza.TeamId;
@@ -5322,7 +5341,8 @@ namespace Jondo.Unity.Server.Managers
                                                      Fighter objetivo, SpellEffect efecto,
                                                      int celdaApuntada,
                                                      IReadOnlyDictionary<Fighter, int> celdas = null,
-                                                     bool includeDeadTarget = false)
+                                                     bool includeDeadTarget = false,
+                                                     int lineFrom = -1)
         {
             bool fijas = efecto.Forma == FormaDeCeldasFijas && efecto.CeldasFijas.Count > 0;
             if (celdaApuntada < 0 && !fijas)
@@ -5334,7 +5354,8 @@ namespace Jondo.Unity.Server.Managers
             int CeldaDe(Fighter quien)
                 => celdas != null && celdas.TryGetValue(quien, out int celda) ? celda : quien.CellId;
 
-            var casillas = CasillasDelEfecto(efecto, CeldaDe(quienLanza), celdaApuntada, quienLanza.LastFacing);
+            // A line from the caster drawn from where he stood as the cast landed (LineFromWhereHeStood).
+            var casillas = CasillasDelEfecto(efecto, lineFrom >= 0 ? lineFrom : CeldaDe(quienLanza), celdaApuntada, quienLanza.LastFacing);
             if (casillas.Count == 0)
             {
                 if (objetivo != null) yield return objetivo;
