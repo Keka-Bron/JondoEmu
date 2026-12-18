@@ -1057,8 +1057,13 @@ namespace Jondo.Unity.Server
         /// The key carries the destination inside so that the ambiguous candidates can be stored too -- the
         /// ones that give two destinations for the same element -- which necessarily stay switched off. The
         /// game only loads the rows with Enabled=1.
+        ///
+        /// Criterion is what whoever takes the passage has to meet, as the catalogue writes it:
+        /// the world graph's transitions carry one (135 of the 2.73 routes, «(Qa=1938|Qf=1938)»,
+        /// «PO&lt;17277,1»...). It came last, so it is added to a table that lacks it -- the one in
+        /// datos/world.zip, or a base made before it -- and goes last in a new one too.
         /// </summary>
-        private static void EnsureInteractiveTeleportSchema(SqliteConnection connection)
+        internal static void EnsureInteractiveTeleportSchema(SqliteConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -1075,6 +1080,7 @@ namespace Jondo.Unity.Server
                     Confidence TEXT NOT NULL,
                     ValidationStatus TEXT NOT NULL,
                     Enabled INTEGER NOT NULL DEFAULT 0,
+                    Criterion TEXT NOT NULL DEFAULT '',
                     PRIMARY KEY (SourceMapId, ElementId, DestinationMapId, DestinationCellId)
                 );
 
@@ -1084,6 +1090,31 @@ namespace Jondo.Unity.Server
                     ON InteractiveTeleports(Enabled, SourceMapId);
             ";
             command.ExecuteNonQuery();
+
+            // SQLite has no ADD COLUMN IF NOT EXISTS, so the table is looked at first.
+            using (var check = connection.CreateCommand())
+            {
+                check.CommandText = "PRAGMA table_info(InteractiveTeleports);";
+                using var reader = check.ExecuteReader();
+                while (reader.Read())
+                    if (string.Equals(reader.GetString(1), "Criterion", StringComparison.OrdinalIgnoreCase))
+                        return;
+            }
+            using var add = connection.CreateCommand();
+            add.CommandText = "ALTER TABLE InteractiveTeleports ADD COLUMN Criterion TEXT NOT NULL DEFAULT '';";
+            add.ExecuteNonQuery();
+            Console.WriteLine("[SQLite] Criterion column added to InteractiveTeleports.");
+        }
+
+        /// <summary>
+        /// The same, on a connection of its own: for <see cref="TeleportManager"/>, which a test can
+        /// start on a base <see cref="Initialize"/> never went through.
+        /// </summary>
+        internal static void EnsureInteractiveTeleportSchema()
+        {
+            using var connection = new SqliteConnection(WorldConnectionString);
+            connection.Open();
+            EnsureInteractiveTeleportSchema(connection);
         }
 
         public static void EnsureMobsSeeded(SqliteConnection connection)
@@ -5000,7 +5031,7 @@ namespace Jondo.Unity.Server
         /// A monster's loot table, already resolved for the given grade.
         ///
         /// It comes from MonsterTemplates.Data → drops[], where every entry carries the item and
-        /// its per-grade probability (percentDropForGrade1..5). Taking the Red Piwi as an example:
+        /// its per-grade probability (<see cref="DropPercentForGrade"/>). Taking the Red Piwi as an example:
         /// red piwi feather at 100 %, sesame seeds at 18 %, pouch of lemons at 3 %.
         ///
         /// Entries with criteria (`hasCriterions`) are conditional -- quest items mostly,
@@ -5066,9 +5097,6 @@ namespace Jondo.Unity.Server
                     dropsProp.TryGetProperty("Array", out var inner)) dropsProp = inner;
                 if (dropsProp.ValueKind != System.Text.Json.JsonValueKind.Array) return drops;
 
-                // percentDropForGrade1..5; grades above the fifth reuse the last one.
-                string percentKey = "percentDropForGrade" + Math.Clamp(gradeIndex + 1, 1, 5);
-
                 foreach (var e in dropsProp.EnumerateArray())
                 {
                     string criterion = "";
@@ -5081,9 +5109,7 @@ namespace Jondo.Unity.Server
                     }
                     if (!e.TryGetProperty("objectId", out var oid)) continue;
 
-                    double pct = 0;
-                    if (e.TryGetProperty(percentKey, out var p)) pct = p.GetDouble();
-                    else if (e.TryGetProperty("percentDropForGrade1", out var p1)) pct = p1.GetDouble();
+                    double pct = DropPercentForGrade(e, gradeIndex);
                     if (criterion.Length > 0 && AlmanaxActivityLoot.IsGuaranteed(monsterId, oid.GetInt32())) pct = 100;
                     if (pct <= 0) continue;
 
@@ -5098,6 +5124,32 @@ namespace Jondo.Unity.Server
                 Program.LogDebug($"[DatabaseManager] Error reading the loot table of monster {monsterId}: {ex.Message}");
             }
             return drops;
+        }
+
+        /// <summary>
+        /// A drop row's chance for one grade (0-based), in either shape the client writes it.
+        /// </summary>
+        /// <remarks>
+        /// 3.6.10.10 writes one key per grade, <c>percentDropForGrade1..5</c>, and a grade past the
+        /// fifth reuses the fifth. 3.8.2.5 writes a single <c>percentDropsForGrades</c> array with
+        /// a value per grade -- 5 for most rows, up to 20, never fewer than the monster's grades
+        /// (772 rows carry more) --, so the grade reads its own entry; one past the end reuses the
+        /// last, as on 3.6. La Source's monsters have six, and their sixth grade is the adventure
+        /// one, which drops only its own items (8374's 34735 at 2 there, 0 at the other five).
+        /// Twelve 3.8 rows still carry the old keys, which is why both are read.
+        /// </remarks>
+        internal static double DropPercentForGrade(System.Text.Json.JsonElement drop, int gradeIndex)
+        {
+            if (drop.TryGetProperty("percentDropsForGrades", out var perGrade))
+            {
+                if (perGrade.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    perGrade.TryGetProperty("Array", out var values)) perGrade = values;
+                if (perGrade.ValueKind == System.Text.Json.JsonValueKind.Array && perGrade.GetArrayLength() > 0)
+                    return perGrade[Math.Clamp(gradeIndex, 0, perGrade.GetArrayLength() - 1)].GetDouble();
+            }
+            if (drop.TryGetProperty("percentDropForGrade" + Math.Clamp(gradeIndex + 1, 1, 5), out var p)) return p.GetDouble();
+            if (drop.TryGetProperty("percentDropForGrade1", out var p1)) return p1.GetDouble();
+            return 0;
         }
 
         /// <summary>

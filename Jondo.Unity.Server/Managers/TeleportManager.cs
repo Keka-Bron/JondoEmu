@@ -92,6 +92,10 @@ namespace Jondo.Unity.Server.Managers
 
         public static void Initialize()
         {
+            // The catalogue's criteria have a column of their own; a base without it -- one fresh out
+            // of datos/world.zip, or a test's that never went through DatabaseManager.Initialize --
+            // gains it before anything is written or read.
+            DatabaseManager.EnsureInteractiveTeleportSchema();
             ImportIfAvailable();
             LoadFromDatabase();
             // The per-cell index detects duplicates and also serves the floor passages. Those
@@ -157,7 +161,7 @@ namespace Jondo.Unity.Server.Managers
                 ? routes
                 : Array.Empty<InteractiveTeleport>();
 
-        private sealed class ImportRow
+        internal sealed class ImportRow
         {
             public required InteractiveTeleport Route { get; init; }
             public bool RequestedEnabled { get; init; }
@@ -172,9 +176,17 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// Merges the catalogues and leaves them in the base.
         ///
-        /// They are TWO and the order matters: first Giny's, which brings the measured arrival cell,
-        /// and then the 2.73 graph's, which can only approximate it. When both speak of the
-        /// same element the first wins, and the second is left switched off with the reason written.
+        /// They are up to THREE and the order matters: first Giny's, which brings the measured arrival
+        /// cell; then the running client's own world graph, when its data root ships one (3.8.2.5
+        /// does, for its whole world, La Source's maps included, which the older ones never had); and
+        /// last the 2.73 graph's.
+        /// The two graphs can only approximate the arrival cell, and the client's own graph is
+        /// newer than the 2.73 dump, so it goes before it. When two speak of the same element the
+        /// first wins, and the later one is left switched off with the reason written.
+        ///
+        /// Each route keeps the criterion its catalogue writes (the graph's transitions carry one:
+        /// «(Qa=1938|Qf=1938)», «PO&lt;17277,1»), and TeleportHandler and the floor trigger refuse
+        /// whoever does not meet it, as they do for an authored passage's.
         ///
         /// Except where they disagree on the map: the graph is the client's own data, of a later
         /// version, and Giny's map ids have moved under it -- the Hakam tree's lianas went to Amakna.
@@ -188,6 +200,8 @@ namespace Jondo.Unity.Server.Managers
             var catalogos = new (string Ruta, string Nombre)[]
             {
                 (Paths.InteractiveTeleportsJson, "Giny 2.68"),
+                // Absent on 3.6.10.10, whose data root has no such file: no routes from it.
+                (Paths.ClientWorldGraphTeleportsJson, "client graph"),
                 (Paths.WorldGraphTeleportsJson, "graph 2.73"),
             };
 
@@ -314,9 +328,21 @@ namespace Jondo.Unity.Server.Managers
                 DestinationMapId = destinationMapId,
                 DestinationCellId = entry.GetProperty("destinationCellId").GetInt32(),
                 SourceVersion = entry.TryGetProperty("sourceVersion", out var source) ? source.GetString() ?? "" : "",
-                Confidence = entry.TryGetProperty("confidence", out var confidence) ? confidence.GetString() ?? "" : ""
+                Confidence = entry.TryGetProperty("confidence", out var confidence) ? confidence.GetString() ?? "" : "",
+                Criterion = ReadCriterion(entry)
             };
         }
+
+        /// <summary>
+        /// A catalogue row's criterion, as written; empty when it has none. The world graph gives
+        /// one to a transition only some players may take -- a quest's passage to whoever is at its
+        /// step («(Qa=608|Qf=608)»), a door to whoever holds its item («PO&gt;9935,0») --, and
+        /// leaving it out opened those to everybody.
+        /// </summary>
+        internal static string ReadCriterion(JsonElement entry)
+            => entry.TryGetProperty("criterion", out var criterion) && criterion.ValueKind == JsonValueKind.String
+                ? (criterion.GetString() ?? "").Trim()
+                : "";
 
         internal static int ReadInteractiveType(JsonElement entry)
         {
@@ -403,16 +429,18 @@ namespace Jondo.Unity.Server.Managers
             insert.CommandText = @"
                 INSERT INTO InteractiveTeleports
                     (SourceMapId,ElementId,SourceCellId,GfxId,InteractiveType,SkillId,
-                     DestinationMapId,DestinationCellId,SourceVersion,Confidence,ValidationStatus,Enabled)
+                     DestinationMapId,DestinationCellId,SourceVersion,Confidence,ValidationStatus,Enabled,
+                     Criterion)
                 VALUES
                     ($source,$element,$sourceCell,$gfx,$type,$skill,
-                     $destination,$destinationCell,$version,$confidence,$status,$enabled);";
+                     $destination,$destinationCell,$version,$confidence,$status,$enabled,
+                     $criterion);";
             foreach (string name in new[] { "$source", "$element", "$sourceCell", "$gfx", "$type", "$skill",
                                              "$destination", "$destinationCell", "$version", "$confidence",
-                                             "$status", "$enabled" })
+                                             "$status", "$enabled", "$criterion" })
                 insert.Parameters.Add(new SqliteParameter(name, null));
 
-            foreach (var row in rows)
+            foreach (var row in OnePerPassage(rows))
             {
                 var route = row.Route;
                 insert.Parameters["$source"].Value = route.SourceMapId;
@@ -427,9 +455,39 @@ namespace Jondo.Unity.Server.Managers
                 insert.Parameters["$confidence"].Value = route.Confidence;
                 insert.Parameters["$status"].Value = row.ValidationStatus;
                 insert.Parameters["$enabled"].Value = row.Enabled ? 1 : 0;
+                insert.Parameters["$criterion"].Value = route.Criterion;
                 insert.ExecuteNonQuery();
             }
             transaction.Commit();
+        }
+
+        /// <summary>
+        /// One row per passage, the most the table can hold: its key is (map, element, destination
+        /// map, destination cell), and two catalogues can name the very same passage. The client's
+        /// own graph repeats most of the 2.73 dump (3,739 of 3.8.2.5's 6,448 rows have a 2.73 row's
+        /// key), and a second insert of a key would cancel the whole import. The row switched on is
+        /// the one kept -- an element has one at most --, else the first catalogue's, whose status
+        /// says why it is off.
+        /// </summary>
+        internal static List<ImportRow> OnePerPassage(IReadOnlyList<ImportRow> rows)
+        {
+            var at = new Dictionary<(long, int, long, int), int>();
+            var kept = new List<ImportRow>(rows.Count);
+            foreach (var row in rows)
+            {
+                var key = (row.Route.SourceMapId, row.Route.ElementId,
+                           row.Route.DestinationMapId, row.Route.DestinationCellId);
+                if (!at.TryGetValue(key, out int index))
+                {
+                    at.Add(key, kept.Count);
+                    kept.Add(row);
+                }
+                else if (row.Enabled && !kept[index].Enabled)
+                {
+                    kept[index] = row;
+                }
+            }
+            return kept;
         }
 
         private static void LoadFromDatabase()
@@ -442,7 +500,7 @@ namespace Jondo.Unity.Server.Managers
             using var command = connection.CreateCommand();
             command.CommandText = @"
                 SELECT SourceMapId,ElementId,SourceCellId,GfxId,InteractiveType,SkillId,
-                       DestinationMapId,DestinationCellId,SourceVersion,Confidence
+                       DestinationMapId,DestinationCellId,SourceVersion,Confidence,Criterion
                 FROM InteractiveTeleports WHERE Enabled=1 ORDER BY SourceMapId,ElementId;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
@@ -453,7 +511,8 @@ namespace Jondo.Unity.Server.Managers
                     SourceCellId = reader.GetInt32(2), GfxId = reader.GetInt32(3),
                     InteractiveType = reader.GetInt32(4), SkillId = reader.GetInt32(5),
                     DestinationMapId = reader.GetInt64(6), DestinationCellId = reader.GetInt32(7),
-                    SourceVersion = reader.GetString(8), Confidence = reader.GetString(9)
+                    SourceVersion = reader.GetString(8), Confidence = reader.GetString(9),
+                    Criterion = reader.GetString(10)
                 };
                 if (!byElement.TryAdd((route.SourceMapId, route.ElementId), route))
                     throw new InvalidOperationException(
