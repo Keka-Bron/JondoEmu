@@ -6515,6 +6515,16 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>For the harness's refreshes: the hooks every fighter held the first time the fight was refreshed.</summary>
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FightInstance, Dictionary<long, List<Jondo.Unity.World.Fights.Buffs.ActiveSpell>>> HooksAtTheStart = new();
 
+        /// <summary>For the harness's refreshes: who stood in whose halo the first time the fight was refreshed.</summary>
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<FightInstance, HashSet<(int Halo, long Caster, long Inside)>> InsideAtTheStart = new();
+
+        /// <summary>
+        /// Whether a spell at a grade is one of a fighter's attitudes at the grade he holds it
+        /// (Buffs.GradoDeActitud): the rows and hooks of it a clean board keeps.
+        /// </summary>
+        private static bool AttitudeAtItsGrade(Fighter fighter, int spell, int grade)
+            => fighter.Buffs.Actitudes.Contains(spell) && Math.Max(1, grade) == fighter.Buffs.GradoDeActitud(spell);
+
         private static async Task FreshTurnStepsAsync(NetworkStream stream, FightInstance fight, Fighter who, bool keepBoard)
         {
             // A clean board: what earlier spells left -- effects, states, a range moved, marks on
@@ -6525,8 +6535,18 @@ namespace Jondo.Unity.Server.Handlers
             // lost the telefrag states his passive gives (24941) and his syncro never grew. And so
             // do the rows the fight started with, which the passives' chains leave under their
             // children's names: the Pandawa's Sobrio is 24037's, cast by La Jarrita de Pandawa.
+            // An attitude's rows at the grade he holds it, though, not at its other grades: those
+            // are cast by what happened since -- a counter coming to a value, a spell that hands
+            // something over, a portal gone through -- and are what a spell left. The Beliade's
+            // passive (33268) answers her belaura's size (counter 33276) with its grade 2, the
+            // shape and state 7289 at size 1, and Discordia hands the belaura over through its
+            // grades 3 and 5, switching hers off (404) with states 7277 and 7434. The counter's
+            // sum went with the board and those stayed: a belaura of size 1 with the counter back
+            // at 2, or one switched off, and every spell that asks for either refused or short of
+            // its belaura rows. Those of the start stay whatever their grade, as before.
             var atTheStart = RowsAtTheStart.GetValue(fight, f => f.Todos.ToDictionary(x => x.Id, x => x.Buffs.Puestos.ToList()));
             var hooksAtTheStart = HooksAtTheStart.GetValue(fight, f => f.Todos.ToDictionary(x => x.Id, x => x.Buffs.ActiveSpells.ToList()));
+            var insideAtTheStart = InsideAtTheStart.GetValue(fight, f => f.InsideHalos.ToHashSet());
             // Whoever is carried is set down beside his carrier, as a throw: a Pandawa left
             // carrying by an earlier try can cast nothing but his throws.
             if (!keepBoard)
@@ -6559,12 +6579,12 @@ namespace Jondo.Unity.Server.Handlers
                 // Bestial's "on summoning" sacrificed every creature the summons' tries brought
                 // out after it. The attitudes' and the start's stay, as their rows do.
                 var hooked = hooksAtTheStart.TryGetValue(fighter.Id, out var hisHooks) ? hisHooks : new List<Jondo.Unity.World.Fights.Buffs.ActiveSpell>();
-                fighter.Buffs.ActiveSpells.RemoveAll(h => !fighter.Buffs.Actitudes.Contains(h.Hechizo) && !hooked.Contains(h));
+                fighter.Buffs.ActiveSpells.RemoveAll(h => !AttitudeAtItsGrade(fighter, h.Hechizo, h.Grado) && !hooked.Contains(h));
                 // A bomb left on the board keeps its combo -- its rung's state, the rung's % and
                 // size, the tier's look --: what it is, not what a spell left. Wiped, it stood
                 // on with no rung and no «Combo I» drawn over it.
                 bool bomb = fighter.EsInvocado && EsBomba(fighter.MonsterId);
-                foreach (var row in fighter.Buffs.Puestos.Where(r => !fighter.Buffs.Actitudes.Contains(r.HechizoOrigen) && !started.Contains(r)
+                foreach (var row in fighter.Buffs.Puestos.Where(r => !AttitudeAtItsGrade(fighter, r.HechizoOrigen, r.NivelOrigen) && !started.Contains(r)
                                                                      && !(bomb && Managers.Combo.HoldsTheCombo(r.HechizoOrigen))).ToList())
                     if (fighter.Buffs.QuitarFila(row))
                         await ATodosAsync(fight, new Game.FightEffectRemovedEvent(fighter.Id, row.Numero));
@@ -6585,6 +6605,16 @@ namespace Jondo.Unity.Server.Handlers
             {
                 fight.Glifos.Remove(mark);
                 await MarcaQuitadaAsync(fight, mark);
+            }
+            // And who stands in whose halo as at the start, as the rows coming in gave him are:
+            // whoever came in since lost them with the board, whoever went out has them back.
+            // Then as everybody stands now (client 3.8; nothing on a board without halos): a
+            // belaura switched back on is come into again, with what its enter spell gives.
+            if (!keepBoard)
+            {
+                fight.InsideHalos.Clear();
+                fight.InsideHalos.UnionWith(insideAtTheStart);
+                await SyncHalosAsync(stream, fight);
             }
             // The character whole again too: between turns the Puchs hit back.
             await HealFullyAsync(stream, fight, who, who);
