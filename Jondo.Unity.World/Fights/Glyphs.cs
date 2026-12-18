@@ -123,6 +123,9 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool SoloParaSuBando { get; set; }
 
+        /// <summary>The sequence it was laid in (<see cref="FightInstance.LaidInThisSequence"/>), 0 for none.</summary>
+        public int LaidInSequence { get; set; }
+
         /// <summary>
         /// The side that knows a mark of <see cref="SoloParaSuBando"/>, kept since it was laid: a
         /// dead summon leaves the fight, and its trap was then told gone to foes who never saw it.

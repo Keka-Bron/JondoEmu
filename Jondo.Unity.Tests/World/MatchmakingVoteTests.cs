@@ -124,6 +124,16 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(wire.Session)) return handler();
         }
 
+        /// <summary>What the votes and the group say: a notice another test sends to every session in the
+        /// world can land on these wires too, and is none of theirs.</summary>
+        private static readonly HashSet<string> Ours = new()
+        {
+            "kig", "kkq", "kjr", "kjb", "kjo", "ikw", "ike", "ils", "ing", "imy"
+        };
+
+        private static async Task<List<(string Op, byte[] Payload)>> Told(Wire wire)
+            => (await wire.Drain()).Where(f => Ours.Contains(f.Op)).ToList();
+
         /// <summary>
         /// Three players of one search group, through the real handlers: a vote to give up that
         /// one turns down and its cooldown; a vote that puts the third out, who is then barred from
@@ -149,46 +159,46 @@ namespace Jondo.Unity.Tests.World
                 await Send(wa, () => MatchmakingHandler.SurrenderAsync(wa.Session.Stream!, ConnectionProtocol.Push(Op.Kjs, new byte[] { 0x08, 0x01 })));
                 foreach (var wire in new[] { wa, wb, wc })
                 {
-                    var kig = (await wire.Drain()).Single();
+                    var kig = (await Told(wire)).Single();
                     Assert.Equal("kig", kig.Op);
                     Assert.Equal("0a0101", Hex(kig.Payload).Substring(0, 6));
                 }
                 await Send(wb, () => MatchmakingHandler.SurrenderAsync(wb.Session.Stream!, ConnectionProtocol.Push(Op.Kjs, Array.Empty<byte>())));
-                var told = await wc.Drain();
+                var told = await Told(wc);
                 Assert.Equal(new[] { "kig", "kkq" }, told.Select(f => f.Op));
                 Assert.Equal("1001", Hex(told[1].Payload));
                 await wa.Drain();
                 await wb.Drain();
                 await Send(wc, () => MatchmakingHandler.SurrenderAsync(wc.Session.Stream!, ConnectionProtocol.Push(Op.Kjs, new byte[] { 0x08, 0x01 })));
-                Assert.Equal("kjr", (await wc.Drain()).Single().Op);
+                Assert.Equal("kjr", (await Told(wc)).Single().Op);
 
                 // ── Putting C out: A's ili starts it, B's agrees.
                 byte[] Ili(long who) => ConnectionProtocol.Push(Op.Ili, Pb.New().Var(1, party.Id).Var(2, who).Build());
                 await Send(wa, () => PartyHandler.KickAsync(wa.Session.Stream!, Ili(c)));
-                var vote = (await wc.Drain()).Single();
+                var vote = (await Told(wc)).Single();
                 Assert.Equal("ikw", vote.Op);
                 Assert.Equal(c, ProtoMessage.Parse(vote.Payload).Fields.Single(f => f.FieldNumber == 2).VarIntValue);
                 await wa.Drain();
                 await wb.Drain();
                 await Send(wb, () => PartyHandler.KickAsync(wb.Session.Stream!, Ili(c)));
-                var cTold = await wc.Drain();
+                var cTold = await Told(wc);
                 Assert.Equal(new[] { "ikw", "ike", "ils" }, cTold.Select(f => f.Op));
                 Assert.Equal(c, ProtoMessage.Parse(cTold[1].Payload).Fields.Single(f => f.FieldNumber == 1).VarIntValue);
                 Assert.DoesNotContain(c, Parties.MembersOf(party));
                 Assert.True(Matchmaking.BanLeft(c, DateTime.UtcNow) > TimeSpan.FromMinutes(59));
-                Assert.Contains("ing", (await wa.Drain()).Select(f => f.Op));
+                Assert.Contains("ing", (await Told(wa)).Select(f => f.Op));
                 await wb.Drain();
 
                 // C may not search for his hour: kjb's ban.
                 await Send(wc, () => MatchmakingHandler.SearchAsync(wc.Session.Stream!, ConnectionProtocol.Push(Op.Kke, new byte[] { 0x12, 0x00 })));
-                var refused = (await wc.Drain()).Single();
+                var refused = (await Told(wc)).Single();
                 Assert.Equal("kjb", refused.Op);
                 Assert.Contains(ProtoMessage.Parse(refused.Payload).Fields, f => f.FieldNumber == 3);
 
                 // ── B leaves: the group is not full any more, so it costs him nothing.
                 await Send(wb, () => PartyHandler.LeaveAsync(wb.Session.Stream!,
                     ConnectionProtocol.Push(Op.Inh, Pb.New().Var(2, party.Id).Build())));
-                Assert.DoesNotContain("kjo", (await wb.Drain()).Select(f => f.Op));
+                Assert.DoesNotContain("kjo", (await Told(wb)).Select(f => f.Op));
                 Assert.Equal(TimeSpan.Zero, Matchmaking.BanLeft(b, DateTime.UtcNow));
                 Assert.Null(Matchmaking.GroupOf(party.Id));   // two became one: the party broke up
             }
@@ -218,7 +228,7 @@ namespace Jondo.Unity.Tests.World
                 await Send(wb, () => MatchmakingHandler.SurrenderAsync(wb.Session.Stream!, yes));
                 foreach (var wire in new[] { wa, wb })
                 {
-                    var told = await wire.Drain();
+                    var told = await Told(wire);
                     Assert.Equal(new[] { "kig", "kkq", "imy" }, told.Select(f => f.Op));
                     Assert.Empty(told[1].Payload);   // favourable: the enum's zero
                 }
@@ -251,7 +261,7 @@ namespace Jondo.Unity.Tests.World
             {
                 await Send(wc, () => PartyHandler.LeaveAsync(wc.Session.Stream!,
                     ConnectionProtocol.Push(Op.Inh, Pb.New().Var(2, party.Id).Build())));
-                var told = await wc.Drain();
+                var told = await Told(wc);
                 Assert.Equal(new[] { "ils", "kjo" }, told.Select(f => f.Op));
                 Assert.Equal("10901c", Hex(told[1].Payload));
                 Assert.True(Matchmaking.BanLeft(c, DateTime.UtcNow) > TimeSpan.FromMinutes(59));

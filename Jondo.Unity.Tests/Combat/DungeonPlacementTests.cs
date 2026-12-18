@@ -69,6 +69,29 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         /// <summary>
+        /// The exit of Sombra's pyramid is no room, and his soul is fought there on the boss's board:
+        /// on that board's own cells, not on ones drawn at random.
+        /// </summary>
+        [Fact]
+        public void A_dungeon_s_exit_is_placed_on_its_board_s_own_cells_too()
+        {
+            const long Exit = 123213824, Board = 123211780;
+            if (MapManager.Maps.Count == 0) MapManager.Initialize();
+            DungeonManager.Initialize();
+            if (DungeonPlacements.OnBoard(Board) is not { } cells || !MapManager.Maps.ContainsKey(Board)) return;   // no data
+
+            Assert.False(DungeonManager.IsRoom(Exit));
+            Assert.Equal(Board, MapManager.ResolveArenaMapId(Exit));
+            for (int fight = 0; fight < 3; fight++)
+            {
+                var (attackers, defenders) = FightHandler.TakePlacement(Exit, Board);
+                Assert.Equal(cells.Blue, attackers);
+                Assert.Equal(cells.Red, defenders);
+            }
+            Assert.Null(DungeonPlacements.OnBoard(Exit));
+        }
+
+        /// <summary>
         /// Missiz Freezz's Frostforge (Frigost III on) puts each room's board on the room's own world
         /// cell: a twin with the room's very name, its id six past the room's. Left off the file,
         /// the first room was fought on itself, its fight drawn on the map's edge among the scenery.

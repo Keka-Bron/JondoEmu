@@ -271,15 +271,6 @@
       "why": "577: «vous droperez l'anneau automatiquement sur le combat de la dernière salle» (Dofus pour les noobs, Pêche en eaux gelées); the last room of the Mansot Royal dungeon is the Morsagüino Real (2848). The ring is Damar's alliance (11261), once he has told of it."
     },
     {
-      "item": 34132,
-      "percent": 100,
-      "monsters": [
-        2917
-      ],
-      "criterion": "PT=413&Qa=592&Qo<3932&PO!34132",
-      "why": "«Prefiere morir en el mar» (592): the soul of Guzmán Onelsako (monster 2917, souls criterion 'Qo=3829&PO!34132') falls from the fight when the soul stone caught it (Dofus pour les noobs («Prefiere morir en el mar»))."
-    },
-    {
       "item": 21186,
       "percent": 100,
       "monsters": [5868],
@@ -443,6 +434,8 @@
       "monsters": [4320],
       "criterion": "Qa=1698&Qo>10425&Qo<10428&PO!17639",
       "why": "Quest 1698: Ush Galesh's Flame (17639) is what the Fire Keeper leaves («Une fois le combat termine, recuperez la Flamme de Ush Ghalesh»). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
-    }
+    },
+    {"criterion": "Qa=593&Qo>3983&Qo<3984&Ue=-59301&PO<11462,10", "item": 11462, "monsters": [2866], "percent": 100, "why": "Quest 593: the Rose à Lysa drops at 20 % from the monsters of the Tears of Ouronigride and at 100 % from the Atomystiques (Dofus pour les noobs, the page of quest 593)."},
+    {"criterion": "Qa=593&Qo>3983&Qo<3984&Ue=-59301&PO<11462,10", "item": 11462, "monsters": [2865, 2869, 2905], "percent": 20, "why": "Quest 593: the Rose à Lysa drops at 20 % from the monsters of the Tears of Ouronigride and at 100 % from the Atomystiques (Dofus pour les noobs, the page of quest 593)."}
   ]
 }

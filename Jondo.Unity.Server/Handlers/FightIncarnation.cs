@@ -123,10 +123,12 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (rules == null || rules.IsEmpty) return;
             fight.WinState = rules.WinState;
+            fight.UniformWin = rules.UniformWin;
             fight.SacrificeAlly = rules.SacrificeAlly;
             fight.SacrificeMessage = rules.SacrificeMessage;
             fight.SacrificeTakes = rules.SacrificeTakes;
             fight.WinMessage = rules.WinMessage;
+            fight.WinOnFall = rules.WinOnFall;
             foreach (var ally in fight.Azul.Where(f => f.IsMonster && rules.AllyProof.Contains(f.MonsterId)))
                 ally.ImmuneToAllies = true;
             held ??= Managers.Equipment.HowMany;

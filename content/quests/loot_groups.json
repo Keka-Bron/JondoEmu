@@ -1530,6 +1530,191 @@
         }
       ],
       "why": "Chest 32383, effect 222 names group 467, absent from the bundled client table. https://www.dofuspourlesnoobs.com/chasse-au-tresor-de-guss.html documents the guaranteed Kamaton/material quantities and a random saint's thought or Mage Ax notebook. The client identifies three thought variants. RECONSTRUCTED: one of those variants or the notebook, with equal fallback weights; official probabilities and variant frequencies are not available. These weights are not a measured official distribution."
+    },
+    {
+      "displayChances": false,
+      "id": 101,
+      "items": [
+        {
+          "itemId": 23845,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23846,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23847,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23848,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23849,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        }
+      ],
+      "why": "The haikus de papier of quest 2203: the client's words item opens into one of them at random (item effect 222, group 101). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
+    },
+    {
+      "displayChances": false,
+      "id": 102,
+      "items": [
+        {
+          "itemId": 23850,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23851,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23852,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23853,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23854,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        }
+      ],
+      "why": "The haikus d'encre of quest 2203: the client's words item opens into one of them at random (item effect 222, group 102). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
+    },
+    {
+      "displayChances": false,
+      "id": 104,
+      "items": [
+        {
+          "itemId": 23860,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23861,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23862,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23863,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23864,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        }
+      ],
+      "why": "The haikus des deux Royaumes of quest 2203: the client's words item opens into one of them at random (item effect 222, group 104). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
+    },
+    {
+      "displayChances": false,
+      "id": 105,
+      "items": [
+        {
+          "itemId": 23865,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23866,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23867,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23868,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23869,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        }
+      ],
+      "why": "The haikus du Wukin of quest 2203: the client's words item opens into one of them at random (item effect 222, group 105). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
+    },
+    {
+      "displayChances": false,
+      "id": 106,
+      "items": [
+        {
+          "itemId": 23870,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23871,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23872,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23873,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        },
+        {
+          "itemId": 23874,
+          "maxQuantity": 1,
+          "minQuantity": 1,
+          "weight": 1
+        }
+      ],
+      "why": "The haikus du Wukang of quest 2203: the client's words item opens into one of them at random (item effect 222, group 106). Dofus pour les noobs («Tant de mots et si peu de temps», https://www.dofuspourlesnoobs.com/tant-de-mots-et-si-peu-de-temps.html). INFERRED: equal weights, the guide gives none."
     }
   ]
 }

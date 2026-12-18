@@ -31,7 +31,7 @@ namespace Jondo.Unity.Studio.Pages
             "RandomGroup",
         };
         private static readonly HashSet<string> QuestFields = new(StringComparer.Ordinal)
-            { "Quest", "StartsQuest", "StartsQuestOneOf", "BeforeQuest", "Forfeits", "Before", "After", "CanStart" };
+            { "Quest", "StartsQuest", "StartsQuestOneOf", "AlsoStartsQuests", "BeforeQuest", "Forfeits", "Before", "After", "CanStart" };
         private static readonly HashSet<string> ObjectiveFields = new(StringComparer.Ordinal)
             { "Completes", "CompletesAll", "Rearms", "AfterObjective", "AfterObjectives", "BeforeObjective", "Objective", "Pending" };
         private static readonly Dictionary<string, string> Counts = new(StringComparer.Ordinal)
@@ -324,7 +324,7 @@ namespace Jondo.Unity.Studio.Pages
 
         private static string IconForField(string field)
         {
-            if (field is "StartsQuest" or "StartsQuestOneOf") return "exclamationMark";
+            if (field is "StartsQuest" or "StartsQuestOneOf" or "AlsoStartsQuests") return "exclamationMark";
             if (ObjectiveFields.Contains(field)) return "questionMark";
             if (QuestFields.Contains(field) || field is "Step" or "AfterQuest") return "quests";
             return field switch

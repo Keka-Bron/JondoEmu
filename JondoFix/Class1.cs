@@ -643,7 +643,7 @@ namespace JondoFix
                 {
                     eudType = System.AppDomain.CurrentDomain.GetAssemblies()
                         .SelectMany(a => { try { return a.GetTypes(); } catch { return new Type[0]; } })
-                        .FirstOrDefault(t => t.Name == "eud" || t.Name == "CartographyManager");
+                        .FirstOrDefault(t => t.Name == ClientNames.Cartography || t.Name == "CartographyManager");
                 }
                 catch { }
 
@@ -712,29 +712,15 @@ namespace JondoFix
                     LoggerInstance.Error($"[JondoFix] Failed to dynamically patch SslStream constructors: {ex.Message}");
                 }
 
-                // Dynamically patch SpinProtocol.CheckAuthentication
+                // The check of the chat service's answer, in the clients that have one.
                 try
                 {
-                    LoggerInstance.Msg("[JondoFix] Dynamically patching SpinProtocol.CheckAuthentication...");
-                    var spinProtocolType = typeof(Il2CppAnkama.SpinConnection.SpinProtocol);
-                    var checkAuthMethods = spinProtocolType.GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static)
-                        .Where(m => m.Name == "CheckAuthentication").ToList();
-                    
-                    int patchedCount = 0;
-                    foreach (var method in checkAuthMethods)
-                    {
-                        var prefixMethod = typeof(SpinProtocolCheckAuthenticationPatch).GetMethod(nameof(SpinProtocolCheckAuthenticationPatch.Prefix), System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static);
-                        if (prefixMethod != null)
-                        {
-                            harmony.Patch(method, prefix: new HarmonyMethod(prefixMethod));
-                            patchedCount++;
-                        }
-                    }
-                    LoggerInstance.Msg($"[JondoFix] Successfully dynamically patched {patchedCount} CheckAuthentication overloads!");
+                    int patchedCount = ClientNames.SkipConnectionCheck(harmony);
+                    LoggerInstance.Msg($"[JondoFix] The chat service's answer is taken as good ({patchedCount} check(s) skipped).");
                 }
                 catch (Exception ex)
                 {
-                    LoggerInstance.Error($"[JondoFix] Failed to dynamically patch SpinProtocol.CheckAuthentication: {ex.Message}");
+                    LoggerInstance.Error($"[JondoFix] Failed to skip the chat service's check: {ex.Message}");
                 }
 
             }
@@ -911,7 +897,7 @@ namespace JondoFix
             {
                 using (var tcp = new System.Net.Sockets.TcpClient())
                 {
-                    var ar = tcp.BeginConnect("127.0.0.1", 8888, null, null);
+                    var ar = tcp.BeginConnect("127.0.0.1", Jondo.Unity.Launcher.ClientPorts.Haapi, null, null);
                     if (ar.AsyncWaitHandle.WaitOne(100)) // 100ms timeout
                     {
                         tcp.EndConnect(ar);
@@ -935,8 +921,8 @@ namespace JondoFix
             {
                 if (uriString.Contains("haapi.ankama.com") || uriString.Contains("haapi.ankama.corp"))
                 {
-                    uriString = uriString.Replace("https://haapi.ankama.com", "http://127.0.0.1:8888")
-                                         .Replace("https://haapi.ankama.corp", "http://127.0.0.1:8888");
+                    uriString = uriString.Replace("https://haapi.ankama.com", Jondo.Unity.Launcher.ClientPorts.HaapiUrl)
+                                         .Replace("https://haapi.ankama.corp", Jondo.Unity.Launcher.ClientPorts.HaapiUrl);
                     MelonLogger.Msg($"[JondoFix] Redirected HAAPI URI to: {uriString}");
                 }
             }
@@ -953,7 +939,7 @@ namespace JondoFix
                 var uri = request.RequestUri;
                 if (uri.Host.Contains("haapi.ankama.corp") || uri.Host.Contains("haapi.ankama"))
                 {
-                    var newUri = new Uri("http://127.0.0.1:8888" + uri.PathAndQuery);
+                    var newUri = new Uri(Jondo.Unity.Launcher.ClientPorts.HaapiUrl + uri.PathAndQuery);
                     MelonLogger.Msg($"[JondoFix HAAPI REDIRECT] {uri} -> {newUri}");
                     request.RequestUri = newUri;
                     request.Headers.Remove("Host");
@@ -973,13 +959,13 @@ namespace JondoFix
             {
                 string ipStr = address.ToString();
                 MelonLogger.Msg($"[JondoFix] Socket connecting to IP: {ipStr}:{port}");
-                if (port == 5555 || port == 443)
+                if (port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls)
                 {
                     if (ipStr != "127.0.0.1" && ipStr != "::1")
                     {
-                        MelonLogger.Msg($"[JondoFix] Redirecting IP Game Server to Localhost:5555!");
+                        MelonLogger.Msg($"[JondoFix] Redirecting IP Game Server to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
                         address = Il2CppSystem.Net.IPAddress.Parse("127.0.0.1");
-                        port = 5555;
+                        port = Jondo.Unity.Launcher.ClientPorts.Game;
                     }
                 }
             }
@@ -995,10 +981,10 @@ namespace JondoFix
             {
                 string epStr = remoteEP.ToString();
                 MelonLogger.Msg($"[JondoFix] Socket connecting to EndPoint: {epStr}");
-                if (epStr.Contains("ankama") || epStr.Contains("34.247.205") || epStr.Contains("54.75.207") || epStr.Contains(":5555") || epStr.Contains(":443"))
+                if (epStr.Contains("ankama") || epStr.Contains("34.247.205") || epStr.Contains("54.75.207") || epStr.Contains(":" + Jondo.Unity.Launcher.ClientPorts.OfficialGame) || epStr.Contains(":" + Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
-                    MelonLogger.Msg($"[JondoFix] Redirecting Socket EndPoint to Localhost:5555!");
-                    remoteEP = new Il2CppSystem.Net.IPEndPoint(Il2CppSystem.Net.IPAddress.Parse("127.0.0.1"), 5555);
+                    MelonLogger.Msg($"[JondoFix] Redirecting Socket EndPoint to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
+                    remoteEP = new Il2CppSystem.Net.IPEndPoint(Il2CppSystem.Net.IPAddress.Parse("127.0.0.1"), Jondo.Unity.Launcher.ClientPorts.Game);
                 }
             }
         }
@@ -1013,10 +999,10 @@ namespace JondoFix
             {
                 string epStr = e.RemoteEndPoint.ToString();
                 MelonLogger.Msg($"[JondoFix] Socket.ConnectAsync(SocketAsyncEventArgs) to: {epStr}");
-                if (epStr.Contains("ankama") || epStr.Contains("34.247.205") || epStr.Contains("54.75.207") || epStr.Contains(":5555") || epStr.Contains(":443"))
+                if (epStr.Contains("ankama") || epStr.Contains("34.247.205") || epStr.Contains("54.75.207") || epStr.Contains(":" + Jondo.Unity.Launcher.ClientPorts.OfficialGame) || epStr.Contains(":" + Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
-                    MelonLogger.Msg($"[JondoFix] Redirecting SocketAsyncEventArgs to Localhost:5555!");
-                    e.RemoteEndPoint = new Il2CppSystem.Net.IPEndPoint(Il2CppSystem.Net.IPAddress.Parse("127.0.0.1"), 5555);
+                    MelonLogger.Msg($"[JondoFix] Redirecting SocketAsyncEventArgs to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
+                    e.RemoteEndPoint = new Il2CppSystem.Net.IPEndPoint(Il2CppSystem.Net.IPAddress.Parse("127.0.0.1"), Jondo.Unity.Launcher.ClientPorts.Game);
                 }
             }
         }
@@ -1032,11 +1018,11 @@ namespace JondoFix
             if (JondoFixMod.UseLocalRedirect)
             {
                 MelonLogger.Msg($"[JondoFix] TcpClient connecting to: {hostname}:{port}");
-                if (hostname != null && (hostname.Contains("ankama") || port == 5555 || port == 443))
+                if (hostname != null && (hostname.Contains("ankama") || port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
-                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient to Localhost:5555!");
+                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
                     hostname = "127.0.0.1";
-                    port = 5555;
+                    port = Jondo.Unity.Launcher.ClientPorts.Game;
                 }
             }
         }
@@ -1051,10 +1037,10 @@ namespace JondoFix
             {
                 string epStr = remoteEP.ToString();
                 MelonLogger.Msg($"[JondoFix] TcpClient connecting to EndPoint: {epStr}");
-                if (epStr.Contains("ankama") || epStr.Contains("34.247.205") || epStr.Contains("54.75.207") || remoteEP.Port == 5555 || remoteEP.Port == 443)
+                if (epStr.Contains("ankama") || epStr.Contains("34.247.205") || epStr.Contains("54.75.207") || remoteEP.Port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || remoteEP.Port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls)
                 {
-                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient EndPoint to Localhost:5555!");
-                    remoteEP = new Il2CppSystem.Net.IPEndPoint(Il2CppSystem.Net.IPAddress.Parse("127.0.0.1"), 5555);
+                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient EndPoint to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
+                    remoteEP = new Il2CppSystem.Net.IPEndPoint(Il2CppSystem.Net.IPAddress.Parse("127.0.0.1"), Jondo.Unity.Launcher.ClientPorts.Game);
                 }
             }
         }
@@ -1068,11 +1054,11 @@ namespace JondoFix
             if (JondoFixMod.UseLocalRedirect)
             {
                 MelonLogger.Msg($"[JondoFix] TcpClient.ConnectAsync to: {host}:{port}");
-                if (host != null && (host.Contains("ankama") || port == 5555 || port == 443))
+                if (host != null && (host.Contains("ankama") || port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
-                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient.ConnectAsync to Localhost:5555!");
+                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient.ConnectAsync to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
                     host = "127.0.0.1";
-                    port = 5555;
+                    port = Jondo.Unity.Launcher.ClientPorts.Game;
                 }
             }
         }
@@ -1086,11 +1072,11 @@ namespace JondoFix
             if (JondoFixMod.UseLocalRedirect)
             {
                 MelonLogger.Msg($"[JondoFix] TcpClient.BeginConnect to: {host}:{port}");
-                if (host != null && (host.Contains("ankama") || port == 5555 || port == 443))
+                if (host != null && (host.Contains("ankama") || port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
-                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient.BeginConnect to Localhost:5555!");
+                    MelonLogger.Msg($"[JondoFix] Redirecting TcpClient.BeginConnect to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
                     host = "127.0.0.1";
-                    port = 5555;
+                    port = Jondo.Unity.Launcher.ClientPorts.Game;
                 }
             }
         }
@@ -1109,7 +1095,7 @@ namespace JondoFix
                 if (uri != null && uri.Contains("dofus3.json"))
                 {
                     MelonLogger.Msg($"[JondoFix] Intercepting config download!");
-                    uri = "http://127.0.0.1:8888/config/dofus3.json";
+                    uri = Jondo.Unity.Launcher.ClientPorts.ConfigUrl;
                 }
             }
         }
@@ -1252,7 +1238,7 @@ namespace JondoFix
 
     public class EudBcnnPatch
     {
-        public static bool Prefix(Il2Cpp.ku a, bool b)
+        public static bool Prefix(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase a, bool b)
         {
             if (a == null || a.Pointer == IntPtr.Zero)
             {
@@ -1324,18 +1310,6 @@ namespace JondoFix
             return true;
         }
     }
-
-    public class SpinProtocolCheckAuthenticationPatch
-    {
-        public static bool Prefix(out Il2CppAnkama.SpinConnection.SpinProtocol.ConnectionErrors optConnError, ref bool __result)
-        {
-            MelonLogger.Msg("[JondoFix] SpinProtocol.CheckAuthentication Prefix hit! Forcing success.");
-            optConnError = Il2CppAnkama.SpinConnection.SpinProtocol.ConnectionErrors.NoneOrOtherOrUnknown;
-            __result = true;
-            return false; // Skip original validation method
-        }
-    }
-
 
     [HarmonyPatch(typeof(Il2CppSystem.Net.Security.SslStream), "SetAndVerifyValidationCallback")]
     public class SslStreamSetAndVerifyValidationCallbackPatch

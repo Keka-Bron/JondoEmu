@@ -1168,6 +1168,20 @@
       "members": [{"monster": 6814, "grade": 0}],
       "criterion": "Qa=70&Qo>9939&Qo<9940&PO!6602",
       "why": "Quest 70 «Sewer Time» (Dofus pour les noobs «D'égouts temps», Alignement 16): «Il va falloir combattre un Rat contaminé dans la zone pour récupérer du Sang de rat contaminé»; the Contaminated Rat (6814, a quest monster kept out of the wild groups) stands in the generator room [-32,-56] while the blood (6602) is wanted. The client's own drop criterion ((Qo=9940|Qo=9946)&PO!6602, 100 %) gives the blood. Cell chosen on open ground (INFERRED)."
+    },
+    {
+      "cell": 312,
+      "criterion": "Qa=1286&Qo<7151",
+      "group": -1286001,
+      "map": 55836672,
+      "members": [
+        {
+          "grade": 0,
+          "monster": 3370
+        }
+      ],
+      "orientation": 1,
+      "why": "The encounter remains available in the lake depths until the quest victory."
     }
   ]
 }

@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Protocol;
 using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.Server.Managers;
@@ -16,26 +17,62 @@ public static class NpcHarvests
 {
     public const string AuthoredFile = "quests/npc_harvests.json";
     public sealed record Site(long Map, int Npc, long Reply, int Item, int Monster,
-        string Criterion, int Alteration = 0, int CooldownMinutes = 20, int FightPercent = 50);
-    private sealed record Catalog(Site[] Sites);
+        string Criterion, int Alteration = 0, int CooldownMinutes = 20, int FightPercent = 50, int Grade = 0);
+
+    /// <summary>An NPC that tells where one of the resources is ready: the five pacts of Pandala and the
+    /// road of the dead of «Cultures et turpitudes». Its reply points the compass at the first site
+    /// the character can gather, or prints the info message <paramref name="Empty"/> when none is.</summary>
+    public sealed record Pact(long Map, int Npc, long Reply, int Item, int Empty, int Alteration = 0);
+    private sealed record Catalog(Site[] Sites, Pact[]? Pacts);
     private static Lazy<Dictionary<(long, int), Site>> _sites = new(ReadSites);
+    private static Lazy<Dictionary<(long, int), Pact>> _pacts = new(ReadPacts);
     private static readonly HarvestState State = new(() => DateTime.UtcNow);
-    private static Dictionary<(long,int), Site> ReadSites()
+    private static Catalog? ReadCatalog()
     {
         string path = Paths.ContentFile(AuthoredFile);
-        if (!File.Exists(path)) return new();
-        var rows = JsonSerializer.Deserialize<Catalog>(File.ReadAllText(path),
-            new JsonSerializerOptions { PropertyNameCaseInsensitive = true })?.Sites ?? [];
+        return File.Exists(path) ? JsonSerializer.Deserialize<Catalog>(File.ReadAllText(path),
+            new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) : null;
+    }
+    private static Dictionary<(long,int), Pact> ReadPacts()
+        => (ReadCatalog()?.Pacts ?? []).Where(p => p.Map > 0 && p.Npc > 0 && p.Reply > 0 && p.Item > 0 && p.Empty > 0)
+            .ToDictionary(p => (p.Map,p.Npc));
+    private static Dictionary<(long,int), Site> ReadSites()
+    {
+        var rows = ReadCatalog()?.Sites ?? [];
         return rows.Where(s => s.Map > 0 && s.Npc > 0 && s.Reply > 0 && s.Item > 0 &&
             s.Monster > 0 && !string.IsNullOrWhiteSpace(s.Criterion) && s.CooldownMinutes > 0 &&
-            s.FightPercent is >= 0 and <= 100).ToDictionary(s => (s.Map,s.Npc));
+            s.FightPercent is >= 0 and <= 100 && s.Grade is >= 0 and <= 5).ToDictionary(s => (s.Map,s.Npc));
     }
-    public static void ForgetContent() => _sites = new(ReadSites);
+    public static void ForgetContent()
+    {
+        _sites = new(ReadSites);
+        _pacts = new(ReadPacts);
+    }
     public static Site? At(long map, int npc) => _sites.Value.GetValueOrDefault((map,npc));
+    public static Pact? PactAt(long map, int npc) => _pacts.Value.GetValueOrDefault((map,npc));
+    private static bool Sees(long character, int alteration)
+        => character > 0 && (alteration == 0 || Alterations.Of(character).Any(a => a.Id == alteration));
     public static bool Visible(long map, int npc, long character)
-        => At(map,npc) is not { } site || (character > 0 &&
-            (site.Alteration == 0 || Alterations.Of(character).Any(a => a.Id == site.Alteration)) &&
-            State.Available(character, site));
+        => At(map,npc) is { } site ? Sees(character,site.Alteration) && State.Available(character,site)
+            : PactAt(map,npc) is not { } pact || Sees(character,pact.Alteration);
+
+    /// <summary>The first site of a resource the character can gather now, or null. The order is the file's.</summary>
+    internal static Site? Ready(HarvestState state, IEnumerable<Site> sites, long who, int item)
+        => sites.FirstOrDefault(s => s.Item == item && state.Available(who,s));
+
+    /// <summary>The reply of a pact: the compass on the next resource of its region, or the line that
+    /// says there is none to gather. Nothing for a reply that is not a pact's.</summary>
+    public static async Task PointAsync(GameSession session, long map, int npc, long reply)
+    {
+        if (PactAt(map,npc) is not { } pact || pact.Reply != reply || session.Stream == null) return;
+        if (Ready(State,_sites.Value.Values,session.CharacterId,pact.Item) is { } site
+            && MapManager.GetMapInfo(site.Map) is { } there)
+            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.Push("lsd",
+                CompassItemHandler.BuildCompass(CompassItemHandler.PlainCompass, there.PosX, there.PosY)));
+        else
+            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.Push(Op.Lqn,
+                ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, pact.Empty)));
+    }
     public static bool Eligible(GameSession session, Site site)
     {
         var log = Quests.Log;
@@ -54,7 +91,7 @@ public static class NpcHarvests
             if (Random.Shared.Next(100) < site.FightPercent)
             {
                 var encounter = new NpcFights.Fight { NpcId = site.Npc, MapId = site.Map,
-                    Reply = site.Reply, Solo = true, Monsters = new[] { (site.Monster, 0) } };
+                    Reply = site.Reply, Solo = true, Monsters = new[] { (site.Monster, site.Grade) } };
                 if (await ScriptedFightHandler.StartAsync(session,encounter,site.Map))
                 {
                     State.BindFight(who,session.State.FightId,site);

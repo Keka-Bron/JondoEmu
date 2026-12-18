@@ -296,6 +296,36 @@ public static class CharacterLookBuilder
         => new(look, 0, category);
 #endif
 
+    /// <summary>What hangs from a look of the client's data -- an NPC's pet, a monster's rider --, as the wire carries it.</summary>
+    internal static SubEntityInformation[] Attached(Npcs.LookVariant look) => look.Attached
+        .Where(child => HookOf(child.Category) != null)
+        .Select(child => new SubEntityInformation(new(Integers(child.Look.Colors), 3, checked((int)child.Look.Bones),
+                Integers(child.Look.Scales), Integers(child.Look.Skins), Attached(child.Look)), child.Index, HookOf(child.Category)!.Value
+#if JONDO_MODERN_PROTOCOL
+            , child.Category
+#endif
+            )).ToArray();
+
+    private static int[] Integers(long[] values) => values.Select(value => checked((int)value)).ToArray();
+
+    /// <summary>The hook of a category number: 5 and 8 are no hook of the client's.</summary>
+    private static SubEntityBindingPointCategory? HookOf(int number) => number switch
+    {
+        1 => SubEntityBindingPointCategory.HookPointCategoryPet,
+        2 => SubEntityBindingPointCategory.HookPointCategoryMountDriver,
+        3 => SubEntityBindingPointCategory.HookPointCategoryLiftedEntity,
+        4 => SubEntityBindingPointCategory.HookPointCategoryBaseBackground,
+        6 => SubEntityBindingPointCategory.HookPointCategoryBaseForeground,
+        7 => SubEntityBindingPointCategory.HookPointCategoryUnderwaterBubbles,
+        9 => SubEntityBindingPointCategory.Unknown9,
+        10 => SubEntityBindingPointCategory.Unknown10,
+        11 => SubEntityBindingPointCategory.Unknown11,
+        12 => SubEntityBindingPointCategory.Unknown12,
+        13 => SubEntityBindingPointCategory.Unknown13,
+        14 => SubEntityBindingPointCategory.Unknown14,
+        _ => null,
+    };
+
     private static int HookNumber(SubEntityBindingPointCategory? category) => category switch
     {
         SubEntityBindingPointCategory.HookPointCategoryPet => 1,

@@ -1,6 +1,5 @@
 using System;
 using HarmonyLib;
-using Il2Cpp;
 using Il2CppCore.Services.UI.MainMenu;
 using MelonLoader;
 
@@ -31,35 +30,33 @@ namespace JondoFix
 
         internal static void NativeReturnRequested()
         {
-            // vtz is the common native relogin entry used by manual character/server changes.
+            // The hooked method is the common native relogin entry used by manual character/server changes.
             // Observe it without replacing it: its pending action can clear before the reply.
             if (JondoFixMod.UseLocalRedirect) _returnRequested = true;
         }
 
-        internal static bool NeedsNativeReturn(ecy handler, kqr message)
+        internal static bool NeedsNativeReturn(ReconnectTokenHandler handler, ReconnectToken message)
         {
             if (!JondoFixMod.UseLocalRedirect || _worldMenu == IntPtr.Zero || _returnRequested
-                || handler == null || message == null || !message.fysf) return false;
-            var model = handler.dlqe;
-            return model != null && model.dlqq == null;
+                || handler == null || message == null || !message.Accepted()) return false;
+            return !handler.IsReconnecting();
         }
 
-        internal static void ReturnAfterToken(ecy handler)
+        internal static void ReturnAfterToken(ReconnectTokenHandler handler)
         {
             if (!JondoFixMod.UseLocalRedirect || _worldMenu == IntPtr.Zero || _returnRequested) return;
             try
             {
-                var model = handler.dlqe;
-                if (model == null || model.dlqq != null || model.dlqf == null) return;
-                var server = model.dlqg?.fjwd;
-                if (server == null || server.id <= 0 || server.id > short.MaxValue) return;
+                if (handler.IsReconnecting() || handler.Bus() == null) return;
+                int server = handler.ServerId();
+                if (server <= 0 || server > short.MaxValue) return;
 
-                // The original kqr handler has already stored the valid credential. Dispatch
+                // The original token handler has already stored the valid credential. Dispatch
                 // the same native action as MainMenu.OnConfirmChangeCharacter; do not make
                 // a second token handler or alter the pending service on the server.
                 // Set the guard first: a second reply or a reentrant callback cannot loop.
                 _returnRequested = true;
-                model.dlqf.bdgr(new cww((short)server.id));
+                handler.Bus().Send(new ChangeCharacterAction((short)server));
                 MelonLogger.Msg("[Remodel] Requested native return to character selection.");
             }
             catch (Exception exception)
@@ -82,19 +79,19 @@ namespace JondoFix
         private static void Prefix(BannerMenu __instance) => NativeCharacterRemodel.LeaveWorld(__instance);
     }
 
-    [HarmonyPatch(typeof(ecx), nameof(ecx.vtz))]
+    [HarmonyPatch(typeof(ReconnectHandler), ClientNames.Reconnect)]
     internal static class RemodelObserveNativeReturn
     {
         private static void Prefix() => NativeCharacterRemodel.NativeReturnRequested();
     }
 
-    [HarmonyPatch(typeof(ecy), nameof(ecy.vub))]
+    [HarmonyPatch(typeof(ReconnectTokenHandler), ClientNames.ReconnectTokenReceived)]
     internal static class RemodelReturnAfterService
     {
-        private static void Prefix(ecy __instance, kqr __0, ref bool __state)
+        private static void Prefix(ReconnectTokenHandler __instance, ReconnectToken __0, ref bool __state)
             => __state = NativeCharacterRemodel.NeedsNativeReturn(__instance, __0);
 
-        private static void Postfix(ecy __instance, bool __result, bool __state)
+        private static void Postfix(ReconnectTokenHandler __instance, bool __result, bool __state)
         {
             if (__state && __result) NativeCharacterRemodel.ReturnAfterToken(__instance);
         }

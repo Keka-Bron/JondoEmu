@@ -46,8 +46,22 @@ namespace Jondo.Unity.Tests.World
                                .Any(line => line.Choices.Any(choice => choice.TeleportsTo != 0)) == true;
             Interactives.Initialize();
             TeleportManager.Initialize();
-            bool through = TeleportManager.On(room).Any(route => Leaves(route.DestinationMapId) ||
-                DungeonManager.OfRoom(route.DestinationMapId) == null && MapManager.GetMapInfo(route.DestinationMapId)?.Outdoor == true);
+            // Some verified exits take two holes rather than one: Tengu alone lands on the
+            // forest path, then the exit chamber, then outdoors. Follow actual catalogue
+            // routes, with a visited set so a loop can never pass the test.
+            var seen = new HashSet<long> { room };
+            bool Through(long map)
+            {
+                foreach (var route in TeleportManager.On(map))
+                {
+                    long next = route.DestinationMapId;
+                    if (!seen.Add(next)) continue;
+                    if (Leaves(next) || (DungeonManager.OfRoom(next) == null &&
+                        MapManager.GetMapInfo(next)?.Outdoor == true) || Through(next)) return true;
+                }
+                return false;
+            }
+            bool through = Through(room);
 
             Assert.True(Leaves(room) || written || through, $"nobody can leave {room}");
         }

@@ -1,0 +1,23 @@
+{
+  "_comment": [
+    "What using a quest item does when the client's catalogue gives it no effect at all (Managers.ItemUses).",
+    "Its own criterion is asked for first, and one is spent.",
+    "",
+    "  item             the item used",
+    "  startsQuest      the quest it starts, or",
+    "  objective        the objective it completes, when pending",
+    "  givesAlteration  the alteration it leaves on the user",
+    "  takesAlteration  the alteration it rids the user of",
+    "  says             the information message (type 0) it says"
+  ],
+  "uses": [
+    {
+      "item": 17727, "startsQuest": 1713, "givesAlteration": 92, "says": 646,
+      "why": "The gnawed map: «Pour lancer la quête il faut double-cliquer sur une Carte Rongée», then the parasites and «Vous sentez de minuscules créatures entrer dans votre corps sans votre accord.» (guide's pictures 05 and 06). Dofus pour les noobs («Se piquer au jeu»)."
+    },
+    {
+      "item": 17726, "objective": 10698, "takesAlteration": 92, "says": 647,
+      "why": "The anti-parasite phial (criterion Qo=10698&HA=92): «Le goût du remède est si horrible que vous en vomissez le contenu de votre estomac, vos tripes et les parasites.» (picture 41). Dofus pour les noobs («Se piquer au jeu»)."
+    }
+  ]
+}

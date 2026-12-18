@@ -107,7 +107,8 @@ internal sealed class ServerWindow : Window
         _services = services;
         _language = initialLanguage;
         try { _started = Process.GetCurrentProcess().StartTime; } catch { _started = DateTime.Now; }
-        Title = "Jondo Server";
+        var game = Jondo.Unity.Launcher.GameVersion.Compiled;
+        Title = game == Jondo.Unity.Launcher.GameVersion.Stable ? "Jondo Server" : $"Jondo Server · {game.Client}";
         Width = 1280; Height = 760; MinWidth = 980; MinHeight = 600;
         WindowState = WindowState.Maximized;
         ServerTheme.Window(this);
@@ -223,20 +224,24 @@ internal sealed class ServerWindow : Window
         }
 
         var bottom = new StackPanel { Spacing = 14, Margin = new Thickness(18, 0, 18, 20) };
-        var flags = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Center };
-        foreach (var language in new[] { Language.Es, Language.En, Language.Fr })
+        // Two by two: the four of them in a row are wider than the column.
+        var flags = new Grid { ColumnDefinitions = new ColumnDefinitions("*,8,*"), RowDefinitions = new RowDefinitions("Auto,8,Auto") };
+        foreach (var language in new[] { Language.Es, Language.En, Language.Fr, Language.Pt })
         {
             var selected = language;
             var code = LauncherTexts.Code(language);
-            var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            var face = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Center };
             face.Children.Add(new FlagIcon { Code = code });
             face.Children.Add(ServerTheme.Text(code.ToUpperInvariant(), 11, LauncherPalette.SoftGold));
             var button = new Button
             {
                 Name = "Lang." + code, Content = face, Padding = new Thickness(8, 5), CornerRadius = new CornerRadius(5),
+                HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center,
                 Background = ServerTheme.Brush(LauncherPalette.BarFill), BorderThickness = new Thickness(1),
             };
             button.Click += (_, _) => ChangeLanguage(selected);
+            Grid.SetColumn(button, _languages.Count % 2 * 2);
+            Grid.SetRow(button, _languages.Count / 2 * 2);
             _languages.Add(language, button);
             flags.Children.Add(button);
         }

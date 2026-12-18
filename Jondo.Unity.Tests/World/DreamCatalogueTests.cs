@@ -239,6 +239,17 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(1, fight.BuildAlternatingTurnOrder()[0].Id);
         }
 
+        /// <summary>
+        /// The Kanojedo's five Punching Bags came out as a room of the first dream: whatever belongs
+        /// to its own place and never roams is not drawn for a room.
+        /// </summary>
+        [Theory]
+        [InlineData("[{\"id\":494,\"grade\":2,\"level\":200},{\"id\":494,\"grade\":5,\"level\":200}]", false)]
+        [InlineData("[{\"id\":3527,\"grade\":1,\"level\":60},{\"id\":3588,\"grade\":1,\"level\":60}]", false)]
+        [InlineData("[{\"id\":263,\"grade\":3,\"level\":73},{\"id\":261,\"grade\":0,\"level\":42}]", true)]
+        public void A_room_draws_no_training_group(string members, bool serves)
+            => Assert.Equal(serves, Dreams.ServesARoom(134479880, members));
+
         /// <summary>The two passives whose spell does nothing are known by their special.</summary>
         [Fact]
         public void The_special_passives_are_known()

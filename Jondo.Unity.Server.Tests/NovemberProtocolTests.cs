@@ -51,7 +51,7 @@ public sealed class NovemberProtocolTests
             DateTimeOffset.UnixEpoch);
         var character = Assert.Single(Assert.Single(servers.Servers).Characters);
         Assert.Equal("Novembre", character.Name);
-        Assert.Null(character.Breed);
+        Assert.Equal(21, character.Breed);
     }
 
     [Fact]

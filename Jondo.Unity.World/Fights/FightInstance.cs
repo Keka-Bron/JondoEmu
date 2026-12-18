@@ -352,6 +352,18 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>Who opened the fight, even if the first fighter on the side later changes.</summary>
         public long OpenerId { get; init; }
+
+        // A scripted stake belongs to the opener alone, even if settlement is retried.
+        private int _stake;
+        public bool TryStake(int amount, long balance)
+            => amount > 0 && amount <= balance && System.Threading.Interlocked.CompareExchange(ref _stake, amount, 0) == 0;
+
+        public long SettleStake(long character, bool won)
+        {
+            if (character != OpenerId || character <= 0) return 0;
+            int stake = System.Threading.Interlocked.Exchange(ref _stake, -1);
+            return won && stake > 0 ? 2L * stake : 0;
+        }
         public long ChallengerLeaderId => Azul.FirstOrDefault()?.Id ?? 0;
         public long DefenderLeaderId { get; set; } = -20000;
 
@@ -796,7 +808,14 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>
         /// A side in playing order: the usual ones by initiative, and behind each one those
-        /// they have summoned, in the order they brought them out.
+        /// they have summoned, the newest first: a summon goes in right behind its summoner.
+        ///
+        /// The Giant Kralamoure's four tentacles show it. They come out one a turn, Quaternary,
+        /// Tertiary, Secondary and Primary, and the Primary's blow gives the Secondary a state its
+        /// own asks for, his the Tertiary's, his the Quaternary's and that one the boss's. The
+        /// guides have the four strike one after the other in the same turn and the boss open the
+        /// next (dofus.jeuxonline.info «Antre du Kralamoure Géant», Dofus pour les noobs): only
+        /// with the last one out playing first. Read from there for every summoner, players too.
         ///
         /// The summons that play no turn are left out of the list, but they are still in
         /// the fight: they can be hit and they count for the board.
@@ -811,8 +830,9 @@ namespace Jondo.Unity.World.Fights
             // start that hooks its Zombidule.
             void ConLosSuyos(Fighter dueno, List<Fighter> grupo)
             {
-                foreach (var suyo in bando)
+                for (int i = bando.Count - 1; i >= 0; i--)
                 {
+                    var suyo = bando[i];
                     if (!suyo.IsAlive || !suyo.EsInvocado || suyo.Invocador != dueno.Id || !puestos.Add(suyo.Id)) continue;
                     if (suyo.JuegaTurno) grupo.Add(suyo);
                     ConLosSuyos(suyo, grupo);
@@ -1181,6 +1201,19 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool AlliesMustLive { get; set; }
 
+        /// <summary>The template of the required ally, and the round when its turn ends the fight.</summary>
+        public int ProtectedAlly { get; set; }
+        public int SurviveUntilRound { get; set; }
+
+        public bool IsProtectedAlly(Fighter fighter)
+            => ProtectedAlly != 0 && fighter is { TeamId: Azules, IsMonster: true, EsInvocado: false }
+                && fighter.MonsterId == ProtectedAlly;
+
+        public bool ProtectedAllyReachedSurvivalTurn()
+            => SurviveUntilRound > 0 && RoundNumber >= SurviveUntilRound
+                && CurrentFighter is { IsAlive: true } current && IsProtectedAlly(current)
+                && SigueVivo(Azules);
+
         /// <summary>
         /// Monster templates whose falling to half their life ends the fight in the players' favour
         /// (content/monsters/half_life_ends.json): Rathrosk's trial in «En las fauces del dragón».
@@ -1263,10 +1296,26 @@ namespace Jondo.Unity.World.Fights
             public IReadOnlyList<(int Item, IReadOnlyList<int> Spells)> Antidotes { get; init; }
                 = Array.Empty<(int, IReadOnlyList<int>)>();
 
+            /// <summary>
+            /// The monster whose fall wins the fight at once («winOnFall»), or zero: Djo Lyndien of
+            /// «Pour quelques kamas de plus», «tuer Joe Lyndien suffit pour terminer le combat».
+            /// </summary>
+            public int WinOnFall { get; init; }
+
+            public UniformStateWin? UniformWin { get; init; }
+
             /// <summary>Whether there is nothing to apply.</summary>
             public bool IsEmpty => Grants.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0
-                                   && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0;
+                                   && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0
+                                   && WinOnFall == 0 && UniformWin == null;
         }
+
+        /// <summary>The monster whose fall wins the fight, the others still standing (<see cref="QuestRules.WinOnFall"/>), or zero.</summary>
+        public int WinOnFall { get; set; }
+
+        /// <summary>Whether this monster's fall wins the fight: one of the group itself, not a summon of his kind.</summary>
+        public bool WinsByTheFallOf(Fighter? fallen)
+            => WinOnFall != 0 && fallen is { IsMonster: true, EsInvocado: false } && fallen.MonsterId == WinOnFall && fallen.TeamId == Rojos;
 
         /// <summary>The ally that dies in the player's place (<see cref="QuestRules.SacrificeAlly"/>), or zero.</summary>
         public int SacrificeAlly { get; set; }
@@ -1284,6 +1333,20 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>The state every enemy must hold at once to win (<see cref="QuestRules.WinState"/>), or zero.</summary>
         public int WinState { get; set; }
+
+        /// <summary>Fighters matching a template must share one of the named states to win.</summary>
+        public sealed record UniformStateWin(IReadOnlyList<int> Monsters, IReadOnlyList<int> States,
+                                             int MinimumFighters);
+
+        public UniformStateWin? UniformWin { get; set; }
+
+        public bool MatchingFightersShareAWinState()
+        {
+            if (UniformWin is not { } rule) return false;
+            var fighters = Azul.Concat(Rojo).Where(f => f.IsAlive && rule.Monsters.Contains(f.MonsterId)).ToArray();
+            return fighters.Length >= rule.MinimumFighters
+                   && rule.States.Any(state => fighters.All(f => f.Buffs.TieneEstado(state)));
+        }
 
         /// <summary>
         /// Whether the enemies have lost by <see cref="WinState"/>: every living one, summons apart,
@@ -1407,6 +1470,12 @@ namespace Jondo.Unity.World.Fights
         /// Tiempo's bounce swapped back at once the two its blow had just swapped.
         /// </summary>
         public HashSet<(long, long)> SwapsOfTheCast { get; set; } = new HashSet<(long, long)>();
+
+        /// <summary>
+        /// Whom each spell and grade that passes itself on has reached in the cast under way, so that
+        /// one link of the chain is spent per fighter and no more.
+        /// </summary>
+        public HashSet<(int Spell, int Grade, long Fighter)> ReachedByTheChain { get; set; } = new HashSet<(int, int, long)>();
 
         /// <summary>
         /// The dead, in the order they fell: "Invoca al último aliado muerto" (780, 1034) brings
@@ -1583,9 +1652,28 @@ namespace Jondo.Unity.World.Fights
         public Glifo Poner(Glifo glifo)
         {
             glifo.Id = ++_siguienteGlifo;
+            glifo.LaidInSequence = _openSequences > 0 ? _sequence : 0;
             Glifos.Add(glifo);
             return glifo;
         }
+
+        private int _openSequences, _sequence;
+
+        /// <summary>The client was told a sequence starts: those inside it are part of the same one.</summary>
+        public void SequenceOpened() { if (_openSequences++ == 0) _sequence++; }
+
+        /// <summary>The client was told a sequence ends.</summary>
+        public void SequenceClosed() { if (_openSequences > 0) _openSequences--; }
+
+        /// <summary>A turn starts: no sequence of the one before is left open.</summary>
+        public void SequencesOver() => _openSequences = 0;
+
+        /// <summary>
+        /// Whether a mark was laid by the sequence the client is still being told. It draws the mark
+        /// when it plays that sequence, so until then it does not know it: told to set it off, it
+        /// does nothing.
+        /// </summary>
+        public bool LaidInThisSequence(Glifo glifo) => _openSequences > 0 && glifo.LaidInSequence == _sequence;
 
         /// <summary>
         /// A mark number for a portal. Glyphs and portals go out through the same jwe 401 and 310,

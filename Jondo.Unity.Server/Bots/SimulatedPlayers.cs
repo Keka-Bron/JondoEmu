@@ -105,7 +105,7 @@ namespace Jondo.Unity.Server.Bots
             _ports[port] = managed ? (byte)1 : (byte)0;
             try
             {
-                await tcp.ConnectAsync(IPAddress.Loopback, Program.gamePort, stop);
+                await tcp.ConnectAsync(IPAddress.Loopback, Launcher.ServerPorts.Game, stop);
                 return tcp;
             }
             catch

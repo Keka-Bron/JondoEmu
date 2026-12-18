@@ -1,0 +1,16 @@
+{
+  "_comment": [
+    "Curses that come back with every fight while a quest lasts (Managers.RecurringCurses): put on the",
+    "character as he enters a fight, when he does not carry it already and the criterion holds. The item's",
+    "own «Combate(s) restante(s)» takes it away at the fight's end.",
+    "",
+    "  item       the curse's template (type 30)",
+    "  criterion  quest terms: while it holds the curse comes back"
+  ],
+  "curses": [
+    {
+      "item": 18257, "criterion": "Qo>11535&Qo<11571",
+      "why": "«Un remedio draconiano» (1786): Kalisto's blind look, from her arrow (11535) until Rosal's remedy is drunk (11571): «votre malédiction disparait (finit les combats à -6PO)», and the icon in the guide's picture of Razarbok's fight, absent from the map before it. Dofus pour les noobs («Un remède draconien»)."
+    }
+  ]
+}

@@ -5,7 +5,7 @@
     "MapMobs is generated from subarea rosters, so a seeded group alone is not evidence.",
     "Dungeon rooms use their own rules. This list only overrides the indoor filter."
   ],
-  "peacefulMaps": [145228295, 145228299, 145229319, 145229323, 227281156],
+  "peacefulMaps": [145228295, 145228299, 145229319, 145229323, 227281156, 195300356],
   "zones": [
     {
       "name": "Incarnam Mine",
@@ -47,6 +47,14 @@
         34475268, 34474244, 34341124, 34342148,
         34475266, 34474242, 34473218, 34341122, 34342146,
         34475008, 34473984, 34472960, 34340864, 34341888
+      ]
+    },
+    {
+      "name": "Turquoise Depths",
+      "why": "Subarea 1138 of The Source, which only the 3.8 client has: its twelve maps that the client data lets monsters respawn on. The other sixteen stay empty.",
+      "maps": [
+        245366784, 245366785, 245366787, 245366791, 245367297, 245367299,
+        245367302, 245367303, 245498371, 245498372, 245498374, 245498375
       ]
     }
   ]

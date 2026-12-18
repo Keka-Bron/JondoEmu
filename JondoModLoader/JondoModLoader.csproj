@@ -9,6 +9,7 @@
     <Reference Include="MelonLoader" HintPath="$(DofusClientDir)/MelonLoader/net6/MelonLoader.dll" Private="false" />
     <Compile Include="../Jondo.Unity.Contract/ClientModManifest.cs" Link="ClientModManifest.cs" />
     <Compile Include="../Jondo.Unity.Contract/Contract.cs" Link="Contract.cs" />
+    <Compile Include="../Jondo.Unity.Core/ServerPorts.cs" Link="ServerPorts.cs" />
   </ItemGroup>
   <Target Name="GuardarMod" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildProjectDirectory)" SkipUnchangedFiles="true" />

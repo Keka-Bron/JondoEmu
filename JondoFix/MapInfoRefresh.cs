@@ -29,18 +29,17 @@ namespace JondoFix
         private static readonly Dictionary<IntPtr, Entry> Pending = new Dictionary<IntPtr, Entry>();
         private static int _warnings;
 
-        private static void Postfix(MapInfoUI __instance, Il2Cpp.ccn message)
+        private static void Postfix(MapInfoUI __instance, MapComplementaryInfo message)
         {
             if (!JondoFixMod.UseLocalRedirect || __instance == null || message == null) return;
             try
             {
                 var id = __instance.Pointer;
                 if (id == IntPtr.Zero) return;
-                // ccn is the client's MapComplementaryInfo hook, whose members are the
-                // original MapId (tez) and SubAreaId (tfa), not coordinates.
+                // The message holds the map and the subarea, not coordinates.
                 Pending[id] = new Entry
                 {
-                    Owner = __instance, Map = message.fizx, SubArea = message.fizy,
+                    Owner = __instance, Map = message.MapId(), SubArea = message.SubAreaId(),
                     Frame = Time.frameCount + 3
                 };
             }

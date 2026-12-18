@@ -61,6 +61,8 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         using var context = SessionContext.Push(session);
         var backend = new GameEntryBackend();
         long formerId = session.CharacterId;
+        var previousNpcs = reload ? Array.Empty<long>()
+            : Npcs.Of(session.MapId).Where(Npcs.VisibleNow).Select(npc => npc.ContextualId).ToArray();
         if (!backend.SelectCharacter(session, characterId)) return false;
 
         var state = session.State;
@@ -76,12 +78,8 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         if (!reload) ZaapDiscoveries.Discover(characterId, position.MapId);
         await backend.SendInitialStateAsync(session, character);
         await backend.AnnounceMapPresenceAsync(session, character);
-        // The map is not loaded again: the actors on it are only
-        // told anew -- the one played before gone, the one played now drawn where he stood --,
-        // which is what makes a switch quick. The whole map again when the setting asks for it.
+        // The full map load is optional for a hero switch.
         if (reload) await backend.SendMapInitializationAsync(session, character);
-        else
-            await session.SendAsync(MapActorMessages.Refreshed(character, position.CellId, position.Orientation, session.AccountId));
         // His look told as a change of gear tells it: an inventory left open kept drawing the
         // one played before over the new one's bag.
         await session.SendAsync(ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
@@ -92,6 +90,12 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         {
             await Quests.SendSwitchedJournalAsync(session, formerId);
             await Quests.SendMarksAsync(session, position.MapId);
+            // A same-map snapshot adds actors but does not remove omitted NPCs. Remove the
+            // former character's now-hidden NPCs before drawing this character's own forms.
+            var currentNpcs = Npcs.Of(position.MapId).Where(Npcs.VisibleNow).Select(npc => npc.ContextualId).ToHashSet();
+            foreach (long id in previousNpcs.Where(id => !currentNpcs.Contains(id)))
+                await session.SendAsync(new ContextRemoveElementEvent(id));
+            await MapInformationService.Live.RefreshActorsAsync(session, character);
             await Achievements.SendListAsync(session);
         }
 

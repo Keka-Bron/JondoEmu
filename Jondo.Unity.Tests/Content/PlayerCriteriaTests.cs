@@ -116,6 +116,20 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void Pn_checks_roleplay_disguise_slot_occupancy()
+        {
+            bool occupied = false;
+            var facts = new PlayerCriteria.Facts(null, null, null, 0, _ => 0,
+                OccupiedEquipmentSlot: slot => slot == SlotLooks.RoleplayBuffer ? occupied : null);
+
+            Assert.True(Met("Pn!26", facts));
+            Assert.False(Met("Pn=26", facts));
+            occupied = true;
+            Assert.False(Met("Pn!26", facts));
+            Assert.True(Met("Pn=26", facts));
+        }
+
+        [Fact]
         public void Pn_keeps_malformed_unsupported_and_unavailable_equipment_unknown()
         {
             var facts = new PlayerCriteria.Facts(null, null, null, 0, _ => 0,

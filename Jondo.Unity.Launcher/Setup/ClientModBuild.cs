@@ -4,8 +4,10 @@ namespace Jondo.Unity.Launcher.Setup;
 
 internal static class ClientModBuild
 {
-    public static async Task<int> PrepareAsync(string clientDirectory)
+    /// <param name="version">The client to build against; the usual one when not said.</param>
+    public static async Task<int> PrepareAsync(string clientDirectory, string? version = null)
     {
+        version ??= ClientDownload.Version;
         if (!OperatingSystem.IsWindows())
         {
             Console.Error.WriteLine("Preparing the client mod references requires Windows.");
@@ -17,9 +19,9 @@ internal static class ClientModBuild
         try
         {
             string downloads = Path.Combine(root, ".jondo-build-downloads");
-            Console.WriteLine($"Downloading the Dofus {ClientDownload.Version} Windows runtime to {root}.");
+            Console.WriteLine($"Downloading the Dofus {version} Windows runtime to {root}.");
             var store = new ManifestStore(Http.Shared, downloads, ClientCdn.Windows);
-            var manifest = await store.GetAsync(ClientDownload.Version, new ProgressMeter(null), cancel.Token);
+            var manifest = await store.GetAsync(version, new ProgressMeter(null), cancel.Token);
             var runtime = manifest.Fragments().Single(fragment => fragment.Name == "win32_x64");
             await ClientCdn.DownloadAsync(Http.Shared, [runtime], root, null, cancel.Token);
 

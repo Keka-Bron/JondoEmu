@@ -334,6 +334,13 @@ namespace Jondo.Unity.World.Fights
         public bool BeatenAsGroupMember => !EsInvocado || RevivedGroupMember;
 
         /// <summary>
+        /// Whether the letters of a mask take him for a summon (i, j) and not for a monster (m). One of
+        /// the group brought back is still a monster: Vortex's clock is kept by «h,m,d,e6611» (5008),
+        /// whose 6611 only those who came back ever carry, and his 5003 raises «h,m,d» turn after turn.
+        /// </summary>
+        public bool NamedAsSummon => EsInvocado && !RevivedGroupMember;
+
+        /// <summary>
         /// The spell it behaves with, its grade's <c>startingSpellId</c> in the creature
         /// table. It is what gives it its behaviour: its effects are 792 hooks —"at the start of
         /// my turn cast my grade 2"— just like the attitudes the dofus give away.

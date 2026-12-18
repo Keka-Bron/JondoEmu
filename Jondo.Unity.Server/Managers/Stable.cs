@@ -150,6 +150,47 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        /// <summary>Sets the three ride gauges in one personal paddock, atomically, without touching other effects.</summary>
+        internal static int SetRideGauges(long characterId, int paddock, int value)
+        {
+            if (Breeding.PaddockOf(paddock) == null) throw new ArgumentOutOfRangeException(nameof(paddock));
+            if (value < 0 || value > 20000) throw new ArgumentOutOfRangeException(nameof(value));
+
+            using var connection = Open();
+            using var transaction = connection.BeginTransaction();
+            var updates = new List<(long Uid, string Effects)>();
+            using (var read = connection.CreateCommand())
+            {
+                read.Transaction = transaction;
+                read.CommandText = "SELECT Uid, Effects FROM CharacterRides WHERE CharacterId = $c AND Place = $p;";
+                read.Parameters.AddWithValue("$c", characterId);
+                read.Parameters.AddWithValue("$p", paddock);
+                using var reader = read.ExecuteReader();
+                while (reader.Read())
+                {
+                    var effects = Equipment.ParseEffects(reader.IsDBNull(1) ? null : reader.GetString(1));
+                    var updated = Rides.With(Rides.With(Rides.With(effects, Rides.Love, value), Rides.Maturity, value), Rides.Stamina, value);
+                    updates.Add((reader.GetInt64(0), Forgemagic.Serialize(updated)));
+                }
+            }
+            using var write = connection.CreateCommand();
+            write.Transaction = transaction;
+            write.CommandText = "UPDATE CharacterRides SET Effects = $e WHERE Uid = $u AND CharacterId = $c AND Place = $p;";
+            write.Parameters.AddWithValue("$c", characterId);
+            write.Parameters.AddWithValue("$p", paddock);
+            var uid = write.Parameters.Add("$u", SqliteType.Integer);
+            var serialized = write.Parameters.Add("$e", SqliteType.Text);
+            foreach (var update in updates)
+            {
+                uid.Value = update.Uid;
+                serialized.Value = update.Effects;
+                if (write.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException($"Could not update ride {update.Uid} in paddock {paddock} of {characterId}.");
+            }
+            transaction.Commit();
+            return updates.Count;
+        }
+
         // ─── The gauges ──────────────────────────────────────────────────────────────────
 
         public static Gauges GaugesOf(long characterId, int paddock)

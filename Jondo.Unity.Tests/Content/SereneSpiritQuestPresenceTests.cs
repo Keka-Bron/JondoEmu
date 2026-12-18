@@ -25,12 +25,12 @@ public sealed class SereneSpiritQuestPresenceTests
     [InlineData(2446, 2445, 0, 150, true)]
     [InlineData(0, 2446, 0, 150, true)]
     [InlineData(0, 0, 0, 200, false)]
-    public void Merged_spawn_keeps_quest_phase_on_the_captured_cell(int active, int finished, int objective, int level, bool expected)
+    public void Merged_spawn_keeps_quest_phase_on_the_cell_of_the_guide(int active, int finished, int objective, int level, bool expected)
     {
         var store = NpcSpawnContent.Load(null, Paths.ContentFile(NpcSpawnContent.AuthoredFile),
             null, null, Paths.ContentFile(NpcSpawnContent.OfficialFile));
         Assert.Single(store.Rows.Where(r => r.Key.MapId == 205520896 && r.Key.NpcId == 6686));
-        Assert.True(store.TryGet(new NpcSpawnKey(205520896, 6686, 383), out var spawn));
+        Assert.True(store.TryGet(new NpcSpawnKey(205520896, 6686, 453), out var spawn));
         Assert.Equal(expected, QuestCriterion.Judge(spawn.Value.Criterion, new Facts(active, finished, objective, level)).Met);
     }
 }

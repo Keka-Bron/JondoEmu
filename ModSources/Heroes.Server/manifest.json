@@ -9,7 +9,8 @@
     "title": {
       "es": "Héroes",
       "en": "Heroes",
-      "fr": "Héros"
+      "fr": "Héros",
+      "pt": "Heróis"
     },
     "fields": [
       {
@@ -19,12 +20,14 @@
         "label": {
           "es": "Modo de héroes",
           "en": "Hero mode",
-          "fr": "Mode Héros"
+          "fr": "Mode Héros",
+          "pt": "Modo Heróis"
         },
         "hint": {
           "es": "Conecta otros personajes de la cuenta (Ctrl+Tab).",
           "en": "Connect other characters on the account (Ctrl+Tab).",
-          "fr": "Connectez les autres personnages du compte (Ctrl+Tab)."
+          "fr": "Connectez les autres personnages du compte (Ctrl+Tab).",
+          "pt": "Conecte os outros personagens da conta (Ctrl+Tab)."
         }
       },
       {
@@ -37,7 +40,8 @@
         "label": {
           "es": "Héroes a la vez",
           "en": "Simultaneous heroes",
-          "fr": "Héros simultanés"
+          "fr": "Héros simultanés",
+          "pt": "Heróis ao mesmo tempo"
         }
       },
       {
@@ -47,7 +51,8 @@
         "label": {
           "es": "Recargar el mapa al cambiar",
           "en": "Reload map on switch",
-          "fr": "Recharger la carte au changement"
+          "fr": "Recharger la carte au changement",
+          "pt": "Recarregar o mapa ao trocar"
         }
       }
     ],

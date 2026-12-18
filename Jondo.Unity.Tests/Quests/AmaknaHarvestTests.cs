@@ -88,6 +88,8 @@ public sealed class AmaknaHarvestTests
                 Assert.Equal(28437+npc-7153,site.Item);
                 Assert.Equal(73349+npc-7153,site.Reply);
                 Assert.Equal(7395,site.Monster);
+                // The guardian's grade carries the region's element: no grade is shared by two regions.
+                Assert.Equal(npc-7153,site.Grade);
                 Assert.Equal(20,site.CooldownMinutes);
                 Assert.Equal(npc==7158 ? 88 : 0,site.Alteration);
                 Assert.Contains("Qa=2487",site.Criterion);
@@ -96,5 +98,41 @@ public sealed class AmaknaHarvestTests
         }
         Assert.Null(NpcHarvests.At(1,1));
         Assert.True(NpcHarvests.Visible(1,1,0));
+    }
+
+    [Fact]
+    public void Each_pact_points_at_the_resource_of_its_region_and_the_road_of_the_dead_needs_the_elixir()
+    {
+        using var doc = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile(NpcHarvests.AuthoredFile)));
+        var pacts = doc.RootElement.GetProperty("pacts").EnumerateArray().ToArray();
+        Assert.Equal(6,pacts.Length);
+        foreach (var row in pacts)
+        {
+            var pact = Assert.IsType<NpcHarvests.Pact>(NpcHarvests.PactAt(row.GetProperty("map").GetInt64(),row.GetProperty("npc").GetInt32()));
+            int region = pact.Npc == 5879 ? 5 : pact.Npc-7148;
+            Assert.Equal(28437+region,pact.Item);
+            Assert.Equal(72601+region,pact.Reply);
+            Assert.Equal(1610+region,pact.Empty);
+            Assert.Equal(region == 5 ? 88 : 0,pact.Alteration);
+        }
+        Assert.Equal(6,pacts.Select(r => r.GetProperty("item").GetInt32()).Distinct().Count());
+        Assert.False(NpcHarvests.Visible(206832642,5879,0));
+    }
+
+    [Fact]
+    public void A_pact_goes_on_to_the_next_resource_once_one_is_gathered()
+    {
+        DateTime now = new(2026,1,1,0,0,0,DateTimeKind.Utc);
+        var state = new NpcHarvests.HarvestState(() => now);
+        var sites = new[] { Site(1), Site(2) };
+        Assert.Equal(1,NpcHarvests.Ready(state,sites,7,28437)?.Map);
+        state.Complete(7,sites[0]);
+        Assert.Equal(2,NpcHarvests.Ready(state,sites,7,28437)?.Map);
+        state.Complete(7,sites[1]);
+        Assert.Null(NpcHarvests.Ready(state,sites,7,28437));
+        Assert.Equal(1,NpcHarvests.Ready(state,sites,8,28437)?.Map);
+        Assert.Null(NpcHarvests.Ready(state,sites,8,28438));
+        now = now.AddMinutes(20);
+        Assert.Equal(1,NpcHarvests.Ready(state,sites,7,28437)?.Map);
     }
 }

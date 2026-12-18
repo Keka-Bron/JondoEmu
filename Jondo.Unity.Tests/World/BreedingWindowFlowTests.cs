@@ -152,6 +152,93 @@ public sealed class BreedingWindowFlowTests
         finally { Cleanup(id); }
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10000)]
+    [InlineData(20000)]
+    public async Task Paddock_stats_persists_all_three_gauges_only_in_the_owners_selected_paddock(int value)
+    {
+        const long id = 8_810_640_020;
+        var paddock = Breeding.Paddocks.First();
+        int elsewhere = Breeding.Paddocks.First(p => p.Id != paddock.Id).Id;
+        await using var breeder = await ClientPipe.OpenAsync(id, id, paddock.MapId);
+        await using var other = await ClientPipe.OpenAsync(id + 1, id + 1, paddock.MapId);
+        breeder.Session.State.Language = "fr";
+        long[] uids = Enumerable.Range(0, 5).Select(_ => DatabaseManager.NextItemUid()).ToArray();
+        var original = Rides.With(Rides.With(Rides.With(Rides.With(Rides.With(Rides.With(
+            Array.Empty<Equipment.ItemEffect>(), Rides.Love, 111), Rides.Maturity, 222), Rides.Stamina, 333),
+            Rides.Mood, -1000), Rides.Experience, 456), Rides.Name, 0, "Test");
+        try
+        {
+            for (int i = 0; i < uids.Length; i++)
+                Assert.True(Stable.Save(new()
+                {
+                    Uid = uids[i], CharacterId = i == 4 ? id + 1 : id,
+                    Place = i == 2 ? Stable.StablePlace : i == 3 ? elsewhere : paddock.Id,
+                    Gid = 33020, Effects = original.ToList(),
+                }));
+
+            using (SessionContext.Push(breeder.Session))
+            {
+                await BreedingHandler.PaddockTabShownAsync(breeder.Session);
+                await breeder.NextEvent<PaddockAccessibleListEvent>();
+#if !JONDO_MODERN_PROTOCOL
+                await breeder.NextEvent<PaddockSelectedEvent>();
+#endif
+            }
+            using var wrongActor = SessionContext.Push(other.Session);
+            await CommandHandler.PaddockStatsAsync(breeder.Session, $"{paddock.Id} {value}");
+            var content = (await breeder.NextEvent<PaddockContentUpdateEvent>()).PaddockContent!;
+            Assert.Equal(2, content.Rides.Count);
+            Assert.All(content.Rides.Values, ride =>
+                Assert.All(ride.Gauges, gauge => Assert.Equal(value, gauge.Value)));
+            Assert.Equal(CommandTexts.Get("fr", "paddockstats.result", 2, paddock.Id, value),
+                Assert.Single((await breeder.NextEvent<TextInformationEvent>()).Parameters));
+
+            for (int i = 0; i < uids.Length; i++)
+            {
+                var saved = Assert.IsType<Stable.StoredRide>(Stable.Get(i == 4 ? id + 1 : id, uids[i]));
+                Assert.Equal(i < 2 ? value : 111, Rides.GaugeOf(saved.Effects, Rides.Love));
+                Assert.Equal(i < 2 ? value : 222, Rides.GaugeOf(saved.Effects, Rides.Maturity));
+                Assert.Equal(i < 2 ? value : 333, Rides.GaugeOf(saved.Effects, Rides.Stamina));
+                Assert.Equal(-1000, Rides.MoodOf(saved.Effects));
+                Assert.Equal(456, Rides.ExperienceOf(saved.Effects));
+                Assert.Equal("Test", Rides.NameOf(saved.Effects));
+            }
+            await CommandHandler.PaddockStatsAsync(breeder.Session, $"{elsewhere} {value}");
+            Assert.Equal(CommandTexts.Get("fr", "paddockstats.result", 1, elsewhere, value),
+                Assert.Single((await breeder.NextEvent<TextInformationEvent>()).Parameters));
+            Assert.Same(other.Session, SessionContext.Actual);
+        }
+        finally
+        {
+            BreedingHandler.PaddockTabHidden(breeder.Session);
+            Cleanup(id);
+            Cleanup(id + 1);
+        }
+    }
+
+    [Theory]
+    [InlineData("", "usage.paddockstats")]
+    [InlineData("1", "usage.paddockstats")]
+    [InlineData("1 -1", "usage.paddockstats")]
+    [InlineData("1 20001", "usage.paddockstats")]
+    [InlineData("1 123 extra", "usage.paddockstats")]
+    [InlineData("1 abc", "usage.paddockstats")]
+    [InlineData("0 100", "paddockstats.unknown")]
+    [InlineData("999 100", "paddockstats.unknown")]
+    [InlineData("1 100", "paddockstats.empty")]
+    public async Task Paddock_stats_reports_invalid_arguments_unknown_and_empty_paddocks(string args, string key)
+    {
+        const long id = 8_810_640_022;
+        await using var breeder = await ClientPipe.OpenAsync(id, id, 0);
+        breeder.Session.State.Language = "en";
+        await CommandHandler.PaddockStatsAsync(breeder.Session, args);
+        int paddock = args.StartsWith("999") ? 999 : args.StartsWith("0") ? 0 : 1;
+        Assert.Equal(CommandTexts.Get("en", key, paddock),
+            Assert.Single((await breeder.NextEvent<TextInformationEvent>()).Parameters));
+    }
+
     internal static void Cleanup(long id)
     {
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Jondo.Unity.World.Content;
 using Xunit;
 
@@ -277,6 +278,75 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(store.TryGet(new NpcSpawnKey(100, 7, 260), out var row));
             Assert.Equal("Qa=2", row.Value.Criterion);
             Assert.Equal(3, row.Value.Orientation);
+        }
+
+        /// <summary>
+        /// A placement worked out by a script is a guess for one quest. Once somebody has written where
+        /// that quest has the NPC stand, the guess goes, or the map shows him twice, and before his time.
+        /// </summary>
+        [Fact]
+        public void No_guessed_cell_is_left_beside_the_one_written_by_hand()
+        {
+            string derived = Jondo.Unity.Launcher.Paths.WorldNpcsDerivedJson;
+            var quest = new Dictionary<NpcSpawnKey, string>();
+            using (var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(derived)))
+                foreach (var row in doc.RootElement.GetProperty("spawns").EnumerateArray())
+                    quest[new(row.GetProperty("map").GetInt64(), row.GetProperty("npc").GetInt32(), row.GetProperty("cell").GetInt32())] =
+                        System.Text.RegularExpressions.Regex.Match(row.GetProperty("why").GetString() ?? "", @"quest (\d+)").Groups[1].Value;
+            Assert.NotEmpty(quest);
+
+            var left = NpcSpawnContent.Load(Jondo.Unity.Launcher.Paths.WorldNpcsJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.AuthoredFile), null, derived,
+                                            Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.OfficialFile)).Rows
+                .Where(r => r.Value.From.Layer == ContentLayer.Authored || quest.ContainsKey(r.Key))
+                .GroupBy(r => (r.Key.MapId, r.Key.NpcId))
+                .SelectMany(g => g.Where(guess => guess.Value.From.Layer != ContentLayer.Authored && quest[guess.Key] != "" &&
+                    g.Any(r => r.Value.From.Layer == ContentLayer.Authored && (r.Value.Value.Criterion == "" ||
+                        System.Text.RegularExpressions.Regex.IsMatch(r.Value.Value.Criterion, $@"Q[afo][=!<>]{quest[guess.Key]}\b")))))
+                .Select(r => r.Key.ToString());
+            Assert.Empty(left);
+        }
+
+        /// <summary>
+        /// A row written for one quest with a criterion takes the place of the NPC everyone saw. The
+        /// other quests he gives or continues on that map must still find him.
+        /// </summary>
+        [Theory]
+        [InlineData(54165815, 1273, 578, 579, 583, 591, 628, 629, 677)]
+        [InlineData(54789135, 3292, 1749)]
+        [InlineData(194905088, 4496, 2011)]
+        [InlineData(207623178, 5622, 2151, 2408)]
+        [InlineData(209192199, 5625, 2155, 2408)]
+        public void An_npc_stands_there_in_every_quest_he_serves(long map, int npc, params int[] quests)
+        {
+            var rows = NpcSpawnContent.Load(Jondo.Unity.Launcher.Paths.WorldNpcsJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.AuthoredFile), null,
+                                            Jondo.Unity.Launcher.Paths.WorldNpcsDerivedJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.OfficialFile)).Rows
+                .Where(r => r.Key.MapId == map && r.Key.NpcId == npc).ToList();
+
+            var row = Assert.Single(rows);
+            foreach (int quest in quests)
+                Assert.True(row.Value.Value.Criterion == "" || System.Text.RegularExpressions.Regex.IsMatch(row.Value.Value.Criterion, $@"Qa={quest}\b"),
+                            $"NPC {npc} on {map} is hidden in quest {quest}: {row.Value.Value.Criterion}");
+        }
+
+        /// <summary>
+        /// A passage an NPC opens in his talk names the cell he stands on; moving him without it stops
+        /// the server at start (RegressionGuardTests), so it is told here first.
+        /// </summary>
+        [Fact]
+        public void Every_passage_an_npc_opens_names_the_cell_he_stands_on()
+        {
+            var rows = NpcSpawnContent.Load(Jondo.Unity.Launcher.Paths.WorldNpcsJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.AuthoredFile), null,
+                                            Jondo.Unity.Launcher.Paths.WorldNpcsDerivedJson, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.OfficialFile)).Rows
+                .Select(r => r.Key).ToHashSet();
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Jondo.Unity.Launcher.Paths.ContentFile("interactives/teleports.json")));
+
+            var passages = doc.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+                .SelectMany(p => p.Value.EnumerateArray()).Where(r => r.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    r.TryGetProperty("npc", out var npc) && npc.GetInt32() != 0 && !r.TryGetProperty("remove", out _))
+                .Select(r => new NpcSpawnKey(r.GetProperty("map").GetInt64(), r.GetProperty("npc").GetInt32(), r.GetProperty("cell").GetInt32())).ToList();
+
+            Assert.NotEmpty(passages);
+            Assert.Empty(passages.Where(p => !rows.Contains(p)).Select(p => p.ToString()));
         }
     }
 }

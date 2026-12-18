@@ -60,6 +60,7 @@ namespace Jondo.Unity.Tests.Economy
             var resource = LoadResource();
             Forget();
             await using var pipe = await ClientPipe.OpenAsync(8_810_000_091, Character, Map, "Gatherer");
+            pipe.Session.State.CellId = resource.Cell;
             SetXp(pipe, resource.JobId, Server.Managers.JobExperience.Floor(10)); // enough room for the daily XP bonus
             using var context = SessionContext.Push(pipe.Session);
             try
@@ -136,7 +137,9 @@ namespace Jondo.Unity.Tests.Economy
             Forget(other);
             await using var a = await ClientPipe.OpenAsync(Character, Character, Map);
             await using var b = await ClientPipe.OpenAsync(other, other, Map);
+            a.Session.State.CellId = r.Cell;
             SetXp(a, r.JobId, Server.Managers.JobExperience.Floor(10));
+            b.Session.State.CellId = r.Cell;
             SetXp(b, r.JobId, Server.Managers.JobExperience.Floor(10));
             try
             {
@@ -175,6 +178,7 @@ namespace Jondo.Unity.Tests.Economy
             var r = LoadResource();
             Forget();
             await using var pipe = await ClientPipe.OpenAsync(Character, Character, Map);
+            pipe.Session.State.CellId = r.Cell;
             SetXp(pipe, r.JobId, 19);
             try
             {
@@ -209,6 +213,7 @@ namespace Jondo.Unity.Tests.Economy
             var step = Server.Managers.Quests.Book!.Objective(objective)!.StepId;
             var run = Server.Managers.Quests.Log!.Restore(quest, step, null, false);
             Assert.True(Resources.TryGet(map, element, out var wheat));
+            pipe.Session.State.CellId = wheat.Cell;
             SetXp(pipe, wheat.JobId, Server.Managers.JobExperience.Floor(10));
             try
             {

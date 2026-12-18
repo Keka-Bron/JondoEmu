@@ -39,6 +39,70 @@ namespace Jondo.Unity.Tests.Quests
             try { command.ExecuteNonQuery(); } catch (SqliteException) { }
         }
 
+        [Theory]
+        [InlineData(1471)]
+        [InlineData(2502)]
+        public async Task Admin_objective_repositions_and_persists_the_journal_without_replaying_rewards(int quest)
+        {
+            QuestEngine.Load();
+            DatabaseManager.EnsureProgressionTables();
+            Clean();
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(Character, Character, 1, "QuestPosition");
+                using var scope = SessionContext.Push(pipe.Session);
+                pipe.Session.State.CharacterLevel = 200;
+                QuestEngine.LoadFrom(Character);
+                var log = QuestEngine.Log!;
+                var definition = QuestEngine.Book!.Of(quest)!;
+                var objectives = definition.Steps.SelectMany(step => step.Objectives).ToArray();
+                var initial = log.Restore(quest, 0, null, true, DateTime.Now);
+                initial.Seed = 42;
+                var unrelated = log.Restore(Pair, QuestEngine.Book.Of(Pair)!.Steps[0].Id, null, false);
+                long xp = pipe.Session.State.Experience, kamas = pipe.Session.State.Kamas;
+                var inventory = Equipment.All.Select(item => (item.Uid, item.Quantity)).ToArray();
+
+                Assert.False(await QuestAdmin.SetObjectiveAsync(pipe.Session, quest, BontaObjective));
+                Assert.Same(initial, log.Run(quest));
+                pipe.Session.State.IsInFight = true;
+                Assert.False(await QuestAdmin.SetObjectiveAsync(pipe.Session, quest, objectives[0].Id));
+                Assert.Same(initial, log.Run(quest));
+                pipe.Session.State.IsInFight = false;
+
+                foreach (int index in new[] { 0, objectives.Length - 1, objectives.Length / 2, 0 })
+                {
+                    var target = objectives[index];
+                    log.Run(quest)!.Counted[target.Id] = 1;
+                    log.Run(quest)!.DoneAt[target.Id] = DateTime.Now;
+                    pipe.Session.State.QuestElementsTaken.Add((8200, 484174));
+                    Assert.True(await QuestAdmin.SetObjectiveAsync(pipe.Session, quest, target.Id));
+                    var run = log.Run(quest)!;
+                    Assert.Equal(target.StepId, run.StepId);
+                    Assert.False(run.Finished);
+                    Assert.Equal(default, run.FinishedAt);
+                    Assert.Equal(42, run.Seed);
+                    Assert.Empty(run.Counted);
+                    Assert.Empty(run.DoneAt);
+                    for (int i = 0; i < objectives.Length; i++)
+                        Assert.Equal(i < index, log.ObjectiveDone(objectives[i].Id));
+                    Assert.Same(unrelated, log.Run(Pair));
+                    if (quest == 1471) Assert.DoesNotContain((8200, 484174), pipe.Session.State.QuestElementsTaken);
+
+                    QuestEngine.LoadFrom(Character);
+                    var saved = QuestEngine.Log!;
+                    Assert.Equal(target.StepId, saved.Run(quest)!.StepId);
+                    Assert.Equal(42, saved.Run(quest)!.Seed);
+                    for (int i = 0; i < objectives.Length; i++)
+                        Assert.Equal(i < index, saved.ObjectiveDone(objectives[i].Id));
+                    pipe.Session.State.Quests = log;
+                }
+                Assert.Equal(xp, pipe.Session.State.Experience);
+                Assert.Equal(kamas, pipe.Session.State.Kamas);
+                Assert.Equal(inventory, Equipment.All.Select(item => (item.Uid, item.Quantity)).ToArray());
+            }
+            finally { Clean(); }
+        }
+
         [Fact]
         public async Task Seeing_both_recruiters_closes_the_pair_with_lqn_56_and_ied()
         {

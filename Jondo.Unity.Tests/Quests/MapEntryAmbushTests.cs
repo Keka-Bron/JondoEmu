@@ -36,6 +36,23 @@ namespace Jondo.Unity.Tests.Quests
 
         private const int ServiteurHyrkul = 5045, SbireHyrkul = 5046, AllieeHyrkul = 5047;
 
+        /// <summary>
+        /// A won ambush leaves a mark. The one of 2201 left none: whoever held the objective before its
+        /// time fought the two Chtigres de papier again on every return to the map, with no way out.
+        /// </summary>
+        [Fact]
+        public void Every_ambush_on_entering_a_map_leaves_a_mark_when_won()
+        {
+            string file = Path.Combine(Paths.ContentDir, "fights", "npc_fights.json");
+            if (!File.Exists(file)) return;
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(file));
+            var ambushes = doc.RootElement.GetProperty("fights").EnumerateArray()
+                .Where(f => f.TryGetProperty("enter", out var enter) && enter.GetBoolean()).ToList();
+            Assert.NotEmpty(ambushes);
+            Assert.All(ambushes, f => Assert.True(f.TryGetProperty("marks", out var marks) && marks.GetInt32() != 0,
+                                                  $"The ambush on {f.GetProperty("map")} leaves no mark."));
+        }
+
         [Fact]
         public async Task Cofredia_second_room_ambushes_once_during_1908_without_ticking_objectives()
         {

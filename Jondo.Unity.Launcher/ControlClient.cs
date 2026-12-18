@@ -2,6 +2,8 @@ using System;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 
 namespace Jondo.Unity.Launcher.Network
 {
@@ -12,9 +14,8 @@ namespace Jondo.Unity.Launcher.Network
     /// two —«if it is local I call the method, and if not, over the wire»— because the path only
     /// used sometimes is the one that breaks without anyone noticing.
     ///
-    /// The calls are SYNCHRONOUS on purpose: the caller is the window, which already made them
-    /// synchronously when they were normal methods, and that way it does not have to be rewritten whole. That is why the
-    /// timeout is short: with the server down the window cannot be left stuck.
+    /// Commands retain their synchronous API for existing background callers. Periodic status
+    /// requests use the asynchronous, cancellable API so network delays never block the window.
     /// </summary>
     public static class ControlClient
     {
@@ -55,7 +56,7 @@ namespace Jondo.Unity.Launcher.Network
 
         /// <summary>The verbs that only ask, and that is why they go with the short timeout.</summary>
         private static readonly System.Collections.Generic.HashSet<string> SóloPreguntan =
-            new(StringComparer.OrdinalIgnoreCase) { "estado", "recordar-token" };
+            new(StringComparer.OrdinalIgnoreCase) { "estado", "activos", "recordar-token" };
 
         /// <summary>
         /// The session one talks with, or an empty string if nobody has logged in yet.
@@ -83,7 +84,8 @@ namespace Jondo.Unity.Launcher.Network
         /// locally— and if not, the address put in the drop-down, which can be that of
         /// another computer over Hamachi or that of a VPS.
         /// </summary>
-        public static string Base => $"http://{UI.LauncherPreferences.ServerHost}:{Contract.Puerto}";
+        public static string Base => UI.LauncherPreferences.ServerApiUri
+            .GetLeftPart(UriPartial.Authority);
 
         /// <summary>What the server answered, or silence if nobody was there.</summary>
         public readonly struct Respuesta
@@ -120,11 +122,7 @@ namespace Jondo.Unity.Launcher.Network
             if (Offline) return new Respuesta(false, 0, "");
             try
             {
-                string json = ConElToken(cuerpo);
-                using var peticion = new HttpRequestMessage(HttpMethod.Post, origin + Contract.Prefijo + verbo)
-                {
-                    Content = new StringContent(json, Encoding.UTF8, "application/json"),
-                };
+                using var peticion = CrearPeticion(origin, verbo, cuerpo);
                 var cliente = SóloPreguntan.Contains(verbo) ? ClienteDeSondeo : ClienteDeOrden;
                 using var respuesta = cliente.Send(peticion);
                 string texto = respuesta.Content.ReadAsStringAsync().GetAwaiter().GetResult();
@@ -138,6 +136,39 @@ namespace Jondo.Unity.Launcher.Network
             }
         }
 
+        public static Task<Respuesta> PedirAsync(string verbo, object? cuerpo = null,
+            CancellationToken cancel = default)
+            => Offline ? Task.FromResult(new Respuesta(false, 0, "")) : PedirEnAsync(Base, verbo, cuerpo, cancel);
+
+        internal static async Task<Respuesta> PedirEnAsync(string origin, string verbo, object? cuerpo = null,
+            CancellationToken cancel = default, bool includeSession = true)
+        {
+            try
+            {
+                using var peticion = CrearPeticion(origin, verbo, cuerpo, includeSession);
+                var cliente = SóloPreguntan.Contains(verbo) ? ClienteDeSondeo : ClienteDeOrden;
+                using var respuesta = await cliente.SendAsync(peticion, cancel).ConfigureAwait(false);
+                string texto = await respuesta.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);
+                return new Respuesta(true, (int)respuesta.StatusCode, texto);
+            }
+            catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
+            {
+                Program.LogDebug($"[Launcher] Control request {verbo} timed out.");
+                return new Respuesta(false, 0, "");
+            }
+            catch (HttpRequestException ex)
+            {
+                Program.LogDebug($"[Launcher] Control request {verbo} failed: {ex.Message}");
+                return new Respuesta(false, 0, "");
+            }
+        }
+
+        private static HttpRequestMessage CrearPeticion(string origin, string verbo, object? cuerpo, bool includeSession = true)
+            => new(HttpMethod.Post, origin + Contract.Prefijo + verbo)
+            {
+                Content = new StringContent(ConElToken(cuerpo, includeSession), Encoding.UTF8, "application/json"),
+            };
+
         /// <summary>
         /// The request's body, with the session token put inside.
         ///
@@ -146,7 +177,7 @@ namespace Jondo.Unity.Launcher.Network
         /// brings its own token —the case of starting a client of a specific account of the
         /// team— it sends its own, which need not be the window's session one.
         /// </summary>
-        private static string ConElToken(object? cuerpo)
+        private static string ConElToken(object? cuerpo, bool includeSession)
         {
             var campos = new System.Collections.Generic.Dictionary<string, object?>();
             if (cuerpo != null)
@@ -167,9 +198,19 @@ namespace Jondo.Unity.Launcher.Network
 
             if (!campos.ContainsKey("token") || campos["token"] is not string suyo || suyo.Length == 0)
             {
-                campos["token"] = Token;
+                campos["token"] = includeSession ? Token : "";
             }
             return JsonSerializer.Serialize(campos);
+        }
+
+        internal static async Task<bool> ProbeAsync(Uri server, CancellationToken cancel)
+        {
+            var response = await PedirEnAsync(server.GetLeftPart(UriPartial.Authority), "estado",
+                cancel: cancel, includeSession: false).ConfigureAwait(false);
+            var body = response.Cuerpo();
+            return body.HasValue && body.Value.ValueKind == JsonValueKind.Object
+                && body.Value.TryGetProperty("enLinea", out var online)
+                && online.ValueKind == JsonValueKind.True;
         }
 
         /// <summary>

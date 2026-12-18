@@ -3,6 +3,7 @@ using System;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Xunit;
 
@@ -43,6 +44,37 @@ namespace Jondo.Unity.Tests.Security
                 using var query = restored.CreateCommand();
                 query.CommandText = "SELECT Value FROM Sample;";
                 Assert.Equal("character", query.ExecuteScalar());
+            }
+            finally
+            {
+                Directory.Delete(root, true);
+            }
+        }
+
+        /// <summary>The copy gave up with «database is locked» when somebody was writing, and the server did not start.</summary>
+        [Fact]
+        public async Task A_backup_waits_for_a_write_in_progress()
+        {
+            string root = TemporaryDirectory();
+            try
+            {
+                string database = CreateDatabase(root, "world.db", "before");
+                using var writer = new SqliteConnection("Pooling=False;Data Source=" + database.Replace('\\', '/'));
+                writer.Open();
+                void Run(string sql) { using var command = writer.CreateCommand(); command.CommandText = sql; command.ExecuteNonQuery(); }
+                Run("BEGIN EXCLUSIVE;");
+                Run("UPDATE Sample SET Value = 'after';");
+
+                var backup = Task.Run(() => DatabaseBackups.Create(new[] { database }, Path.Combine(root, "backups")));
+                await Task.Delay(200);
+                Assert.False(backup.IsCompleted);
+                Run("COMMIT;");
+
+                using var copy = new SqliteConnection("Pooling=False;Data Source=" + (await backup).Files[0].Replace('\\', '/'));
+                copy.Open();
+                using var query = copy.CreateCommand();
+                query.CommandText = "SELECT Value FROM Sample;";
+                Assert.Equal("after", query.ExecuteScalar());
             }
             finally
             {

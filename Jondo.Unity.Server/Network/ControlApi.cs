@@ -466,6 +466,8 @@ namespace Jondo.Unity.Server.Network
             base_ = BaseEnPie(),
             servicios = ServiciosEnPie(),
             version = Contract.Version,
+            // Which client it speaks to: the launcher offers more than one version of the game.
+            protocolo = Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion,
             proceso = Environment.ProcessId,
         });
 

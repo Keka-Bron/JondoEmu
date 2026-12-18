@@ -906,6 +906,13 @@ namespace Jondo.Unity.Tests.Combat
                     .Select(f => Assert.IsType<Jondo.Unity.Protocol.Game.GameActionFightEvent>(codec.Decode(f).Content)).ToList();
             }
 
+            /// <summary>Everything told since the last drain that the codec has a name for, in order.</summary>
+            internal async Task<List<Jondo.Unity.Protocol.Game.GamePayload>> DrainEvents()
+            {
+                var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+                return (await DrainFrames()).Select(f => codec.Decode(f).Content).Where(content => content != null).ToList();
+            }
+
             private async Task<List<byte[]>> DrainFrames()
             {
                 var frames = new List<byte[]>();

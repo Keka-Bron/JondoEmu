@@ -27,7 +27,7 @@ internal sealed class ServerSettingsView : UserControl
     private readonly SettingsCardsPanel _cards = new() { Name = "SettingsCards", Margin = new Thickness(24, 0, 24, 16) };
     private string T(string key) => ServerSettingsTexts.Get(_language, key);
     private System.Globalization.CultureInfo Culture => System.Globalization.CultureInfo.GetCultureInfo(
-        _language switch { Language.En => "en-GB", Language.Fr => "fr-FR", _ => "es-ES" });
+        _language switch { Language.En => "en-GB", Language.Fr => "fr-FR", Language.Pt => "pt-BR", _ => "es-ES" });
 
     /// <param name="saved">The settings as the file has them, which the editor starts from.</param>
     /// <param name="running">The settings the server runs with, to tell what waits for a restart.</param>

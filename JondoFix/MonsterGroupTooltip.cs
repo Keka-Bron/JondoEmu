@@ -220,16 +220,16 @@ namespace JondoFix
         }
 
         /// <summary>The group's leader and underlings, as (template, grade).</summary>
-        private static List<(int Monster, int Grade)> GroupOf(Il2Cpp.ein info)
+        private static List<(int Monster, int Grade)> GroupOf(MonsterGroup info)
         {
             var group = new List<(int, int)>();
             if (info == null) return group;
-            void Add(Il2Cpp.fl monster)
+            void Add(MonsterOfGroup monster)
             {
-                if (monster != null && monster.dbjj > 0) group.Add((monster.dbjj, monster.dbjk));
+                if (monster != null && monster.MonsterId() > 0) group.Add((monster.MonsterId(), monster.Grade()));
             }
-            Add(info.dnmt);
-            var others = info.dnmu;
+            Add(info.Leader());
+            var others = info.Underlings();
             if (others != null)
                 for (int i = 0; i < others.Count; i++) Add(others[i]);
             return group;
@@ -559,7 +559,7 @@ namespace JondoFix
 
         /// <summary>
         /// Where the achievements window keeps its icons («achievements/{0}.png», Picto/UI). The client
-        /// lists every kind of icon as a static of one obfuscated class (3.6.10.11's <c>rd</c>): the one
+        /// lists every kind of icon as a static of one class (<see cref="AddressableIcons"/>): the one
         /// whose path is the achievements' is taken by its path, not by its obfuscated name.
         /// </summary>
         private static Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntryType AchievementIcons()
@@ -568,7 +568,7 @@ namespace JondoFix
             _achievementIconsSought = true;
             try
             {
-                foreach (var property in typeof(Il2Cpp.rd).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
+                foreach (var property in typeof(AddressableIcons).GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Static))
                 {
                     if (property.PropertyType != typeof(Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntryType)) continue;
                     var type = property.GetValue(null) as Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntryType;

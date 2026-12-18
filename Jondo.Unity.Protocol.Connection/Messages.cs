@@ -70,7 +70,8 @@ public sealed record ServerInformation(Server? Server, ServerAccessibility Acces
 public sealed record Server(int Id, ConnectionServerStatus Status, ServerCategory Category);
 public sealed record CharacterSummary(string Name,
 #if JONDO_MODERN_PROTOCOL
-    CharacterBreed? Breed,
+    // 3.8 sends the breed's own id, with no table of its own.
+    int Breed,
 #else
     CharacterBreed Breed,
 #endif

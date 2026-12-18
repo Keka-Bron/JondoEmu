@@ -1,0 +1,134 @@
+namespace Jondo.Unity.Launcher.UI
+{
+    /// <summary>The texts of choosing a version of the game, in the launcher's four languages.</summary>
+    internal static class VersionTexts
+    {
+        private static string T(Language i, string es, string en, string fr, string pt) => i switch
+        {
+            Language.En => en,
+            Language.Fr => fr,
+            Language.Pt => pt,
+            _ => es,
+        };
+
+        public static string Label(Language i) => T(i, "Versión del juego", "Game version", "Version du jeu", "Versão do jogo");
+
+        public static string Name(Language i, GameVersion game) => game == GameVersion.Stable
+            ? T(i, "Estable", "Stable", "Stable", "Estável")
+            : T(i, "Experimental", "Experimental", "Expérimentale", "Experimental");
+
+        /// <summary>What it is in two words, beside its number.</summary>
+        public static string Tagline(Language i, GameVersion game) => game == GameVersion.Stable
+            ? T(i, "la más completa", "the most complete", "la plus complète", "a mais completa")
+            : T(i, "nueva raza y mapas", "new class and maps", "nouvelle classe et cartes", "nova classe e mapas");
+
+        /// <summary>The call beside the dropdown while the newer version has never been set up.</summary>
+        public static string Novelty(Language i, GameVersion game)
+            => T(i, $"NUEVO: prueba la {game.Client}", $"NEW: try {game.Client}", $"NOUVEAU : essaie la {game.Client}", $"NOVO: teste a {game.Client}");
+
+        /// <summary>What to know before choosing it; empty for the usual one.</summary>
+        public static string Note(Language i, GameVersion game) => game == GameVersion.Stable ? "" :
+            T(i, "En pruebas: algunas cosas pueden fallar. Tus cuentas son las mismas; los personajes van aparte.",
+                 "Being tried out: some things may fail. Your accounts are the same; the characters are separate.",
+                 "En test : certaines choses peuvent échouer. Tes comptes sont les mêmes ; les personnages sont à part.",
+                 "Em testes: algumas coisas podem falhar. Suas contas são as mesmas; os personagens são separados.");
+
+        public static string Ready(Language i) => T(i, "Lista", "Ready", "Prête", "Pronta");
+        public static string ToDownload(Language i) => T(i, "Por descargar", "To download", "À télécharger", "Para baixar");
+        public static string ToPrepare(Language i) => T(i, "Por preparar", "To set up", "À préparer", "Para preparar");
+        public static string ToUpdate(Language i) => T(i, "Por actualizar", "To update", "À mettre à jour", "Para atualizar");
+
+        // ─── What it lacks ─────────────────────────────────────────────────────
+
+        public static string NoClient(Language i, string version)
+            => T(i, $"No encuentro el cliente {version}", $"The {version} client was not found",
+                    $"Client {version} introuvable", $"Cliente {version} não encontrado");
+
+        public static string HalfClient(Language i, string version)
+            => T(i, $"La descarga del cliente {version} no terminó", $"The {version} client's download did not finish",
+                    $"Le téléchargement du client {version} n'est pas terminé", $"O download do cliente {version} não terminou");
+
+        public static string AnotherClient(Language i, string found, string wanted)
+            => T(i, $"El cliente indicado es el {found}, no el {wanted}", $"The client chosen is {found}, not {wanted}",
+                    $"Le client indiqué est le {found}, pas le {wanted}", $"O cliente indicado é o {found}, não o {wanted}");
+
+        public static string NoServer(Language i, string version)
+            => T(i, $"Falta preparar la {version}", $"{version} is not set up yet",
+                    $"La {version} n'est pas encore prête", $"Falta preparar a {version}");
+
+        public static string OldServer(Language i, string version)
+            => T(i, $"Hay que actualizar la {version}", $"{version} needs an update",
+                    $"La {version} doit être mise à jour", $"É preciso atualizar a {version}");
+
+        /// <param name="size">The client's size, «12,4 GB», or empty while it is not known.</param>
+        public static string ClientHow(Language i, string size, string folder)
+        {
+            string how = size.Length > 0 ? $" ({size})" : "";
+            string where = folder.Length == 0 ? "" : T(i, $", en {folder}", $", into {folder}", $", dans {folder}", $", em {folder}");
+            return T(i, $"Se descarga de los servidores de Ankama{how}{where}. Si ya lo tienes, dime dónde está.",
+                        $"It is downloaded from Ankama's servers{how}{where}. If you already have it, show me where it is.",
+                        $"Il se télécharge depuis les serveurs d'Ankama{how}{where}. Si tu l'as déjà, indique-moi où il est.",
+                        $"Ele é baixado dos servidores da Ankama{how}{where}. Se você já o tem, me diga onde está.");
+        }
+
+        public static string ServerHow(Language i)
+            => T(i, "Se instala su servidor junto al de siempre, sin tocar tus partidas. Tarda alrededor de un minuto.",
+                    "Its server is installed beside the usual one, and your saves are left alone. It takes about a minute.",
+                    "Son serveur s'installe à côté de l'habituel, sans toucher à tes parties. Cela prend environ une minute.",
+                    "O servidor dela é instalado ao lado do de sempre, sem mexer nas suas partidas. Leva cerca de um minuto.");
+
+        public static string Download(Language i, string version)
+            => T(i, $"DESCARGAR LA {version}", $"DOWNLOAD {version}", $"TÉLÉCHARGER LA {version}", $"BAIXAR A {version}");
+        public static string Prepare(Language i, string version)
+            => T(i, $"PREPARAR LA {version}", $"SET UP {version}", $"PRÉPARER LA {version}", $"PREPARAR A {version}");
+        public static string Update(Language i, string version)
+            => T(i, $"ACTUALIZAR LA {version}", $"UPDATE {version}", $"METTRE À JOUR LA {version}", $"ATUALIZAR A {version}");
+
+        public static string IHaveIt(Language i)
+            => T(i, "Ya lo tengo: indicar dónde está", "I already have it: show where", "Je l'ai déjà : indiquer où", "Já tenho: indicar onde está");
+
+        public static string AnkamasOwn(Language i)
+            => T(i, "Ese es el cliente del launcher de Ankama. Si lo usara, dejaría de entrar en los servidores oficiales. Descarga uno aparte, o copia esa carpeta en otro sitio e indícame la copia.",
+                    "That is the Ankama launcher's own client. Using it here would take it out of the official servers. Download a separate one, or copy that folder elsewhere and show me the copy.",
+                    "C'est le client du launcher d'Ankama. L'utiliser ici le ferait sortir des serveurs officiels. Télécharges-en un à part, ou copie ce dossier ailleurs et indique-moi la copie.",
+                    "Esse é o cliente do launcher da Ankama. Se eu o usasse, ele deixaria de entrar nos servidores oficiais. Baixe um separado, ou copie essa pasta para outro lugar e me indique a cópia.");
+
+        // ─── Getting it and changing to it ─────────────────────────────────────
+
+        public static string Preparing(Language i, string version)
+            => T(i, $"Preparando la {version}", $"Setting up {version}", $"Préparation de la {version}", $"Preparando a {version}");
+        public static string StepFiles(Language i, string version)
+            => T(i, $"Servidor y datos de la {version}", $"Server and data of {version}", $"Serveur et données de la {version}", $"Servidor e dados da {version}");
+        public static string Prepared(Language i, string version)
+            => T(i, $"La {version} está lista", $"{version} is ready", $"La {version} est prête", $"A {version} está pronta");
+
+        public static string NoMod(Language i)
+            => T(i, "No hace falta en esta versión", "Not needed in this version", "Pas nécessaire dans cette version", "Não é necessário nesta versão");
+        public static string ModFailed(Language i)
+            => T(i, "No se pudo instalar: se juega igual, sin el chat de amigos", "It could not be installed: you can still play, without the friends' chat",
+                    "Installation impossible : tu peux jouer quand même, sans le chat des amis", "Não foi possível instalar: dá para jogar mesmo assim, sem o chat de amigos");
+
+        public static string NotInRelease(Language i, string tag, string version)
+            => T(i, $"La versión {tag} del emulador no trae la {version} para este sistema.",
+                    $"Release {tag} of the emulator has no {version} for this system.",
+                    $"La version {tag} de l'émulateur n'apporte pas la {version} pour ce système.",
+                    $"A versão {tag} do emulador não traz a {version} para este sistema.");
+
+        public static string Opening(Language i, string version)
+            => T(i, $"Abriendo el servidor de la {version}…", $"Opening the {version} server…",
+                    $"Ouverture du serveur de la {version}…", $"Abrindo o servidor da {version}…");
+        public static string ServerDidNotOpen(Language i, string version)
+            => T(i, $"El servidor de la {version} no ha respondido. Si hay otro servidor abierto, ciérralo y vuelve a intentarlo.",
+                    $"The {version} server did not answer. If another server is open, close it and try again.",
+                    $"Le serveur de la {version} n'a pas répondu. Si un autre serveur est ouvert, ferme-le et réessaie.",
+                    $"O servidor da {version} não respondeu. Se houver outro servidor aberto, feche-o e tente de novo.");
+
+        public static string ChangeTitle(Language i) => T(i, "Cambiar de versión", "Change version", "Changer de version", "Mudar de versão");
+        public static string ChangeQuestion(Language i, string version, int playing)
+            => T(i, $"Para jugar a la {version} se cierra el servidor abierto, y hay {playing} personaje(s) dentro. ¿Seguir?",
+                    $"Playing {version} closes the server now open, with {playing} character(s) inside. Go on?",
+                    $"Jouer à la {version} ferme le serveur ouvert, avec {playing} personnage(s) dedans. Continuer ?",
+                    $"Para jogar a {version} o servidor aberto é fechado, e há {playing} personagem(ns) nele. Continuar?");
+        public static string Change(Language i) => T(i, "Cambiar", "Change", "Changer", "Mudar");
+    }
+}

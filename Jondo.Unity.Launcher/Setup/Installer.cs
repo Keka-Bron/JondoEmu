@@ -24,8 +24,12 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public string ClientPlatform { get; set; } = ClientCdn.HostPlatform;
 
-        /// <summary>The server's address; empty or 127.0.0.1 for this machine.</summary>
+        /// <summary>The server's address; empty for the launcher-managed server.</summary>
         public string ServerHost { get; set; } = "";
+
+        /// <summary>Whether the launcher manages the server process.</summary>
+        public bool ServerIsLocal { get; set; } = true;
+        public PublicServerPorts ServerPorts { get; set; } = PublicServerPorts.Default;
 
         public bool Shortcuts { get; set; } = true;
     }
@@ -74,7 +78,7 @@ namespace Jondo.Unity.Launcher.Setup
                 Steps.Add(new("generation", UI.SetupTexts.StepGeneration(language), 25, TimeSpan.FromMinutes(8)));
             }
             Steps.Add(new("database", UI.SetupTexts.StepDatabase(language), 3, TimeSpan.FromSeconds(30)));
-            if (UI.LauncherPreferences.IsThisMachine(options.ServerHost))
+            if (options.ServerIsLocal)
                 Steps.Add(new("server", UI.SetupTexts.StepServer(language), 3, TimeSpan.FromSeconds(40)));
             Steps.Add(new("finish", UI.SetupTexts.StepFinish(language), 1, TimeSpan.FromSeconds(2)));
         }
@@ -250,8 +254,9 @@ namespace Jondo.Unity.Launcher.Setup
             }
             state.Client = client;
             layout.Save(state);
-            UI.LauncherPreferences.SetClientExecutable(client);
-            UI.LauncherPreferences.ServerHost = _options.ServerHost;
+            UI.LauncherPreferences.SetClientExecutable(client, GameVersion.Stable);
+            UI.LauncherPreferences.SaveServerConnection(_options.ServerIsLocal, _options.ServerHost,
+                ports: _options.ServerPorts);
 
             // 7-9. MelonLoader, the mods and its first run, on Windows.
             if (OperatingSystem.IsWindows())
@@ -342,7 +347,7 @@ namespace Jondo.Unity.Launcher.Setup
             if (!ClientCdn.RunsHere(ClientCdn.PlatformOf(executable))) throw Fail(step, UI.SetupTexts.ClientCannotRunHere(_lang));
             string root = Path.GetDirectoryName(Path.GetFullPath(executable))!;
             string? version = Packs.ClientVersion.Read(root);
-            if (version is not ("3.6.10.11" or "3.6.10.10"))
+            if (!GameVersion.Stable.Supports(version))
                 throw Fail(step, UI.SetupTexts.WrongClientVersion(_lang, version ?? "?"));
             if (OperatingSystem.IsWindows() && SystemIntegration.NeedsElevation(root))
                 throw Fail(step, UI.SetupTexts.ClientNotWritable(_lang));
@@ -382,7 +387,7 @@ namespace Jondo.Unity.Launcher.Setup
         }
 
         /// <summary>A part of the step's bar, from <paramref name="from"/> to <paramref name="to"/>.</summary>
-        private static IProgress<Transfer> Scaled(SetupStep step, double from, double to)
+        internal static IProgress<Transfer> Scaled(SetupStep step, double from, double to)
             => new Progress<Transfer>(t => step.Report(from + (to - from) * t.Fraction,
                 $"{Format.Bytes(t.Done)} / {Format.Bytes(t.Total)}" + (t.BytesPerSecond > 0 ? $" · {Format.Speed(t.BytesPerSecond)}" : "")));
 

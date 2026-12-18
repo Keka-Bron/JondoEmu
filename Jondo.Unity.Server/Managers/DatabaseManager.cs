@@ -1091,7 +1091,15 @@ namespace Jondo.Unity.Server
             var checkCmd = connection.CreateCommand();
             checkCmd.CommandText = "SELECT COUNT(*) FROM MapMobs;";
             long count = (long)checkCmd.ExecuteScalar();
-            if (count > 0) return;
+            if (count > 0)
+            {
+                // The subareas a newer client brings have their monsters and not one group yet.
+                var bare = SubareasWithoutGroups(connection);
+                if (bare.Count == 0) return;
+                MapManager.Initialize();
+                PopulateMapMobs(connection, bare);
+                return;
+            }
 
             Console.WriteLine("[DatabaseManager] Auto-seeding Monsters, Subareas, MapSubareas, and MapMobs from JSON...");
 
@@ -1204,7 +1212,23 @@ namespace Jondo.Unity.Server
             PopulateMapMobs(connection);
         }
 
-        private static void PopulateMapMobs(SqliteConnection connection)
+        /// <summary>The subareas with monsters of their own and maps, none of which has a single group.</summary>
+        private static HashSet<int> SubareasWithoutGroups(SqliteConnection connection)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT DISTINCT s.Id FROM Subareas s JOIN MapSubareas m ON m.SubAreaId = s.Id
+                WHERE s.Monsters NOT IN ('[]', '{"Array":[]}')
+                  AND NOT EXISTS (SELECT 1 FROM MapSubareas o JOIN MapMobs g ON g.MapId = o.MapId WHERE o.SubAreaId = s.Id);
+                """;
+            using var reader = command.ExecuteReader();
+            var bare = new HashSet<int>();
+            while (reader.Read()) bare.Add(reader.GetInt32(0));
+            return bare;
+        }
+
+        /// <param name="only">The subareas to fill; every one of them when left out.</param>
+        private static void PopulateMapMobs(SqliteConnection connection, IReadOnlySet<int>? only = null)
         {
             var monsters = new Dictionary<int, Managers.MobSpawnManager.MonsterData>();
             var subareas = new Dictionary<int, List<int>>();
@@ -1278,7 +1302,9 @@ namespace Jondo.Unity.Server
                 while (reader.Read()) mapSubareas[reader.GetInt64(0)] = reader.GetInt32(1);
             }
 
-            long currentMobId = -1000000;
+            using var lowest = connection.CreateCommand();
+            lowest.CommandText = "SELECT COALESCE(MIN(MobId) - 1, -1000000) FROM MapMobs;";
+            long currentMobId = Math.Min(-1000000, Convert.ToInt64(lowest.ExecuteScalar()));
             Random rand = new Random();
 
             using var transaction = connection.BeginTransaction();
@@ -1295,6 +1321,7 @@ namespace Jondo.Unity.Server
             {
                 long mapId = kvp.Key;
                 int subAreaId = kvp.Value;
+                if (only != null && !only.Contains(subAreaId)) continue;
 
                 if (!subareas.TryGetValue(subAreaId, out var allowedMonsters) || allowedMonsters.Count == 0) continue;
                 var validMonsters = MobSpawnManager.RoamingRoster(allowedMonsters, monsters)
@@ -3545,6 +3572,66 @@ namespace Jondo.Unity.Server
             catch (Exception ex)
             {
                 Console.WriteLine($"[SQLite] Could not rewrite item {uid}: {ex.Message}");
+                return false;
+            }
+        }
+
+        internal static bool ApplySoulStoneChanges(long characterId, IReadOnlyList<SoulCapture.StoneChange> changes)
+        {
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                foreach (var change in changes)
+                {
+                    var original = change.Original;
+                    using (var read = connection.CreateCommand())
+                    {
+                        read.Transaction = transaction;
+                        read.CommandText = "SELECT Gid, Quantity, Position, Effects FROM CharacterItems WHERE CharacterId=$id AND Uid=$uid;";
+                        read.Parameters.AddWithValue("$id", characterId);
+                        read.Parameters.AddWithValue("$uid", original.Uid);
+                        using var row = read.ExecuteReader();
+                        if (!row.Read() || row.GetInt32(0) != original.Template
+                            || (row.IsDBNull(1) ? 1 : row.GetInt32(1)) != original.Quantity
+                            || (row.IsDBNull(2) ? Equipment.Bag : row.GetInt32(2)) != original.Position
+                            || !Equipment.ParseEffects(row.IsDBNull(3) ? null : row.GetString(3)).SequenceEqual(original.Effects))
+                        {
+                            Console.WriteLine($"[Quests] Soul stone {original.Uid} changed before handover.");
+                            return false;
+                        }
+                    }
+
+                    using var update = connection.CreateCommand();
+                    update.Transaction = transaction;
+                    update.Parameters.AddWithValue("$id", characterId);
+                    update.Parameters.AddWithValue("$uid", original.Uid);
+                    if (change.Remaining.Count == 0)
+                        update.CommandText = "DELETE FROM CharacterItems WHERE CharacterId=$id AND Uid=$uid;";
+                    else
+                    {
+                        var first = change.Remaining[0];
+                        update.CommandText = "UPDATE CharacterItems SET Quantity=$n, Effects=$e WHERE CharacterId=$id AND Uid=$uid;";
+                        update.Parameters.AddWithValue("$n", first.Quantity);
+                        update.Parameters.AddWithValue("$e", Forgemagic.Serialize(first.Effects));
+                    }
+                    if (update.ExecuteNonQuery() != 1) return false;
+
+                    foreach (var part in change.Remaining.Skip(1))
+                    {
+                        using var insert = NewCharacterItem(connection, part.Uid, characterId, original.Template,
+                            part.Quantity, part.Position, Forgemagic.Serialize(part.Effects));
+                        insert.Transaction = transaction;
+                        insert.ExecuteNonQuery();
+                    }
+                }
+                transaction.Commit();
+                return true;
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[Quests] Could not commit soul handover: {ex.Message}");
                 return false;
             }
         }
