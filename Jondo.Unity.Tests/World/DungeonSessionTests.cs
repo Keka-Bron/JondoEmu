@@ -163,7 +163,7 @@ public sealed class DungeonSessionTests
     public async Task Party_call_skips_a_busy_member_and_moves_the_available_member_under_their_turn()
     {
         const int npc = int.MaxValue - 10, reply = 24968;
-        using var guardian = DungeonRefusalTests.InstallGuardian(npc, new() { PartyCall = reply });
+        using var guardian = DungeonRefusalTests.InstallGuardian(npc, new() { PartyCall = reply, PartyCalls = new HashSet<long> { reply } });
         using var speaker = new MatchmakingClient(49);
         using var busy = new MatchmakingClient(50);
         using var available = new MatchmakingClient(51);
