@@ -49,6 +49,7 @@ public sealed record PartyFollowLeaderRequest() : GameRequest;
 public sealed record PartyUnfollowLeaderRequest() : GameRequest;
 public sealed record PartyFollowMemberRequest(long PlayerId, int PartyId) : GameRequest;
 public sealed record PartyStopFollowMemberRequest(long PlayerId, int PartyId) : GameRequest;
+public sealed record PartyFollowStatusUpdateEvent(long FollowedId, bool Success, bool IsFollowed) : GameEvent;
 public sealed record PartyFollowResponse() : GameResponse;
 public sealed record PartyUnfollowResponse() : GameResponse;
 public sealed record PartyFollowEndedEvent(long FollowerId) : GameEvent;

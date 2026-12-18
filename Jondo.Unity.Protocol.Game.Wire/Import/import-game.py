@@ -255,6 +255,7 @@ LOCAL_NAMES = {
     'FightActionDropCharacter': 'FightActionThrowCharacter',
     'ExchangeRequestedTradeEvent': 'ExchangePlayerRequestedEvent',
     'TeleportDestination.Anomaly': 'TeleportDestinationAnomaly',
+    'CompassUpdateEvent.PartyMember': 'CompassPartyMember',
     'ArenaStateModeEvent.Mode': 'ArenaStateMode',
     'ArenaStateModeEvent.Mode.Configuration': 'ArenaStateModeConfiguration',
     'SurrenderInfoResponse.SurrenderResponse': 'SurrenderAvailability',

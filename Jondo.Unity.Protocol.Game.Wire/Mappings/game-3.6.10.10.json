@@ -4,6 +4,42 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "ikf": {
+      "name": "PartyFollowStatusUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "fpui": "FollowedId",
+        "fpuj": "Success",
+        "fpuk": "IsFollowed"
+      }
+    },
+    "lsd": {
+      "name": "CompassUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "gcwi": "Type",
+        "gcwj": "Coordinates"
+      },
+      "oneofs": {
+        "gcwm": {
+          "member": "ComplementCase",
+          "noneType": "CompassUpdateEventCaseNone",
+          "cases": {
+            "gcwk": {
+              "type": "CompassUpdateEventCasePartyMember",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "lsa": {
+      "name": "CompassPartyMember",
+      "fields": {
+        "gcvv": "MemberId",
+        "gcvx": "Active"
+      }
+    },
     "ket": {
       "name": "ExchangeKamaModifiedEvent",
       "kind": "event",
@@ -13033,6 +13069,16 @@
     }
   },
   "enums": {
+    "lrw": {
+      "name": "CompassType",
+      "values": {
+        "fcwu": "Simple",
+        "fcwv": "Spouse",
+        "fcww": "Party",
+        "fcwx": "PvpSeek",
+        "fcwy": "Quest"
+      }
+    },
     "ihk": {
       "name": "PresetUseResultEnum",
       "values": {

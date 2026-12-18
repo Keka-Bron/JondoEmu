@@ -52,6 +52,42 @@
         "gfqw": "Experience"
       }
     },
+    "imj": {
+      "name": "PartyFollowStatusUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "fuat": "FollowedId",
+        "fuav": "Success",
+        "fuar": "IsFollowed"
+      }
+    },
+    "lvr": {
+      "name": "CompassUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "ghkg": "Type",
+        "ghki": "Coordinates"
+      },
+      "oneofs": {
+        "ghkl": {
+          "member": "ComplementCase",
+          "noneType": "CompassUpdateEventCaseNone",
+          "cases": {
+            "ghkk": {
+              "type": "CompassUpdateEventCasePartyMember",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "lvo": {
+      "name": "CompassPartyMember",
+      "fields": {
+        "ghjx": "MemberId",
+        "ghjw": "Active"
+      }
+    },
     "kev": {
       "name": "ExchangeKamaModifiedEvent",
       "kind": "event",
@@ -12997,6 +13033,16 @@
         "fgzc": "Unknown3",
         "fgzd": "Unknown4",
         "fgze": "Unknown5"
+      }
+    },
+    "lvl": {
+      "name": "CompassType",
+      "values": {
+        "fgcl": "Simple",
+        "fgcm": "Spouse",
+        "fgcn": "Party",
+        "fgco": "PvpSeek",
+        "fgcp": "Quest"
       }
     },
     "ihk": {
