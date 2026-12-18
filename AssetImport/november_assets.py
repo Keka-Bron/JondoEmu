@@ -47,6 +47,49 @@ def map_geometry(row):
     return cells
 
 
+# Where a 3.6 map keeps what can be clicked: references in these lists of its mapData. The zaap is in
+# boundingBoxes, and some maps list an element twice.
+ELEMENT_LISTS = ('interactiveElements', 'boundingBoxes', 'animatedElements', 'sortableElements',
+                 'foregroundElements', 'backgroundElements', 'refractionElements')
+INTERACTIVE_ID = '<interactiveId>k__BackingField'
+
+
+def map_elements(row):
+    """A map's interactive elements as datos/interactive_elements.json has them: [{e: id, c: cell, g: gfx}].
+
+    The id is the one the server declares in the jss. Client 3.6 writes it as m_interactionId on the
+    elements of mapData; 3.8 has no mapData and no such field: its elements are references of class
+    ClientInteractiveMapElement or ClientInteractiveMapAnimatedElement, the id in their interactiveId. An
+    animated one carries its cell; a still one stands on the cell of the middleground entry that lists it.
+    """
+    refs = {ref['rid']: ref for ref in row.get('references', {}).get('RefIds', [])}
+    found = {}
+
+    def put(element, cell, gfx):
+        # An element listed twice keeps the entry that has a cell.
+        if element in found and not cell:
+            return
+        found[element] = dict(e=int(element), c=int(cell or 0), g=int(gfx or 0))
+
+    if 'mapData' in row:
+        for name in ELEMENT_LISTS:
+            for entry in row['mapData'].get(name) or []:
+                data = (refs.get(entry['rid'], {}).get('data') or {}) if set(entry) == {'rid'} else entry
+                if data.get('m_interactionId'):
+                    put(data['m_interactionId'], data.get('cellId'), data.get('gfxId'))
+        return sorted(found.values(), key=lambda element: element['e'])
+    owner = {}
+    for layer in ('backgroundMapElements', 'middlegroundMapElements', 'foregroundMapElements'):
+        for entry in row.get(layer) or []:
+            for ref in entry.get('mapElements') or []:
+                owner[ref['rid']] = entry.get('cellId')
+    for rid, ref in refs.items():
+        data = ref.get('data') or {}
+        if 'Interactive' in ref['type']['class'] and data.get(INTERACTIVE_ID):
+            put(data[INTERACTIVE_ID], data['cellId'] if data.get('cellId') is not None else owner.get(rid), data.get('gfxId'))
+    return sorted(found.values(), key=lambda element: element['e'])
+
+
 def read_maps(directory, expected):
     import UnityPy
     maps = {}
@@ -59,7 +102,7 @@ def read_maps(directory, expected):
             row = pointer.deref().read_typetree()
             if key in maps or key != str(row['id']):
                 raise ValueError(f'Duplicate or mismatched map {name} in {path}')
-            maps[key] = map_geometry(row)
+            maps[key] = dict(map_geometry(row), elements=map_elements(row))
     if maps.keys() != expected:
         raise ValueError('Map geometry IDs differ from the client metadata catalogue')
     return maps

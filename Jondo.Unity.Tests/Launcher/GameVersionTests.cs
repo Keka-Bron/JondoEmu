@@ -80,6 +80,8 @@ public class GameVersionTests
     [InlineData("Dofus_Data/StreamingAssets/Content/Data/data_assets_itemsdataroot.asset.bundle", true)]
     [InlineData("Dofus_Data/StreamingAssets/Content/Map/Data/mapdata_assets_world_1.bundle", true)]
     [InlineData("Dofus_Data/StreamingAssets/Content/I18n/es.bin", true)]
+    [InlineData("Dofus_Data/StreamingAssets/aa/StandaloneWindows64/worldassets_assets_all.bundle", true)]
+    [InlineData("Dofus_Data/StreamingAssets/aa/StandaloneWindows64/ui_assets_all.bundle", false)]
     [InlineData("Dofus_Data/StreamingAssets/Content/Map/Textures/1x/a.bundle", false)]
     [InlineData("GameAssembly.dll", false)]
     public void A_release_fetches_only_the_data_of_a_client(string file, bool wanted) => Assert.Equal(wanted, ClientDataBuild.IsData(file));
