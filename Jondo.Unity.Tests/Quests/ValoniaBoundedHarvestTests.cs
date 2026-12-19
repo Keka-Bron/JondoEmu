@@ -11,7 +11,7 @@ using QuestEngine=Jondo.Unity.Server.Managers.Quests;
 namespace Jondo.Unity.Tests.Quests;
 
 /// <summary>Actual asynchronous server click path, isolated fixture journals/database only.</summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class ValoniaBoundedHarvestTests
 {
     private const long First=8_906_247_401,Second=8_906_247_402;

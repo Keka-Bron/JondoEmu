@@ -75,7 +75,11 @@ public sealed class LobbyFlowTests : IDisposable
     {
         var client = new Client();
         var session = client.Session;
-        long id = 300_000_000_001 + _sessions.Count;
+        // Ids of their own, not the captures' 300000000001: the sessions are registered, and the
+        // board's notifications go to the first session found with the character's id. Tests of
+        // other collections register that one too (ProgressionFlowTests, TradeTests...), and when one
+        // ran beside, the owner's notification went to its socket and the owner's queue was empty.
+        long id = 8_907_400_001 + _sessions.Count;
         session.BindAccount(id, 1);
         session.State.CharacterId = id;
         session.State.CharacterName = _sessions.Count == 0 ? "Hero-Example" : $"Applicant-{id}";
