@@ -2971,7 +2971,7 @@
      "npc": 894,
      "cell": 300,
      "orientation": 1,
-     "criterion": "Qa=208|(Qf=208)|Qa=209|Qf=209",
+     "criterion": "(Qa=208&Qo>829)|Qf=208|Qa=209|Qf=209",
      "name": "Seth Zerozero",
      "kept": "gives quest [209] here; shown once it can be started (its start criterion), under way or done"
     }
@@ -20965,7 +20965,7 @@
      "npc": 1904,
      "cell": 299,
      "orientation": 3,
-     "criterion": "Qa=1201",
+     "criterion": "Qa=1201&Qo<6769",
      "name": "Gralaaz",
      "kept": "quest [1201] sends the player to it on this map"
     },
