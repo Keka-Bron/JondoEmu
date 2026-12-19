@@ -622,6 +622,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             Fighter fighter;
             Fighter? companion = null;
+            List<Fighter> heroes;
             using (SessionContext.Push(who))
             {
                 long me = GameState.CharacterId;
@@ -641,6 +642,11 @@ namespace Jondo.Unity.Server.Handlers
                 // And the companion he wears, against monsters, beside him (FightCompanions.cs).
                 if (fight.Reglas.EnfrenteHayMonstruos)
                     lock (fight) companion = AddCompanion(fight, fighter, fight.SiguienteIdDeInvocado());
+
+                // And the characters he plays from his client -- his heroes --, behind him as at
+                // an opening (FightControlledParticipants): in before his entry, so the board his
+                // client asks for has them.
+                heroes = AdmitJoiningParticipants(fight, who, team);
 
                 var suyo = SessionContext.State;
                 suyo.MapId = fight.MapId;
@@ -679,6 +685,13 @@ namespace Jondo.Unity.Server.Handlers
                 await ATodosAsync(fight, PlacementAppearance(fight, companion));
             }
 
+            // And each of his heroes, placed facing the other side and drawn as he was.
+            foreach (var hero in heroes)
+            {
+                await ATodosAsync(fight, PlacedFacing(fight, hero));
+                await ATodosAsync(fight, PlacementAppearance(fight, hero));
+            }
+
             // The carousel behind him -- unless a dungeon's monsters are rebuilt, which send one
             // behind each new monster: the dungeon capture goes from his jxg (139) straight to
             // the first kar (140), the follow capture from his jxg (156) to the jzu (157).
@@ -693,7 +706,9 @@ namespace Jondo.Unity.Server.Handlers
             await RegrowthOnTheMapAsync(fight, regrown);
 
             Program.LogDebug($"[Fight] {fighter.Name} joins fight #{fight.FightId}, side " +
-                             $"{team}, cell {fighter.CellId}: {fight.PeopleIn(team)} on that side.");
+                             $"{team}, cell {fighter.CellId}" +
+                             (heroes.Count > 0 ? $", with {heroes.Count} of his heroes" : "") +
+                             $": {fight.PeopleIn(team)} on that side.");
 
             // An automatic entry, including the leader's, must not recruit a second wave.
             if (!autoJoining) await PartyAfterEntryAsync(fight, fighter, opening: false);
