@@ -1180,6 +1180,14 @@ namespace Jondo.Unity.World.Fights
         public HashSet<int> DisabledCells { get; } = new HashSet<int>();
 
         /// <summary>
+        /// The cells this fight added to its board ("FightEnableCell", 4075, on a cell the board's
+        /// ground lacks) until a 4076 takes them off again: walked on, stood on and put on as ground.
+        /// The Titan Zuhul's Turquoise prison is so: a 3x3 square at the top left of «Zuhul's
+        /// Terrace» that the client's map has mov=0, opened for the two he shuts in it.
+        /// </summary>
+        public HashSet<int> EnabledCells { get; } = new HashSet<int>();
+
+        /// <summary>
         /// Who a bomb wall has already caught during the turn in progress.
         /// </summary>
         /// <remarks>

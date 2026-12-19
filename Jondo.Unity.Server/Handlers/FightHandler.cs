@@ -2515,7 +2515,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static Task<bool> TestWalkAsync(NetworkStream stream, FightInstance fight, Fighter who, int to)
         {
-            var walkable = MapManager.GetFightWalkable(fight.ArenaMapId) ?? new HashSet<int>();
+            var walkable = MapManager.GetFightWalkable(fight) ?? new HashSet<int>();
             var occupied = fight.Todos.Where(f => f.IsAlive && f != who).Select(f => f.CellId).ToHashSet();
             var path = Jondo.Unity.World.Maps.MapGeometry.FindShortestPath(who.CellId, to, walkable, occupied);
             return path.Count < 2 ? Task.FromResult(false) : MonsterWalkAsync(stream, fight, who, path);
@@ -4746,7 +4746,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // In a fight it sends the ARENA's list of cells, not the walking one: the outer ring of
             // a fight map is not walkable even if it is on the normal map.
-            var pisables = MapManager.GetFightWalkable(fight.MapId);
+            var pisables = MapManager.GetFightWalkable(fight);
             if (pisables != null && !pisables.Contains(destination)) return;
             if (pisables == null && !MapManager.IsCellWalkable(fight.MapId, destination)) return;
 
@@ -6656,7 +6656,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     var carried = fight.Buscar(carrier.Carrying);
                     int down = MapGeometry.GetNeighbors(carrier.CellId).Where(c => !Occupied(fight, c) && MapGeometry.IsValid(c)
-                                                                                  && (MapManager.GetFightWalkable(fight.ArenaMapId)?.Contains(c) ?? true))
+                                                                                  && (MapManager.GetFightWalkable(fight)?.Contains(c) ?? true))
                                           .DefaultIfEmpty(-1).First();
                     if (carried == null || down < 0) continue;
                     carrier.Carrying = 0;
@@ -9420,7 +9420,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (c.CellsSwitched != null)
                 {
                     Program.LogDebug($"[Fight] Effect {c.Efecto.EffectId} of spell {hechizo} by {(c.Caster ?? quienLanza).Id}: " +
-                                     $"cells [{string.Join(",", c.CellsSwitched)}]; off the board now [{string.Join(",", fight.DisabledCells)}].");
+                                     $"cells [{string.Join(",", c.CellsSwitched)}]; off the board now [{string.Join(",", fight.DisabledCells)}], " +
+                                     $"added to it [{string.Join(",", fight.EnabledCells)}].");
                     continue;
                 }
 
@@ -13812,7 +13813,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             // A cell taken off the board (4076) is no ground until it is given back.
             if (fight.DisabledCells.Contains(cell)) return false;
-            var pisables = MapManager.GetFightWalkable(fight.MapId);
+            var pisables = MapManager.GetFightWalkable(fight);
             if (pisables != null) return pisables.Contains(cell);
             return MapManager.IsCellWalkable(fight.MapId, cell);
         }

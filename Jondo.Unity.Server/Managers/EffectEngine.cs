@@ -1087,7 +1087,7 @@ namespace Jondo.Unity.Server.Managers
             int from = moved.CellId;
             var push = Jondo.Unity.World.Maps.Zone.PushAlong(
                 from, rest.Dx, rest.Dy, rest.Cells,
-                MapManager.GetFightWalkable(fight.ArenaMapId), occupied,
+                MapManager.GetFightWalkable(fight), occupied,
                 StoppingCells(fight, moved), PortalStops(fight, moved, leg.Efecto));
             moved.MoverA(push.ToCell);
 
@@ -2045,11 +2045,11 @@ namespace Jondo.Unity.Server.Managers
         private const int TransfiereVida = 90;
 
         /// <summary>A walkable cell nobody else stands on: the one asked for, or the nearest such; -1 if none.</summary>
-        private static int CeldaLibreMasCercana(FightInstance combate, int celda, Fighter quien)
+        private static int CeldaLibreMasCercana(FightInstance combate, int celda, Fighter quien, Func<int, bool> aparte = null)
         {
-            var suelo = MapManager.GetFightWalkable(combate.ArenaMapId);
+            var suelo = MapManager.GetFightWalkable(combate);
             var tomadas = new HashSet<int>(Todos(combate).Where(f => f != null && f.IsAlive && f != quien).Select(f => f.CellId));
-            bool Libre(int c) => !tomadas.Contains(c) && (suelo == null || suelo.Count == 0 || suelo.Contains(c));
+            bool Libre(int c) => !tomadas.Contains(c) && (suelo == null || suelo.Count == 0 || suelo.Contains(c)) && (aparte == null || !aparte(c));
             if (celda >= 0 && Libre(celda)) return celda;
             if (suelo == null || suelo.Count == 0) return -1;
             return suelo.Where(Libre).OrderBy(c => Jondo.Unity.World.Maps.MapGeometry.Distance(c, celda)).ThenBy(c => c)
@@ -2128,7 +2128,7 @@ namespace Jondo.Unity.Server.Managers
 
             // El suelo manda, igual que en el teletransporte normal. A cell that is not there, or
             // not ground, is a teleport that could not land: the W of the masks.
-            var suelo = MapManager.GetFightWalkable(combate.ArenaMapId);
+            var suelo = MapManager.GetFightWalkable(combate);
             if (destino < 0 || (suelo != null && !suelo.Contains(destino)))
             {
                 combate.TeleportsFallidos.Add(sobre.Id);
@@ -2175,7 +2175,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Whether nobody stands on a cell and it can be stood on.</summary>
         private static bool LibreYPisable(FightInstance combat, int cell)
         {
-            var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
+            var walkable = MapManager.GetFightWalkable(combat);
             return cell >= 0 && (walkable == null || walkable.Contains(cell)) && !combat.DisabledCells.Contains(cell)
                    && EnLaCasilla(combat, cell) == null;
         }
@@ -2433,7 +2433,7 @@ namespace Jondo.Unity.Server.Managers
                                                     SpellEffect efecto, int hechizo, int grado, int celdaApuntada)
         {
             if (sobre != quienLanza) return null;
-            var suelo = MapManager.GetFightWalkable(combate.ArenaMapId);
+            var suelo = MapManager.GetFightWalkable(combate);
             bool Libre(int celda) => celda >= 0 && (suelo == null || suelo.Contains(celda))
                                      && EnLaCasilla(combate, celda) == null;
             // A cast on his own cell, or on one taken since it was chosen: the nearest free one.
@@ -3866,6 +3866,23 @@ namespace Jondo.Unity.Server.Managers
                         dondeVan = enLaZona;
                     }
 
+                    // A summon over a relative zone ('c') with no value comes out on that zone's free
+                    // ground cell nearest the aimed one, past the cells this cast's other summons took:
+                    // the Titan Zuhul's Turquoise pair (33378 g2, "181 8376" and "181 8375" over his
+                    // prison's square, cast on his own cell) «sont également invoqués dans cette
+                    // prison» (Dofus pour les noobs). Aimed at his cell, they came out beside him.
+                    if (!fijas && EsInvocacion(efecto.EffectId) && efecto.Forma == Jondo.Unity.World.Maps.Zone.Relative
+                        && efecto.Value <= 0 && aimedCell >= 0)
+                    {
+                        var tomadas = fuera.Where(o => o.Invoca != 0).Select(o => o.CasillaDeLaInvocacion).ToHashSet();
+                        int libre = Handlers.FightHandler.PorPrioridadHoraria(
+                                CasillasDelEfecto(efecto, caster.CellId, aimedCell, caster.LastFacing)
+                                    .Where(cell => !tomadas.Contains(cell) && LibreYPisable(combat, cell)), aimedCell)
+                            .DefaultIfEmpty(-1).First();
+                        if (libre < 0) continue;
+                        dondeVan = new List<int> { libre };
+                    }
+
                     // A summon whose zone is a line from the aimed cell comes out on that line's
                     // first free cell, past whoever stands on the aimed one, and nowhere when there
                     // is none. The age-old minogolem's Pared (4763, "181 3744 on L1") is aimed at the
@@ -3877,7 +3894,7 @@ namespace Jondo.Unity.Server.Managers
                     if (!fijas && EsInvocacion(efecto.EffectId) && efecto.Forma == Jondo.Unity.World.Maps.Zone.Linea
                         && efecto.Tamano >= 1 && aimedCell >= 0)
                     {
-                        var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
+                        var walkable = MapManager.GetFightWalkable(combat);
                         // Aimed at the caster's own cell the line has no way: Agony's Exhumación de la
                         // Guardia Malakita (12136, four "181 5686" rows on L63, cast on herself)
                         // «invoque 4 x Golem Malakite à 1PO en diagonale d'elle (si la case n'est pas
@@ -3995,7 +4012,7 @@ namespace Jondo.Unity.Server.Managers
                     }
                     else if (efecto.DiceNum == 63 && !lineaCorta && !LibreYPisable(combat, aDonde))
                     {
-                        var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
+                        var walkable = MapManager.GetFightWalkable(combat);
                         int ownerCell = aDonde;
                         int span = Jondo.Unity.World.Maps.MapGeometry.Distance(ownerCell, caster.CellId);
                         aDonde = Jondo.Unity.World.Maps.Zone.FirstCellOnTheLine(ownerCell, caster.CellId, false,
@@ -4009,7 +4026,7 @@ namespace Jondo.Unity.Server.Managers
                     // from the aimed one back towards him. Aimed at a fighter, he lands beside him.
                     else if (efecto.Forma == Jondo.Unity.World.Maps.Zone.Segmento)
                     {
-                        var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
+                        var walkable = MapManager.GetFightWalkable(combat);
                         var line = CasillasDelEfecto(efecto, caster.CellId, aDonde, caster.LastFacing);
                         line.Reverse();
                         aDonde = line.FirstOrDefault(cell => cell != caster.CellId && (walkable == null || walkable.Contains(cell))
@@ -4284,6 +4301,15 @@ namespace Jondo.Unity.Server.Managers
                     bool laysEgg = spell is 31036 or 31069 or 31072 or 31075
                         && efecto.DiceNum is >= 31363 and <= 31366
                         && efecto.Forma == 'P' && aimedCell >= 0 && EnLaCasilla(combat, aimedCell) == null;
+                    // A 2960 over a relative zone ('c') casts its child once, at the parent's cell,
+                    // when the zone holds anybody it takes: the Titan Zuhul's 33378 g1 has his
+                    // Turquoise pair summoned once in his prison, «2 monstres de la zone turquoise
+                    // (1 x Reptikal + 1 x Scorpioche) sont également invoqués dans cette prison»
+                    // (Dofus pour les noobs), however many he shut in it. Once per prisoner, the
+                    // prison held a pair for each. The only 2960 over such a zone in the data.
+                    if (efecto.EffectId == 2960 && efecto.Forma == Jondo.Unity.World.Maps.Zone.Relative && candidatos.Count > 1)
+                        candidatos.RemoveRange(1, candidatos.Count - 1);
+
                     if (candidatos.Count == 0 && efecto.EffectId == 2960 && aimedCell >= 0
                         && (ForgelanceCombat.IsActor(combat, caster) || emptiedByTheCast || onAnEmptyNamedCell || laysEgg)
                         && CasterQualifies(caster, efecto.TargetMask, estadosAlEmpezar)
@@ -4472,6 +4498,8 @@ namespace Jondo.Unity.Server.Managers
                     int centre = aimedCell >= 0 ? aimedCell : caster.CellId;
                     hitByIt = hitByIt.OrderBy(f => Jondo.Unity.World.Maps.MapGeometry.Distance(centre, f.CellId)).Take(1).ToList();
                 }
+                // Rows that reach more fighters than the official fight takes, the server choosing (ChosenTargets).
+                hitByIt = ChosenTargets.Narrow(spell, efecto, hitByIt);
 
                 foreach (var sobre in hitByIt)
                 {
@@ -6141,6 +6169,12 @@ namespace Jondo.Unity.Server.Managers
             // off the board -- nobody walks onto them, nothing is put or sent there -- until a
             // 4075 gives them back. Zuhul's Ruptura Ébano lays the fissures so, the "[!] Cell
             // Manager" and the Titan's preview scripts with it.
+            // A 4075 on a cell the board's ground lacks adds it to the board until a 4076 takes it
+            // off again (FightInstance.EnabledCells): the Titan Zuhul's Turquoise prison (33376,
+            // "4075" over the 3x3 square at the top left of his board, mov=0 on the client's map)
+            // «les téléporte hors de la map en haut à gauche» (Dofus pour les noobs). Only given
+            // back when taken, the square stayed off the board: nobody was sent into it, the pair
+            // was not summoned in it and the kill of 33604 found nobody there.
             if (efecto.EffectId == EffectSupport.DisableCell || efecto.EffectId == EffectSupport.EnableCell)
             {
                 if (celdaApuntada < 0) return null;
@@ -6148,7 +6182,10 @@ namespace Jondo.Unity.Server.Managers
                     .Where(Jondo.Unity.World.Maps.MapGeometry.IsValid).ToList();
                 if (celdas.Count == 0) celdas.Add(celdaApuntada);
                 bool fuera = efecto.EffectId == EffectSupport.DisableCell;
-                var cambiadas = celdas.Where(c => fuera ? combate.DisabledCells.Add(c) : combate.DisabledCells.Remove(c)).ToList();
+                var tablero = MapManager.GetFightWalkable(combate.ArenaMapId);
+                var cambiadas = celdas.Where(c => fuera
+                    ? combate.EnabledCells.Remove(c) || combate.DisabledCells.Add(c)
+                    : combate.DisabledCells.Remove(c) || (tablero != null && !tablero.Contains(c) && combate.EnabledCells.Add(c))).ToList();
                 if (cambiadas.Count == 0) return null;
                 return new Outcome
                 {
@@ -6267,7 +6304,7 @@ namespace Jondo.Unity.Server.Managers
 
                 if (hechizo == ForgelanceCombat.LanceAura && efecto.DiceSide == 2
                     && ForgelanceCombat.IsActor(combate, quienLanza)
-                    && MapManager.GetFightWalkable(combate.ArenaMapId) is { } walkable)
+                    && MapManager.GetFightWalkable(combate) is { } walkable)
                     huella.RemoveAll(cell => !walkable.Contains(cell));
                 if (huella.Count == 0) huella = new List<int> { celdaApuntada };
 
@@ -6446,7 +6483,7 @@ namespace Jondo.Unity.Server.Managers
                     celdaApuntada = CeldaLibreMasCercana(combate, celdaApuntada, null);
                     if (celdaApuntada < 0 || celdaApuntada == quienLanza.CellId) return null;
                 }
-                var suelo = MapManager.GetFightWalkable(combate.ArenaMapId);
+                var suelo = MapManager.GetFightWalkable(combate);
                 if (suelo != null && !suelo.Contains(celdaApuntada)) return null;
                 if (EnLaCasilla(combate, celdaApuntada) != null) return null;
 
@@ -6476,7 +6513,7 @@ namespace Jondo.Unity.Server.Managers
                 // describes, and the copies go only on cells that are free and walkable, as
                 // many as the effect says.
                 if (celdaApuntada < 0 || sobre != quienLanza) return null;
-                var suelo = MapManager.GetFightWalkable(combate.ArenaMapId);
+                var suelo = MapManager.GetFightWalkable(combate);
                 if (suelo != null && !suelo.Contains(celdaApuntada)) return null;
                 if (EnLaCasilla(combate, celdaApuntada) != null) return null;
 
@@ -6550,7 +6587,7 @@ namespace Jondo.Unity.Server.Managers
             if (efecto.EffectId == EffectSupport.Throw)
             {
                 if (celdaApuntada < 0 || sobre.CarriedBy != quienLanza.Id) return null;
-                var suelo = MapManager.GetFightWalkable(combate.ArenaMapId);
+                var suelo = MapManager.GetFightWalkable(combate);
                 if (suelo != null && !suelo.Contains(celdaApuntada)) return null;
                 if (EnLaCasilla(combate, celdaApuntada) != null) return null;
 
@@ -6616,7 +6653,15 @@ namespace Jondo.Unity.Server.Managers
             {
                 // Forced, the jailed being pinned (6630): to the cell, or the free one nearest it.
                 if (!sobre.IsAlive) return null;
-                int destino = CeldaLibreMasCercana(combate, efecto.DiceSide, sobre);
+                // Its die's number names the jail's prison glyph (4040 laid by that spell): while
+                // the fight holds one, only who stands on it comes out. The Titan Zuhul's 33384 g3
+                // ("4068 33376/157" over the whole board, cast on each one he shut in) took every
+                // fighter of the board to 157, the ones never jailed too.
+                var carceles = combate.Glifos.Where(g => g.Tipo == EffectSupport.PrisonGlyph
+                                                         && efecto.DiceNum > 0 && g.HechizoQueLoPuso == efecto.DiceNum).ToList();
+                if (carceles.Count > 0 && !carceles.Any(g => g.Cubre(sobre.CellId))) return null;
+                // And out means out: never onto the jail's own cells, which are still ground then.
+                int destino = CeldaLibreMasCercana(combate, efecto.DiceSide, sobre, c => carceles.Any(g => g.Cubre(c)));
                 if (destino < 0 || destino == sobre.CellId) return null;
                 int veniaDe = sobre.CellId;
                 sobre.MoverA(destino);
@@ -6819,7 +6864,7 @@ namespace Jondo.Unity.Server.Managers
                 // The ground rules. A cell that cannot be stepped on, or that already has somebody on
                 // it, leaves the teleport undone: that is better than sending anybody into a hole,
                 // which is what happened with pushes before the ground was looked at.
-                var pisables = MapManager.GetFightWalkable(combate.ArenaMapId);
+                var pisables = MapManager.GetFightWalkable(combate);
                 if (pisables != null && !pisables.Contains(celdaApuntada)) return null;
                 if (combate.DisabledCells.Contains(celdaApuntada)) return null;
 
@@ -6947,7 +6992,7 @@ namespace Jondo.Unity.Server.Managers
                 // look at the ground", and that is why the piwis ended up in a hole or off the map: the
                 // only border left was the edge of the 560-cell grid, which is much larger than a map's
                 // floor.
-                var pisables = MapManager.GetFightWalkable(combate.ArenaMapId);
+                var pisables = MapManager.GetFightWalkable(combate);
                 // Moved since the cast found him -- by one of its blows' hooks, Resonancia's
                 // Teleportal, or by one of its own rows -- he is pushed from where he is now, the
                 // way the spell found him (FightInstance.CastLanded). Bolaloca pulls 10 and then
