@@ -27,6 +27,47 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void A_saved_generic_house_route_cannot_reenter_the_final_indexes()
+        {
+            Load();
+            TeleportManager.Initialize();
+            Assert.True(Houses.TryGetDoor(Street, Door, out var house));
+            using var db = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = """
+                INSERT INTO InteractiveTeleports
+                (SourceMapId,ElementId,SourceCellId,GfxId,InteractiveType,SkillId,
+                 DestinationMapId,DestinationCellId,SourceVersion,Confidence,ValidationStatus,Enabled,Criterion)
+                VALUES ($map,$element,$cell,$gfx,0,114,$interior,300,'regression-house-row','fixture','ok',1,'');
+                """;
+            command.Parameters.AddWithValue("$map", Street);
+            command.Parameters.AddWithValue("$element", Door);
+            command.Parameters.AddWithValue("$cell", house.Cell);
+            command.Parameters.AddWithValue("$gfx", house.Gfx);
+            command.Parameters.AddWithValue("$interior", Hall);
+            try
+            {
+                command.ExecuteNonQuery();
+                // Reload the persisted rows without importing the catalogues again:
+                // an old enabled row must not regain ownership of a house door.
+                typeof(TeleportManager).GetMethod("LoadFromDatabase",
+                    System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.Invoke(null, null);
+                Assert.False(TeleportManager.TryGet(Street, Door, out _));
+                Assert.DoesNotContain(TeleportManager.On(Street), route => route.ElementId == Door);
+                Assert.False(TeleportManager.TryGetCellTrigger(Street, house.Cell, out var onCell)
+                    && onCell.ElementId == Door);
+                Assert.True(Houses.TryGetDoor(Street, Door, out _));
+            }
+            finally
+            {
+                command.CommandText = "DELETE FROM InteractiveTeleports WHERE SourceVersion='regression-house-row';";
+                command.ExecuteNonQuery();
+                TeleportManager.Initialize();
+            }
+        }
+
+        [Fact]
         public void The_palace_door_leads_to_its_own_entrance()
         {
             Load();
