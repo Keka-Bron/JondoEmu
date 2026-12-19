@@ -140101,8 +140101,7 @@
             { "reply": 9161, "next": 9033, "quest": 741, "afterObjective": 4711, "beforeObjective": 4712, "completes": 4712, "params": [[30, 4712]] },
             { "reply": 9163, "next": 9034 },
             { "reply": 9164 },
-            { "reply": 9165, "next": 9035, "startsQuest": 731, "params": [[34, 731]], "criterion": "Qf=741&Qf!731" },
-            { "reply": 9165, "next": 9035, "startsQuest": 924, "params": [[34, 924]], "criterion": "Qf=741&Qf=731&Qf!924" },
+            { "reply": 9165, "next": 9035, "startsQuest": 731, "alsoStartsQuests": [924], "params": [[34, 731], [34, 924]], "criterion": "Qf=741" },
             { "reply": 9165, "next": 9035 }
           ]
         },
@@ -140121,7 +140120,7 @@
           "choices": []
         }
       ],
-      "why": "The guardian of the Pinki Crater [-51,40] (Dofus pour les noobs («Cratère d'admission»), where he is G.O. Cortek): his goblin (9030) -> «Try to understand what he's on about» (9156) -> 9031 -> «Find out more about the Pinki Crater» (9157) -> 9032 (give the Totem or show the stamp) -> «Hand over the Totem Erarious» (9161) hands the Totem (12497) over and ends the quest: 9033 -> «Go down into the crater» (9159); «Ask where you can find the Totem» (9163) -> 9034; «Ask what is in the crater» (9165) -> 9035. INFERRED wiring. The stamped-passport lines (9158, 9162) are not authored. «Ask what is in the crater» (9165) -> 9035 (Grozilla and Grasmera) is the step line of «¿Ser un héroe? ¿Es cuestión de actitud!» (731) and then «¿Cómo se hace uno héroe?» (924), both Qf=741; the first time it starts 731, once 731 is done it starts 924 (INFERRED order). Wiring INFERRED: the client carries the sentences and answers but not which go together."
+      "why": "The guardian of the Pinki Crater [-51,40] (Dofus pour les noobs («Cratère d'admission»), where he is G.O. Cortek): his goblin (9030) -> «Try to understand what he's on about» (9156) -> 9031 -> «Find out more about the Pinki Crater» (9157) -> 9032 (give the Totem or show the stamp) -> «Hand over the Totem Erarious» (9161) hands the Totem (12497) over and ends the quest: 9033 -> «Go down into the crater» (9159); «Ask where you can find the Totem» (9163) -> 9034; «Ask what is in the crater» (9165) -> 9035. INFERRED wiring. The stamped-passport lines (9158, 9162) are not authored. «Ask what is in the crater» (9165) -> 9035 (Grozilla and Grasmera) is the step line of «¿Ser un héroe? ¿Es cuestión de actitud!» (731) and then «¿Cómo se hace uno héroe?» (924), both Qf=741; both share the same step dialogue and prerequisite, so offer each available quest independently (INFERRED simultaneous start). Wiring INFERRED: the client carries the sentences and answers but not which go together."
     },
     {
       "npc": 3134,
