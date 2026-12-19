@@ -50,9 +50,8 @@ namespace Jondo.Unity.Server.Handlers
         /// A refusal in the chat, red and bold, as the dungeon's are: the client has no information
         /// message for a full guild, only its window's own line (Translations 1095155).
         /// </summary>
-        private static Task NoticeAsync(NetworkStream stream, string text)
-            => WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildNotice($"<color=#FF0000><b>{text}</b></color>")));
+        private static Task NoticeAsync(string text)
+            => SessionContext.Current.SendAsync(InfoMessages.Notice($"<color=#FF0000><b>{text}</b></color>"));
 
         /// <summary>
         /// The temple's altar: it has been pressed, and the founding editor is opened for the player.
@@ -184,12 +183,12 @@ namespace Jondo.Unity.Server.Handlers
             long who = SessionContext.State.CharacterId;
             if (GuildStore.GuildOf(who) == null)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NeedsGuild)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(NeedsGuild));
                 return true;
             }
             if (GuildStore.RankOf(who) != GuildStore.RankLeader)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NoGuildRights)));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(NoGuildRights));
                 return true;
             }
 
@@ -279,7 +278,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var members = GuildStore.Members(guild.Id);
             var header = GuildStateService.Live.Header(guild, members.Count);
-            byte[] said = ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(name != null ? NameChanged : EmblemChanged));
+            var said = InfoMessages.Message(name != null ? NameChanged : EmblemChanged);
             foreach (var member in members)
             {
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);
@@ -591,8 +590,7 @@ namespace Jondo.Unity.Server.Handlers
             if (waiting > 0 && await WorkshopHandler.GiveAsync(stream, GuildActivity.AcknowledgmentItem, waiting))
             {
                 GuildActivity.TakeAcknowledgments(who, waiting);
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    InfoMessages.ItemGained, waiting.ToString(), GuildActivity.AcknowledgmentItem.ToString())));
+                await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, waiting, GuildActivity.AcknowledgmentItem));
                 await ItemUseHandler.WeighAsync(stream);
                 Console.WriteLine($"[Guild] {SessionContext.State.CharacterName} collects {waiting} guild acknowledgments.");
             }
@@ -1113,9 +1111,8 @@ namespace Jondo.Unity.Server.Handlers
             string error = await SetMemberRankAsync(SessionContext.State.CharacterId, FieldValue(jgv, 2), (int)FieldValue(jgv, 4));
             if (error == "guild.rank.toosoon")
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    Managers.InfoMessages.Warning, Managers.InfoMessages.RankChangeTooSoon,
-                    GuildStore.RankChangeMinimumHours.ToString())));
+                await SessionContext.Current.SendAsync(InfoMessages.Error(InfoMessages.RankChangeTooSoon,
+                    GuildStore.RankChangeMinimumHours.ToString()));
             }
         }
 
@@ -1612,7 +1609,7 @@ namespace Jondo.Unity.Server.Handlers
             // The alteration lasts what its own data says -- 2833, 120 minutes, ending on the minute --
             // and is kept with the character's, so it is still listed after a relog or a fight.
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Jkx, GuildProtocol.BuildOracleActivated(oracle)));
-            await AlterationHandler.GainAsync(stream, catalogue.Alteration);
+            await AlterationHandler.GainAsync(SessionContext.Current, catalogue.Alteration);
         }
 
         // ─── Contributing ───────────────────────────────────────────────────────
@@ -1648,8 +1645,7 @@ namespace Jondo.Unity.Server.Handlers
                                                 GuildActivity.ContributionActivityPoints, now);
 
             // The capture's order: ivf, jgz, ivj, lqn, jex, jia, iun, (khd), jle.
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Ivf,
-                ConnectionProtocol.BuildKamas(GameState.Kamas)));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(GameState.Kamas));
             var me = GuildStore.MemberOf(who);
             var myself = DatabaseManager.GetCharacterById(who);
             if (me != null && myself != null)
@@ -1660,7 +1656,7 @@ namespace Jondo.Unity.Server.Handlers
             await GuildMissionWatcher.TellTheWeekAsync(guild, now);
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Jia,
                 GuildProtocol.BuildGuildKamas(GuildStore.GuildOf(who).GuildKamas)));
-            if (credited.Tokens > 0) await ItemUseHandler.WeighAsync(stream);
+            if (credited.Tokens > 0) await InventoryMessages.WeighAsync(session);
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Jle,
                 GuildProtocol.BuildContribution(GuildStore.ContributionKamas, left)));
             await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildContributionLeftEvent(left));
@@ -1723,7 +1719,7 @@ namespace Jondo.Unity.Server.Handlers
             // Full, an application is not accepted: it waits for a place.
             if (accepted && GuildStore.IsFull(guild.Id))
             {
-                await NoticeAsync(stream, CommandTexts.Get("guild.full"));
+                await NoticeAsync(CommandTexts.Get("guild.full"));
                 return;
             }
             GuildStore.DropApplication(guild.Id, applicant);
@@ -1859,7 +1855,7 @@ namespace Jondo.Unity.Server.Handlers
             string refused = await InviteAsync(who, session);
             if (refused == "guild.full")
             {
-                await NoticeAsync(stream, CommandTexts.Get(refused));
+                await NoticeAsync(CommandTexts.Get(refused));
                 return;
             }
             if (refused != null) return;
@@ -1890,8 +1886,8 @@ namespace Jondo.Unity.Server.Handlers
             if (GuildStore.IsFull(guild.Id)) return "guild.full";
 
             var inviter = DatabaseManager.GetCharacterById(inviterCharacterId);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Jiq,
-                GuildProtocol.BuildInvitation(guild, inviter?.Name ?? "")));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildInvitedEvent(
+                GuildStateMessages.Information(guild), inviter?.Name ?? ""));
             lock (_invitations) _invitations[session.CharacterId] = (guild.Id, inviterCharacterId);
             return null;
         }
@@ -1920,7 +1916,7 @@ namespace Jondo.Unity.Server.Handlers
             // Filled up since the invitation.
             if (GuildStore.IsFull(invitation.Guild))
             {
-                await NoticeAsync(stream, CommandTexts.Get("guild.full.join"));
+                await NoticeAsync(CommandTexts.Get("guild.full.join"));
                 return;
             }
 
@@ -1938,8 +1934,7 @@ namespace Jondo.Unity.Server.Handlers
             if (inviter != null)
             {
                 string name = SessionContext.State.CharacterName;
-                await inviter.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(Managers.InfoMessages.GuildMemberJoined, name)));
+                await inviter.SendAsync(InfoMessages.Message(InfoMessages.GuildMemberJoined, name));
                 await inviter.SendAsync(ConnectionProtocol.Push(Op.Jin,
                     GuildProtocol.BuildApplicationStatus(name, who, GuildProtocol.StatusJoined)));
             }
@@ -1969,7 +1964,7 @@ namespace Jondo.Unity.Server.Handlers
             if (SessionContext.State.CharacterLevel < profile.MinLevel) return;
             if (GuildStore.IsFull(guild.Id))
             {
-                await NoticeAsync(stream, CommandTexts.Get("guild.full.join"));
+                await NoticeAsync(CommandTexts.Get("guild.full.join"));
                 return;
             }
 

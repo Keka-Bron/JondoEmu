@@ -299,7 +299,7 @@ namespace Jondo.Unity.Server.Network
                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                     .Select(m => new Managers.SoulCapture.Soul(int.Parse(m), 1, 0, false, false)).ToList());
                 bool filled = false;
-                RunInSession(session, async stream => filled = await Handlers.SoulCaptureHandler.GrantAsync(stream, stone));
+                RunInSession(session, async _ => filled = await Handlers.SoulCaptureHandler.GrantAsync(session, stone));
                 return filled ? Bien(new { item, souls = stone.Souls.Count }) : Mal(422, "not given");
             }
             bool given = false;

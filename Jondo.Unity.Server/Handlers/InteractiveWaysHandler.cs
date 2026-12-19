@@ -82,7 +82,7 @@ namespace Jondo.Unity.Server.Handlers
             await SessionRegistry.SendToAsync(peers, Cycle);
             if (grantsAlteration)
             {
-                await AlterationHandler.GainAsync(actor.Stream, way.GivesAlteration);
+                await AlterationHandler.GainAsync(actor, way.GivesAlteration);
                 await RefreshAsync(actor, interactive.MapId);
             }
             if (way.ToMap == 0) return;

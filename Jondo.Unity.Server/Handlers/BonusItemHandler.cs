@@ -5,7 +5,6 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -73,7 +72,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task SayAsync(GameSession session, IReadOnlyList<DatabaseManager.ItemEffectData> effects)
         {
             foreach (var said in effects.Where(e => e.EffectId == SaysLine && e.Value > 0))
-                await WriteAsync(session.Stream!, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(said.Value)));
+                await session.SendAsync(InfoMessages.Message(said.Value));
         }
 
         /// <summary>
@@ -275,18 +274,17 @@ namespace Jondo.Unity.Server.Handlers
                                                             bool kept = false)
         {
             var me = session.State;
-            var stream = session.Stream!;
             if (me.IsInFight || me.FightId != 0) return true;
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             var gains = effects.Where(e => e.EffectId == GainAlteration).Select(e => e.DiceNum)
                                .Where(id => AlterationCatalogue.Of(id) != null).ToList();
             var losses = effects.Where(e => e.EffectId == LoseAlteration).Select(e => e.DiceNum).ToList();
-            if (await BlessingRefusedAsync(stream, item, Array.Empty<int>(), gains)) return true;
+            if (await BlessingRefusedAsync(session, item, Array.Empty<int>(), gains)) return true;
 
-            if (gains.Any(AlterationCatalogue.IsCandy)) await AlterationHandler.DropCandyEffectsAsync(stream);
-            foreach (int alteration in losses) await AlterationHandler.LoseAsync(stream, alteration);
-            foreach (int alteration in gains) await AlterationHandler.GainAsync(stream, alteration);
+            if (gains.Any(AlterationCatalogue.IsCandy)) await AlterationHandler.DropCandyEffectsAsync(session);
+            foreach (int alteration in losses) await AlterationHandler.LoseAsync(session, alteration);
+            foreach (int alteration in gains) await AlterationHandler.GainAsync(session, alteration);
 
             if (!kept && !await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
             await CharacteristicsMessages.Live.SendAsync(session);
@@ -327,7 +325,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var typed = given.Select(g => (g.Template, g.Quantity, Type: DatabaseManager.GetItemTemplateType(g.Template)))
                              .ToList();
-            if (await BlessingRefusedAsync(stream, item, typed.Select(g => g.Type), gains)) return true;
+            if (await BlessingRefusedAsync(session, item, typed.Select(g => g.Type), gains)) return true;
             if (KeepsNascheriteAmulet(item.Template, own))
             {
                 // Spending used to verify ownership too. A stale or missing UID must
@@ -340,11 +338,11 @@ namespace Jondo.Unity.Server.Handlers
                 if (await Equipment.TakeAsync(stream, template, quantity))
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, template));
             if (typed.Any(g => g.Type == BonusSlots.BoostFoodType) || gains.Any(AlterationCatalogue.IsCandy))
-                await AlterationHandler.DropCandyEffectsAsync(stream);
+                await AlterationHandler.DropCandyEffectsAsync(session);
             if (own.Any(e => e.EffectId == Dismounts))
                 await GetOffAsync(session);
-            foreach (int alteration in losses) await AlterationHandler.LoseAsync(stream, alteration);
-            foreach (int alteration in gains) await AlterationHandler.GainAsync(stream, alteration);
+            foreach (int alteration in losses) await AlterationHandler.LoseAsync(session, alteration);
+            foreach (int alteration in gains) await AlterationHandler.GainAsync(session, alteration);
 
             bool placed = false, redraw = false;
             foreach (var (template, quantity, type) in typed)
@@ -363,8 +361,7 @@ namespace Jondo.Unity.Server.Handlers
                     continue;
                 }
                 if (!await WorkshopHandler.GiveAsync(stream, template, quantity)) continue;
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, quantity.ToString(), template.ToString())));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, quantity, template));
             }
 
             if (placed || gains.Count > 0 || losses.Count > 0)
@@ -413,8 +410,7 @@ namespace Jondo.Unity.Server.Handlers
                     placed = true;
                     if (SlotLooks.ChangesTheLook(put.Effects)) redraw = true;
                 }
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", template.ToString())));
+                await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, template));
             }
 
             if (placed) await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
@@ -463,12 +459,11 @@ namespace Jondo.Unity.Server.Handlers
         /// One blessing at a time (<see cref="BlessingRule"/>): «Vous possédez un objet incompatible.»
         /// and the item kept, when what it gives is a blessing and another is held.
         /// </summary>
-        private static async Task<bool> BlessingRefusedAsync(NetworkStream stream, Equipment.Item item,
+        private static async Task<bool> BlessingRefusedAsync(GameSession session, Equipment.Item item,
                                                              IEnumerable<int> givenTypes, IEnumerable<int> gains)
         {
             if (!BlessingRule.Refuses(item.Template, givenTypes, gains)) return false;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.IncompatibleItemHeld)));
+            await session.SendAsync(InfoMessages.Error(InfoMessages.IncompatibleItemHeld));
             Console.WriteLine($"[Items] {SessionContext.State.CharacterName} cannot use item {item.Template}: " +
                               "another blessing is held.");
             return true;
@@ -476,9 +471,6 @@ namespace Jondo.Unity.Server.Handlers
 
         private static long FightsLeftOf(Equipment.Item item)
             => item.Effects.Where(e => e.Effect == AlterationCatalogue.FightsLeft).Select(e => e.Value).DefaultIfEmpty(0).Max();
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
 
         /// <summary>The mount ridden, back to the bag: what «Subir/Bajar de una montura» asks of a rider.</summary>
         private static async Task GetOffAsync(GameSession session)

@@ -83,8 +83,8 @@ namespace Jondo.Unity.Server.Handlers
             // A moderator's mute (".mute") silences the whispers too, with the chat's own notice.
             if (Sanctions.IsMuted(SessionContext.State.CharacterId))
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                    CommandTexts.Get("sanction.muted_now", Sanctions.MinutesLeft(SessionContext.State.CharacterId)))));
+                await SessionContext.Current.SendAsync(InfoMessages.Notice(
+                    CommandTexts.Get("sanction.muted_now", Sanctions.MinutesLeft(SessionContext.State.CharacterId))));
                 await RefuseAsync(stream);
                 return;
             }

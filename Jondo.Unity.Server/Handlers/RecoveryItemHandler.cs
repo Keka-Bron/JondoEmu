@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -103,7 +102,6 @@ namespace Jondo.Unity.Server.Handlers
             var me = SessionContext.State;
             if (me.IsInFight || me.FightId != 0) return true;
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
-            var stream = session.Stream!;
 
             long character = me.CharacterId;
             var now = DateTime.UtcNow;
@@ -119,7 +117,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // Nothing to give back: the item stays, and the gauge it fills is named.
                 int full = recovery.Energy != null ? InfoMessages.EnergyAlreadyFull : InfoMessages.LifeAlreadyFull;
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(full)));
+                await session.SendAsync(InfoMessages.Message(full));
                 return true;
             }
 
@@ -130,21 +128,16 @@ namespace Jondo.Unity.Server.Handlers
             if (gained > 0) Energy.Set(character, energy + gained);
 
             await CharacteristicsMessages.Live.SendAsync(session);
-            await WriteAsync(stream, ConnectionProtocol.BuildRegenerationStarted(ConnectionProtocol.RegenerationRateNow()));
+            await session.SendAsync(new LifePointsRegenBeginEvent(ConnectionProtocol.RegenerationRateNow()));
             if (life > 0)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.LifeRecovered, life.ToString())));
+                await session.SendAsync(InfoMessages.Message(InfoMessages.LifeRecovered, life.ToString()));
             if (gained > 0)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.EnergyRecovered, gained.ToString())));
-            await ItemUseHandler.WeighAsync(stream);
+                await session.SendAsync(InfoMessages.Message(InfoMessages.EnergyRecovered, gained.ToString()));
+            await InventoryMessages.WeighAsync(session);
 
             Console.WriteLine($"[Items] {me.CharacterName} uses {item.Template}: +{life} life " +
                               $"({missing - life} still missing), +{gained} energy ({energy + gained}).");
             return true;
         }
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

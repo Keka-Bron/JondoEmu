@@ -2,7 +2,6 @@ using System;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -68,8 +67,7 @@ namespace Jondo.Unity.Server.Handlers
             var mutation = Mutations.Current();
 
             await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", template.ToString())));
+            await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, template));
             await ItemUseHandler.WeighAsync(stream);
             await LookChangedAsync(SessionContext.Current);
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
@@ -110,8 +108,5 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(look);
             await SessionRegistry.BroadcastToMapAsync(session.MapId, look, session.Id);
         }
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

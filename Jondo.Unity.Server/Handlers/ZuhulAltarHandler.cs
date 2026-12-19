@@ -50,7 +50,7 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             var (gain, lose) = ZuhulAltar.Settle(chosen, ZuhulAltar.Borne(me), Equipment.HowMany);
             foreach (int alteration in lose) await AlterationHandler.LoseAsync(session, alteration);
-            foreach (int alteration in gain) await AlterationHandler.GainAsync(session.Stream, alteration);
+            foreach (int alteration in gain) await AlterationHandler.GainAsync(session, alteration);
             Console.WriteLine($"[ZuhulAltar] Reinforcements: +[{string.Join(",", gain)}] -[{string.Join(",", lose)}].");
             return true;
         }

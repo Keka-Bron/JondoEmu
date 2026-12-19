@@ -414,7 +414,7 @@ namespace Jondo.Unity.Server.Handlers
                 long character = session.CharacterId;
                 if (!plan.TryGetValue(character, out var reward) || reward.SoulCaptureSettled
                     || !fight.HaGanado(character) || fight.Gone.Contains(character)) return;
-                reward.CapturedSoulStone = await SoulCaptureHandler.FightEndedAsync(session.Stream!, fight, true);
+                reward.CapturedSoulStone = await SoulCaptureHandler.FightEndedAsync(session, fight, true);
                 reward.SoulCaptureSettled = true;
             });
 

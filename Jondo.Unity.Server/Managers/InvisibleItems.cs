@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Text;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -47,6 +48,20 @@ namespace Jondo.Unity.Server.Managers
             Hide(uid);
             return true;
         }
+
+        // Check before encoding: the legacy frame reader below only knows the original aliases.
+        internal static bool Hides(GameEvent message) => message switch
+        {
+            ObjectAddedEvent { Object.Item: { } item } => Conceal(item.Gid, item.Uid),
+            StorageObjectUpdateEvent { Object.Item: { } item } => Conceal(item.Gid, item.Uid),
+            ObjectQuantityEvent quantity => IsHidden(quantity.Object.ObjectUid),
+            ObjectDeletedEvent deleted => IsHidden(deleted.ObjectUid),
+            StorageObjectRemovedEvent removed => IsHidden(removed.ObjectUid),
+            TextInformationEvent { MessageType: TextInformationType.TextInformationMessage,
+                MessageId: InfoMessages.ItemGained or InfoMessages.ItemLost, Parameters: [_, var template, ..] }
+                => int.TryParse(template, out int gid) && Equipment.IsInvisible(gid),
+            _ => false,
+        };
 
         // ─── The frames ─────────────────────────────────────────────────────────────────────
 

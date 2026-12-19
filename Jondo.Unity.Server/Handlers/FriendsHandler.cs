@@ -304,14 +304,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             long account = session.AccountId;
             if (account <= 0) return;
-            byte[]? warning = null;
+            Jondo.Unity.Protocol.Game.TextInformationEvent? warning = null;
             foreach (long other in Contacts.ContactsOf(account))
             {
                 if (other == account || !Contacts.IsContact(other, account) || !Contacts.WarnsOnConnection(other)) continue;
                 var friend = Playing(other);
                 if (friend == null) continue;
-                warning ??= ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(FriendOnline,
-                    HouseHandler.AccountTagOf(account).Name, session.State.CharacterName ?? "", session.CharacterId.ToString()));
+                warning ??= InfoMessages.Message(FriendOnline,
+                    HouseHandler.AccountTagOf(account).Name, session.State.CharacterName ?? "", session.CharacterId.ToString());
                 await friend.SendAsync(warning);
             }
         }

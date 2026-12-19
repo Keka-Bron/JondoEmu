@@ -142,16 +142,16 @@ namespace Jondo.Unity.Tests.World
             {
                 int spell = Breeding.NetByItem(MultiplierDragoturkeys)!.Spell;
                 Assert.True(RideCapture.MayCast(fight, breeder, spell));
-                var caught = await RideCapture.CastAsync(null!, fight, breeder, spell, centre);
+                var caught = await RideCapture.CastAsync(player, fight, breeder, spell, centre);
                 Assert.Equal(almond, Assert.Single(caught));
                 Assert.False(RideCapture.MayCast(fight, breeder, spell));
                 Assert.True(RideCapture.MayCast(fight, breeder, 0));   // anything else still goes
-                Assert.Empty(await RideCapture.CastAsync(null!, fight, breeder, spell, centre));
+                Assert.Empty(await RideCapture.CastAsync(player, fight, breeder, spell, centre));
 
                 // The ally's net finds it marked already.
                 int universal = Breeding.NetByItem(Universal)!.Spell;
                 Assert.True(RideCapture.MayCast(fight, ally, universal));
-                Assert.Empty(await RideCapture.CastAsync(null!, fight, ally, universal, centre));
+                Assert.Empty(await RideCapture.CastAsync(player, fight, ally, universal, centre));
 
                 var rides = RideCapture.RidesOf(fight.FightId, breeder.Id);
                 Assert.Equal(2, rides[Breeding.RideOfWild(AlmondDragoturkey)!.Id]);

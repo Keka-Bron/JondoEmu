@@ -3,7 +3,6 @@ using Jondo.Unity.ServerMods;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Quests;
 using Game = Jondo.Unity.Protocol.Game;
@@ -1093,9 +1092,7 @@ namespace Jondo.Unity.Server.Managers
                 int carried = Equipment.HowMany(item);
                 if (carried > 0) await QuestFollowers.TakeAsync(stream, item, carried);
                 if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
             }
             Console.WriteLine($"[Quests] Objective {objectiveId}: trail rearmed.");
             return true;
@@ -1971,7 +1968,6 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task<bool> UsedWithWhatItTakesAsync(GameSession session, int objectiveId)
         {
-            var stream = session.Stream;
             var binding = Bindings.Of(objectiveId);
             if (binding == null || binding.Kind != QuestBindingKind.Use) return true;
             // Where the objective says, when it names a place the item carries no condition for:
@@ -1980,18 +1976,14 @@ namespace Jondo.Unity.Server.Managers
             {
                 Console.WriteLine($"[Quests] Objective {objectiveId} is done on map {binding.MapId}, " +
                                   $"not on {SessionContext.State.MapId}.");
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                 return false;
             }
             foreach (var (item, count) in binding.Requires)
             {
                 if (Equipment.HowMany(item) >= count) continue;
                 Console.WriteLine($"[Quests] Objective {objectiveId} asks for {count}x{item} and it is not being carried.");
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.MissingItem));
                 return false;
             }
             if (binding.SpendsRequired) await SpendAsync(session, binding);
@@ -2012,10 +2004,7 @@ namespace Jondo.Unity.Server.Managers
             if (tokens == 0)
             {
                 if (await QuestFollowers.GiveAsync(stream, lots.Token, lots.Count))
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            InfoMessages.ItemGained, lots.Count.ToString(CultureInfo.InvariantCulture),
-                            lots.Token.ToString(CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, lots.Count, lots.Token));
                 return false;
             }
 
@@ -2028,9 +2017,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} takes a lot of {lots.Each} " +
                                   $"of {string.Join("/", lots.AnyOf)} and fewer are carried.");
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.MissingItem));
                 return false;
             }
 
@@ -2041,15 +2028,10 @@ namespace Jondo.Unity.Server.Managers
                 int take = Math.Min(left, count);
                 if (!await QuestFollowers.TakeAsync(stream, item, take)) continue;
                 left -= take;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemLost, take.ToString(CultureInfo.InvariantCulture),
-                        item.ToString(CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, take, item));
             }
             if (left > 0 || !await QuestFollowers.TakeAsync(stream, lots.Token, 1)) return false;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    InfoMessages.ItemLost, "1", lots.Token.ToString(CultureInfo.InvariantCulture))));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, 1, lots.Token));
             return Equipment.HowMany(lots.Token) == 0;
         }
 

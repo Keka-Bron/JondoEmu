@@ -190,19 +190,23 @@ public sealed class GuildStateFlowTests : IDisposable
             else await action.WaitAsync(TimeSpan.FromSeconds(5));
 
             await UntilLegacy(pipe, Op.Jle);
-            // The tokens into the bag and its weight come typed before the jle, in the capture's order.
-            var tokens = Assert.IsType<ObjectAddedEvent>(codec.Frames[0].Content);
+            // The balance, token award, notice and weight precede the contribution result.
+            Assert.Equal(new KamasUpdateEvent(GuildStore.ContributionKamas), codec.Frames[0].Content);
+            var tokens = Assert.IsType<ObjectAddedEvent>(codec.Frames[1].Content);
             Assert.Equal(GuildMissionWatcher.TokenItem, tokens.Object.Item.Gid);
-            Assert.IsType<InventoryWeightEvent>(codec.Frames[1].Content);
-            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[2].Content);
+            var notice = Assert.IsType<TextInformationEvent>(codec.Frames[2].Content);
+            Assert.Equal(InfoMessages.ItemGained, notice.MessageId);
+            Assert.Equal(new[] { tokens.Object.Item.Quantity.ToString(), GuildMissionWatcher.TokenItem.ToString() }, notice.Parameters);
+            Assert.IsType<InventoryWeightEvent>(codec.Frames[3].Content);
+            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[4].Content);
             Assert.All(codec.Frames, frame => Assert.Null(frame.Uid));
-            if (fail) Assert.Equal(3, codec.Frames.Count);
+            if (fail) Assert.Equal(5, codec.Frames.Count);
             else
             {
-                Assert.Equal(RecordingCodec.Token(3), await Packet(pipe));
-                Assert.Equal(RecordingCodec.Token(4), await Packet(pipe));
-                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[3].Content).Experience);
-                Assert.Equal(4, codec.Frames.Count);
+                Assert.Equal(RecordingCodec.Token(5), await Packet(pipe));
+                Assert.Equal(RecordingCodec.Token(6), await Packet(pipe));
+                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[5].Content).Experience);
+                Assert.Equal(6, codec.Frames.Count);
             }
             Assert.False(pipe.FromServer.DataAvailable);
             Assert.Equal(GuildStore.ContributionKamas, pipe.Session.State.Kamas);

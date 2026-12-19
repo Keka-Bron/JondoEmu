@@ -1,5 +1,5 @@
 using System.Data.Common;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -94,16 +94,16 @@ internal sealed class AlignmentWorld : IAlignmentWorld, IWorldStorage, ISimulate
     }
 
     public Task SendNoticeAsync(long characterId, string text)
-        => SendAsync(characterId, ConnectionProtocol.BuildNotice(text));
+        => SendAsync(characterId, InfoMessages.Notice(text));
 
     public Task SendSystemMessageAsync(long characterId, int message, params string[] arguments)
-        => SendAsync(characterId, ConnectionProtocol.BuildSystemMessage(message, arguments));
+        => SendAsync(characterId, InfoMessages.Message(message, arguments));
 
-    private static async Task SendAsync(long characterId, byte[] payload)
+    private static async Task SendAsync(long characterId, TextInformationEvent message)
     {
         var session = SessionRegistry.FindByCharacter(characterId);
         if (session == null || !session.IsInWorld) return;
-        try { await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, payload)); }
+        try { await session.SendAsync(message); }
         catch (Exception ex) { Program.LogDebug($"[Character notices] {characterId} could not be told: {ex.Message}"); }
     }
 

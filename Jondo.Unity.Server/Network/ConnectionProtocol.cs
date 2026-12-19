@@ -327,23 +327,6 @@ namespace Jondo.Unity.Server.Network
         public static byte[] BuildActorRemoved(long contextualId)
             => Push(Op.Kmu, Pb.New().Var(2, contextualId).Build());
 
-        /// <summary>"Load this map" (jru).</summary>
-        public static byte[] BuildLoadMap(long mapId)
-            => Push(Op.Jru, Pb.New().Var(2, mapId).Build());
-
-        /// <summary>
-        /// The two that travel with jru on every map change of the capture: lqu, which carries a
-        /// 120 and the server clock in milliseconds, and hjk, which carries the map id in a packed
-        /// list. lqn goes out between them in the capture and does not go out here: its one field
-        /// is a number we have not been able to explain (197 on entering the world, 24 on changing
-        /// map, 470 after a characteristics reset), and inventing it is worse than leaving it out.
-        /// </summary>
-        public static byte[] BuildMapClock()
-            => Push(Op.Lqu, Pb.New()
-                .Var(1, 120)
-                .Var(2, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds())
-                .Build());
-
         // ─── World: inventory ───────────────────────────────────────────────────
 
         /// <summary>An item going into a place (itd for the chest, iua for the bag).</summary>
@@ -379,16 +362,6 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>An item that leaves (itc from the chest, ium from the bag): only its identifier.</summary>
         public static byte[] BuildItemGone(long uid) => Pb.New().Var(1, uid).Build();
-
-        /// <summary>
-        /// The lottery machine says no (jbs): the reason in f3 and no prize. The capture of a refused
-        /// draw, for having already used it that day, carries f3: 1.
-        /// </summary>
-        public static byte[] BuildLotteryRefused(int reason = LotteryAlreadyUsed)
-            => Pb.New().Var(3, reason).Build();
-
-        /// <summary>The one refusal reason captured: the machine was already used that day.</summary>
-        public const int LotteryAlreadyUsed = 1;
 
         /// <summary>
         /// A private message (kth): { f1: date, f4: empty, f5: the other's id, f6: his name,

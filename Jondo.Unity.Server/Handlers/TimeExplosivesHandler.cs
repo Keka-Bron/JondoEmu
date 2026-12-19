@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Quests;
@@ -141,12 +141,9 @@ namespace Jondo.Unity.Server.Handlers
         private static Task RedeclareAsync(GameSession session, RegisteredInteractive interactive)
         {
             if (session.State.IsInFight) return Task.CompletedTask;
-            var declaration = Pb.New().Var(1, 1);
-            foreach (var action in VisibleActions(interactive, session.State.CharacterId) ?? interactive.Actions)
-                declaration.Msg(4, Pb.New().Var(1, action.SkillInstanceId).Var(2, action.SkillId).VarIfNotZero(3, action.SkillNameId));
-            declaration.Var(5, interactive.Element.Id).Var(6, interactive.Type);
-            return Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream,
-                ConnectionProtocol.Push(Op.Iwm, Pb.New().Msg(3, declaration).Build()));
+            using var context = SessionContext.Push(session);
+            var declaration = MapInteractiveMessages.Registered(interactive, session.AccountId).Element;
+            return session.SendAsync(new InteractiveElementUpdatedEvent(declaration));
         }
     }
 }

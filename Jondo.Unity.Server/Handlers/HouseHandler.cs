@@ -2,12 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.ServerMods;
 using Game = Jondo.Unity.Protocol.Game;
 
@@ -203,7 +201,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (Managers.Jail.HoldNotice(session) is { } notice)
             {
-                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(notice)));
+                await session.SendAsync(InfoMessages.Notice(notice));
                 return;
             }
             if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.House)) return;
@@ -898,7 +896,6 @@ namespace Jondo.Unity.Server.Handlers
         public const int SellerBankFull = 342;
 
         /// <summary>4/5 "{1} acaba de comprar una de tus casas por $quantity{0} kamas..."</summary>
-        public const int HouseBoughtType = 4;
         public const int HouseBought = 5;
 
         /// <summary>1/264 "Se ha(n) transferido {0} lote(s) de objetos a tu banco desde los cofres de tu casa."</summary>
@@ -912,11 +909,10 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task TellTheSellerAsync(HouseStore.Purchase done, string buyerName)
         {
             var houses = HouseListMessages.Account(done.SellerAccountId);
-            byte[] bought = ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(HouseBoughtType, HouseBought,
-                done.Price.ToString(CultureInfo.InvariantCulture), buyerName ?? ""));
-            byte[]? lots = done.LotsToSeller > 0
-                ? ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, ChestLotsToBank,
-                    done.LotsToSeller.ToString(CultureInfo.InvariantCulture)))
+            var bought = new Game.TextInformationEvent(Game.TextInformationType.TextInformationPopup, HouseBought,
+                [done.Price.ToString(CultureInfo.InvariantCulture), buyerName ?? ""]);
+            var lots = done.LotsToSeller > 0
+                ? InfoMessages.Error(ChestLotsToBank, done.LotsToSeller.ToString(CultureInfo.InvariantCulture))
                 : null;
 
             foreach (var session in SessionRegistry.InWorld())
@@ -1123,7 +1119,7 @@ namespace Jondo.Unity.Server.Handlers
             if (session == null || HouseOf(session.State) != mine) return true;
             string owner = actor.State.CharacterName;
             await GoOutAsync(session);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(ThrownOut, owner)));
+            await session.SendAsync(InfoMessages.Message(ThrownOut, owner));
             Console.WriteLine($"[Houses] {owner} throws {target} out of the house {mine.MapId}/{mine.ElementId}/{mine.Instance}.");
             return true;
         }
@@ -1199,11 +1195,11 @@ namespace Jondo.Unity.Server.Handlers
         /// kee with a house chest open: refused with the client's own sentence for it. An
         /// inference about when it is said. False when no house chest is open.
         /// </summary>
-        public static async Task<bool> KamasAsync(NetworkStream? stream)
+        public static async Task<bool> KamasAsync(GameSession session)
         {
-            var window = StorageHandler.Current;
+            var window = StorageHandler.CurrentFor(session);
             if (window == null || window.Kind != StorageHandler.Kind.HouseChest) return false;
-            await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NoKamasInHouseChest));
+            await session.SendAsync(InfoMessages.Error(NoKamasInHouseChest));
             return true;
         }
 
@@ -1236,9 +1232,6 @@ namespace Jondo.Unity.Server.Handlers
 
         private static Task KeypadAsync(GameSession session, Game.LockableCodeDialogAction action)
             => session.SendAsync(new Game.LockableShowCodeDialogEvent(action, HouseStore.CodeLength));
-
-        private static Task SendAsync(NetworkStream? stream, string opcode, byte[] body)
-            => StorageHandler.SendAsync(stream, opcode, body);
 
     }
 }

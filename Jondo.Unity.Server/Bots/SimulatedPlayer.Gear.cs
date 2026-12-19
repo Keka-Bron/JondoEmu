@@ -477,8 +477,7 @@ namespace Jondo.Unity.Server.Bots
                     if (!await Equipment.GiveAsync(stream, gid, quantity)) continue;
                     session.State.Kamas = Math.Max(0, session.State.Kamas - Outfitter.BasePrice(gid) * quantity);
                 }
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(session.State.Kamas)));
+                await session.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(session.State.Kamas));
                 DatabaseManager.SaveCurrentCharacter();
             }
         }

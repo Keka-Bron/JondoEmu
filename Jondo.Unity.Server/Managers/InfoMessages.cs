@@ -42,11 +42,16 @@ namespace Jondo.Unity.Server.Managers
     /// </summary>
     public static class InfoMessages
     {
-        internal static TextInformationEvent Notice(string text) => new(TextInformationType.TextInformationMessage, FreeText, [text]);
+        internal static TextInformationEvent Message(int id, params string[] parameters) =>
+            new(TextInformationType.TextInformationMessage, id, parameters);
+
+        internal static TextInformationEvent Error(int id, params string[] parameters) =>
+            new(TextInformationType.TextInformationError, id, parameters);
+
+        internal static TextInformationEvent Notice(string text) => Message(FreeText, text ?? "");
 
         internal static TextInformationEvent ItemChange(int message, int quantity, int item) =>
-            new(TextInformationType.TextInformationMessage, message,
-                [quantity.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture)]);
+            Message(message, quantity.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture));
 
         /// <summary>Normal information. Proto3 does not send the field.</summary>
         public const int Info = 0;

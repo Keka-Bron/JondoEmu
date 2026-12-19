@@ -1134,7 +1134,7 @@ namespace Jondo.Unity.Server.Handlers
                 ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
                     new { source = "command", gid, quantity });
             }
-            if (stone != null && !await SoulCaptureHandler.GrantAsync(session.Stream!, stone))
+            if (stone != null && !await SoulCaptureHandler.GrantAsync(session, stone))
             {
                 await InventoryMessages.WeighAsync(session);
                 await ReplyAsync(session, "questitems.failed", stone.Item);

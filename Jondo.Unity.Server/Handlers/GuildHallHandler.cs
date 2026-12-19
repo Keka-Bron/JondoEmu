@@ -70,7 +70,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var hall = GuildHalls.ById(choice.HallId);
             byte[] told = ConnectionProtocol.Push(Op.Jqf, GuildProtocol.BuildHallTheme(theme));
-            byte[] staged = ConnectionProtocol.Push(Op.Hpm, GuildRaidStagings.BuildPlay(GuildHalls.StagingOf(theme), GuildRaidStagings.FromStart));
+            var staged = GuildRaidStagings.PlayEvent(GuildHalls.StagingOf(theme));
             foreach (var member in GuildStore.Members(guild.Id))
             {
                 var session = SessionRegistry.FindByCharacter(member.CharacterId);

@@ -81,10 +81,12 @@ namespace Jondo.Unity.Tests.Content
                 Assert.Equal(0, pipe.Session.State.Kamas);
                 Assert.Contains(MarkedFeeMark, pipe.Session.State.ElementsUsed);
                 Assert.Equal(MarkedFeeNextLine, pipe.Session.State.OpenDialogueMessage);
-                Assert.Equal(ConnectionProtocol.BuildKamas(0), await pipe.Next(Op.Ivf));
-                Assert.Equal(ConnectionProtocol.BuildSystemMessage(InfoMessages.KamasLost, "10000"),
-                             await pipe.Next(Op.Lqn));
-                await pipe.Next("ios");
+                Assert.Equal(0, (await pipe.NextEvent<Game.KamasUpdateEvent>()).Quantity);
+                var paid = await pipe.NextEvent<Game.TextInformationEvent>();
+                Assert.Equal(Game.TextInformationType.TextInformationMessage, paid.MessageType);
+                Assert.Equal(InfoMessages.KamasLost, paid.MessageId);
+                Assert.Equal("10000", Assert.Single(paid.Parameters));
+                await pipe.NextEvent<Game.NpcDialogQuestionEvent>();
                 await pipe.Quiet();
             }
             finally

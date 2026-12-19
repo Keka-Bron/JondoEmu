@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -29,9 +29,6 @@ namespace Jondo.Unity.Server.Handlers
         public const int NotEnoughKamas = 82;
 
         private static readonly Random _dice = new();
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
 
         private static long Now => DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
 
@@ -171,16 +168,14 @@ namespace Jondo.Unity.Server.Handlers
                 if (!Wants(log, criminal)) return close;
                 if (GameState.Kamas < WantedPosters.InformationPrice)
                 {
-                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NotEnoughKamas)));
+                    await SessionContext.Current.SendAsync(InfoMessages.Error(NotEnoughKamas));
                     return close;
                 }
 
                 GameState.Kamas -= WantedPosters.InformationPrice;
                 DatabaseManager.SaveCurrentCharacter();
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    InfoMessages.KamasLost, WantedPosters.InformationPrice.ToString())));
+                await SessionContext.Current.SendAsync(new KamasUpdateEvent(GameState.Kamas));
+                await SessionContext.Current.SendAsync(InfoMessages.Message(InfoMessages.KamasLost, WantedPosters.InformationPrice.ToString()));
                 SessionContext.State.WantedAskedAbout = criminal.Monster;
                 return (report.Found, new long[] { jailer.Listen });
             }

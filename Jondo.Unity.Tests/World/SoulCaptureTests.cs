@@ -170,7 +170,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(remainingEmpty > 0 ? 1 : 0, stored.Count(i => i.Position == SoulCapture.Slot));
                 var soul = Assert.Single(stone.Effects, SoulCapture.IsSoulEffect);
                 Assert.Equal((4058, 799L, 1L, 0L), (soul.Effect, soul.Value, soul.DiceNum, soul.DiceSide));
-                Assert.Null(await SoulCaptureHandler.FightEndedAsync(pipe.ToClient, fight, true));
+                Assert.Null(await SoulCaptureHandler.FightEndedAsync(pipe.Session, fight, true));
 
                 var codec = new GameCodec();
                 FightEndEvent? result = null;

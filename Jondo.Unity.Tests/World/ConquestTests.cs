@@ -763,7 +763,7 @@ namespace Jondo.Unity.Tests.World
 
             // His ally the resurrector raises him.
             using (SessionContext.Push(c.Session))
-                Assert.True(await ConquestHandler.UseRolePotionAsync(c.ToClient, Equipment.ByUid(potion.Uid)));
+                Assert.True(await ConquestHandler.UseRolePotionAsync(c.Session, Equipment.ByUid(potion.Uid)));
             Assert.Equal(KothProtocol.BuildLifeState(KothProtocol.Alive), await Economy.RecyclingTests.Until(b, Op.Kup));
             Assert.Empty(war.Fallen);
             Assert.True(ConquestHandler.FightsInAWar(CharacterB));

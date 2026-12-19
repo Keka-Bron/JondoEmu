@@ -25,9 +25,7 @@ internal static class MapActorMessages
         EntityLook look, AlignmentInformation? alignment, MutantInformation? mutation, IReadOnlyList<HumanOption> options)
         => Roleplay(character.Id, cell, facing, look, new RolePlayActorCaseNamedActor(new(character.Name,
             new NamedActorCaseHumanoidInformation(new(alignment, mutation, accountId, options.ToArray(),
-                Hierarchy.RolePlayer, Handlers.OverloadRestriction.RememberActorOverload(character.Id)
-                    ? [Restriction.CannotRun, Restriction.CannotAttackAsMutant]
-                    : [Restriction.CannotAttackAsMutant], Gender.Male)))));
+                Hierarchy.RolePlayer, Handlers.OverloadRestriction.ForActor(character.Id), Gender.Male)))));
 
     private static HumanOption[] Options(long characterId, int level)
     {

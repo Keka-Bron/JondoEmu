@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -63,9 +61,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             if (!await Equipment.GiveAsync(stream, lockOfHair, 1)) return;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    InfoMessages.ItemGained, "1", lockOfHair.ToString(CultureInfo.InvariantCulture))));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, lockOfHair));
             Console.WriteLine($"[Items] {state.CharacterName} cuts a lock of hair off {target} (class {other.Breed}): item {lockOfHair}.");
         }
     }

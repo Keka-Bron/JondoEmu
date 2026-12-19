@@ -231,7 +231,7 @@ namespace Jondo.Unity.Tests.Quests
                     // Dragenerys' soul alone: the partial reply is offered, the whole one is not.
                     var stone = new SoulCapture.Stone(SoulCapture.FullStone,
                         new[] { new SoulCapture.Soul(Dragenerys, 1, 0, false, false) });
-                    Assert.True(await SoulCaptureHandler.GrantAsync(pipe.ToClient, stone));
+                    Assert.True(await SoulCaptureHandler.GrantAsync(pipe.Session, stone));
                     Assert.True(QuestEngine.HandsOverEnough(Souls, partial: true));
                     Assert.False(QuestEngine.HandsOverEnough(Souls, partial: false));
 

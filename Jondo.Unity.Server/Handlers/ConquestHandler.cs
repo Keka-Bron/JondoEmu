@@ -62,9 +62,6 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>«No puedes iniciar una búsqueda de koliseo cuando estás participando en un AcA.», info 1.</summary>
         public const int NoKoliseoInAWar = 713;
 
-        /// <summary>The PvP notices' info type.</summary>
-        private const int PvpNotice = 2;
-
         /// <summary>
         /// The scout's potion's effect (28214, «aliviar la carga que tengas en un prisma»): drunk on
         /// the prism's map, what he carried is his alliance's.
@@ -173,8 +170,8 @@ namespace Jondo.Unity.Server.Handlers
             await ChangeStateAsync(prism, PrismStore.Vulnerable, ends);
             Conquests.Start(prism.SubAreaId, prism.AllianceId, nowMs, ends, prism.MapId);
 
-            byte[] defend = Notice(YourTerritoryVulnerable, prism.SubAreaId);
-            byte[] take = Notice(TerritoryVulnerable, prism.SubAreaId);
+            var defend = Notice(YourTerritoryVulnerable, prism.SubAreaId);
+            var take = Notice(TerritoryVulnerable, prism.SubAreaId);
             foreach (var session in SessionRegistry.InWorld())
             {
                 long id = session.State.CharacterId;
@@ -250,12 +247,10 @@ namespace Jondo.Unity.Server.Handlers
                 await PrismHandler.GoneAsync(prism);
                 var loser = AllianceStore.ById(prism.AllianceId);
                 if (loser != null)
-                    await AllianceHandler.TellMembersAsync(loser, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildSystemMessage(PrismHandler.OneOfYoursDestroyed)));
+                    await AllianceHandler.TellMembersAsync(loser, InfoMessages.Message(PrismHandler.OneOfYoursDestroyed));
 
-                await AllianceHandler.TellMembersAsync(winner, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(OnlyYoursMayPlace, war.SubAreaId.ToString(),
-                                                          Conquests.PriorityMinutes.ToString())));
+                await AllianceHandler.TellMembersAsync(winner, InfoMessages.Message(OnlyYoursMayPlace,
+                    war.SubAreaId.ToString(), Conquests.PriorityMinutes.ToString()));
                 Program.LogDebug($"[Conquest] «{winner.Name}» conquers subarea {war.SubAreaId}.");
             }
 
@@ -589,7 +584,7 @@ namespace Jondo.Unity.Server.Handlers
             war.Freed[id] = true;
             await session.SendAsync(new Game.CharacterLifeStatusEvent(Game.CharacterLifeStatus.AliveAndKicking, 0));
             var (savePoint, _) = FightHandler.SavePointOf(id);
-            using (SessionContext.Push(session)) await WorldMoveHandler.TeleportAsync(session.Stream, savePoint);
+            await WorldMoveHandler.TeleportAsync(session, savePoint);
             Program.LogDebug($"[Conquest] The soul of {session.State.CharacterName} is freed from subarea {war.SubAreaId}.");
         }
 
@@ -597,18 +592,17 @@ namespace Jondo.Unity.Server.Handlers
         /// The resurrector's potion: his allies' tombs on his map rise, back in the count and the
         /// fights. With none there, nothing is spent.
         /// </summary>
-        private static async Task<bool> ResurrectorPotionAsync(NetworkStream stream, Equipment.Item item)
+        private static async Task<bool> ResurrectorPotionAsync(GameSession me, Equipment.Item item)
         {
-            var (war, me, mine) = RoleHolder(KothRoles.Resurrector);
+            var (war, mine) = RoleHolder(me, KothRoles.Resurrector);
             var risen = war == null ? new List<GameSession>()
                 : TombsAround(war, me, alliance => alliance == mine);
             if (risen.Count == 0)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await me.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                 return true;
             }
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(me, item.Uid)) return true;
             foreach (var tomb in risen)
             {
                 long id = tomb.State.CharacterId;
@@ -626,18 +620,17 @@ namespace Jondo.Unity.Server.Handlers
         /// The gravedigger's potion: his enemies' tombs on his map have their souls freed -- out of
         /// this conquest for good, sent back to their save points. With none there, nothing is spent.
         /// </summary>
-        private static async Task<bool> GravediggerPotionAsync(NetworkStream stream, Equipment.Item item)
+        private static async Task<bool> GravediggerPotionAsync(GameSession me, Equipment.Item item)
         {
-            var (war, me, mine) = RoleHolder(KothRoles.Gravedigger);
+            var (war, mine) = RoleHolder(me, KothRoles.Gravedigger);
             var freed = war == null ? new List<GameSession>()
                 : TombsAround(war, me, alliance => alliance != mine);
             if (freed.Count == 0)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await me.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                 return true;
             }
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(me, item.Uid)) return true;
             foreach (var tomb in freed) await FreeAsync(war, tomb);
             Program.LogDebug($"[Conquest] Gravedigger {me.State.CharacterName} frees {freed.Count} soul(s).");
             await SendRolesAsync(war);
@@ -645,13 +638,12 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The conquest of the session being served, if it fights there with this role, and its alliance.</summary>
-        private static (Conquests.War War, GameSession Me, long Alliance) RoleHolder(int role)
+        private static (Conquests.War War, long Alliance) RoleHolder(GameSession me, int role)
         {
-            var me = SessionContext.Current;
             long id = me.State.CharacterId;
             var war = Conquests.In(SubAreaOf(WhereIs(me)));
-            if (war == null || !FightsInAWar(id) || RoleIn(war, id) != role) return (null, me, 0);
-            return (war, me, war.Admitted[id].Alliance);
+            if (war == null || !FightsInAWar(id) || RoleIn(war, id) != role) return (null, 0);
+            return (war, war.Admitted[id].Alliance);
         }
 
         /// <summary>The tombs on the map of the session being served whose alliance passes the test.</summary>
@@ -669,7 +661,7 @@ namespace Jondo.Unity.Server.Handlers
         /// the role and fighting in a conquest may drink one; anybody else hears «No cumples los
         /// requisitos». False when the item is no role potion.
         /// </summary>
-        public static async Task<bool> UseRolePotionAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> UseRolePotionAsync(GameSession session, Equipment.Item item)
         {
             string criterion = DatabaseManager.GetItemTemplateCriterion(item.Template) ?? "";
             bool forARole = AllianceData.KothRoles.Any(r => r.Certificate != 0
@@ -677,12 +669,12 @@ namespace Jondo.Unity.Server.Handlers
             if (!forARole) return false;
 
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
-            if (effects.Any(e => e.EffectId == ScoutPotionEffect)) return await ScoutPotionAsync(stream, item);
-            if (effects.Any(e => e.EffectId == SentinelPotionEffect)) return await SentinelPotionAsync(stream, item);
-            if (effects.Any(e => e.EffectId == ResurrectorPotionEffect)) return await ResurrectorPotionAsync(stream, item);
-            if (effects.Any(e => e.EffectId == GravediggerPotionEffect)) return await GravediggerPotionAsync(stream, item);
-            await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+            using var context = SessionContext.Push(session);
+            if (effects.Any(e => e.EffectId == ScoutPotionEffect)) return await ScoutPotionAsync(session, item);
+            if (effects.Any(e => e.EffectId == SentinelPotionEffect)) return await SentinelPotionAsync(session, item);
+            if (effects.Any(e => e.EffectId == ResurrectorPotionEffect)) return await ResurrectorPotionAsync(session, item);
+            if (effects.Any(e => e.EffectId == GravediggerPotionEffect)) return await GravediggerPotionAsync(session, item);
+            await session.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
             return true;
         }
 
@@ -690,18 +682,16 @@ namespace Jondo.Unity.Server.Handlers
         /// The sentinel's potion: spent, and he stands guard on his map until he leaves it or the
         /// conquest ends (<see cref="OnWalkedAsync"/>).
         /// </summary>
-        private static async Task<bool> SentinelPotionAsync(NetworkStream stream, Equipment.Item item)
+        private static async Task<bool> SentinelPotionAsync(GameSession me, Equipment.Item item)
         {
-            var me = SessionContext.Current;
             long id = me.State.CharacterId;
             var war = Conquests.In(SubAreaOf(WhereIs(me)));
             if (war == null || !FightsInAWar(id) || RoleIn(war, id) != KothRoles.Sentinel)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await me.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                 return true;
             }
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(me, item.Uid)) return true;
             war.Sentinels[id] = me.State.MapId;
             Program.LogDebug($"[Conquest] Sentinel {me.State.CharacterName} stands guard on map {me.State.MapId}.");
             return true;
@@ -745,25 +735,22 @@ namespace Jondo.Unity.Server.Handlers
         /// The scout's potion: by a scout of a conquest, on its prism's map, what he carried goes to
         /// his alliance's prism points and the potion is spent; elsewhere in the zone, 701.
         /// </summary>
-        private static async Task<bool> ScoutPotionAsync(NetworkStream stream, Equipment.Item item)
+        private static async Task<bool> ScoutPotionAsync(GameSession me, Equipment.Item item)
         {
-            var me = SessionContext.Current;
             long id = me.State.CharacterId;
             var war = Conquests.In(SubAreaOf(WhereIs(me)));
             if (war == null || !FightsInAWar(id) || RoleIn(war, id) != KothRoles.Scout)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await me.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                 return true;
             }
             if (WhereIs(me) != war.PrismMapId)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, ScoutOnThePrismMap)));
+                await me.SendAsync(InfoMessages.Error(ScoutOnThePrismMap));
                 return true;
             }
             if (!war.ScoutCarried.TryGetValue(id, out int carried) || carried <= 0) return true;
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(me, item.Uid)) return true;
 
             long handed = Conquests.HandIn(war, id, war.Admitted[id].Alliance);
             Program.LogDebug($"[Conquest] Scout {me.State.CharacterName} hands in {handed} point(s) on the prism's map.");
@@ -786,13 +773,7 @@ namespace Jondo.Unity.Server.Handlers
             return pacified <= 0 ? (PrismStore.Normal, 0) : (PrismStore.Pacified, nowMs + pacified);
         }
 
-        private static byte[] Notice(int id, int subAreaId)
-            => ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(PvpNotice, id, subAreaId.ToString()));
-
-        private static async Task SendAsync(NetworkStream stream, byte[] frame)
-        {
-            if (stream == null) return;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-        }
+        private static Game.TextInformationEvent Notice(int id, int subAreaId)
+            => new(Game.TextInformationType.TextInformationPvp, id, [subAreaId.ToString()]);
     }
 }

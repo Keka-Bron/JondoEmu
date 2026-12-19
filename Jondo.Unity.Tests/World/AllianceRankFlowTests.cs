@@ -318,8 +318,10 @@ public sealed class AllianceRankFlowTests : IDisposable
         using var context = SessionContext.Push(member.Session);
         await AllianceHandler.EditRankAsync(member.ToClient, ConnectionProtocol.Push(Op.Mbd,
             Pb.New().Msg(1, Pb.New().Str(2, "Forbidden").Msg(4, Pb.New().Var(2, 91_002)).Var(5, 2)).Build()));
-        Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(member), Op.Lqn));
-        Assert.Empty(spy.Encoded);
+        var refusal = await member.NextEvent<TextInformationEvent>();
+        Assert.Equal(TextInformationType.TextInformationError, refusal.MessageType);
+        Assert.Equal(AllianceHandler.MissingRight, refusal.MessageId);
+        Assert.IsType<TextInformationEvent>(Assert.Single(spy.Encoded).Content);
         Assert.Equal("alliance.rank.2.name", Rank(AllianceRankService.Live.Snapshot(alliance.Id), 2).Name);
         await member.Quiet();
     }

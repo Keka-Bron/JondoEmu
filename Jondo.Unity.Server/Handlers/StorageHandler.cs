@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -297,14 +296,5 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Storage] The inventory list could not be read again: {ex.Message}");
             }
         }
-
-        /// <summary>
-        /// To this session's client. With no stream -- a test, or anything run outside a
-        /// connection -- it goes through the session, which drops it when there is no socket.
-        /// </summary>
-        internal static Task SendAsync(NetworkStream? stream, string opcode, byte[] body)
-            => stream != null
-                ? Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(opcode, body))
-                : SessionContext.Current.SendAsync(ConnectionProtocol.Push(opcode, body));
     }
 }

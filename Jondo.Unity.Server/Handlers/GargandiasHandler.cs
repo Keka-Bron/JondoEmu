@@ -123,7 +123,7 @@ namespace Jondo.Unity.Server.Handlers
 
             Achievements.SetTally(Gargandias.TriesKind, Gargandias.WeekKey(Clock()), tries + 1);
             if (!Alterations.Has(SessionContext.State.CharacterId, Gargandias.Access))
-                await AlterationHandler.GainAsync(stream, Gargandias.Access);
+                await AlterationHandler.GainAsync(SessionContext.Current, Gargandias.Access);
             Console.WriteLine($"[Gargandias] {SessionContext.State.CharacterName} offers {Gargandias.CostOf(tries)} x {item}: " +
                               $"try {tries + 1} of {Gargandias.TriesAWeek} this week.");
             return (lines.Shine[step], new[] { lines.Grate[step] }, null);

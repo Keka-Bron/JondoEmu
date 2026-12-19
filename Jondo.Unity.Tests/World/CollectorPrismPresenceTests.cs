@@ -207,8 +207,10 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         using var peer = new Recipient(Owner + 1, Map);
         var fight = new FightInstance(7_966_003, Map, Map + 9) { TaxCollectorUuid = collector.Uuid };
         await TaxCollectorHandler.FightEndedAsync(fight, attackersWon: true);
-        Assert.Equal(new[] { "hjw", "typed-remove", "hlc", "lqn" }, own.Labels);
-        Assert.Equal(new ContextRemoveElementEvent(collector.ContextId), Assert.Single(own.Codec.Frames).Content);
+        Assert.Equal(new[] { "hjw", "typed-remove", "hlc", "typed-notice" }, own.Labels);
+        Assert.Collection(own.Codec.Frames,
+            frame => Assert.Equal(new ContextRemoveElementEvent(collector.ContextId), frame.Content),
+            frame => Assert.Equal(1579, Assert.IsType<TextInformationEvent>(frame.Content).MessageId));
         Assert.Equal(new[] { "typed-remove" }, peer.Labels);
         Assert.Null(TaxCollectorStore.OnMap(Map));
     }
@@ -360,7 +362,13 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         internal RecordingCodec Codec = new();
         internal GameSession Session;
         internal string[] Labels => Packets.Select(packet => packet is [0x71, var index]
-            ? Codec.Frames[index - 1].Content is ContextRemoveElementEvent ? "typed-remove" : "typed-show"
+            ? Codec.Frames[index - 1].Content switch
+            {
+                ContextRemoveElementEvent => "typed-remove",
+                TextInformationEvent => "typed-notice",
+                GameRolePlayShowActorsEvent => "typed-show",
+                var other => other.GetType().Name,
+            }
             : ConnectionProtocol.ReadOpcode(packet)!).ToArray();
         internal Recipient(long id, long map, long fightId = 0, bool failTransport = false)
         {

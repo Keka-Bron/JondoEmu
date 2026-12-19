@@ -5917,7 +5917,7 @@ namespace Jondo.Unity.Server.Handlers
             if (cost > 0) await DispararAsync(stream, fight, caster, "CAP");
             // A capture net's spell spends the net and marks the wild rides it reaches (RideCapture).
             if (Managers.RideCapture.IsDomestication(spell))
-                await Managers.RideCapture.CastAsync(stream, fight, caster, spell, cell);
+                await Managers.RideCapture.CastAsync(SessionContext.Current, fight, caster, spell, cell);
             if (aQuien != 0) caster.LanzadosPorObjetivo[(spell, aQuien)] = sobreEse + 1;
             // Casting gives an invisible one away: his enemies see where the spell came from.
             if (Managers.MonsterTactics.IsInvisible(caster)) caster.LastSeenCell = caster.CellId;
@@ -14300,13 +14300,13 @@ namespace Jondo.Unity.Server.Handlers
             var soulReward = RewardOf(fight, GameState.CharacterId);
             int? capturedSoulStone = soulReward is { SoulCaptureSettled: true }
                 ? soulReward.CapturedSoulStone
-                : await SoulCaptureHandler.FightEndedAsync(stream, fight, won);
+                : await SoulCaptureHandler.FightEndedAsync(session, fight, won);
 
             // And a wanted criminal, for whoever is after him.
             await WantedHandler.FightEndedAsync(stream, fight, won);
 
             // And the alterations a beaten monster leaves: the feathers of Lord Crow's library.
-            await Managers.FightWinAlterations.FightEndedAsync(stream, fight, won);
+            await Managers.FightWinAlterations.FightEndedAsync(session, fight, won);
 
             // And this is where it is applied. On the wire it does NOT travel broken down: the
             // percentage only exists inside the placement's ldd, and the final figure arrives with
@@ -14671,8 +14671,7 @@ namespace Jondo.Unity.Server.Handlers
             // And what the quest tells of the end: the sacrifice's own words, or the win's.
             int endMessage = !alliesAlive ? 0 : fight.Sacrificed ? fight.SacrificeMessage : fight.WinMessage;
             if (endMessage != 0)
-                await WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, endMessage, Array.Empty<string>())));
+                await session.SendAsync(InfoMessages.Message(endMessage));
             // The ally who died in his place no longer follows him.
             if (alliesAlive && fight.Sacrificed && fight.SacrificeTakes != 0)
                 await Managers.QuestFollowers.TakeAsync(stream, fight.SacrificeTakes, 1);

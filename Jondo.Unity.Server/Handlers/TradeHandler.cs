@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Game = Jondo.Unity.Protocol.Game;
@@ -482,16 +481,11 @@ namespace Jondo.Unity.Server.Handlers
 
         internal readonly record struct GivenStack(long Uid, int Left, int Gid, string Effects)
         {
-            public string Opcode => Left == 0 ? Op.Ium : Op.Ivj;
-            public byte[] Body => Left == 0 ? ConnectionProtocol.BuildItemGone(Uid) : TradeProtocol.BuildQuantity(Uid, Left);
-            public Game.GameEvent Update => Left == 0 ? new Game.ObjectDeletedEvent(checked((int)Uid))
-                : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Left), []);
+            public Game.GameEvent Update => InventoryMessages.StackRemaining(Uid, Left);
         }
 
         internal readonly record struct ReceivedStack(long Uid, int Quantity, HavenBagStore.StoredItem? NewStack)
         {
-            public string Opcode => NewStack == null ? Op.Ivj : Op.Iua;
-            public byte[] Body => NewStack == null ? TradeProtocol.BuildQuantity(Uid, Quantity) : ConnectionProtocol.BuildItemArrived(3, NewStack);
             public Game.GameEvent Update => NewStack == null
                 ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Quantity), [])
                 : new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(NewStack));

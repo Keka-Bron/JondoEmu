@@ -2,7 +2,6 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -183,9 +182,7 @@ namespace Jondo.Unity.Server.Handlers
                     Console.WriteLine($"[Equipment] Item {uid} needs level {pide} and the character " +
                                       $"has {session.State.CharacterLevel}. It is not put on.");
 
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                            Managers.InfoMessages.Warning, Managers.InfoMessages.LevelTooLow)));
+                    await session.SendAsync(Managers.InfoMessages.Error(Managers.InfoMessages.LevelTooLow));
 
                     // And it is put back where it was, otherwise the client leaves it drawn in the new slot
                     // until something refreshes its inventory.

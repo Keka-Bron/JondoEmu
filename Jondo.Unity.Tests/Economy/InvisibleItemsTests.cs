@@ -2,6 +2,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -137,6 +138,7 @@ namespace Jondo.Unity.Tests.Economy
                     Equipment.LoadFrom(Character);
                     var flag = await Equipment.GrantAsync(pipe.Session, QuestFlag, 2);
                     if (flag == null) return;   // no item data
+                    await pipe.Session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 2, QuestFlag));
                     await Equipment.GrantAsync(pipe.Session, QuestFlag, 1);   // onto the stack: an ivj
 
                     // Stored and counted, and a quest criterion finds it: PO=26687.
@@ -153,7 +155,7 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Nothing went out for any of it: the first thing the client hears is the larva.
                     await Equipment.GrantAsync(pipe.Session, Larva, 1);
-                    Assert.Equal(Op.Iua, (await pipe.NextAny()).Opcode);
+                    Assert.Equal(Larva, (await pipe.NextEvent<Game.ObjectAddedEvent>()).Object.Item.Gid);
                     await pipe.Quiet();
                 }
             }

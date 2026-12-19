@@ -497,7 +497,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (!Alterations.Has(who, dimension.Alteration))
                 {
-                    await AlterationHandler.GainAsync(stream, dimension.Alteration);
+                    await AlterationHandler.GainAsync(SessionContext.Current, dimension.Alteration);
                     Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has found {dimension.Name}'s fissure: its portal is open to him.");
                 }
 
