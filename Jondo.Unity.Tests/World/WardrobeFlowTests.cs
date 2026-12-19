@@ -1,4 +1,3 @@
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server;
@@ -55,22 +54,22 @@ public sealed class WardrobeFlowTests : IDisposable
         using var context = SessionContext.Push(other.Session);
         using var turn = await pipe.Session.EnterTurnAsync();
         await WardrobeHandler.SendOwnedAsync(pipe.Session).WaitAsync(TimeSpan.FromSeconds(5));
-        for (int i = 1; i <= 8; i++) Assert.Equal(new byte[] { 0x78, (byte)i }, await Packet(pipe));
-        Assert.Equal(new byte[] { 0x78, 1 }, await Packet(other));
-        var collection = Assert.IsType<CosmeticInventoryLoadedEvent>(codec.Frames[1].Content);
+        var (collection, list) = await NextEntryAsync(pipe);
+        await other.NextEvent<GameRolePlayShowActorsEvent>();
         Assert.Equal(new[] { 616, 617 }, collection.Heads);
         Assert.Equal(9256, Assert.Single(collection.Objects).Gid);
-        var list = Assert.IsType<OutfitsLoadedEvent>(codec.Frames[2].Content);
-        Assert.Equal(new[] { ConnectionProtocol.OutfitIdOf(_owner), saved.Uuid }, list.Outfits.Select(row => row.Uuid));
+        Assert.Equal(new[] { AppearanceIds.DefaultOutfit(_owner), saved.Uuid }, list.Outfits.Select(row => row.Uuid));
         Assert.Equal(character.HeadId, list.Current!.HeadId);
         Assert.Equal(617, list.Outfits[1].HeadId);
         Assert.Equal(77, list.Current.TitleId);
         Assert.Equal(135, list.Current.OrnamentId);
-        Assert.IsType<TitleSelectedEvent>(codec.Frames[4].Content);
-        Assert.IsType<OrnamentSelectedEvent>(codec.Frames[5].Content);
         Assert.IsType<GameRolePlayShowActorsEvent>(Assert.Single(otherCodec.Frames).Content);
-        Assert.Equal(ConnectionProtocol.LookIdOf(_owner), Assert.IsType<OutfitLookUpdatedEvent>(codec.Frames[7].Content).OutfitId);
+        Assert.Equal(8, codec.Frames.Count);
         Assert.All(codec.Frames.Concat(otherCodec.Frames), frame => Assert.Null(frame.Uid));
+        // Keep the original server objects: decoded copies cannot reveal later mutation.
+        var sent = codec.Frames.Select(frame => frame.Content);
+        var firstList = Assert.Single(sent.OfType<OutfitsLoadedEvent>());
+        var firstCollection = Assert.Single(sent.OfType<CosmeticInventoryLoadedEvent>());
         Assert.Same(other.Session, SessionContext.Actual);
         Assert.Equal(0, pipe.Session.UnoCadaVez.CurrentCount);
 
@@ -80,51 +79,41 @@ public sealed class WardrobeFlowTests : IDisposable
         pipe.Session.State.FightId = 97;
         pipe.Session.State.IsInFight = true;
         await WardrobeHandler.SendOwnedAsync(pipe.Session);
-        for (int i = 9; i <= 16; i++) Assert.Equal(new byte[] { 0x78, (byte)i }, await Packet(pipe));
-        Assert.Empty(Assert.IsType<CosmeticInventoryLoadedEvent>(codec.Frames[9].Content).Objects);
-        Assert.Empty(Assert.IsType<CosmeticInventoryLoadedEvent>(codec.Frames[9].Content).Heads);
-        Assert.Single(Assert.IsType<OutfitsLoadedEvent>(codec.Frames[10].Content).Outfits);
+        var (refreshed, remaining) = await NextEntryAsync(pipe);
+        Assert.Empty(refreshed.Objects);
+        Assert.Empty(refreshed.Heads);
+        Assert.Single(remaining.Outfits);
+        Assert.Equal(16, codec.Frames.Count);
         Assert.Single(otherCodec.Frames); // A fighting source does not refresh the roleplay map.
-        Assert.Equal(2, list.Outfits.Count);
-        Assert.Single(collection.Objects);
+        Assert.Equal(2, firstList.Outfits.Count);
+        Assert.Single(firstCollection.Objects);
     }
 
     [Fact]
     public async Task Real_codec_frames_preserve_entry_order_empty_cosmetics_and_head_policy_in_windows()
     {
-        var codec = new GameCodec();
         await using var pipe = await ClientPipe.OpenAsync(Account, _owner, Map);
         var ambient = GameSession.SinSocket();
         ambient.State.CharacterId = _other;
         using var context = SessionContext.Push(ambient);
         await WardrobeHandler.SendOwnedAsync(pipe.Session);
-        var frames = new List<GameFrame>();
-        var aliases = new List<string>();
-        for (int i = 0; i < 8; i++)
-        {
-            var packet = await Packet(pipe);
-            frames.Add(codec.Decode(packet));
-            aliases.Add(codec.ReadEnvelope(packet).Alias);
-        }
-        Assert.Equal(new[] { "hhy", "lwt", "lyt", "lym", "hid", "hif", "jsn", "lxc" }, aliases);
-        Assert.All(frames, frame => Assert.Null(frame.Uid));
-        Assert.Empty(Assert.IsType<CosmeticInventoryLoadedEvent>(frames[1].Content).Objects);
-        var outfit = Assert.Single(Assert.IsType<OutfitsLoadedEvent>(frames[2].Content).Outfits);
+        var (cosmetics, outfits) = await NextEntryAsync(pipe);
+        Assert.Empty(cosmetics.Objects);
+        var outfit = Assert.Single(outfits.Outfits);
         Assert.Equal(1, outfit.HeadId);
         Assert.NotNull(outfit.Colors);
         Assert.NotNull(outfit.EntityLook);
-        // Shared legacy window/action adapters use the same corrected semantic outfit.
+        // The window and the outfit list use the same corrected semantic outfit.
         using (SessionContext.Push(pipe.Session))
         {
             var character = DatabaseManager.GetCharacterById(_owner)!;
             var stored = new Outfits.Outfit("distinct", 99, "Saved", -1, false, DateTime.UtcNow,
                 Outfits.Worn(character) with { Head = 617 });
-            var field = ProtoMessage.Parse(ConnectionProtocol.BuildOutfit(character, stored)).Fields.Single(f => f.FieldNumber == 11);
-            Assert.Equal(617L, field.VarIntValue);
+            Assert.Equal(617, WardrobeMessages.Live.Outfit(character, stored).HeadId);
         }
         Assert.Same(ambient, SessionContext.Actual);
         await CosmeticCollectionHandler.SendAsync(pipe.Session);
-        Assert.Empty(Assert.IsType<CosmeticInventoryLoadedEvent>(codec.Decode(await Packet(pipe)).Content).Heads);
+        Assert.Empty((await pipe.NextEvent<CosmeticInventoryLoadedEvent>()).Heads);
     }
 
     [Fact]
@@ -141,8 +130,7 @@ public sealed class WardrobeFlowTests : IDisposable
         ambient.State.CharacterId = _other;
         using var context = SessionContext.Push(ambient);
         using var turn = await owner.EnterTurnAsync();
-        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => WardrobeHandler.SaveAsync(owner,
-            ConnectionProtocol.Push(Op.Lxs, []))));
+        Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => WardrobeHandler.SaveAsync(owner, 0)));
         Assert.IsType<TitleSelectedEvent>(Assert.Single(codec.Frames).Content);
         Assert.Equal((77, 135), Wardrobe.Of(_owner));
         Assert.Equal((0, 0), Wardrobe.Of(_other));
@@ -151,9 +139,10 @@ public sealed class WardrobeFlowTests : IDisposable
     }
 
     [Fact]
-    public async Task Save_orders_typed_notifications_before_the_correlated_legacy_acknowledgement()
+    public async Task Save_orders_private_notifications_and_map_refresh_before_the_correlated_acknowledgement()
     {
         await using var pipe = await ClientPipe.OpenAsync(Account, _owner, Map);
+        await using var observer = await ClientPipe.OpenAsync(OtherAccount, _other, Map);
         pipe.Session.State.IsWardrobeDraftLoaded = true;
         pipe.Session.State.WardrobeDraftTitle = 77;
         pipe.Session.State.WardrobeDraftOrnament = 135;
@@ -161,24 +150,33 @@ public sealed class WardrobeFlowTests : IDisposable
         ambient.State.CharacterId = _other;
         using var context = SessionContext.Push(ambient);
         using var turn = await pipe.Session.EnterTurnAsync();
-        var request = Pb.New().Msg(2, Pb.New().Msg(1, Pb.New()
-            .Str(1, "type.ankama.com/" + Op.Lxs).Bytes(2, [])).Var(2, -71)).Build();
-        await WardrobeHandler.SaveAsync(pipe.Session, request).WaitAsync(TimeSpan.FromSeconds(5));
-        var codec = new GameCodec();
-        foreach (string alias in new[] { "hid", "hif", "jsn", "lxc" })
-        {
-            var packet = await Packet(pipe);
-            Assert.Equal(alias, codec.ReadEnvelope(packet).Alias);
-            Assert.Null(codec.Decode(packet).Uid);
-            if (alias is "hid" or "hif") Assert.Empty(codec.ReadEnvelope(packet).Content.Value);
-        }
-        var answer = codec.ReadEnvelope(await Packet(pipe));
-        Assert.Equal("lyu", answer.Alias);
-        Assert.Equal(-71, answer.Uid);
-        Assert.Equal(GameMessageKind.Response, answer.Kind);
+        await pipe.DispatchAsync(new OutfitSaveRequest(), new(pipe.Session, new GameEntryBackend()), -71).WaitAsync(TimeSpan.FromSeconds(5));
+        await NextAnnouncementAsync(pipe);
+        Assert.True((await pipe.NextResponse<OutfitSaveResponse>(-71)).Success);
+        await observer.NextEvent<GameRolePlayShowActorsEvent>();
+        await observer.Quiet();
         Assert.Equal((77, 135), Wardrobe.Of(_owner));
         Assert.Equal((0, 0), Wardrobe.Of(_other));
         Assert.Same(ambient, SessionContext.Actual);
+    }
+
+    private static async Task<(CosmeticInventoryLoadedEvent, OutfitsLoadedEvent)> NextEntryAsync(ClientPipe pipe)
+    {
+        await pipe.NextEvent<TitlesAndOrnamentsEvent>();
+        var cosmetics = await pipe.NextEvent<CosmeticInventoryLoadedEvent>();
+        var outfits = await pipe.NextEvent<OutfitsLoadedEvent>();
+        await pipe.NextEvent<OutfitAuraChangedEvent>();
+        await NextAnnouncementAsync(pipe);
+        return (cosmetics, outfits);
+    }
+
+    private static async Task NextAnnouncementAsync(ClientPipe pipe)
+    {
+        await pipe.NextEvent<TitleSelectedEvent>();
+        await pipe.NextEvent<OrnamentSelectedEvent>();
+        await pipe.NextEvent<GameRolePlayShowActorsEvent>();
+        var preview = await pipe.NextEvent<OutfitLookUpdatedEvent>();
+        Assert.Equal(AppearanceIds.Look(pipe.Session.CharacterId), preview.OutfitId);
     }
 
     private static long Create(long account, string name)
@@ -187,17 +185,17 @@ public sealed class WardrobeFlowTests : IDisposable
         Assert.True(id > 0);
         return id;
     }
-    private static async Task<byte[]> Packet(ClientPipe pipe)
-        => (await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(5)))!;
+
     private sealed class RecordingCodec : IGameCodec
     {
+        private readonly GameCodec _wire = new();
         internal readonly List<GameFrame> Frames = [];
         internal IOException? Failure;
         public byte[] Encode(GameFrame frame)
         {
             Frames.Add(frame);
             if (Failure != null) throw Failure;
-            return [0x78, checked((byte)Frames.Count)];
+            return _wire.Encode(frame);
         }
         public GameFrame Decode(ReadOnlySpan<byte> packet) => throw new InvalidOperationException("No wardrobe reparsing.");
     }

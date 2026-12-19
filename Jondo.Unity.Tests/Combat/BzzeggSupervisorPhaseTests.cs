@@ -47,6 +47,25 @@ namespace Jondo.Unity.Tests.Combat
             return (fight, boss, layer);
         }
 
+        [Theory]
+        [InlineData(31036, 8053)]
+        [InlineData(31069, 8054)]
+        [InlineData(31072, KamikabzEgg)]
+        [InlineData(31075, 8056)]
+        public async Task A_laying_spell_summons_on_its_empty_aim_even_when_the_enemy_is_next_to_it(int spell, int template)
+        {
+            if (!HasData) return;
+            var (fight, _, layer) = Fight();
+            var player = fight.Todos.Single(f => f.Id == 7411);
+            int cell = MapGeometry.GetNeighbors(player.CellId).First(c => fight.Todos.All(f => f.CellId != c));
+
+            await FightHandler.AplicarEfectosAsync(null, fight, layer, spell, 1, player, EffectEngine.AlLanzar, cell);
+
+            var egg = Assert.Single(fight.Todos, f => f.MonsterId == template);
+            Assert.Equal(cell, egg.CellId);
+            Assert.True(egg.Buffs.TieneEstado(OsavoraFights.ChasseState));
+        }
+
         [Fact]
         public async Task An_egg_laid_in_the_fight_carries_the_scene_s_season()
         {

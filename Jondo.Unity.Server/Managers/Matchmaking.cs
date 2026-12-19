@@ -146,12 +146,14 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>A search starts, or replaces the one its leader had.</summary>
-        public static void Join(Seeker seeker)
+        public static bool Join(Seeker seeker)
         {
             lock (_lock)
             {
+                if (_matches.Values.Any(m => m.Members.Intersect(seeker.Members).Any())) return false;
                 _queue.RemoveAll(s => s.Members.Intersect(seeker.Members).Any());
                 _queue.Add(seeker);
+                return true;
             }
         }
 
@@ -159,6 +161,18 @@ namespace Jondo.Unity.Server.Managers
         public static bool Leave(long characterId)
         {
             lock (_lock) return _queue.RemoveAll(s => s.Members.Contains(characterId)) > 0;
+        }
+
+        // A tick can turn a queue entry into an offer. Cancel either state under one lock,
+        // then let the caller notify the affected players outside the lock.
+        internal static (Seeker? Queued, Match? Offer) Cancel(long characterId)
+        {
+            lock (_lock)
+            {
+                var queued = SeekerOf(characterId);
+                if (queued != null) _queue.Remove(queued);
+                return (queued, Refuse(characterId));
+            }
         }
 
         /// <summary>
@@ -207,12 +221,12 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>A yes to the offer. The match, and whether everybody has said it now.</summary>
-        public static (Match Match, bool AllAccepted) Accept(long characterId)
+        public static (Match? Match, bool AllAccepted) Accept(long characterId, Match? expected = null)
         {
             lock (_lock)
             {
                 var match = _matches.Values.FirstOrDefault(m => m.Members.Contains(characterId));
-                if (match == null) return (null, false);
+                if (match == null || (expected != null && match != expected)) return (null, false);
                 match.Accepted.Add(characterId);
                 if (!match.AllAccepted) return (match, false);
                 _matches.Remove(match.Id);
@@ -225,12 +239,12 @@ namespace Jondo.Unity.Server.Managers
         /// everybody else go back to the queue as they were -- their place included -- and the one
         /// who said no stops searching. The match, for telling them.
         /// </summary>
-        public static Match Refuse(long characterId)
+        public static Match? Refuse(long characterId, Match? expected = null)
         {
             lock (_lock)
             {
                 var match = _matches.Values.FirstOrDefault(m => m.Members.Contains(characterId));
-                if (match == null) return null;
+                if (match == null || (expected != null && match != expected)) return null;
                 _matches.Remove(match.Id);
                 foreach (var seeker in match.Seekers.Where(s => !s.Members.Contains(characterId)))
                     _queue.Add(seeker);
@@ -253,10 +267,9 @@ namespace Jondo.Unity.Server.Managers
         public const int BanSeconds = 3600;
 
         /// <summary>
-        /// What a vote came to: the client's own order (fgr.beqj for giving up, fgr.beqp for
-        /// putting out) -- favourable, not favourable, expired, and anything else unknown.
+        /// A vote may also lapse when its target leaves before the last ballot.
         /// </summary>
-        public enum Outcome { Favorable = 0, NotFavorable = 1, Expired = 2, Undefined = 3 }
+        public enum Outcome { Favorable, NotFavorable, Expired }
 
         /// <summary>A vote of the group: to give up the dungeon, or to put somebody out.</summary>
         public sealed class Vote
@@ -382,8 +395,9 @@ namespace Jondo.Unity.Server.Managers
                 var what = Ballot.Counted;
                 if (group.Kick == null)
                 {
-                    if (!yes || target == voter || !members.Contains(target)) return (Ballot.Refused, null, null, TimeSpan.Zero);
+                    if (!yes) return (Ballot.Refused, null, null, TimeSpan.Zero);
                     if (now < group.KickAgainAt) return (Ballot.Cooldown, null, null, group.KickAgainAt - now);
+                    if (target == voter || !members.Contains(target)) return (Ballot.Refused, null, null, TimeSpan.Zero);
                     group.Kick = new Vote
                     {
                         Target = target,
@@ -466,7 +480,7 @@ namespace Jondo.Unity.Server.Managers
                     if (kick.Target == characterId)
                     {
                         group.Kick = null;
-                        settled.Add((kick, true, Outcome.Undefined));
+                        settled.Add((kick, true, Outcome.Expired));
                     }
                     else if (kick.Voters.Remove(characterId))
                     {

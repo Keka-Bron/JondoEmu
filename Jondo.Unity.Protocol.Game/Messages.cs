@@ -144,6 +144,22 @@ public sealed record CharacterForceSelectionReadyRequest() : GameRequest;
 
 public sealed record CharacterLevelUpEvent(int NewLevel) : GameEvent;
 
+/// <summary>A lineage of a Beliade's (3.8): its experience, what it gains on top of it and its level.</summary>
+public sealed record CharacterLineage(long Experience, int? ExperienceBonus, int Level);
+
+/// <summary>The lineages of a Beliade and the one he follows now.</summary>
+public sealed record CharacterLineagesEvent(IReadOnlyDictionary<int, CharacterLineage> Lineages, int CurrentLineageId) : GameEvent;
+
+/// <summary>Experience for the lineage followed now: its new total and the level that makes.</summary>
+public sealed record CharacterLineageExperienceEvent(long Experience, IReadOnlyDictionary<int, int> ExperienceBonuses, int Level) : GameEvent;
+
+/// <summary>A Beliade picks another lineage.</summary>
+public sealed record LineageSelectRequest(int LineageId) : GameRequest;
+
+public enum LineageSelectResult { Success, Unknown1, Unknown2, Unknown3, Unknown4, Unknown5 }
+
+public sealed record LineageSelectResponse(LineageSelectResult Result) : GameResponse;
+
 public sealed record CharacterListEvent(IReadOnlyList<Character> Characters) : GameEvent;
 
 /// <summary>Ordinary selection cards plus separate purchased changes for the same character identities.</summary>
@@ -170,7 +186,8 @@ public sealed record CharacterUpdatedNameEvent(string Name, NameCompliance Reaso
 
 public sealed record CharacterNameSuggestionRequest() : GameRequest;
 
-public sealed record CharacterRemodelingInformation(string Name, int Head, IReadOnlyList<int> Colors, CharacterToRemodelInformation? CharacterToRemodelInformation, int BodyId, Gender Gender, int BreedId);
+/// <param name="LineageId">Which lineage a Beliade is made in (3.8).</param>
+public sealed record CharacterRemodelingInformation(string Name, int Head, IReadOnlyList<int> Colors, CharacterToRemodelInformation? CharacterToRemodelInformation, int BodyId, Gender Gender, int BreedId, int? LineageId = null);
 
 public sealed record CharacterSelectionError();
 
@@ -559,7 +576,10 @@ public sealed record FighterNamedLightInformation(string Name);
 public sealed record FighterMonsterLightInformation(int MonsterGid);
 public sealed record FighterEntityLightInformation(long MasterId, int EntityModelId);
 
-public sealed record FightExperienceData(long ExperienceFightDelta, long ExperienceNextLevelFloor, int ReRollExperienceMultiplier, bool ShowExperience, long Experience, long ExperienceLevelFloor, bool ShowExperienceFightDelta);
+public sealed record FightExperienceData(long ExperienceFightDelta, long ExperienceNextLevelFloor, int ReRollExperienceMultiplier, bool ShowExperience, long Experience, long ExperienceLevelFloor, bool ShowExperienceFightDelta, FightLineageExperienceData? Lineage = null);
+
+/// <summary>What the lineage a Beliade follows took from a fight (3.8).</summary>
+public sealed record FightLineageExperienceData(int LineageId, int Level, long PreviousExperience, long Experience);
 
 public sealed record FightFighterInformation(long? FighterId, FightCharacteristics FightCharacteristics,
     SpawnInformation SpawnInformation, FightFighterInformationCase FighterCase, int Wave);
@@ -991,6 +1011,17 @@ public sealed record MapComplementaryInformationEvent(long MapId, IReadOnlyList<
 
 public sealed record MapCoordinates(int X, int Y);
 
+public enum CompassType { Simple, Spouse, Party, PvpSeek, Quest }
+public sealed record CompassPartyMember(long MemberId, bool Active);
+public sealed record CompassUpdateEvent(CompassType Type, MapCoordinates? Coordinates,
+    CompassUpdateEventCase ComplementCase) : GameEvent;
+
+[JsonDerivedType(typeof(CompassUpdateEventCaseNone), "None")]
+[JsonDerivedType(typeof(CompassUpdateEventCasePartyMember), "PartyMember")]
+public abstract record CompassUpdateEventCase;
+public sealed record CompassUpdateEventCaseNone() : CompassUpdateEventCase;
+public sealed record CompassUpdateEventCasePartyMember(CompassPartyMember Value) : CompassUpdateEventCase;
+
 public sealed record MapCurrentEvent(long MapId) : GameEvent;
 
 public sealed record MapExtendedCoordinates(long MapId, int WorldX, int SubAreaId, int WorldY);
@@ -1161,7 +1192,7 @@ public sealed record PartyInvitationMemberInformation(IReadOnlyList<PartyEntity>
 
 public sealed record PartyMemberInformation(CharacterStatus? Status, IReadOnlyList<PartyEntity> Entities, MapExtendedCoordinates? Coordinates, int? Rank, PartyUpdateCommonsInformation? CommonsInformation, int Initiative);
 
-public sealed record PartyUpdateCommonsInformation();
+public sealed record PartyUpdateCommonsInformation(int RegenRate, int Prospecting, int LifePoint, int MaxLifePoints);
 
 public sealed record PingRequest(bool Quiet) : GameRequest;
 

@@ -102,7 +102,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The character's look as it is now (kmb), to him and to whoever is on his map.</summary>
-        private static async Task LookChangedAsync(GameSession session)
+        internal static async Task LookChangedAsync(GameSession session)
         {
             var character = DatabaseManager.GetCharacterById(session.CharacterId);
             if (character == null) return;

@@ -21,9 +21,16 @@ namespace Jondo.Unity.Tests.Combat
     /// pulls and evolves without its cross of fire.
     /// </summary>
     [Collection("MapManager")]
-    public class TurbineTests
+    public class TurbineTests : IDisposable
     {
         private const int Turbina = 13874, Steamer = 15;
+        private readonly long _account = Random.Shared.NextInt64(8_922_000_000, 8_923_000_000);
+        private long _character;
+
+        public void Dispose()
+        {
+            if (_character > 0) DatabaseManager.DeleteCharacter(_character, _account);
+        }
 
         private static readonly ConcurrentDictionary<long, FightInstance> Active =
             (ConcurrentDictionary<long, FightInstance>)typeof(FightHandler)
@@ -32,14 +39,12 @@ namespace Jondo.Unity.Tests.Combat
         [Fact]
         public async Task On_an_empty_cell_it_is_cast_without_its_fire_and_on_somebody_with_it()
         {
-            const long account = 8_997_000_021;
             const long map = 191105026;
             if (!MapManager.WalkableCells.ContainsKey(map)) MapManager.Initialize();
             if (!MapManager.WalkableCells.TryGetValue(map, out var walkable)) return;   // no world data
-            // Whatever an earlier run left: past the account's limit no more are created.
-            foreach (var left in DatabaseManager.GetCharactersByAccountId(account)) DatabaseManager.DeleteCharacter(left.Id, account);
-            long me = DatabaseManager.CreateCharacter(account, Steamer, "Turbina-Uno", 5, 0, 1,
+            _character = DatabaseManager.CreateCharacter(_account, 1, "Turbina-Uno", Steamer, 0, 1,
                 new long[] { -1, -1, -1, -1, -1 }, map, 200, 0, 0, Array.Empty<(int, int)>());
+            long me = _character;
             Assert.True(me > 0);
 
             var walk = walkable.OrderBy(c => c).ToList();
@@ -48,7 +53,7 @@ namespace Jondo.Unity.Tests.Combat
             int empty = walk.First(c => MapGeometry.Distance(mine, c) == 2);
             int theirs = walk.First(c => c != mine && MapGeometry.Distance(empty, c) == 1 && MapGeometry.Distance(mine, c) == 3);
 
-            await using var pipe = await ClientPipe.OpenAsync(account, me, map, "Turbina-Uno");
+            await using var pipe = await ClientPipe.OpenAsync(_account, me, map, "Turbina-Uno");
             pipe.Session.State.CharacterLevel = 200;
             pipe.Session.State.Breed = Steamer;
             var fight = new FightInstance(me, map);
@@ -77,7 +82,6 @@ namespace Jondo.Unity.Tests.Combat
             finally
             {
                 Active.TryRemove(fight.FightId, out _);
-                DatabaseManager.DeleteCharacter(me, account);
             }
         }
     }

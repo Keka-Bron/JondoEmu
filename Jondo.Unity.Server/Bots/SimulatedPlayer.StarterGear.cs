@@ -28,7 +28,7 @@ internal sealed partial class SimulatedPlayer
                 _starterKitComplete = true;
                 return;
             }
-            var plan = PlayerbotStarterKit.PlanFor(session.State.CharacterLevel, MyElement);
+            var plan = PlayerbotStarterKit.PlanFor(session.State.CharacterLevel, MyElement, _number);
             if (plan.Slots.Count == 0) return;
 
             // Unlike regular trading, this initial catch-up kit costs no market actions

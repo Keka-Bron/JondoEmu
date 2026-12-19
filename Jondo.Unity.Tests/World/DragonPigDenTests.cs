@@ -37,8 +37,8 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(ThirteenthRoom, den.LastRoom);
             Assert.Equal(new[] { Dragocerdo }, den.Bosses);
             // A win in a fight room leaves the winners in the empty room after it.
-            Assert.Equal(FourthRoom, DungeonHandler.AfterAWinIn(ThirdRoom).Map);
-            Assert.Equal(TwelfthRoom, DungeonHandler.AfterAWinIn(EleventhRoom).Map);
+            Assert.Equal(FourthRoom, DungeonHandler.AfterAWinIn(0, ThirdRoom).Map);
+            Assert.Equal(TwelfthRoom, DungeonHandler.AfterAWinIn(0, EleventhRoom).Map);
         }
 
         [Fact]

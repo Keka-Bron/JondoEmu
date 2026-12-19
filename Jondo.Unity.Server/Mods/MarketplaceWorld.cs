@@ -28,7 +28,7 @@ internal sealed class MarketplaceWorld : IMarketplaceWorld, IMarketplaceSystemPu
         long character = DatabaseManager.CharacterIdOfName(characterName);
         if (character == 0)
         {
-            character = DatabaseManager.CreateCharacter(account, 290, characterName, 9, 0, 0, new List<long>(), 154010884L, 1, 0L, 0,
+            character = DatabaseManager.CreateCharacter(account, DatabaseManager.DefaultServerId, characterName, 9, 0, 0, new List<long>(), 154010884L, 1, 0L, 0,
                 new List<(int Gid, int Slot)>(), 315);
             if (character <= 0) throw new InvalidOperationException("The system seller character could not be created.");
         }

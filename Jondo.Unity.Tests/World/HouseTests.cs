@@ -47,7 +47,7 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
-        public void The_sale_burst_is_frames_13_to_21()
+        public void The_sale_burst_is_frames_13_to_20()
         {
             var off = new[] { (31094, 84), (31096, 100), (31098, 98) };
             var on = new[] { (31094, 84), (31096, 100), (31099, 108) };
@@ -65,7 +65,18 @@ namespace Jondo.Unity.Tests.World
             // The account-list fixture (frame 18) lives in HouseListContractTests.
             Assert.Equal(Hex("120c4f776e65724163636f756e74189cf31f2a043030303130a09ce3094016"),
                          HouseProtocol.BuildSellingUpdate("OwnerAccount", "0001", House, 20_500_000, Instance));           // 19
-            Assert.Equal(Hex("0803"), ConnectionProtocol.BuildDialogClosed(HouseProtocol.SaleClosed));                    // 21
+        }
+
+        [Theory]
+        [InlineData(HouseHandler.DialogKind.Sale, DialogType.DialogPurchasable)]
+        [InlineData(HouseHandler.DialogKind.DoorCode, DialogType.DialogLockable)]
+        public async Task Closing_an_unanswered_house_dialog_identifies_the_window(HouseHandler.DialogKind kind, DialogType type)
+        {
+            var capture = new EventCapture();
+            capture.Session.State.HouseDialog = new() { Kind = kind, OpenedOn = capture.Session.MapId };
+            Assert.True(await HouseHandler.CloseDialogAsync(capture.Session));
+            Assert.Null(capture.Session.State.HouseDialog);
+            Assert.Equal(new DialogLeaveEvent(type), capture.Single<DialogLeaveEvent>());
         }
 
         [Fact]
@@ -177,7 +188,6 @@ namespace Jondo.Unity.Tests.World
             // A code set: khu empty and kld 2. A wrong one: kld 2 and khu { f2: 1 } (pandala 3889-3890).
             Assert.Empty(HouseProtocol.BuildCodeResult(wrong: false));
             Assert.Equal(Hex("1001"), HouseProtocol.BuildCodeResult(wrong: true));
-            Assert.Equal(Hex("0802"), ConnectionProtocol.BuildDialogClosed(HouseProtocol.CodeClosed));
 
             // The chest's iwn on "Poner el cerrojo", "poner cerrojo al cofre", frame 3.
             Assert.Equal(Hex("080110edf11f20692881f092cbdd08"),

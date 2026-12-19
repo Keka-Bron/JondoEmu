@@ -13,6 +13,12 @@
       "players": [208, 221, 235, 236, 289, 303, 317, 331, 346, 347, 360, 361],
       "monsters": [344, 357, 358, 372, 373, 385, 386, 401, 439, 481, 508, 509],
       "why": "«Se piquer au jeu» (1713), the Grath Mutant at [3,-9]: the placement in the tactical view of picture 29 of Dofus pour les noobs, its twenty-four cells all walkable on this very board and on no other of the region."
+    },
+    {
+      "map": 95689219,
+      "players": [243, 270, 287, 301, 312, 358, 398, 411, 412, 428],
+      "monsters": [258, 325, 327, 340, 343, 396, 401, 409, 414, 437, 441],
+      "why": "«Entretemps, une renaissance» (2420), the Divine Ram in Feca's royal chapel: the placement in the tactical view of picture 20 of Dofus pour les noobs. The picture is of the room itself; this board beside it has the same floor, all but three of the twenty-four cells (269 and 296, 310), which are left out."
     }
   ]
 }

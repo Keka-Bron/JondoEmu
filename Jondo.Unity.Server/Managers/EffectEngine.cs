@@ -180,6 +180,13 @@ namespace Jondo.Unity.Server.Managers
         public int HeldSpell { get; init; }
         public int HeldGrade { get; init; }
         public int HeldCell { get; init; } = -1;
+        /// <summary>
+        /// Whom the held child is aimed at, when it is a fighter and not a cell of the ground: it is cast
+        /// where he stands by then. Grougalorasalar's trial (11740) summons, takes the dragon to his end
+        /// of the track (11658) and casts 11552 on him, which sets the pillars; aimed at the cell he had
+        /// left, it reached nobody and the board had none.
+        /// </summary>
+        public Fighter HeldAim { get; init; }
         public bool HeldCritical { get; init; }
 
         /// <summary>
@@ -221,6 +228,28 @@ namespace Jondo.Unity.Server.Managers
         /// zero for any other outcome.
         /// </summary>
         public int Follows { get; init; }
+
+        /// <summary>
+        /// <see cref="Caster"/> walks up to <see cref="Sobre"/> with the MP he holds (2187,
+        /// "Sigue al objetivo"); see FightHandler.ApproachAsync.
+        /// </summary>
+        public bool ApproachesTarget { get; init; }
+
+        /// <summary>
+        /// A mark laid that casts nothing and only shows: a prison glyph (4040) or a preview mark
+        /// (4074). It is in the fight's glyphs, so it expires, is dispelled and is told again to a
+        /// client that comes back like any other.
+        /// </summary>
+        public Jondo.Unity.World.Fights.Glifo ShownMark { get; init; }
+
+        /// <summary>The cells this outcome took off the board (4076) or gave back to it (4075).</summary>
+        public IReadOnlyList<int> CellsSwitched { get; init; }
+
+        /// <summary>The cells this outcome added to the caster's body (2191) or took from it (2193), by <see cref="Efecto"/>.</summary>
+        public IReadOnlyList<int> HitboxCells { get; init; }
+
+        /// <summary>The challenge this outcome fails (2877, FightInvalidateChallenge); zero for any other.</summary>
+        public int InvalidatesChallenge { get; init; }
 
         /// <summary>
         /// A script marker going off now: 3793, or 3792 for a Forgelance, travels as an action with the
@@ -344,12 +373,28 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Buffs removed by an effect 406 or by a state being removed.</summary>
         public IReadOnlyList<Buff> BuffsQuitados { get; init; } = Array.Empty<Buff>();
 
+        /// <summary>A counter of the bearer's that has changed, and what it stands at (<see cref="Counters"/>).</summary>
+        public (int Counter, int Value)? CounterChanged { get; init; }
+
+        /// <summary>What that counter stood at before it changed: a counter that went down fires "CTD" (<see cref="SpellHalos.CounterWentDown"/>).</summary>
+        public int CounterBefore { get; init; }
+
         /// <summary>
         /// For a 950: the bearer held no row of the state when it was put. Read at the put, not after
         /// the spell: a 951 behind it in the same spell -- the telefrag's 13265 puts 6130 and takes it
         /// off at once, a pulse for Reloj de Arena's "EON6130" -- leaves none by then.
         /// </summary>
         public bool EstadoNuevo { get; init; }
+
+        /// <summary>
+        /// For a 951: the state, when the bearer was left with no row of it as it was taken; zero
+        /// when he still holds one. Read at the removal, as <see cref="EstadoNuevo"/> is at the put:
+        /// a 950 of the same state behind it in the same spell puts it back before the spell's
+        /// triggers go off, and its loss went untold while its return was told. The Archivos de la Corteza's form spells (33418-33421)
+        /// take every form, their own too, and put their own back: their counters (33571, under
+        /// EON and EOFF of each form) went up a second time with nothing taken.
+        /// </summary>
+        public int EstadoPerdido { get; init; }
 
         /// <summary>
         /// The rows the new row REPLACED on the bearer -- the old copy of a spell that does not
@@ -658,19 +703,36 @@ namespace Jondo.Unity.Server.Managers
                     int suyo = DelElemento(efecto.EffectId, elemento);
                     if (suyo != efecto.EffectId) fila = efecto.ComoEfecto(suyo);
                 }
+                int lineFrom = LineFromWhereHeStood(combate, quienLanza, hechizo, efecto);
                 foreach (var sobre in AQuien(combate, quienLanza, objetivo, efecto, celdaApuntada,
-                                             soloAlObjetivo: soloAlObjetivo))
+                                             soloAlObjetivo: soloAlObjetivo, lineFrom: lineFrom))
                 {
                     if (sobre == null || !sobre.IsAlive) continue;
 
                     // How many cells of falloff he is from the centre of the area, measured the
                     // way the zone's shape measures them. Damage drops with each, and the spell
                     // itself says by how much.
-                    int lejos = FalloffCells(efecto, quienLanza.CellId, celdaApuntada, sobre.CellId);
+                    int lejos = FalloffOn(efecto, quienLanza, lineFrom >= 0 ? lineFrom : quienLanza.CellId, celdaApuntada, sobre);
                     fuera.Add((fila, elemento, sobre, lejos));
                 }
             }
             return fuera;
+        }
+
+        /// <summary>
+        /// Where the line from the caster (zone 'l') of a cast's blows starts when a row before them
+        /// has moved him: the cell he stood on as the cast landed; -1 when he has not moved, or for
+        /// any other zone. Zancada Rubicunda is "teleport to the aimed cell" and then "fire steal on
+        /// l1/63, stopping at the target": the blows go after the teleport (TeleportsBeforeTheBlows),
+        /// and drawn from where he had landed the line ran from the aimed cell to itself, and the
+        /// enemies on the way he had dashed through lost nothing.
+        /// </summary>
+        internal static int LineFromWhereHeStood(FightInstance combate, Fighter quienLanza, int hechizo, SpellEffect efecto)
+        {
+            if (efecto.Forma != Jondo.Unity.World.Maps.Zone.Segmento || hechizo == 0) return -1;
+            var landed = combate.CellsAtCast(quienLanza.Id, hechizo);
+            return landed != null && landed.TryGetValue(quienLanza.Id, out int stood) && stood >= 0 && stood != quienLanza.CellId
+                ? stood : -1;
         }
 
         /// <summary>
@@ -746,6 +808,22 @@ namespace Jondo.Unity.Server.Managers
             => aimedCell < 0 ? 0
              : Jondo.Unity.World.Maps.Zone.FalloffCells(efecto.Forma, efecto.Tamano, efecto.TamanoMinimo,
                                                          casterCell, aimedCell, cell);
+
+        /// <summary>
+        /// The cells of falloff a blow counts against <paramref name="sobre"/>: from his own cell,
+        /// and for a big body (<see cref="Fighter.ExtraCells"/>, effect 2191) from the nearest of
+        /// its cells the zone takes. INFERRED: the blow lands where the zone touches him -- an
+        /// area aimed at a cell of Zuhul's red zone is aimed at him, not at his post seven
+        /// cells behind it.
+        /// </summary>
+        private static int FalloffOn(SpellEffect efecto, Fighter quienLanza, int desde, int celdaApuntada, Fighter sobre)
+        {
+            int lejos = FalloffCells(efecto, desde, celdaApuntada, sobre.CellId);
+            if (sobre.ExtraCells.Count == 0 || celdaApuntada < 0) return lejos;
+            var zona = CasillasDelEfecto(efecto, desde, celdaApuntada, quienLanza.LastFacing);
+            var tocadas = sobre.ExtraCells.Prepend(sobre.CellId).Where(zona.Contains).ToList();
+            return tocadas.Count == 0 ? lejos : tocadas.Min(celda => FalloffCells(efecto, desde, celdaApuntada, celda));
+        }
         private const int Empujar = EffectSupport.Push;
 
         /// <summary>84, «Empuje» (push): the pusher's FLAT addition. The percentage is 158.</summary>
@@ -1267,6 +1345,7 @@ namespace Jondo.Unity.Server.Managers
                 string t = trozo.Trim();
                 if (t.Length == 0 || t[0] == '*' || t == "O" || t == "T" || t == "W" || t == "U") continue;
                 if (t == "o" || t == "u" || t == "PB" || t == "pb" || t == "R" || t == "r") continue;
+                if (SpellHalos.IsPartOfACondition(t)) continue;
                 if (t.Length > 1 && "EeVv".IndexOf(t[0]) >= 0 && char.IsDigit(t[1])) continue;
                 quedan.Add(t);
             }
@@ -2097,7 +2176,8 @@ namespace Jondo.Unity.Server.Managers
         private static bool LibreYPisable(FightInstance combat, int cell)
         {
             var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
-            return cell >= 0 && (walkable == null || walkable.Contains(cell)) && EnLaCasilla(combat, cell) == null;
+            return cell >= 0 && (walkable == null || walkable.Contains(cell)) && !combat.DisabledCells.Contains(cell)
+                   && EnLaCasilla(combat, cell) == null;
         }
 
         /// <summary>
@@ -2257,7 +2337,12 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static readonly HashSet<int> AlSuelo =
             new HashSet<int> { 181, 1008, 1011, 400, 401, 402, 1091, 1165, 2022, EffectSupport.Illusions, EffectSupport.MonsterIllusions, 780, 1034, 147, 1101, InvocaUnDoble,
-                               InvocaUnDobleDelLanzador, ColocaUnPortal, DesactivaUnPortal, RetiraLosPortales };
+                               InvocaUnDobleDelLanzador, ColocaUnPortal, DesactivaUnPortal, RetiraLosPortales,
+                               // The 3.8 bosses' cell effects: what they do is to the aimed cell or
+                               // the zone round it, once a cast, whoever stands there.
+                               EffectSupport.PrisonGlyph, EffectSupport.PreviewMark, EffectSupport.DispelGlyphsOnCell,
+                               EffectSupport.TeleportFacing, EffectSupport.EnableCell, EffectSupport.DisableCell,
+                               EffectSupport.CreateHitbox, EffectSupport.RemoveHitbox };
 
         /// <summary>«Invoca un doble del lanzador»: the Sram's Doble and Conspirador.</summary>
         public const int InvocaUnDoble = 180;
@@ -2460,9 +2545,15 @@ namespace Jondo.Unity.Server.Managers
             return cells;
         }
 
-        internal static List<int> CasillasDelEfecto(SpellEffect efecto, int desde, int centro)
+        /// <param name="facing">
+        /// The way the caster faces, for a relative zone cast on his own cell (-1 when unknown):
+        /// see <see cref="Jondo.Unity.World.Maps.Zone.RelativeCells"/>.
+        /// </param>
+        internal static List<int> CasillasDelEfecto(SpellEffect efecto, int desde, int centro, int facing = -1)
             => efecto.Forma == FormaDeCeldasFijas && efecto.CeldasFijas.Count > 0
                 ? new List<int>(efecto.CeldasFijas)
+                : efecto.Forma == Jondo.Unity.World.Maps.Zone.Relative
+                ? Jondo.Unity.World.Maps.Zone.RelativeCells(desde, centro, efecto.RelativeOffsets, efecto.RelativeWrittenFor, facing)
                 : efecto.DireccionFija >= 0
                 ? Jondo.Unity.World.Maps.Zone.Rayo(centro, efecto.DireccionFija, efecto.Tamano)
                 : Jondo.Unity.World.Maps.Zone.Casillas(FormaDeLaZona(efecto), efecto.Tamano, desde, centro, efecto.TamanoMinimo,
@@ -2568,6 +2659,21 @@ namespace Jondo.Unity.Server.Managers
         };
 
         /// <summary>
+        /// What his "+#1 % fuerza / agilidad / inteligencia / suerte" rows (2834 to 2841) add to an
+        /// elemental characteristic: that share of his own points in it, not of what the fight's
+        /// rows have added -- their characteristics are the 3.8 client's strength-, agility-,
+        /// intelligence- and chanceInitialPercent (127, 126, 129, 128). The Amalgalma Artificial's
+        /// 30 % (32946) and the 3.6 data's rows of them (39 of 2834 alone) were rows nothing read.
+        /// </summary>
+        internal static int PercentOfOwnPoints(Fighter quien, int caracteristica, int ronda)
+        {
+            int porCiento = caracteristica switch { 10 => 127, 13 => 128, 14 => 126, 15 => 129, _ => 0 };
+            if (porCiento == 0 || quien == null) return 0;
+            int share = quien.Buffs.De(porCiento, ronda);
+            return share == 0 ? 0 : StatOf(quien, caracteristica) * share / 100;
+        }
+
+        /// <summary>
         /// Which characteristic scales an elemental effect, by the element the effect declares.
         /// </summary>
         /// <remarks>
@@ -2630,7 +2736,7 @@ namespace Jondo.Unity.Server.Managers
         internal static int PointsOfElement(Fighter quien, int element, int ronda)
         {
             int car = CharacteristicOfElement(element);
-            return StatOf(quien, car) + quien.Buffs.De(car, ronda);
+            return StatOf(quien, car) + quien.Buffs.De(car, ronda) + PercentOfOwnPoints(quien, car, ronda);
         }
 
         /// <summary>
@@ -2742,8 +2848,14 @@ namespace Jondo.Unity.Server.Managers
         /// 13852-3, 13852-4, 13852-1), and its sending the other turret at III back to II
         /// (13851-4, 13851-1, and its 792 13852-2) the next three. Cut at six, two turrets stood at
         /// Evolución III, which the game never allows.
+        /// Ten: a Mandragon of the Archivos de la Corteza whose Syncrise hits changes form ten links
+        /// from his turn start (33429-1, 33429-3, 33423-1, 33577-1, the scene's 33577-2, 33423-2,
+        /// 33423-6, 33409-1, the form spell 33418-33421, and 33651-33654, which puts the new form).
+        /// Cut at eight, it took his form off and never put the next one on; and the Historiadora's
+        /// second form pick at her turn start (33645-1 casting itself again «on c,e7404») was cut the
+        /// same way, after her form was gone.
         /// </remarks>
-        private const int HondoMaximo = 8;
+        private const int HondoMaximo = 10;
 
         /// <summary>
         /// Whether a row passes its own spell on from fighter to fighter and its data end the chain:
@@ -2800,6 +2912,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The "right now" trigger.</summary>
         public const string AlLanzar = "I";
         public const string AlEmpezarElTurno = "TB";
+        /// <summary>The turn has begun, behind everything its start sets off: a belaura goes back to its size.</summary>
+        public const string AfterTheTurnBegan = "ATB";
         public const string AlAcabarElTurno = "TE";
         public const string CuandoMePegan = "DBE";
 
@@ -3089,7 +3203,7 @@ namespace Jondo.Unity.Server.Managers
             if (nearestChainBudget < 0)
                 nearestChainBudget = Todos(combate).Count(fighter => fighter != null && fighter.IsAlive);
             // A spell only the server has, which the client's rows call by its number (OsavoraFights).
-            efectosSorteados ??= OsavoraFights.ServerRows(combate, hechizo);
+            efectosSorteados ??= OsavoraFights.ServerRows(combate, hechizo, quienLanza);
             return ResolveEffects(combate, quienLanza, hechizo, grado, objetivo, disparador, ronda,
                                   efectosSorteados ?? EfectosDeLaTirada(hechizo, grado, critico), hondo,
                                   celdaApuntada, critical: critico,
@@ -3159,6 +3273,59 @@ namespace Jondo.Unity.Server.Managers
             var fuera = new List<Outcome>();
             bombasYaEstalladas ??= new HashSet<long>();
             if (depth > HondoMaximo) return fuera;
+            if (spell == 5502 && grade == 2 && caster.MonsterId == 3970 && trigger == AlLanzar)
+            {
+                // The Time Bird counts the party once. Resolving both masks
+                // per fighter can arm the timer AND wipe a full party when
+                // the first branch clears state 6376 before the second runs.
+                int party = combat.Azul.Count(f => f.IsAlive && !f.EsInvocado && (f.Id > 0 || f.IsCompanion));
+                return Resolver(combat, caster, spell, party == 4 ? 3 : 4, caster,
+                    AlLanzar, round, depth + 1, caster.CellId);
+            }
+            if (combat.ArenaMapId == 195303938 && spell == 11655 && caster.MonsterId == 5388
+                && trigger == AlLanzar && combat.Azul.FirstOrDefault(f => f.Id > 0 && f.IsAlive) is { } player)
+            {
+                // The marker on the turn's starting cell can expire before the
+                // dragon checks it. Apply the same penalty as a dark projection.
+                if (!caster.Buffs.TieneEstado(873) && HeirTrial.MissedMove(player, round))
+                    fuera.AddRange(Resolver(combat, caster, 11760, 1, caster, AlLanzar, round, depth + 1, caster.CellId));
+                // A white cell on the central pattern pulls all four counters
+                // towards their pillars. A projection charges just its own.
+                bool all = HeirTrial.Recharges(player, round);
+                var projected = HeirTrial.Projected(combat, player, round);
+                foreach (var pillar in combat.Todos.Where(f => f.IsAlive))
+                {
+                    int pull = HeirTrial.RechargeSpell(pillar.MonsterId);
+                    if (pull == 0) continue;
+                    for (int n = projected.Count(p => HeirTrial.Tall(p) == pillar.MonsterId) + (all ? 1 : 0); n > 0; n--)
+                        fuera.AddRange(Resolver(combat, pillar, pull, 1, pillar, AlLanzar, round, depth + 1, pillar.CellId));
+                }
+            }
+            // The projection has been read where the turn ended (HeirTrial.Projected).
+            if (combat.ArenaMapId == 195303938 && spell == 11742)
+                effects = effects.Where(row => !HeirTrial.IsProjection(row)).ToArray();
+            // These L1 jumps have a direction flag but no heading. The two colour
+            // bands on each track supply it. Let the usual 873 check in 11655
+            // decide who advances, including the penalty for a missed move.
+            if (combat.ArenaMapId == 195303938 && trigger == AlLanzar &&
+                ((spell == 11621 && caster.MonsterId == 5388) || (spell == 11622 && caster.MonsterId == 5519)))
+            {
+                var egg = combat.Todos.FirstOrDefault(x => x.IsAlive && x.MonsterId == 5637);
+                if (egg == null) return fuera;
+                int next = HeirTrial.Next(caster.MonsterId, caster.CellId);
+                if (next == egg.CellId)
+                {
+                    // The last step reaches the occupied pedestal. Its own behaviour
+                    // spell 11796 responds to states 868 and 869.
+                    return Resolver(combat, caster, spell == 11621 ? 11787 : 11809, 1, egg,
+                        AlLanzar, round, depth + 1, egg.CellId);
+                }
+                var jump = effects.FirstOrDefault(e => e.EffectId == Teletransportar);
+                if (next >= 0 && jump != null &&
+                    Aplicar(combat, caster, caster, spell, grade, jump, round, next) is { } move)
+                    fuera.Add(move);
+                return fuera;
+            }
             effects = SelectLunarPhaseRows(caster, spell, grade, effects);
 
             // Forgelance captures announce the child at its aimed cell, even if that cell is empty.
@@ -3223,6 +3390,8 @@ namespace Jondo.Unity.Server.Managers
             }
             var foundOutside = combat.CellsTheCastFound;
             combat.CellsTheCastFound = celdasAlEmpezar;
+            var halosOutside = combat.HalosTheCastFound;
+            combat.HalosTheCastFound = combat.HasHalosOrCounters ? SpellHalos.Now(combat) : null;
 
             // Every state condition of one spell is judged against the SAME snapshot, and Rage is
             // why that matters: grade 1 of spell 13745 carries all three branches -- 0->I, I->II
@@ -3409,6 +3578,9 @@ namespace Jondo.Unity.Server.Managers
                 }
 
                 if (!leToca) continue;
+
+                // The caster's halos and counters a row asks about ("*Ct33276=2", "*HCH11").
+                if (!SpellHalos.CasterMeets(combat, caster, efecto.TargetMask)) continue;
 
                 // A hooked row with a delay waits: Furor's 28604 carries its "1160 under TE" with
                 // a delay of one, and in the capture that row goes out with the round after the
@@ -3673,7 +3845,7 @@ namespace Jondo.Unity.Server.Managers
                         // pour les noobs). In the order of the cells' numbers it was born at the top of
                         // the board, and so was the black bow wow of the two Misses (7328, quest 1792).
                         var libres = Handlers.FightHandler.PorPrioridadHoraria(
-                            CasillasDelEfecto(efecto, caster.CellId, aimedCell).Where(cell => LibreYPisable(combat, cell)), aimedCell);
+                            CasillasDelEfecto(efecto, caster.CellId, aimedCell, caster.LastFacing).Where(cell => LibreYPisable(combat, cell)), aimedCell);
                         var enLaZona = libres.Take(efecto.Value >= 63 ? int.MaxValue : efecto.Value).ToList();
                         if (enLaZona.Count == 0) continue;
                         dondeVan = enLaZona;
@@ -3765,7 +3937,7 @@ namespace Jondo.Unity.Server.Managers
                     // the yellow rune's step on (9091 grade 2, "4 63" on l1/0) is aimed at
                     // Rainikron's corner and takes the Minikron one cell towards it, not to her.
                     bool lineaCorta = efecto.Forma == Jondo.Unity.World.Maps.Zone.Segmento
-                                      && !CasillasDelEfecto(efecto, caster.CellId, aDonde).Contains(aDonde);
+                                      && !CasillasDelEfecto(efecto, caster.CellId, aDonde, caster.LastFacing).Contains(aDonde);
                     // Belladona's second and fourth phase: she leaves her isolated platform
                     // for the nearest opponent's contact, in clockwise priority. A straight
                     // segment to that opponent can cross only unwalkable gaps (e.g. 165 -> 233
@@ -3780,7 +3952,7 @@ namespace Jondo.Unity.Server.Managers
                     // cell along it, or nowhere.
                     else if (aDonde == caster.CellId && efecto.DireccionFija >= 0)
                     {
-                        aDonde = CasillasDelEfecto(efecto, caster.CellId, aDonde)
+                        aDonde = CasillasDelEfecto(efecto, caster.CellId, aDonde, caster.LastFacing)
                             .FirstOrDefault(cell => cell != caster.CellId && LibreYPisable(combat, cell), -1);
                         if (aDonde < 0) continue;
                     }
@@ -3802,7 +3974,7 @@ namespace Jondo.Unity.Server.Managers
                     else if (efecto.Forma == Jondo.Unity.World.Maps.Zone.DiagonalCrossWithoutCentre && EnLaCasilla(combat, aDonde) is { } beside
                              && beside != caster)
                     {
-                        var corners = CasillasDelEfecto(efecto, caster.CellId, aDonde);
+                        var corners = CasillasDelEfecto(efecto, caster.CellId, aDonde, caster.LastFacing);
                         aDonde = Handlers.FightHandler.PrimeraDelAnillo(corners, beside.CellId, cell => LibreYPisable(combat, cell));
                         if (aDonde < 0) continue;
                     }
@@ -3823,7 +3995,7 @@ namespace Jondo.Unity.Server.Managers
                     else if (efecto.Forma == Jondo.Unity.World.Maps.Zone.Segmento)
                     {
                         var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
-                        var line = CasillasDelEfecto(efecto, caster.CellId, aDonde);
+                        var line = CasillasDelEfecto(efecto, caster.CellId, aDonde, caster.LastFacing);
                         line.Reverse();
                         aDonde = line.FirstOrDefault(cell => cell != caster.CellId && (walkable == null || walkable.Contains(cell))
                                                              && EnLaCasilla(combat, cell) == null, -1);
@@ -3838,7 +4010,7 @@ namespace Jondo.Unity.Server.Managers
                     // the bombombre's own cell, the teleport was refused and nobody ever crossed.
                     else if (efecto.Forma == Jondo.Unity.World.Maps.Zone.Linea && EnLaCasilla(combat, aDonde) != null)
                     {
-                        aDonde = CasillasDelEfecto(efecto, caster.CellId, aDonde)
+                        aDonde = CasillasDelEfecto(efecto, caster.CellId, aDonde, caster.LastFacing)
                             .FirstOrDefault(cell => cell != caster.CellId && LibreYPisable(combat, cell), -1);
                         if (aDonde < 0) continue;
                     }
@@ -4040,13 +4212,21 @@ namespace Jondo.Unity.Server.Managers
                     {
                         if (!CasterQualifies(caster, efecto.TargetMask, estadosAlEmpezar)) continue;
                         bool anyone = efecto.TargetMask.Split(',').All(t => t is "a" or "A" || t.StartsWith("*"));
+                        // A row whose one target is its caster ("C", his own conditions met) has
+                        // him cast the child at each of its cells wherever he stands, whoever stands
+                        // there: the bodies laid round a boss cell by cell, the Cólera de la
+                        // Protectora's eight (32972), the Flor Maldita's three (32006), each
+                        // Floráculo's own (31936, "C,*F8289"...). Waiting for him on the named
+                        // cells, the body was never laid: he stands on one cell only.
+                        bool hisOwn = OnlyTheCaster(efecto.TargetMask)
+                                      && TheRowIsTheCasters(caster, efecto.TargetMask, estadosAlEmpezar);
                         var reached = new HashSet<Fighter>(
                             AQuien(combat, caster, target, efecto, aimedCell, estadosAlEmpezar, celdasAlEmpezar,
                                    soloAlObjetivo: soloAlObjetivo).Where(f => f != null && f.IsAlive));
                         foreach (int cell in efecto.CeldasFijas)
                         {
                             var on = EnLaCasilla(combat, cell);
-                            if (on != null ? !reached.Contains(on) : !anyone) continue;
+                            if (!hisOwn && (on != null ? !reached.Contains(on) : !anyone)) continue;
                             if (efecto.Delay > 0 && string.Equals(trigger, AlLanzar, StringComparison.OrdinalIgnoreCase))
                             {
                                 fuera.Add(Pendiente(combat, caster, caster, spell, grade, efecto, round,
@@ -4083,8 +4263,14 @@ namespace Jondo.Unity.Server.Managers
                     // without it the players' islets never had a portal.
                     bool onAnEmptyNamedCell = depth > 0 && target == null && efecto.Forma == 'P'
                         && efecto.Tamano <= 1 && EnLaCasilla(combat, aimedCell) == null;
+                    // The Kabombz aim at an empty tile. Their splash can hit a fighter next
+                    // to it, but the point effect that lays the egg has no fighter to select.
+                    // Keep the caster-state checks below, including the limit on laying.
+                    bool laysEgg = spell is 31036 or 31069 or 31072 or 31075
+                        && efecto.DiceNum is >= 31363 and <= 31366
+                        && efecto.Forma == 'P' && aimedCell >= 0 && EnLaCasilla(combat, aimedCell) == null;
                     if (candidatos.Count == 0 && efecto.EffectId == 2960 && aimedCell >= 0
-                        && (ForgelanceCombat.IsActor(combat, caster) || emptiedByTheCast || onAnEmptyNamedCell)
+                        && (ForgelanceCombat.IsActor(combat, caster) || emptiedByTheCast || onAnEmptyNamedCell || laysEgg)
                         && CasterQualifies(caster, efecto.TargetMask, estadosAlEmpezar)
                         && efecto.TargetMask.Split(',').All(t => t is "a" or "A" || t.StartsWith("*")))
                         candidatos.Add(caster);
@@ -4206,6 +4392,7 @@ namespace Jondo.Unity.Server.Managers
                                 Sobre = aQuien ?? candidato, Caster = lanzaElHijo, Efecto = efecto, HeldChild = true,
                                 HeldCaster = lanzaElHijo, HeldSpell = efecto.DiceNum,
                                 HeldGrade = Math.Max(1, efecto.DiceSide), HeldCell = aQueCasilla, HeldCritical = critical,
+                                HeldAim = comoVa.Apunta == Apunta.ALaCasillaDelPadre ? null : aQuien,
                                 HechizoOrigen = spell, NivelOrigen = grade,
                             });
                             continue;
@@ -4344,6 +4531,12 @@ namespace Jondo.Unity.Server.Managers
                                 Sobre = sobre, Caster = lanzaElHijo, Efecto = efecto, HeldChild = true,
                                 HeldCaster = lanzaElHijo, HeldSpell = hecho.HechizoEncadenado,
                                 HeldGrade = hecho.GradoEncadenado, HeldCell = casillaDelHijo, HeldCritical = critical,
+                                HeldAim = comoEncadena.Apunta switch
+                                {
+                                    Apunta.AlLanzadorPadre => caster,
+                                    Apunta.ALaCasillaDelPadre => null,
+                                    _ => sobre,
+                                },
                                 HechizoOrigen = spell, NivelOrigen = grade,
                             });
                             continue;
@@ -4391,6 +4584,7 @@ namespace Jondo.Unity.Server.Managers
             combat.TeleportsFallidos = fallidosDeFuera;
             combat.CarriedAtCast = cargadoDeFuera;
             combat.CellsTheCastFound = foundOutside;
+            combat.HalosTheCastFound = halosOutside;
             return fuera;
         }
 
@@ -4448,6 +4642,47 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
             return !hasTemplate || matchesTemplate;
+        }
+
+        /// <summary>
+        /// Where a behaviour spell takes its caster as the fight starts -- the fixed cell of a
+        /// teleport (4) it casts on itself -- and the cells round it it lays his body on (a 2960 of
+        /// his own whose spell is a 2191), following its casts (792) made on the cast; -1 and none
+        /// for a behaviour that does neither. The Cólera de la Protectora's (32881): cell 261 and
+        /// the eight round it.
+        /// </summary>
+        internal static (int Home, List<int> Body) WhereTheBehaviourStands(int spell, int grade)
+        {
+            int home = -1;
+            var body = new List<int>();
+            var walked = new HashSet<(int, int)>();
+            void Walk(int hechizo, int grado, int hondo)
+            {
+                if (hondo > 4 || hechizo <= 0 || !walked.Add((hechizo, grado))) return;
+                foreach (var e in SpellEffects.De(hechizo, grado))
+                {
+                    if (!e.Triggers.Split('|').Contains(AlLanzar)) continue;
+                    if (e.EffectId == Teletransportar && e.Forma == FormaDeCeldasFijas && e.CeldasFijas.Count > 0)
+                    {
+                        if (home < 0) home = e.CeldasFijas[0];
+                    }
+                    else if (e.EffectId == EffectSupport.CastSpell && OnlyTheCaster(e.TargetMask))
+                        Walk(e.DiceNum, Math.Max(1, e.DiceSide), hondo + 1);
+                    else if (e.EffectId == 2960 && e.Forma == FormaDeCeldasFijas && OnlyTheCaster(e.TargetMask)
+                             && SpellEffects.De(e.DiceNum, Math.Max(1, e.DiceSide)).Any(x => x.EffectId == EffectSupport.CreateHitbox))
+                        body.AddRange(e.CeldasFijas.Where(c => !body.Contains(c)));
+                }
+            }
+            Walk(spell, grade, 0);
+            return (home, body);
+        }
+
+        /// <summary>Whether a mask's one target is the caster: "C", and conditions besides it.</summary>
+        internal static bool OnlyTheCaster(string mask)
+        {
+            if (string.IsNullOrEmpty(mask)) return false;
+            var tokens = mask.Split(',').Select(t => t.Trim()).ToList();
+            return tokens.Contains("C") && !tokens.Any(t => t.Length == 1 && t != "C");
         }
 
         /// <summary>
@@ -4544,12 +4779,14 @@ namespace Jondo.Unity.Server.Managers
                                                    IReadOnlyDictionary<Fighter, HashSet<int>> estados = null,
                                                    IReadOnlyDictionary<Fighter, int> celdas = null,
                                                    bool soloAlObjetivo = false,
-                                                   bool includeDeadTarget = false)
+                                                   bool includeDeadTarget = false,
+                                                   int lineFrom = -1)
         {
             var named = NamedByTheMask(combate, quienLanza, objetivo, efecto, celdaApuntada, estados, celdas,
-                                       soloAlObjetivo, includeDeadTarget);
+                                       soloAlObjetivo, includeDeadTarget, lineFrom);
             int spell = _spellOfTheRows;
-            return spell == 0 ? named : named.Where(f => f == null || !f.SpellImmunities.Contains(spell));
+            return spell == 0 ? named
+                : named.Where(f => f == null || (!f.SpellImmunities.Contains(spell) && !ImmuneToTheSpell(f, spell, combate.RoundNumber)));
         }
 
         private static IEnumerable<Fighter> NamedByTheMask(FightInstance combate, Fighter quienLanza,
@@ -4558,7 +4795,8 @@ namespace Jondo.Unity.Server.Managers
                                                    IReadOnlyDictionary<Fighter, HashSet<int>> estados,
                                                    IReadOnlyDictionary<Fighter, int> celdas,
                                                    bool soloAlObjetivo,
-                                                   bool includeDeadTarget)
+                                                   bool includeDeadTarget,
+                                                   int lineFrom = -1)
         {
             var mascara = efecto.TargetMask ?? "";
 
@@ -4848,6 +5086,7 @@ namespace Jondo.Unity.Server.Managers
             if (theDefenders || theAttackers) aLosMios = aLosDeEnfrente = false;
 
             if (!CasterQualifies(quienLanza, mascara, estados)) yield break;
+            if (!SpellHalos.CasterMeets(combate, quienLanza, mascara)) yield break;
             if (soloLoInvocado && !soloAlObjetivo) yield break;
             if (throughPortal && !combate.CastThroughPortal) yield break;
             if (notThroughPortal && combate.CastThroughPortal) yield break;
@@ -4936,7 +5175,7 @@ namespace Jondo.Unity.Server.Managers
                 if (invocador != null && invocador.IsAlive && !candidatos.Contains(invocador)) candidatos.Add(invocador);
             }
 
-            if (theScene && combate.SceneStandIn is { IsAlive: true } escena && !candidatos.Contains(escena))
+            if (theScene && TheScene(combate, quienLanza, efecto) is { } escena && !candidatos.Contains(escena))
                 candidatos.Add(escena);
 
             if (!soloAlObjetivo && (aLosMios || aLosDeEnfrente || aLosOtrosAliados || algunaClase
@@ -4954,7 +5193,7 @@ namespace Jondo.Unity.Server.Managers
                     : soloTeleportFallido
                         ? combate.TeleportsFallidos.Select(combate.Buscar).Where(f => f != null && f.IsAlive).ToList()
                         : EnLaZona(combate, quienLanza, objetivo, efecto, celdaApuntada, celdas,
-                                   includeDeadTarget);
+                                   includeDeadTarget, lineFrom);
                 foreach (var quien in enJuego)
                 {
                     bool suyo = quien.TeamId == quienLanza.TeamId;
@@ -5050,8 +5289,91 @@ namespace Jondo.Unity.Server.Managers
                 if (soloTelefragueados && !combate.Telefrags.ContainsKey(quien.Id)) vale = false;
                 if (soloEncerrados && !GuildRaidReina.Jailed(quien)) vale = false;
                 if (soloTeleportFallido && !combate.TeleportsFallidos.Contains(quien.Id)) vale = false;
-                if (vale) yield return quien;
+                if (vale && SpellHalos.TargetMeets(combate, quienLanza, quien, mascara)) yield return quien;
             }
+        }
+
+        /// <summary>
+        /// Who a row naming the fight's scene ("Sce") reaches: the fighter the fight set to stand for
+        /// it (<see cref="FightInstance.SceneStandIn"/>) while he lives. A row that keeps the
+        /// scene's counters -- moves one (4070-4073) or asks one (Ct) -- finds somebody even in a
+        /// fight no script set a stand-in for: the first living fighter of the caster's side who is
+        /// nobody's summon, who then stands for the scene for the rest of the fight. The Archivos de
+        /// la Corteza count the forms of their Mandragons on the scene (each form's 4071 under EON
+        /// and 4072 under EOFF, 33571 and 33574-33576), and the boss copies a form (33645 grades
+        /// 2-5, «Sce,Ct33571>0»), the monsters sharing one cast their Syncrise (33423, «Sce,Ct>1»)
+        /// and the lone one summons a companion (33650, «Sce,Ct=1»...) by those counts. With
+        /// nobody named by "Sce", every count stayed at nothing: the boss never took a form, so his
+        /// Polymorphose (32989, 33750: each element on «*E7321»-«*E7324») did no damage, and no
+        /// Syncrise ever lifted the invulnerability (56) the normal mode starts with. The rows that
+        /// only put states on the scene are left to the fights that script it.
+        /// </summary>
+        internal static Fighter TheScene(FightInstance combate, Fighter quienLanza, SpellEffect efecto)
+        {
+            if (combate.SceneStandIn is { IsAlive: true } escena) return escena;
+            if (quienLanza == null || !KeepsTheScenesCounters(efecto)) return null;
+            var antes = combate.SceneStandIn;
+            var nuevo = NextStandInForTheScene(combate, quienLanza, antes);
+            if (nuevo == null) return null;
+            combate.SceneStandIn = nuevo;
+            if (antes != null) HandTheScenesCountersOver(combate, antes, nuevo);
+            Program.LogDebug($"[Fight] Fight #{combate.FightId}: {nuevo.Id} stands for the scene and its counters.");
+            return nuevo;
+        }
+
+        /// <summary>Whether a row naming the scene moves one of its counters or asks for one.</summary>
+        internal static bool KeepsTheScenesCounters(SpellEffect efecto)
+            => efecto != null && (Counters.IsRow(efecto.EffectId)
+                                  || (efecto.TargetMask ?? "").Split(',').Select(t => t.Trim())
+                                         .Any(t => t.Length > 2 && (t[0] is 'C' or 'c') && t[1] == 't' && char.IsDigit(t[2])));
+
+        /// <summary>Whether a mask names the fight's scene.</summary>
+        private static bool NamesTheScene(string mascara)
+            => !string.IsNullOrEmpty(mascara) && mascara.Split(',').Any(t => t.Trim() == "Sce");
+
+        /// <summary>The first living fighter of that side who is nobody's summon, or of the other side.</summary>
+        private static Fighter NextStandInForTheScene(FightInstance combate, Fighter lado, Fighter antes)
+            => Todos(combate).Where(f => f != null && f != antes && f.IsAlive && !f.Muriendo && !f.EsInvocado)
+                             .OrderBy(f => f.TeamId == lado.TeamId ? 0 : 1)
+                             .FirstOrDefault();
+
+        /// <summary>
+        /// The scene's stand-in has died: the scene and the counters it keeps go over to the next one
+        /// (see <see cref="TheScene"/>). The scene is not killed with him -- it is on neither side --,
+        /// and a Mandragon of the Archivos de la Corteza falling took every form's count with it.
+        /// Nothing is done for a scene that keeps no counters: its scripted fights handle their own.
+        /// </summary>
+        internal static void PassTheScene(FightInstance combate, Fighter muerto)
+        {
+            if (combate == null || muerto == null || combate.SceneStandIn != muerto
+                || combate.SceneCounters.Count == 0) return;
+            var nuevo = NextStandInForTheScene(combate, muerto, muerto);
+            if (nuevo == null) return;
+            combate.SceneStandIn = nuevo;
+            HandTheScenesCountersOver(combate, muerto, nuevo);
+            Program.LogDebug($"[Fight] Fight #{combate.FightId}: {muerto.Id} has fallen; {nuevo.Id} stands for the scene now.");
+        }
+
+        /// <summary>The rows of the scene's counters leave the old stand-in for the new one, as they were.</summary>
+        private static void HandTheScenesCountersOver(FightInstance combate, Fighter antes, Fighter nuevo)
+        {
+            var filas = antes.Buffs.Puestos
+                .Where(b => Counters.IsRow(b.EffectId)
+                            && combate.SceneCounters.Contains(b.EffectId == Counters.Open ? b.HechizoOrigen : b.Dado))
+                .ToList();
+            foreach (var fila in filas)
+            {
+                antes.Buffs.QuitarFila(fila);
+                nuevo.Buffs.Poner(new Buff
+                {
+                    EffectId = fila.EffectId, EffectUid = fila.EffectUid, MaxStacks = -1,
+                    HechizoOrigen = fila.HechizoOrigen, NivelOrigen = fila.NivelOrigen,
+                    Quien = nuevo.Id, Disparador = fila.Disparador, Dispellable = fila.Dispellable,
+                    CaducaEnRonda = fila.CaducaEnRonda, EmpiezaEnRonda = fila.EmpiezaEnRonda,
+                    Dado = fila.Dado, Cara = fila.Cara, Valor = fila.Valor,
+                }, combate.SiguienteEmbrujo);
+            }
+            if (filas.Count > 0) combate.HasHalosOrCounters = true;
         }
 
         /// <summary>
@@ -5187,7 +5509,8 @@ namespace Jondo.Unity.Server.Managers
                                                      Fighter objetivo, SpellEffect efecto,
                                                      int celdaApuntada,
                                                      IReadOnlyDictionary<Fighter, int> celdas = null,
-                                                     bool includeDeadTarget = false)
+                                                     bool includeDeadTarget = false,
+                                                     int lineFrom = -1)
         {
             bool fijas = efecto.Forma == FormaDeCeldasFijas && efecto.CeldasFijas.Count > 0;
             if (celdaApuntada < 0 && !fijas)
@@ -5199,7 +5522,8 @@ namespace Jondo.Unity.Server.Managers
             int CeldaDe(Fighter quien)
                 => celdas != null && celdas.TryGetValue(quien, out int celda) ? celda : quien.CellId;
 
-            var casillas = CasillasDelEfecto(efecto, CeldaDe(quienLanza), celdaApuntada);
+            // A line from the caster drawn from where he stood as the cast landed (LineFromWhereHeStood).
+            var casillas = CasillasDelEfecto(efecto, lineFrom >= 0 ? lineFrom : CeldaDe(quienLanza), celdaApuntada, quienLanza.LastFacing);
             if (casillas.Count == 0)
             {
                 if (objetivo != null) yield return objetivo;
@@ -5381,6 +5705,18 @@ namespace Jondo.Unity.Server.Managers
             return hecho;
         }
 
+        /// <summary>
+        /// Whether the target bears a live "Inmunidad: #1" (1044, CharacterProtectionFromSpell)
+        /// naming this spell in its die: the rows of that spell name him no more, as the potions'
+        /// <see cref="Fighter.SpellImmunities"/> do (AQuien). Detección de los Protectores (24503)
+        /// makes its target immune to itself; the Matriz Turquesa (33090, Zuhul's) gives its
+        /// "H,B20" one immune to Guardia (24390).
+        /// </summary>
+        internal static bool ImmuneToTheSpell(Fighter sobre, int hechizo, int ronda)
+            => sobre != null && hechizo > 0
+               && sobre.Buffs.Puestos.Any(b => b.EffectId == EffectSupport.SpellImmunity && b.Dado == hechizo
+                                               && !b.Pendiente && b.Vivo(ronda));
+
         private static Outcome AplicarSinRelevo(FightInstance combate, Fighter quienLanza, Fighter sobre,
                                                 int hechizo, int grado, SpellEffect efecto, int ronda,
                                                 int celdaApuntada = -1,
@@ -5421,6 +5757,26 @@ namespace Jondo.Unity.Server.Managers
             // draw as a row of nothing.
             if (efecto.EffectId == SinEfectoAdicional) return null;
 
+            // "FightInvalidateChallenge" (2877) fails the challenge in its value, on whoever its
+            // zone and mask name like any row -- a point on the one the sub-cast was cast on, for
+            // the Soplido del Trankitronko's 25972 --, the caster's '*' conditions included:
+            // Zuhul's 33698 fails 2165 under "*e7407..*e7412", none of his upgrade states. It is
+            // not a row on anybody (no text, not for the fight's panel), and has nothing to last
+            // on: 17032 grade 9 and 17613 grade 2 carry a duration of 1.
+            if (efecto.EffectId == EffectSupport.InvalidateChallenge)
+            {
+                if (efecto.Value <= 0) return null;
+                return new Outcome
+                {
+                    Sobre = sobre, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    InvalidatesChallenge = efecto.Value,
+                };
+            }
+
+            if (Halos.IsRow(efecto.EffectId) && efecto.Delay <= 0) return HaloRow(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);
+            if (Counters.IsRow(efecto.EffectId) && efecto.Delay <= 0) return CounterRow(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);
+
             // The portals: laid on the cell (1181), switched off in the zone (1183), gone through
             // by the one standing on one (1182). What each does to the network is the fight's to
             // work out and tell (FightHandler, FightPortals.cs).
@@ -5438,7 +5794,7 @@ namespace Jondo.Unity.Server.Managers
             if (efecto.EffectId == DesactivaUnPortal)
             {
                 if (celdaApuntada < 0) return null;
-                var celdas = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada);
+                var celdas = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada, quienLanza.LastFacing);
                 if (celdas.Count == 0) celdas = new List<int> { celdaApuntada };
                 return new Outcome
                 {
@@ -5450,7 +5806,7 @@ namespace Jondo.Unity.Server.Managers
             if (efecto.EffectId == RetiraLosPortales)
             {
                 int centro = celdaApuntada >= 0 ? celdaApuntada : quienLanza.CellId;
-                var celdas = CasillasDelEfecto(efecto, quienLanza.CellId, centro);
+                var celdas = CasillasDelEfecto(efecto, quienLanza.CellId, centro, quienLanza.LastFacing);
                 if (celdas.Count == 0) celdas = new List<int> { centro };
                 // Only the caster's own portals: Qilby's turn start takes his central portal, his
                 // islet spells (31829-31832) the other islets' ones, and the players' «Gameplay
@@ -5584,7 +5940,7 @@ namespace Jondo.Unity.Server.Managers
                         : null,
                     CeldasActivadas = efecto.Forma is Jondo.Unity.World.Maps.Zone.TodoElMapa or Jondo.Unity.World.Maps.Zone.WholeMap
                         ? null
-                        : CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada >= 0 ? celdaApuntada : quienLanza.CellId),
+                        : CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada >= 0 ? celdaApuntada : quienLanza.CellId, quienLanza.LastFacing),
                 };
             }
 
@@ -5632,7 +5988,7 @@ namespace Jondo.Unity.Server.Managers
                 var suyos = combate.Glifos.Where(g => g.Dueno == sobre.Id
                                                    && (efecto.EffectId == DisipaLasTrampas ? g.Tipo == Trampa
                                                        : efecto.EffectId == DisipaLasRunas ? g.Tipo == Runa
-                                                       : g.Tipo != Trampa && g.Tipo != Runa)
+                                                       : g.Tipo != Trampa && g.Tipo != Runa && g.Tipo != EffectSupport.PreviewMark)
                                                    && (efecto.DiceNum <= 0 || g.HechizoQueLoPuso == efecto.DiceNum))
                                           .ToList();
                 if (suyos.Count == 0) return null;
@@ -5675,6 +6031,165 @@ namespace Jondo.Unity.Server.Managers
                 };
             }
 
+            // ─── The 3.8 bosses' cell effects (EffectSupport), laid once a cast on the aimed cell ───
+
+            // A mark that casts nothing and only shows: a prison glyph (4040, "Coloca un glifo
+            // prisión") or a preview of where a blow will land (4074, "Coloca una marca de
+            // previsualización"). Its value is the mark the client draws, as a glyph's is. The
+            // Reina's jails are ';' rows of it, Zuhul's Ébène and Turquoise lines 'c' rows.
+            if (efecto.EffectId == EffectSupport.PrisonGlyph || efecto.EffectId == EffectSupport.PreviewMark)
+            {
+                if (sobre != quienLanza || celdaApuntada < 0) return null;
+                var huellaDeLaMarca = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada, quienLanza.LastFacing);
+                if (huellaDeLaMarca.Count == 0) huellaDeLaMarca = new List<int> { celdaApuntada };
+                var marca = combate.Poner(new Jondo.Unity.World.Fights.Glifo(
+                    quienLanza.Id, huellaDeLaMarca, 0, 1, efecto.Value, Caduca(efecto, ronda), efecto.TargetMask,
+                    Jondo.Unity.World.Fights.Disparo.AlPonerse));
+                marca.Centro = celdaApuntada;
+                marca.HechizoQueLoPuso = hechizo;
+                marca.GradoQueLoPuso = grado;
+                marca.Tipo = efecto.EffectId;
+                marca.ZoneShape = efecto.Forma;
+                marca.ZoneSize = efecto.Tamano;
+                return new Outcome
+                {
+                    Sobre = quienLanza, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    ShownMark = marca,
+                };
+            }
+
+            // "Disipa las marcas de previsualización" (2048): the target's preview marks go, only
+            // the ones the spell in the die laid when it names one -- 30847 grade 3 takes what its
+            // grade 2 laid, 33099 and 33105 what 33103 laid.
+            if (efecto.EffectId == EffectSupport.DispelPreviewMarks)
+            {
+                if (sobre == null) return null;
+                var previas = combate.Glifos.Where(g => g.Tipo == EffectSupport.PreviewMark && g.Dueno == sobre.Id
+                                                        && (efecto.DiceNum <= 0 || g.HechizoQueLoPuso == efecto.DiceNum))
+                                            .ToList();
+                if (previas.Count == 0) return null;
+                foreach (var g in previas) combate.Glifos.Remove(g);
+                return new Outcome
+                {
+                    Sobre = sobre, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    GlifosQuitados = previas,
+                };
+            }
+
+            // "Disipa los glifos en la casilla objetivo" (2118): the glyphs lying on the aimed
+            // cell go, whoever laid them, and only the die's spell's when it names one -- the
+            // Puits' 32954 takes the Amalgalma's glyph (its 1165 lays 32827, the die of the 2118).
+            // Traps, runes and walls are not glyphs (2019, 2024 and the bombs take those).
+            if (efecto.EffectId == EffectSupport.DispelGlyphsOnCell)
+            {
+                int enLaCasilla = celdaApuntada >= 0 ? celdaApuntada : (sobre ?? quienLanza).CellId;
+                var quitados = combate.Glifos.Where(g => g.Cubre(enLaCasilla)
+                                                         && g.Tipo != Trampa && g.Tipo != Runa && g.Tipo != EffectSupport.PreviewMark
+                                                         && !BombWalls.IsWall(g)
+                                                         && (efecto.DiceNum <= 0 || g.Hechizo == efecto.DiceNum
+                                                             || g.HechizoQueLoPuso == efecto.DiceNum))
+                                             .ToList();
+                if (quitados.Count == 0) return null;
+                foreach (var g in quitados) combate.Glifos.Remove(g);
+                return new Outcome
+                {
+                    Sobre = sobre ?? quienLanza, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    GlifosQuitados = quitados,
+                };
+            }
+
+            // "Teletransporta a la casilla objetivo" facing a way (4080): the Dards go to their
+            // posts off the board (545, 518, 126: the ';' cells of the 2960 that casts it), so the
+            // cell need not be ground, only on the map and free. The die's side is the way he
+            // faces there: INFERRED from the rows -- 33279/33280/33281 carry 5, 7 and 1, the ways
+            // the relative zones of his kill lines are written for at each post (Zone.RelativeCells).
+            if (efecto.EffectId == EffectSupport.TeleportFacing)
+            {
+                if (sobre != quienLanza || celdaApuntada < 0 || !Jondo.Unity.World.Maps.MapGeometry.IsValid(celdaApuntada)) return null;
+                if (Todos(combate).Any(f => f != null && f.IsAlive && f != quienLanza && f.Occupies(celdaApuntada))) return null;
+                if (efecto.DiceSide is >= 0 and < 8) quienLanza.LastFacing = efecto.DiceSide;
+                int desdeDonde = quienLanza.CellId;
+                if (desdeDonde == celdaApuntada) return null;
+                quienLanza.MoverA(celdaApuntada);
+                return new Outcome
+                {
+                    Sobre = quienLanza, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    CasillaDesde = desdeDonde, CasillaHasta = celdaApuntada,
+                };
+            }
+
+            // "Desactiva la casilla objetivo" (4076) and its way back (4075): the zone's cells are
+            // off the board -- nobody walks onto them, nothing is put or sent there -- until a
+            // 4075 gives them back. Zuhul's Ruptura Ébano lays the fissures so, the "[!] Cell
+            // Manager" and the Titan's preview scripts with it.
+            if (efecto.EffectId == EffectSupport.DisableCell || efecto.EffectId == EffectSupport.EnableCell)
+            {
+                if (celdaApuntada < 0) return null;
+                var celdas = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada, quienLanza.LastFacing)
+                    .Where(Jondo.Unity.World.Maps.MapGeometry.IsValid).ToList();
+                if (celdas.Count == 0) celdas.Add(celdaApuntada);
+                bool fuera = efecto.EffectId == EffectSupport.DisableCell;
+                var cambiadas = celdas.Where(c => fuera ? combate.DisabledCells.Add(c) : combate.DisabledCells.Remove(c)).ToList();
+                if (cambiadas.Count == 0) return null;
+                return new Outcome
+                {
+                    Sobre = quienLanza, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    CellsSwitched = cambiadas,
+                };
+            }
+
+            // "CasterCreateHitbox" (2191) and its way back (2193): the zone's cells, round the
+            // aimed one, are the caster's body besides his own cell until a 2193 gives them back
+            // (EffectSupport.CreateHitbox). Zuhul's 33182, cast on himself at the fight's start,
+            // lays fifteen by three cells in front of him; Gargandyas's and the Flor's scripts
+            // lay one cell at a time, through the 2960 that casts them on each.
+            if (efecto.EffectId == EffectSupport.CreateHitbox || efecto.EffectId == EffectSupport.RemoveHitbox)
+            {
+                if (celdaApuntada < 0 || !quienLanza.IsAlive) return null;
+                var celdas = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada, quienLanza.LastFacing)
+                    .Where(Jondo.Unity.World.Maps.MapGeometry.IsValid).Distinct().ToList();
+                if (celdas.Count == 0 && Jondo.Unity.World.Maps.MapGeometry.IsValid(celdaApuntada)) celdas.Add(celdaApuntada);
+                bool toma = efecto.EffectId == EffectSupport.CreateHitbox;
+                var cambiadas = new List<int>();
+                foreach (int celda in celdas)
+                {
+                    if (celda == quienLanza.CellId) continue;
+                    bool cambia = toma ? !quienLanza.ExtraCells.Contains(celda) : quienLanza.ExtraCells.Remove(celda);
+                    if (!cambia) continue;
+                    if (toma) quienLanza.ExtraCells.Add(celda);
+                    cambiadas.Add(celda);
+                }
+                if (cambiadas.Count == 0) return null;
+                return new Outcome
+                {
+                    Sobre = quienLanza, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    HitboxCells = cambiadas,
+                };
+            }
+
+            // "Sigue al objetivo" (2187): the caster walks up to the target with the MP he holds,
+            // spending them -- the Prismantique "dépense ses PM pour se rapprocher de l'attaquant
+            // puis récupère ses PM de base" (the guide), its DBE's 2187 followed by a +100 % MP
+            // (2848); the Posesombra gains 2 MP first (128) and walks next to the nearest one.
+            // The die (d1 on the Dragoprismas, 1 to 10 on the Posesombra, up to 999 on the
+            // "[!] Suivre l'entité la plus proche" scripts) is not read: no source says what it counts.
+            if (efecto.EffectId == EffectSupport.CasterFollowsTarget)
+            {
+                if (sobre == null || !sobre.IsAlive || sobre == quienLanza || !quienLanza.IsAlive) return null;
+                return new Outcome
+                {
+                    Sobre = sobre, Caster = quienLanza, Efecto = efecto,
+                    HechizoOrigen = hechizo, NivelOrigen = grado,
+                    ApproachesTarget = true,
+                };
+            }
+
             if (efecto.EffectId == GlifoDeAura || efecto.EffectId == GlifoDeInicioDeTurno
                 || efecto.EffectId == Trampa || efecto.EffectId == Runa
                 || efecto.EffectId == GlifoDeFinDeTurno || efecto.EffectId == GlifoCorriente)
@@ -5714,12 +6229,14 @@ namespace Jondo.Unity.Server.Managers
                 // left out: the small wheels of «Ce qui sera» (11877) draw theirs with two rows, a
                 // straight cross and a diagonal one, a line and the line the other way, and the
                 // picture of the guide (Dofus pour les noobs, «La fin... ou le commencement») shows both.
-                var huella = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada);
+                var huella = CasillasDelEfecto(efecto, quienLanza.CellId, celdaApuntada, quienLanza.LastFacing);
                 if (efecto.EffectId == GlifoDeAura && !PlayerSpells.Contains(hechizo)
                     && !ForgelanceCombat.IsActor(combate, quienLanza))
                 {
                     var sameAura = combate.Glifos.Where(g => !g.Gastado && g.Tipo == GlifoDeAura && g.Dueno == quienLanza.Id
                                                              && g.Hechizo == efecto.DiceNum
+                                                             // The next dark pattern replaces the previous white one.
+                                                             && (hechizo != 11773 || g.Color == efecto.Value)
                                                              && g.Grado == Math.Max(1, efecto.DiceSide)
                                                              && g.Centro == celdaApuntada).ToList();
                     if (sameAura.Count > 0)
@@ -5811,7 +6328,11 @@ namespace Jondo.Unity.Server.Managers
                 // And a row whose delay is up, on what is left too: Mutación Inestable's 25, 33 and
                 // 50 take a quarter of the maximum each round (75%, 50%, 25%) only that way, and
                 // the kill row closes it; on the maximum the third one already killed.
-                int quita = sobre == quienLanza || efecto.Triggers == Esperando
+                // Lucrane's Pinsecte halves the target's remaining HP. In the Cave
+                // of Toxoliath a second cast otherwise kills even a healthy target.
+                // https://www.dofuspourlesnoobs.com/cave-du-toxoliath.html
+                const int Pinsecte = 4748;
+                int quita = sobre == quienLanza || efecto.Triggers == Esperando || hechizo == Pinsecte
                     ? Math.Max(1, sobre.CurrentHP * porciento / 100)
                     : Math.Max(1, sobre.MaxHP * porciento / 100);
 
@@ -6285,6 +6806,7 @@ namespace Jondo.Unity.Server.Managers
                 // which is what happened with pushes before the ground was looked at.
                 var pisables = MapManager.GetFightWalkable(combate.ArenaMapId);
                 if (pisables != null && !pisables.Contains(celdaApuntada)) return null;
+                if (combate.DisabledCells.Contains(celdaApuntada)) return null;
 
                 foreach (var otro in Todos(combate))
                 {
@@ -6607,6 +7129,8 @@ namespace Jondo.Unity.Server.Managers
                 {
                     barridos.AddRange(sobre.Buffs.QuitarEstadoConEmbrujos(estado));
                 }
+                int estadoPerdido = efecto.EffectId == QuitarEstado && barridos.Any(b => b.Estado == estado)
+                                    && !sobre.Buffs.TieneEstado(estado) ? estado : 0;
                 IReadOnlyList<Buff> quitados = barridos;
 
                 return new Outcome
@@ -6616,6 +7140,7 @@ namespace Jondo.Unity.Server.Managers
                     HechizoOrigen = hechizo,
                     NivelOrigen = grado,
                     EstadoNuevo = estadoNuevo,
+                    EstadoPerdido = estadoPerdido,
                     Buff = efecto.EffectId == PonerEstado
                         ? sobre.Buffs.Poner(new Buff
                         {
@@ -6884,7 +7409,8 @@ namespace Jondo.Unity.Server.Managers
                 int healCharacteristic = CharacteristicOfElement(elementOfHeal);
 
                 int intelligence = StatOf(quienLanza, healCharacteristic)
-                    + quienLanza.Buffs.De(healCharacteristic, ronda);
+                    + quienLanza.Buffs.De(healCharacteristic, ronda)
+                    + PercentOfOwnPoints(quienLanza, healCharacteristic, ronda);
                 int flatHeals = quienLanza.Otra(HealsCharacteristic)
                     + quienLanza.Buffs.De(HealsCharacteristic, ronda);
                 int receivedMultiplier = sobre.Buffs.Multiplicador(ReceivedHealingPercent, ronda);
@@ -7034,7 +7560,8 @@ namespace Jondo.Unity.Server.Managers
                 EmpiezaEnRonda = Empieza(efecto, ronda),
                 Apila = SeApila(efecto),
                 // A monster's behaviour (2188) is read back by the AI from the row's own numbers.
-                Dado = efecto.EffectId == EffectSupport.MonsterBehaviour || efecto.EffectId == EffectSupport.EntityTurnDuration ? efecto.DiceNum : 0,
+                Dado = efecto.EffectId == EffectSupport.MonsterBehaviour || efecto.EffectId == EffectSupport.EntityTurnDuration
+                       || efecto.EffectId == EffectSupport.SpellImmunity ? efecto.DiceNum : 0,
                 Valor = efecto.EffectId == EffectSupport.MonsterBehaviour ? efecto.Value : 0,
             }, combate.SiguienteEmbrujo);
 
@@ -7052,6 +7579,150 @@ namespace Jondo.Unity.Server.Managers
                 EfectoEnElCable = efectoEnElCable,
             };
         }
+
+        /// <summary>A halo's row on its bearer, with the numbers both ends read it by (<see cref="Halos"/>).</summary>
+        private static Outcome HaloRow(FightInstance combate, Fighter quienLanza, Fighter sobre,
+                                       int hechizo, int grado, SpellEffect efecto, int ronda)
+        {
+            // "403 of halo 0" is the sheet's own (Discordia): the halo that changes hands comes from 33268.
+            if (sobre == null || efecto.DiceNum <= 0) return null;
+            bool setsTheShape = efecto.EffectId == Halos.SetShape;
+            var replaced = new List<Buff>();
+            if (setsTheShape)
+            {
+                // The refresh of a belaura's size names every halo there is. Only the one he carries
+                // is put, and only when the size is another; the one before goes.
+                var his = sobre.Buffs.Puestos.Where(b => b.Dado == efecto.DiceNum && b.Quien == quienLanza.Id).ToList();
+                var shape = his.LastOrDefault(b => b.EffectId == Halos.Shape);
+                if (shape == null) return null;
+                replaced = his.Where(b => b.EffectId == Halos.SetShape).ToList();
+                if ((replaced.LastOrDefault() ?? shape).Cara == efecto.DiceSide) return null;
+                foreach (var row in replaced) sobre.Buffs.QuitarFila(row);
+            }
+            combate.HasHalosOrCounters = true;
+            var puesta = sobre.Buffs.Poner(new Buff
+            {
+                EffectId = efecto.EffectId,
+                EffectUid = efecto.EffectUid,
+                MaxStacks = efecto.MaxStack,
+                HechizoOrigen = hechizo,
+                NivelOrigen = grado,
+                Quien = quienLanza.Id,
+                Disparador = AlLanzar,
+                Dispellable = efecto.Dispellable,
+                // The size holds until it changes: its row, written with no duration, is not the round's.
+                CaducaEnRonda = setsTheShape ? -1 : Caduca(efecto, ronda),
+                EmpiezaEnRonda = Empieza(efecto, ronda),
+                Dado = efecto.DiceNum, Cara = efecto.DiceSide, Valor = efecto.Value,
+            }, combate.SiguienteEmbrujo);
+            sobre.Buffs.Relevados.AddRange(replaced);
+            return new Outcome { Sobre = sobre, Efecto = efecto, Buff = puesta, HechizoOrigen = hechizo, NivelOrigen = grado };
+        }
+
+        /// <summary>
+        /// A counter opened on its bearer, or moved: the row with what has been added so far gives way
+        /// to one with the new sum (<see cref="Counters"/>).
+        /// </summary>
+        private static Outcome CounterRow(FightInstance combate, Fighter quienLanza, Fighter sobre,
+                                          int hechizo, int grado, SpellEffect efecto, int ronda)
+        {
+            if (sobre == null) return null;
+            bool opens = efecto.EffectId == Counters.Open;
+            int counter = opens ? hechizo : efecto.DiceNum;
+            // The scene's counters are the scene's: nobody's death or dispel reaches them, and they
+            // go with the scene when its stand-in dies (PassTheScene). Put in the name of whoever
+            // moved them, they went with the first Mandragon of that form to fall, and a dispel
+            // on the stand-in wiped every form's count.
+            bool delEscenario = sobre == combate.SceneStandIn && NamesTheScene(efecto.TargetMask);
+            long autor = delEscenario ? sobre.Id : quienLanza.Id;
+            if (delEscenario) combate.SceneCounters.Add(counter);
+            var opened = Counters.Opened(sobre.Buffs, counter, ronda);
+            if (opened == null && !opens) opened = OpenedOnItsFirstMove(combate, sobre, counter, efecto, ronda, autor, delEscenario);
+
+            int was = Counters.Of(sobre.Buffs, counter, ronda) ?? 0;
+            int now = opens ? efecto.DiceNum : Counters.After(opened, was, efecto.EffectId, efecto.DiceSide, efecto.Value);
+            if (!opens && now == was) return null;
+
+            var replaced = sobre.Buffs.Puestos.Where(b => Counters.IsTheSum(b, counter) || (opens && b == opened)).ToList();
+            foreach (var row in replaced) sobre.Buffs.QuitarFila(row);
+            combate.HasHalosOrCounters = true;
+
+            int sum = opens ? 0 : now - opened.Dado;
+            var shown = opens ? efecto
+                : efecto.ComoEfecto(sum > 0 ? Counters.Add : Counters.Take, counter, 0, Math.Abs(sum));
+            Buff puesta = null;
+            if (opens || sum != 0)
+            {
+                puesta = sobre.Buffs.Poner(new Buff
+                {
+                    EffectId = shown.EffectId,
+                    EffectUid = shown.EffectUid,
+                    MaxStacks = -1,
+                    HechizoOrigen = hechizo,
+                    NivelOrigen = grado,
+                    Quien = autor,
+                    Disparador = AlLanzar,
+                    Dispellable = delEscenario ? Jondo.Unity.World.Fights.Buffs.NeverDispellable
+                                : opens ? efecto.Dispellable : opened.Dispellable,
+                    CaducaEnRonda = opens ? Caduca(efecto, ronda) : opened.CaducaEnRonda,
+                    EmpiezaEnRonda = Empieza(efecto, ronda),
+                    Dado = shown.DiceNum, Cara = shown.DiceSide, Valor = shown.Value,
+                }, combate.SiguienteEmbrujo);
+            }
+            else sobre.Buffs.Relevados.Clear();
+            sobre.Buffs.Relevados.AddRange(replaced);
+            return new Outcome
+            {
+                Sobre = sobre, Efecto = shown, Buff = puesta, HechizoOrigen = hechizo, NivelOrigen = grado,
+                CounterChanged = opens ? null : (counter, now),
+                CounterBefore = was,
+            };
+        }
+
+        /// <summary>
+        /// A counter moved before anything opened it opens on that first move, where its own opening
+        /// row (the 4070 of the spell that names it) would have put it, or at zero with no bounds
+        /// when it has none; the move then counts from there. Nothing casts the opening rows of the
+        /// Archivos de la Corteza's form counters (33571 and 33574-33576, grade 1, «4070 0,0,20 on
+        /// Sce»), and the Espejo Roto's 33789 has none at all, yet their 4071 and 4072 move them and
+        /// their masks ask them («Ct33571>1», «Ct33789=0»). Dropped for want of an opening, every
+        /// move was lost. INFERRED from those rows: no capture shows a counter's first move. The
+        /// opening row is not announced: only the move is, as the rows that nothing opens show.
+        /// </summary>
+        private static Buff OpenedOnItsFirstMove(FightInstance combate, Fighter sobre, int counter, SpellEffect efecto,
+                                                 int ronda, long autor, bool delEscenario)
+        {
+            var (apertura, grado) = OpeningRowOf(counter);
+            return sobre.Buffs.Poner(new Buff
+            {
+                EffectId = Counters.Open,
+                EffectUid = apertura?.EffectUid ?? 0,
+                MaxStacks = -1,
+                HechizoOrigen = counter,
+                NivelOrigen = Math.Max(1, grado),
+                Quien = autor,
+                Disparador = AlLanzar,
+                Dispellable = delEscenario ? Jondo.Unity.World.Fights.Buffs.NeverDispellable
+                            : apertura?.Dispellable ?? efecto.Dispellable,
+                CaducaEnRonda = apertura != null ? Caduca(apertura, ronda) : -1,
+                EmpiezaEnRonda = ronda,
+                Dado = apertura?.DiceNum ?? 0, Cara = apertura?.DiceSide ?? 0, Valor = apertura?.Value ?? 0,
+            }, combate.SiguienteEmbrujo);
+        }
+
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, (SpellEffect Row, int Grade)> _openingRows = new();
+
+        /// <summary>The 4070 a counter's own spell opens it with, and its grade; none when it writes none.</summary>
+        private static (SpellEffect Row, int Grade) OpeningRowOf(int counter)
+            => _openingRows.GetOrAdd(counter, static id =>
+            {
+                for (int grado = 1; grado <= 20; grado++)
+                {
+                    var fila = SpellEffects.De(id, grado).FirstOrDefault(row => row.EffectId == Counters.Open);
+                    if (fila != null) return (fila, grado);
+                }
+                return (null, 0);
+            });
 
         /// <summary>
         /// One steal on one target: the points leave him as the characteristic's malus row and
@@ -7706,7 +8377,8 @@ namespace Jondo.Unity.Server.Managers
             bool enSuTurno = combate.CurrentFighter == sobre;
             if (caracteristica == PuntosDeAccion)
                 return enSuTurno ? sobre.CurrentAP : Math.Max(0, sobre.MaxAP + sobre.Buffs.De(PuntosDeAccion, ronda));
-            return enSuTurno ? sobre.CurrentMP : Math.Max(0, sobre.MaxMP + sobre.Buffs.De(PuntosDeMovimiento, ronda));
+            return enSuTurno ? sobre.CurrentMP
+                : Math.Max(0, sobre.MaxMP + sobre.Buffs.De(PuntosDeMovimiento, ronda) + sobre.MovementPointsFromPercent(ronda));
         }
 
         /// <summary>

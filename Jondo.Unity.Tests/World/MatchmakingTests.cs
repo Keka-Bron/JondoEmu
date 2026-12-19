@@ -1,278 +1,376 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
-using Jondo.Unity.Server.Network;
 using Xunit;
-using Wire = Jondo.Unity.Tests.Combat.PortalTests.Wire;
+using Slice = Jondo.Unity.Protocol.Game.DungeonMatchmakingLevelSlice;
+using Refusal = Jondo.Unity.Protocol.Game.DungeonMatchmakingSearchRefusalReason;
 
-namespace Jondo.Unity.Tests.World
+namespace Jondo.Unity.Tests.World;
+
+[Collection("lobbies")]
+public sealed class MatchmakingTests : IDisposable
 {
-    /// <summary>
-    /// The automatic dungeon search: the capture «busqueda automatica de grupo-encuentra para una
-    /// dung-aceptar-autoteleporte de todos y creacion de grupo-abandonarlo» for the wire, the
-    /// queue's rules for who is grouped with whom.
-    /// </summary>
-    [Collection("lobbies")]
-    public sealed class MatchmakingTests
+    public MatchmakingTests()
     {
-        public MatchmakingTests() => Matchmaking.Clear();
+        Matchmaking.Clear();
+        if (!DungeonManager.IsLoaded) DungeonManager.Initialize();
+    }
 
-        private static string Hex(byte[] bytes) => string.Concat(bytes.Select(b => b.ToString("x2")));
+    public void Dispose() => Matchmaking.Clear();
 
-        private static byte[] Bytes(string hex) => Enumerable.Range(0, hex.Length / 2)
-            .Select(i => Convert.ToByte(hex.Substring(i * 2, 2), 16)).ToArray();
+    private static Matchmaking.Seeker Seeker(DateTime since, int[] dungeons, params long[] members)
+        => new() { LeaderId = members[0], Members = members.ToList(), Dungeons = dungeons.ToList(), Since = since };
 
-        private const string CapturedSearch =
-            "0a640a625a13088a0158222d2f30190d15208e01341b27231274641169595b095c1e730f487d03292a2b072e363265507e7b0a7a" +
-            "377c332c388b011c4b3984018301663b0e163d8d01683c3e4a4975768c01676e45466a476b61638701447277626c6d437854";
+    private static DungeonMatchmakingSearchRequest Classic(params int[] ids) =>
+        new(new DungeonMatchmakingSearchRequestCaseClassic(new(ids)));
 
-        private const string CapturedSearching =
-            "0a641a62676665646362615c5b5a595854504b4a494847464544433e3d3c3b39383736343332302f2e2d2c2b2a29272322201e1c" +
-            "1b1916151312110f0e0d0a090807038e018d018c018b018a018701840183017e7d7c7b7a787776757473726e6d6c6b6a69682000";
+    private static Refusal Refused(MatchmakingClient player, int uid = -9) =>
+        Assert.IsType<DungeonMatchmakingSearchResponseCaseRefused>(player.Next<DungeonMatchmakingSearchResponse>(uid).Result).Value.Reason;
 
-        /// <summary>The classic search the capture sends: ninety dungeons, the 141 it got among them.</summary>
-        [Fact]
-        public void The_search_reads_as_the_capture_sends_it()
+    private static void Started(MatchmakingClient player, params int[] dungeons)
+    {
+        var started = player.Next<DungeonMatchmakingSearchStartedEvent>();
+        Assert.Equal(dungeons, Assert.IsType<DungeonMatchmakingSearchStartedEventCaseActive>(started.Search).Value.DungeonIds);
+#if JONDO_MODERN_PROTOCOL
+        Assert.Null(started.EstimatedWaitSeconds);
+#else
+        Assert.Equal(0L, started.EstimatedWaitSeconds);
+#endif
+    }
+
+    private static void Failed(MatchmakingClient player, bool resume)
+    {
+        var result = player.Next<DungeonMatchmakingResultEvent>().Result;
+        Assert.Equal(resume, Assert.IsType<DungeonMatchmakingResultEventCaseFailure>(result).Value.ContinueSearch);
+    }
+
+    [Fact]
+    public async Task The_window_lists_available_dungeons_and_search_checks_entry_and_keys()
+    {
+        using var guest = new MatchmakingClient(0, inWorld: false);
+        await guest.Send(new DungeonMatchmakingAvailableDungeonsRequest());
+        guest.Quiet();
+        using var player = new MatchmakingClient(1);
+        Matchmaking.Join(Seeker(DateTime.UtcNow, [141, 3], 9_100_000_001));
+        await player.Send(new DungeonMatchmakingAvailableDungeonsRequest(), int.MinValue);
+        var state = player.Next<DungeonMatchmakingAvailableDungeonsResponse>(int.MinValue);
+        Assert.Null(state.BanSeconds);
+        Assert.Equal(DungeonManager.All.Values.Where(d => d.AutoGroup && d.FirstRoom != 0).Select(d => d.Id).Order(),
+            state.Dungeons.Select(d => d.DungeonId));
+        Assert.All(state.Dungeons, d => Assert.Equal(0, d.AnomalyPercentage));
+        Assert.Contains(state.Dungeons, d => d.DungeonId == 141);
+        await player.Send(new DungeonMatchmakingSearchRequest(new DungeonMatchmakingSearchRequestCaseNone()));
+        Assert.Equal(Refusal.InvalidRequest, Refused(player));
+        await player.Send(new DungeonMatchmakingSearchRequest(new DungeonMatchmakingSearchRequestCaseRandom(new([Slice.Unknown0]))));
+        Assert.Equal(Refusal.EmptySlice, Refused(player));
+        await player.Send(Classic(8), 0);
+        Assert.Equal(Refusal.KeyMissing, Refused(player, 0));
+        player.Session.State.CharacterLevel = 1;
+        await player.Send(Classic(8));
+        Assert.Equal(Refusal.BadRequiredLevel, Refused(player));
+        Assert.Null(Matchmaking.SeekerOf(player.Id));
+        await player.Send(new DungeonMatchmakingAcceptRequest(), 0);
+        Assert.Equal(DungeonMatchmakingAcceptResult.NoWaitingInvitation, player.Next<DungeonMatchmakingAcceptResponse>(0).Result);
+    }
+
+    [Fact]
+    public void Random_search_honours_the_selected_optimal_level_bands()
+    {
+        static bool Matches(int optimal, params Slice[] choices) => MatchmakingHandler.MatchesRandomTier(
+            new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = optimal }, choices);
+        Slice[] low = [Slice.Slice1, Slice.Slice2, Slice.Slice3];
+        Assert.False(Matches(0, Slice.Unknown0));
+        Assert.True(Matches(1, low));
+        Assert.True(Matches(20, low));
+        Assert.True(Matches(40, low));
+        Assert.True(Matches(60, low));
+        Assert.False(Matches(61, low));
+        Assert.False(Matches(200, low));
+        Assert.False(Matches(200, Slice.Slice7));
+#if !JONDO_PROTOCOL_DECEMBER
+        Assert.True(Matches(200, Slice.Slice10));
+#endif
+    }
+
+    [Fact]
+    public async Task Party_search_starts_before_reply_and_only_the_caller_receives_a_stop_response()
+    {
+        using var leader = new MatchmakingClient(1);
+        using var other = new MatchmakingClient(2);
+        leader.PartyWith(other);
+        leader.GiveKey();
+        await other.Send(Classic(8));
+        Assert.Equal(Refusal.NotLeader, Refused(other));
+        await leader.Send(Classic(8, 8, -1), 0);
+        Started(leader, 8);
+        Started(other, 8);
+        var accepted = Assert.IsType<DungeonMatchmakingSearchResponseCaseAccepted>(leader.Next<DungeonMatchmakingSearchResponse>(0).Result);
+        Assert.Null(accepted.Value.EstimatedWaitSeconds);
+        Assert.Equal(new[] { leader.Id, other.Id }, Matchmaking.SeekerOf(other.Id).Members);
+        await other.Send(new DungeonMatchmakingStopSearchRequest(), int.MinValue);
+        Assert.Equal(DungeonMatchmakingStopReason.Stopped, other.Next<DungeonMatchmakingStopSearchResponse>(int.MinValue).Reason);
+        Failed(leader, false);
+        other.Quiet();
+        leader.Quiet();
+        Assert.Null(Matchmaking.SeekerOf(leader.Id));
+    }
+
+    [Fact]
+    public async Task Ready_check_is_personal_and_refusal_requeues_only_the_other_search()
+    {
+        using var a = new MatchmakingClient(1);
+        using var b = new MatchmakingClient(2);
+        a.GiveKey();
+        var now = DateTime.UtcNow;
+        var first = Seeker(now, [8, 141], a.Id);
+        Matchmaking.Join(first);
+        Matchmaking.Join(Seeker(now, [8], b.Id));
+        var offer = Matchmaking.TryMatch(2, now);
+        await MatchmakingHandler.TellReadyCheckAsync(offer, now.AddSeconds(1));
+        foreach (var viewer in new[] { a, b })
         {
-            var (kind, dungeons) = MatchmakingProtocol.ReadSearch(Bytes(CapturedSearch));
-            Assert.Equal(MatchmakingProtocol.Kind.Classic, kind);
-            Assert.Equal(90, dungeons.Count);
-            Assert.Equal(new[] { 90, 19, 8, 138 }, dungeons.Take(4));
-            Assert.Contains(141, dungeons);
-            Assert.Equal(MatchmakingProtocol.Kind.Random, MatchmakingProtocol.ReadSearch(Bytes("1200")).Kind);
-            Assert.Equal(MatchmakingProtocol.Kind.Completing, MatchmakingProtocol.ReadSearch(Bytes("1a00")).Kind);
+            var ready = viewer.Next<DungeonMatchmakingReadyCheckEvent>();
+            Assert.False(ready.Accepted);
+            Assert.Equal(59, ready.SecondsRemaining);
+            Assert.Equal(8, ready.DungeonId);
+            Assert.Equal(new DungeonMatchmakingParticipant(DungeonMatchmakingParticipantStatus.Waiting, Gender.Female, 2), ready.Participants[0]);
+            Assert.Equal(new DungeonMatchmakingParticipant(DungeonMatchmakingParticipantStatus.Waiting, Gender.Male, 3), ready.Participants[1]);
         }
+        await a.Send(new DungeonMatchmakingAcceptRequest(), -23);
+        var updated = a.Next<DungeonMatchmakingReadyCheckEvent>();
+        Assert.True(updated.Accepted);
+        Assert.Equal(DungeonMatchmakingParticipantStatus.Accepted, updated.Participants[0].Status);
+        Assert.False(b.Next<DungeonMatchmakingReadyCheckEvent>().Accepted);
+        Assert.Equal(DungeonMatchmakingAcceptResult.Success, a.Next<DungeonMatchmakingAcceptResponse>(-23).Result);
+        await b.Send(new DungeonMatchmakingRefuseRequest());
+        Failed(b, false);
+        Failed(a, true);
+        Started(a, 8, 141);
+        Assert.Same(first, Matchmaking.SeekerOf(a.Id));
+        Assert.Null(Matchmaking.SeekerOf(b.Id));
+        b.Quiet();
+    }
 
-        [Fact]
-        public void Random_search_honours_the_clients_selected_brackets_instead_of_every_dungeon()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Expiration_and_disconnect_end_the_offer_and_restore_the_accepted_search(bool disconnected)
+    {
+        using var a = new MatchmakingClient(1);
+        using var b = new MatchmakingClient(2);
+        var now = DateTime.UtcNow;
+        Matchmaking.Join(Seeker(now, [8], a.Id));
+        Matchmaking.Join(Seeker(now, [8], b.Id));
+        var offer = Matchmaking.TryMatch(2, now);
+        Assert.False(Matchmaking.Accept(a.Id).AllAccepted);
+        Assert.False(Matchmaking.Join(Seeker(now, [9], a.Id)));
+        await MatchmakingHandler.ExpireAsync(offer.Deadline.AddSeconds(-1));
+        a.Quiet();
+        if (disconnected) await PartyHandler.DisconnectedAsync(b.Id);
+        else await MatchmakingHandler.ExpireAsync(offer.Deadline);
+        Failed(a, true);
+        Started(a, 8);
+        if (!disconnected) Failed(b, false);
+        b.Quiet();
+        Assert.Null(Matchmaking.MatchOf(a.Id));
+        Assert.NotNull(Matchmaking.SeekerOf(a.Id));
+        Assert.Null(Matchmaking.SeekerOf(b.Id));
+    }
+
+    [Fact]
+    public async Task Busy_newcomer_cancels_formation_before_anyone_joins_and_releases_other_turns()
+    {
+        using var a = new MatchmakingClient(1);
+        using var b = new MatchmakingClient(2);
+        a.GiveKey();
+        b.GiveKey();
+        var now = DateTime.UtcNow;
+        Matchmaking.Join(Seeker(now, [8], a.Id));
+        Matchmaking.Join(Seeker(now, [8], b.Id));
+        var offer = Matchmaking.TryMatch(2, now);
+        Matchmaking.Accept(a.Id);
+        Assert.True(Matchmaking.Accept(b.Id).AllAccepted);
+
+        using var busy = await b.Session.EnterTurnAsync();
+        await MatchmakingHandler.FormAsync(offer, TimeSpan.Zero).WaitAsync(TimeSpan.FromSeconds(5));
+        foreach (var client in new[] { a, b })
         {
-            // DOFUS 3.6 schema: kke.f2 (kkb).f2 is the repeated enum kjz
-            // (tier ids 1..10), not an empty random-search marker.
-            var packed = Pb.New().Msg(2, Pb.New().Packed(2, new long[] { 1, 2, 3 })).Build();
-            Assert.Equal(MatchmakingProtocol.Kind.Random, MatchmakingProtocol.ReadSearch(packed).Kind);
-            Assert.Equal(new[] { 1, 2, 3 }, MatchmakingProtocol.ReadRandomTiers(packed));
-            Assert.Equal(new[] { 1, 3 }, MatchmakingProtocol.ReadRandomTiers(
-                Pb.New().Msg(2, Pb.New().Var(2, 1).Var(2, 3)).Build()));
-            Assert.Empty(MatchmakingProtocol.ReadRandomTiers(Bytes("1200")));
-            Assert.Empty(MatchmakingProtocol.ReadRandomTiers(Pb.New()
-                .Msg(2, Pb.New().Packed(2, new long[] { 0, 11, 12 })).Build()));
-
-            var chosen = MatchmakingProtocol.ReadRandomTiers(packed);
-            Assert.True(MatchmakingHandler.MatchesRandomTier(
-                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 20 }, chosen));
-            Assert.True(MatchmakingHandler.MatchesRandomTier(
-                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 40 }, chosen));
-            Assert.True(MatchmakingHandler.MatchesRandomTier(
-                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 60 }, chosen));
-            Assert.False(MatchmakingHandler.MatchesRandomTier(
-                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 80 }, chosen));
-            // The reproduced bug: the dungeon advertises a low minimum,
-            // but its real optimum is 200. It must NOT join this queue.
-            Assert.False(MatchmakingHandler.MatchesRandomTier(
-                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 200 }, chosen));
-            Assert.True(MatchmakingHandler.MatchesRandomTier(
-                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 200 }, new[] { 10 }));
-            Assert.Equal(0, MatchmakingHandler.RandomTierForOptimalLevel(0));
-            Assert.Equal(1, MatchmakingHandler.RandomTierForOptimalLevel(1));
-            Assert.Equal(10, MatchmakingHandler.RandomTierForOptimalLevel(200));
+            Failed(client, false);
+            client.Quiet();
+            client.AssertKeyKept();
+            Assert.Null(Parties.Of(client.Id));
+            Assert.Null(Matchmaking.SeekerOf(client.Id));
         }
+        using var released = await a.Session.TryEnterTurnAsync(TimeSpan.Zero);
+        Assert.NotNull(released);
+        Assert.Null(await b.Session.TryEnterTurnAsync(TimeSpan.Zero));
+    }
 
-        /// <summary>The answers and notices, byte for byte as the capture has them.</summary>
-        [Fact]
-        public void The_messages_go_as_the_capture_has_them()
+    [Fact]
+    public async Task Formation_waits_for_the_last_packet_then_preserves_queue_order_and_releases_turns()
+    {
+        long room = DungeonManager.Get(8)!.FirstRoom;
+        if (MapManager.GetMapInfo(room) == null) MapManager.Initialize();
+        using var leader = new MatchmakingClient(2);
+        using var other = new MatchmakingClient(1);
+        leader.GiveKey();
+        other.GiveKey();
+        var now = DateTime.UtcNow;
+        Matchmaking.Join(Seeker(now, [8], leader.Id));
+        Matchmaking.Join(Seeker(now.AddSeconds(1), [8], other.Id));
+        var offer = Matchmaking.TryMatch(2, now);
+        Matchmaking.Accept(other.Id);
+        Assert.True(Matchmaking.Accept(leader.Id).AllAccepted);
+
+        Task formation;
+        using (await leader.Session.EnterTurnAsync())
         {
-            Assert.Equal("1200", Hex(MatchmakingProtocol.BuildSearchTaken()));
-            Assert.Equal("", Hex(MatchmakingProtocol.BuildAccepted()));
-            Assert.Equal("0a03088d01", Hex(MatchmakingProtocol.BuildMatched(141)));
-
-            // The searching notice, with the dungeons in the capture's own order.
-            var order = ProtoMessage.Parse(ProtoMessage.Parse(Bytes(CapturedSearching)).Fields[0].BytesValue).Fields[0].BytesValue;
-            var listed = MatchmakingProtocol.ReadSearch(Pb.New().Msg(1, Pb.New().Bytes(1, order)).Build()).Dungeons;
-            Assert.Equal(CapturedSearching, Hex(MatchmakingProtocol.BuildSearching(listed)));
-
-            // The ready check as it opens, and once the third place -- his -- has said yes.
-            var places = new List<MatchmakingProtocol.Place>
-            {
-                new(true, 1, 15), new(true, 0, 9), new(true, 0, 11), new(true, 0, 9),
-            };
-            Assert.Equal("0a0608011001180f0a04080118090a040801180b0a0408011809103b208d01",
-                         Hex(MatchmakingProtocol.BuildReadyCheck(places, 59, false, 141)));
-            places[2] = new(false, 0, 11);
-            Assert.Equal("0a0608011001180f0a04080118090a02180b0a040801180910381801208d01",
-                         Hex(MatchmakingProtocol.BuildReadyCheck(places, 56, true, 141)));
+            formation = MatchmakingHandler.FormAsync(offer, TimeSpan.FromSeconds(5));
+            Assert.False(formation.IsCompleted);
+            Assert.Null(Parties.Of(other.Id));
+            leader.Session.State.CellId = 217;
         }
-
-        private static Matchmaking.Seeker Seeker(DateTime since, int[] dungeons, params long[] members)
-            => new() { LeaderId = members[0], Members = members.ToList(), Dungeons = dungeons.ToList(), Since = since };
-
-        /// <summary>
-        /// Exactly the group's size, the longest waiting first, a party whole or not at all, and
-        /// only for a dungeon all of them chose.
-        /// </summary>
-        [Fact]
-        public void A_group_is_made_of_the_longest_waiting()
+        await formation.WaitAsync(TimeSpan.FromSeconds(5));
+        var party = Assert.IsType<Parties.Party>(Parties.Of(leader.Id));
+        Assert.Equal(leader.Id, party.LeaderId);
+        Assert.Equal(217, Matchmaking.GroupOf(party.Id)!.CameFrom[leader.Id].CellId);
+        foreach (var client in new[] { leader, other })
         {
-            var t = new DateTime(2026, 10, 20, 22, 0, 0, DateTimeKind.Utc);
-            Matchmaking.Join(Seeker(t, new[] { 1, 2 }, 1));
-            Matchmaking.Join(Seeker(t.AddSeconds(1), new[] { 2 }, 2, 3));   // a party of two
-            Matchmaking.Join(Seeker(t.AddSeconds(2), new[] { 3 }, 5));
-            Assert.Null(Matchmaking.TryMatch(4, t));
-            Assert.Equal(3, Matchmaking.Waiting()[2]);
-
-            // A party of three would not fit with the three waiting for dungeon 2.
-            Matchmaking.Join(Seeker(t.AddSeconds(3), new[] { 2 }, 8, 9, 10));
-            Assert.Null(Matchmaking.TryMatch(4, t));
-            Matchmaking.Join(Seeker(t.AddSeconds(4), new[] { 2, 3 }, 6));
-            var match = Matchmaking.TryMatch(4, t);
-            Assert.Equal(2, match.DungeonId);
-            Assert.Equal(new long[] { 1, 2, 3, 6 }, match.Members);
-            Assert.Equal(t.AddSeconds(Matchmaking.ConfirmSeconds), match.Deadline);
-            Assert.Same(match, Matchmaking.MatchOf(3));
-            Assert.Null(Matchmaking.SeekerOf(1));
-            Assert.NotNull(Matchmaking.SeekerOf(8));
-
-            // Somebody gone is dropped before anything is matched.
-            Matchmaking.Join(Seeker(t.AddSeconds(5), new[] { 3 }, 7));
-            Assert.Null(Matchmaking.TryMatch(2, t, id => id != 5));
-            Assert.Null(Matchmaking.SeekerOf(5));
+            var roster = client.Next<PartyJoinEvent>();
+            Assert.Equal(leader.Id, roster.LeaderId);
+            Assert.Equal(new[] { leader.Id, other.Id }, roster.Members.Select(m => m.Id));
+            Assert.True(client.Next<PartyFollowLeaderEnabledEvent>().Enabled);
+            var result = client.Next<DungeonMatchmakingResultEvent>().Result;
+            Assert.Equal(8, Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>(result).Value.DungeonId);
+            using var turn = await client.Session.TryEnterTurnAsync(TimeSpan.Zero);
+            Assert.NotNull(turn);
+            client.AssertAdmitted(room);
         }
+    }
 
-        /// <summary>
-        /// A no puts the others back where they were and stops whoever said it; the minute out
-        /// puts back only those who had all said yes; everybody's yes ends the offer.
-        /// </summary>
-        [Fact]
-        public void The_offer_ends_in_a_yes_a_no_or_the_minute()
+    [Fact]
+    public async Task Completing_an_existing_group_only_asks_and_moves_the_newcomer()
+    {
+        using var leader = new MatchmakingClient(1);
+        using var member = new MatchmakingClient(2);
+        using var newcomer = new MatchmakingClient(3);
+        long room = DungeonManager.Get(8)!.Rooms[1];
+        if (MapManager.GetMapInfo(room) == null) MapManager.Initialize();
+        leader.Session.State.MapId = room;
+        member.Session.State.MapId = room;
+        leader.GiveKey();
+        member.GiveKey();
+        newcomer.GiveKey();
+        var party = leader.PartyWith(member);
+        Matchmaking.Made(party.Id, 8, new Dictionary<long, (long, int)> { [leader.Id] = (1, 1), [member.Id] = (1, 2), [99] = (1, 3) });
+        await leader.Send(new DungeonMatchmakingSearchRequest(new DungeonMatchmakingSearchRequestCasePartyCompletion(new())));
+        Started(leader, 8);
+        Started(member, 8);
+        Assert.IsType<DungeonMatchmakingSearchResponseCaseAccepted>(leader.Next<DungeonMatchmakingSearchResponse>(-9).Result);
+        Matchmaking.Join(Seeker(DateTime.UtcNow, [8], newcomer.Id));
+        var offer = Matchmaking.TryMatch(3, DateTime.UtcNow);
+        await MatchmakingHandler.TellReadyCheckAsync(offer, DateTime.UtcNow);
+        var ready = newcomer.Next<DungeonMatchmakingReadyCheckEvent>();
+        Assert.Equal(2, ready.Participants.Count(p => p.Status == DungeonMatchmakingParticipantStatus.Accepted));
+        await newcomer.Send(new DungeonMatchmakingAcceptRequest());
+        Assert.True(newcomer.Next<DungeonMatchmakingReadyCheckEvent>().Accepted);
+        Assert.Equal(DungeonMatchmakingAcceptResult.Success, newcomer.Next<DungeonMatchmakingAcceptResponse>(-9).Result);
+        foreach (var client in new[] { newcomer, leader, member })
         {
-            var t = new DateTime(2026, 10, 20, 22, 0, 0, DateTimeKind.Utc);
-            Matchmaking.Join(Seeker(t, new[] { 9 }, 1));
-            Matchmaking.Join(Seeker(t.AddSeconds(1), new[] { 9 }, 2));
-            var match = Matchmaking.TryMatch(2, t);
-            Assert.False(Matchmaking.Accept(1).AllAccepted);
-            Assert.Same(match, Matchmaking.Refuse(2));
-            Assert.NotNull(Matchmaking.SeekerOf(1));
-            Assert.Null(Matchmaking.SeekerOf(2));
-
-            Matchmaking.Join(Seeker(t.AddSeconds(2), new[] { 9 }, 3));
-            match = Matchmaking.TryMatch(2, t);
-            Matchmaking.Accept(3);
-            Assert.Empty(Matchmaking.Expire(t.AddSeconds(59)));
-            Assert.Same(match, Matchmaking.Expire(t.AddSeconds(60)).Single());
-            Assert.NotNull(Matchmaking.SeekerOf(3));
-            Assert.Null(Matchmaking.SeekerOf(1));
-
-            Matchmaking.Join(Seeker(t.AddSeconds(3), new[] { 9 }, 4));
-            match = Matchmaking.TryMatch(2, t);
-            Assert.False(Matchmaking.Accept(3).AllAccepted);
-            var (done, all) = Matchmaking.Accept(4);
-            Assert.True(all);
-            Assert.Same(match, done);
-            Assert.Null(Matchmaking.MatchOf(3));
+            var roster = await client.WaitFor<PartyJoinEvent>();
+            Assert.Equal(party.Id, roster.PartyId);
+            Assert.Equal(new[] { leader.Id, member.Id, newcomer.Id }, roster.Members.Select(m => m.Id));
+            if (client == newcomer) Assert.True((await client.WaitFor<PartyFollowLeaderEnabledEvent>()).Enabled);
         }
+        var success = Assert.IsType<DungeonMatchmakingResultEventCaseSuccess>((await newcomer.WaitFor<DungeonMatchmakingResultEvent>()).Result);
+        Assert.Equal(8, success.Value.DungeonId);
+        // The worker announces success before admission, and releases this turn after the checkpoint.
+        using var turn = await newcomer.Session.TryEnterTurnAsync(TimeSpan.FromSeconds(5));
+        Assert.NotNull(turn);
+        newcomer.AssertAdmitted(room);
+        leader.AssertKeyKept();
+        member.AssertKeyKept();
+        Assert.Equal(room, leader.Session.MapId);
+        Assert.Equal(room, member.Session.MapId);
+        Assert.Same(party, Parties.Of(newcomer.Id));
+        Assert.Contains(newcomer.Id, Matchmaking.GroupOf(party.Id)!.CameFrom.Keys);
+        leader.Quiet();
+        member.Quiet();
+    }
 
-        /// <summary>
-        /// A group short of players is completed by those who wait for its dungeon: it said yes
-        /// when it asked, so only the newcomers are asked; two such groups are not put together.
-        /// </summary>
-        [Fact]
-        public void A_group_short_of_players_is_completed()
+    [Fact]
+    public void A_group_is_made_of_the_longest_waiting()
+    {
+        var t = DateTime.UtcNow;
+        Matchmaking.Join(Seeker(t, [1, 2], 1));
+        Matchmaking.Join(Seeker(t.AddSeconds(1), [2], 2, 3));
+        Matchmaking.Join(Seeker(t.AddSeconds(2), [3], 5));
+        Assert.Null(Matchmaking.TryMatch(4, t));
+        Assert.Equal(3, Matchmaking.Waiting()[2]);
+        Matchmaking.Join(Seeker(t.AddSeconds(3), [2], 8, 9, 10));
+        Assert.Null(Matchmaking.TryMatch(4, t));
+        Matchmaking.Join(Seeker(t.AddSeconds(4), [2, 3], 6));
+        var match = Matchmaking.TryMatch(4, t);
+        Assert.Equal(2, match.DungeonId);
+        Assert.Equal(new long[] { 1, 2, 3, 6 }, match.Members);
+        Assert.Equal(t.AddSeconds(Matchmaking.ConfirmSeconds), match.Deadline);
+        Assert.Same(match, Matchmaking.MatchOf(3));
+        Assert.Null(Matchmaking.SeekerOf(1));
+        Assert.NotNull(Matchmaking.SeekerOf(8));
+        Matchmaking.Join(Seeker(t.AddSeconds(5), [3], 7));
+        Assert.Null(Matchmaking.TryMatch(2, t, id => id != 5));
+        Assert.Null(Matchmaking.SeekerOf(5));
+    }
+
+    [Fact]
+    public void Two_existing_groups_are_not_combined_and_only_newcomers_need_to_accept()
+    {
+        var t = DateTime.UtcNow;
+        Matchmaking.Join(new Matchmaking.Seeker { LeaderId = 1, Members = [1, 2], Dungeons = [9], Since = t, CompletingParty = 70 });
+        Matchmaking.Join(new Matchmaking.Seeker { LeaderId = 3, Members = [3], Dungeons = [9], Since = t.AddSeconds(1), CompletingParty = 71 });
+        Matchmaking.Join(Seeker(t.AddSeconds(2), [9], 4));
+        Assert.Null(Matchmaking.TryMatch(4, t));
+        Matchmaking.Join(Seeker(t.AddSeconds(3), [9, 5], 5));
+        var match = Matchmaking.TryMatch(4, t);
+        Assert.Equal(new long[] { 1, 2, 4, 5 }, match.Members);
+        Assert.Equal(70, match.Completing!.CompletingParty);
+        Assert.True(match.AlreadyIn(2));
+        Assert.False(match.AlreadyIn(4));
+        Assert.False(Matchmaking.Accept(4).AllAccepted);
+        Assert.True(Matchmaking.Accept(5).AllAccepted);
+        Assert.NotNull(Matchmaking.SeekerOf(3));
+    }
+
+    [Theory]
+    [InlineData(10, 10, 20, true)]
+    [InlineData(20, 10, 30, true)]
+    [InlineData(30, 10, 50, true)]
+    [InlineData(20, 10, 200, false)]
+    [InlineData(30, 10, 200, false)]
+    [InlineData(100, 10, 200, false)]
+    [InlineData(200, 10, 200, true)]
+    [InlineData(20, 30, 30, false)]
+    public void Group_search_rejects_dungeons_far_above_the_players_selected_level_range(
+        int playerLevel, int minimum, int optimal, bool eligible)
+    {
+        var dungeon = new DungeonManager.Dungeon { MinLevel = minimum, OptimalLevel = optimal };
+        Assert.Equal(eligible, MatchmakingHandler.FitsGroupLevel(dungeon, playerLevel));
+    }
+
+    [Fact]
+    public void The_group_size_follows_the_settings()
+    {
+        var previous = ServerSettings.Current;
+        try
         {
-            var t = new DateTime(2026, 10, 22, 21, 0, 0, DateTimeKind.Utc);
-            Matchmaking.Join(new Matchmaking.Seeker
-            {
-                LeaderId = 1, Members = new List<long> { 1, 2 }, Dungeons = new List<int> { 9 }, Since = t, CompletingParty = 70,
-            });
-            Matchmaking.Join(new Matchmaking.Seeker
-            {
-                LeaderId = 3, Members = new List<long> { 3 }, Dungeons = new List<int> { 9 }, Since = t.AddSeconds(1), CompletingParty = 71,
-            });
-            Matchmaking.Join(Seeker(t.AddSeconds(2), new[] { 9 }, 4));
-            Assert.Null(Matchmaking.TryMatch(4, t));
-            Matchmaking.Join(Seeker(t.AddSeconds(3), new[] { 9, 5 }, 5));
-
-            var match = Matchmaking.TryMatch(4, t);
-            Assert.Equal(new long[] { 1, 2, 4, 5 }, match.Members);
-            Assert.Equal(70, match.Completing.CompletingParty);
-            Assert.True(match.AlreadyIn(2));
-            Assert.False(match.AlreadyIn(4));
-            Assert.False(Matchmaking.Accept(4).AllAccepted);
-            Assert.True(Matchmaking.Accept(5).AllAccepted);
-            Assert.NotNull(Matchmaking.SeekerOf(3));   // the other group still waits
+            ServerSettings.UseForTests(new ServerSettings());
+            Assert.Equal(4, Matchmaking.GroupSize);
+            ServerSettings.UseForTests(new ServerSettings { MatchmakingGroupSize = 2 });
+            Assert.Equal(2, Matchmaking.GroupSize);
+            ServerSettings.UseForTests(new ServerSettings { MatchmakingGroupSize = 9 });
+            Assert.Equal(4, Matchmaking.GroupSize);
         }
-
-        [Theory]
-        [InlineData(10, 10, 20, true)]
-        [InlineData(20, 10, 30, true)]
-        [InlineData(30, 10, 50, true)]
-        [InlineData(20, 10, 200, false)]
-        [InlineData(30, 10, 200, false)]
-        [InlineData(100, 10, 200, false)]
-        [InlineData(200, 10, 200, true)]
-        [InlineData(20, 30, 30, false)]
-        public void Group_search_rejects_dungeons_far_above_the_players_selected_level_range(
-            int playerLevel, int minimum, int optimal, bool eligible)
-        {
-            var dungeon = new DungeonManager.Dungeon { MinLevel = minimum, OptimalLevel = optimal };
-            Assert.Equal(eligible, MatchmakingHandler.FitsGroupLevel(dungeon, playerLevel));
-        }
-
-        /// <summary>The group's size: the game's four, or fewer from the server's settings.</summary>
-        [Fact]
-        public void The_group_size_follows_the_settings()
-        {
-            try
-            {
-                ServerSettings.UseForTests(new ServerSettings());
-                Assert.Equal(4, Matchmaking.GroupSize);
-                ServerSettings.UseForTests(new ServerSettings { MatchmakingGroupSize = 2 });
-                Assert.Equal(2, Matchmaking.GroupSize);
-                ServerSettings.UseForTests(new ServerSettings { MatchmakingGroupSize = 9 });
-                Assert.Equal(4, Matchmaking.GroupSize);
-            }
-            finally
-            {
-                TestDatabases.DefaultSettings();
-            }
-        }
-
-        /// <summary>
-        /// The window's state lists every dungeon of the search, whether anybody waits or not --
-        /// the classic list came out empty, and a second client saw only the dungeon the first one
-        /// waited for --, and a search without the key is refused with the client's code for it.
-        /// </summary>
-        [Fact]
-        public async Task The_handler_answers_the_window_and_a_keyless_search()
-        {
-            if (!DungeonManager.IsLoaded) DungeonManager.Initialize();
-            var t = DateTime.UtcNow;
-            Matchmaking.Join(Seeker(t, new[] { 141, 3 }, 9_100_000_001));
-            await using var wire = await Wire.Open(9_100_000_002);
-            using (SessionContext.Push(wire.Session))
-            {
-                await MatchmakingHandler.StateAsync(wire.Session.Stream!, ConnectionProtocol.Push(Op.Kjx, Array.Empty<byte>()));
-                await MatchmakingHandler.SearchAsync(wire.Session.Stream!, ConnectionProtocol.Push(Op.Kke,
-                    Pb.New().Msg(1, Pb.New().Packed(1, new long[] { 8 })).Build()));
-            }
-            var frames = await wire.Drain();
-            Assert.Equal(new[] { "kis", "kjb" }, frames.Select(f => f.Op));
-            var listed = ProtoMessage.Parse(frames[0].Payload).Fields.Where(f => f.FieldNumber == 3)
-                                     .Select(f => ProtoMessage.Parse(f.BytesValue).Fields.Single().VarIntValue).ToList();
-            Assert.Equal(DungeonManager.All.Values.Count(d => d.AutoGroup && d.FirstRoom != 0), listed.Count);
-            Assert.Equal(listed.OrderBy(d => d), listed);
-            Assert.Contains(141L, listed);
-            Assert.Contains(8L, listed);
-            Assert.Equal("1a0228" + "01", Hex(MatchmakingProtocol.BuildState(new[] { 1 })));
-
-            // Dungeon 8 asks for its key (8143) and level 10: the level is checked first.
-            var refused = ProtoMessage.Parse(ProtoMessage.Parse(frames[1].Payload).Fields.Single(f => f.FieldNumber == 1).BytesValue);
-            Assert.Contains(refused.Fields.Single(f => f.FieldNumber == 2).VarIntValue,
-                            new long[] { MatchmakingProtocol.JoinCode.BadRequiredLevel, MatchmakingProtocol.JoinCode.KeyMissing });
-            Assert.Null(Matchmaking.SeekerOf(9_100_000_002));
-        }
+        finally { ServerSettings.UseForTests(previous); }
     }
 }

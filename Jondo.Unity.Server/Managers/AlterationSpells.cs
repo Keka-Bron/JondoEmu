@@ -38,7 +38,7 @@ namespace Jondo.Unity.Server.Managers
             string path = Paths.ContentFile(File);
             try
             {
-                return System.IO.File.Exists(path) ? Parse(System.IO.File.ReadAllText(path)) : Array.Empty<Row>();
+                return System.IO.File.Exists(path) ? InThisWorld(Parse(System.IO.File.ReadAllText(path))) : Array.Empty<Row>();
             }
             catch (Exception ex)
             {
@@ -58,6 +58,37 @@ namespace Jondo.Unity.Server.Managers
                 if (Number("alteration") > 0 && Number("spell") > 0) rows.Add(new Row(Number("alteration"), Number("spell")));
             }
             return rows;
+        }
+
+        /// <summary>
+        /// The rows whose spell the running world has: one content tree serves every client version,
+        /// and the Source's reinforcements name spells a world older than the island lacks. Those are
+        /// left out in one log line; a world whose spells cannot be read keeps every row.
+        /// </summary>
+        internal static IReadOnlyList<Row> InThisWorld(IReadOnlyList<Row> rows)
+        {
+            var spells = new HashSet<long>();
+            if (!System.IO.File.Exists(Paths.WorldDb)) return rows;
+            try
+            {
+                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id FROM Spells;";
+                using var reader = command.ExecuteReader();
+                while (reader.Read()) spells.Add(reader.GetInt64(0));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[AlterationSpells] The world's spells could not be read ({ex.Message}); every row is kept.");
+                return rows;
+            }
+            if (spells.Count == 0) return rows;
+            var absent = rows.Where(r => !spells.Contains(r.Spell)).ToList();
+            if (absent.Count == 0) return rows;
+            Console.WriteLine($"[AlterationSpells] {absent.Count} row(s) left out, this world lacks their spell: " +
+                              string.Join(", ", absent.Select(r => $"{r.Alteration}->{r.Spell}")));
+            return rows.Where(r => spells.Contains(r.Spell)).ToList();
         }
     }
 }

@@ -1,7 +1,6 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -19,8 +18,6 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public class HavenBagRoomsTests
     {
-        private static byte[] Hex(string hex) => Convert.FromHexString(hex);
-
         private static bool WorldLoaded()
         {
             if (!MapManager.WalkableCells.ContainsKey(Jail.MapId)) MapManager.Initialize();
@@ -28,14 +25,6 @@ namespace Jondo.Unity.Tests.World
             HavenBagStore.Initialize();
             long bag = Merkasako.MapOfTheme(Merkasako.DefaultTheme);
             return bag != 0 && MapManager.GetMapInfo(bag) != null;
-        }
-
-        /// <summary>The rooms (jbf) of the captured account, byte for byte.</summary>
-        [Fact]
-        public void Rooms_have_the_capture_s_shape()
-        {
-            Assert.Equal(Hex("0a0208200a04080410010a04080110020a0408011003"),
-                         ConnectionProtocol.BuildHavenBagRooms(new[] { (0, 32), (1, 4), (2, 1), (3, 1) }));
         }
 
         /// <summary>The live typed snapshot keeps the owner's identity and selected room zero.</summary>
@@ -107,7 +96,10 @@ namespace Jondo.Unity.Tests.World
                     await pipe.NextEvent<ZaapKnownListEvent>();
                 }
                 await MapArrival();
-                Assert.Equal(HavenBagRoomAction.HavenBagRoomDispatch, (await pipe.NextEvent<HavenBagRoomUpdateEvent>()).Action);
+                var rooms = await pipe.NextEvent<HavenBagRoomUpdateEvent>();
+                Assert.Equal(HavenBagRoomAction.HavenBagRoomDispatch, rooms.Action);
+                Assert.Equal(new[] { new HavenBagRoomPreview(Merkasako.DefaultTheme, 0),
+                                     new HavenBagRoomPreview(other, 1) }, rooms.Preview);
                 Assert.True(Merkasako.IsHavenBag(pipe.Session.State.MapId));
 
                 await pipe.DispatchAsync(new HavenBagChangeRoomRequest(1), entry);

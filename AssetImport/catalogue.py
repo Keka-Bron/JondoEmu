@@ -6,6 +6,7 @@ numbers. What is written by hand beside them -- dungeon rooms in walking order, 
 comments of a catalogue -- is kept, and so is a row the client dropped, since saves and content may name it.
 """
 import json
+import re
 from collections import defaultdict
 
 from november_assets import read_table
@@ -49,6 +50,10 @@ class Tables:
     def pointed(self, name):
         self(name)
         return self.read[name][1]
+
+    def optional(self, name):
+        """A table only the newer clients have; none of its rows for the others."""
+        return self(name) if (self.directory / f'data_assets_{name}dataroot.asset.bundle').is_file() else {}
 
 
 def compact(value):
@@ -336,19 +341,241 @@ def dungeon_list(tables, old, text):
     return {str(key): {**old.get(str(key), {}), **entry(row)} for key, row in sorted(tables('dungeons').items())}
 
 
+def spell_halos(tables, old, text):
+    """The zones a fighter carries around with him (3.8): their shapes, and the spell each one casts on whoever
+    comes in and on whoever goes out."""
+    levels, shapes = tables.optional('spelllevels'), defaultdict(list)
+    for row in sorted(tables.optional('haloshape').values(), key=lambda row: row['shapeOrder']):
+        shapes[row['haloId']].append(row['effectShape'])
+
+    def cast(row, side):
+        level = levels.get(row[f'{side}SpellDefaultGrade'])
+        return [level['spellId'], level['grade']] if level else []
+    return {str(key): trim(dict(enter=cast(row, 'entry'), leave=cast(row, 'exit'), shapes=shapes[key]))
+            for key, row in sorted(tables.optional('spellhalo').items())}
+
+
+def lineage_experience(formula, levels):
+    """What each level asks for. The client keeps it as a script: a factor times (level - 1) to a power."""
+    factor, power = re.search(r'BASE_FACTOR = ([\d.]+)', formula), re.search(r'\(lvl - 1\) \^ (\d+)', formula)
+    return [int(float(factor[1]) * (level - 1) ** int(power[1]) + 0.5) for level in range(1, levels + 1)]
+
+
+def breed_lineages(tables, old, text):
+    """The lineages a Beliade picks from (3.8): the dragon beside them, what each level asks for and gives."""
+    levels = tables('spelllevels')
+
+    def spell(row):
+        level = levels[row['spellLevelId']]
+        return dict(level=row['lineageLevel'], spell=level['spellId'], grade=level['grade'],
+                    kept=int(row['keptForHigherLevels']), starting=int(row['isStartingSpell']))
+    return {str(key): dict(
+        breed=row['breedId'], name=text.get(int(row['nameId']), ''), maxLevel=row['maxLevel'],
+        look=row['subEntityLook'], colors=row['indexedColors'],
+        experience=lineage_experience(tables('luaformulas')[row['xpFormulaId']]['formula'], row['maxLevel']),
+        spells=[spell(one) for one in row['lineageSpells']])
+        for key, row in sorted(tables.optional('breedlineages').items())}
+
+
+def client_version(tables):
+    """The version of the client the tables come from (StreamingAssets/version), None if it cannot be told."""
+    directory = getattr(tables, 'directory', None)
+    path = directory and directory.parents[1] / 'version'
+    if not path or not path.is_file():
+        return None
+    return dict(line.split('=', 1) for line in path.read_text().splitlines() if '=' in line).get('Version')
+
+
+def waypoints(tables, old, text):
+    """The zaaps of the client's table, with their map and subarea; a zaap the client dropped stays."""
+    rows = {row['id']: row for row in old}
+    rows.update({key: dict(id=key, mapId=row['mapId'], subAreaId=row['subAreaId'], activated=int(row['activated']))
+                 for key, row in tables('waypoints').items()})
+    return [rows[key] for key in sorted(rows)]
+
+
+def challenge_parts(criterion):
+    """A challenge's criterion cut into its two-letter codes, their operator and their arguments."""
+    return [dict(codigo=code, op=op, args=[one for one in rest.split(',') if one != ''])
+            for code, op, rest in re.findall(r'([A-Za-z]{2})([<>=!~#])([^&|()]*)', criterion or '')]
+
+
+def challenges(tables, old, text):
+    """The fight challenges, as tools/extraer_retos.py wrote them out of client 3.6.10.10: the client's row with its
+    texts, its target monster's name and the dungeon that monster is the boss of, and conveniences read off the
+    activation criterion. The bonus a challenge pays is not in the client: the percentages seen on the wire
+    (porcentajes_vistos, with the message they were read from) are the old file's and stay with their row.
+    Its texts had plain spaces where the client's have no-break ones (they came from the 3.6.10.10 world.db):
+    these do too, so that a text the client did not change reads the same."""
+    def said(key):
+        found = text.get(int(key))
+        return found.replace('\xa0', ' ') if found is not None else None
+    monsters = {key: text.get(int(row['nameId'])) for key, row in tables('monsters').items()}
+    bosses = {}
+    for key, row in sorted(tables('dungeons').items()):
+        for boss in row['bosses']:
+            bosses.setdefault(boss, (key, text.get(int(row['nameId']))))
+    rows = dict(old['retos'])
+    for key, row in sorted(tables('challenges').items()):
+        criterion = row['activationCriterion'] or ''
+        parts = challenge_parts(criterion)
+        monster = row['targetMonsterId'] or 0
+        dungeon = bosses.get(monster)
+        seen = {name: value for name, value in rows.get(str(key), {}).items() if name in ('porcentajes_vistos', 'prueba')}
+        rows[str(key)] = {
+            'nombre': said(row['nameId']), 'descripcion': said(row['descriptionId']),
+            'nombre_id': row['nameId'], 'descripcion_id': row['descriptionId'], 'categoria': row['categoryId'],
+            'icono': row['iconId'], 'monstruo': monster, 'monstruo_nombre': monsters.get(monster) if monster else None,
+            'mazmorra': dungeon[0] if dungeon else None, 'mazmorra_nombre': dungeon[1] if dungeon else None,
+            'incompatibles': row['incompatibleChallenges'], 'activacion': criterion, 'activacion_partes': parts,
+            'cumplimiento': row['completionCriterion'] or '', 'solo_mazmorra': 'Gm=d' in criterion,
+            'monstruos_requeridos': sorted({int(part['args'][1]) for part in parts if part['codigo'] == 'GM'
+                                            and len(part['args']) > 1 and part['args'][1].lstrip('-').isdigit()}),
+            'nivel_umbral': max([int(part['args'][0]) for part in parts if part['codigo'] == 'GL'
+                                 and part['args'] and part['args'][0].lstrip('-').isdigit()], default=None),
+            'luchadores': [part['op'] + ','.join(part['args']) for part in parts if part['codigo'] == 'GN'],
+            **seen}
+    return dict(old, retos=dict(sorted(rows.items(), key=lambda item: int(item[0]))))
+
+
+def travel(tables, old, text):
+    """What the travel items need: the map and cell of each map reference, and the choices some of them propose
+    with each option's reward (tools/extract_travel.py's file)."""
+    references = dict(old['mapReferences'], **{str(key): dict(map=row['mapId'], cell=row['cellId'])
+                                               for key, row in tables('mapreferences').items()})
+    choices = dict(old['choices'], **{str(key): dict(
+        nameId=row['choiceNameId'], duration=row['duration'],
+        options=[dict(id=option['id'], descriptionId=option['descriptionId'], gfxId=option['gfxId'],
+                      rewardType=option['rewardType'], rewardValue=str(option['rewardValue'])) for option in row['options']])
+        for key, row in tables('choices').items()})
+    return dict(old, version=client_version(tables) or old['version'],
+                mapReferences=dict(sorted(references.items(), key=lambda item: int(item[0]))),
+                choices=dict(sorted(choices.items(), key=lambda item: int(item[0]))))
+
+
 CATALOGUES = {
     'item_sets.json': item_sets, 'item_types_3.6.10.11.json': item_types, 'weapon_zones.json': weapon_zones,
     'alterations_3.6.10.11.json': alterations, 'random_drop_groups_3.6.10.11.json': random_drops,
     'emotes_3.6.10.10.json': emotes, 'titles_ornaments.json': titles, 'npc_dialogos_3.6.10.10.json': npc_messages,
     'effect_weights.json': effect_weights, 'spell_states.json': spell_states, 'spell_variants.json': spell_variants,
     'achievements_3.6.10.10.json': achievements, 'quests_3.6.10.10.json': quests, 'dungeons.json': dungeon_list,
+    'spell_halos.json': spell_halos, 'breed_lineages.json': breed_lineages,
+    'waypoints.json': waypoints, 'retos_3.6.10.10.json': challenges, 'travel_3.6.10.11.json': travel,
 }
+# Written in the layout of the file they replace, so that what the client did not change reads the same.
+KEEP_LAYOUT = {'waypoints.json', 'retos_3.6.10.10.json', 'travel_3.6.10.11.json'}
+
+
+def laid_out(value, like):
+    """value as JSON laid out as `like`, the text of the file it replaces: indented as it (or on one line), and
+    ending as it does."""
+    lines = like.split('\n', 2)
+    indented = like[:1] in ('{', '[') and len(lines) > 2 and lines[0] == like[:1]
+    indent = len(lines[1]) - len(lines[1].lstrip(' ')) if indented else 0
+    text = (json.dumps(value, ensure_ascii=False, indent=indent, allow_nan=False) if indent
+            else json.dumps(value, ensure_ascii=False, separators=(',', ':'), allow_nan=False))
+    return text + ('\n' if like.endswith('\n') else '')
 
 
 def catalogues(data, tables, text):
     """The files of datos/ flattened from the client. They keep their names: the server asks for them by those."""
     for name, build in CATALOGUES.items():
         path = data / name
-        old = json.loads(path.read_text(encoding='utf-8-sig'))
-        path.write_text(compact(build(tables, old, text)) + '\n', encoding='utf-8')
+        like = path.read_text(encoding='utf-8-sig')
+        value = build(tables, json.loads(like), text)
+        path.write_text(laid_out(value, like) if name in KEEP_LAYOUT else compact(value) + '\n', encoding='utf-8')
     return len(CATALOGUES)
+
+
+# ─── The catalogues of datos/ made from the maps ──────────────────────────
+
+# Interactives.ZaapGfx: the zaap drawings the server recognises a zaap by.
+ZAAP_GFX = (301199, 74685)
+NEW_FILE = '{\n x\n'  # the layout of a file the shipped datos/ does not have: indented by one, like the others
+
+
+def interactive_elements(old, maps):
+    """Each map's interactive elements as this client draws them. A map it does not have keeps the ones it had."""
+    elements = dict(old)
+    for key, geometry in maps.items():
+        if geometry['elements']:
+            elements[key] = geometry['elements']
+        else:
+            elements.pop(key, None)
+    return elements
+
+
+def zaap_overrides(old, stops, elements):
+    """zaap_overrides.json: the element of a zaap the server does not recognise by its drawing. Besides the ones
+    written by hand, a zaap of the client's table whose map has one interactive element only: that one."""
+    overrides, notes = dict(old), list(old.get('_comentario', []))
+    for stop in stops:
+        key = str(stop['mapId'])
+        here = elements.get(key, [])
+        if key in overrides or len(here) != 1 or here[0]['g'] in ZAAP_GFX:
+            continue
+        element = here[0]
+        overrides[key] = element['e']
+        notes.append(f'{key} -> {element["e"]}: zaap {stop["id"]} of the client\'s waypoints table; the only interactive '
+                     f'element of its map (gfx {element["g"]}, cell {element["c"]}), a drawing that is not a zaap\'s. '
+                     'Written by AssetImport/catalogue.py.')
+    if len(notes) > len(old.get('_comentario', [])):
+        overrides['_comentario'] = notes
+    return overrides
+
+
+def boards(old, dungeons, known, maps, info):
+    """mazmorras_colocacion.json, with the boards of the rooms of the dungeons it was made without.
+
+    tools/extract_dungeon_placements.py matched each 3.6.10.11 room with an arena by name, placement or scenery;
+    its rows stay. A dungeon the shipped catalogue does not have (`known`: its ids) puts each room's board four
+    ids past the room, in the room's subarea, flagging the red and blue cells the fight starts on (client 3.8's
+    La Source: 245628928 is fought on 245628932, 246153216 on 246153220); that rule takes those rooms, and a room
+    whose map four past is no such board stays out, for the server's own rule (MapManager.ResolveArenaMapId)."""
+    rows = {row['sala']: row for row in old['mapas']}
+    rooms = {room for row in dungeons.values() for room in row['mapIds']}
+    added = 0
+    for key, row in sorted(dungeons.items()):
+        if str(key) in known:
+            continue
+        for room in row['mapIds']:
+            board = maps.get(str(room + 4))
+            if room in rows or room + 4 in rooms or not board or not (board['red'] and board['blue']) \
+                    or info.get(str(room + 4), {}).get('sub_area_id') != info.get(str(room), {}).get('sub_area_id'):
+                continue
+            rows[room] = dict(sala=room, id=room + 4, como='twin4', rojas=board['red'], azules=board['blue'])
+            added += 1
+    if not added:
+        return old
+    return dict(old, _comment=old['_comment'] + [
+        f'twin4 ({added} rooms, by AssetImport/catalogue.py): a room of a dungeon new in client 3.8, fought on the map',
+        'four ids past it, in its subarea, which flags the red and blue cells.'], mapas=[rows[room] for room in sorted(rows)])
+
+
+def from_maps(data, tables, assets, streaming, known):
+    """The files of datos/ made from the client's maps and its world graph: interactive elements, the zaaps
+    recognised by their only element, the boards of new dungeons, and the teleport catalogue of the graph
+    (only for a client that ships it). `known`: the ids of the dungeons of the shipped datos/dungeons.json."""
+    import world_graph
+
+    def rewrite(name, build):
+        path = data / name
+        like = path.read_text(encoding='utf-8-sig') if path.is_file() else NEW_FILE
+        value = build(json.loads(like) if path.is_file() else None)
+        path.write_text(laid_out(value, like), encoding='utf-8')
+        return value
+
+    maps = assets['maps']
+    elements = rewrite('interactive_elements.json', lambda old: interactive_elements(old, maps))
+    stops = json.loads((data / 'waypoints.json').read_text(encoding='utf-8-sig'))
+    rewrite('zaap_overrides.json', lambda old: zaap_overrides(old, stops, elements))
+    rewrite('mazmorras_colocacion.json', lambda old: boards(old, tables('dungeons'), known, maps, assets['map_info']))
+    counts = dict(map_elements=sum(len(row) for row in elements.values()))
+    edges = world_graph.read(streaming)
+    if edges is not None:
+        rooms = {room for row in tables('dungeons').values() for room in row['mapIds']}
+        graph = world_graph.teleports(edges, elements, {key: row['walk'] for key, row in maps.items()},
+                                      {int(key) for key in maps}, rooms, client_version(tables))
+        rewrite('interactive_teleports_worldgraph_client.json', lambda old: graph)
+        counts['world_graph_routes'] = graph['enabledRoutes']
+    return counts

@@ -66,6 +66,14 @@ internal static class CombatActions
     internal static GameActionFightEvent Displacement(long source, int effect, long target, int start, int end)
         => new(source, effect, new FightActionCaseSlide(new(start, target, end)));
 
+    /// <summary>One cell of a body taken (2191, CasterCreateHitbox) by <paramref name="owner"/>.</summary>
+    internal static GameActionFightEvent CreateHitbox(long owner, int cell)
+        => new(owner, EffectSupport.CreateHitbox, new FightActionCaseCreateHitbox(new(cell)));
+
+    /// <summary>One cell of a body given back (2193, CasterRemoveHitbox) by <paramref name="owner"/>.</summary>
+    internal static GameActionFightEvent RemoveHitbox(long owner, int cell)
+        => new(owner, EffectSupport.RemoveHitbox, new FightActionCaseRemoveHitbox(new(cell)));
+
     internal static GameActionFightEvent Teleport(long source, long target, int cell)
         => new(source, EffectSupport.Teleport, new FightActionCaseTeleportOnSameMap(new(cell, target, null)));
 

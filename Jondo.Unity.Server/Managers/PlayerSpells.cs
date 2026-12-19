@@ -62,6 +62,9 @@ namespace Jondo.Unity.Server.Managers
                                 if (found.Add(id)) queue.Enqueue(id);
                         }
                     }
+                    // And the lineages' (a Beliade's): their belaura and the spell each level gives.
+                    foreach (int id in Lineages.EverySpell)
+                        if (found.Add(id)) queue.Enqueue(id);
 
                     // Each spell's children, over every grade; each summon's spells.
                     var children = new Dictionary<int, HashSet<int>>();

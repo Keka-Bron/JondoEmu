@@ -100,14 +100,21 @@ public sealed class DungeonEditorDataTests
     }
 
     [Fact]
-    public void Studio_rejects_orphaned_sparse_ids_without_rewriting_content()
+    public void Studio_keeps_sparse_ids_of_another_catalogue_without_rewriting_content()
     {
+        // One content tree for every client: La Source's patches are there for a 3.8 catalogue.
         using var files = new Files();
-        string content = """{"_overrides":{"999":{"name":"Missing"}},"999":{"name":"Whole","rooms":[1]}}""";
+        string content = """{"_overrides":{"999":{"name":"Missing"}},"2":{"name":"Authored","rooms":[21]}}""";
         File.WriteAllText(files.Authored, content);
-        var error = Assert.Throws<InvalidDataException>(() => files.Open());
-        Assert.Contains("999", error.Message);
+        var editor = files.Open();
+        Assert.DoesNotContain(999, editor.DungeonIds);
         Assert.Equal(content, File.ReadAllText(files.Authored));
+        editor.SaveDungeon(1, Object("""{"name":"Changed"}"""));
+        var root = Object(File.ReadAllText(files.Authored));
+        Assert.Equal("Missing", root["_overrides"]!["999"]!["name"]!.GetValue<string>());
+
+        File.WriteAllText(files.Authored, """{"_overrides":{"999":{"door":1}}}""");
+        Assert.Throws<InvalidDataException>(() => files.Open());
     }
 
     [Fact]

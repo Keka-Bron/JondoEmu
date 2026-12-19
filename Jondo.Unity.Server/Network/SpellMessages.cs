@@ -13,6 +13,7 @@ internal interface ISpellMessagesBackend
         IReadOnlyCollection<int> learned);
     IReadOnlyList<(int Spell, int Grade)> AdministratorSpells();
     IReadOnlyList<(int Spell, int Grade)> MutationSpells(GameSession session);
+    IReadOnlyList<(int Spell, int Grade)> LineageSpells(long characterId, int breed) => [];
 }
 
 /// <summary>Detached spell-book snapshots shared by map entry, level-ups, scrolls and mutations.</summary>
@@ -33,6 +34,8 @@ internal sealed class SpellMessages(ISpellMessagesBackend backend)
         var human = new List<SpellItem> { new(1, 0, SpellType.Unknown2) };
         foreach (var spell in backend.Known(breed, level, chosen, learned))
             human.Add(new(spell.Grade, spell.SpellId, spell.Special ? SpellType.Unknown2 : SpellType.Unknown1));
+        foreach (var (spell, grade) in backend.LineageSpells(characterId, breed))
+            human.Add(new(grade, spell, SpellType.Unknown1));
         if (administrator)
             foreach (var (spell, grade) in backend.AdministratorSpells())
                 human.Add(new(grade, spell, SpellType.Unknown1));
@@ -63,6 +66,7 @@ internal sealed class SpellMessages(ISpellMessagesBackend backend)
         public IReadOnlyList<SpellTable.KnownSpell> Known(int breed, int level, IReadOnlyDictionary<int, int> chosen,
             IReadOnlyCollection<int> learned) => SpellTable.KnownFor(breed, level, chosen, learned);
         public IReadOnlyList<(int Spell, int Grade)> AdministratorSpells() => AdminSpells.Granted;
+        public IReadOnlyList<(int Spell, int Grade)> LineageSpells(long characterId, int breed) => Lineages.CastableBy(characterId, breed);
         public IReadOnlyList<(int Spell, int Grade)> MutationSpells(GameSession session)
         {
             var item = session.State.EquipmentItems.Values.FirstOrDefault(item => item.Position == Mutations.Slot);

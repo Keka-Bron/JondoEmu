@@ -44,7 +44,7 @@ internal sealed class WardrobeMessages(IWardrobeMessagesBackend backend)
         => new(titles.Select(id => checked((int)id)).ToArray(), ornaments.Select(id => checked((int)id)).ToArray());
 
     internal static OutfitLookUpdatedEvent LookChanged(DbCharacter character)
-        => new(ConnectionProtocol.LookIdOf(character.Id), CharacterLookBuilder.SemanticLook(character, paraLaVentana: true));
+        => new(AppearanceIds.Look(character.Id), CharacterLookBuilder.SemanticLook(character, paraLaVentana: true));
 
     private static int? Optional(int value) => value == 0 ? null : value;
 
@@ -52,30 +52,9 @@ internal sealed class WardrobeMessages(IWardrobeMessagesBackend backend)
         look.Scales.ToArray(), look.Skins.ToArray(), look.SubEntities.Select(child =>
             child with { SubEntityLook = Copy(child.SubEntityLook) }).ToArray());
 
-    /// <summary>Adapter for the still-legacy outfit window/action responses.</summary>
-    internal static byte[] Write(Outfit outfit)
-    {
-        var body = Pb.New();
-        if (outfit.Colors != null) body.Msg(1, Pb.New().Packed(2, outfit.Colors.Colors.Select(value => (long)value)));
-        body.VarIfNotZero(2, outfit.HarnessColorsEnabled ? 1 : 0).Str(3, outfit.LastModified)
-            .VarIfNotZero(5, outfit.BodyId).VarIfNotZero(6, outfit.Favorite ? 1 : 0).Str(7, outfit.Uuid)
-            .VarIfNotZero(8, outfit.IdleId);
-        if (outfit.AuraEmoteId is { } aura) body.Var(9, aura);
-        if (outfit.TitleId is { } title) body.Var(10, title);
-        body.VarIfNotZero(11, outfit.HeadId);
-        if (outfit.EntityLook != null) body.Msg(12, CharacterLookBuilder.WriteLook(outfit.EntityLook));
-        if (outfit.Name.Length > 0) body.Str(13, outfit.Name);
-        if (outfit.HiddenSlots.Count > 0) body.Packed(14, outfit.HiddenSlots.Select(slot => (long)slot));
-        body.Var(15, outfit.PictogramId);
-        if (outfit.OrnamentId is { } ornament) body.Var(16, ornament);
-        foreach (var (slot, skin) in outfit.Objects)
-        {
-            var value = Pb.New().VarIfNotZero(2, skin.Gid);
-            if (skin.Skin is { } id) value.Var(1, id);
-            body.Msg(17, Pb.New().VarIfNotZero(1, slot).Msg(2, value));
-        }
-        return body.Build();
-    }
+    /// <summary>Equip and draft share the live outfit under a separate, stable preview UUID.</summary>
+    internal Outfit Draft(DbCharacter character)
+        => Outfit(character, Outfits.Of(character.Id)[0] with { Kept = null }, AppearanceIds.Draft(character.Id));
 
     private sealed class LiveBackend : IWardrobeMessagesBackend
     {

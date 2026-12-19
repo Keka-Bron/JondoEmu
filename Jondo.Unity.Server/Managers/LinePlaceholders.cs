@@ -21,7 +21,8 @@ namespace Jondo.Unity.Server.Managers
     /// name and nothing else («¡Enhorabuena, #1!», «Tú eres #1, ¿verdad?»), 29 are his breed
     /// («$breed#1», which the client turns into the breed's name) and two his level («nivel #1»).
     /// The rest is left alone because it is something this server cannot know from the line:
-    /// «$map#1» (the transporters' «¿Quieres volver a $map#1?»), a figure followed by its unit
+    /// a map («$map#1», the transporters' «¿Quieres volver a $map#1?», <see cref="Kind.Map"/>,
+    /// which only the conversation can name), a figure followed by its unit
     /// (the dopeuls' hours, a fee in kamas, pods), a line with several placeholders, and the three
     /// NPCs whose #1 is never a character: the tax collector and the prism, which name their guild
     /// or alliance, and the counting game's croupier, who says the running total.
@@ -39,6 +40,14 @@ namespace Jondo.Unity.Server.Managers
             Breed,
             /// <summary>The character's level, as in «Soy de nivel #1».</summary>
             Level,
+            /// <summary>
+            /// A map, as «$map#1»: its id, which the client names. Nothing about the character says
+            /// which, so <see cref="ValueOf"/> gives none and the conversation fills it -- the Source
+            /// keepers' «*un lugar aparece en tu mente: mapa#1 *» is the room a run resumes in
+            /// (NpcHandler). Their Spanish and English texts lost the «$» the French one has
+            /// («$map#1»), and without this the bare «mapa#1» read as the character's name.
+            /// </summary>
+            Map,
         }
 
         /// <summary>
@@ -55,6 +64,9 @@ namespace Jondo.Unity.Server.Managers
             @"#1\s*(horas?|h|kamas|pods|puntos?|minutos?|segundos?|días?|veces|%)(?!\w)",
             RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
+        /// <summary>«mapa#1» / «map#1»: a «$map#1» whose «$» the translation dropped.</summary>
+        private static readonly Regex MapWordBefore = new(@"\b(mapa|map)$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
         private static readonly Regex LevelBefore = new(@"\bnivel\s+#1\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
         private static readonly Regex FeeBefore = new(@"\b(costará|cuesta)\s+#1\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
@@ -68,9 +80,9 @@ namespace Jondo.Unity.Server.Managers
                 if (match.Groups[3].Value != "1") return Kind.None;
                 Kind here;
                 if (match.Groups[2].Success)
-                    here = match.Groups[2].Value == "breed" ? Kind.Breed : Kind.None;
+                    here = match.Groups[2].Value switch { "breed" => Kind.Breed, "map" => Kind.Map, _ => Kind.None };
                 else
-                    here = Kind.Name;
+                    here = MapWordBefore.IsMatch(text[..match.Index]) ? Kind.Map : Kind.Name;
                 if (here == Kind.None) return Kind.None;
                 if (found != Kind.None && found != here) return Kind.None;
                 found = here;
@@ -95,16 +107,23 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static IReadOnlyList<string>? For(long messageId, int npcId)
         {
-            if (messageId <= 0 || NeverTheCharacter.Contains(npcId)) return null;
-            var template = Npcs.TemplateOf(npcId);
-            if (template == null) return null;
-            int at = Array.IndexOf(template.Messages, messageId);
-            if (at < 0 || at >= template.MessageTexts.Length) return null;
-
-            var kind = _kinds.GetOrAdd(template.MessageTexts[at], key => KindOf(SpanishText(key)));
+            if (NeverTheCharacter.Contains(npcId)) return null;
+            var kind = KindFor(messageId, npcId);
+            if (kind == Kind.None) return null;
             var state = SessionContext.State;
             string? value = ValueOf(kind, state.CharacterName ?? "", state.Breed, state.CharacterLevel);
             return value == null ? null : new[] { value };
+        }
+
+        /// <summary>What the «#1» of that NPC's message stands for, read off its Spanish text.</summary>
+        public static Kind KindFor(long messageId, int npcId)
+        {
+            if (messageId <= 0) return Kind.None;
+            var template = Npcs.TemplateOf(npcId);
+            if (template == null) return Kind.None;
+            int at = Array.IndexOf(template.Messages, messageId);
+            if (at < 0 || at >= template.MessageTexts.Length) return Kind.None;
+            return _kinds.GetOrAdd(template.MessageTexts[at], key => KindOf(SpanishText(key)));
         }
 
         /// <summary>Each text key's kind, read once: the texts do not change while the server runs.</summary>

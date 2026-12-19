@@ -364,7 +364,8 @@ namespace Jondo.Unity.Server.Bots
         private byte[] Creation()
         {
             var classes = SpellTable.ClassBreeds;
-            int breed = classes.Count > 0 ? classes[_dice.Next(classes.Count)] : 8;
+            int breed = IsLobbyBot && LobbyStartingBreed is int chosen && classes.Contains(chosen)
+                ? chosen : classes.Count > 0 ? classes[_dice.Next(classes.Count)] : 8;
             int sex = _dice.Next(2);
             var heads = HeadTable.OfferedAtCreation(breed, sex);
             int head = heads.Count > 0 ? heads[_dice.Next(heads.Count)] : HeadTable.DefaultHeadId(breed, sex);
@@ -431,8 +432,11 @@ namespace Jondo.Unity.Server.Bots
                     if (frame == null) { ended = "end of stream"; break; }
                     string? op = ConnectionProtocol.ReadOpcode(frame);
                     if (op == null) continue;
-                    byte[] payload = ConnectionProtocol.ReadPayload(frame, op) ?? Array.Empty<byte>();
-                    try { await OnFrameAsync(op, payload); }
+                    try
+                    {
+                        if (IsPlayerbotManaged && (OnMatchmakingFrame(op, frame) || OnPartyFrame(op, frame))) continue;
+                        await OnFrameAsync(op, ConnectionProtocol.ReadPayload(frame, op) ?? Array.Empty<byte>());
+                    }
                     catch (Exception ex) { Program.LogDebug($"[Bots] {_name} on {op}: {ex.Message}"); }
                 }
             }
@@ -458,7 +462,7 @@ namespace Jondo.Unity.Server.Bots
             if (IsPlayerbotManaged)
             {
                 await OnQuestFrameAsync(op, payload);
-                if (await OnPartyFrameAsync(op, payload) || await OnSocialFrameAsync(op, payload)) return;
+                if (await OnSocialFrameAsync(op, payload)) return;
             }
             switch (op)
             {

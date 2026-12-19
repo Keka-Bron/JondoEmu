@@ -69,6 +69,10 @@ namespace Jondo.Unity.Server.Network
             return new TurnHold(UnoCadaVez);
         }
 
+        /// <summary>Returns null if the session is still busy when the timeout expires.</summary>
+        internal async Task<IDisposable?> TryEnterTurnAsync(TimeSpan timeout)
+            => await UnoCadaVez.WaitAsync(timeout) ? new TurnHold(UnoCadaVez) : null;
+
         private sealed class TurnHold : IDisposable
         {
             private SemaphoreSlim? _turn;
@@ -105,6 +109,7 @@ namespace Jondo.Unity.Server.Network
         public bool IsAuthenticated => AccountId > 0;
         public bool HasCharacter => CharacterId > 0;
         public bool IsInWorld { get; private set; }
+        internal bool WatchingLobbyBoard { get; set; }
 
         string ICharacterSession.CharacterName => State.CharacterName ?? "";
         bool ICharacterSession.IsInFight => State.IsInFight;
@@ -175,6 +180,7 @@ namespace Jondo.Unity.Server.Network
 
         public void LeaveWorld()
         {
+            WatchingLobbyBoard = false;
             QuestStateService.ClearProgress(this);
             State.LeaveMap();
             IsInWorld = false;

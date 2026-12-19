@@ -441,7 +441,7 @@
    "ways": [
     {
      "name": 104,
-     "criterion": "Qa=2194&Qo>16294&Qo<16295"
+     "criterion": "(Qa=2194&Qo>16294&Qo<16295)|(Qa=2409&Qo>18087&Qo<18088&Ue=-2409001&POE737&POE694&POE739&POE7754&POE7115&POE7114)"
     },
     {
      "name": 47,
@@ -456,7 +456,7 @@
      "criterion": "Qa=1938|Qf=1938"
     }
    ],
-   "why": "the statue of the class-11 temple; the 2.73 graph's transitions from it: to Astrub (Qo>4882&PG=11), to the gods' territory (Qa=1938|Qf=1938). «Rezar» (SkillNamesDataRoot 104) once the evil dopeul is beaten in «Protección divina», for the Twelve's blessing (16295; Dofus pour les noobs, «Protection divine»: «rendez-vous devant la statue de votre temple, cliquez dessus pour « Prier »»)."
+   "why": "the statue of the class-11 temple; the 2.73 graph's transitions from it: to Astrub (Qo>4882&PG=11), to the gods' territory (Qa=1938|Qf=1938). «Rezar» (SkillNamesDataRoot 104) once the evil dopeul is beaten in «Protección divina», for the Twelve's blessing (16295; Dofus pour les noobs, «Protection divine»: «rendez-vous devant la statue de votre temple, cliquez dessus pour « Prier »»). 2409, step 3065. Client templates and https://www.dofuspourlesnoobs.com/au-detour-d-un-reve-perdu.html. Prayer after Chaki Triss requires all six Dofus worn."
   },
   {
    "map": 183768070,
@@ -737,15 +737,18 @@
      "name": 85,
      "toMap": 203685888,
      "toCell": 356,
-     "criterion": "Qa=2120|Qf=2120"
+     "criterion": "(Qa=2120|Qf=2120)|(Qa=2420&Qo>18298&Qo<18299)"
     }
    ],
-   "why": "the Arch of Vili's zaap in the Astrub Depths [15,-20] (gfx 301199): besides the zaap window it offers «Viajar en el tiempo» (SkillNamesDataRoot 85, nameId 822957) to the Sanctuary of Last Hope of the Eliocalypse (subarea 929). Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps » et ainsi être téléporté dans le Sanctuaire du dernier espoir de l'Eliocalypse. Allez sur la droite deux fois.»; right twice from 203685888 is 203687170 then 203688196, where Martalo waits. The way back is the graph's element 517985 of 203685888, to the arch's cell 344. INFERRED: the landing cell (356, the walkable cell next to the way back's 370) and the condition (quest 2120 in hand or done)."
+   "why": "the Arch of Vili's zaap in the Astrub Depths [15,-20] (gfx 301199): besides the zaap window it offers «Viajar en el tiempo» (SkillNamesDataRoot 85, nameId 822957) to the Sanctuary of Last Hope of the Eliocalypse (subarea 929). Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps » et ainsi être téléporté dans le Sanctuaire du dernier espoir de l'Eliocalypse. Allez sur la droite deux fois.»; right twice from 203685888 is 203687170 then 203688196, where Martalo waits. The way back is the graph's element 517985 of 203685888, to the arch's cell 344. INFERRED: the landing cell (356, the walkable cell next to the way back's 370) and the condition (quest 2120 in hand or done). 2420, step 3077. Client templates and https://www.dofuspourlesnoobs.com/entretemps-une-renaissance.html. The spirit also directs the player here to research Allisterine."
   },
   {"map": 54170933, "element": 511075, "cell": 201, "gfx": 16506, "type": 455, "skill": 184, "ways": [{"name": 77, "toMap": 54170933, "toCell": 353}], "why": "The ladder of the cliff of [-74,-53] down to Galaethiel's raft (Dofus pour les noobs, «Nordalie»: «Descendez l'échelle vers le radeau»); landing read on the guide's picture."},
   {"map": 54170933, "element": 511076, "cell": 367, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 38, "toMap": 183242249, "toCell": 345, "criterion": "Qo>13081|Qf=1909"}, {"name": 37, "toMap": 54170933, "toCell": 202}], "why": "Galaethiel's mansot on the raft: its two ways read on the guide's picture («Partir vers le large», «Remonter par l'échelle»). It puts out to sea once it has had its ghost fish (1909, 13081). Dofus pour les noobs («Nordalie», «S'armer contre le destin»)."},
   {"map": 183242249, "element": 511293, "cell": 346, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 43, "toMap": 54170933, "toCell": 353}, {"name": 42, "toMap": 183241225, "toCell": 465}, {"name": 41, "toMap": 183242246, "toCell": 326}], "why": "The raft out at sea: its three ways read on the guide's picture («Repartir vers la côte», «Naviguer vers l'ouest», «Naviguer vers le nord»). Dofus pour les noobs («S'armer contre le destin»)."},
   {"map": 183241225, "element": 511292, "cell": 494, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 40, "toMap": 183242249, "toCell": 345}], "why": "The raft at the gulls' reef: back to the open sea. INFERRED name, the way there the other way round."},
-  {"map": 183242246, "element": 511291, "cell": 353, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 39, "toMap": 183242249, "toCell": 345}], "why": "The raft to the north: back to the open sea. INFERRED name, the way there the other way round."}
+  {"map": 183242246, "element": 511291, "cell": 353, "gfx": 21759, "type": 307, "skill": 184, "ways": [{"name": 39, "toMap": 183242249, "toCell": 345}], "why": "The raft to the north: back to the open sea. INFERRED name, the way there the other way round."},
+  {"map": 245104640, "element": 542682, "cell": 235, "gfx": 151884, "type": -1, "skill": 184, "ways": [{"name": 0, "skill": 459, "toMap": 243013126, "toCell": 213, "criterion": "Qa=2568&Qo=19697"}, {"name": 0, "skill": 460, "toMap": 243014150, "toCell": 213, "criterion": "Qa=2569&Qo=19705"}, {"name": 0, "skill": 461, "toMap": 243015174, "toCell": 213, "criterion": "Qa=2570&Qo=19713"}, {"name": 0, "skill": 462, "toMap": 243016198, "toCell": 213, "criterion": "Qa=2571&Qo=19721"}, {"name": 0, "skill": 463, "toMap": 243017222, "toCell": 213, "criterion": "Qa=2572&Qo=19729"}, {"name": 0, "skill": 464, "toMap": 243139584, "toCell": 213, "criterion": "Qf=2574"}], "why": "The terraces' teleporter in the Beliade temple [21,64] (client 3.8 only): the client's world graph gives it six type-32 transitions, each with a skill of its own, 459-464 «Teletransportación 1-6», to the five terraces of Zuhul's purifications while quests 2568-2572 have objective 19697/19705/19713/19721/19729 to do, and to 243139584 once 2574 is done. Landings: the client's map references 816-821, all on cell 213. Type unknown (-1): no capture of it."},
+  {"map": 245237253, "element": 543082, "cell": 372, "gfx": 157182, "type": 128, "skill": 184, "ways": [{"name": 47, "toMap": 192416776, "toCell": 483, "criterion": "Qo>19571&PG=21"}, {"name": 48, "toMap": 188219392, "toCell": 450, "criterion": "PG=21&(Qa=1938|Qf=1938)"}], "why": "The statue of the Forgelance (breed 21) temple at [21,64] (client 3.8 only): the client's world graph gives it two transitions, to Astrub once objective 19571 of 2567 («go to your class temple») is done and to the gods' territory with quest 1938 in hand or done, both for PG=21. Written with names 47/48 and skill 184 like the twenty other class statues (the graph gives them skills 459/460 as well); landings and type 128 as theirs, INFERRED by analogy. «Rezar» (104) is left out: no source gives its criterion for this temple."},
+  {"map": 188219392, "element": 511946, "cell": 449, "gfx": 37493, "type": 16, "skill": 184, "ways": [{"name": 0, "toMap": 245237253, "toCell": 386, "criterion": "PG=21&Qo>19560"}], "why": "The gods' territory statue, a departure zaap (gfx 37493) that keeps its own window: the client 3.8 world graph gives it a way for the Forgelance (PG=21) to their temple once objective 19560 of Open Source (Joris met past the portal) is done; landing on the client's map reference 802, cell 386, the one the Beliade elixir 34838 uses. The graph's other PG=21 way, to 88213273, has the same skill and no name, so the two cannot be told apart: that one is left out. The temple map is client 3.8 only, so on 3.6 this way is skipped."}
  ]
 }

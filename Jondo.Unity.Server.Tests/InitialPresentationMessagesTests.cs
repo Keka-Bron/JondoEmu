@@ -64,8 +64,10 @@ public sealed class InitialPresentationMessagesTests
     {
         // The client reads lym's tag 1 as the main aura: «Activer automatiquement mon aura de
         // face» shows nothing without it.
-        Assert.Empty(ConnectionProtocol.BuildAura(0));
-        Assert.Equal(new byte[] { 0x08, 0xce, 0x01 }, ConnectionProtocol.BuildAura(206));
+        Assert.Empty(Wire.ReadEnvelope(Wire.Encode(new(InitialPresentationMessages.Aura(0)))).Content.Value);
+#if !JONDO_MODERN_PROTOCOL
+        Assert.Equal(new byte[] { 0x08, 0xce, 0x01 }, Wire.ReadEnvelope(Wire.Encode(new(InitialPresentationMessages.Aura(206)))).Content.Value.ToByteArray());
+#endif
         Assert.Null(InitialPresentationMessages.Aura(0).AuraEmoteId);
         Assert.Equal(206, InitialPresentationMessages.Aura(206).AuraEmoteId);
         Assert.Null(Empty.Aura().AuraEmoteId);

@@ -156,6 +156,58 @@ namespace Jondo.Unity.World.Combat
         /// </summary>
         public const int OutOfPrison = 4068;
 
+        // ─── The 3.8 bosses' effects (the client's ActionId names, Metadata.Effect.ActionId) ──
+
+        /// <summary>
+        /// 4040, FightAddGlyphPrison: a prison glyph on the zone's cells, its value the mark the
+        /// client draws (an RGB colour in 3.6, a marks-table id in 3.8). It casts nothing: the
+        /// Reina's jails (GuildRaidReina) and the 3.8 Ébène and Turquoise lines lay it.
+        /// </summary>
+        public const int PrisonGlyph = 4040;
+
+        /// <summary>4074, DisplayPreviewMark: a mark that only shows where a blow will land; it casts nothing.</summary>
+        public const int PreviewMark = 4074;
+
+        /// <summary>2048, DispelPreviewMarkOfTarget: the target's preview marks of the spell in the die go.</summary>
+        public const int DispelPreviewMarks = 2048;
+
+        /// <summary>2118, DispelGlyphsOnCell: the glyphs on the aimed cell go, only the die's spell's when it names one.</summary>
+        public const int DispelGlyphsOnCell = 2118;
+
+        /// <summary>2187, CasterFollowTarget: the caster walks up to the target.</summary>
+        public const int CasterFollowsTarget = 2187;
+
+        /// <summary>4080, CharacterTeleportOnSameMapForceDirection: the caster to the aimed cell, facing the die's side.</summary>
+        public const int TeleportFacing = 4080;
+
+        /// <summary>4075 and 4076, FightEnableCell and FightDisableCell: the zone's cells taken off the board and given back.</summary>
+        public const int EnableCell = 4075;
+        public const int DisableCell = 4076;
+
+        /// <summary>1044, CharacterProtectionFromSpell, "Inmunidad: #1": the bearer is out of reach of the spell in the die.</summary>
+        public const int SpellImmunity = 1044;
+
+        /// <summary>
+        /// 2877, FightInvalidateChallenge: the challenge in the row's value fails (ChallengeWatcher.FailAsync).
+        /// Its pair 2876, FightValidateChallenge, is not read.
+        /// </summary>
+        public const int InvalidateChallenge = 2877;
+
+        /// <summary>
+        /// 2191 and 2193, CasterCreateHitbox and CasterRemoveHitbox: the caster's body takes the
+        /// zone's cells besides its own, and gives them back (<see cref="Jondo.Unity.World.Fights.Fighter.ExtraCells"/>):
+        /// a blow on any of them is a blow on it, once, and nobody walks onto them. The guide says it
+        /// of Zuhul, «comme pour Gargandyas (ou le Gigalodon)»: hit any cell of his red glyph, and an
+        /// area blow counts once (Dofus pour les noobs, «Zuhul, gardien de la Source»); a blow from a
+        /// cell next to the Dard's glyph is a melee blow, so the glyph is a body, not a floor. His
+        /// quest fights draw it with 33182, fifteen by three cells in front of him -- «la zone rouge
+        /// qui se trouve juste devant Zuhul» («Un vent de liberté»). The client is told each cell
+        /// with the fight action of the same name (FightActionCreateHitbox / RemoveHitbox, one cell
+        /// each, in both clients' dictionaries).
+        /// </summary>
+        public const int CreateHitbox = 2191;
+        public const int RemoveHitbox = 2193;
+
         /// <summary>
         /// 2194, on a fight's scene: INFERRED, its next phase. The Reina's phase II casts it on her
         /// scene right after clearing the cells her Pommeau and Lame appear on, and nothing in the
@@ -342,6 +394,9 @@ namespace Jondo.Unity.World.Combat
                 RemoveSpellEffects, ChangeLook, ChangeAppearance, ProposesChoice,
                 Summon, FireHeal, HealPercent, HealsTheAttacker, Kill,
                 DisableState,
+                PrisonGlyph, PreviewMark, DispelPreviewMarks, DispelGlyphsOnCell, CasterFollowsTarget,
+                TeleportFacing, EnableCell, DisableCell, SpellImmunity,
+                CreateHitbox, RemoveHitbox,
             };
 
             for (int damage = FirstDamage; damage <= LastDamage; damage++) known.Add(damage);

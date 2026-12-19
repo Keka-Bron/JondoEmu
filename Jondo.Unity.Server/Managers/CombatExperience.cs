@@ -64,6 +64,20 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public const int AlliancePrismBonusPercent = 25;
 
+        /// <summary>«Experiencia x#3% (excepto en arenas)»: the Dofus de la Fuente's 105 (client 3.8).</summary>
+        public const int ExperienceMultiplierEffect = 2967;
+
+        /// <summary>
+        /// What the character's worn items add to a fight's experience, in percent: each
+        /// <see cref="ExperienceMultiplierEffect"/> over a hundred, so the Dofus de la Fuente's
+        /// 105 is five more. Read in the character's session.
+        /// </summary>
+        public static int ItemBonusPercent()
+            => (int)Equipment.All.Where(i => Equipment.IsWorn(i.Position))
+                .SelectMany(i => i.Effects)
+                .Where(e => e.Effect == ExperienceMultiplierEffect)
+                .Sum(e => Math.Max(0, Math.Max(e.Value, e.DiceNum) - 100));
+
         /// <summary>Whether a character's alliance holds the prism of the subarea of a map.</summary>
         public static bool FightsUnderOwnPrism(long characterId, long mapId)
         {

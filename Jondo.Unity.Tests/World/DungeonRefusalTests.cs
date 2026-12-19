@@ -2,12 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Tests.Economy;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -18,10 +17,18 @@ namespace Jondo.Unity.Tests.World
     [Collection("Dungeon refusal fixture")]
     public class DungeonRefusalTests
     {
+        private static void AssertNotice(MatchmakingClient client, string text)
+        {
+            var notice = client.Next<TextInformationEvent>();
+            Assert.Equal(TextInformationType.TextInformationMessage, notice.MessageType);
+            Assert.Equal(InfoMessages.FreeText, notice.MessageId);
+            Assert.Equal($"<color=#FF0000><b>{text}</b></color>", Assert.Single(notice.Parameters));
+        }
+
         // The real door index is an immutable-by-convention snapshot. Do not edit the
         // published dictionary in place. This non-parallel test collection replaces
         // the complete snapshot with a private copy and restores it on disposal.
-        private static IDisposable InstallGuardian(int npcId, DungeonDoor.Options options)
+        internal static IDisposable InstallGuardian(int npcId, DungeonDoor.Options options)
         {
             var field = typeof(DungeonDoor).GetField("_snapshot", BindingFlags.NonPublic | BindingFlags.Static)!;
             var original = field.GetValue(null)!;
@@ -67,30 +74,31 @@ namespace Jondo.Unity.Tests.World
             {
                 // Dungeon 0 avoids database access. The other entry item, if present, must never
                 // be substituted for the one selected by the player.
-                await using var pipe = await ClientPipe.OpenAsync(990000001, 990000002, entrance);
-                using (SessionContext.Push(pipe.Session))
+                using var player = new MatchmakingClient(31);
+                var session = player.Session;
+                session.State.MapId = entrance;
+                session.State.Language = "fr";
+                session.State.OpenDialogueNpcId = npcId;
+                using (SessionContext.Push(session))
                 {
-                    pipe.Session.State.Language = "fr";
-                    pipe.Session.State.CharacterLevel = 200;
-                    pipe.Session.State.OpenDialogueNpcId = npcId;
                     if (hasKeyring) Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
                     if (hasKey) Equipment.Add(2, 999999, 3, Equipment.Bag, null);
-                    long selectedReply = useKeyring ? keyReply + 1 : keyReply;
-                    Assert.Contains(keyReply, DungeonHandler.DoorReplies(npcId, entrance));
-
-                    byte[] expected = ConnectionProtocol.BuildNotice(
-                        "<color=#FF0000><b>Vous ne possédez pas l'objet nécessaire.</b></color>");
-                    Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, entrance, selectedReply));
-                    Assert.Equal(expected, await pipe.Next(Op.Lqn));
-                    Assert.Equal(entrance, pipe.Session.State.MapId);
-                    Assert.Equal(hasKeyring ? 1 : 0, Equipment.ByUid(1)?.Quantity ?? 0);
-                    Assert.Equal(hasKey ? 3 : 0, Equipment.ByUid(2)?.Quantity ?? 0);
-
-                    // Another request on the same TCP stream must still receive its response.
-                    Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, entrance, selectedReply));
-                    Assert.Equal(expected, await pipe.Next(Op.Lqn));
-                    Assert.True(pipe.ToClient.CanWrite);
                 }
+                long selectedReply = useKeyring ? keyReply + 1 : keyReply;
+                Assert.Contains(keyReply, DungeonHandler.DoorReplies(npcId, entrance));
+                using var other = new MatchmakingClient(32);
+                using var context = SessionContext.Push(other.Session);
+                using var turn = await session.EnterTurnAsync();
+                for (int attempt = 0; attempt < 2; attempt++)
+                {
+                    Assert.False(await DungeonHandler.AtTheDoorAsync(session, entrance, selectedReply));
+                    AssertNotice(player, "Vous ne possédez pas l'objet nécessaire.");
+                    Assert.Equal(entrance, session.MapId);
+                    Assert.Equal(hasKeyring ? 1 : 0, session.State.EquipmentItems.GetValueOrDefault(1)?.Quantity ?? 0);
+                    Assert.Equal(hasKey ? 3 : 0, session.State.EquipmentItems.GetValueOrDefault(2)?.Quantity ?? 0);
+                }
+                other.Quiet();
+                player.Quiet();
             }
             finally
             {
@@ -107,11 +115,11 @@ namespace Jondo.Unity.Tests.World
         [InlineData(false, true, true, true, true)]
         [InlineData(false, false, true, false, true)]
         [InlineData(false, false, false, false, false)]
-        public async Task The_selected_method_never_falls_back_to_the_other_item(
+        public void The_selected_method_never_falls_back_to_the_other_item(
             bool useKeyring, bool hasKeyring, bool hasKey, bool freeEntry, bool accepted)
         {
-            await using var pipe = await ClientPipe.OpenAsync(990000003, 990000004, 1);
-            using (SessionContext.Push(pipe.Session))
+            var session = GameSession.SinSocket();
+            using (SessionContext.Push(session))
             {
                 var dungeon = new DungeonManager.Dungeon { OnKeyring = true };
                 dungeon.Required.Add((999999, 1));
@@ -119,7 +127,7 @@ namespace Jondo.Unity.Tests.World
                 if (hasKey) Equipment.Add(2, 999999, 3, Equipment.Bag, null);
                 var method = useKeyring ? DungeonHandler.EntryMethod.Keyring : DungeonHandler.EntryMethod.Key;
 
-                Assert.Equal(accepted, DungeonHandler.TryTakeTheKey(dungeon, method, freeEntry,
+                Assert.Equal(accepted, DungeonHandler.TryTakeTheKey(session, dungeon, method, freeEntry,
                     out long uid, out int item));
                 Assert.Equal(accepted && !useKeyring ? 2 : 0, uid);
                 Assert.Equal(accepted ? (useKeyring ? DungeonHandler.Keyring : 999999) : 0, item);
@@ -127,7 +135,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(hasKey ? 3 : 0, Equipment.ByUid(2)?.Quantity ?? 0);
 
                 dungeon.OnKeyring = false;
-                Assert.False(DungeonHandler.TryTakeTheKey(dungeon, DungeonHandler.EntryMethod.Keyring,
+                Assert.False(DungeonHandler.TryTakeTheKey(session, dungeon, DungeonHandler.EntryMethod.Keyring,
                     true, out _, out _));
             }
         }
@@ -137,7 +145,7 @@ namespace Jondo.Unity.Tests.World
         /// the bag, nor at a dungeon it does not take. The key's reply has its own test below.
         /// </summary>
         [Fact]
-        public async Task The_keyring_is_not_offered_when_it_cannot_open()
+        public void The_keyring_is_not_offered_when_it_cannot_open()
         {
             const int dungeonId = int.MaxValue - 1, npcId = int.MaxValue - 1;
             const long entrance = -990000011, keyReply = 24970, keyringReply = 24973;
@@ -150,19 +158,16 @@ namespace Jondo.Unity.Tests.World
 
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(990000021, 990000022, entrance);
-                using (SessionContext.Push(pipe.Session))
-                {
-                    Assert.True(DungeonHandler.KeyringOfferedForNothing(npcId, entrance, keyringReply));
-                    Assert.False(DungeonHandler.KeyringOfferedForNothing(npcId, entrance, keyReply));
-
+                var session = GameSession.SinSocket();
+                Assert.True(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyringReply));
+                Assert.False(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyReply));
+                using (SessionContext.Push(session))
                     Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
-                    Assert.False(DungeonHandler.KeyringOfferedForNothing(npcId, entrance, keyringReply));
+                Assert.False(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyringReply));
 
-                    dungeon.OnKeyring = false;
-                    Assert.True(DungeonHandler.KeyringOfferedForNothing(npcId, entrance, keyringReply));
-                    Assert.False(DungeonHandler.KeyringOfferedForNothing(npcId, entrance, keyReply));
-                }
+                dungeon.OnKeyring = false;
+                Assert.True(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyringReply));
+                Assert.False(DungeonHandler.KeyringOfferedForNothing(session, npcId, entrance, keyReply));
             }
             finally
             {
@@ -175,7 +180,7 @@ namespace Jondo.Unity.Tests.World
         /// «Donner la clef des bouftous» to anybody and then refused it in the chat.
         /// </summary>
         [Fact]
-        public async Task The_key_is_not_offered_without_the_key()
+        public void The_key_is_not_offered_without_the_key()
         {
             const int dungeonId = int.MaxValue - 2, npcId = int.MaxValue - 2, key = 999998;
             const long entrance = -990000031, keyReply = 24970, keyringReply = 24973;
@@ -188,17 +193,15 @@ namespace Jondo.Unity.Tests.World
 
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(990000031, 990000032, entrance);
-                using (SessionContext.Push(pipe.Session))
-                {
-                    Assert.True(DungeonHandler.KeyOfferedForNothing(npcId, entrance, keyReply));
-                    Assert.False(DungeonHandler.KeyOfferedForNothing(npcId, entrance, keyringReply));
-                    Assert.Equal(new[] { 11176L }, DungeonHandler.WithoutShutDoors(npcId, entrance, new[] { keyReply, keyringReply, 11176L }));
-
+                var session = GameSession.SinSocket();
+                Assert.True(DungeonHandler.KeyOfferedForNothing(session, npcId, entrance, keyReply));
+                Assert.False(DungeonHandler.KeyOfferedForNothing(session, npcId, entrance, keyringReply));
+                long[] replies = [keyReply, keyringReply, 11176L];
+                Assert.Equal(new[] { 11176L }, DungeonHandler.WithoutShutDoors(session, npcId, entrance, replies));
+                using (SessionContext.Push(session))
                     Equipment.Add(1, key, 1, Equipment.Bag, null);
-                    Assert.False(DungeonHandler.KeyOfferedForNothing(npcId, entrance, keyReply));
-                    Assert.Equal(new[] { keyReply, 11176L }, DungeonHandler.WithoutShutDoors(npcId, entrance, new[] { keyReply, keyringReply, 11176L }));
-                }
+                Assert.False(DungeonHandler.KeyOfferedForNothing(session, npcId, entrance, keyReply));
+                Assert.Equal(new[] { keyReply, 11176L }, DungeonHandler.WithoutShutDoors(session, npcId, entrance, replies));
             }
             finally
             {
@@ -211,11 +214,11 @@ namespace Jondo.Unity.Tests.World
         /// while this week's entry is left, else with the key. One that asks opens only on its own.
         /// </summary>
         [Fact]
-        public async Task A_guardian_that_asks_nothing_opens_on_any_reply()
+        public void A_guardian_that_asks_nothing_opens_on_any_reply()
         {
             const long other = 12345, keyReply = 24970;
-            await using var pipe = await ClientPipe.OpenAsync(990000008, 990000009, 1);
-            using (SessionContext.Push(pipe.Session))
+            var session = GameSession.SinSocket();
+            using (SessionContext.Push(session))
             {
                 var dungeon = new DungeonManager.Dungeon { OnKeyring = true };
                 dungeon.Required.Add((999999, 1));
@@ -224,23 +227,23 @@ namespace Jondo.Unity.Tests.World
                 var key = DungeonHandler.EntryMethod.Key;
                 var keyring = DungeonHandler.EntryMethod.Keyring;
 
-                Assert.Equal(key, DungeonHandler.Chosen(dungeon, silent, other, true));
-                Assert.Equal(key, DungeonHandler.Chosen(dungeon, silent, 0, true));
-                Assert.Null(DungeonHandler.Chosen(dungeon, asking, other, true));
+                Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, silent, other, true));
+                Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, silent, 0, true));
+                Assert.Null(DungeonHandler.Chosen(session, dungeon, asking, other, true));
 
                 Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
-                Assert.Equal(keyring, DungeonHandler.Chosen(dungeon, silent, other, true));
-                Assert.Equal(key, DungeonHandler.Chosen(dungeon, silent, other, false));
-                Assert.Equal(key, DungeonHandler.Chosen(dungeon, asking, keyReply, true));
-                Assert.Equal(keyring, DungeonHandler.Chosen(dungeon, asking, keyReply + 1, false));
+                Assert.Equal(keyring, DungeonHandler.Chosen(session, dungeon, silent, other, true));
+                Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, silent, other, false));
+                Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, asking, keyReply, true));
+                Assert.Equal(keyring, DungeonHandler.Chosen(session, dungeon, asking, keyReply + 1, false));
 
                 // A door that asks for nothing takes neither, and one that refuses the keyring never
                 // gets it.
                 dungeon.Required.Clear();
-                Assert.Equal(key, DungeonHandler.Chosen(dungeon, silent, other, true));
+                Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, silent, other, true));
                 dungeon.Required.Add((999999, 1));
                 dungeon.OnKeyring = false;
-                Assert.Equal(key, DungeonHandler.Chosen(dungeon, silent, other, true));
+                Assert.Equal(key, DungeonHandler.Chosen(session, dungeon, silent, other, true));
             }
         }
 
@@ -264,20 +267,16 @@ namespace Jondo.Unity.Tests.World
 
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(990000010, 990000011, entrance);
-                using (SessionContext.Push(pipe.Session))
-                {
-                    pipe.Session.State.Language = "en";
-                    pipe.Session.State.CharacterLevel = 200;
-                    pipe.Session.State.OpenDialogueNpcId = npcId;
-                    Assert.Empty(DungeonHandler.DoorReplies(npcId, entrance));
-
-                    Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, entrance, 12345));
-                    Assert.Equal(ConnectionProtocol.BuildNotice(
-                            "<color=#FF0000><b>You do not possess the required item.</b></color>"),
-                        await pipe.Next(Op.Lqn));
-                    Assert.Equal(entrance, pipe.Session.State.MapId);
-                }
+                using var player = new MatchmakingClient(33);
+                var session = player.Session;
+                session.State.MapId = entrance;
+                session.State.Language = "en";
+                session.State.OpenDialogueNpcId = npcId;
+                Assert.Empty(DungeonHandler.DoorReplies(npcId, entrance));
+                using var turn = await session.EnterTurnAsync();
+                Assert.False(await DungeonHandler.AtTheDoorAsync(session, entrance, 12345));
+                AssertNotice(player, "You do not possess the required item.");
+                Assert.Equal(entrance, session.MapId);
             }
             finally { dungeons.Remove(dungeonId); }
         }
@@ -287,12 +286,12 @@ namespace Jondo.Unity.Tests.World
         /// it comes back, not that the item is missing. Picking the key says the key is missing.
         /// </summary>
         [Fact]
-        public async Task A_used_up_keyring_says_when_it_comes_back()
+        public void A_used_up_keyring_says_when_it_comes_back()
         {
-            await using var pipe = await ClientPipe.OpenAsync(990000012, 990000013, 1);
-            using (SessionContext.Push(pipe.Session))
+            var session = GameSession.SinSocket();
+            using (SessionContext.Push(session))
             {
-                pipe.Session.State.Language = "es";
+                session.State.Language = "es";
                 var thursday = new System.DateTime(2026, 10, 15);
                 var dungeon = new DungeonManager.Dungeon { Name = "Cripta de Chadalid", OnKeyring = true };
                 dungeon.Required.Add((999999, 1));
@@ -300,17 +299,17 @@ namespace Jondo.Unity.Tests.World
                 var keyring = DungeonHandler.EntryMethod.Keyring;
                 string missing = CommandTexts.Get("dungeon.missing_item");
 
-                Assert.Equal(missing, DungeonHandler.Refusal(dungeon, keyring, true, false, thursday));
+                Assert.Equal(missing, DungeonHandler.Refusal(session, dungeon, keyring, true, false, thursday));
 
                 Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
-                string usedUp = DungeonHandler.Refusal(dungeon, keyring, true, false, thursday);
+                string usedUp = DungeonHandler.Refusal(session, dungeon, keyring, true, false, thursday);
                 Assert.Contains("Cripta de Chadalid", usedUp);
                 Assert.Contains("martes 20/10", usedUp);
-                Assert.Equal(usedUp, DungeonHandler.Refusal(dungeon, key, false, false, thursday));
-                Assert.Equal(missing, DungeonHandler.Refusal(dungeon, key, true, false, thursday));
+                Assert.Equal(usedUp, DungeonHandler.Refusal(session, dungeon, key, false, false, thursday));
+                Assert.Equal(missing, DungeonHandler.Refusal(session, dungeon, key, true, false, thursday));
 
                 dungeon.OnKeyring = false;
-                Assert.Equal(missing, DungeonHandler.Refusal(dungeon, key, false, false, thursday));
+                Assert.Equal(missing, DungeonHandler.Refusal(session, dungeon, key, false, false, thursday));
             }
         }
 
@@ -319,40 +318,57 @@ namespace Jondo.Unity.Tests.World
         [InlineData(3)]
         public async Task A_key_entry_spends_one_key_and_announces_the_remaining_stack(int quantity)
         {
-            const long character = 990000006, uid = 990000007;
-            await using var pipe = await ClientPipe.OpenAsync(990000005, character, 1);
-            using (SessionContext.Push(pipe.Session))
+            const int dungeonId = int.MaxValue - 7, npcId = int.MaxValue - 7;
+            const long entrance = 990000006, room = 990000007, reply = 24970;
+            using var player = new MatchmakingClient(34);
+            using var other = new MatchmakingClient(35);
+            var session = player.Session;
+            session.State.MapId = entrance;
+            session.State.OpenDialogueNpcId = npcId;
+            var dungeon = new DungeonManager.Dungeon { Id = dungeonId, EntranceMapId = entrance, OnKeyring = true };
+            dungeon.Rooms.Add(room);
+            dungeon.Required.Add((999999, 1));
+            using var guardian = InstallGuardian(npcId, new DungeonDoor.Options { Key = reply });
+            var dungeons = (Dictionary<int, DungeonManager.Dungeon>)DungeonManager.All;
+            long uid = DatabaseManager.NextItemUid();
+            dungeons.Add(dungeonId, dungeon);
+            MapManager.Maps.Add(room, new() { MapId = room });
+            try
             {
-                Assert.True(DatabaseManager.InsertCharacterItem(uid, character, 999999, quantity,
-                    Equipment.Bag, null));
-                try
+                Assert.True(DatabaseManager.InsertCharacterItem(uid, player.Id, 999999, quantity, Equipment.Bag, null));
+                using (SessionContext.Push(session))
                 {
                     Equipment.Add(uid, 999999, quantity, Equipment.Bag, null);
                     Equipment.Add(1, DungeonHandler.Keyring, 1, Equipment.Bag, null);
-                    var dungeon = new DungeonManager.Dungeon { OnKeyring = true };
-                    dungeon.Required.Add((999999, 1));
-                    Assert.True(DungeonHandler.TryTakeTheKey(dungeon, DungeonHandler.EntryMethod.Key,
-                        true, out long selected, out _));
-
-                    var wrong = GameSession.SinSocket();
-                    wrong.State.CharacterId = character + 1000;
-                    using (SessionContext.Push(wrong))
-                    {
-                        Equipment.Add(uid, 999999, quantity + 10, Equipment.Bag, null);
-                        Assert.True(await ItemUseHandler.SpendOneAsync(pipe.Session, selected, weigh: false));
-                        Assert.Equal(quantity + 10, Equipment.ByUid(uid)!.Quantity);
-                        Assert.Same(wrong, SessionContext.Actual);
-                    }
-                    Assert.Equal(quantity - 1, Equipment.ByUid(uid)?.Quantity ?? 0);
-                    Assert.Equal(1, Equipment.ByUid(1)!.Quantity);
-                    Assert.Equal(quantity > 1
-                        ? ConnectionProtocol.BuildItemQuantity(uid, quantity - 1)
-                        : ConnectionProtocol.BuildItemGone(uid),
-                        await pipe.Next(quantity > 1 ? Op.Ivj : Op.Ium));
-                    var saved = DatabaseManager.LoadInventory(character);
-                    Assert.Equal(quantity - 1, saved.Find(i => i.Uid == uid)?.Quantity ?? 0);
                 }
-                finally { DatabaseManager.DestroyCharacterItem(character, uid, 0); }
+                using var context = SessionContext.Push(other.Session);
+                Assert.False(DungeonHandler.CanEnterByMatch(other.Session, dungeon));
+                Assert.True(DungeonHandler.CanEnterByMatch(session, dungeon));
+                Equipment.Add(uid, 999999, quantity + 10, Equipment.Bag, null);
+                using var turn = await session.EnterTurnAsync();
+                Assert.True(await DungeonHandler.AtTheDoorAsync(session, entrance, reply));
+                Assert.Same(other.Session, SessionContext.Actual);
+                Assert.Equal(quantity + 10, Equipment.ByUid(uid)!.Quantity);
+                other.Quiet();
+                Assert.Equal(quantity - 1, session.State.EquipmentItems.GetValueOrDefault(uid)?.Quantity ?? 0);
+                Assert.Equal(1, session.State.EquipmentItems[1].Quantity);
+                if (quantity > 1)
+                    Assert.Equal(new ObjectUidWithQuantity((int)uid, quantity - 1), player.Next<ObjectQuantityEvent>().Object);
+                else Assert.Equal(uid, player.Next<ObjectDeletedEvent>().ObjectUid);
+                player.Next<DialogLeaveEvent>();
+                player.Next<MapChangeOrientationEvent>();
+                Assert.Equal(room, player.Next<MapCurrentEvent>().MapId);
+                Assert.Equal(room, session.MapId);
+                Assert.Equal(room, DungeonProgress.SavedRoom(player.Id, dungeon));
+                Assert.Equal(0, DungeonProgress.SavedRoom(other.Id, dungeon));
+                Assert.Equal(quantity - 1, DatabaseManager.LoadInventory(player.Id).Find(i => i.Uid == uid)?.Quantity ?? 0);
+            }
+            finally
+            {
+                DatabaseManager.DestroyCharacterItem(player.Id, uid, 0);
+                DungeonProgress.SetRoom(player.Id, dungeon, 0);
+                MapManager.Maps.Remove(room);
+                dungeons.Remove(dungeonId);
             }
         }
     }

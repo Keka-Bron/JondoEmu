@@ -99,7 +99,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 // the column comes with Initialize; before it the first outfit is the worn one
             }
-            return Network.ConnectionProtocol.OutfitIdOf(characterId);
+            return AppearanceIds.DefaultOutfit(characterId);
         }
 
         /// <summary>

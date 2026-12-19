@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -16,6 +18,7 @@ namespace Jondo.Unity.Tests.Social
     public class LadderTests : IDisposable
     {
         private static readonly Ladders.Person Recorder = new(4618496, 290, 11, 0, "Hero-Example", 354);
+        private static readonly LadderCharacter Hero = new(290, 11, "Hero-Example", Gender.Male, 354, 4618496);
         private readonly List<long> _koliseo = new();
         private readonly List<long> _dreams = new();
         private readonly int _seasons = KoliseoLadder.LastSeasonNumber();
@@ -28,62 +31,156 @@ namespace Jondo.Unity.Tests.Social
             foreach (long id in _dreams) Ladders.EraseDream(id);
         }
 
-        private static string Hex(byte[] bytes) => Convert.ToHexString(bytes).ToLowerInvariant();
+        private sealed class RecordingCodec : IGameCodec
+        {
+            public List<GameFrame> Frames { get; } = [];
+
+            public byte[] Encode(GameFrame frame)
+            {
+                Frames.Add(frame);
+                return [];
+            }
+
+            public GameFrame Decode(ReadOnlySpan<byte> payload) => throw new NotSupportedException();
+        }
+
+        private static GameSession Player(long character, RecordingCodec codec)
+        {
+            var session = new GameSession(codec, _ => Task.CompletedTask);
+            session.BindAccount(1, 290);
+            session.State.CharacterId = character;
+            session.EnterWorld();
+            return session;
+        }
+
+        private static async Task Dispatch(GameSession session, GameRequest request, int uid)
+        {
+            var result = await GameNodeProxy.DispatchTypedAsync(session, new GameFrame(request, uid),
+                new(session, new GameEntryBackend()));
+            Assert.Equal(GameEntryResult.Handled, result);
+        }
+
+        private static async Task<T> Ask<T>(long character, GameRequest request, int uid = -9) where T : GamePayload
+        {
+            var codec = new RecordingCodec();
+            await Dispatch(Player(character, codec), request, uid);
+            var frame = Assert.Single(codec.Frames);
+            var reply = Assert.IsType<T>(frame.Content);
+            Assert.Equal(reply is GameEvent ? (int?)null : uid, frame.Uid);
+            return reply;
+        }
 
         private static void People(params (Ladders.Person Who, long Experience)[] people)
             => Ladders.PeopleOverride = () => people;
-
-        // ─── The lines, byte for byte ───────────────────────────────────────────────────────
 
         [Fact]
         public void The_player_s_own_experience_line_is_the_capture_s()
         {
             var line = new Ladders.ExperienceLine(13353, Recorder, 23793536711);
-            Assert.Equal("0a2608c79dd2d1581a1b10a202180b220c4865726f2d4578616d706c6530e2023880f2990220a968",
-                         Hex(LadderProtocol.BuildOwn(1, LadderProtocol.ExperienceLine(line))));
+            Assert.Equal(new LadderExperienceEntry(13353, Hero, 23793536711), LadderHandler.Entry(line));
         }
 
         [Fact]
         public void The_player_s_own_achievements_line_is_the_capture_s()
         {
             var line = new Ladders.AchievementLine(20973, Recorder, 8093);
-            Assert.Equal("0a2408eda301109d3f1a1b10a202180b220c4865726f2d4578616d706c6530e2023880f29902",
-                         Hex(LadderProtocol.BuildOwn(1, LadderProtocol.AchievementLine(line))));
+            Assert.Equal(new LadderAchievementEntry(20973, Hero, 8093), LadderHandler.Entry(line));
         }
 
         [Fact]
         public void A_koliseo_line_and_a_woman_s_experience_line_are_the_capture_s()
         {
             var ladderOne = new Ladders.Person(60000007, 294, 9, 0, "Ladder-1", 345);
-            Assert.Equal("0801104e1a1710a602180922084c61646465722d3130d90238878ece1c202e28bf1e",
-                         Hex(LadderProtocol.KoliseoLine(new Ladders.KoliseoLine(1, ladderOne, 78, 46, 3903)).Build()));
+            var koliseo = LadderHandler.Entry(new Ladders.KoliseoLine(1, ladderOne, 78, 46, 3903));
+            Assert.Equal(new LadderKoliseoEntry(1, new(294, 9, "Ladder-1", Gender.Male, 345, 60000007),
+                78, 46, 3903), koliseo);
 
             var ladderTwo = new Ladders.Person(6000008, 290, 16, 1, "Rank-2", 968);
-            Assert.Equal("08e9daa8fa9ab0021a1710a2021810220652616e6b2d32280130c80738889bee022001",
-                         Hex(LadderProtocol.ExperienceLine(new Ladders.ExperienceLine(1, ladderTwo, 10452596305257)).Build()));
+            var experience = LadderHandler.Entry(new Ladders.ExperienceLine(1, ladderTwo, 10452596305257));
+            Assert.Equal(new LadderExperienceEntry(1, new(290, 16, "Rank-2", Gender.Female, 968, 6000008),
+                10452596305257), experience);
         }
 
-        /// <summary>iqn: f1 only for the dreamer, then intensity, rank, the character, turn, when and waves.</summary>
+        [Fact]
+        public async Task An_empty_search_does_not_replace_the_players_personal_rank()
+        {
+            People((Recorder, 0));
+            var codec = new RecordingCodec();
+            var player = Player(Recorder.Id, codec);
+            await Dispatch(player, new LadderAchievementSearchRequest(290, "No match"), -1);
+            await Dispatch(player, new LadderAchievementOwnRankRequest(290), 0);
+
+            Assert.Collection(codec.Frames,
+                search =>
+                {
+                    Assert.Equal(-1, search.Uid);
+                    Assert.Empty(Assert.IsType<LadderAchievementSearchResponse>(search.Content).Entries);
+                },
+                own =>
+                {
+                    Assert.Equal(0, own.Uid);
+                    Assert.Equal(Hero, Assert.IsType<LadderAchievementOwnRankResponse>(own.Content).Entry?.Character);
+                });
+        }
+
         [Fact]
         public void A_dream_line_carries_intensity_waves_turn_and_day()
         {
             var done = new DateTime(2026, 7, 5, 23, 25, 49, DateTimeKind.Utc).AddTicks(3426245);
             var line = new Ladders.DreamLine(11223, Recorder, false, 4, 6, 20, done);
-            var iqn = ProtoMessage.Parse(LadderProtocol.DreamLine(line).Build());
-            Assert.DoesNotContain(iqn.Fields, f => f.FieldNumber == 1);
-            Assert.Equal(4, iqn.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
-            Assert.Equal(11223, iqn.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
-            Assert.Equal(20, iqn.Fields.Single(f => f.FieldNumber == 5).VarIntValue);
-            Assert.Equal("2026-07-05T23:25:49.3426245Z", System.Text.Encoding.UTF8.GetString(iqn.Fields.Single(f => f.FieldNumber == 6).BytesValue));
-            Assert.Equal(6, iqn.Fields.Single(f => f.FieldNumber == 7).VarIntValue);
-
-            var dreamer = ProtoMessage.Parse(LadderProtocol.DreamLine(line with { Dreamer = true }).Build());
-            Assert.Equal(1, dreamer.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
+            var entry = LadderHandler.Entry(line);
+            Assert.Equal(new LadderInfiniteDreamsEntry(11223, Hero, 4, 20, "2026-07-05T23:25:49.3426245Z", 6), entry);
+            Assert.Equal(entry, LadderHandler.Entry(line with { Dreamer = true }));
         }
 
         [Fact]
-        public void Without_a_line_the_own_answer_is_empty()
-            => Assert.Empty(LadderProtocol.BuildOwn(1, null));
+        public async Task Only_an_in_world_owner_can_query_the_ladder()
+        {
+            People((Recorder, 1));
+            var codec = new RecordingCodec();
+            var guest = new GameSession(codec, _ => Task.CompletedTask);
+            await Dispatch(guest, new LadderExperienceListRequest(0), 0);
+            guest.BindAccount(1, 290);
+            guest.State.CharacterId = Recorder.Id;
+            await Dispatch(guest, new LadderWorldEventRewardsRequest(), 0);
+            Assert.Empty(codec.Frames);
+        }
+
+        [Fact]
+        public async Task Only_the_world_event_instance_list_is_correlated()
+        {
+            Assert.Empty((await Ask<LadderWorldEventRewardsEvent>(Recorder.Id, new LadderWorldEventRewardsRequest())).Events);
+            Assert.Empty((await Ask<LadderWorldEventInstancesResponse>(Recorder.Id, new LadderWorldEventInstancesRequest(), 0)).Instances);
+        }
+
+        [Fact]
+        public async Task Personal_rank_and_search_can_reach_beyond_the_top_hundred_using_the_full_id()
+        {
+            var me = Recorder with { Id = (1L << 32) + Recorder.Id, Sex = 1 };
+            People(Enumerable.Range(0, 100).Select(i => (Recorder with { Id = Recorder.Id + i, Name = $"Other{i}" }, 10L))
+                .Append((me, 1L)).ToArray());
+            var top = await Ask<LadderExperienceListResponse>(me.Id, new LadderExperienceListRequest(0), 0);
+            Assert.Equal(100, top.Entries.Count);
+            Assert.Equal("Other0", top.Entries[0].Character.Name);
+            var own = await Ask<LadderExperienceOwnRankResponse>(me.Id, new LadderExperienceOwnRankRequest(290), int.MinValue);
+            Assert.Equal(new LadderExperienceEntry(101, new(290, 11, me.Name, Gender.Female, 354, 4618496), 1), own.Entry);
+            var search = await Ask<LadderExperienceSearchResponse>(me.Id, new LadderExperienceSearchRequest(290, " HERO "));
+            Assert.Equal(own.Entry, Assert.Single(search.Entries));
+            Assert.Null((await Ask<LadderExperienceOwnRankResponse>(me.Id, new LadderExperienceOwnRankRequest(291))).Entry);
+        }
+
+        [Fact]
+        public async Task Achievement_list_own_and_search_share_the_server_filter()
+        {
+            People((Recorder, 0), (Recorder with { Id = Recorder.Id + 1, Server = 291 }, 0));
+            var list = await Ask<LadderAchievementListResponse>(Recorder.Id, new LadderAchievementListRequest(290));
+            var entry = Assert.Single(list.Entries);
+            Assert.Equal(290, entry.Character.ServerId);
+            Assert.Equal(entry, (await Ask<LadderAchievementOwnRankResponse>(Recorder.Id, new LadderAchievementOwnRankRequest(290), 0)).Entry);
+            var search = await Ask<LadderAchievementSearchResponse>(Recorder.Id, new LadderAchievementSearchRequest(290, "example"));
+            Assert.Equal(entry, Assert.Single(search.Entries));
+            Assert.Null((await Ask<LadderAchievementOwnRankResponse>(Recorder.Id, new LadderAchievementOwnRankRequest(291))).Entry);
+        }
 
         // ─── The rankings ───────────────────────────────────────────────────────────────────
 
@@ -106,7 +203,7 @@ namespace Jondo.Unity.Tests.Social
         }
 
         [Fact]
-        public void The_koliseo_ranks_the_placed_by_rating_with_the_tab_s_filters()
+        public async Task The_koliseo_ranks_the_placed_by_rating_with_the_tab_s_filters()
         {
             long a = 9_300_011, b = 9_300_012;
             foreach (long id in new[] { a, b }) { KoliseoLadder.Erase(id); _koliseo.Add(id); }
@@ -128,6 +225,14 @@ namespace Jondo.Unity.Tests.Social
             Assert.DoesNotContain(Ladders.Koliseo(1, firstLevel: 30), l => l.Who.Id == a);
             Assert.Contains(Ladders.Koliseo(1, firstLevel: 200), l => l.Who.Id == a);
             Assert.DoesNotContain(Ladders.Koliseo(2), l => l.Who.Id == a);    // another mode
+
+            var list = await Ask<LadderKoliseoListResponse>(b, new LadderKoliseoListRequest(ArenaType.TwoVsTwo, null, null));
+            Assert.Equal(new[] { "Ganador", "Perdedor" }, list.Entries.Select(l => l.Character.Name));
+            var own = await Ask<LadderKoliseoOwnRankResponse>(b, new LadderKoliseoOwnRankRequest(ArenaType.TwoVsTwo, 30, 9));
+            Assert.Equal(list.Entries[1] with { Rank = 1 }, own.Entry);
+            var search = await Ask<LadderKoliseoSearchResponse>(b, new LadderKoliseoSearchRequest(ArenaType.TwoVsTwo, 30, null, "dor"));
+            Assert.Equal(own.Entry, Assert.Single(search.Entries));
+            Assert.Null((await Ask<LadderKoliseoOwnRankResponse>(b, new LadderKoliseoOwnRankRequest(ArenaType.TwoVsTwo, null, 8))).Entry);
         }
 
         [Fact]
@@ -145,7 +250,7 @@ namespace Jondo.Unity.Tests.Social
         /// each keeps his best, and the capture's groups show the dreamer first.
         /// </summary>
         [Fact]
-        public void Dreams_rank_by_the_client_s_rule_and_each_keeps_his_best()
+        public async Task Dreams_rank_by_the_client_s_rule_and_each_keeps_his_best()
         {
             long dreamer = 9_300_021, friend = 9_300_022, other = 9_300_023;
             foreach (long id in new[] { dreamer, friend, other }) { Ladders.EraseDream(id); _dreams.Add(id); }
@@ -165,6 +270,15 @@ namespace Jondo.Unity.Tests.Social
             var lines = Ladders.Dreams(290);
             Assert.Equal(new[] { friend, other, dreamer }, lines.Select(l => l.Who.Id));
             Assert.Equal((5, 1, 90, true), (lines[0].Intensity, lines[0].Waves, lines[0].Turn, lines[0].Dreamer));
+
+            var list = await Ask<LadderInfiniteDreamsListResponse>(dreamer, new LadderInfiniteDreamsListRequest(290));
+            Assert.Equal(new[] { "Amigo", "Otro", "Soñador" }, list.Entries.Select(l => l.Character.Name));
+            var own = await Ask<LadderInfiniteDreamsOwnRankResponse>(dreamer, new LadderInfiniteDreamsOwnRankRequest(290), 0);
+            Assert.Equal(list.Entries[2], own.Entry);
+            Assert.Equal("2026-10-22T10:05:00.0000000Z", own.Entry!.CompletionDate);
+            var search = await Ask<LadderInfiniteDreamsSearchResponse>(dreamer, new LadderInfiniteDreamsSearchRequest(290, "soñ"));
+            Assert.Equal(own.Entry, Assert.Single(search.Entries));
+            Assert.Null((await Ask<LadderInfiniteDreamsOwnRankResponse>(dreamer, new LadderInfiniteDreamsOwnRankRequest(291))).Entry);
         }
     }
 }

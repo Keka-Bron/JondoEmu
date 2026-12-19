@@ -30,6 +30,49 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Lobby applications
+
+**Code (3.6.10.10):** The old lobby writer populated three extra identifiers. Native
+inspection found no gameplay use of these properties, but caller coverage was incomplete.
+They are indeterminate and omitted on all three profiles under the outbound construction policy.
+
+| Message | Formerly populated value | Typed delivery |
+|---|---|---|
+| `LobbyAnswerApplicationResponse` (`jpe.fuls`, tag 2) | Applicant UID echoed from the request | Result and original signed request UID to the owner |
+| `LobbyApplicationReceivedEvent` (`jpq.fumx`, tag 2) | Lobby UID | Applicant information to the owner |
+| `LobbyClearApplicantResult` (`jpb.jpa.joz.fuld`, tag 1) | Cleared character ID | Cleared flag and player UID |
+
+On 3.6.10.10 the `jpb` response selects tag 2 for the cleared collection, including
+an empty success. Tag 1 is the error enum, used for `NotOwned` when the requester
+has no listing. The old writer put the collection in the error field.
+
+## Infinite Dreams ladder
+
+**Code (3.6.10.10):** The former `LadderProtocol.DreamLine` wrote `iqn.fqsi` (tag 1)
+as true for the dream owner. Native inspection of property 195745 found no gameplay
+use, but caller coverage was incomplete, so the result is indeterminate. All three
+profiles omit this unmapped boolean from `LadderInfiniteDreamsEntry`. The server
+still stores it and [ranks the dreamer first on ties](../Jondo.Unity.Server/Managers/Ladders.cs).
+
+## Infinite Dreams entry and exit acknowledgements
+
+The client does not use the following fields. All three profiles bind
+`InfiniteDreamEnterResponse` and `InfiniteDreamExitResponse` as responses with
+no semantic fields. Send an empty payload to the requester with the original
+signed UID, including zero. The wire schemas retain the fields for raw inspection.
+
+| Profile | Entry / resume (tag: field, type) | Exit (tag: field, type) |
+|---|---|---|
+| 3.6.10.10 | `ixa` — 1: `fruh` enum, 2: `frui` enum | `iyb` — 1: `fryt` bool |
+| 3.8.1.2 | `izj` — 1: `fusd` enum, 2: `fuse` bool | `jau` — 1: `fuyo` bool |
+| 3.8.2.5 | `iza` — 1: `fwbq` enum | `ixm` — 1: `fvvg` bool |
+
+**Population evidence (3.6.10.10 only):** The [captured sequence](../Jondo.Unity.Server/Handlers/DreamHandler.cs#L18-L30)
+has an empty `ixa` and `iyb` with tag 1 set to true (`08 01`). The former
+`DreamProtocol.BuildLeft` reproduced that boolean for both owner and guest exits.
+Only the exit body changes; the acknowledgement still follows the interface clear.
+The entry fields are listed for completeness, not as evidence of non-default values.
+
 ## Hunt flag and gift acknowledgements
 
 Independent client analysis confirmed that both supported Game profiles (`3.6.10.10`, also used by
@@ -309,6 +352,23 @@ The field remains available to raw decoders. On all three profiles,
 [travel item use](../Jondo.Unity.Server/Handlers/TravelItemHandler.cs) sends the action kind
 on `DelayedActionEvent` (start) and only the character ID on `DelayedActionFinishedEvent`.
 
+### Party invitations
+
+The `Grupos` invitation and refusal captures and former party writers populated four
+fields outside the reviewed contracts:
+
+| August message | Tag | Property | Former value |
+|---|---:|---:|---|
+| `PartyInvitationEvent` (`ijz`) | 1 | 195096 | Guest character ID |
+| `PartyInvitationEvent` (`ijz`) | 3 | 195098 | Capacity (8) |
+| `PartyInvitationDetailsEvent` (`ilb`) | 4 | 195212 | Inviter ID |
+| `PartyInvitationCancelledForGuestEvent` (`ilo`) | 2 | 195280 | Inviter or cancelling player ID |
+
+August `code.identify_decoys` found no use witness with incomplete native caller coverage:
+all four fields are **indeterminate**. The typed sends omit them on all three profiles.
+The invitation still identifies its sender, details include the inviter's name, and the
+separate cancellation event for party members identifies both guest and canceller.
+
 ### Party leader position: `PartyLeaderPositionEvent` / `ikv`, tag 1
 
 **Population:** On Game `3.6.10.10`, the former `PartyFollowProtocol.BuildLeaderPosition`
@@ -516,7 +576,7 @@ assignment using the reviewed August contract:
   **280676**, offset **92**. The former writer's `outfit.Number` was a server sorting
   ordinal, not a head identifier. Direct outfits supply the live character head or
   saved head, falling back to the character head when the saved head is nonpositive.
-  The still-legacy window/action adapters share this same semantic outfit factory.
+  The typed window, draft, equip and creation messages share this semantic outfit factory.
   `Number` continues to determine store/list ordering only.
 - MCP bootstrap for **jondo-11-08-2026** reconfirmed the head mapping. Native
   conversion `Core.lk.biw` at **`0x622fc60`** loads `lzc.feol` into its outfit state;
@@ -528,8 +588,8 @@ assignment using the reviewed August contract:
   global non-use. Send an empty semantic notification under the omission rule,
   including when a title is worn. The mapped outfit title and actor title option
   remain populated from actual character state.
-- The existing aura/ornament notification and extra-look omissions remain: empty
-  `lym` / `hif`, and only owned identifier plus mapped look for `lxc`. `Outfit` tag 4
+- Send `lym` with the main aura ID when present and `hif` empty. Supply only
+  the owned identifier plus mapped look for `lxc`. `Outfit` tag 4
   and cosmetic inventory tags 1/2 were not populated by the retired list builders
   and remain unset. No new semantic fields or bindings are introduced.
 

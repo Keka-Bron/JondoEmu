@@ -68,7 +68,7 @@ namespace Jondo.Unity.Tests.World
             Load();
             var objective = new QuestCatalogue().Objective(4544);
             Assert.NotNull(objective);
-            Assert.Equal(DungeonHandler.AfterAWinIn(Fifth).Map, objective.DiscoverMapId);
+            Assert.Equal(DungeonHandler.AfterAWinIn(0, Fifth).Map, objective.DiscoverMapId);
         }
 
         [Fact]

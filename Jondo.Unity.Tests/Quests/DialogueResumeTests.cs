@@ -1,0 +1,135 @@
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
+using Jondo.Unity.World.Quests;
+using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
+using QuestEngine = Jondo.Unity.Server.Managers.Quests;
+
+namespace Jondo.Unity.Tests.Quests
+{
+    /// <summary>
+    /// A conversation left half way goes on the next time (<see cref="DialogueResume"/>), and the
+    /// greeting of one quest does not cover what the NPC has to say about another.
+    /// </summary>
+    [Collection("NpcDialogueFees")]
+    public sealed class DialogueResumeTests
+    {
+        private const long Character = 8_906_181_541L;
+
+        [Fact]
+        public Task A_talk_closed_half_way_goes_on_the_next_time() => TalkingAs(async session =>
+        {
+            const int skull = 2478, quest = 1541;
+            const long map = 134218754, firstQuestion = 22292, secondQuestion = 22297;
+            InHand(session, quest);
+
+            await TalkAsync(session, skull, map);
+            Assert.Contains(firstQuestion, session.State.LastNpcReplies);
+            await SayAsync(session, firstQuestion);
+            Assert.True(session.State.Quests!.ObjectiveDone(8766));
+            Assert.Contains(secondQuestion, session.State.LastNpcReplies);
+            await NpcHandler.CloseAsync(session);
+
+            // The first question is spent, and it was the only way to the second one.
+            await TalkAsync(session, skull, map);
+            Assert.Contains(firstQuestion, session.State.LastNpcReplies);
+            await SayAsync(session, firstQuestion);
+            Assert.Contains(secondQuestion, session.State.LastNpcReplies);
+            await SayAsync(session, secondQuestion);
+            Assert.True(session.State.Quests!.ObjectiveDone(8767));
+            await NpcHandler.CloseAsync(session);
+
+            // And with both done there is nothing to go back for.
+            await TalkAsync(session, skull, map);
+            Assert.DoesNotContain(firstQuestion, session.State.LastNpcReplies);
+        });
+
+        [Fact]
+        public Task A_scene_of_two_closed_when_the_second_comes_in_goes_on_the_next_time() => TalkingAs(async session =>
+        {
+            const int first = 3003, second = 3009, quest = 1665;
+            const long map = 212598790, passesTheWord = 26207;
+            InHand(session, quest, 10137);
+
+            await TalkAsync(session, first, map);
+            Assert.Contains(passesTheWord, session.State.LastNpcReplies);
+            await SayAsync(session, passesTheWord);
+            Assert.Equal(second, session.State.OpenDialogueNpcId);
+        });
+
+        [Fact]
+        public Task The_greeting_of_one_quest_does_not_cover_the_replies_of_another() => TalkingAs(async session =>
+        {
+            const int eric = 1260, quest = 634;
+            const long map = 54531089, afterHisFlowers = 8304, aboutTheOther = 8034;
+            for (int favour = 571; favour <= 575; favour++) Finish(session, favour);
+
+            await TalkAsync(session, eric, map);
+            Assert.Equal(afterHisFlowers, session.State.OpenDialogueMessage);
+            Assert.DoesNotContain(aboutTheOther, session.State.LastNpcReplies);
+            await NpcHandler.CloseAsync(session);
+
+            InHand(session, quest, step: 1);
+            await TalkAsync(session, eric, map);
+            Assert.Equal(afterHisFlowers, session.State.OpenDialogueMessage);
+            Assert.Contains(aboutTheOther, session.State.LastNpcReplies);
+            await SayAsync(session, aboutTheOther);
+            Assert.True(session.State.Quests!.ObjectiveDone(3936));
+        });
+
+        private static async Task TalkingAs(Func<GameSession, Task> talk)
+        {
+            DatabaseManager.EnsureProgressionTables();
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            Npcs.Initialize();
+            Clean();
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(Character, Character, 191105026, "HalfWayFixture");
+                using var context = SessionContext.Push(pipe.Session);
+                var state = pipe.Session.State;
+                state.CharacterLevel = 200;
+                state.Quests = new QuestLog(QuestEngine.Book!, () => state.CharacterLevel, () => state.MapId);
+                await talk(pipe.Session);
+            }
+            finally { Clean(); }
+        }
+
+        private static void InHand(GameSession session, int quest, int upTo = 0, int step = 0)
+        {
+            var at = QuestEngine.Book!.Of(quest)!.Steps[step];
+            var done = upTo == 0 ? Array.Empty<int>() : at.Objectives.Select(o => o.Id).TakeWhile(id => id != upTo).Append(upTo).ToArray();
+            session.State.Quests!.Restore(quest, at.Id, string.Join(",", done), finished: false);
+        }
+
+        private static void Finish(GameSession session, int quest)
+            => session.State.Quests!.Restore(quest, QuestEngine.Book!.Of(quest)!.Steps[^1].Id, "", finished: true);
+
+        private static async Task TalkAsync(GameSession session, int npc, long map)
+        {
+            session.State.MapId = map;
+            var spawn = Npcs.OnMap(map).First(one => one.NpcId == npc);
+            await NpcHandler.InteractAsync(session, new Game.NpcGenericActionRequest(Npcs.Talk, map, checked((int)spawn.ContextualId)));
+        }
+
+        private static Task SayAsync(GameSession session, long reply)
+            => NpcHandler.ReplyAsync(session, new Game.NpcDialogReplyRequest(checked((int)reply)));
+
+        private static void Clean()
+        {
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId = $c; DELETE FROM CharacterElements WHERE CharacterId = $c;";
+            command.Parameters.AddWithValue("$c", Character);
+            try { command.ExecuteNonQuery(); } catch (Microsoft.Data.Sqlite.SqliteException) { }
+        }
+    }
+}

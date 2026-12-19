@@ -164,6 +164,9 @@ namespace Jondo.Unity.Server.Managers
                     // The area of the subarea he stands in: 45 is Incarnam, where no potion works.
                     "Po" => Interactives.AreaOfSubArea(DatabaseManager.SubAreaOfMap(S.MapId)),
 
+                    // A quest item may only work on a particular cell of its map.
+                    "PC" => S.CellId,
+
                     _ => Character.Scalar(op),
                 };
             }

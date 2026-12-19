@@ -10,8 +10,13 @@ internal static class ClientDataBuild
 {
     private const string Streaming = "Dofus_Data/StreamingAssets/";
 
+    // The world graph (Assets/Content/World/world-graph.asset): AssetImport/world_graph.py makes the teleport
+    // catalogue of the client's own passages out of it. 2.5 MB, the only file of aa/ the import reads.
+    private const string WorldGraph = "aa/StandaloneWindows64/worldassets_assets_all.bundle";
+
     internal static bool IsData(string file)
         => file.Equals(Streaming + "version", StringComparison.OrdinalIgnoreCase)
+           || file.Equals(Streaming + WorldGraph, StringComparison.OrdinalIgnoreCase)
            || new[] { "Content/Data/", "Content/Map/Data/", "Content/I18n/" }
                .Any(folder => file.StartsWith(Streaming + folder, StringComparison.OrdinalIgnoreCase));
 

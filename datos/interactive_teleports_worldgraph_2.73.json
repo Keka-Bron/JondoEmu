@@ -26681,12 +26681,12 @@
    "interactiveType": 0,
    "typeSource": "WorldGraph-2.73",
    "skillId": 114,
-   "destinationMapId": 137888768,
-   "destinationCellId": 313,
+   "destinationMapId": 137889792,
+   "destinationCellId": 286,
    "sourceVersion": "WorldGraph-2.73",
    "confidence": "reverse-element-approx",
    "enabled": true,
-   "criterion": "Pm=134218752"
+   "criterion": "Pm=134220802"
   },
   {
    "sourceMapId": 134221824,
@@ -27031,12 +27031,12 @@
    "interactiveType": 0,
    "typeSource": "WorldGraph-2.73",
    "skillId": 114,
-   "destinationMapId": 139202560,
-   "destinationCellId": 231,
+   "destinationMapId": 137888770,
+   "destinationCellId": 259,
    "sourceVersion": "WorldGraph-2.73",
    "confidence": "reverse-element-approx",
    "enabled": true,
-   "criterion": "Pm=139198464"
+   "criterion": "Pm=136056070"
   },
   {
    "sourceMapId": 136185090,
@@ -27046,12 +27046,12 @@
    "interactiveType": 0,
    "typeSource": "WorldGraph-2.73",
    "skillId": 114,
-   "destinationMapId": 139202560,
-   "destinationCellId": 231,
+   "destinationMapId": 137887746,
+   "destinationCellId": 302,
    "sourceVersion": "WorldGraph-2.73",
    "confidence": "reverse-element-approx",
    "enabled": true,
-   "criterion": "Pm=139198464",
+   "criterion": "Pm=136185090",
    "overridesGiny": true
   },
   {
@@ -27287,12 +27287,12 @@
    "interactiveType": 0,
    "typeSource": "WorldGraph-2.73",
    "skillId": 114,
-   "destinationMapId": 134220802,
-   "destinationCellId": 207,
+   "destinationMapId": 134218752,
+   "destinationCellId": 221,
    "sourceVersion": "WorldGraph-2.73",
    "confidence": "reverse-element-approx",
    "enabled": true,
-   "criterion": "Pm=137889792"
+   "criterion": "Pm=137888768"
   },
   {
    "sourceMapId": 137888768,
@@ -27377,12 +27377,12 @@
    "interactiveType": 0,
    "typeSource": "WorldGraph-2.73",
    "skillId": 114,
-   "destinationMapId": 134218752,
-   "destinationCellId": 221,
+   "destinationMapId": 134220802,
+   "destinationCellId": 207,
    "sourceVersion": "WorldGraph-2.73",
    "confidence": "reverse-element-approx",
    "enabled": true,
-   "criterion": "Pm=137888768"
+   "criterion": "Pm=137889792"
   },
   {
    "sourceMapId": 137889792,
@@ -27527,12 +27527,12 @@
    "interactiveType": 0,
    "typeSource": "WorldGraph-2.73",
    "skillId": 114,
-   "destinationMapId": 137888770,
-   "destinationCellId": 259,
+   "destinationMapId": 139202560,
+   "destinationCellId": 231,
    "sourceVersion": "WorldGraph-2.73",
    "confidence": "reverse-element-approx",
    "enabled": true,
-   "criterion": "Pm=136056070"
+   "criterion": "Pm=139198464"
   },
   {
    "sourceMapId": 139198468,

@@ -92,6 +92,10 @@ namespace Jondo.Unity.Server.Managers
 
         public static void Initialize()
         {
+            // The catalogue's criteria have a column of their own; a base without it -- one fresh out
+            // of datos/world.zip, or a test's that never went through DatabaseManager.Initialize --
+            // gains it before anything is written or read.
+            DatabaseManager.EnsureInteractiveTeleportSchema();
             ImportIfAvailable();
             LoadFromDatabase();
             // The per-cell index detects duplicates and also serves the floor passages. Those
@@ -143,6 +147,37 @@ namespace Jondo.Unity.Server.Managers
             if (taken > 0) Console.WriteLine($"[Teleport] {taken} statue route(s) left to their named ways.");
         }
 
+        /// <summary>
+        /// Ways an engine system answers itself keep their own declaration: the dimensions' portals
+        /// back, with stay and leave from the Travelers' Tower (TravelersTower.WaysBack), and the
+        /// door, grate and stairs of Gargandias's temple (GargandiasHandler.Ways, by cell). The 3.8
+        /// client's graph also links some of them as plain passages (131596288/539188,
+        /// 134351108/539191, 237240320/539273, 237241344/539272); such a route goes, as the statues'.
+        /// A passage written by hand in teleports.json stays: 1595's on the Xelorium portal back
+        /// (145100034/539196) is declared with the tower's own type and is part of the quest.
+        /// </summary>
+        private static void LeaveTheirWaysToTheTowerAndTheTemple(Dictionary<(long, int), InteractiveTeleport> byElement,
+                                                                 Dictionary<long, List<InteractiveTeleport>> byMap,
+                                                                 Dictionary<(long, int), InteractiveTeleport> byCell)
+        {
+            var owned = TravelersTower.WaysBack.ToHashSet();
+            var temple = Handlers.GargandiasHandler.Ways().ToHashSet();
+            var taken = byElement.Values
+                .Where(route => route.NpcId == 0 && route.Confidence != "authored" &&
+                                (owned.Contains((route.SourceMapId, route.ElementId)) ||
+                                 temple.Contains((route.SourceMapId, route.SourceCellId))))
+                .ToList();
+            foreach (var route in taken)
+            {
+                byElement.Remove((route.SourceMapId, route.ElementId));
+                if (byMap.TryGetValue(route.SourceMapId, out var list)) list.Remove(route);
+                if (byCell.TryGetValue((route.SourceMapId, route.SourceCellId), out var onCell) && ReferenceEquals(onCell, route))
+                    byCell.Remove((route.SourceMapId, route.SourceCellId));
+            }
+            if (taken.Count > 0)
+                Console.WriteLine($"[Teleport] {taken.Count} route(s) of the dimensions' portals back and Gargandias's temple left to their own ways.");
+        }
+
         public static bool TryGet(long mapId, int elementId, out InteractiveTeleport route)
             => _byElement.TryGetValue((mapId, elementId), out route!);
 
@@ -157,7 +192,7 @@ namespace Jondo.Unity.Server.Managers
                 ? routes
                 : Array.Empty<InteractiveTeleport>();
 
-        private sealed class ImportRow
+        internal sealed class ImportRow
         {
             public required InteractiveTeleport Route { get; init; }
             public bool RequestedEnabled { get; init; }
@@ -172,9 +207,17 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// Merges the catalogues and leaves them in the base.
         ///
-        /// They are TWO and the order matters: first Giny's, which brings the measured arrival cell,
-        /// and then the 2.73 graph's, which can only approximate it. When both speak of the
-        /// same element the first wins, and the second is left switched off with the reason written.
+        /// They are up to THREE and the order matters: first Giny's, which brings the measured arrival
+        /// cell; then the running client's own world graph, when its data root ships one (3.8.2.5
+        /// does, for its whole world, La Source's maps included, which the older ones never had); and
+        /// last the 2.73 graph's.
+        /// The two graphs can only approximate the arrival cell, and the client's own graph is
+        /// newer than the 2.73 dump, so it goes before it. When two speak of the same element the
+        /// first wins, and the later one is left switched off with the reason written.
+        ///
+        /// Each route keeps the criterion its catalogue writes (the graph's transitions carry one:
+        /// «(Qa=1938|Qf=1938)», «PO&lt;17277,1»), and TeleportHandler and the floor trigger refuse
+        /// whoever does not meet it, as they do for an authored passage's.
         ///
         /// Except where they disagree on the map: the graph is the client's own data, of a later
         /// version, and Giny's map ids have moved under it -- the Hakam tree's lianas went to Amakna.
@@ -188,6 +231,8 @@ namespace Jondo.Unity.Server.Managers
             var catalogos = new (string Ruta, string Nombre)[]
             {
                 (Paths.InteractiveTeleportsJson, "Giny 2.68"),
+                // Absent on 3.6.10.10, whose data root has no such file: no routes from it.
+                (Paths.ClientWorldGraphTeleportsJson, "client graph"),
                 (Paths.WorldGraphTeleportsJson, "graph 2.73"),
             };
 
@@ -314,9 +359,21 @@ namespace Jondo.Unity.Server.Managers
                 DestinationMapId = destinationMapId,
                 DestinationCellId = entry.GetProperty("destinationCellId").GetInt32(),
                 SourceVersion = entry.TryGetProperty("sourceVersion", out var source) ? source.GetString() ?? "" : "",
-                Confidence = entry.TryGetProperty("confidence", out var confidence) ? confidence.GetString() ?? "" : ""
+                Confidence = entry.TryGetProperty("confidence", out var confidence) ? confidence.GetString() ?? "" : "",
+                Criterion = ReadCriterion(entry)
             };
         }
+
+        /// <summary>
+        /// A catalogue row's criterion, as written; empty when it has none. The world graph gives
+        /// one to a transition only some players may take -- a quest's passage to whoever is at its
+        /// step («(Qa=608|Qf=608)»), a door to whoever holds its item («PO&gt;9935,0») --, and
+        /// leaving it out opened those to everybody.
+        /// </summary>
+        internal static string ReadCriterion(JsonElement entry)
+            => entry.TryGetProperty("criterion", out var criterion) && criterion.ValueKind == JsonValueKind.String
+                ? (criterion.GetString() ?? "").Trim()
+                : "";
 
         internal static int ReadInteractiveType(JsonElement entry)
         {
@@ -403,16 +460,18 @@ namespace Jondo.Unity.Server.Managers
             insert.CommandText = @"
                 INSERT INTO InteractiveTeleports
                     (SourceMapId,ElementId,SourceCellId,GfxId,InteractiveType,SkillId,
-                     DestinationMapId,DestinationCellId,SourceVersion,Confidence,ValidationStatus,Enabled)
+                     DestinationMapId,DestinationCellId,SourceVersion,Confidence,ValidationStatus,Enabled,
+                     Criterion)
                 VALUES
                     ($source,$element,$sourceCell,$gfx,$type,$skill,
-                     $destination,$destinationCell,$version,$confidence,$status,$enabled);";
+                     $destination,$destinationCell,$version,$confidence,$status,$enabled,
+                     $criterion);";
             foreach (string name in new[] { "$source", "$element", "$sourceCell", "$gfx", "$type", "$skill",
                                              "$destination", "$destinationCell", "$version", "$confidence",
-                                             "$status", "$enabled" })
+                                             "$status", "$enabled", "$criterion" })
                 insert.Parameters.Add(new SqliteParameter(name, null));
 
-            foreach (var row in rows)
+            foreach (var row in OnePerPassage(rows))
             {
                 var route = row.Route;
                 insert.Parameters["$source"].Value = route.SourceMapId;
@@ -427,9 +486,39 @@ namespace Jondo.Unity.Server.Managers
                 insert.Parameters["$confidence"].Value = route.Confidence;
                 insert.Parameters["$status"].Value = row.ValidationStatus;
                 insert.Parameters["$enabled"].Value = row.Enabled ? 1 : 0;
+                insert.Parameters["$criterion"].Value = route.Criterion;
                 insert.ExecuteNonQuery();
             }
             transaction.Commit();
+        }
+
+        /// <summary>
+        /// One row per passage, the most the table can hold: its key is (map, element, destination
+        /// map, destination cell), and two catalogues can name the very same passage. The client's
+        /// own graph repeats most of the 2.73 dump (3,739 of 3.8.2.5's 6,448 rows have a 2.73 row's
+        /// key), and a second insert of a key would cancel the whole import. The row switched on is
+        /// the one kept -- an element has one at most --, else the first catalogue's, whose status
+        /// says why it is off.
+        /// </summary>
+        internal static List<ImportRow> OnePerPassage(IReadOnlyList<ImportRow> rows)
+        {
+            var at = new Dictionary<(long, int, long, int), int>();
+            var kept = new List<ImportRow>(rows.Count);
+            foreach (var row in rows)
+            {
+                var key = (row.Route.SourceMapId, row.Route.ElementId,
+                           row.Route.DestinationMapId, row.Route.DestinationCellId);
+                if (!at.TryGetValue(key, out int index))
+                {
+                    at.Add(key, kept.Count);
+                    kept.Add(row);
+                }
+                else if (row.Enabled && !kept[index].Enabled)
+                {
+                    kept[index] = row;
+                }
+            }
+            return kept;
         }
 
         private static void LoadFromDatabase()
@@ -442,7 +531,7 @@ namespace Jondo.Unity.Server.Managers
             using var command = connection.CreateCommand();
             command.CommandText = @"
                 SELECT SourceMapId,ElementId,SourceCellId,GfxId,InteractiveType,SkillId,
-                       DestinationMapId,DestinationCellId,SourceVersion,Confidence
+                       DestinationMapId,DestinationCellId,SourceVersion,Confidence,Criterion
                 FROM InteractiveTeleports WHERE Enabled=1 ORDER BY SourceMapId,ElementId;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
@@ -453,7 +542,8 @@ namespace Jondo.Unity.Server.Managers
                     SourceCellId = reader.GetInt32(2), GfxId = reader.GetInt32(3),
                     InteractiveType = reader.GetInt32(4), SkillId = reader.GetInt32(5),
                     DestinationMapId = reader.GetInt64(6), DestinationCellId = reader.GetInt32(7),
-                    SourceVersion = reader.GetString(8), Confidence = reader.GetString(9)
+                    SourceVersion = reader.GetString(8), Confidence = reader.GetString(9),
+                    Criterion = reader.GetString(10)
                 };
                 if (!byElement.TryAdd((route.SourceMapId, route.ElementId), route))
                     throw new InvalidOperationException(
@@ -472,6 +562,7 @@ namespace Jondo.Unity.Server.Managers
             AddFloorPassages(byCell);
             LeaveTheTempleToToday(byElement, byMap, byCell);
             LeaveTheStatuesToTheirWays(byElement, byMap, byCell);
+            LeaveTheirWaysToTheTowerAndTheTemple(byElement, byMap, byCell);
 
             _byElement = byElement;
             _byMap = byMap.ToDictionary(x => x.Key, x => (IReadOnlyList<InteractiveTeleport>)x.Value);
@@ -547,16 +638,37 @@ namespace Jondo.Unity.Server.Managers
                 Confidence = "authored",
             };
 
+            // A row of another client version: a map, the NPC or the element it names is not in this world
+            // (the Source of client 3.8 on a 3.6 base). It is left out, and all of them named in one line;
+            // an element's other rows still lead. Nothing read at all (a base without maps, templates or
+            // elements) judges nothing.
+            var templates = NpcTemplateIds(nuestros.Rows.Any(r => r.Value.Value.NpcId != 0));
+            var absent = new List<string>();
+            bool InThisWorld(Passage passage)
+            {
+                var maps = MapManager.Maps;
+                bool Here(long map) => map == 0 || maps.Count == 0 || maps.ContainsKey(map);
+                bool present = Here(passage.SourceMapId) && Here(passage.DestinationMapId) && Here(passage.InsteadMapId) &&
+                               (passage.NpcId == 0 || templates.Count == 0 || templates.Contains(passage.NpcId)) &&
+                               (passage.NpcId != 0 || Interactives.ElementsOf(passage.SourceMapId).Count == 0 ||
+                                Interactives.ElementsOf(passage.SourceMapId).Any(e => e.Id == passage.ElementId));
+                if (!present) absent.Add($"{passage.SourceMapId}/{passage.ElementId}->{passage.DestinationMapId}");
+                return present;
+            }
+
             foreach (var fila in nuestros.Rows)
             {
-                var passage = fila.Value.Value;
+                var filas = new[] { fila.Value.Value }.Concat(fila.Value.Value.Alternatives ?? Array.Empty<Passage>())
+                    .Where(InThisWorld).ToList();
+                if (filas.Count == 0) continue;
+                var passage = filas[0];
                 int elemento = (int)passage.ElementId;
 
                 var ruta = Route(passage);
 
                 // The element's further rows, each with its criterion: the first that holds leads.
                 var cola = ruta;
-                foreach (var otra in passage.Alternatives ?? Array.Empty<Passage>())
+                foreach (var otra in filas.Skip(1))
                 {
                     cola.Otherwise = Route(otra);
                     cola = cola.Otherwise;
@@ -585,6 +697,36 @@ namespace Jondo.Unity.Server.Managers
                 Console.WriteLine($"[Teleports] {puestos} passage(s) placed by hand and {quitados} removed, " +
                                   "from content/interactives/teleports.json.");
             }
+            if (absent.Count > 0)
+            {
+                Console.WriteLine($"[Teleports] {absent.Count} passage(s) left out, a map, NPC or element of theirs " +
+                                  $"is not in this world: {string.Join(", ", absent)}.");
+            }
+        }
+
+        /// <summary>
+        /// The NPC templates of this world, when some passage is an NPC's; none if not needed or if the
+        /// table cannot be read (a test base without it), and then no NPC is judged absent.
+        /// </summary>
+        private static HashSet<long> NpcTemplateIds(bool needed)
+        {
+            var ids = new HashSet<long>();
+            if (!needed) return ids;
+            try
+            {
+                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id FROM NpcTemplates;";
+                using var reader = command.ExecuteReader();
+                while (reader.Read()) ids.Add(reader.GetInt64(0));
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[Teleports] The NPC templates could not be read: {ex.Message}");
+                ids.Clear();
+            }
+            return ids;
         }
 
         /// <summary>

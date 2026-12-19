@@ -431,6 +431,14 @@ namespace Jondo.Unity.World.Fights
         /// (Managers.OsavoraFights), which its monsters' spells read off the scene.
         /// </summary>
         public HashSet<int> SceneStates { get; } = new HashSet<int>();
+
+        /// <summary>
+        /// The counters the fight's scene keeps (a 4070-4073 on "Sce"), by number. They are the
+        /// scene's and not its stand-in's, so they go over to whoever stands for it next when he dies
+        /// (Managers.EffectEngine.PassTheScene). The Archivos de la Corteza count their monsters'
+        /// forms so (33571, 33574-33576).
+        /// </summary>
+        public HashSet<int> SceneCounters { get; } = new HashSet<int>();
         public long ArenaMapId { get; set; }
 
         /// <summary>
@@ -1164,6 +1172,12 @@ namespace Jondo.Unity.World.Fights
         public List<Glifo> Glifos { get; } = new List<Glifo>();
 
         /// <summary>
+        /// The cells taken off this fight's board ("Desactiva la casilla objetivo", 4076) until a
+        /// 4075 gives them back: nobody walks onto them, nothing is put or sent there.
+        /// </summary>
+        public HashSet<int> DisabledCells { get; } = new HashSet<int>();
+
+        /// <summary>
         /// Who a bomb wall has already caught during the turn in progress.
         /// </summary>
         /// <remarks>
@@ -1304,10 +1318,17 @@ namespace Jondo.Unity.World.Fights
 
             public UniformStateWin? UniformWin { get; init; }
 
+            /// <summary>
+            /// The monsters whose being the last ones standing ends the fight for the players
+            /// («endsWhenOnly»): Tiama's sisters fall until Utu alone is left, and the fight is
+            /// over then (Dofus pour les noobs, «La Bellaphone endormie»).
+            /// </summary>
+            public IReadOnlyList<int> EndsWhenOnly { get; init; } = Array.Empty<int>();
+
             /// <summary>Whether there is nothing to apply.</summary>
             public bool IsEmpty => Grants.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0
                                    && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0
-                                   && WinOnFall == 0 && UniformWin == null;
+                                   && WinOnFall == 0 && UniformWin == null && EndsWhenOnly.Count == 0;
         }
 
         /// <summary>The monster whose fall wins the fight, the others still standing (<see cref="QuestRules.WinOnFall"/>), or zero.</summary>
@@ -1355,9 +1376,24 @@ namespace Jondo.Unity.World.Fights
         public bool EnemiesAllHoldTheWinState()
         {
             if (FoeAtHalfLife()) return true;
+            if (OnlyTheLastOnesStand()) return true;
             if (WinState == 0) return false;
             var standing = Rojo.Where(f => f.IsAlive && !f.EsInvocado).ToList();
             return standing.Count > 0 && standing.All(f => f.Buffs.TieneEstado(WinState));
+        }
+
+        /// <summary>The monsters whose being the last ones standing ends the fight (<see cref="QuestRules.EndsWhenOnly"/>).</summary>
+        public HashSet<int> EndsWhenOnly { get; } = new HashSet<int>();
+
+        /// <summary>
+        /// Whether every enemy still standing, summons apart, is one of <see cref="EndsWhenOnly"/>:
+        /// the others have all fallen. False with no such monsters or nobody left.
+        /// </summary>
+        public bool OnlyTheLastOnesStand()
+        {
+            if (EndsWhenOnly.Count == 0) return false;
+            var standing = Rojo.Where(f => f.IsAlive && !f.EsInvocado).ToList();
+            return standing.Count > 0 && standing.All(f => f.IsMonster && EndsWhenOnly.Contains(f.MonsterId));
         }
 
         /// <summary>
@@ -1623,6 +1659,27 @@ namespace Jondo.Unity.World.Fights
         /// whatever its earlier rows or those hooks did to him since. Null outside a cast.
         /// </summary>
         public IReadOnlyDictionary<Fighter, int> CellsTheCastFound { get; set; }
+
+        /// <summary>
+        /// Whether a halo or a counter has been put on anybody in this fight (<see cref="Halos"/>,
+        /// <see cref="Counters"/>): nothing of theirs is looked for before.
+        /// </summary>
+        public bool HasHalosOrCounters { get; set; }
+
+        /// <summary>
+        /// The halos and counters as the cast being resolved found them, which is what its masks are
+        /// judged against, as they are against the states of that moment. Null outside a cast.
+        /// </summary>
+        public HalosFound HalosTheCastFound { get; set; }
+
+        /// <summary>
+        /// Who stands in each halo: the halo, who put it and the one inside, with the cell its bearer
+        /// had when he came in. What a halo gives lasts while its line is here (FightHalos.cs).
+        /// </summary>
+        public HashSet<(int Halo, long Caster, long Inside)> InsideHalos { get; } = new();
+
+        /// <summary>How many casts are being applied one inside another: the halos wait for the last.</summary>
+        public int CastsUnderWay { get; set; }
 
         /// <summary>The portals of this fight (effect 1181): see <see cref="PortalNetwork"/>.</summary>
         public PortalNetwork Portales { get; } = new PortalNetwork();

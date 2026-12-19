@@ -208,7 +208,7 @@ namespace Jondo.Unity.Tests.World
         public void Other_victory_routes_keep_their_destination_and_default_cell(long room, long expected)
         {
             Load();
-            Assert.Equal((expected, TeleportHandler.MapCentre), DungeonHandler.AfterAWinIn(room));
+            Assert.Equal((expected, TeleportHandler.MapCentre), DungeonHandler.AfterAWinIn(0, room));
         }
 
         [Fact]
@@ -217,7 +217,7 @@ namespace Jondo.Unity.Tests.World
             // The Royal Gobball's Court has an exit room like the other dungeons: Rotable the
             // Shepherd (173) stands there with «Leave the Royal Gobball's Court.» (10533).
             Load();
-            Assert.Equal((121375235L, 232), DungeonHandler.AfterAWinIn(121374211));
+            Assert.Equal((121375235L, 232), DungeonHandler.AfterAWinIn(0, 121374211));
         }
 
         [Theory]
@@ -227,7 +227,7 @@ namespace Jondo.Unity.Tests.World
             long boss, long room, int cell, int guardian, long reply, long outside)
         {
             Load();
-            Assert.Equal((room, cell), DungeonHandler.AfterAWinIn(boss));
+            Assert.Equal((room, cell), DungeonHandler.AfterAWinIn(0, boss));
             Assert.Equal(outside, DungeonHandler.ExitForReply(guardian, room, reply));
         }
 

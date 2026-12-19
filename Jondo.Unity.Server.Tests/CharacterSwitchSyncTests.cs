@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -9,6 +9,15 @@ namespace Jondo.Unity.Server.Tests;
 
 public sealed class CharacterSwitchSyncTests
 {
+    [Fact]
+    public void Appearance_ids_match_existing_character_identifiers()
+    {
+        const long character = 8_977_000_001;
+        Assert.Equal("17122641-0002-0000-f12b-98dddb26b14a", AppearanceIds.Look(character));
+        Assert.Equal("88348a54-0023-0000-1458-c1919b94c3f5", AppearanceIds.DefaultOutfit(character));
+        Assert.Equal("cb32a1e6-0040-0000-06a6-f128a4b4730b", AppearanceIds.Draft(character));
+    }
+
     [Fact]
     public void Character_switch_resets_wardrobe_draft_state()
     {
@@ -37,13 +46,12 @@ public sealed class CharacterSwitchSyncTests
             Colors = CharacterColors.FromRgb(new List<long> { 0xFF0000, 0x00FF00, 0x0000FF, -1, -1 })
         };
 
-        byte[] lxcBody = ConnectionProtocol.BuildLookChanged(character);
-        Assert.NotNull(lxcBody);
-        Assert.NotEmpty(lxcBody);
-
-        byte[] frame = ConnectionProtocol.Push(Op.Lxc, lxcBody);
-        Assert.NotNull(frame);
-        Assert.NotEmpty(frame);
+        var wire = new GameCodec();
+        var frame = wire.Decode(wire.Encode(new(WardrobeMessages.LookChanged(character))));
+        Assert.Null(frame.Uid);
+        var update = Assert.IsType<Protocol.Game.OutfitLookUpdatedEvent>(frame.Content);
+        Assert.Equal(AppearanceIds.Look(character.Id), update.OutfitId);
+        Assert.NotNull(update.Look);
     }
 
     [Fact]

@@ -81,6 +81,60 @@ namespace Jondo.Unity.Tests.Content
             Assert.Equal(DungeonHandler.EntryMethod.Keyring, DungeonHandler.WrittenDoor(DialogueChoice.KeyringDoor));
             Assert.Null(DungeonHandler.WrittenDoor(""));
             Assert.Null(DungeonHandler.WrittenDoor("gate"));
+            // A resume is no way in: it goes back to where the run stopped.
+            Assert.Null(DungeonHandler.WrittenDoor(DialogueChoice.ResumeDoor));
+        }
+
+        /// <summary>
+        /// The Source keepers' replies name the dungeon they open and the resume door: one door, an
+        /// adventure-mode dungeon and its normal-mode twin (La Psicopompa's 209 and 210).
+        /// </summary>
+        private const string Keeper = """
+            { "dialogues": [
+              { "npc": 8090, "map": 241972244, "opening": 71437, "lines": [
+                { "message": 71437, "choices": [
+                  { "reply": 94340, "next": 71439, "door": "resume", "dungeon": 209 },
+                  { "reply": 94344, "criterion": "OA=9104", "door": "key", "dungeon": 210 },
+                  { "reply": 94345 } ] },
+                { "message": 71439, "choices": [
+                  { "reply": 94339, "door": "resume", "dungeon": 209 } ] } ] } ] }
+            """;
+
+        [Fact]
+        public void The_dungeon_and_the_resume_door_are_read_and_written_back()
+        {
+            var tree = Read(Keeper);
+            var first = tree.Lines[0].Choices;
+            Assert.Equal((DialogueChoice.ResumeDoor, 209), (first[0].Door, first[0].Dungeon));
+            Assert.Equal((DialogueChoice.KeyDoor, 210), (first[1].Door, first[1].Dungeon));
+            Assert.Equal(("", 0), (first[2].Door, first[2].Dungeon));
+            Assert.Empty(NpcDialogueContent.Complaints(tree));
+
+            string path = Path.GetTempFileName();
+            try
+            {
+                NpcDialogueContent.Save(path, new[] { tree });
+                string text = File.ReadAllText(path);
+                Assert.Contains("\"dungeon\": 209", text);
+                var again = NpcDialogueContent.Load(path).Rows.Single().Value.Value;
+                Assert.Equal(new[] { 209, 210, 0 }, again.Lines[0].Choices.Select(c => c.Dungeon));
+                Assert.Equal(new[] { "resume", "key", "" }, again.Lines[0].Choices.Select(c => c.Door));
+                Assert.Equal(209, again.Lines[1].Choices.Single().Dungeon);
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+
+        [Fact]
+        public void A_dungeon_without_a_door_or_below_one_is_complained_about()
+        {
+            var bare = Read(Keeper.Replace("\"criterion\": \"OA=9104\", \"door\": \"key\", ", "\"criterion\": \"OA=9104\", "));
+            Assert.Contains(NpcDialogueContent.Complaints(bare), complaint => complaint.Contains("no door"));
+
+            var negative = Read(Keeper.Replace("\"dungeon\": 210", "\"dungeon\": -210"));
+            Assert.Contains(NpcDialogueContent.Complaints(negative), complaint => complaint.Contains("-210"));
         }
     }
 }

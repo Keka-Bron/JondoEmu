@@ -14,6 +14,27 @@ namespace Jondo.Unity.Tests.Quests
     /// </summary>
     public class QuestBindingTests
     {
+        // These quest-only stations perform the recipe in a single interaction. Check
+        // the output, station and every ingredient against the client's RecipeIngredients.
+        private static bool PreservesStationRecipe(QuestObjective objective, QuestBinding binding)
+        {
+            if (objective.TypeId != QuestCatalogue.CraftItem || binding.Kind != QuestBindingKind.Click
+                || !binding.SpendsRequired || binding.Gives.Count != 1 || objective.ItemCount != 1
+                || binding.Gives[0] != (objective.ItemId, 1) || binding.Elements.Count != 1
+                || binding.Elements[0].MapId != objective.MapId) return false;
+            (int, int)[] recipe = (objective.ItemId, binding.Elements[0].ElementId) switch
+            {
+                (31609, 539095) => [(31747, 3), (31754, 5)],
+                (31610, 539095) => [(31754, 10)],
+                (31611, 539095) => [(31748, 3), (31754, 5)],
+                (31870, 539169) => [(1730, 10), (31822, 1), (31828, 2), (31829, 1), (31830, 5), (31869, 1)],
+                (31871, 539169) => [(1977, 10), (31820, 1), (31823, 1), (31825, 1), (31826, 5), (31827, 2)],
+                (31872, 539169) => [(1974, 10), (31819, 1), (31821, 1), (31831, 1), (31832, 5), (31834, 1)],
+                _ => []
+            };
+            return recipe.Length > 0 && binding.Requires.OrderBy(pair => pair.Item).SequenceEqual(recipe);
+        }
+
         [Fact]
         public void An_arrival_can_name_both_celestial_realms()
         {
@@ -524,6 +545,7 @@ namespace Jondo.Unity.Tests.Quests
                             ?? Enumerable.Empty<long>();
                         bringsOut |= PreservesNativeNpcObjective(objective, binding, replies);
                         bringsOut |= PreservesNativeDiscovery(objective, binding);
+                        bringsOut |= PreservesStationRecipe(objective, binding);
                         // A repeat accepted at the dungeon door is credited by the actual boss
                         // room win. Its catalogue's discovery label does not describe that event.
                         bringsOut |= objective.TypeId == QuestCatalogue.DiscoverMap

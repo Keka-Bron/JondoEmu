@@ -117,6 +117,131 @@ single time and at its highest grade, with seven of the dungeon's monsters behin
 
 **On winning**, the room is rebuilt the same way —its boss included— instead of being repopulated at random.
 
+### Composition: rooms counted beside the boss, adventure mode, strays (client 3.8)
+
+**Rooms counted beside the boss.** A catalogue dungeon's `_overrides` patch in
+`content/world/dungeons.json` may write `sizes`: room → how many monsters its fight brings *beside*
+its bosses, by fighters 1, 2, 3 and on, the last repeating (1 to 8 each). Such a room is composed
+with room for its bosses and its largest count, and the bosses come on top of the count: La
+Source's advanced boss rooms bring «le boss + 4 monstres» for one to four players up to «le boss + 8
+monstres» for eight, nine enemies (Dofus pour les noobs). Its `jss` alternatives are one per count,
+each for the fewest fighters that meet it. Every other room keeps `clamp(players, 4, 8)` with the
+boss inside it, as the capture shows. The patch may also write `empty`: the Zuhul terraces (208,
+221-225) hold nobody, as his fights are scripted NPC fights.
+
+**Adventure mode.** The client marks a subarea adventure mode with `isEvolutive` (new in 3.8; La
+Source's zones, adventure dungeon rooms and Zuhul's quest terraces). A monster's adventure grade is
+a sixth and last grade below its first: La Source's monsters are levels 200-212 on grades 1-5 (220
+for a boss) and 25 on grade 6 (30 for a boss). On an evolutive map, base groups, generated groups and
+composed rooms stand at that grade (`AdventureMode`). Zuhul (8427), whose sixth grade is his level-1600
+final, has none by his own data. A 3.6 world has no `isEvolutive`, so nothing changes there.
+
+**Adventure level** (`AdventureScaling`). An adventure fight brings every red monster at its adventure
+grade to the strongest character's level: the players' characters on the blue side, capped at 200
+(not an ally monster, one played by hand as Joris, a companion, a summon or a double). The monster
+fights at `max(min(strongest, 200), its grade's level)`, so never below 25 (30 for a boss), as the
+client's group tooltip shows it, and pays `getEXP(min(strongest, 200), boss)`, the tooltip's
+experience. Its sheet comes from the client's own scale formulas (`luaformulas`, keyed by
+`characteristics.scaleFormulaId`, with the monster's `characRatios`, 1.0 when it lists none): life
+by formula 4 (`roundToSignificantFigures(floor(ratio * level^1.625), 2)`), strength, intelligence,
+chance, agility and wisdom by formula 5 (`floor(7 + level^1.26 * ratio)`), movement points by formula
+3 from the grade's points and level (-1 and 0 kept, as formula 3's comment says: the bosses 8383 and
+8421 have 0 in every grade and do not walk). Action points, resistances and the grade's own dodge and tackle
+bonuses have no formula and stay; vitality, range and damage percent have one but the engine reads
+none of them off a monster's grade. That the official server runs these formulas from the adventure
+grade is INFERRED (no 3.8 capture). The level is set when the fight is created, when a join or a
+leave rebuilds a room's monsters, and last when the fight starts (its jxb carries the sheets), each
+time before the fight is on, with the turn list built again on the scaled initiatives; later
+waves come at the fight's level. Zuhul (8427) and his ally Joris (8435) have no adventure grade, so
+the quest fights on the 1164 terraces keep the grades their npc_fights rows write.
+
+**Party grades.** La Source's monsters and bosses follow the party from four players
+(`content/monsters/party_grades.json`): level 200 up to four, 212 for eight. The party grades never
+reach the adventure grade, and a member at its adventure grade keeps it.
+
+**Strays.** A dungeon room's board (the room + 4 with the board flags, or a board of
+`datos/mazmorras_colocacion.json`) and the room after a boss (`content/world/dungeon_exits.json`)
+carry no generated monsters, even with a world position: the 3.6 world had 78 groups on 27 positioned
+boards of Frigost's dungeons (subareas 790-794 and 893) and 3 on the Despedazadora's altar. A map
+that is itself a dungeon room keeps its group.
+
+**One content tree.** A patch for a dungeon the running client's catalogue lacks (La Source's
+208-225 on a 3.6 catalogue, which ends at 205) is left out with one log line, never thrown on; its
+shape is still checked.
+
+### Waves: the divine dimensions and La Source
+
+`content/fights/dimension_dungeons.json` lists the dungeons whose boss room is one fight in timed
+waves (`DimensionDungeons`, `FightHandler.PlanDimensionWaves`). The rules are the Twelve's: five
+waves, the next every five turns (turns 1, 6, 11, 16, 21) or at once when nobody is left in front,
+each as many monsters as the first (`clamp(fighters, 4, 8)`, the boss leading the first), drawn
+from the room's own monsters at the grade the first wave fights at (`PartyGraded`: a monster of
+`monsters/party_grades.json` follows the party in every wave, as La Source's advanced rooms are
+level 200 to 212 by party size); every newcomer under state 56 until its first turn ends, and from the
+second wave on with 75 % life. A row may write `beside` (the boss's company) or its own `waves`
+(the Dragon's dimension).
+
+A row may also write its own numbers over the rules:
+- `waveCount`: the waves in all, the first included;
+- `everyTurns`: the turns between two drawn waves;
+- `waveSizes`: the monsters every wave brings beside the boss, by fighters 1, 2, 3 and on, the last
+  repeating. It sizes the room's group (the first wave) too, unless the dungeon's `_overrides`
+  write `sizes` for that room;
+- `lifePercentFromSecondWave`: now for drawn waves too, not only written ones;
+- `bossInWave`: the wave the bosses come with (2 or more). The room's group keeps them
+  (`MobGroup.Later`, room for eight more), the first wave is the room's count without them
+  (`MembersFor`), and they lead that wave on top of its count, at the grade they would have had
+  in the first (`WaitingFor`). The map still shows the boss as the group's leader.
+
+La Source (client 3.8, Dofus pour les noobs' pages of each dungeon and mode): three waves on turns
+1, 6 and 11 («3 vagues au lieu de 5»).
+
+| Dungeon | Waves | Life of waves 2-3 | Size of a wave | Boss |
+|---|---|---|---|---|
+| 212 Arena Vitrificada | 3 | 75 % | rules (INFERRED: the page gives none) | first wave |
+| 211 Arena Vitrificada (aventura) | 3 | 75 % | 3 for 1-2 characters, 4 from 3 | first wave, on top of the count |
+| 210 Pozo de las Sombralmas | 3 | 100 % | rules (INFERRED) | third wave, on top (INFERRED) |
+| 209 Pozo de las Sombralmas (adventure) | 3 | 100 % | 3 for 1-2 characters, 4 from 3 | third wave, on top (INFERRED) |
+
+The Twelve's and the Dragon's dungeons keep every number they had (`WaveRowTests`). A 3.6
+catalogue has no 209-212: their rows are inert there, with one log line.
+
+### Doors that name their dungeon: two modes, resume, party call (client 3.8)
+
+Each Source keeper guards two dungeons behind one door: an adventure-mode one («(aventura)», level
+10: 209, 211, 213, 215, 217, 219) and its normal-mode twin (level 190: 210, 212, ...). The wording of a
+reply cannot tell them apart -- the Well's two are both «Pozo de las Sombralmas» -- so the keeper's
+written reply names its dungeon (`content/npcs/dialogues.json`):
+
+    { "reply": 94304, "criterion": "OA=9104", "door": "key", "dungeon": 212 }
+
+- `dungeon` (`DialogueChoice.Dungeon`): the dungeon the reply's door opens. It has to be one whose
+  entrance is the map of the conversation, and one this world has: otherwise the reply opens nothing,
+  with a line in the log (`DungeonHandler.WrittenDungeon`). Without it, the door is the one
+  `DungeonManager.AtEntrance` picks, as before. A `dungeon` without a `door` is a complaint.
+- `"door": "resume"`: back to the room of that dungeon where the run stopped (`DungeonProgress`, kept
+  per character and dungeon, so each mode resumes on its own). It is offered only while there is such a
+  room (`NpcHandler.ChoiceBlocker`). With a `next` it is a step of the talk: the keepers' «Retomar la
+  arena donde la dejaste» shows «*un lugar aparece en tu mente: mapa#1 *» first, and that line's
+  «Regresar a este lugar» goes. A keeper whose tree has resume replies of its own is not offered the
+  template's, found by its wording (`DungeonHandler.WritesItsResume`).
+- «mapa#1»: the client's French text is «$map#1», a map id the client names; the Spanish and English
+  ones lost the «$» and the bare «mapa#1» went out as the character's name. `LinePlaceholders.Kind.Map`
+  reads both, and a written line with a resume reply fills it with the room that reply goes back to.
+  INFERRED (source38 critic C15): no capture shows what the keepers send there.
+- The normal mode of every Source dungeon opens with the achievement «Le héraut des siècles»
+  (`OA=9104`); the adventure mode during the zone's quest, and again once its boss is beaten.
+- **Party call.** «Teletransportar a los miembros del grupo» brings the party to the door. A keeper may
+  declare several (`DungeonDoor.Options.PartyCalls`): Joris (8035) one per stage of Zuhul's story, Zuhul
+  (8093) two. They keep no key and no keyring, and they count as keepers all the same. An NPC whose
+  template is read after the boot (placed while the server runs) is read the same way the first time
+  it is asked about.
+- **A door that is its own room** (Zuhul's summit 208 and the five terraces 221-225) is never gone into
+  by a reply that names no door: the keeper's fight is the way in (`content/fights/npc_fights.json`).
+- **Exit rooms.** Twelve rows of `content/world/dungeon_exits.json` leave the winners of each Source
+  dungeon by its golem's remains (or by Tiama), where the keeper's «Abandonar ...» sees them out by the
+  entrance. Their landing cells are inferred (open floor in the middle of the room).
+
 ---
 
 ## 4. How it differs from Ankama, and why
@@ -154,22 +279,28 @@ They now go in the right order.
 ## 6. What is missing
 
 Boss rooms impose the achievement challenges that the fight can judge for the monsters present
-(`ChallengeHandler.ImposeAsync`). These have a zero combat bonus and are omitted once completed.
+(`ChallengeHandler.ImposeAsync`). The 3.8.2.5 dungeons' challenges name the normal mode's boss room
+instead (`Gm=id,<map>&Gm=d`) and are imposed on that map only. These have a zero combat bonus and are
+omitted once completed.
 Kardorim's Special checks the boss's position at the end of its turn and protects its Chadaribs
 from damage and pushback.
 
 Across the 136 achievements titled “(especial)” in the 3.6.10.10 client catalogue, 100 have both a
 fight rule and a matching boss in the emulator's dungeon data. Of the rest, 32 need complete fight
 rules, and the four Grozilla and Grasmera variants have rules but lack matching dungeon boss entries.
-The extracted spell data contains the original Special scripts. Their failure effects carry the
-challenge ID, and their trigger and target fields identify conditions such as state entry and
-specific monster templates. Some checks still need engine support, including ability-linked targets,
-failed displacement attempts, and the encounter-specific waves or invulnerability in Ilyzaelle and
-Bzupervibzor.
+The extracted spell data contains the original Special scripts. Their failure effects (2877,
+FightInvalidateChallenge) carry the challenge ID, and their trigger and target fields identify
+conditions such as state entry and specific monster templates. A 2877 that resolves in a fight breaks
+its challenge when the fight has it fixed and no rule of its own judges it (`ChallengeWatcher.FailAsync`);
+the scripts the official server applies from its own code are cast by nothing here, so a "Ma=1"
+challenge with no other judge is still not imposed. Some checks still need engine support,
+including ability-linked targets, failed displacement attempts, and the encounter-specific waves or
+invulnerability in Ilyzaelle and Bzupervibzor.
 
 Already implemented:
 - the guardian's replies: only the key's and the keyring's let one in (`DungeonHandler.DoorReplies`,
-  `DungeonDoor`), any other answer leaves the player outside;
+  `DungeonDoor`), or a written reply that names its door, its dungeon or a resume; any other answer
+  leaves the player outside;
 - the group search: the announcements and the automatic matchmaking of the dungeons' lobby.
 
 - **The internal passages**, in part. The 2.73 world graph's cell passages no route covered -- 510 stairs,

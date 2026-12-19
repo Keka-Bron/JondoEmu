@@ -194,6 +194,14 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        /// <summary>A spell on the first free slot of a saved bar: a never written one is filled whole when drawn.</summary>
+        public static void PlaceOnAFreeSlot(int spellId)
+        {
+            if (BarStore.Count == 0 || BarStore.ContainsValue(spellId)) return;
+            int slot = FirstFreeSlot();
+            if (slot >= 0) PutInBar(slot, spellId);
+        }
+
         /// <summary>The level the bar has been given its spells up to, in the session and the base.</summary>
         private static void SaveBarLevel(int level)
         {

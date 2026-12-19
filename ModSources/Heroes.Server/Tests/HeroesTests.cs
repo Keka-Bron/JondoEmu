@@ -282,29 +282,27 @@ namespace Jondo.Unity.Tests.World
             long master = Character(Account, "Joue-" + tag, 8);
             long hero = Character(Account, "Suit-" + tag, 1);
             long inviter = Character(other, "Invite-" + tag, 2);
-            await using var played = await ClientPipe.OpenAsync(Account, master, Map, "Joue-" + tag);
+            var recording = new Recording();
+            await using var played = await ClientPipe.OpenAsync(Account, master, Map, "Joue-" + tag, recording);
             await using var asking = await ClientPipe.OpenAsync(other, inviter, Map, "Invite-" + tag);
             try
             {
                 Assert.Equal("ok", _package.Groups.Connect(played.Session, hero));
 
                 // The hero, among the others standing there: his master is the one asked (#217).
-                using (SessionContext.Push(asking.Session))
-                    await PartyHandler.InviteAsync(asking.ToClient, ConnectionProtocol.Push(Op.Ime,
-                        Pb.New().Msg(1, Pb.New().Msg(4, Pb.New().Str(1, "Suit-" + tag))).Build()));
+                var invite = new PartyInvitationRequest(new(new PlayerSearchCaseSearchByCharacterName(new("Suit-" + tag))), PartyType.Classical);
+                await asking.DispatchAsync(invite, new(asking.Session, new GameEntryBackend()));
                 var party = Parties.Of(inviter);
                 Assert.NotNull(party);
                 Assert.True(party!.Pending.ContainsKey(master));
                 Assert.False(party.Pending.ContainsKey(hero));
                 // The invitation's popup, on the master's client, after his hero's drawing on the map.
-                string seen;
-                do seen = (await played.NextAny()).Opcode; while (seen != Op.Ijz);
+                var popup = Assert.Single(recording.Frames.Select(f => f.Content).OfType<PartyInvitationEvent>());
+                Assert.Equal((party.Id, inviter), (popup.PartyId, popup.FromPlayerId));
                 Parties.Dissolve(party);
 
                 // One's own hero: whoever plays him is oneself, nobody is asked.
-                using (SessionContext.Push(played.Session))
-                    await PartyHandler.InviteAsync(played.ToClient, ConnectionProtocol.Push(Op.Ime,
-                        Pb.New().Msg(1, Pb.New().Msg(4, Pb.New().Str(1, "Suit-" + tag))).Build()));
+                await played.DispatchAsync(invite, new(played.Session, new GameEntryBackend()));
                 Assert.False(Parties.Of(master)?.Pending.Any() == true);
             }
             finally

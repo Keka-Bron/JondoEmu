@@ -247,8 +247,9 @@ Border crossing accepts a typed `MapChangeRequest`, retaining neighbour resoluti
 jail/raid restrictions, measured arrivals and persistence. The mover receives
 `MapChangeOrientationEvent`, then (after the peer notifications) `MapCurrentEvent`,
 `TimeEvent` and `ZaapKnownListEvent` through its session codec, without request UIDs.
-Jail and raid-floor refusals use `TextInformationEvent`. The separate party follower
-position update (`ikv` in `3.6.10.10`) still needs a reviewed binding. The proxy supplies
+Jail and raid-floor refusals use `TextInformationEvent`. Autofollowers receive
+`PartyLeaderPositionEvent`; party map trackers receive `CompassUpdateEvent` only on
+map changes, independently of automatic walking. The proxy supplies
 its entry-lifecycle map-change hook. The control harness uses the same typed movement
 dispatch as incoming client frames.
 
@@ -819,7 +820,7 @@ comes from `Quests.SendJournalAsync`.
 - `OutfitAuraChangedEvent` and `OrnamentSelectedEvent` are empty typed notifications.
   Their former 206/135 values are unused and omitted; the shared legacy writers also
   stop emitting those scalars.
-- `OutfitLookUpdatedEvent` supplies the character-derived `LookIdOf` identifier and
+- `OutfitLookUpdatedEvent` supplies the character-derived `AppearanceIds.Look` identifier and
   a detached recursive `CharacterLookBuilder.SemanticLook(..., paraLaVentana: true)` snapshot.
   It retains the existing preview policy, including mounted pet appearance, rather
   than confusing this notification with map actor updates. Its unused tag 3 is omitted.

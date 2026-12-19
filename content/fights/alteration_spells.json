@@ -10,6 +10,30 @@
     {
       "alteration": 92, "spell": 6550,
       "why": "«Se piquer au jeu» (1713), the «Ecaflipuces parasites»: «une Ecaflipuce vous accompagnera dans chacun de vos combats mais elle ne vous aidera pas elle vous frappera». «Éclosion d'Ecaflipuce» (6550) is the only spell of the client that summons her (4367), and nothing in its data casts it; on the guide's picture 30 she is not there yet during the placement. Dofus pour les noobs («Se piquer au jeu»)."
+    },
+    {
+      "alteration": 907, "spell": 33093,
+      "why": "Zuhul's altar: «Fortalecimiento Turquesa» (907), chosen at the altar of the summit for one fight (811), spending a «Revancha turquesa» (34630). Its spell is the client's «Fortalecimiento Turquesa» (33093), which puts the reinforcement's state on the allies for Zuhul to count; the alteration's own effects do not name it (no 1175), so the pair is read off the shared name."
+    },
+    {
+      "alteration": 908, "spell": 33094,
+      "why": "Zuhul's altar: «Fortalecimiento Púrpura» (908), chosen at the altar of the summit for one fight (811), spending a «Revancha púrpura» (34631). Its spell is the client's «Fortalecimiento Púrpura» (33094), which puts the reinforcement's state on the allies for Zuhul to count; the alteration's own effects do not name it (no 1175), so the pair is read off the shared name."
+    },
+    {
+      "alteration": 909, "spell": 33095,
+      "why": "Zuhul's altar: «Fortalecimiento Esmeralda» (909), chosen at the altar of the summit for one fight (811), spending a «Revancha esmeralda» (34632). Its spell is the client's «Fortalecimiento Esmeralda» (33095), which puts the reinforcement's state on the allies for Zuhul to count; the alteration's own effects do not name it (no 1175), so the pair is read off the shared name."
+    },
+    {
+      "alteration": 910, "spell": 33096,
+      "why": "Zuhul's altar: «Fortalecimiento Ocre» (910), chosen at the altar of the summit for one fight (811), spending a «Revancha ocre» (34633). Its spell is the client's «Fortalecimiento Ocre» (33096), which puts the reinforcement's state on the allies for Zuhul to count; the alteration's own effects do not name it (no 1175), so the pair is read off the shared name."
+    },
+    {
+      "alteration": 911, "spell": 33097,
+      "why": "Zuhul's altar: «Fortalecimiento Ébano» (911), chosen at the altar of the summit for one fight (811), spending a «Revancha ébano» (34634). Its spell is the client's «Fortalecimiento Ébano» (33097), which puts the reinforcement's state on the allies for Zuhul to count; the alteration's own effects do not name it (no 1175), so the pair is read off the shared name."
+    },
+    {
+      "alteration": 912, "spell": 33098,
+      "why": "Zuhul's altar: «Fortalecimiento Marfil» (912), chosen at the altar of the summit for one fight (811), spending a «Revancha marfil» (34635). Its spell is the client's «Fortalecimiento Marfil» (33098), which puts the reinforcement's state on the allies for Zuhul to count; the alteration's own effects do not name it (no 1175), so the pair is read off the shared name."
     }
   ]
 }

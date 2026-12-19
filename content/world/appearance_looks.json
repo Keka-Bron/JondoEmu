@@ -378,6 +378,10 @@
    "look": "{1536|||100}",
    "from": "monster 868 tofu nevado"
   },
+  "1357": {
+   "look": "{5027|||80}",
+   "from": "npc 4517 Martegel warrior, hammer and all: Martegel's muzzle (item 19960) in the picture of Dofus pour les noobs, «Le dragon noir»"
+  },
   "1427": {
    "look": "{5053|||120}",
    "from": "monster 5394 Cocoburio"
@@ -1311,9 +1315,6 @@
   ],
   "1278": [
    "Maldición de Uginak"
-  ],
-  "1357": [
-   "Morros de Martillelo"
   ],
   "1428": [
    "Morros de dragón"

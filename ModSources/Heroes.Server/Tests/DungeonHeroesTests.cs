@@ -137,7 +137,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.True(DungeonKeyring.FreeEntryLeft(ring, dungeonId, DateTime.Now));
                 }
 
-                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, entrance));
+                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.Session, entrance));
                 AssertRejected();
 
                 // The planner can see a key in the follower's live bag. If it disappeared from
@@ -145,13 +145,14 @@ namespace Jondo.Unity.Tests.World
                 long payerKey = DatabaseManager.NextItemUid();
                 using (SessionContext.Push(CompanionSessions.SessionOf(payer)!))
                     Equipment.Add(payerKey, key, 1, Equipment.Bag, null);
-                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, entrance));
+                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.Session, entrance));
                 AssertRejected();
                 using (SessionContext.Push(CompanionSessions.SessionOf(payer)!))
                     Assert.Equal(1, Equipment.ByUid(payerKey)!.Quantity);
 
                 Assert.True(DatabaseManager.InsertCharacterItem(payerKey, payer, key, 1, Equipment.Bag, null));
-                Assert.True(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, entrance));
+                using (SessionContext.Push(CompanionSessions.SessionOf(fighting)!))
+                    Assert.True(await DungeonHandler.AtTheDoorAsync(pipe.Session, entrance));
                 Assert.All(members, session => Assert.Equal(room, session.MapId));
                 Assert.All(members, session => Assert.Equal(room, DungeonProgress.SavedRoom(session.CharacterId, dungeon)));
                 Assert.Equal(entrance, CompanionSessions.SessionOf(fighting)!.MapId);

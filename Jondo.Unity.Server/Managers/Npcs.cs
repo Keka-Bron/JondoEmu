@@ -72,6 +72,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            if (NpcSulks.Away(Jondo.Unity.Server.Network.SessionContext.State.CharacterId, spawn.NpcId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (spawn.Criterion == RoomBeaten) return !MobSpawnManager.HasGroups(spawn.MapId);
             if (spawn.Criterion.Contains("Rd=", StringComparison.Ordinal))
@@ -257,7 +258,7 @@ namespace Jondo.Unity.Server.Managers
             // The world's ones are seeded HERE, before gathering the templates: if they came after
             // they would be left without a look, because what is read from NpcTemplates is only what is
             // needed for the ones already placed.
-            SembrarLosDelMundo();
+            SembrarLosDelMundo(connection);
             FleasterHideAndSeek.RefreshHideouts();
             SembrarLasLuminomaquinas();
             NpcDialogues.Load();
@@ -332,8 +333,13 @@ namespace Jondo.Unity.Server.Managers
         ///
         /// Nothing else changes: the map is still seeded before the templates are loaded, so each
         /// spawn inherits its look further down.
+        ///
+        /// One content tree serves every client version, so a row may name an NPC or a map this
+        /// world does not have (the Source NPCs of a newer client, on a base without them). Such a
+        /// row is left out, all of them named on one log line, instead of standing as a blank NPC
+        /// on a map nobody can reach.
         /// </remarks>
-        private static void SembrarLosDelMundo()
+        private static void SembrarLosDelMundo(SqliteConnection connection)
         {
             var spawns = Jondo.Unity.World.Content.NpcSpawnContent.Load(
                 Paths.WorldNpcsJson,
@@ -355,6 +361,9 @@ namespace Jondo.Unity.Server.Managers
             // still goes in beside the vendors: «Proteger y servir» has its thief Bella Kah on that
             // very map, [-1,0].
             var nuestros = new HashSet<long>(_byMap.Keys);
+            var templates = IdsIn(connection, "SELECT Id FROM NpcTemplates;");
+            var maps = IdsIn(connection, "SELECT MapId FROM MapPositions;");
+            var absent = new List<string>();
 
             int puestos = 0, saltados = 0, absorbidos = 0;
             try
@@ -366,6 +375,15 @@ namespace Jondo.Unity.Server.Managers
                     if (nuestros.Contains(mapId) && row.From.Layer != Jondo.Unity.World.Content.ContentLayer.Authored)
                     {
                         saltados++;
+                        continue;
+                    }
+
+                    // A world without that NPC or that map: the row is for another client version.
+                    // An empty set means the table could not be read, and then nothing is judged.
+                    if ((templates.Count > 0 && !templates.Contains(entrada.NpcId)) ||
+                        (maps.Count > 0 && !maps.Contains(mapId)))
+                    {
+                        absent.Add($"{entrada.NpcId}@{mapId}");
                         continue;
                     }
 
@@ -407,11 +425,35 @@ namespace Jondo.Unity.Server.Managers
                 Console.WriteLine($"[Content] npc spawns: {censo[Jondo.Unity.World.Content.ContentLayer.Measured]} measured, " +
                                   $"{censo[Jondo.Unity.World.Content.ContentLayer.Authored]} authored, " +
                                   $"{spawns.ErasedCount} erased by hand.");
+                if (absent.Count > 0)
+                    Console.WriteLine($"[NPCs] {absent.Count} placements left out, their NPC or map is not in " +
+                                      $"this world: {string.Join(", ", absent)}.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[NPCs] World placements could not be seeded: {ex.Message}");
             }
+        }
+
+        /// <summary>
+        /// The ids one query returns, or none if the table cannot be read (a test base without it).
+        /// </summary>
+        private static HashSet<long> IdsIn(SqliteConnection connection, string sql)
+        {
+            var ids = new HashSet<long>();
+            try
+            {
+                var command = connection.CreateCommand();
+                command.CommandText = sql;
+                using var reader = command.ExecuteReader();
+                while (reader.Read()) ids.Add(reader.GetInt64(0));
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[NPCs] {sql} could not be read: {ex.Message}");
+                ids.Clear();
+            }
+            return ids;
         }
 
         /// <summary>

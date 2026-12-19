@@ -11,10 +11,10 @@ namespace Jondo.Unity.Server.Managers
     ///
     /// ─── Where they come from ───────────────────────────────────────────────────────────────
     ///
-    /// From the client's table, 842 entries, with their names and descriptions already translated --
-    /// tools/extraer_retos.py does it --. Each challenge carries two criteria in a very short language
-    /// of its own: <c>activacion</c> says when it can be offered and <c>cumplimiento</c> what has to be
-    /// done to achieve it.
+    /// From the client's table -- 842 entries in 3.6.10.10, 864 in 3.8.2.5 --, with their names and
+    /// descriptions already translated: AssetImport/catalogue.py writes it out. Each challenge carries
+    /// two criteria in a very short language of its own: <c>activacion</c> says when it can be offered
+    /// and <c>cumplimiento</c> what has to be done to achieve it.
     ///
     /// ─── The percentage is NOT in the client ────────────────────────────────────────────────
     ///
@@ -32,7 +32,9 @@ namespace Jondo.Unity.Server.Managers
     /// <c>GL&gt;4,0</c>, that is a group level above four, and against a level 1 poutch it is not
     /// reached. There are some requiring a specific monster (<c>GM&gt;0,1185,1</c>); those are not
     /// offered here, because the real server IMPOSES them, it does not propose them, and that is
-    /// another story.
+    /// another story. The 3.8 dungeons' challenges name their room instead of a monster
+    /// (<c>Gm=id,246415360&amp;Gm=d</c>, the Pozo de las Sombralmas' normal-mode boss room): those
+    /// are imposed on that map.
     /// </summary>
     public static class Challenges
     {
@@ -72,11 +74,20 @@ namespace Jondo.Unity.Server.Managers
             public IReadOnlyList<int> Monsters { get; init; } = Array.Empty<int>();
 
             /// <summary>
+            /// The maps its activation names (<c>Gm=id,&lt;map&gt;</c>): the 3.8 dungeons' challenges
+            /// name their normal-mode boss room instead of a monster, and are imposed there.
+            /// </summary>
+            public IReadOnlyList<long> Maps { get; init; } = Array.Empty<long>();
+
+            /// <summary>Imposed by the content -- a monster in front, or the map it is fought on --, never proposed.</summary>
+            public bool ImposedByContent => NeedsMonster || Maps.Count > 0;
+
+            /// <summary>
             /// Can it be proposed? Its percentage must have been seen, it must not depend on a dungeon or a
             /// monster -- those are IMPOSED by the content, not proposed -- and it must carry a level threshold,
             /// which is the only thing that can be read from the criterion here.
             /// </summary>
-            public bool Offerable => Percent > 0 && MinGroupLevel > 0 && !DungeonOnly && !NeedsMonster;
+            public bool Offerable => Percent > 0 && MinGroupLevel > 0 && !DungeonOnly && !ImposedByContent;
 
             // ─── How one the place imposes is judged ─────────────────────────────
             //
@@ -110,7 +121,15 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>The rule wired by hand, for the ones that only state it in their description.</summary>
             public BossRule Rule { get; set; }
 
-            /// <summary>Whether anybody judges it. One nobody does is not imposed: it would always come out won.</summary>
+            /// <summary>
+            /// Whether anybody judges it. One nobody does is not imposed: it would always come out won.
+            /// A "Ma=1" one holds unless it is failed: by its rule here when it has one, otherwise by
+            /// the client's own script whose 2877 (FightInvalidateChallenge) names it --
+            /// <see cref="Handlers.ChallengeWatcher.FailAsync"/>.
+            /// A script alone judges nothing when nothing casts it: the "[!] Validation / Invalidation
+            /// Challenge" spells that fail the 3.8 dungeons' specials (33455, 33456, 33467, 33737) are
+            /// cast by no spell, monster or class of the client's data.
+            /// </summary>
             public bool Judged => Kind != 0 || KillFirst.Count > 0 || KillLast.Count > 0
                                   || TurnLimit > 0 || PartySizeOnly || Rule != BossRule.None;
         }
@@ -398,7 +417,7 @@ namespace Jondo.Unity.Server.Managers
 
             foreach (var challenge in _byId.Values)
             {
-                if (!challenge.NeedsMonster) continue;
+                if (!challenge.ImposedByContent) continue;
 
                 var first = new List<int>();
                 var last = new List<int>();
@@ -434,20 +453,31 @@ namespace Jondo.Unity.Server.Managers
             int judged = 0, total = 0;
             foreach (var challenge in _byId.Values)
             {
-                if (!challenge.NeedsMonster) continue;
+                if (!challenge.ImposedByContent) continue;
                 total++;
                 if (challenge.Judged) judged++;
             }
-            Console.WriteLine($"[Challenges] Of the {total} a monster imposes, {judged} have someone " +
+            Console.WriteLine($"[Challenges] Of the {total} the content imposes, {judged} have someone " +
                               $"to judge them; the other {total - judged} will not be imposed.");
         }
 
         /// <summary>
+        /// Where a fight is fought, for the activation's "Gm" leaves: its roleplay map, whether that
+        /// map is a dungeon's room ("Gm=d") and whether it is its dungeon's last room, the one where
+        /// a monster's own challenges are imposed.
+        /// </summary>
+        public readonly record struct Place(long Map, bool Dungeon, bool BossRoom);
+
+        /// <summary>"Gm=id,246415360": the fight is fought on that map.</summary>
+        private static readonly System.Text.RegularExpressions.Regex _onMap = new(@"^Gm=id,(\d+)$");
+
+        /// <summary>
         /// Whether the fighters there are fit: what the activation's "GN" says -- "Dúo" asks for
         /// fewer than three on the players' side, "Pegajoso" for more than one, "El dos por uno" for
-        /// two, four, six or eight monsters. Summons do not count; any other leaf lets it through.
+        /// two, four, six or eight monsters. Summons do not count. With the place known, "Gm=d" asks
+        /// for a dungeon's room and "Gm=id,&lt;map&gt;" for that map; any other leaf lets it through.
         /// </summary>
-        public static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides)
+        public static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides, Place? place = null)
         {
             // Each leaf becomes 1 or 0, then each bracket, the innermost first.
             string formula = _leaf.Replace(challenge.Activation, leaf => Holds(leaf.Value) ? "1" : "0");
@@ -460,6 +490,11 @@ namespace Jondo.Unity.Server.Managers
 
             bool Holds(string leaf)
             {
+                if (leaf == "Gm=d") return place == null || place.Value.Dungeon;
+                var onMap = _onMap.Match(leaf);
+                if (onMap.Success)
+                    return place == null || long.TryParse(onMap.Groups[1].Value, out long map) && place.Value.Map == map;
+
                 var gn = _fighterCount.Match(leaf);
                 if (!gn.Success) return true;
                 int count = gn.Groups[3].Value == "0" ? sides.Players : sides.Monsters, wanted = int.Parse(gn.Groups[2].Value);
@@ -472,6 +507,9 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The challenges each monster carries: monster → its own.</summary>
         private static readonly Dictionary<int, List<Challenge>> _byMonster = new();
+
+        /// <summary>The challenges each map's activation names: map → those imposed there.</summary>
+        private static readonly Dictionary<long, List<Challenge>> _byMap = new();
 
         /// <summary>
         /// Leaves in the offer ONLY what can be watched, and gives a percentage to whatever lacks one.
@@ -491,7 +529,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var reto in _byId.Values)
             {
                 if (!vigilados.TryGetValue(reto.Id, out int puesto)) continue;
-                if (reto.DungeonOnly || reto.NeedsMonster || reto.MinGroupLevel <= 0) continue;
+                if (reto.DungeonOnly || reto.ImposedByContent || reto.MinGroupLevel <= 0) continue;
 
                 reto.PercentMeasured = reto.Percent > 0;
                 if (reto.Percent <= 0) reto.Percent = puesto;
@@ -518,20 +556,23 @@ namespace Jondo.Unity.Server.Managers
             var reto = Get(id);
             if (reto == null) return id;
             if (reto.Kind != 0) return reto.Kind;
-            return reto.NeedsMonster ? 0 : id;
+            return reto.ImposedByContent ? 0 : id;
         }
 
-        public static void Initialize()
+        public static void Initialize() => Initialize(Paths.Resolve("retos_3.6.10.10.json"));
+
+        /// <summary>The table at <paramref name="path"/>: the tests' own small ones.</summary>
+        internal static void Initialize(string path)
         {
             _byId.Clear();
             _offerable.Clear();
             _byMonster.Clear();
+            _byMap.Clear();
 
-            string path = Paths.Resolve("retos_3.6.10.10.json");
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[Challenges] {Path.GetFileName(path)} is missing; none will be offered. " +
-                                  "Generate it with tools/extraer_retos.py.");
+                                  "Generate it with AssetImport/catalogue.py.");
                 return;
             }
 
@@ -566,9 +607,19 @@ namespace Jondo.Unity.Server.Managers
                         DungeonOnly = d.TryGetProperty("solo_mazmorra", out var m)
                                       && m.ValueKind == JsonValueKind.True,
                         Monsters = Monsters(d),
+                        Maps = MapsNamed(Text(d, "activacion")),
                     };
 
                     _byId[id] = reto;
+                    foreach (long map in reto.Maps)
+                    {
+                        if (!_byMap.TryGetValue(map, out var there))
+                        {
+                            there = new List<Challenge>();
+                            _byMap[map] = there;
+                        }
+                        there.Add(reto);
+                    }
                     if (reto.Offerable) _offerable.Add(reto);
                     if (reto.NeedsMonster)
                     {
@@ -609,23 +660,59 @@ namespace Jondo.Unity.Server.Managers
         public static IReadOnlyList<Challenge> Imposed(IEnumerable<int> monsters,
                                                        IReadOnlyCollection<int> alreadyDone,
                                                        int players, int monsterCount)
+            => Imposed(monsters, null, alreadyDone, players, monsterCount);
+
+        /// <summary>
+        /// The same, on a known <paramref name="place"/>: a monster's own challenges in its dungeon's
+        /// last room, as before, and the ones whose activation names the map -- "Gm=id,&lt;map&gt;&amp;Gm=d",
+        /// the 3.8 dungeons' normal-mode boss rooms --, wherever their activation holds. Without a
+        /// place, the monsters' alone, with their "Gm" leaves let through.
+        /// </summary>
+        public static IReadOnlyList<Challenge> Imposed(IEnumerable<int> monsters, Place? place,
+                                                       IReadOnlyCollection<int> alreadyDone,
+                                                       int players, int monsterCount)
         {
             var salida = new List<Challenge>();
             var puestos = new HashSet<int>();
 
-            foreach (int bicho in monsters)
+            void Impose(Challenge reto)
             {
-                if (!_byMonster.TryGetValue(bicho, out var suyos)) continue;
-                foreach (var reto in suyos)
-                {
-                    if (alreadyDone.Contains(reto.Id)) continue;
+                if (alreadyDone.Contains(reto.Id)) return;
 
-                    // One nobody judges would come out won just by winning, and one that asks for
-                    // few is not for a whole party.
-                    if (!reto.Judged || !FitsParty(reto, (players, monsterCount))) continue;
-                    if (!puestos.Add(reto.Id)) continue;
-                    salida.Add(reto);
+                // One nobody judges would come out won just by winning, and one that asks for
+                // few is not for a whole party.
+                if (!reto.Judged || !FitsParty(reto, (players, monsterCount), place)) return;
+                if (!puestos.Add(reto.Id)) return;
+                salida.Add(reto);
+            }
+
+            if (place is not { BossRoom: false })
+            {
+                foreach (int bicho in monsters)
+                {
+                    if (!_byMonster.TryGetValue(bicho, out var suyos)) continue;
+                    foreach (var reto in suyos) Impose(reto);
                 }
+            }
+            if (place is { } here && _byMap.TryGetValue(here.Map, out var named))
+            {
+                foreach (var reto in named) Impose(reto);
+            }
+            return salida;
+        }
+
+        /// <summary>Whether some challenge's activation names this map.</summary>
+        public static bool NamesTheMap(long map) => _byMap.ContainsKey(map);
+
+        /// <summary>The maps an activation names, "Gm=id,&lt;map&gt;" (the 3.8 dungeons' boss rooms).</summary>
+        private static List<long> MapsNamed(string activation)
+        {
+            var salida = new List<long>();
+            foreach (System.Text.RegularExpressions.Match leaf in _leaf.Matches(activation))
+            {
+                var onMap = _onMap.Match(leaf.Value);
+                if (onMap.Success && long.TryParse(onMap.Groups[1].Value, out long map) && !salida.Contains(map))
+                    salida.Add(map);
             }
             return salida;
         }

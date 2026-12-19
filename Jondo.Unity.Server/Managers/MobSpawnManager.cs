@@ -65,6 +65,7 @@ namespace Jondo.Unity.Server.Managers
         ///                   0x2000, CapabilityAllowMonsterRespawn)
         ///   WITH A ZAAP     the travel point catalogue's maps
         ///   ARENAS          a fight's board
+        ///   DUNGEON BOARDS  a dungeon room's board, even with a position, and its post-boss room
         ///   EXCEPT DUNGEON  the dungeon rooms, nearly all marked «indoors», keep their monsters
         ///
         /// It is filtered ON LOADING and not by deleting rows from the database on purpose: world.db
@@ -169,6 +170,27 @@ namespace Jondo.Unity.Server.Managers
                 Program.LogDebug($"[MobSpawnManager] Could not read the arenas: {ex.Message}");
             }
 
+            // And a dungeon room's board, wherever it stands, and the room its winners are left in
+            // after the boss. The base seeds both like any map of the subarea: La Source's boards
+            // keep the room's own position (245628932, the Arena's, at [14,58]), so the rule above
+            // misses them, and its «Salida» rooms had two to four groups each. The board is the one
+            // the placements give the room (DungeonPlacements) or, for a room the file does not
+            // list yet, its twin: the room's id + 4 with the arena flags (245891072 -> 245891076).
+            // The post-boss rooms are content/world/dungeon_exits.json's. A room of a dungeon keeps
+            // its group below even when another dungeon's rows name it.
+            try
+            {
+                Recoger("SELECT m.Id FROM DungeonRooms r JOIN MapTemplates m ON m.Id = r.MapId + 4 " +
+                        $"WHERE json_extract(m.Data, '$.m_flags') IN ({MapManager.ArenaFlags}, {MapManager.RaidArenaFlags});",
+                        vetados);
+                vetados.UnionWith(DungeonPlacements.Boards);
+                vetados.UnionWith(DungeonExitRooms.Rooms);
+            }
+            catch (Exception ex)
+            {
+                Program.LogDebug($"[MobSpawnManager] Could not read the dungeon boards: {ex.Message}");
+            }
+
             // NOT a rule: MapInformationFlags.CapabilityAllowMonsterRespawn (1 << 13). In one
             // official capture of Incarnam (2026-11-17) the 3 maps without the bit were empty, but
             // the Incarnam mine (subarea 778) lacks it on every map and is full of Aminite groups on
@@ -243,6 +265,28 @@ namespace Jondo.Unity.Server.Managers
             /// Blops, five, to a player who comes alone. Zero for any other group.
             /// </summary>
             public int Leaders { get; set; }
+
+            /// <summary>
+            /// A dungeon room's group whose guide counts the monsters beside the boss
+            /// (<see cref="DungeonManager.Dungeon.Sizes"/>): how many of them by fighters, 1, 2, 3
+            /// and on, the last repeating. Null for the rule of clamp(fighters, 4, 8).
+            /// </summary>
+            public IReadOnlyList<int>? Sizes { get; set; }
+
+            /// <summary>
+            /// With <see cref="Sizes"/>: how many of its first members, its bosses, come on top of
+            /// that count instead of in it -- «le boss + 4 monstres» for one to four players.
+            /// </summary>
+            public int Apart { get; set; }
+
+            /// <summary>
+            /// How many of its first members, its bosses, a room fought in waves keeps out of the
+            /// first one for a later one (<see cref="DimensionDungeons"/> «bossInWave»): the
+            /// Amargura de la Psicopompa comes only with the Pozo de las Sombralmas' last wave.
+            /// The first wave is then the room's count without them (<see cref="MembersFor"/>).
+            /// Zero for any other group.
+            /// </summary>
+            public int Later { get; set; }
 
             /// <summary>
             /// Drawn from its subarea on the fly (<see cref="GenerateDynamicMobsForMap"/>,
@@ -389,6 +433,10 @@ namespace Jondo.Unity.Server.Managers
 
             LoadMonsterData(connection);
 
+            // Which subareas are in adventure mode, before any group is read or composed: their
+            // monsters stand at their adventure grade (AdventureMode).
+            AdventureMode.Load(connection);
+
             // Under the lock: a map loading meanwhile walks these tables (PlaceCriminals), and a
             // table changed under its foreach throws «Collection was modified».
             lock (_candado)
@@ -518,7 +566,11 @@ namespace Jondo.Unity.Server.Managers
                                     if (_monsters.TryGetValue(ids[i], out var mData)) {
                                         // Same as above: the database stores grades the
                                         // client does not accept, and they have to be trimmed here too.
-                                        int grade = Math.Clamp(grades[i], 0, MobMember.MaxGradesPerMonster - 1);
+                                        // On an adventure map the monster stands at its adventure
+                                        // grade: the base drew La Source's zones at random over
+                                        // grades 1-6, levels 200-212 where a level-10 player walks.
+                                        int grade = AdventureMode.GradeOn(mapId, mData)
+                                                    ?? Math.Clamp(grades[i], 0, MobMember.MaxGradesPerMonster - 1);
                                         group.Members.Add(new MobMember {
                                             Monster = mData,
                                             GradeIndex = grade,
@@ -757,17 +809,20 @@ namespace Jondo.Unity.Server.Managers
         /// Malefíscof and her seven on 350, outside the room, where nobody could see them, let alone
         /// click them to start the fight.
         /// </remarks>
-        private static MobGroup? ComposeDungeonRoom(DungeonManager.Dungeon dungeon, int index,
+        internal static MobGroup? ComposeDungeonRoom(DungeonManager.Dungeon dungeon, int index,
                                                     IReadOnlyList<int> fallback, long id, int? cell)
         {
             long room = dungeon.Rooms[index];
             if (dungeon.EmptyRooms.Contains(room)) return null;
             if (cell is int seeded && !MapManager.IsCellWalkable(room, seeded)) cell = null;
+            // An adventure room (AdventureMode): its monsters and its boss at their adventure grade.
+            bool adventure = AdventureMode.IsAdventureMap(room);
             if (dungeon.AloneRooms.TryGetValue(room, out var alone))
             {
                 var them = alone.Where(m => _monsters.TryGetValue(m, out var d) && d.Grades.Count > 0)
                                 .Select(m => MemberAt(_monsters[m], RoomGrade(index, dungeon.Rooms.Count))).ToList();
                 if (them.Count == 0) return null;
+                if (adventure) them = AtAdventureGrade(them);
                 return new MobGroup
                 {
                     MobId = id,
@@ -780,12 +835,27 @@ namespace Jondo.Unity.Server.Managers
             bool bossRoom = room == dungeon.LastRoom && dungeon.Bosses.Count > 0;
             var roster = RoomRoster(dungeon, room, RosterOf(room), fallback, DungeonManager.IsBoss);
 
+            // A room whose guide counts the monsters beside its boss (Dungeon.Sizes): its bosses
+            // come on top of the largest count, so eight players meet nine. A room fought in waves
+            // may count them on its waves' row instead (DimensionDungeons «waveSizes»), and may
+            // keep its bosses for a later wave («bossInWave»): room for them on top of eight.
+            bool bossAlone = bossRoom && dungeon.BossAlone;
+            var (waveSizes, bossesWait) = bossRoom && !bossAlone ? DimensionDungeons.RoomOf(dungeon, room) : default;
+            int[]? sizes = bossAlone ? null
+                         : dungeon.Sizes.TryGetValue(room, out var written) ? written
+                         : waveSizes?.ToArray();
+            IReadOnlyList<int> bosses = bossRoom ? dungeon.Bosses : Array.Empty<int>();
+            int waiting = bossesWait ? bosses.Distinct().Count() : 0;
+            int capacity = sizes == null ? DungeonGroupSize + waiting : bosses.Distinct().Count() + sizes.Max();
+
             // A boss fought alone (DungeonManager.BossFightsAlone): his room is him and nobody else.
-            var members = bossRoom && dungeon.BossAlone
+            var members = bossAlone
                 ? ComposeRoom(Array.Empty<int>(), dungeon.Bosses, index, dungeon.Rooms.Count, room)
-                : ComposeRoom(roster, bossRoom ? dungeon.Bosses : Array.Empty<int>(),
-                              index, dungeon.Rooms.Count, room, QuarryOf(dungeon, room, bossRoom));
+                : ComposeRoom(roster, bosses, index, dungeon.Rooms.Count, room,
+                              QuarryOf(dungeon, room, bossRoom), capacity);
             if (members.Count == 0) return null;
+            if (adventure) members = AtAdventureGrade(members);
+            int leading = members.TakeWhile(m => m.Monster != null && bosses.Contains(m.Monster.Id)).Count();
 
             return new MobGroup
             {
@@ -793,7 +863,11 @@ namespace Jondo.Unity.Server.Managers
                 CellId = cell ?? MiddleOfTheFloor(room),
                 Members = members,
                 Modular = true,
-                Leaders = bossRoom && dungeon.BossAlone ? members.Count : 0,
+                Leaders = bossAlone ? members.Count : 0,
+                Sizes = sizes,
+                Apart = sizes == null ? 0 : leading,
+                // Its bosses wait for their wave only if somebody is there to fight the first.
+                Later = waiting > 0 && leading < members.Count ? leading : 0,
                 // A dungeon room's group waits where the room puts it: it does not roam.
             };
         }
@@ -952,18 +1026,21 @@ namespace Jondo.Unity.Server.Managers
         /// the room's grade. Seeded by the map, so a room is the same each time it is composed.
         /// After the bosses and before the roster, once and at the room's grade, the monsters a
         /// quest asks to beat in this room (<see cref="DungeonManager.Dungeon.Quarry"/>): Dramak in
-        /// his fourth auditorium.
+        /// his fourth auditorium. <paramref name="capacity"/> is eight but for a room whose guide
+        /// counts the monsters beside its boss (<see cref="DungeonManager.Dungeon.Sizes"/>): its
+        /// bosses and its largest count.
         /// </summary>
         internal static List<MobMember> ComposeRoom(IReadOnlyList<int> roster, IReadOnlyList<int> bosses,
                                                     int room, int rooms, long seed,
-                                                    IReadOnlyList<int>? quarry = null)
+                                                    IReadOnlyList<int>? quarry = null,
+                                                    int capacity = DungeonGroupSize)
         {
             var dice = new Random(unchecked((int)(seed ^ (seed >> 32))));
             var members = new List<MobMember>();
 
             foreach (int boss in bosses.Distinct())
             {
-                if (members.Count >= DungeonGroupSize) break;
+                if (members.Count >= capacity) break;
                 if (!_monsters.TryGetValue(boss, out var data) || data.Grades.Count == 0)
                 {
                     Console.WriteLine($"[Dungeon] Boss {boss} is not in the database.");
@@ -975,7 +1052,7 @@ namespace Jondo.Unity.Server.Managers
             var wanted = new HashSet<int>();
             foreach (int monster in (quarry ?? Array.Empty<int>()).Distinct())
             {
-                if (members.Count >= DungeonGroupSize || bosses.Contains(monster)) continue;
+                if (members.Count >= capacity || bosses.Contains(monster)) continue;
                 if (!_monsters.TryGetValue(monster, out var data) || data.Grades.Count == 0) continue;
                 members.Add(MemberAt(data, RoomGrade(room, rooms)));
                 wanted.Add(monster);
@@ -987,14 +1064,23 @@ namespace Jondo.Unity.Server.Managers
             var order = species.OrderBy(_ => dice.Next()).ToList();
             foreach (int monster in order)
             {
-                if (members.Count >= DungeonGroupSize) break;
+                if (members.Count >= capacity) break;
                 members.Add(MemberAt(_monsters[monster], RoomGrade(room, rooms)));
             }
-            while (members.Count < DungeonGroupSize && order.Count > 0)
+            while (members.Count < capacity && order.Count > 0)
                 members.Add(MemberAt(_monsters[order[dice.Next(order.Count)]], RoomGrade(room, rooms)));
 
             return members;
         }
+
+        /// <summary>
+        /// The members at their adventure grade, the ones that have one (<see cref="AdventureMode"/>):
+        /// an adventure room's, boss included. The others are left as they are.
+        /// </summary>
+        internal static List<MobMember> AtAdventureGrade(IEnumerable<MobMember> members)
+            => members.Select(member => AdventureMode.AdventureGradeIndex(member.Monster) is int grade
+                    ? new MobMember { Monster = member.Monster, GradeIndex = grade, Level = member.Monster.Grades[grade].Level }
+                    : member).ToList();
 
         /// <summary>
         /// The grade of a room's monsters, 0-based: the rooms spread over the five grades so the
@@ -1167,19 +1253,58 @@ namespace Jondo.Unity.Server.Managers
         /// Who of a group comes into a fight: all of an ordinary group; of a dungeon room's, the
         /// first <c>clamp(fighters, 4, 8)</c> -- four for a player alone, one more each from the
         /// fifth, as the jss's alternatives say; never fewer than its <see cref="MobGroup.Leaders"/>.
+        /// A room whose guide counts the monsters beside its boss (<see cref="MobGroup.Sizes"/>)
+        /// brings its <see cref="MobGroup.Apart"/> bosses and that many more.
         /// A boss of <see cref="MonsterPartyGrades"/> comes at the grade of that many fighters.
+        /// A room that keeps its bosses for a later wave (<see cref="MobGroup.Later"/>) brings
+        /// the same count without them: that many more, or the first clamp(fighters, 4, 8) after
+        /// them (<see cref="WaitingFor"/> gives them).
         /// </summary>
         public static List<MobMember> MembersFor(MobGroup group, int fighters)
             => !group.Modular
                 ? group.Members
-                : group.Members.Take(Math.Max(group.Leaders, Math.Clamp(fighters, DungeonMinimum, DungeonGroupSize)))
+                : group.Later > 0
+                ? group.Members.Skip(group.Later).Take(SizeFor(group, fighters) - group.Apart)
+                    .Select(member => ForParty(member, fighters)).ToList()
+                : group.Members.Take(Math.Max(group.Leaders, SizeFor(group, fighters)))
                     .Select(member => ForParty(member, fighters)).ToList();
 
-        /// <summary>The member as it fights a party of <paramref name="fighters"/>: itself, unless its grade follows the party.</summary>
+        /// <summary>
+        /// The bosses a dungeon room's group keeps out of the first wave for a later one
+        /// (<see cref="MobGroup.Later"/>), as they fight that many fighters: at the grade
+        /// <see cref="MembersFor"/> would have given them. Empty for any other group.
+        /// </summary>
+        public static List<MobMember> WaitingFor(MobGroup group, int fighters)
+            => group.Modular
+                ? group.Members.Take(group.Later).Select(member => ForParty(member, fighters)).ToList()
+                : new List<MobMember>();
+
+        /// <summary>
+        /// Every member of a dungeon room's group at the grade it fights that many fighters at
+        /// (<see cref="MembersFor"/>): what a room fought in waves draws its later waves from, so
+        /// that they come at its first one's level. Dofus pour les noobs gives La Source's
+        /// advanced wave dungeons one level by party size, 200 up to four characters to 212 for
+        /// eight, not one a wave. The group's own members for any other group.
+        /// </summary>
+        public static List<MobMember> PartyGraded(MobGroup group, int fighters)
+            => group.Modular ? group.Members.Select(member => ForParty(member, fighters)).ToList() : group.Members;
+
+        /// <summary>How many of a dungeon room's group fight that many fighters, before its leaders.</summary>
+        private static int SizeFor(MobGroup group, int fighters)
+            => group.Sizes is { Count: > 0 } sizes
+                ? group.Apart + sizes[Math.Clamp(fighters, 1, sizes.Count) - 1]
+                : Math.Clamp(fighters, DungeonMinimum, DungeonGroupSize);
+
+        /// <summary>
+        /// The member as it fights a party of <paramref name="fighters"/>: itself, unless its grade
+        /// follows the party. A member at its adventure grade keeps it: the party grades are the
+        /// advanced mode's (<see cref="AdventureMode.PartyGrades"/>), and never reach that grade.
+        /// </summary>
         private static MobMember ForParty(MobMember member, int fighters)
         {
             if (member.Monster == null
-                || MonsterPartyGrades.GradeFor(member.Monster.Id, fighters, member.Monster.Grades.Count) is not int grade
+                || AdventureMode.AdventureGradeIndex(member.Monster) == member.GradeIndex
+                || MonsterPartyGrades.GradeFor(member.Monster.Id, fighters, AdventureMode.PartyGrades(member.Monster)) is not int grade
                 || grade == member.GradeIndex)
                 return member;
             return new MobMember { Monster = member.Monster, GradeIndex = grade, Level = member.Monster.Grades[grade].Level };
@@ -1521,7 +1646,9 @@ namespace Jondo.Unity.Server.Managers
                     // monsters with six, ten and even twenty grades. Picking one of the higher
                     // ones sent a grade the client cannot resolve, and that group
                     // was left without information on hovering over it.
-                    gradeIdx = _rand.Next(Math.Min(mData.Grades.Count, MobMember.MaxGradesPerMonster));
+                    // On an adventure map, its adventure grade (AdventureMode).
+                    gradeIdx = AdventureMode.GradeOn(mapId, mData)
+                               ?? _rand.Next(Math.Min(mData.Grades.Count, MobMember.MaxGradesPerMonster));
                     lvl = mData.Grades[gradeIdx].Level;
                 }
 
@@ -1775,6 +1902,9 @@ namespace Jondo.Unity.Server.Managers
             PlayerTurn = group.PlayerTurn,
             Modular = group.Modular,
             Leaders = group.Leaders,
+            Sizes = group.Sizes,
+            Apart = group.Apart,
+            Later = group.Later,
             OnTheFly = group.OnTheFly,
             CanRoam = group.CanRoam,
             Criterion = group.Criterion,

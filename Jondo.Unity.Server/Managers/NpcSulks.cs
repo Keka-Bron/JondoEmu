@@ -18,28 +18,35 @@ namespace Jondo.Unity.Server.Managers
     /// </remarks>
     public static class NpcSulks
     {
-        private static readonly ConcurrentDictionary<(long Character, int Npc), DateTime> _until = new();
+        private static readonly ConcurrentDictionary<(long Character, int Npc), (DateTime Until, bool Away)> _sulks = new();
 
         /// <summary>For the tests: what "now" is.</summary>
         internal static Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow;
 
-        /// <summary>The NPC refuses to talk to the character for that many minutes from now.</summary>
-        public static void Start(long characterId, int npcId, int minutes)
+        /// <summary>
+        /// The NPC refuses to talk to the character for that many minutes from now; one who
+        /// <paramref name="leaves"/> is not even there for him until then.
+        /// </summary>
+        public static void Start(long characterId, int npcId, int minutes, bool leaves = false)
         {
             if (characterId == 0 || npcId == 0 || minutes <= 0) return;
-            _until[(characterId, npcId)] = Clock().AddMinutes(minutes);
+            _sulks[(characterId, npcId)] = (Clock().AddMinutes(minutes), leaves);
         }
 
         /// <summary>Whether the NPC still refuses to talk to the character.</summary>
         public static bool Sulking(long characterId, int npcId)
         {
-            if (!_until.TryGetValue((characterId, npcId), out var until)) return false;
-            if (Clock() < until) return true;
-            _until.TryRemove((characterId, npcId), out _);
+            if (!_sulks.TryGetValue((characterId, npcId), out var sulk)) return false;
+            if (Clock() < sulk.Until) return true;
+            _sulks.TryRemove((characterId, npcId), out _);
             return false;
         }
 
+        /// <summary>Whether the NPC has walked off and is not back yet, for that character.</summary>
+        public static bool Away(long characterId, int npcId)
+            => _sulks.TryGetValue((characterId, npcId), out var sulk) && sulk.Away && Sulking(characterId, npcId);
+
         /// <summary>For the tests and the harness: no NPC sulks any more.</summary>
-        internal static void Forget() => _until.Clear();
+        internal static void Forget() => _sulks.Clear();
     }
 }

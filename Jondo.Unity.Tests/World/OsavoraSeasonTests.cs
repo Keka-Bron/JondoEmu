@@ -10,6 +10,40 @@ namespace Jondo.Unity.Tests.World
         private static readonly TimeSpan Paris = TimeSpan.FromHours(2);
 
         [Fact]
+        public void All_nine_hunts_choose_a_single_catalyst_and_matching_delivery()
+        {
+            for (int seed = 0; seed < 9; seed++)
+            {
+                for (int variant = 0; variant < 3; variant++)
+                {
+                    Assert.Equal(variant == seed / 3, OsavoraSeasons.HuntApplies(19379 + variant, seed));
+                    Assert.Equal(variant == seed % 3, OsavoraSeasons.HuntApplies(19382 + variant, seed));
+                    Assert.Equal(variant == seed % 3, OsavoraSeasons.HuntApplies(19416 + variant, seed));
+                }
+                Assert.True(OsavoraSeasons.HuntApplies(19419, seed));
+            }
+        }
+
+        [Theory]
+        [InlineData(0, 19428, 19449)]
+        [InlineData(7, 19434, 19450)]
+        [InlineData(14, 19440, 19451)]
+        public void The_gourmet_asks_for_six_ingredients_and_one_dish(int offset, int first, int dish)
+        {
+            var accepted = new DateTimeOffset(OsavoraSeasons.Anchor, Paris).AddDays(offset);
+            for (int id = 19428; id <= 19445; id++)
+                Assert.Equal(id >= first && id < first + 6, OsavoraSeasons.RecipeApplies(id, accepted));
+            for (int id = 19449; id <= 19451; id++)
+                Assert.Equal(id == dish, OsavoraSeasons.RecipeApplies(id, accepted));
+            Assert.True(OsavoraSeasons.RecipeApplies(19452, accepted));
+            Assert.True(OsavoraSeasons.RecipeApplies(19453, accepted));
+            Assert.False(OsavoraSeasons.RecipeApplies(dish, accepted.AddDays(7)));
+            int savedPick = dish - 19449 + 1;
+            Assert.True(OsavoraSeasons.RecipeApplies(dish, accepted.AddDays(7), savedPick));
+            Assert.True(OsavoraSeasons.RecipeApplies(first, accepted.AddDays(14), savedPick));
+        }
+
+        [Fact]
         public void The_seasons_turn_on_mondays_at_eight()
         {
             var first = new DateTimeOffset(OsavoraSeasons.Anchor, Paris);

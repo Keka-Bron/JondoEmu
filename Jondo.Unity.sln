@@ -53,6 +53,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fixture.ServerMod", "Jondo.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Fixture.ServerModDependency", "Jondo.Unity.Server.Tests\Fixtures\ServerModDependency\Fixture.ServerModDependency.csproj", "{AD44CAF3-A7A0-4D60-A8DD-0D46734C0662}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jondo.Unity.Replay.Tests", "Jondo.Unity.Replay.Tests\Jondo.Unity.Replay.Tests.csproj", "{54199780-C333-4C41-9FCC-A7A230F8CDB7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -351,6 +353,18 @@ Global
 		{74A84F69-38B2-4894-9C33-6DAEE6DED18F}.Release|x64.Build.0 = Release|Any CPU
 		{74A84F69-38B2-4894-9C33-6DAEE6DED18F}.Release|x86.ActiveCfg = Release|Any CPU
 		{74A84F69-38B2-4894-9C33-6DAEE6DED18F}.Release|x86.Build.0 = Release|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Debug|x64.Build.0 = Debug|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Debug|x86.Build.0 = Debug|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Release|x64.ActiveCfg = Release|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Release|x64.Build.0 = Release|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Release|x86.ActiveCfg = Release|Any CPU
+		{54199780-C333-4C41-9FCC-A7A230F8CDB7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

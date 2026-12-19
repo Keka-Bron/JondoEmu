@@ -98,6 +98,12 @@ namespace Jondo.Unity.Server
         }
         public int PendingMovementCellId { get; set; } = -1;
 
+        /// <summary>
+        /// The cells walked over since the last finished walk, for the NPCs that attack whoever
+        /// passes close by (Managers.NpcFights.Fight.Reach).
+        /// </summary>
+        public List<int> CrossedCells { get; } = new();
+
         public long Kamas { get; set; }
 
         /// <summary>The character's ACCUMULATED experience, not the current level's.</summary>

@@ -5148,20 +5148,6 @@
 "why": "gives quest 1938"
 },
 {
-"map": 148898305,
-"npc": 2807,
-"cell": 300,
-"orientation": 1,
-"why": "wanted by quest 1612"
-},
-{
-"map": 148898305,
-"npc": 2793,
-"cell": 315,
-"orientation": 1,
-"why": "wanted by quest 1612"
-},
-{
 "map": 149159936,
 "npc": 2845,
 "cell": 356,
@@ -6080,13 +6066,6 @@
 "cell": 272,
 "orientation": 1,
 "why": "wanted by quest 2135"
-},
-{
-"map": 167381514,
-"npc": 4629,
-"cell": 288,
-"orientation": 1,
-"why": "wanted by quest 2042"
 },
 {
 "map": 167510020,
@@ -9463,13 +9442,6 @@
 "why": "gives quest 2042"
 },
 {
-"map": 195298310,
-"npc": 4623,
-"cell": 370,
-"orientation": 1,
-"why": "wanted by quest 2042"
-},
-{
 "map": 195298312,
 "npc": 4698,
 "cell": 287,
@@ -9482,13 +9454,6 @@
 "cell": 343,
 "orientation": 1,
 "why": "wanted by quest 2055"
-},
-{
-"map": 195300358,
-"npc": 4626,
-"cell": 385,
-"orientation": 1,
-"why": "wanted by quest 2042"
 },
 {
 "map": 195302406,
@@ -9518,13 +9483,6 @@
 "orientation": 1,
 "why": "gives quest 2074",
 "criterion": "(Qf=2073)|Qa=2074|Qf=2074|(Qf=2074)|Qa=2075|Qf=2075|Qa=2073|Qf=2073"
-},
-{
-"map": 196215818,
-"npc": 4903,
-"cell": 300,
-"orientation": 1,
-"why": "wanted by quest 2074"
 },
 {
 "map": 196346369,

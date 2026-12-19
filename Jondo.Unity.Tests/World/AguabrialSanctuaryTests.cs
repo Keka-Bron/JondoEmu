@@ -34,7 +34,7 @@ namespace Jondo.Unity.Tests.World
             LoadDungeons();
             if (DungeonManager.OfRoom(DragonPigRoom) == null) return;   // no data
 
-            var (map, cell) = DungeonHandler.AfterAWinIn(DragonPigRoom);
+            var (map, cell) = DungeonHandler.AfterAWinIn(0, DragonPigRoom);
             Assert.Equal(ThroneRoom, map);
             Assert.Equal(343, cell);
             Assert.False(DungeonManager.IsRoom(ThroneRoom));

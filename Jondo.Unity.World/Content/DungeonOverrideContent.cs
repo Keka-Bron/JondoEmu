@@ -9,18 +9,27 @@ using System.Text.Json.Nodes;
 namespace Jondo.Unity.World.Content
 {
     /// <summary>Sparse catalogue patches applied before the server derives room order and boss rooms.</summary>
+    /// <remarks>
+    /// One content tree serves every client version, so a patch may name a dungeon the running
+    /// client's catalogue does not have: La Source's 208-225 exist from client 3.8 on, and a 3.6
+    /// catalogue ends at 205. Such a patch is reported (<see cref="MissingTargets"/>) and left out,
+    /// never thrown on; a malformed id or field still is.
+    /// </remarks>
     public static class DungeonOverrideContent
     {
         public const string Property = "_overrides";
 
+        /// <summary>The most monsters a written room size (<c>sizes</c>) asks beside its bosses.</summary>
+        public const int MaxRoomSize = 8;
+
         private static readonly HashSet<string> Fields = new(StringComparer.Ordinal)
         {
             "name", "minLevel", "optimalLevel", "difficulty", "entrance", "exit", "rooms",
-            "bosses", "keyring", "required", "autoGroup", "quarry", "roster",
+            "bosses", "keyring", "required", "autoGroup", "quarry", "roster", "empty", "sizes",
         };
         private static readonly HashSet<string> AuthoredOnly = new(StringComparer.Ordinal)
         {
-            "door", "bossAlone", "empty", "next", "hub", "alone", "lingering", "colours",
+            "door", "bossAlone", "next", "hub", "alone", "lingering", "colours",
         };
 
         public static bool IsSupportedField(string field) => Fields.Contains(field);
@@ -66,6 +75,19 @@ namespace Jondo.Unity.World.Content
             return true;
         }
 
+        /// <summary>Room → monsters beside its bosses by fighters (1, 2, ..., the last repeating), each 1 to <see cref="MaxRoomSize"/>.</summary>
+        private static bool RoomSizes(JsonNode node)
+        {
+            if (node is not JsonObject rooms) return false;
+            foreach (var room in rooms)
+                if (!long.TryParse(room.Key, NumberStyles.None, CultureInfo.InvariantCulture, out long map) ||
+                    map <= 0 || room.Value is not JsonArray sizes || sizes.Count == 0 ||
+                    sizes.Any(size => !Int(size, 1) || !(size is JsonValue value &&
+                        value.TryGetValue<int>(out int count) && count <= MaxRoomSize)))
+                    return false;
+            return true;
+        }
+
         private static bool Requirements(JsonNode node)
             => node is JsonArray pairs && pairs.All(pair => pair is JsonArray numbers &&
                 numbers.Count is >= 1 and <= 2 && numbers.All(n => Int(n, 1)));
@@ -81,7 +103,8 @@ namespace Jondo.Unity.World.Content
                 {
                     "name" => field.Value is JsonValue text && text.GetValueKind() == JsonValueKind.String,
                     "entrance" or "exit" => Long(field.Value, 0),
-                    "rooms" => field.Value is JsonArray rooms && rooms.All(room => Long(room, 1)),
+                    "rooms" or "empty" => field.Value is JsonArray rooms && rooms.All(room => Long(room, 1)),
+                    "sizes" => RoomSizes(field.Value),
                     "bosses" => field.Value is JsonArray bosses && bosses.All(boss => Int(boss, 1)),
                     "required" => Requirements(field.Value),
                     "quarry" or "roster" => MonsterRooms(field.Value),
@@ -101,16 +124,28 @@ namespace Jondo.Unity.World.Content
             return true;
         }
 
-        public static void ValidateTargets(JsonObject catalogue, JsonObject? overrides)
+        /// <summary>
+        /// Checks every patch's shape and returns the ids of the ones whose dungeon this catalogue
+        /// does not have: another client's dungeons, left out by <see cref="ApplyCatalogue"/>.
+        /// </summary>
+        public static IReadOnlyList<string> ValidateTargets(JsonObject catalogue, JsonObject? overrides)
         {
-            if (overrides == null) return;
+            if (overrides == null) return Array.Empty<string>();
             ValidateEntries(overrides);
+            return MissingTargets(catalogue, overrides);
+        }
+
+        /// <summary>
+        /// The patches' ids with no dungeon in this catalogue, in file order: La Source's 208-225
+        /// on a 3.6 catalogue, which ends at 205.
+        /// </summary>
+        public static IReadOnlyList<string> MissingTargets(JsonObject catalogue, JsonObject? overrides)
+        {
+            var missing = new List<string>();
+            if (overrides == null) return missing;
             foreach (var pair in overrides)
-            {
-                if (!IsNumericKey(pair.Key)) continue;
-                if (catalogue[pair.Key] is not JsonObject)
-                    throw new InvalidDataException($"{Property}.{pair.Key} has no matching catalogue dungeon.");
-            }
+                if (IsNumericKey(pair.Key) && catalogue[pair.Key] is not JsonObject) missing.Add(pair.Key);
+            return missing;
         }
 
         /// <summary>Fields replace whole values; null removes a field. Non-numeric metadata is ignored.</summary>
@@ -125,6 +160,10 @@ namespace Jondo.Unity.World.Content
             return result;
         }
 
+        /// <summary>
+        /// The catalogue with the patches applied. A patch for a dungeon the catalogue does not
+        /// have is left out (<see cref="MissingTargets"/>; the caller logs it).
+        /// </summary>
         public static JsonObject ApplyCatalogue(JsonObject catalogue, JsonObject? overrides)
         {
             ValidateTargets(catalogue, overrides);

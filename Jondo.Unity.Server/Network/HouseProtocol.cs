@@ -178,18 +178,6 @@ namespace Jondo.Unity.Server.Network
                 .Build();
 
         /// <summary>
-        /// kld's reason when the sale window closes: 3, frame 21 of the sale and 25 of the
-        /// withdrawal.
-        /// </summary>
-        public const int SaleClosed = 3;
-
-        /// <summary>
-        /// kld's reason when a code keypad closes: 2, in the four captures that type one and in
-        /// the pandala door.
-        /// </summary>
-        public const int CodeClosed = 2;
-
-        /// <summary>
         /// The code keypad (kia): { f1: 1 to type a code to get in, f3: 8 }. Without f1 it is the
         /// owner's keypad to set one -- "cambiar codigo acceso", frame 6, and the chest's two --
         /// and with it the keypad of a locked door -- pandala, frame 3884. f3 is the length.

@@ -119,6 +119,31 @@ namespace Jondo.Unity.Tests.Content
         }
 
         /// <summary>
+        /// One made of others (OA) waits for this character's own: those another character of the
+        /// account did leave it another's, rather than handing a new character its reward.
+        /// </summary>
+        [Fact]
+        public void One_made_of_others_needs_this_characters_own()
+        {
+            if (!Available) return;
+
+            var book = new AchievementCatalogue();
+            var made = book.All().First(a => a.Objectives.Count > 1
+                                             && a.Objectives.All(o => o.Link == null && o.Criterion.StartsWith("(OA=")));
+            var parts = made.Objectives.Select(o => int.Parse(o.Criterion[4..^1])).ToList();
+
+            var log = new AchievementLog(book, new Player { Level = 1 }) { Owner = 1 };
+            foreach (int part in parts) log.Restore(part, claimed: true, achievedBy: 2);
+            log.Restore(made.Id, claimed: false, achievedBy: 2);
+            Assert.DoesNotContain(made.Id, log.CheckEverything());
+            Assert.Equal(2, log.AchieverOf(made.Id));
+
+            var own = new AchievementLog(book, new Player { Level = 1 }) { Owner = 1 };
+            foreach (int part in parts) own.Restore(part, claimed: true, achievedBy: 1);
+            Assert.True(own.Check(made.Id).Earned);
+        }
+
+        /// <summary>
         /// The items of the Donjons, Monstres and Événements achievements are paid once per account,
         /// the rest -- the quests' Dofus among them -- to every character (#196).
         /// </summary>

@@ -9,13 +9,19 @@ namespace Jondo.Unity.Tests.Combat;
 
 public sealed class LevitrofDeathTests
 {
-    /// <summary>The Lévitrof, and the counterfeiter and Muldor of the Enutrosor quests, who cast the same spell.</summary>
+    /// <summary>
+    /// The Lévitrof, and the counterfeiter and Muldor of the Enutrosor quests, who cast the same spell;
+    /// and the Queen of Thieves' Mort en Sursis. Both executions are 2s in the catalogue: a death takes them.
+    /// </summary>
     [Theory]
-    [InlineData(3655)]
-    [InlineData(3677)]
-    [InlineData(3680)]
-    public async Task Dead_Levitrof_cannot_execute_marked_player_but_other_pending_effects_remain(int template)
+    [InlineData(3655, 4521)]
+    [InlineData(3677, 4521)]
+    [InlineData(3680, 4521)]
+    [InlineData(3726, 4694)]
+    public async Task Dead_Levitrof_cannot_execute_marked_player_but_other_pending_effects_remain(int template, int execution)
     {
+        var rows = SpellEffects.De(execution, 1).Where(e => e.EffectId == 141 && e.Delay > 0).ToList();
+        Assert.All(rows, row => Assert.Equal(Buffs.DispellableByDeath, row.Dispellable));
         var fight = new FightInstance(1, 1);
         Fighter Monster(long id, int cell) => new()
         {
@@ -32,12 +38,12 @@ public sealed class LevitrofDeathTests
         Buff Arm(Fighter caster, int spell, int effect) => player.Buffs.Poner(new Buff
         {
             EffectId = effect, HechizoOrigen = spell, NivelOrigen = 1, Quien = caster.Id,
-            Pendiente = true, Dispellable = 3, Disparador = EffectEngine.Esperando,
+            Pendiente = true, Dispellable = Buffs.DispellableByDeath, Disparador = EffectEngine.Esperando,
             EmpiezaEnRonda = fight.RoundNumber + 1, CaducaEnRonda = fight.RoundNumber + 1,
             Apila = true,
         }, fight.SiguienteEmbrujo);
-        var canceled = Arm(levitrof, 4521, 141);
-        var independent = Arm(other, 4521, 141);
+        var canceled = Arm(levitrof, execution, 141);
+        var independent = Arm(other, execution, 141);
         var unrelated = Arm(levitrof, 12345, 98);
         levitrof.CurrentHP = 0;
         await FightHandler.CaenSusInvocadosAsync(null, fight, levitrof);

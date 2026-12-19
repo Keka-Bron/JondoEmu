@@ -15,14 +15,17 @@ namespace Jondo.Unity.Tests.Economy;
 
 /// <summary>
 /// Two actual loopback GameSessions dispatch native lrm messages to the same
-/// atomic marketplace. Uses only newly created accounts in isolated QA SQLite.
+/// atomic marketplace. Each test owns a separate order book and account wallets.
 /// </summary>
 [Collection("forgemagic")]
-public sealed class BakNativeInGameEconomyTests
+public sealed class BakNativeInGameEconomyTests : IDisposable
 {
-    private const long SellerAccount = 8_900_012_901, BuyerAccount = 8_900_012_902;
-    private const int Server = 1;
-    private static readonly long Map = 191105026;
+    // Native dispatch uses the world store. A different account alone is insufficient:
+    // the matcher can fill an older offer from any account on the same server.
+    private readonly int _server = Random.Shared.Next(100_000_000, 200_000_000);
+    private long SellerAccount => 10_000_000_000L + 2L * _server;
+    private long BuyerAccount => SellerAccount + 1;
+    private const long Map = 990_112_901;
     private const int UnitRate = 500;
 
     private static byte[] Packet(int action, long ogrines, int rate)
@@ -49,33 +52,44 @@ public sealed class BakNativeInGameEconomyTests
         }.ToByteArray();
     }
 
-    private static long NewCharacter(long account, string name, long kamas)
+    public void Dispose()
     {
-        int head = HeadTable.DefaultHeadId(11, 0);
-        long charId = DatabaseManager.CreateCharacter(account, Server, name,
-            11, 0, head, [-1, -1, -1, -1, -1],
-            Map, 50, 0, 0, Array.Empty<(int, int)>());
-        Assert.True(charId > 0);
+        // Deleting a character deliberately preserves account balances and trade history.
+        // Remove only this fixture's rows, including replay receipts and linked lots.
+        _ = BakExchangeStore.Live.Rates(_server);
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
         db.Open();
+        using var tx = db.BeginTransaction();
         using var cmd = db.CreateCommand();
+        cmd.Transaction = tx;
         cmd.CommandText = """
-            UPDATE Characters SET Kamas=$amount
-            WHERE Id=$id AND AccountId=$account AND ServerId=$server;
+            DELETE FROM BakBuyReceipts WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
+            DELETE FROM BakSales WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
+            DELETE FROM BakBids WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
+            DELETE FROM BakKamaBuffers WHERE ServerId=$server AND AccountId IN ($seller,$buyer);
+            DELETE FROM BakLinkedOgrineLots WHERE AccountId IN ($seller,$buyer);
+            DELETE FROM AccountShopWallets WHERE AccountId IN ($seller,$buyer);
             """;
-        cmd.Parameters.AddWithValue("$amount", kamas);
-        cmd.Parameters.AddWithValue("$id", charId);
-        cmd.Parameters.AddWithValue("$account", account);
-        cmd.Parameters.AddWithValue("$server", Server);
-        Assert.Equal(1, cmd.ExecuteNonQuery());
+        cmd.Parameters.AddWithValue("$server", _server);
+        cmd.Parameters.AddWithValue("$seller", SellerAccount);
+        cmd.Parameters.AddWithValue("$buyer", BuyerAccount);
+        cmd.ExecuteNonQuery();
+        tx.Commit();
+    }
+
+    private long NewCharacter(long account, string name, long kamas)
+    {
+        int head = HeadTable.DefaultHeadId(11, 0);
+        long charId = DatabaseManager.CreateCharacter(account, _server, name,
+            11, 0, head, [-1, -1, -1, -1, -1],
+            Map, 50, kamas, 0, Array.Empty<(int, int)>());
+        Assert.True(charId > 0);
         return charId;
     }
 
-    private static void GiveTradeableOgrines(long account, long amount)
+    private void GiveTradeableOgrines(long account, long amount)
     {
-        // This method is deliberately test-only. It runs under a fresh QA root;
-        // real game users must get their Ogrines from the shop or an exchange.
-        _ = BakExchangeStore.Live.Rates(Server);
+        _ = BakExchangeStore.Live.Rates(_server);
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
         db.Open();
         using var tx = db.BeginTransaction();
@@ -103,9 +117,9 @@ public sealed class BakNativeInGameEconomyTests
         {
             GiveTradeableOgrines(SellerAccount, 1000);
             await using var sellerPipe = await ClientPipe.OpenAsync(
-                SellerAccount, seller, Map, "Bak-Seller-Socket");
+                SellerAccount, seller, Map, "Bak-Seller-Socket", serverId: _server);
             await using var buyerPipe = await ClientPipe.OpenAsync(
-                BuyerAccount, buyer, Map, "Bak-Buyer-Socket");
+                BuyerAccount, buyer, Map, "Bak-Buyer-Socket", serverId: _server);
             sellerPipe.Session.State.Kamas = 800_000;
             buyerPipe.Session.State.Kamas = 1_000_000;
 
@@ -122,18 +136,18 @@ public sealed class BakNativeInGameEconomyTests
             var updated = await buyerPipe.NextEvent<KamasUpdateEvent>();
             Assert.Equal(500_000, updated.Quantity);
             Assert.Equal(500_000, buyerPipe.Session.State.Kamas);
-            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(BuyerAccount, Server, buyer));
-            Assert.Equal(0, BakExchangeStore.Live.Buffer(BuyerAccount, Server).Kamas);
-            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(SellerAccount, Server).Kamas);
+            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(BuyerAccount, _server, buyer));
+            Assert.Equal(0, BakExchangeStore.Live.Buffer(BuyerAccount, _server).Kamas);
+            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(SellerAccount, _server).Kamas);
             Assert.Equal("SOLD", BakExchangeStore.Live.GetBid(offer.Id).Status);
-            Assert.Single(BakExchangeStore.Live.Purchases(BuyerAccount, Server));
+            Assert.Single(BakExchangeStore.Live.Purchases(BuyerAccount, _server));
 
             // Network retries may recover a recent receipt but never debit twice.
             await DispatchNative(buyerPipe, action: 6, ogrines: 1000);
             var again = await buyerPipe.NextEvent<KamasUpdateEvent>();
             Assert.Equal(500_000, again.Quantity);
-            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(BuyerAccount, Server, buyer));
-            Assert.Single(BakExchangeStore.Live.Purchases(BuyerAccount, Server));
+            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(BuyerAccount, _server, buyer));
+            Assert.Single(BakExchangeStore.Live.Purchases(BuyerAccount, _server));
         }
         finally
         {
@@ -145,16 +159,16 @@ public sealed class BakNativeInGameEconomyTests
     [Fact]
     public async Task Two_live_game_sessions_settle_reverse_kama_purchase_without_double_payment()
     {
-        const long buyerAccount = 8_900_012_904, sellerAccount = 8_900_012_905;
+        long buyerAccount = BuyerAccount, sellerAccount = SellerAccount;
         long buyer = NewCharacter(buyerAccount, "Bak-Reverse-Buyer", 1_000_000);
         long seller = NewCharacter(sellerAccount, "Bak-Reverse-Seller", 200_000);
         try
         {
             GiveTradeableOgrines(sellerAccount, 1000);
             await using var buyerPipe = await ClientPipe.OpenAsync(
-                buyerAccount, buyer, Map, "Bak-Reverse-Buyer");
+                buyerAccount, buyer, Map, "Bak-Reverse-Buyer", serverId: _server);
             await using var sellerPipe = await ClientPipe.OpenAsync(
-                sellerAccount, seller, Map, "Bak-Reverse-Seller");
+                sellerAccount, seller, Map, "Bak-Reverse-Seller", serverId: _server);
             buyerPipe.Session.State.Kamas = 1_000_000;
             sellerPipe.Session.State.Kamas = 200_000;
             var serverInfo = await BakHttpApi.RespondAsync(
@@ -164,7 +178,7 @@ public sealed class BakNativeInGameEconomyTests
             Assert.Equal(200, serverInfo.StatusCode);
             using (var info = System.Text.Json.JsonDocument.Parse(serverInfo.Json))
             {
-                Assert.Equal(Server, info.RootElement.GetProperty("server_id").GetInt64());
+                Assert.Equal(_server, info.RootElement.GetProperty("server_id").GetInt64());
                 Assert.Equal(1_000_000L,
                     info.RootElement.GetProperty("character_kamas").GetInt64());
             }
@@ -181,20 +195,20 @@ public sealed class BakNativeInGameEconomyTests
             using (var after = System.Text.Json.JsonDocument.Parse(afterEscrow.Json))
                 Assert.Equal(500_000L,
                     after.RootElement.GetProperty("character_kamas").GetInt64());
-            var bid = Assert.Single(BakExchangeStore.Live.AccountBids(buyerAccount, "ACTIVE", Server));
+            var bid = Assert.Single(BakExchangeStore.Live.AccountBids(buyerAccount, "ACTIVE", _server));
             Assert.False(bid.SellingOgrines);
 
             // The opposite client invokes the real authenticated BaK HTTP
             // purchase path; no unverified game-socket action ID is assumed.
-            const string body = "{\"serverId\":1,\"ogrinesQuantity\":1000,\"kamasQuantity\":500000,\"rate\":500}";
+            string body = $$"""{"serverId":{{_server}},"ogrinesQuantity":1000,"kamasQuantity":500000,"rate":500}""";
             var paid = await BakHttpApi.RespondAsync(BakHttpApi.Prefix + "Sale/BuyKamas",
                 "POST", body, new System.Collections.Specialized.NameValueCollection(),
                 sellerAccount, BakExchangeStore.Live);
             Assert.Equal(200, paid.StatusCode);
             Assert.Equal("SOLD", BakExchangeStore.Live.GetBid(bid.Id).Status);
-            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(sellerAccount, Server).Kamas);
-            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(buyerAccount, Server, buyer));
-            Assert.Equal(0, BakExchangeStore.Live.Buffer(buyerAccount, Server).Kamas);
+            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(sellerAccount, _server).Kamas);
+            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(buyerAccount, _server, buyer));
+            Assert.Equal(0, BakExchangeStore.Live.Buffer(buyerAccount, _server).Kamas);
 
             using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
             {
@@ -210,8 +224,8 @@ public sealed class BakNativeInGameEconomyTests
                 sellerAccount, BakExchangeStore.Live);
             Assert.Equal(200, replay.StatusCode);
             Assert.Equal(paid.Json, replay.Json);
-            Assert.Single(BakExchangeStore.Live.Purchases(sellerAccount, Server));
-            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(sellerAccount, Server).Kamas);
+            Assert.Single(BakExchangeStore.Live.Purchases(sellerAccount, _server));
+            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(sellerAccount, _server).Kamas);
         }
         finally
         {
@@ -223,27 +237,27 @@ public sealed class BakNativeInGameEconomyTests
     [Fact]
     public async Task Game_socket_kama_listing_escrows_authenticated_character_once()
     {
-        const long account = 8_900_012_903;
+        long account = BuyerAccount;
         long character = NewCharacter(account, "Bak-Other-Socket", 1_000_000);
         try
         {
             await using var pipe = await ClientPipe.OpenAsync(account, character, Map,
-                "Bak-Other-Socket");
+                "Bak-Other-Socket", serverId: _server);
             pipe.Session.State.Kamas = 1_000_000;
 
             await DispatchNative(pipe, action: 3, ogrines: 1000);
             Assert.Equal(500_000, (await pipe.NextEvent<KamasUpdateEvent>()).Quantity);
             var offer = Assert.Single(BakExchangeStore.Live.AccountBids(account, "ACTIVE"));
             Assert.False(offer.SellingOgrines);
-            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(account, Server, character));
-            Assert.Equal(0, BakExchangeStore.Live.Buffer(account, Server).Kamas);
+            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(account, _server, character));
+            Assert.Equal(0, BakExchangeStore.Live.Buffer(account, _server).Kamas);
 
             // Duplicate listing cannot charge a second 500k.
             await DispatchNative(pipe, action: 3, ogrines: 1000);
-            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(account, Server, character));
+            Assert.Equal(500_000, BakExchangeStore.Live.CharacterKamas(account, _server, character));
             var canceled = BakExchangeStore.Live.CancelBid(account, offer.Id);
             Assert.Equal("CANCELED", canceled.Status);
-            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(account, Server).Kamas);
+            Assert.Equal(500_000, BakExchangeStore.Live.Buffer(account, _server).Kamas);
         }
         finally
         {
