@@ -6948,7 +6948,8 @@ namespace Jondo.Unity.Server.Handlers
                                                  ronda, armables.Select(c => ClaveDeFila(c.Efecto)), critico,
                                                  fallsAtItsCastersTurn: (inItsCastersTurn || afterItsCastersTurn) && hasta >= 0
                                                                         && (hasta == byOwnDuration || hasta == byTheRowsLeft),
-                                                 heldThroughItsCastersTurn: !inItsCastersTurn && afterItsCastersTurn);
+                                                 heldThroughItsCastersTurn: !inItsCastersTurn && afterItsCastersTurn,
+                                                 ofTheBehaviour: deConducta);
             }
 
             // Every spell this cast ran that still has rows under a trigger, AT ITS GRADE: one
@@ -7809,22 +7810,37 @@ namespace Jondo.Unity.Server.Handlers
                 // the Reina's phase II, off her threshold, waits on her Pommeau's and Lame's deaths
                 // however many rounds later they come.
                 bool suyoParaSiempre = enganche.CaducaEnRonda < 0 && EsDelBandoDeLosMonstruos(fight, suLanzador);
-                // What swaps him goes first, and the rest finds him where he went: Nileza's
-                // reflection is drawn around the cell she lands on (EffectEngine.SwapsBeforeTheRest).
-                var swapsFirst = Managers.EffectEngine.SwapsBeforeTheRest(armadas);
-                if (swapsFirst.Count == 0) swapsFirst = Managers.EffectEngine.RevivalsBeforeTheRest(armadas);
-                var tandas = swapsFirst.Count == 0
-                    ? new List<IReadOnlyList<Managers.SpellEffect>> { armadas }
-                    : new List<IReadOnlyList<Managers.SpellEffect>> { swapsFirst, armadas.Where(row => !swapsFirst.Contains(row)).ToList() };
-                for (int t = 0; t < tandas.Count; t++)
+                // A hook the behaviour re-arms every turn, for that turn (a row counting its own
+                // trigger rounds), is the behaviour going on too, though not for good: what its
+                // cast leaves waiting is the behaviour's when it comes. Zuhul V's 33185 casts 33186
+                // at his turn end, whose wait (33147) lays the Ruptura Ébano: 33148, whose «EK» rows
+                // count the two Vestigios' deaths (33169) and end it (33170 g2: 406 on 33148, Zuhul's
+                // state 56 and the Dard's 7390 off). Not the behaviour's, they were armed for the
+                // round after only, the Vestigios died later, and Zuhul kept 56 for good.
+                bool susEsperasDeConducta = !suyoParaSiempre && enganche.OfTheBehaviour
+                                            && EsDelBandoDeLosMonstruos(fight, suLanzador);
+                long waitsBefore = fight.BehaviourWaitsOf;
+                if (susEsperasDeConducta) fight.BehaviourWaitsOf = suLanzador.Id;
+                try
                 {
-                    var tanda = tandas[t];
-                    if (t > 0 && !quien.IsAlive) break;
-                    await LanzarPorOrdenAsync(stream, fight, suLanzador, enganche.Hechizo, enganche.Grado, quien,
-                                              quien.CellId, disparador, tanda, enganche.Critico,
-                                              rondaDelEnganche: enganche.PuestoEnRonda, soloAlObjetivo: true,
-                                              conducta: suyoParaSiempre);
+                    // What swaps him goes first, and the rest finds him where he went: Nileza's
+                    // reflection is drawn around the cell she lands on (EffectEngine.SwapsBeforeTheRest).
+                    var swapsFirst = Managers.EffectEngine.SwapsBeforeTheRest(armadas);
+                    if (swapsFirst.Count == 0) swapsFirst = Managers.EffectEngine.RevivalsBeforeTheRest(armadas);
+                    var tandas = swapsFirst.Count == 0
+                        ? new List<IReadOnlyList<Managers.SpellEffect>> { armadas }
+                        : new List<IReadOnlyList<Managers.SpellEffect>> { swapsFirst, armadas.Where(row => !swapsFirst.Contains(row)).ToList() };
+                    for (int t = 0; t < tandas.Count; t++)
+                    {
+                        var tanda = tandas[t];
+                        if (t > 0 && !quien.IsAlive) break;
+                        await LanzarPorOrdenAsync(stream, fight, suLanzador, enganche.Hechizo, enganche.Grado, quien,
+                                                  quien.CellId, disparador, tanda, enganche.Critico,
+                                                  rondaDelEnganche: enganche.PuestoEnRonda, soloAlObjetivo: true,
+                                                  conducta: suyoParaSiempre);
+                    }
                 }
+                finally { fight.BehaviourWaitsOf = waitsBefore; }
                 return;
             }
             // Once for every time it was hooked in its round (ActiveSpell.Veces), while it is still on.
@@ -9023,12 +9039,16 @@ namespace Jondo.Unity.Server.Handlers
             // grade 3, whose own "1160 under TE" is what takes Furor I away a turn later.
             bool alLanzar = string.Equals(disparador, Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase);
 
-            // What a monster's behaviour leaves waiting is its behaviour still, when it comes.
-            if (conducta)
+            // What a monster's behaviour leaves waiting is its behaviour still, when it comes; and
+            // so is what a hook it re-arms every turn leaves (FightInstance.BehaviourWaitsOf).
+            bool esperasDeSuConducta = conducta
+                                       || (fight.BehaviourWaitsOf != 0 && fight.BehaviourWaitsOf == quienLanza?.Id);
+            if (esperasDeSuConducta)
             {
                 foreach (var c in consecuencias)
                 {
                     if (c.Buff is { Pendiente: true } espera) espera.DeConducta = true;
+                    if (!conducta) continue;
                     // A row that reads the blows, left by a spell the behaviour chained, is the
                     // monster's for the whole fight like the behaviour's own (EffectEngine): the
                     // Ush Galesh's 6264 casts 6238, which casts 6239, whose 1061 shares every blow

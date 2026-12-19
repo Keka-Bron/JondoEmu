@@ -1621,6 +1621,16 @@ namespace Jondo.Unity.World.Fights
         public bool CastThroughPortal { get; set; }
 
         /// <summary>
+        /// The monster whose behaviour is going on through a hook it re-arms every turn, for as
+        /// long as that hook's cast is resolved (zero: none): what that cast leaves waiting is the
+        /// behaviour's when it comes (Buff.DeConducta), as from a hook for good. Zuhul V's 33184
+        /// arms 33185 at each of his turn starts, for that turn; at its end 33185 casts 33186,
+        /// whose wait is the Ruptura Ébano (33147 then 33148, whose «EK» rows on the Vestigios
+        /// end it).
+        /// </summary>
+        public long BehaviourWaitsOf { get; set; }
+
+        /// <summary>
         /// The bonus, in percent, of the damage and the healing of the cast being resolved when it
         /// went through portals (PortalNetwork.BonusPercent); zero the rest of the time.
         /// </summary>

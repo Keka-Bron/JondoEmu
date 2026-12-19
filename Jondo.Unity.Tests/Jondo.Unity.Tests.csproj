@@ -33,6 +33,8 @@
   <ItemGroup>
     <!-- The rows each played quest was played with, checked by PlayedQuestContentTests. -->
     <None Include="Content\played_quest_rows.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Client 3.8.2.5 rows of Zuhul V's spells (world.db SpellLevels), written over the test world by ZuhulVTests. -->
+    <None Include="Combat\ZuhulVRows.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
