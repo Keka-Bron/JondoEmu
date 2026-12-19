@@ -106,6 +106,10 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             var character = Character(session);
             if (character == null) return;
+            // A window of an earlier connection that was never saved nor reset left its edits
+            // behind: they are not on this client's screen, and the next edit and save of that
+            // build must not write them.
+            CharacterPresets.DiscardAll(character.Id);
             await session.SendAsync(PresetMessages.Live.Snapshot(session, character, CharacterPresets.Of(character.Id)));
         }
 
@@ -178,14 +182,18 @@ namespace Jondo.Unity.Server.Handlers
         /// Replacing the saved data with CurrentState here silently destroyed
         /// every other set as soon as the player inspected it; only explicit
         /// draft edits + SaveAsync may modify a saved set.
+        /// The client also sends it from UpdateCurrentPreset while a build is being edited, and
+        /// redraws the build from the answer (OnPresetUpdated): the answer is the build as the
+        /// server holds it for the window -- its draft when it has one --, so what the window shows
+        /// is what a later save writes.
         /// </summary>
         private static async Task UpdateAsync(GameSession owner, string uuid, int uid)
         {
             var character = Character(owner);
-            var saved = CharacterPresets.Find(owner.CharacterId, uuid);
-            if (character == null || saved == null) return;
+            var shown = CharacterPresets.Held(owner.CharacterId, uuid);
+            if (character == null || shown == null) return;
             await owner.SendAsync(new CharacterPresetInfoResponse(true,
-                PresetMessages.Live.Card(owner, character, saved)), uid);
+                PresetMessages.Live.Card(owner, character, shown)), uid);
         }
 
         /// <summary>

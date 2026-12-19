@@ -109,6 +109,10 @@ namespace Jondo.Unity.Server.Managers
             return _drafts.GetOrAdd((characterId, uuid), saved.Copy());
         }
 
+        /// <summary>The build as the window holds it, without opening a draft: its draft, or the saved one.</summary>
+        public static Preset? Held(long characterId, string uuid)
+            => _drafts.TryGetValue((characterId, uuid), out var draft) ? draft : Find(characterId, uuid);
+
         /// <summary>Whether the window has edits of this build not saved yet.</summary>
         public static bool HasDraft(long characterId, string uuid) => _drafts.ContainsKey((characterId, uuid));
 
@@ -175,7 +179,10 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
-        /// <summary>Drop unsaved edits after a class change; saved equipment builds remain.</summary>
+        /// <summary>
+        /// Drop unsaved edits -- after a class change, or when the character enters the world with
+        /// a fresh window --; saved equipment builds remain.
+        /// </summary>
         internal static void DiscardAll(long characterId)
         {
             foreach (var key in _drafts.Keys.Where(k => k.Character == characterId).ToList())

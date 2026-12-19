@@ -173,10 +173,10 @@ namespace JondoFix
                 catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Item window: {ex.Message}"); }
             }
 
-            if (F10Pressed())
+            switch (AdminWindowKeys.For(KeyPressed(k => k.f10Key), KeyPressed(k => k.escapeKey), _window != null))
             {
-                if (_window != null) Close();
-                else Open();
+                case AdminWindowKeys.Action.Open: Open(); break;
+                case AdminWindowKeys.Action.Close: Close(); break;
             }
 
             if (_window != null)
@@ -209,12 +209,12 @@ namespace JondoFix
                 ShowRows(typed);
         }
 
-        private static bool F10Pressed()
+        private static bool KeyPressed(Func<UnityEngine.InputSystem.Keyboard, UnityEngine.InputSystem.Controls.KeyControl> key)
         {
             try
             {
                 var keyboard = UnityEngine.InputSystem.Keyboard.current;
-                return keyboard != null && keyboard.f10Key.wasPressedThisFrame;
+                return keyboard != null && key(keyboard).wasPressedThisFrame;
             }
             catch
             {
