@@ -285,6 +285,8 @@ namespace Jondo.Unity.Server.Handlers
             await InventoryMessages.WeighAsync(session);
 
             await TickQuestObjectivesAsync(session, objectives);
+            // A box can be what a quest asks to use: The Memory of Water's turquoise heart (2573).
+            await Quests.OnItemUsedAsync(session, item.Template);
 
             Console.WriteLine($"[Items] {character} opens a {item.Template} (group {opened.Group.Id}): " +
                               string.Join(", ", given.ConvertAll(g => $"{g.Quantity} x {g.ItemId}")) + ".");
