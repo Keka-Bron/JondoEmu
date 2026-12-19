@@ -1,5 +1,6 @@
 using System.Linq;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Xunit;
 
@@ -47,6 +48,32 @@ namespace Jondo.Unity.Tests.Combat
             Row(beliade, Halos.Shape, 13, 0, 0, 2);
             Assert.Equal(2, Halos.Of(beliade.Buffs, 1).Count);
             Assert.NotNull(off);
+        }
+
+        /// <summary>
+        /// The client draws a belaura and counts a counter only off rows in force; a row of the
+        /// hidden family (7) is one still waiting for its trigger, and it skips it.
+        /// </summary>
+        [Theory]
+        [InlineData(403)]
+        [InlineData(404)]
+        [InlineData(408)]
+        [InlineData(409)]
+        [InlineData(432)]
+        [InlineData(433)]
+        [InlineData(434)]
+        [InlineData(4070)]
+        [InlineData(4071)]
+        [InlineData(4072)]
+        [InlineData(4073)]
+        public void Halo_and_counter_rows_travel_in_force(int effect)
+            => Assert.Equal(0, FightProtocol.FamiliaDelEmbrujo(effect, 0, 0));
+
+        [Fact]
+        public void Other_rows_with_no_boost_keep_the_hidden_family()
+        {
+            Assert.Equal(FightProtocol.HiddenFamily, FightProtocol.FamiliaDelEmbrujo(1160, 0, 0));
+            Assert.Equal(2, FightProtocol.FamiliaDelEmbrujo(950, 0, 0));
         }
 
         [Fact]

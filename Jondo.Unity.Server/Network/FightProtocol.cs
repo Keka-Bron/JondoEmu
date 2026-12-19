@@ -401,6 +401,7 @@ namespace Jondo.Unity.Server.Network
         ///   Category == 3           -> 4          modifier of a specific spell, IT IS DRAWN
         ///                                         ("Flecha Helada: +8 de daños básicos")
         ///   effect 950              -> 2          sets a state, drawn as an icon
+        ///   halo or counter row     -> 0          in force from the moment it lands (3.8)
         ///   Boost == 0              -> 7          internal machinery, NOT drawn
         ///   Boost == 1, Category 0  -> not sent   characteristic bonus, IT IS DRAWN
         /// </summary>
@@ -414,9 +415,21 @@ namespace Jondo.Unity.Server.Network
             // 952 is a state row too -- the state it switches off rides in its value -- so it is
             // drawn with them. No capture shows one; the family is the reading, not a measure.
             if (efecto == PoneEstado || efecto == DesactivaEstado) return 2;
+            // A halo's or a counter's row (client 3.8) is in force from the moment it lands. The
+            // client reads 7 as a row still waiting for its trigger, and works out a fighter's
+            // halos and counters only from the rows in force: sent as 7, the Beliade's 403 was
+            // skipped and her belaura was never drawn.
+            if (HaloOrCounterRow(efecto)) return 0;
             if (boost == 0) return HiddenFamily;
             return 0;                 // characteristic bonus: f15 does not travel
         }
+
+        /// <summary>
+        /// A halo's row (403, 404, 408, 409, and the shapes 432-434) or a counter's (4070-4073).
+        /// </summary>
+        private static bool HaloOrCounterRow(int efecto)
+            => Jondo.Unity.World.Fights.Halos.IsRow(efecto) || efecto is 432 or 433
+               || Jondo.Unity.World.Fights.Counters.IsRow(efecto);
 
         /// <summary>
         /// The family the panel does not draw. A waiting row travels with it whatever its
