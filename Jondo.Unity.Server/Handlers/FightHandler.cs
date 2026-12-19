@@ -5720,6 +5720,13 @@ namespace Jondo.Unity.Server.Handlers
                 Program.LogDebug($"[Fight] Spell {spell}: cell {cell} is out of sight from {caster.CellId}.");
                 return;
             }
+            // And not through a prison's wall, unless its level goes through them (FightPrisons):
+            // the client offers no such cell (FightState.wmx).
+            if (!Managers.FightPrisons.MayCast(fight, spell, grade, caster.CellId, cell))
+            {
+                Program.LogDebug($"[Fight] Spell {spell}: a prison's wall stands between {caster.CellId} and {cell}.");
+                return;
+            }
             if (cost <= 0) cost = DefaultCastCost;
             // The spell's own modifiers of its AP cost: 285 takes off, 296 adds -- the weapon's too, a
             // trial's «Las armas tienen: -1 PA».
@@ -6842,7 +6849,17 @@ namespace Jondo.Unity.Server.Handlers
                 // The latest round a row's own duration reaches: a hook lasting just that falls as
                 // that row would as a buff, at its caster's turn start in that round.
                 int byOwnDuration = -1;
-                bool alternating = grupo.Any(c => Managers.EffectEngine.IsAnAlternatingHook(c.Caster, grupo.Key.HechizoOrigen, grupo.Key.NivelOrigen, c.Efecto));
+                // The latest round a row's delay and its trigger rounds reach. Its delay is counted in
+                // rounds from the cast, whoever's turn it came in: what it waits for is already
+                // its due, and a hook lasting just that is not held through its caster's next turn
+                // as the rows of a cast after his turn are. 33170 g2, the end of Zuhul's Ébène
+                // rupture, is «792 33357-2 under TB, delay 1, trigger duration 1» -- the cycle
+                // starting again with the Matrix --; the rupture ends when the second Vestige dies,
+                // in a player's turn after Zuhul's. Held through his turn of the round after next,
+                // the hook went off at that turn start too, and the Matrix came twice in a row (the
+                // live summit fight, rounds 7 and 8): a second square laid while the first stood.
+                int byADelay = -1;
+                bool alternating =grupo.Any(c => Managers.EffectEngine.IsAnAlternatingHook(c.Caster, grupo.Key.HechizoOrigen, grupo.Key.NivelOrigen, c.Efecto));
                 foreach (var c in grupo)
                 {
                     // The row of an alternating clock that casts the next spell waits as a buff of
@@ -6859,8 +6876,12 @@ namespace Jondo.Unity.Server.Handlers
                     // "792 9438 under TB, delay 3". Held for the round after the cast only, the hook
                     // fell first, and he stayed in Zenith, invulnerable, for the rest of the fight.
                     if (c.Efecto is { Duration: 0, Delay: > 0 } delayed)
-                        suya = Math.Max(suya, ronda + delayed.Delay
-                                              + (Managers.EffectEngine.CountsItsTriggerRounds(delayed) ? delayed.TriggerDuration : 1));
+                    {
+                        int waited = ronda + delayed.Delay
+                                     + (Managers.EffectEngine.CountsItsTriggerRounds(delayed) ? delayed.TriggerDuration : 1);
+                        suya = Math.Max(suya, waited);
+                        byADelay = Math.Max(byADelay, waited);
+                    }
                     hasta = Math.Max(hasta, suya);
                     // A row's trigger duration is a duration of its own too, when it is a real count
                     // and the row is on its caster: the Sacurador's Tact, cast in his turn, is «when I
@@ -6952,7 +6973,8 @@ namespace Jondo.Unity.Server.Handlers
                                                  ronda, armables.Select(c => ClaveDeFila(c.Efecto)), critico,
                                                  fallsAtItsCastersTurn: (inItsCastersTurn || afterItsCastersTurn) && hasta >= 0
                                                                         && (hasta == byOwnDuration || hasta == byTheRowsLeft),
-                                                 heldThroughItsCastersTurn: !inItsCastersTurn && afterItsCastersTurn,
+                                                 heldThroughItsCastersTurn: !inItsCastersTurn && afterItsCastersTurn
+                                                                            && hasta != byADelay,
                                                  ofTheBehaviour: deConducta);
             }
 
@@ -12680,13 +12702,13 @@ namespace Jondo.Unity.Server.Handlers
         internal static Managers.MonsterTactics.Board BoardOf(FightInstance fight)
         {
             var blockers = MapManager.GetLosBlockers(fight.ArenaMapId);
-            var shut = Managers.FightPrisons.Shut(fight);
+            var prisons = Managers.FightPrisons.Of(fight);
             return new Managers.MonsterTactics.Board
             {
-                // Not across a prison's border from where the one playing stands (FightPrisons).
+                // Not across a prison's wall from where the one playing stands (FightPrisons).
                 Walkable = cell => PisableEnCombate(fight, cell)
-                                   && (shut.Count == 0 || fight.CurrentFighter is not { } mover
-                                       || Managers.FightPrisons.SameSide(shut, mover.CellId, cell)),
+                                   && (prisons.Count == 0 || fight.CurrentFighter is not { } mover
+                                       || Managers.FightPrisons.MayWalk(prisons, mover.CellId, cell)),
                 Sees = (from, to) => MapGeometry.HasLineOfSight(from, to,
                     cell => (blockers != null && blockers.Contains(cell)) || BlocksSight(fight, cell)),
                 Fighters = TodosLosCombatientes(fight).ToList(),
@@ -13422,6 +13444,13 @@ namespace Jondo.Unity.Server.Handlers
             if (LaysATrap(spell, monsterGrade) && TrapCells(fight, null).Contains(aim))
             {
                 Program.LogDebug($"[Fight] {monster.Id}'s spell {spell} lays a trap and cell {aim} already holds one.");
+                return false;
+            }
+
+            // Not through a prison's wall, as a player's (CastAsync, FightPrisons).
+            if (!Managers.FightPrisons.MayCast(fight, spell, monsterGrade, monster.CellId, aim))
+            {
+                Program.LogDebug($"[Fight] {monster.Id}'s spell {spell}: a prison's wall stands between {monster.CellId} and {aim}.");
                 return false;
             }
 

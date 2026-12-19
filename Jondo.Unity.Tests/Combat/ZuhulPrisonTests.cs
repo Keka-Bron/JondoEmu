@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.World.Combat;
 using Jondo.Unity.World.Fights;
 using Jondo.Unity.World.Maps;
 using Xunit;
@@ -48,6 +49,13 @@ namespace Jondo.Unity.Tests.Combat
             using var doc = JsonDocument.Parse(File.ReadAllText(path));
             foreach (var row in doc.RootElement.EnumerateObject())
             {
+                if (row.Name == "ignorePrisonGlyph")
+                {
+                    // The client levels that go through the prisons (SpellLevels.IgnorePrisonGlyph).
+                    foreach (var level in row.Value.EnumerateArray().Select(v => v.GetString()!.Split(':')))
+                        SpellEffects.WriteGoesThroughPrisons(int.Parse(level[0]), int.Parse(level[1]));
+                    continue;
+                }
                 var key = row.Name.Split(':');
                 if (key[0] == "ground")
                 {
@@ -311,6 +319,157 @@ namespace Jondo.Unity.Tests.Combat
                 Assert.All(players, p => Assert.True(p.IsAlive));
             }
             finally { Forget(); }
+        }
+
+        /// <summary>A spell no client level lets through a prison's walls (not in the fixture's list).</summary>
+        private const int Walled = 990301;
+
+        /// <summary>A state an area row puts on whoever it reaches, to see whom it reached.</summary>
+        private const int Reached = 990302;
+
+        private static SpellEffect OnEveryEnemy => new()
+        {
+            EffectId = EffectSupport.AddState, Value = Reached, Duration = 2, TargetMask = "A", Triggers = "I",
+            Forma = 'C', Tamano = 63,
+        };
+
+        /// <summary>
+        /// The square bars spells both ways too (33376's 4040 rows, spell rule 0: the client's
+        /// m_forbiddenSpellCastIntoPrisonIds and ...OutOfPrisonIds): no cast at a prisoner from the
+        /// board nor at the board from the square, and an area leaves out the cells across the wall
+        /// from its caster -- Zuhul's blows on «A» reached the two shut in it live. The levels the
+        /// client marks ignorePrisonGlyph go through: the kill of the square (33604) and the rest of
+        /// its machinery.
+        /// </summary>
+        [Fact]
+        public async Task No_spell_crosses_the_prison_s_walls_but_its_own_machinery()
+        {
+            WriteRows();
+            try
+            {
+                var (fight, zuhul, players) = await StartAsync();
+                var pair = Pair(fight);
+                var prisoners = players.Where(p => p.Buffs.TieneEstado(Prisoner)).ToList();
+                pair[0].CellId = 102; pair[1].CellId = 117;
+                prisoners[0].CellId = 129; prisoners[1].CellId = 158;
+                players[0].CellId = 157;
+
+                Assert.False(FightPrisons.MayCast(fight, Walled, 1, players[0].CellId, prisoners[0].CellId));
+                Assert.False(FightPrisons.MayCast(fight, Walled, 1, prisoners[0].CellId, players[0].CellId));
+                Assert.False(FightPrisons.MayCast(fight, Walled, 1, zuhul.CellId, prisoners[1].CellId));
+                Assert.True(FightPrisons.MayCast(fight, Walled, 1, prisoners[0].CellId, pair[0].CellId));
+                Assert.True(FightPrisons.MayCast(fight, 33604, 1, zuhul.CellId, prisoners[0].CellId));
+
+                await FightHandler.AplicarEfectosAsync(null, fight, zuhul, Walled, 1, zuhul, EffectEngine.AlLanzar,
+                    zuhul.CellId, tirada: new[] { OnEveryEnemy });
+                Assert.True(players[0].Buffs.TieneEstado(Reached));
+                Assert.All(prisoners, p => Assert.False(p.Buffs.TieneEstado(Reached)));
+
+                await FightHandler.AplicarEfectosAsync(null, fight, zuhul, 33604, 1, zuhul, EffectEngine.AlLanzar,
+                    zuhul.CellId, tirada: new[] { OnEveryEnemy });
+                Assert.All(prisoners, p => Assert.True(p.Buffs.TieneEstado(Reached)));
+            }
+            finally { Forget(); }
+        }
+
+        private static Glifo Prison(int id, int walking, int spells, params int[] cells)
+            => new(-1, cells, 33148, 1, 0, -1, "a,A", Disparo.AlPisar)
+               {
+                   Id = id, Tipo = EffectSupport.PrisonGlyph, PrisonWalking = walking, PrisonSpells = spells,
+               };
+
+        /// <summary>
+        /// A prison's one-way rules, as the client fills its cells from them (gbc.bjct..bjcy): walking
+        /// 1 bars the way out and 2 the way in, spells 1 the casts in and 2 the casts out. Zuhul's
+        /// Ébène rupture (33148 o12/o13, dice 1/2) splits the board in two halves nobody walks out of
+        /// nor casts out of.
+        /// </summary>
+        [Fact]
+        public void A_one_way_prison_keeps_its_own_way()
+        {
+            var noWayOut = new List<Glifo> { Prison(1, FightPrisons.OutOrInto, FightPrisons.InOrOutOf, 100, 101) };
+            Assert.False(FightPrisons.MayWalk(noWayOut, 100, 200));
+            Assert.True(FightPrisons.MayWalk(noWayOut, 200, 100));
+            Assert.True(FightPrisons.MayWalk(noWayOut, 100, 101));
+            Assert.False(FightPrisons.SpellCrosses(noWayOut, 100, 200));
+            Assert.True(FightPrisons.SpellCrosses(noWayOut, 200, 100));
+
+            var noWayIn = new List<Glifo> { Prison(1, FightPrisons.InOrOutOf, FightPrisons.OutOrInto, 100, 101) };
+            Assert.True(FightPrisons.MayWalk(noWayIn, 100, 200));
+            Assert.False(FightPrisons.MayWalk(noWayIn, 200, 100));
+            Assert.True(FightPrisons.SpellCrosses(noWayIn, 100, 200));
+            Assert.False(FightPrisons.SpellCrosses(noWayIn, 200, 100));
+
+            // The rupture's two halves: from one half to the other is out of the first.
+            var halves = new List<Glifo>
+            {
+                Prison(1, FightPrisons.OutOrInto, FightPrisons.InOrOutOf, 100, 101),
+                Prison(2, FightPrisons.OutOrInto, FightPrisons.InOrOutOf, 200, 201),
+            };
+            Assert.False(FightPrisons.MayWalk(halves, 101, 200));
+            Assert.False(FightPrisons.SpellCrosses(halves, 201, 100));
+            Assert.True(FightPrisons.SpellCrosses(halves, 300, 100));
+        }
+
+        /// <summary>A spell standing for 33170 g2's last row, and the one it casts.</summary>
+        private const int RuptureEnd = 990303, CycleStart = 990304;
+
+        /// <summary>
+        /// The Matrix comes once when the Ébène rupture ends: 33170 g2 casts the cycle again
+        /// («792 33357-2 under TB, delay 1, trigger duration 1», 33357 g2 casting 33375, the Matrix,
+        /// at once). The rupture ends when its second Vestige dies, in a player's turn after
+        /// Zuhul's: the row's hook was held through Zuhul's turn of the round after next as well,
+        /// went off at that turn start too, and the live summit fight had the Matrix in rounds 7
+        /// and 8, a second square laid while the first stood.
+        /// </summary>
+        [Fact]
+        public void The_matrix_comes_once_when_the_ebony_rupture_ends()
+        {
+            SpellEffects.Write(RuptureEnd, 1,
+                "[{\"effectUid\":990303,\"effectId\":792,\"order\":0,\"targetMask\":\"C\",\"duration\":0,\"delay\":1," +
+                "\"triggers\":\"TB\",\"effectTriggerDuration\":1,\"diceNum\":" + CycleStart + ",\"diceSide\":1,\"value\":999," +
+                "\"zoneDescr\":{\"cellIds\":[],\"shape\":80,\"param1\":1,\"param2\":0}}]");
+            SpellEffects.Write(CycleStart, 1, "[]");
+            try
+            {
+                var fight = new FightInstance(1, Summit, ZuhulBoard);
+                var zuhul = new Fighter
+                {
+                    Id = -1, TeamId = 1, CellId = ZuhulPost, IsMonster = true, MonsterId = 8427, Level = 200,
+                    MaxHP = 100000, CurrentHP = 100000, MaxAP = 20, CurrentAP = 20, MaxMP = 0, CurrentMP = 0,
+                };
+                var player = Player(10, 445, 30000);
+                fight.AddOpponent(zuhul); fight.AddPlayer(player);
+                fight.StartFight();
+                int round = fight.RoundNumber;
+
+                // Off the Vestige's death, in the player's turn after Zuhul's.
+                var outcomes = EffectEngine.Resolver(fight, zuhul, RuptureEnd, 1, zuhul, EffectEngine.AlLanzar, round,
+                                                     celdaApuntada: zuhul.CellId);
+                FightHandler.EngancharLoPendiente(outcomes, RuptureEnd, 1, zuhul.Id, round, offATrigger: true,
+                                                  inItsCastersTurn: false, afterItsCastersTurn: true);
+                var hook = Assert.Single(zuhul.Buffs.ActiveSpells, h => h.Hechizo == RuptureEnd && h.Filas != null);
+
+                // Zuhul's turn start of the next round: it goes off there.
+                AdvanceTo(fight, zuhul, round + 1);
+                FightHandler.TurnStartSweep(fight, zuhul);
+                Assert.Contains(hook, zuhul.Buffs.ActiveSpells);
+                Assert.True(hook.Vivo(round + 1));
+
+                // And his turn start of the round after: gone before the turn's hooks go off.
+                AdvanceTo(fight, zuhul, round + 2);
+                FightHandler.TurnStartSweep(fight, zuhul);
+                Assert.DoesNotContain(hook, zuhul.Buffs.ActiveSpells);
+            }
+            finally { SpellEffects.ForgetWritten(); }
+        }
+
+        private static void AdvanceTo(FightInstance fight, Fighter who, int round)
+        {
+            for (int turn = 0; turn < 40 && !(fight.RoundNumber == round && fight.CurrentFighter == who); turn++)
+                fight.NextTurn();
+            Assert.Equal(round, fight.RoundNumber);
+            Assert.Same(who, fight.CurrentFighter);
         }
     }
 }

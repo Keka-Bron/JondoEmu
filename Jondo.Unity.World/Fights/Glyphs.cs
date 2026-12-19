@@ -142,8 +142,9 @@ namespace Jondo.Unity.World.Fights
         /// its spell rule (FightMark's constructor), and fills each cell's CellMarkData from them:
         /// 0 bars both ways (m_forbiddenEntryPrisonIds and m_forbiddenExitPrisonIds for walking,
         /// m_forbiddenSpellCastIntoPrisonIds and ...OutOfPrisonIds for spells), 1 and 2 one way
-        /// each. INFERRED: the server hands the row's dice as the mark's params, as it does a
-        /// portal's (only 0, 1 and 2 occur in the data's 4040 rows).
+        /// each (walking: 1 no way out, 2 no way in; spells: 1 none cast in, 2 none cast out --
+        /// gbc.bjct..bjcy). INFERRED: the server hands the row's dice as the mark's params, as it
+        /// does a portal's (only 0, 1 and 2 occur in the data's 4040 rows).
         /// </summary>
         public int PrisonWalking { get; set; }
         public int PrisonSpells { get; set; }

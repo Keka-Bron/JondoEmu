@@ -56,16 +56,20 @@ internal static class CombatMarks
 
     /// <summary>
     /// A shown-only mark, laid as its effect (4040 or 4074) with its footprint and its value as
-    /// a glyph's are; null when this build's protocol has no kind for it. INFERRED: the action
-    /// and the params of these two kinds are not measured; a glyph's are used.
+    /// a glyph's are; null when this build's protocol has no kind for it. A prison's params are
+    /// its walking and spell rules, which the client keeps in each cell's CellMarkData (see
+    /// FightPrisons): sent as 0, every prison was barred both ways on the client's side.
+    /// INFERRED: the action and the params are not measured; the rules ride as a portal's dice do.
     /// </summary>
     internal static GameActionFightEvent? Shown(Glifo mark)
     {
-        FightMarkType? kind = mark.Tipo == EffectSupport.PrisonGlyph ? FightMarkType.PrisonGlyph : PreviewKind;
+        bool prison = mark.Tipo == EffectSupport.PrisonGlyph;
+        FightMarkType? kind = prison ? FightMarkType.PrisonGlyph : PreviewKind;
         if (kind is not { } markKind) return null;
         int cell = mark.Centro >= 0 ? mark.Centro : mark.Casillas.FirstOrDefault();
         return Place(mark.Tipo, mark.Dueno, mark.Id, markKind, mark.HechizoQueLoPuso, mark.GradoQueLoPuso,
-            cell, Footprint(mark), param3: mark.Color);
+            cell, Footprint(mark), param1: prison ? mark.PrisonWalking : 0, param2: prison ? mark.PrisonSpells : 0,
+            param3: mark.Color);
     }
 
     internal static GameActionFightEvent Aura(Glifo glyph, int grade)
