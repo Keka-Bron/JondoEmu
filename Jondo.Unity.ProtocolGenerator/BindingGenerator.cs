@@ -162,7 +162,7 @@ public sealed partial class BindingGenerator
             foreach (string member in binding.IgnoredStableMembers)
             {
                 if (!members.Add(member)) throw Error($"Duplicate stable member: {binding.Name}.{member}.");
-                _ = DefaultValue(Parameter(parameters, member).Type);
+                _ = IgnoredDefault(Parameter(parameters, member));
             }
             // Bindings define the semantic surface, not exhaustive wire coverage.
             // Unmapped fields/groups remain raw-only and default on output.
@@ -340,7 +340,7 @@ public sealed partial class BindingGenerator
         foreach (var (name, member) in binding.Fields)
             args.Add(member, ReadValue(Field(wire, name), Constructor(stable).Parameters.Single(p => p.Name == member).Type, $"value.{Pascal(name)}", defaultOnAbsence: binding.DefaultOnAbsence.Contains(name)));
         foreach (string member in binding.IgnoredStableMembers)
-            args.Add(member, DefaultValue(Constructor(stable).Parameters.Single(p => p.Name == member).Type));
+            args.Add(member, IgnoredDefault(Constructor(stable).Parameters.Single(p => p.Name == member)));
         foreach (var (name, oneof) in binding.Oneofs)
         {
             string expression = $"value.{Pascal(name)}Case switch\n        {{\n";
@@ -440,6 +440,13 @@ public sealed partial class BindingGenerator
         Message(field.TypeName).Descriptor.Options?.MapEntry == true ? Message(field.TypeName) : null;
     private static bool IsNullable(ITypeSymbol type) => type.NullableAnnotation == NullableAnnotation.Annotated ||
         type is INamedTypeSymbol { OriginalDefinition.SpecialType: SpecialType.System_Nullable_T };
+    // A member a profile does not carry takes the default its record declares, when it declares one
+    // (an enum has no other stable default), and otherwise the type's own.
+    private string IgnoredDefault(IParameterSymbol parameter) =>
+        parameter.HasExplicitDefaultValue && parameter.ExplicitDefaultValue is { } value && parameter.Type.TypeKind == TypeKind.Enum
+            ? $"({Type(parameter.Type)}){Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture)}"
+            : DefaultValue(parameter.Type);
+
     private string DefaultValue(ITypeSymbol type, int depth = 0)
     {
         if (depth > 32) throw Error($"Recursive default construction for {type}.");
