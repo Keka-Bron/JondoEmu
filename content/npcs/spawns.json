@@ -21516,6 +21516,27 @@
     {"map": 243270407, "npc": 8120, "cell": 339, "orientation": 3, "criterion": "Qa=2570&Qo>19747&Qo<19749", "why": "Ninartu back at the Jardín Ocre, where the champion stood (2570 objective 19748)."},
     {"map": 243139843, "npc": 8120, "cell": 290, "orientation": 3, "criterion": "Qa=2570&Qo>19748&Qo<19749", "why": "Ninartu beside Tiama at the sisters' statues (2570 objective 19749). No source gives his cell: visible, not next to Tiama (263), facing the player."},
     {"map": 243139330, "npc": 8096, "cell": 300, "orientation": 3, "criterion": "Qa=2570&Qo>19711&Qo<19712", "why": "The spirit of Ninma over the stream below the third dam [22,62] once its barrier is gone (2570 objective 19712). No source gives her cell: visible, not on the dam's symbol (273), facing the player."},
-    {"map": 243015174, "npc": 8035, "cell": 242, "orientation": 3, "criterion": "Qa=2570&Qo>19749&Qo<19714", "why": "Joris on the third terrace of the temple of the primordial waters (2570 objective 19713, Zuhul's third purification, DPN 2.5 step 4). No source gives his cell: the same visible cell as on the second terrace, facing the player."}
+    {"map": 243015174, "npc": 8035, "cell": 242, "orientation": 3, "criterion": "Qa=2570&Qo>19749&Qo<19714", "why": "Joris on the third terrace of the temple of the primordial waters (2570 objective 19713, Zuhul's third purification, DPN 2.5 step 4). No source gives his cell: the same visible cell as on the second terrace, facing the player."},
+    {
+      "map": 245367305,
+      "npc": 8092,
+      "cell": 341,
+      "orientation": 3,
+      "why": "La Decana (8092), keeper of the Ecos Hieraticos at the door of the Echoes (entrance map 245367305, 3.8 dungeons 219/220): her dialogue tree for this map exists (opening 71445) but no spawn placed her, so the dungeon could not be entered. No source gives her cell: INFERRED visible open-floor cell beside the arrival cell, facing the player (orientation 3)."
+    },
+    {
+      "map": 246946052,
+      "npc": 8102,
+      "cell": 273,
+      "orientation": 3,
+      "why": "Tiama (8102) in the adventure exit room. Exit room of the Ecos Hieraticos (3.8 dungeons 219/220): content/world/dungeon_exits.json names this NPC and reply as the way out ('Abandonar los Ecos'), and npcs/dialogues.json has her tree for the map, but no spawn placed her, so the winners landed in an empty room with no exit. No source gives her cell: INFERRED visible open-floor cell two steps from the landing cell 259, facing the player (orientation 3)."
+    },
+    {
+      "map": 246945792,
+      "npc": 8099,
+      "cell": 273,
+      "orientation": 3,
+      "why": "La Venganza de Tiama (8099) in the normal exit room, the twin of 246946052. Exit room of the Ecos Hieraticos (3.8 dungeons 219/220): content/world/dungeon_exits.json names this NPC and reply as the way out ('Abandonar los Ecos'), and npcs/dialogues.json has her tree for the map, but no spawn placed her, so the winners landed in an empty room with no exit. No source gives her cell: INFERRED visible open-floor cell two steps from the landing cell 259, facing the player (orientation 3)."
+    }
   ]
 }
