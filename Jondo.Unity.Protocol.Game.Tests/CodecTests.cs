@@ -84,4 +84,17 @@ public sealed class CodecTests
         Assert.Throws<InvalidProtocolBufferException>(() => _codec.Decode(Frame(2, "kqz", [0x12, 0xff], 1)));
         Assert.Throws<GameConversionException>(() => _codec.Decode([0x12, 0x00]));
     }
+
+#if !JONDO_MODERN_PROTOCOL
+    [Fact]
+    public void A_zaap_choice_carries_its_source_teleporter_at_tag_one()
+    {
+        // hjc from a zaapi window: source Prism 2 (tag 1), destination Subway 1 (tag 2), the map (tag 3).
+        var request = new TeleportRequest(191105026, TeleporterType.Subway, TeleporterType.Prism);
+        var envelope = _codec.ReadEnvelope(_codec.Encode(new(request, 4)));
+        Assert.Equal("hjc", envelope.Alias);
+        Assert.Equal(Convert.FromHexString("08021001188290905B"), envelope.Content.Value.ToByteArray());
+        Assert.Equal(request, Assert.IsType<TeleportRequest>(_codec.Decode(_codec.Encode(new(request, 4))).Content));
+    }
+#endif
 }

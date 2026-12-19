@@ -9743,6 +9743,7 @@
       "name": "TeleportRequest",
       "fields": {
         "fqce": "DestinationType",
+        "fqcf": "SourceType",
         "fqcg": "MapId"
       },
       "kind": "request"
