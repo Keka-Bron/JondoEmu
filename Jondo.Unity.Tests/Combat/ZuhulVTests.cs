@@ -28,7 +28,9 @@ namespace Jondo.Unity.Tests.Combat
     public class ZuhulVTests
     {
         private const int Invulnerable = 56, DardInRupture = 7390, RuptureOn = 7240;
-        private const int ZuhulPost = 153, DardLeftPost = 126;
+        /// <summary>Zuhul's post and the Dard's left post on their board, 243013122 (npc_fights.json).</summary>
+        private const int ZuhulPost = 166, DardLeftPost = 126;
+        private const long ZuhulBoard = 243013122;
 
         /// <summary>The spells the rows below cast that do nothing these tests look at.</summary>
         private static readonly (int Spell, int Grade)[] LeftEmpty =
@@ -70,7 +72,7 @@ namespace Jondo.Unity.Tests.Combat
         /// <summary>The 2572 row's fight: Zuhul g5 on his post, the Dard g1 on its left post, a player.</summary>
         private static async Task<(FightInstance Fight, Fighter Zuhul, Fighter Dard, Fighter Player)> StartAsync()
         {
-            var fight = new FightInstance(1, 243017222, 243019270);
+            var fight = new FightInstance(1, 243017222, ZuhulBoard);
             var zuhul = Monster(-2, ZuhulPost, 8427, 3600);
             var dard = Monster(-3, DardLeftPost, 8431, 1000);
             var player = new Fighter
@@ -107,11 +109,13 @@ namespace Jondo.Unity.Tests.Combat
             => FightHandler.HurtAsync(null, fight, by, 1, 1, who, who.CellId, tirada: new[] { Huge });
 
         /// <summary>
-        /// The Dard starts on the left post, 126, off the board (npc_fights.json: the two 2572 rows and
-        /// the summit's): one of the three cells its Túnel takes it to (33261 g1), in the middle of the
-        /// body its behaviour lays round it (33282 -> 33291 g1 -> 2191 on 140, 113, 154, 141 and 127;
-        /// the row on 126 itself is the client's only, m_flags 16). The board sees 126 past none of
-        /// the five others, and a blow on one of them hits the Dard.
+        /// The Dard starts on the left post, 126 (npc_fights.json: the two 2572 rows and the summit's):
+        /// one of the three cells its Túnel takes it to (33261 g1), in the middle of the body its
+        /// behaviour lays round it (33282 -> 33291 g1 -> 2191 on 140, 113, 154, 141 and 127; the row
+        /// on 126 itself is the client's only, m_flags 16), and a blow on one of them hits the Dard.
+        /// The rows no longer flag it «offBoard»: on its fights' real board, «Zuhul's Terrace»
+        /// (243013122), the three posts and all their body cells are ground, where the terraces'
+        /// hidden map 243019270 used before had none of them.
         /// </summary>
         [Fact]
         public async Task The_dard_stands_on_its_left_post_and_is_hit_through_its_body()
@@ -133,7 +137,7 @@ namespace Jondo.Unity.Tests.Combat
                 Assert.All(dards, m =>
                 {
                     Assert.Equal(DardLeftPost, m.GetProperty("cell").GetInt32());
-                    Assert.True(m.TryGetProperty("offBoard", out var off) && off.GetBoolean());
+                    Assert.False(m.TryGetProperty("offBoard", out var off) && off.GetBoolean());
                 });
 
                 var (fight, _, dard, player) = await StartAsync();
