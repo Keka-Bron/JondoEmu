@@ -12890,9 +12890,13 @@ namespace Jondo.Unity.Server.Handlers
                     ProportionalDiagonal = (limits.Flags & Managers.SpellLevelFlags.ProportionalDiagonal) != 0,
                     PerTurn = limits.PorTurno > 0 ? limits.PorTurno : data.MaxCastPerTurn,
                     PerTarget = limits.PorObjetivo > 0 ? limits.PorObjetivo : data.MaxCastPerTarget,
+                    // The data's base damage is a 5 to 10 for a spell with no blow in an element of
+                    // its own; a blow in a picked element (2822) is read for what its die says. The
+                    // adventure Amargura's Destino Macabro (33120, 26 to 40 in his best element)
+                    // weighed 7.5.
                     Damage = !damages ? 0
-                             : data.BaseDamageMin + data.BaseDamageMax > 0 ? (data.BaseDamageMin + data.BaseDamageMax) / 2.0
-                             : pickedDamage,
+                             : Math.Max(data.BaseDamageMin + data.BaseDamageMax > 0 ? (data.BaseDamageMin + data.BaseDamageMax) / 2.0 : 0,
+                                        pickedDamage),
                     Element = (Jondo.Unity.World.Fights.ElementType)Math.Clamp(data.Element, 0, 4),
                     Zone = zone,
                     ZoneRow = zoneRow,
@@ -12924,6 +12928,10 @@ namespace Jondo.Unity.Server.Handlers
                     EatsSummons = EatsSummons(spell, grade),
                     LastAct = data.APCost > monster.MaxAP && KillsItsCaster(spell, grade),
                     UtilityOnEnemies = mechanicsOnEnemies,
+                    Marks = (hooks && !doesSomethingAtOnce && hooksOnEnemies
+                             && Managers.SpellEffects.De(spell, grade).Any(e => !e.ForClientOnly && Managers.EffectEngine.CastsASpell(e)))
+                            || (BlowsThroughItsChild(spell, grade)
+                                && RowsAtTheCast(spell, grade).Any(e => Managers.EffectEngine.CastsASpell(e) && e.Delay > 0)),
                     UtilityZoneRow = mechanicOnTheAim ? null : ringRow,
                     UtilityEnemyMasks = EnemyMasksAskingAState(mechanicMasks),
                     // A class spell -- a JondoBot's -- is weighed row by row, as the engine reads it;
@@ -12932,6 +12940,8 @@ namespace Jondo.Unity.Server.Handlers
                     Rows = Managers.PlayerSpells.Contains(spell) || HidesItsSideOnly(spell, grade) || KillsEnemiesOnly(spell, grade)
                            || EatsSummons(spell, grade)
                            || SwapsWithItsSide(spell, grade) || RevivesOrOnlyPulls(spell, grade) || shieldRelease
+                           || BlowsThroughItsChild(spell, grade) || HealsWithMoreThanItsHeal(spell, grade)
+                           || BlowAndHelpInOneZone(spell, grade)
                            || Managers.SpellEffects.De(spell, grade).Any(effect => !effect.ForClientOnly
                                && (effect.EffectId is Managers.MonsterTactics.KillsAndReplaces
                                                    or Managers.MonsterTactics.KillsAndReplacesBySummon))
@@ -13090,6 +13100,80 @@ namespace Jondo.Unity.Server.Handlers
             return working.Count > 0
                    && working.All(e => e.EffectId == Jondo.Unity.World.Combat.EffectSupport.Visibility
                                        && NamesItsSideOnly(e.TargetMask ?? ""));
+        }
+
+        /// <summary>The rows of a spell the server runs when it is cast.</summary>
+        private static List<Managers.SpellEffect> RowsAtTheCast(int spell, int grade)
+            => Managers.SpellEffects.De(spell, grade)
+                .Where(e => !e.ForClientOnly && !Managers.EffectEngine.EsMarcadorDeGuion(e.EffectId)
+                            && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+        /// <summary>
+        /// Whether a spell with no blow of its own hurts the enemies through the spell it casts at
+        /// the cell it is aimed at (2794, 2960). The Melancolía de la Vagabunda's Jaula para
+        /// Pájaros (33018, and 33716 in the adventure) draws the cage's green circle on the board --
+        /// a glyph that goes off for nobody («a,F50000») -- and casts, a turn later and on the same
+        /// cell, the blow of 33642 in a circle of four: the guides have the circle hit at her next
+        /// turn. The summary saw a spell of pure mechanics with nothing for the enemy and aimed it
+        /// at its caster, out of its range of one to sixty-three: in twenty rounds it was never
+        /// cast. Weighed by its rows (MonsterTactics.ValueOfRows), the child's blow on whoever its
+        /// circle takes in is what it is worth.
+        /// </summary>
+        internal static bool BlowsThroughItsChild(int spell, int grade)
+        {
+            var rows = RowsAtTheCast(spell, grade);
+            if (rows.Any(e => Managers.MonsterTactics.IsDamage(e.EffectId) && NamesEnemies(e.TargetMask ?? ""))) return false;
+            return rows.Any(e => Managers.EffectEngine.CastsAtTheParentCell(e.EffectId) && e.DiceNum > 0 && e.DiceNum != spell
+                                 && Managers.SpellEffects.De(e.DiceNum, Math.Max(1, e.DiceSide)).Any(child =>
+                                        !child.ForClientOnly && Managers.MonsterTactics.IsDamage(child.EffectId)
+                                        && NamesEnemies(child.TargetMask ?? "")));
+        }
+
+        /// <summary>
+        /// Whether a spell heals with a row the summary reads (108, 1109) and does more for its own
+        /// side with rows it cannot read: a shield (1020, 1039), an invisibility (150), a heal in
+        /// another element (2998 to 3002). Read as a heal, it was worth the life it gives back to a
+        /// wounded one of its side and nothing else. The Amargura de la Psicopompa's monsters carry
+        /// a 7 % heal that goes only while the caster is amalgamated (state 7148, «a,*E7148») next
+        /// to what the spell is for: the Sepulcráneo's Caparazóseo shields its side (32826), the
+        /// Kamaleombra's Kamaluflaje hides it (32931), the boss's Ereshjía heals one of them in his
+        /// best element (32950). With nobody wounded the first two were never cast, where the
+        /// adventure's twins without the 7 % (33106, 33109) were. Weighed by its rows, each row is
+        /// worth what it gives whom it reaches, the caster's own conditions read: the 7 % only
+        /// while amalgamated.
+        /// </summary>
+        internal static bool HealsWithMoreThanItsHeal(int spell, int grade)
+        {
+            var rows = RowsAtTheCast(spell, grade);
+            return rows.Any(e => e.EffectId is Jondo.Unity.World.Combat.EffectSupport.FireHeal
+                                             or Jondo.Unity.World.Combat.EffectSupport.HealPercent)
+                   && rows.Any(e => (e.EffectId is Managers.EffectEngine.ShieldPerLevel or Managers.EffectEngine.ShieldPerLife
+                                                 or Jondo.Unity.World.Combat.EffectSupport.Visibility
+                                     || (Managers.EffectEngine.IsFixedHeal(e.EffectId)
+                                         && e.EffectId != Jondo.Unity.World.Combat.EffectSupport.FireHeal))
+                                    && NamesItsSideOnly(e.TargetMask ?? ""));
+        }
+
+        /// <summary>
+        /// Whether a blow on the enemies heals or boosts its own side in the same zone. The
+        /// Dralamet's Humidificación (33362, and 33772 in the adventure) hurts the enemies of its
+        /// cross and heals the monsters in it and gives them power, as the guides have it. The
+        /// summary weighs it as its blow alone when it is aimed at an enemy, and as nothing aimed
+        /// at one of its side: in the adventure, with the AP for two casts, the bigger blow beside
+        /// it went twice and it was never cast. Weighed by its rows, the blow and the help each
+        /// count for whom they reach.
+        /// </summary>
+        internal static bool BlowAndHelpInOneZone(int spell, int grade)
+        {
+            var rows = RowsAtTheCast(spell, grade).Where(e => e.Forma != 'P').ToList();
+            bool blow = rows.Any(e => Managers.MonsterTactics.IsDamage(e.EffectId) && NamesEnemies(e.TargetMask ?? ""));
+            bool help = rows.Any(e => NamesItsSideOnly(e.TargetMask ?? "")
+                                      && (e.EffectId is Jondo.Unity.World.Combat.EffectSupport.FireHeal
+                                                     or Jondo.Unity.World.Combat.EffectSupport.HealPercent
+                                          || Managers.EffectEngine.IsFixedHeal(e.EffectId)
+                                          || DatabaseManager.EffectMeta(e.EffectId) is { Characteristic: > 0, Sign: > 0 }));
+            return blow && help;
         }
 
         /// <summary>
