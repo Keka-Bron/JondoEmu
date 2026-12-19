@@ -2271,12 +2271,33 @@ namespace Jondo.Unity.Server.Managers
             return DiceOf(sueno, "oyukipoca", sala.Id).Next(OyukipocaPreyOneIn) == 0 ? OyukipocaPrey : 0;
         }
 
-        /// <summary>The objective an NPC a won room shows stands for: a Cocobur dream's or the prey's.</summary>
+        public const int MageAxFragment = 4901;
+        public const int MageAxFragmentObjective = 14949;
+        private const int MageAxFragmentMinimumDifficulty = 3;
+
+        /// <summary>A qualifying cleared combat room can reveal the fragment of Mage Ax.</summary>
+        public static int MageAxFragmentOf(Sueno sueno, Sala sala, Func<int, bool> pending)
+        {
+            if (sueno.FromSouvenir || !sala.Hecha || sala.EsFinal || sala.EsFavor || sala.EsFuente
+                || sala.Miembros.Count == 0 || sueno.Dificultad < MageAxFragmentMinimumDifficulty
+                || PalierOf(sala.Fila) < 2 || !pending(MageAxFragmentObjective))
+                return 0;
+
+            // The guide gives the level and the tier. INFERRED: the odds, those of the other quest encounters.
+            return DiceOf(sueno, "mage-ax-fragment", sala.Id).Next(CocoburOneIn) == 0 ? MageAxFragment : 0;
+        }
+
+        /// <summary>The objective associated with a quest NPC in a cleared room.</summary>
         public static int ObjectiveOfRoomNpc(int npc)
-            => npc == OyukipocaPrey ? OyukipocaPreyObjective : CocoburDreams.FirstOrDefault(d => d.Npc == npc).Objective;
+            => npc switch
+            {
+                MageAxFragment => MageAxFragmentObjective,
+                OyukipocaPrey => OyukipocaPreyObjective,
+                _ => CocoburDreams.FirstOrDefault(d => d.Npc == npc).Objective
+            };
 
         /// <summary>Every NPC a won room may show for a quest.</summary>
-        public static IEnumerable<int> RoomQuestNpcs => CocoburNpcs.Append(OyukipocaPrey);
+        public static IEnumerable<int> RoomQuestNpcs => CocoburNpcs.Append(OyukipocaPrey).Append(MageAxFragment);
 
         /// <summary>
         /// Gobserico's power, 4033 ClearDreamRoom: "ce Gobelin s'occupe du groupe de monstre

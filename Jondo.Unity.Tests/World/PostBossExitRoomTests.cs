@@ -14,7 +14,29 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public sealed class PostBossExitRoomTests
     {
+        [Fact]
+        public void Dark_court_starts_with_the_queen_and_uses_the_exit_after_the_waves()
+        {
+            DungeonManager.Initialize();
+            DimensionDungeons.Forget();
+            DungeonExitRooms.Forget();
+            var court = DungeonManager.Get(83);
+            Assert.NotNull(court);
+            Assert.Equal(137101312L, Assert.Single(court!.Rooms));
+            Assert.Equal(court.FirstRoom, court.LastRoom);
+            Assert.Contains(3726, court.Bosses);
+            Assert.True(DimensionDungeons.FightsInWaves(court.FirstRoom));
+            Assert.False(DimensionDungeons.FightsInWaves(137102336L));
+            Assert.Null(DungeonExitRooms.AfterBoss(137102336L));
+            // The Queen also has a general dialogue. The exit needs her room-specific reply.
+            var queen = NpcDialogues.For(2447, 137103360L);
+            Assert.NotNull(queen);
+            Assert.Equal(18283L, queen!.Opening);
+            Assert.True(queen.Offers(21895L));
+        }
+
         [Theory]
+        [InlineData(83, 137101312L, 137103360L, 136056074L, 2447, 21895L)]
         [InlineData(140, 223875072L, 223875074L, 224660233L, 6946, 69743L)]
         [InlineData(141, 225185792L, 225185794L, 225313792L, 6847, 69193L)]
         [InlineData(42, 218632192L, 218632194L, 216402698L, 6612, 66726L)]
@@ -85,6 +107,8 @@ namespace Jondo.Unity.Tests.World
             131,  // Kumijo: the quest's own template stands in for him while «Quand les esprits s'échauffent» runs.
             139,  // Hell Mina: away while she is sent after Karnhell («Pas de fumée sans feu»).
             108, 109,   // under review: the Brotherhood towers' heart rooms have no NPC of the row.
+            213, 214,   // Source (3.8): La Vagabunda (8088) is not placed yet, at her door either, so nobody gets in.
+            219, 220,   // Source (3.8): Tiama (8102) and her Vengeance (8099) are not placed yet, nor La Decana at the door.
         };
 
         /// <summary>

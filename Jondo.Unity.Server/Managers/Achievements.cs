@@ -427,13 +427,24 @@ namespace Jondo.Unity.Server.Managers
         /// the challenge verdicts and the results screen are still to go, and an mfu in between
         /// would be the one message of that sequence no capture has in it. The map the character
         /// returns to is where exploration is judged anyway (<see cref="OnMapEnteredAsync"/>).
+        ///
+        /// La Source's adventure mode (client 3.8) counts its own: <c>Ek</c>, «Vencer a ... en modo
+        /// aventura en su mazmorra» (9070, 9110-9114, all with the <c>d</c> flag), and <c>Eb</c>,
+        /// «Vencer a los siguientes monstruos en el modo aventura superando un reto» (9068, 9127,
+        /// 9129, 9131, 9133, 9135), the texts of those achievements. An adventure fight counts them
+        /// INSTEAD of <c>EM</c>/<c>Ef</c>: every one of them has a twin on the same monsters with
+        /// <c>EM</c>/<c>Ef</c> and <c>PL&gt;189</c> (9069, 9071...) for the advanced mode that 9104
+        /// opens, and counting an adventure kill there too would earn it without that mode. INFERRED
+        /// from that pairing: no source says whether the official server counts both.
         /// </remarks>
         /// <param name="monsters">Monster template to how many of it were beaten. Summons left out.</param>
-        /// <param name="inDungeon">Whether the fight was in a dungeon room, for <c>EM&gt;id,0,d</c>.</param>
+        /// <param name="inDungeon">Whether the fight was in a dungeon room, for <c>EM&gt;id,0,d</c> and <c>Ek&gt;id,0,d</c>.</param>
         /// <param name="challengesWon">The challenges validated in this fight.</param>
         /// <param name="groupAtLeastPlayerLevel">Whether the challenged group's level is at least the character's.</param>
+        /// <param name="adventure">Whether the fight was in adventure mode (<see cref="AdventureMode.IsAdventureMap"/>).</param>
         public static void AfterFight(IReadOnlyDictionary<int, int> monsters, bool inDungeon,
-                                      IReadOnlyCollection<int> challengesWon, bool groupAtLeastPlayerLevel)
+                                      IReadOnlyCollection<int> challengesWon, bool groupAtLeastPlayerLevel,
+                                      bool adventure = false)
         {
             var book = _book;
             var state = SessionContext.State;
@@ -442,6 +453,19 @@ namespace Jondo.Unity.Server.Managers
             foreach (var (monster, count) in monsters)
             {
                 if (monster <= 0 || count <= 0) continue;
+
+                if (adventure)
+                {
+                    SetTally(AdventureKind, monster, Tally(AdventureKind, monster) + count);
+                    if (inDungeon) SetTally(AdventureDungeonKind, monster, Tally(AdventureDungeonKind, monster) + count);
+                    state.AchievementsPending.UnionWith(book.WaitingOn(AdventureKind, monster));
+                    if (challengesWon.Count > 0)
+                    {
+                        SetTally(AdventureChallengeKind, monster, Tally(AdventureChallengeKind, monster) + count);
+                        state.AchievementsPending.UnionWith(book.WaitingOn(AdventureChallengeKind, monster));
+                    }
+                    continue;
+                }
 
                 SetTally("EM", monster, Tally("EM", monster) + count);
                 if (inDungeon) SetTally(DungeonKind, monster, Tally(DungeonKind, monster) + count);
@@ -571,6 +595,12 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The tally kind for monsters beaten in their dungeon: EM with the "d" flag.</summary>
         private const string DungeonKind = "EMd";
+
+        /// <summary>Monsters beaten in adventure mode (client 3.8): <c>Ek</c>; in their dungeon, <c>Ek</c> with the "d" flag.</summary>
+        private const string AdventureKind = "Ek", AdventureDungeonKind = "Ekd";
+
+        /// <summary>Monsters beaten in adventure mode with a challenge won: <c>Eb</c>.</summary>
+        private const string AdventureChallengeKind = "Eb";
 
         /// <summary>Looks at these achievements and announces the ones earned.</summary>
         private static async Task CheckAsync(GameSession session, IEnumerable<int> candidates)
@@ -828,6 +858,11 @@ namespace Jondo.Unity.Server.Managers
                 // His class: «The Tymador Job» asks PG=13, the class quests and items theirs.
                 "PG" => S.Breed,
 
+                // The lineage he follows, by its id, 0 for none (Lineages): the Carne suprema de Saketsú's
+                // «Qo=19685&BL=5&PO!6827» (34871, client 3.8). The client itself drops the term as
+                // «unknown or unused» (PlayerCriteria, BL), so only the server judges it.
+                "BL" => Lineages.FollowedBy(S.CharacterId, S.Breed),
+
                 // His alignment (Alignments): the side, 0 neutral, 1 Bonta, 2 Brakmar; the level
                 // its quests have raised; the rank its orders' apprenticeships have given.
                 "Ps" => Alignments.CriterionSide(S.CharacterId),
@@ -885,6 +920,8 @@ namespace Jondo.Unity.Server.Managers
                 "HA" => Alterations.Has(S.CharacterId, (int)key) ? 1 : 0,
                 "EM" => Tally(flag == "d" ? DungeonKind : "EM", key),
                 "Ef" => Tally("Ef", key),
+                AdventureKind => Tally(flag == "d" ? AdventureDungeonKind : AdventureKind, key),
+                AdventureChallengeKind => Tally(AdventureChallengeKind, key),
                 "EH" => S.ChallengesDone.Contains((int)key) ? 1 : 0,
                 "EB" or "HD" or "NC" or "EI" or "Eu" or "EJ" or VisitedKind => Tally(op, key),
                 _ when FromIntensity.Contains(op) => AtIntensityOrHarder(op, key),

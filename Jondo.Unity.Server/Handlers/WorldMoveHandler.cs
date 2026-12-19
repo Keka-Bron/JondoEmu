@@ -133,6 +133,9 @@ namespace Jondo.Unity.Server.Handlers
             int cell = (int)(last & 0xFFF);
             int facing = (int)(last >> 12);
 
+            // Where he stood does not count: whoever has just beaten a guard walks away from his side.
+            state.CrossedCells.AddRange(cells[0] == state.CellId ? cells.Skip(1) : cells);
+
             state.PendingMovementMapId = state.MapId;
             state.PendingMovementCellId = cell;
             // Publish the in-flight marker before the destination. A cooperative control
@@ -197,6 +200,10 @@ namespace Jondo.Unity.Server.Handlers
             state.CellId = cell;
             state.PendingMovementMapId = 0;
             state.PendingMovementCellId = -1;
+            // Only what he walked before stopping; it still counts when his next walk ends.
+            int stopped = state.CrossedCells.LastIndexOf(cell);
+            if (stopped >= 0) state.CrossedCells.RemoveRange(stopped + 1, state.CrossedCells.Count - stopped - 1);
+            else state.CrossedCells.Clear();
             DatabaseManager.SaveCurrentCharacter();
         }
 
@@ -234,7 +241,10 @@ namespace Jondo.Unity.Server.Handlers
             // Always answer before changing map. The old branch returned as soon as it found a route
             // on the cell and so deprived edge exits of their jsq. Here a cell without a passage
             // goes on exactly to the usual jqk.
-            if (!TryTakeCompletedMovement(session.State, out long mapId, out int cellId) || stream == null)
+            bool completed = TryTakeCompletedMovement(session.State, out long mapId, out int cellId);
+            int[] crossed = session.State.CrossedCells.ToArray();
+            session.State.CrossedCells.Clear();
+            if (!completed || stream == null)
                 return;
             if (InteractiveTriggers.IsBlocked(mapId, cellId))
             {
@@ -243,6 +253,9 @@ namespace Jondo.Unity.Server.Handlers
             }
             // A quest that only asked to take a few steps here (the tutorial's first objective).
             await Managers.Quests.OnWalkedAsync(session, mapId, cellId);
+            // An NPC on watch the walk came too close to.
+            if (await ScriptedFightHandler.OnWalkedAsync(session, mapId, crossed))
+                return;
             // A plate of a gate that wants characters on all its plates at once.
             await Managers.PlateGates.SteppedAsync(mapId, cellId);
             // A puzzle's cell: the lockpick under the vent, a riddle's numbered tiles.
@@ -422,10 +435,11 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// Teleports the current character to an arbitrary known roleplay map. The destination
-        /// cell is selected from the map's walkable-cell data, as close to its centre as possible.
+        /// cell is <paramref name="landing"/>, or the walkable one nearest to it; with none it is selected
+        /// from the map's walkable-cell data, as close to its centre as possible.
         /// Returns that cell, or null when the map cannot safely receive the character.
         /// </summary>
-        public static async Task<int?> TeleportAsync(NetworkStream stream, long targetMapId)
+        public static async Task<int?> TeleportAsync(NetworkStream stream, long targetMapId, int landing = 0)
         {
             if (targetMapId <= 0 || MapManager.GetMapInfo(targetMapId) == null) return null;
             if (await Managers.Jail.KeepsInAsync(stream)) return null;
@@ -461,6 +475,9 @@ namespace Jondo.Unity.Server.Handlers
                 arrival = cell;
             }
             if (arrival < 0) return null;
+            if (landing > 0)
+                arrival = MapManager.GetStandable(targetMapId)?.Contains(landing) == true
+                    ? landing : MapManager.GetNearestWalkableCell(targetMapId, landing);
 
             // Where a capture has measured the landing (content/maps/arrivals.json): Ganymed's
             // «Seguir a Ganymed» puts the player on the Dofusarium's cell 127; leaving the Celestial

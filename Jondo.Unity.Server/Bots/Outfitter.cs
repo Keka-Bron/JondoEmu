@@ -279,6 +279,45 @@ namespace Jondo.Unity.Server.Bots
             return plan;
         }
 
+        /// <summary>
+        /// Stable, character-specific style variation in visible equipment. Only real
+        /// wearable craftable pieces are considered, with a bounded loss of power.
+        /// Keeps the class's combat role and does not invent an item or bypass level gates.
+        /// </summary>
+        internal static Plan Diverse(int level, Element element, IEnumerable<Piece> pool, int seed)
+        {
+            var eligible = pool.Where(p => p.Level is > 0 && p.Level <= level)
+                .GroupBy(p => p.Gid).Select(g => g.First()).ToArray();
+            var baseline = Best(level, element, eligible);
+            var result = new Plan();
+            foreach (var (slot, piece) in baseline.Slots) result.Slots[slot] = piece;
+            result.Score = baseline.Score;
+
+            // Only what the look shows: boots and belt are not drawn, so trading their power buys nothing.
+            foreach (int slot in new[] { Hat, Cloak, Shield })
+            {
+                if (!result.Slots.TryGetValue(slot, out var current)) continue;
+                double before = Score(current, element);
+                var alternatives = eligible.Where(p => SlotsOf(p.Type).Contains(slot)
+                        && p.Gid != current.Gid && !result.Slots.Values.Any(x => x.Gid == p.Gid)
+                        && Score(p, element) >= Math.Max(0.01, before * 0.65))
+                    .OrderByDescending(p => Score(p, element))
+                    .ThenBy(p => p.Gid).Take(20).ToArray();
+                if (alternatives.Length == 0) continue;
+                uint offset = unchecked((uint)(seed * 1664527 + slot * 1013904223));
+                for (int attempt = 0; attempt < alternatives.Length; attempt++)
+                {
+                    var candidate = alternatives[(int)((offset + (uint)attempt) % (uint)alternatives.Length)];
+                    result.Slots[slot] = candidate;
+                    Rate(result, element, p => Score(p, element));
+                    if (result.Score >= baseline.Score * 0.78) break;
+                    result.Slots[slot] = current;
+                    Rate(result, element, p => Score(p, element));
+                }
+            }
+            return result;
+        }
+
         /// <summary>The best piece of every slot on its own; two different rings.</summary>
         private static Plan Single(List<Piece> eligible, Func<Piece, double> score)
         {

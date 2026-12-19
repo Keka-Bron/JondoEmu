@@ -690,6 +690,22 @@
     { "map": 70778880, "cell": 443, "toMap": 185863682, "toCell": 39, "why": "Crackler Mountain [1,-8] to [1,-7]: the graph's cell (Dofus 2) sent it to 280, which is not standable in [1,-7] and fell back to the left side." },
     { "map": 70778880, "cell": 444, "toMap": 185863682, "toCell": 39, "why": "Crackler Mountain [1,-8] to [1,-7]: the graph's cell (Dofus 2) sent it to 280, which is not standable in [1,-7] and fell back to the left side." },
     { "map": 70778880, "cell": 445, "toMap": 185863682, "toCell": 39, "why": "Crackler Mountain [1,-8] to [1,-7]: the graph's cell (Dofus 2) sent it to 280, which is not standable in [1,-7] and fell back to the left side." },
-    { "map": 70778880, "cell": 446, "toMap": 185863682, "toCell": 39, "why": "Crackler Mountain [1,-8] to [1,-7]: the graph's cell (Dofus 2) sent it to 280, which is not standable in [1,-7] and fell back to the left side." }
+    { "map": 70778880, "cell": 446, "toMap": 185863682, "toCell": 39, "why": "Crackler Mountain [1,-8] to [1,-7]: the graph's cell (Dofus 2) sent it to 280, which is not standable in [1,-7] and fell back to the left side." },
+    {
+      "map": 195301380,
+      "cell": 141,
+      "toMap": 195301382,
+      "toCell": 459,
+      "criterion": "Qa=2040|Qf=2040",
+      "why": "Une douloureuse separation: native quest catalogue, NPC reply ids and cave worldgraph."
+    },
+    {
+      "map": 195298308,
+      "cell": 109,
+      "toMap": 195429380,
+      "toCell": 418,
+      "why": "The stairs at the top right of the city's second map lead to its square (Dofus pour les noobs, «Le dragon noir», the picture with the stairs circled and the one after it). The client has no border between the two maps on this side."
+    },
+    {"map": 195301388, "cell": 231, "toMap": 195301386, "toCell": 231, "criterion": "(Qa=2041&Qo>14510)|Qf=2041", "why": "«Le dragon noir»: Ludrune's beer is drunk once, and it alone led to the swamp as the Nimbos see it, with the gate. Whoever has seen through the illusion finds the gate again from the same islet. INFERRED: the cell, the one the beer is drunk on, and where the beer lands."}
   ]
 }

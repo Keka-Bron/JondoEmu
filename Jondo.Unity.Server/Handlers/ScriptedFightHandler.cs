@@ -32,9 +32,15 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> StartAsync(GameSession session, NpcFights.Fight fight, long mapId)
         {
             using var scope = SessionContext.Push(session);
-            IReadOnlyList<(int Monster, int Grade)> AtHisLevel(IReadOnlyList<(int Monster, int Grade)> members) => fight.ByLevel
-                ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
-                : members;
+            // On a map in adventure mode a monster with an adventure grade stands at it, whatever
+            // the row says: the engine's one rule (AdventureMode), as for the groups of the map.
+            long board = fight.ArenaMapId != 0 ? fight.ArenaMapId : mapId;
+            IReadOnlyList<(int Monster, int Grade)> AtHisLevel(IReadOnlyList<(int Monster, int Grade)> members)
+                => (fight.ByLevel
+                        ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
+                        : members)
+                   .Select(m => (m.Monster, AdventureMode.GradeOn(board, MobSpawnManager.GetMonsterData(m.Monster)) ?? m.Grade))
+                   .ToList();
             // His allies too: the bodyguard of «La bande des Toxines» has a grade every 20 levels.
             var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.DrawMonsters()));
             if (group == null) return false;
@@ -47,9 +53,8 @@ namespace Jondo.Unity.Server.Handlers
             // And the waves that come in later (Dark Vlad's chafers, the allies some bring), at his
             // level as the first ones are.
             if (fight.Waves.Count > 0)
-                FightHandler.WavesInNextFight(characterId, fight.ByLevel
-                    ? fight.Waves.Select(w => w with { Monsters = AtHisLevel(w.Monsters), Allies = AtHisLevel(w.Allies) }).ToList()
-                    : fight.Waves);
+                FightHandler.WavesInNextFight(characterId,
+                    fight.Waves.Select(w => w with { Monsters = AtHisLevel(w.Monsters), Allies = AtHisLevel(w.Allies) }).ToList());
             // And what the quest adds to it: the Yokai Nana lent, Kuatinbe's Pandasiman.
             if (!fight.Rules.IsEmpty) FightHandler.RulesInNextFight(characterId, fight.Rules);
             long before = SessionContext.State.FightId;
@@ -58,11 +63,11 @@ namespace Jondo.Unity.Server.Handlers
                 alliesMustLive: fight.AlliesMustLive,
                 winMapId: fight.WinMapId, winCellId: fight.WinCellId, winMarks: fight.Marks,
                 alliesPlayedBy: fight.AlliesPlayed ? characterId : 0,
-                defeatFree: fight.DefeatFree, solo: fight.Solo,
+                defeatFree: fight.DefeatFree, solo: fight.Solo, allowCompanion: fight.AllowCompanion, peopleCap: fight.PeopleCap,
                 loseMapId: fight.LoseMapId, loseCellId: fight.LoseCellId,
                 startCells: fight.Start, loseMarks: fight.LoseMarks,
                 protectedAlly: fight.ProtectedAlly, surviveUntilRound: fight.SurviveUntilRound,
-                invulnerableEnemies: fight.InvulnerableEnemies, wagerKamas: fight.WagerKamas);
+                invulnerableEnemies: fight.InvulnerableEnemies, wagerKamas: fight.WagerKamas, questFight: true);
             // Taken by the fight when it was built; one that did not start leaves none for the next.
             FightHandler.TakeNextIncarnation(characterId);
             FightHandler.TakeNextWaves(characterId);
@@ -169,9 +174,24 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var ambush = NpcFights.ForEntry(mapId, state.ElementsUsed.Contains);
-            if (ambush == null) return;
+            if (ambush == null || !ambush.BreaksOut(Random.Shared.Next)) return;
             Console.WriteLine($"[ScriptedFight] {state.CharacterName} is ambushed coming onto {mapId}.");
             await StartAsync(session, ambush, mapId);
+        }
+
+        /// <summary>
+        /// The character has finished a walk over <paramref name="crossed"/>: an NPC on watch it came
+        /// too close to attacks (a row with «reach»). Whether a fight started.
+        /// </summary>
+        public static async Task<bool> OnWalkedAsync(GameSession session, long mapId, IReadOnlyCollection<int> crossed)
+        {
+            using var scope = SessionContext.Push(session);
+            var state = SessionContext.State;
+            if (state.IsInFight || state.FightId != 0) return false;
+            var watch = NpcFights.ForWalk(mapId, crossed, state.ElementsUsed.Contains);
+            if (watch == null || !watch.BreaksOut(Random.Shared.Next)) return false;
+            Console.WriteLine($"[ScriptedFight] {state.CharacterName} walks too close to NPC {watch.NpcId} on {mapId}.");
+            return await StartAsync(session, watch, mapId);
         }
 
         /// <summary>Whether a chained fight waits for this character, ready or not; for the tests.</summary>

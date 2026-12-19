@@ -39,6 +39,23 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async Task Pinsecte_halves_the_remaining_life_on_each_hit()
+        {
+            const int Pinsecte = 4748;
+            if (SpellEffects.De(Pinsecte, 1).Count == 0) return;
+            var (fight, _, bare, monster) = Forge();
+            bare.CurrentHP = 8000;
+            foreach (int left in new[] { 4000, 2000 })
+            {
+                await FightHandler.AplicarEfectosAsync(null, fight, monster, Pinsecte, 1, bare,
+                                                       EffectEngine.AlLanzar, bare.CellId);
+                Assert.Equal(left, bare.CurrentHP);
+                Assert.Equal(20000, bare.MaxHP);
+                Assert.True(bare.IsAlive);
+            }
+        }
+
+        [Fact]
         public async Task Braquage_takes_its_share_of_life_from_all_but_the_invulnerable()
         {
             if (SpellEffects.De(Braquage, 1).Count == 0 || SpellStates.Of(Invulnerable) == null) return;

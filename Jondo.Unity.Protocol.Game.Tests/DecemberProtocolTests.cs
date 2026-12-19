@@ -13,7 +13,7 @@ public sealed class DecemberProtocolTests
     {
         // PlayerSpellUi.OnLineageSelected -> ggx.bksn -> lzi.ghyn/tag 1.
         byte[] wire = Convert.FromHexString("122608FFFFFFFFFFFFFFFFFF0112190A13747970652E616E6B616D612E636F6D2F6C7A6912020806");
-        Assert.Equal(new GameFrame(new CharacterLineageSetRequest(6), -1), _codec.Decode(wire));
+        Assert.Equal(new GameFrame(new LineageSelectRequest(6), -1), _codec.Decode(wire));
     }
 
     [Theory]
@@ -90,6 +90,23 @@ public sealed class DecemberProtocolTests
         var envelope = _codec.ReadEnvelope(_codec.Encode(new(new CosmeticInventoryAddObjectsRequest([3, 5]), 0)));
         Assert.Equal("mbh", envelope.Alias);
         Assert.Equal(Convert.FromHexString("0A020305"), envelope.Content.Value.ToByteArray());
+    }
+
+    [Fact]
+    public void Lineages_go_by_their_names()
+    {
+        // kwe: map lineage -> {experience 1, bonus 2, level 3} at tag 1, the followed one at tag 2.
+        var lineages = new CharacterLineagesEvent(new Dictionary<int, CharacterLineage> { [5] = new(300000, null, 2) }, 5);
+        var envelope = _codec.ReadEnvelope(_codec.Encode(new(lineages, null)));
+        Assert.Equal("kwe", envelope.Alias);
+        Assert.Equal(Convert.FromHexString("0A0A0805120608E0A71218021005"), envelope.Content.Value.ToByteArray());
+        var back = Assert.IsType<CharacterLineagesEvent>(_codec.Decode(_codec.Encode(new(lineages, null))).Content);
+        Assert.Equal(5, back.CurrentLineageId);
+        Assert.Equal(new CharacterLineage(300000, null, 2), back.Lineages[5]);
+
+        // lzi: the lineage picked, answered by lzo.
+        Assert.Equal("lzi", _codec.ReadEnvelope(_codec.Encode(new(new LineageSelectRequest(7), 3))).Alias);
+        Assert.Equal("lzo", _codec.ReadEnvelope(_codec.Encode(new(new LineageSelectResponse(LineageSelectResult.Success), 3))).Alias);
     }
 }
 #endif

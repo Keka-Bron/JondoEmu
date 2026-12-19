@@ -33,6 +33,28 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Empty(always.Takes);
         }
 
+        /// <summary>
+        /// A row with «reach» starts when a walk passes that close to its NPC, wherever it ends, and
+        /// no longer once its mark is left; a reply to that NPC does not start it.
+        /// </summary>
+        [Fact]
+        public void A_guard_on_watch_attacks_whoever_walks_close_by()
+        {
+            var guard = Read("""{"npc": 4755, "map": 7, "reach": 1, "marks": -5, "monsters": [{"monster": 5437, "grade": 0}]}""");
+            Assert.Equal(1, guard.Reach);
+
+            const int post = 300;
+            int beside = Jondo.Unity.World.Maps.MapGeometry.GetNeighbors(post).First();
+            int apart = Enumerable.Range(0, 560).First(c => Jondo.Unity.World.Maps.MapGeometry.Distance(c, post) == 2);
+            NpcFights.Fight? Walk(long map, int[] crossed, bool beaten = false, bool met = true)
+                => NpcFights.WatchAmong(new[] { guard }, map, crossed, _ => beaten, _ => met, npc => npc == 4755 ? new[] { post } : []);
+
+            Assert.Same(guard, Walk(7, [beside, apart]));
+            Assert.Null(Walk(7, [apart]));
+            Assert.Null(Walk(8, [beside]));
+            Assert.Null(Walk(7, [beside], beaten: true));
+        }
+
         private static NpcFights.Fight Read(string row)
         {
             using var doc = JsonDocument.Parse(row);

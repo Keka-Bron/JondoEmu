@@ -38,6 +38,19 @@ namespace Jondo.Unity.Server.Managers
     /// </remarks>
     public static class DungeonKeyring
     {
+        internal static void EnsureTable(SqliteConnection connection)
+        {
+            using var command = connection.CreateCommand();
+            command.CommandText = @"
+                CREATE TABLE IF NOT EXISTS CharacterKeyring (
+                    CharacterId INTEGER NOT NULL,
+                    DungeonId INTEGER NOT NULL,
+                    Week TEXT NOT NULL DEFAULT '',
+                    PRIMARY KEY (CharacterId, DungeonId)
+                );";
+            command.ExecuteNonQuery();
+        }
+
         /// <summary>The weekday the keyring comes back.</summary>
         public const DayOfWeek ResetDay = DayOfWeek.Tuesday;
 

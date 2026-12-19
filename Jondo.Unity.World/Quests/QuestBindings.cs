@@ -429,6 +429,14 @@ namespace Jondo.Unity.World.Quests
         public string Criterion { get; init; } = "";
 
         /// <summary>
+        /// Select the applicable action when one control has several states. A different
+        /// state silently skips this row. The selected row still checks its own costs.
+        /// </summary>
+        public string When { get; init; } = "";
+
+        public bool AppliesToClick(System.Func<string, bool> holds) => When.Length == 0 || holds(When);
+
+        /// <summary>
         /// Whether an <see cref="QuestBindingKind.Objectives"/> row is met: every objective it waits
         /// for done, and its criterion holding.
         /// </summary>
@@ -738,7 +746,7 @@ namespace Jondo.Unity.World.Quests
     /// </summary>
     public sealed record QuestBindingFight(long ArenaMapId, int Incarnates, int IncarnationGrade,
                                            bool DefeatFree, long WinMapId, int WinCellId,
-                                           long LoseMapId = 0, int LoseCellId = 0);
+                                           long LoseMapId = 0, int LoseCellId = 0, bool? Solo = null);
 
     /// <summary>
     /// A row's «lots»: the token handed over <paramref name="Count"/> at a time on a first click
@@ -1250,6 +1258,7 @@ namespace Jondo.Unity.World.Quests
                 UseMarks = Int(row, "useMarks"),
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
                 StayOnMap = row.TryGetProperty("stayOnMap", out var stay) && stay.ValueKind == JsonValueKind.True,
+                When = row.TryGetProperty("when", out var when) ? when.GetString() ?? "" : "",
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,
                 DepleteOnGather = row.TryGetProperty("depleteOnGather", out var deplete) && deplete.ValueKind == JsonValueKind.True,
                 RepeatGives = row.TryGetProperty("repeatGives", out var repeat) && repeat.ValueKind == JsonValueKind.True,
@@ -1272,7 +1281,9 @@ namespace Jondo.Unity.World.Quests
                         Long(fight, "winMap"),
                         Int(fight, "winCell"),
                         Long(fight, "loseMap"),
-                        Int(fight, "loseCell"))
+                        Int(fight, "loseCell"),
+                        fight.TryGetProperty("solo", out var solo) && solo.ValueKind is JsonValueKind.True or JsonValueKind.False
+                            ? solo.GetBoolean() : null)
                     : null,
 
                 // Not `Int(...) == 0 ? default : value`, because -1 IS the default and 0 is a

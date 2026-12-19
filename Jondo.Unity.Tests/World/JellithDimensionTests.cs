@@ -36,10 +36,10 @@ namespace Jondo.Unity.Tests.World
             var dimension = DungeonManager.Get(Dimension)!;
             Assert.Equal(new[] { First, Second, Third, Fourth }, dimension.Rooms);
             Assert.Empty(dimension.Bosses);
-            Assert.Equal(Second, DungeonHandler.AfterAWinIn(First).Map);
-            Assert.Equal(Third, DungeonHandler.AfterAWinIn(Second).Map);
-            Assert.Equal(Fourth, DungeonHandler.AfterAWinIn(Third).Map);
-            Assert.Equal(Hall, DungeonHandler.AfterAWinIn(Fourth).Map);
+            Assert.Equal(Second, DungeonHandler.AfterAWinIn(0, First).Map);
+            Assert.Equal(Third, DungeonHandler.AfterAWinIn(0, Second).Map);
+            Assert.Equal(Fourth, DungeonHandler.AfterAWinIn(0, Third).Map);
+            Assert.Equal(Hall, DungeonHandler.AfterAWinIn(0, Fourth).Map);
             Assert.Equal(Hall, DungeonManager.ChoiceRoom(dimension));
             Assert.False(DungeonManager.IsRoom(Hall));
             Assert.False(DungeonManager.IsRoom(ExitRoom));
@@ -53,7 +53,7 @@ namespace Jondo.Unity.Tests.World
                 var royal = DungeonManager.OfRoom(room)!;
                 Assert.Equal(bosses, royal.Bosses);
                 Assert.Same(dimension, DungeonManager.ChosenFrom(royal));
-                Assert.Equal(ExitRoom, DungeonHandler.AfterAWinIn(room).Map);
+                Assert.Equal(ExitRoom, DungeonHandler.AfterAWinIn(0, room).Map);
                 Assert.Equal(0, DungeonHandler.RecordFightProgress(0, room, won: true));
                 Assert.Same(dimension, DungeonManager.ColouredTo(room));
             }

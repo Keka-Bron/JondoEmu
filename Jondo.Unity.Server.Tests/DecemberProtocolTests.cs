@@ -15,7 +15,7 @@ public sealed class DecemberProtocolTests
         session.BindAccount(99_000_058, 1);
         Jondo.Unity.Protocol.Game.GameRequest[] requests = [
             new Jondo.Unity.Protocol.Game.GuildBulletinSetRequest("Never saved"),
-            new Jondo.Unity.Protocol.Game.CharacterLineageSetRequest(6),
+            new Jondo.Unity.Protocol.Game.LineageSelectRequest(6),
             new Jondo.Unity.Protocol.Game.OutfitRefreshLookRequest(),
             new Jondo.Unity.Protocol.Game.OutfitEquipRequest("Never equipped")];
         foreach (var request in requests)

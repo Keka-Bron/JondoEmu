@@ -267,13 +267,17 @@ namespace Jondo.Unity.World.Content
         /// </remarks>
         public long TeleportsTo { get; init; }
 
+        /// <summary>The cell of that map he lands on («cell»); zero leaves it to the map's centre.</summary>
+        public int TeleportCell { get; init; }
+
         /// <summary>A passage key in interactives/teleports.json, owned by this dialogue's NPC on this map.</summary>
         public int TeleportPassage { get; init; }
 
         /// <summary>
-        /// The dungeon door this reply opens, «key» or «keyring», or empty: the reply goes in by
-        /// the dungeon's key or by the keyring, spent and checked as at any guardian's door
-        /// (DungeonHandler). For the replies the door cannot find by their wording -- Virgil's
+        /// The dungeon door this reply opens, «key», «keyring» or «resume», or empty: the reply goes
+        /// in by the dungeon's key or by the keyring, spent and checked as at any guardian's door
+        /// (DungeonHandler), or back to the room where the run stopped (<see cref="ResumeDoor"/>).
+        /// For the replies the door cannot find by their wording -- Virgil's
         /// «Enseñar las plumas, darle la llave y entrar.» in the first room of Lord Crow's library.
         /// </summary>
         public string Door { get; init; } = "";
@@ -283,6 +287,25 @@ namespace Jondo.Unity.World.Content
 
         /// <summary>The keyring door, <see cref="Door"/>.</summary>
         public const string KeyringDoor = "keyring";
+
+        /// <summary>
+        /// The resume door, <see cref="Door"/>: the reply takes the character back to the room of
+        /// the dungeon where the run stopped, the checkpoint DungeonProgress keeps per character and
+        /// dungeon. With a <see cref="Next"/> it is a step of the conversation instead, offered only
+        /// while there is a room to go back to: the Source keepers' «Retomar la arena donde la
+        /// dejaste» shows «*un lugar aparece en tu mente: mapa#1 *» first, and its «Regresar a este
+        /// lugar» is the reply that goes.
+        /// </summary>
+        public const string ResumeDoor = "resume";
+
+        /// <summary>
+        /// The dungeon this reply's <see cref="Door"/> opens or resumes, by its id, or zero for the one
+        /// whose entrance the conversation is on. Two dungeons can share an entrance and a keeper:
+        /// each Source keeper guards an adventure-mode dungeon and its normal-mode twin behind one
+        /// door, and the reply's wording («Entrar en la arena (modo aventura)», «Entrar en la arena»)
+        /// is not something the server should read.
+        /// </summary>
+        public int Dungeon { get; init; }
 
         /// <summary>
         /// The numbers this reply carries inside its own message, for the client to read into
@@ -373,6 +396,12 @@ namespace Jondo.Unity.World.Content
         public int GivesAlteration { get; init; }
 
         /// <summary>
+        /// How big the reply leaves the character until he leaves the map, as a percentage of his own
+        /// size, or zero: Allisterina sees a giant in «Mientras tanto, un renacimiento» (2420).
+        /// </summary>
+        public int SizeOnMap { get; init; }
+
+        /// <summary>
         /// The alterations this reply takes off the player: Goblasto collecting the four captured
         /// Kabombz looks (758 to 761) of «Un problema de envergadura» (2520).
         /// </summary>
@@ -458,6 +487,13 @@ namespace Jondo.Unity.World.Content
         public int Sulks { get; init; }
 
         /// <summary>
+        /// Whether the NPC walks off instead of sulking in its place: Talok of «La vengeance du
+        /// dernier empereur», answered wrong in his own language, «disparaît et il revient après 5 à
+        /// 10 minutes» (Dofus pour les noobs). For that character only, for <see cref="Sulks"/> minutes.
+        /// </summary>
+        public bool WalksOff { get; init; }
+
+        /// <summary>
         /// A condition on the character, in the client's criterion language, for the reply to be
         /// offered: «PS=1» a woman, «PE=14» who knows the crossed-arms attitude, «Pw>1499» with that
         /// many pods free -- the right answers to the guardian of the bridge of death, which are not
@@ -535,11 +571,26 @@ namespace Jondo.Unity.World.Content
         public bool Verdict { get; init; }
 
         /// <summary>
-        /// Items of which the reply hands over ONE, drawn at random («givesOneOf»): the Kama Baraka's
+        /// Items of which the reply hands over one by default («givesOneOf»): the Kama Baraka's
         /// prize, a zurcarák's ball, a Kerubim potion or a wabbit's paw.
         /// </summary>
         public IReadOnlyList<int> GivesOneOf { get; init; } = Array.Empty<int>();
         public IReadOnlyList<int> GiftWeights { get; init; } = Array.Empty<int>();
+        /// <summary>For distinct quest markers, sample this many entries without replacement.</summary>
+        public int GiftPicks { get; init; } = 1;
+
+        public IEnumerable<int> DrawGifts(Random random)
+        {
+            if (GivesOneOf.Count == 0) yield break;
+            if (GiftPicks == 1)
+            {
+                yield return DrawGift(random.Next(GiftRolls));
+                yield break;
+            }
+            int[] pool = GivesOneOf.ToArray();
+            random.Shuffle(pool);
+            for (int i = 0; i < GiftPicks; i++) yield return pool[i];
+        }
 
         public int GiftRolls => GiftWeights.Count == 0 ? GivesOneOf.Count : GiftWeights.Sum();
 
@@ -1080,15 +1131,23 @@ namespace Jondo.Unity.World.Content
                                         Func<int, bool>? canStart = null, Func<int, bool>? carries = null,
                                         Func<string, bool>? meets = null, int cell = -1,
                                         Func<int, bool>? used = null)
+            => OpeningsThatHold(breed, active, finished, onStep, objectiveDone, canStart, carries, meets, cell, used)
+                .Select(one => one.Line).FirstOrDefault() ?? First();
+
+        /// <summary>Every opening that holds for this character, the one he is greeted with first.</summary>
+        public IEnumerable<(DialogueOpening Opening, DialogueLine Line)> OpeningsThatHold(int breed, Func<int, bool> active, Func<int, bool> finished,
+                                        Func<int, int, bool> onStep, Func<int, int, bool> objectiveDone,
+                                        Func<int, bool>? canStart = null, Func<int, bool>? carries = null,
+                                        Func<string, bool>? meets = null, int cell = -1,
+                                        Func<int, bool>? used = null)
         {
             foreach (var opening in Openings)
             {
                 if (!opening.Holds(active, finished, onStep, objectiveDone, canStart, carries, meets, cell, used)) continue;
                 long message = opening.MessageFor(breed);
                 if (message == 0) continue;
-                return Line(message) ?? new DialogueLine { Message = message };
+                yield return (opening, Line(message) ?? new DialogueLine { Message = message });
             }
-            return First();
         }
 
         public int NpcId { get; init; }
@@ -1242,6 +1301,18 @@ namespace Jondo.Unity.World.Content
     {
         /// <summary>The authored file, relative to the content root.</summary>
         public const string AuthoredFile = "npcs/dialogues.json";
+
+        /// <summary>A multi-item draw uses an unweighted pool without duplicate IDs.</summary>
+        private static int ReadGiftPicks(JsonElement choice)
+        {
+            if (!choice.TryGetProperty("giftPicks", out var count)) return 1;
+            var pool = Numbers(choice, "givesOneOf").ToArray();
+            if (!count.TryGetInt32(out int picks) || picks < 1 || picks > pool.Length
+                || picks > 1 && (pool.Any(i => i <= 0) || pool.Distinct().Count() != pool.Length
+                    || choice.TryGetProperty("giftWeights", out _)))
+                throw new InvalidDataException("giftPicks requires enough distinct, positive, unweighted gifts.");
+            return picks;
+        }
 
         /// <summary>A list of numbers on a JSON entry, or an empty one.</summary>
         private static int[] ReadGiftWeights(JsonElement choice)
@@ -1689,9 +1760,11 @@ namespace Jondo.Unity.World.Content
                             BuysCount = (int)Math.Max(1, Number(choice, "buyCount")),
                             BuysPrice = Number(choice, "buyPrice"),
                             TeleportsTo = Number(choice, "teleport"),
+                            TeleportCell = (int)Number(choice, "cell"),
                             TeleportPassage = (int)Number(choice, "passage"),
                             Door = choice.TryGetProperty("door", out var door) && door.ValueKind == JsonValueKind.String
                                    ? door.GetString() ?? "" : "",
+                            Dungeon = (int)Number(choice, "dungeon"),
                             Parameters = Numbers(choice, "params"),
                             ParameterArgs = ParameterArguments(choice),
                             DreamPointsPercent = (int)Number(choice, "dreamPointsPercent"),
@@ -1717,11 +1790,13 @@ namespace Jondo.Unity.World.Content
                             Verdict = choice.TryGetProperty("verdict", out var verdict) && verdict.ValueKind == JsonValueKind.True,
                             GivesOneOf = Numbers(choice, "givesOneOf").Select(o => (int)o).ToArray(),
                             GiftWeights = ReadGiftWeights(choice),
+                            GiftPicks = ReadGiftPicks(choice),
                             ExtensionFields = ReadChoiceExtensions(choice),
                             Trades = (int)Number(choice, "trade"),
                             TradeCount = (int)Math.Max(1, Number(choice, "tradeCount")),
                             GivesMutation = (int)Number(choice, "mutation"),
                             GivesAlteration = (int)Number(choice, "givesAlteration"),
+                            SizeOnMap = (int)Number(choice, "sizeOnMap"),
                             TakesAlterations = Numbers(choice, "takesAlterations").Select(o => (int)o).ToArray(),
                             TeachesSpell = (int)Number(choice, "teaches"),
                             ThenNpc = (int)Number(choice, "thenNpc"),
@@ -1758,6 +1833,7 @@ namespace Jondo.Unity.World.Content
                             Document = (int)Number(choice, "document"),
                             Compass = Numbers(choice, "compass").Select(o => (int)o).ToArray(),
                             Sulks = (int)Number(choice, "sulks"),
+                            WalksOff = choice.TryGetProperty("walksOff", out var walksOff) && walksOff.ValueKind == JsonValueKind.True,
                             Criterion = choice.TryGetProperty("criterion", out var crit) && crit.ValueKind == JsonValueKind.String
                                         ? crit.GetString() ?? "" : "",
                             Stagings = Numbers(choice, "stagings").Select(o => (int)o).ToArray(),
@@ -1959,6 +2035,8 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteNumber("buyPrice", choice.BuysPrice);
                             if (choice.TeleportsTo != 0)
                                 writer.WriteNumber("teleport", choice.TeleportsTo);
+                            if (choice.TeleportCell != 0)
+                                writer.WriteNumber("cell", choice.TeleportCell);
                             if (choice.TeleportPassage != 0)
                                 writer.WriteNumber("passage", choice.TeleportPassage);
                             if (choice.DreamPointsPercent != 0)
@@ -2010,6 +2088,7 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteStartArray("givesOneOf");
                                 foreach (int o in choice.GivesOneOf) writer.WriteNumberValue(o);
                                 writer.WriteEndArray();
+                                if (choice.GiftPicks > 1) writer.WriteNumber("giftPicks", choice.GiftPicks);
                                 if (choice.GiftWeights.Count != 0)
                                 {
                                     writer.WriteStartArray("giftWeights");
@@ -2030,6 +2109,7 @@ namespace Jondo.Unity.World.Content
                             }
                             if (choice.GivesMutation != 0) writer.WriteNumber("mutation", choice.GivesMutation);
                             if (choice.GivesAlteration != 0) writer.WriteNumber("givesAlteration", choice.GivesAlteration);
+                            if (choice.SizeOnMap != 0) writer.WriteNumber("sizeOnMap", choice.SizeOnMap);
                             if (choice.TakesAlterations.Count > 0)
                             {
                                 writer.WriteStartArray("takesAlterations");
@@ -2119,8 +2199,10 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteEndArray();
                             }
                             if (choice.Sulks != 0) writer.WriteNumber("sulks", choice.Sulks);
+                            if (choice.WalksOff) writer.WriteBoolean("walksOff", true);
                             if (choice.Criterion.Length > 0) writer.WriteString("criterion", choice.Criterion);
                             if (choice.Door.Length > 0) writer.WriteString("door", choice.Door);
+                            if (choice.Dungeon != 0) writer.WriteNumber("dungeon", choice.Dungeon);
                             WriteIds(writer, "stagings", choice.Stagings);
                             WriteIds(writer, "cells", choice.Cells);
                             writer.WriteEndObject();
@@ -2312,10 +2394,20 @@ namespace Jondo.Unity.World.Content
                                   "not one of its lines.");
                     }
 
-                    if (choice.Door.Length > 0 && choice.Door != DialogueChoice.KeyDoor && choice.Door != DialogueChoice.KeyringDoor)
+                    if (choice.Door.Length > 0 && choice.Door != DialogueChoice.KeyDoor && choice.Door != DialogueChoice.KeyringDoor
+                        && choice.Door != DialogueChoice.ResumeDoor)
                     {
-                        wrong.Add($"reply {choice.Reply} opens door «{choice.Door}», which is neither " +
-                                  $"«{DialogueChoice.KeyDoor}» nor «{DialogueChoice.KeyringDoor}».");
+                        wrong.Add($"reply {choice.Reply} opens door «{choice.Door}», which is none of " +
+                                  $"«{DialogueChoice.KeyDoor}», «{DialogueChoice.KeyringDoor}» and «{DialogueChoice.ResumeDoor}».");
+                    }
+
+                    if (choice.Dungeon < 0)
+                    {
+                        wrong.Add($"reply {choice.Reply} names dungeon {choice.Dungeon}, which is no dungeon id.");
+                    }
+                    else if (choice.Dungeon != 0 && choice.Door.Length == 0)
+                    {
+                        wrong.Add($"reply {choice.Reply} names dungeon {choice.Dungeon} and no door to open it by.");
                     }
                 }
             }
@@ -2325,13 +2417,14 @@ namespace Jondo.Unity.World.Content
 
         private static readonly HashSet<string> KnownChoiceFields = new(StringComparer.Ordinal)
         {
+            "giftPicks",
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
-            "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",
+            "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door", "dungeon",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "sizeOnMap", "stagings", "walksOff",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
             "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "title", "trade", "tradeCount", "verdict",
             "waited"
@@ -2378,7 +2471,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
         {
             "afterQuest", "dreamFavor", "leaves", "shop", "teleportBack", "duel", "verdict",
-            "endsMutation", "dies", "partial", "restoresLife",
+            "endsMutation", "dies", "partial", "restoresLife", "walksOff",
         };
         private static readonly HashSet<string> ChoiceNullable = new(StringComparer.Ordinal) { "next", "afterObjective" };
 

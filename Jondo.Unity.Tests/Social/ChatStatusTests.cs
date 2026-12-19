@@ -127,11 +127,9 @@ namespace Jondo.Unity.Tests.Social
             await SetAsync(a, Game.CharacterStatusStatus.Solo);
             await a.NextEvent<Game.PlayerStatusUpdatedEvent>();
 
-            using (SessionContext.Push(b.Session))
-            {
-                await PartyHandler.InviteAsync(b.ToClient, ConnectionProtocol.Push(Op.Ime,
-                    Pb.New().Msg(1, Pb.New().Msg(4, Pb.New().Str(1, "Estado-Uno"))).Build()));
-            }
+            await b.DispatchAsync(new Game.PartyInvitationRequest(
+                new(new Game.PlayerSearchCaseSearchByCharacterName(new("Estado-Uno"))), Game.PartyType.Classical),
+                new(b.Session, new GameEntryBackend()));
             Assert.Null(Parties.Of(CharacterB));
             Assert.False(Parties.IsInParty(CharacterA));
             await a.Quiet();

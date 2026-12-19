@@ -112,7 +112,7 @@ public sealed class AfterSelectionFlowTests
             Assert.Equal(new GuildActivityConfiguration(32441, 12, 3, 2, 32442, 100), configuration.Activity);
             Assert.Equal(new GuildContributionConfiguration(10000, 10, 100, 10), configuration.Contribution);
             var firstLook = Assert.Single(first.OfType<OutfitLookUpdatedEvent>());
-            Assert.Equal(ConnectionProtocol.LookIdOf(character), firstLook.OutfitId);
+            Assert.Equal(AppearanceIds.Look(character), firstLook.OutfitId);
             Assert.NotNull(firstLook.Look);
 
             // A later entry observes current state and storage, never a cached initial snapshot.
@@ -134,7 +134,7 @@ public sealed class AfterSelectionFlowTests
                 Assert.Equal(456, Assert.Single(others.OfType<InventoryContentEvent>()).Kamas);
                 Assert.Equal(new InventoryWeightEvent(0, 1000), Assert.Single(others.OfType<InventoryWeightEvent>()));
                 Assert.Empty(others.OfType<SetUpdateEvent>());
-                Assert.Equal(ConnectionProtocol.LookIdOf(otherCharacter), Assert.Single(others.OfType<OutfitLookUpdatedEvent>()).OutfitId);
+                Assert.Equal(AppearanceIds.Look(otherCharacter), Assert.Single(others.OfType<OutfitLookUpdatedEvent>()).OutfitId);
                 Assert.NotEqual(firstLook.OutfitId, Assert.Single(others.OfType<OutfitLookUpdatedEvent>()).OutfitId);
             }
             Assert.Equal(32, otherCodec.Encodes);

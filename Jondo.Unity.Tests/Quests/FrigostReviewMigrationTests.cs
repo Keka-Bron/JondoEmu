@@ -899,6 +899,7 @@ public sealed class FrigostReviewMigrationTests
             Assert.Single(Npcs.Of(map), actor => actor.NpcId == 2051);
             Assert.Single(Npcs.OnMap(map), actor => actor.NpcId == 2051);
             await Open(p, 2052, map);
+            await Reply(p, 17603);
             Assert.Contains(17620L, p.Session.State.LastNpcReplies);
         });
 

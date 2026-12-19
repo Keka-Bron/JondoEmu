@@ -114,6 +114,7 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
             NpcHandler.Forget();
             WorkshopHandler.Forget();
             MarketplaceHandler.Forget();
+            Managers.CharacterSize.OnMapLoading(session.State.CharacterId, session.MapId);
         }
 
         public Task RestoreDreamAsync(GameSession session) => DreamHandler.OnMapLoadedAsync(session);

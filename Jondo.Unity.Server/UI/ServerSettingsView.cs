@@ -117,6 +117,7 @@ internal sealed class ServerSettingsView : UserControl
             var next = settings.Copy();
             next.CopyModsFrom(current);
             next.FailOnServerModError = current.FailOnServerModError;
+            next.ServerId = current.ServerId;
             next.WindowLanguage = current.WindowLanguage;
             // A value saved from the Mods page stays unless this page changed it; the switch then shows what was saved.
             if (settings.OpenWorld == openWorldBase) next.OpenWorld = current.OpenWorld;

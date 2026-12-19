@@ -20,7 +20,14 @@
     "before the first and the exit room, which would get a group of its own. 66, Al",
     "Howin's Vegetable Patch: the Devhorror (3307) is room 4's (101192704), the room whose NPC Al Howin mourns it --",
     "«Il n'y a qu'un seul Dévhorreur dans le donjon et il se trouve à la salle 4» (Dofus pour les noobs,",
-    "Potager d'Halouine). As a quarry it always fights, however few come, and stands in no other room."
+    "Potager d'Halouine). As a quarry it always fights, however few come, and stands in no other room.",
+    "83: objectives 9024, 14558 and 15500 put the Queen in the Crossing. Only that room fights the five waves. The Transition is not an extra encounter (https://www.dofuspourlesnoobs.com/trone-de-la-cour-sombre.html).",
+    "",
+    "A patch may also write «empty» (above) and «sizes»: room -> how many monsters its fight brings BESIDE its",
+    "bosses, by fighters 1, 2, 3 and on, the last repeating (DungeonManager.Dungeon.Sizes). The bosses come on",
+    "top of that count; a room without one counts them among clamp(fighters, 4, 8), as the jalatós capture shows.",
+    "One content tree serves every client: a patch whose dungeon the running client's catalogue lacks is left",
+    "out with one log line (206-225, La Source's 208-225 among them, exist from client 3.8 on; a 3.6 catalogue ends at 205)."
   ],
   "_overrides": {
     "46": {
@@ -30,6 +37,68 @@
       "quarry": {
         "101192704": [3307]
       }
+    },
+    "83": {
+      "rooms": [
+        137101312
+      ]
+    },
+    "208": {
+      "empty": [243139584],
+      "why": "Pinnacle of the Temple, Zuhul's final fight: launched by its NPC as a scripted fight (content/fights/npc_fights.json), with the reinforcements chosen at the altar. Composed at boot, the terrace held a clickable group led by Zuhul (8427) at grade 5, a fight outside the script (source38 critic G3, C23)."
+    },
+    "213": {
+      "sizes": {"245891332": [2, 2, 3, 4], "245892356": [3, 3, 4, 4], "245893380": [2, 2, 3, 4]},
+      "why": "Escondite del Viento Viajero, adventure mode: «Si vous faites le donjon avec 1 ou 2 personnages, il y aura 2 monstres dans la salle 1 et 3 monstres dans la salle 2», 3 and 4 with 3 characters, 4 in both with 4 or more; the boss fight «3 ennemis (le boss + 2 monstres)», boss + 3 with 3, boss + 4 with 4 or more (Dofus pour les noobs, «Cachette du Vent Voyageur - mode aventure»). Rooms 1 and 2 are the catalogue's first two, the boss room the one quest 2569's objective 19701 names."
+    },
+    "214": {
+      "sizes": {"245893120": [6, 6, 6, 6, 6, 6, 7, 8]},
+      "why": "Escondite del Viento Viajero, boss room: «Si vous faites le combat avec 4 personnages : il y aura le boss + 6 monstres», «8 personnages : il y aura le boss + 8 monstres», «La modulation commence à partir de 7 adversaires» (Dofus pour les noobs, «Cachette du Vent Voyageur»). APPROXIMATION: the same page's tips say boss + 5 for four, and it gives no count for 5 to 7; 5 and 6 at boss + 6 and 7 at boss + 7 are inferred from the 7-adversary floor and «8 personnages ajoute uniquement 2 monstres»."
+    },
+    "215": {
+      "sizes": {"246153476": [2, 2, 3, 4], "246154500": [3, 3, 4, 4], "246155524": [2, 2, 3, 4]},
+      "why": "Archivos de la Corteza, adventure mode: 2 monsters in room 1 and 3 in room 2 for 1 or 2 characters, 3 and 4 for 3, 4 in both for 4 or more; the boss fight «3 ennemis (le boss + 2 monstres)», boss + 3 for 3, boss + 4 for 4 or more (Dofus pour les noobs, «Archives d'Écorce - mode aventure»). Rooms 1 and 2 are the catalogue's first two, the boss room the one quest objective 19709 names."
+    },
+    "216": {
+      "sizes": {"246155264": [4, 4, 4, 4, 5, 6, 7, 8]},
+      "why": "Archivos de la Corteza, boss room: «Si vous faites le combat avec 1 à 4 personnages : il y aura le boss + 4 monstres» up to «8 personnages : il y aura le boss + 8 monstres», «Il sera donc possible d'affronter 9 ennemis» (Dofus pour les noobs, «Archives d'Écorce»); its board 246155268 has nine placement cells on the monsters' side."
+    },
+    "217": {
+      "sizes": {"246677764": [2, 2, 3, 4], "246678788": [3, 3, 4, 4], "246679812": [2, 2, 3, 4]},
+      "why": "Ordalía de los Justos, adventure mode: 2 monsters in room 1 and 3 in room 2 for 1 or 2 characters, 3 and 4 for 3, 4 in both for 4 or more; the boss fight boss + 2, boss + 3 for 3, boss + 4 for 4 or more (Dofus pour les noobs, «Ordalie des Justes - mode aventure»). Rooms 1 and 2 are the catalogue's first two, the boss room the one quest objective 19725 names."
+    },
+    "218": {
+      "sizes": {"246679552": [4, 4, 4, 4, 5, 6, 7, 8]},
+      "why": "Ordalía de los Justos, boss room (challenges 2157-2159 activate on it): boss + 4 monsters for 1 to 4 characters, then boss + 5 to boss + 8 for 5 to 8 (Dofus pour les noobs, «Ordalie des Justes»)."
+    },
+    "219": {
+      "sizes": {"246939908": [2, 2, 3, 4], "246940932": [3, 3, 4, 4], "246944004": [2, 2, 3, 4]},
+      "why": "Ecos Hieráticos, adventure mode: 2 monsters in room 1 and 3 in room 2 for 1 or 2 characters, 3 and 4 for 3, 4 in both for 4 or more; the boss fight boss + 2, boss + 3 for 3, boss + 4 for 4 or more (Dofus pour les noobs, «Échos Hiératiques - mode aventure»). Rooms 1 and 2 are the catalogue's first two, the boss room the one quest objective 19739 names. The page counts 3 rooms; the catalogue's third map, 246942980 «Sala desmoronada», keeps the ordinary rule until it is measured."
+    },
+    "220": {
+      "rooms": [246939648, 246940672, 246942720, 246943744],
+      "sizes": {"246943744": [4, 4, 4, 4, 5, 6, 7, 8]},
+      "why": "Ecos Hieráticos: the catalogue lists the Templo de Tiama (246943744) first, so its boss room fell on «Sala desmoronada» and room 1 was the Templo. The order of its adventure twin 219, each map 260 higher, puts the Templo last, and challenges 2148-2151 activate on 246943744. Boss room: «1 à 4 personnages : il y aura le boss + 4 monstres» up to «8 personnages : il y aura le boss + 8 monstres» (Dofus pour les noobs, «Échos Hiératiques»)."
+    },
+    "221": {
+      "empty": [243013126],
+      "why": "Pinnacle of the Temple (adventure), Zuhul's first quest version: quest 2568 asks to beat him on this terrace (objective 19697), fought as a scripted NPC fight (content/fights/npc_fights.json), never a group on the map; composed at boot it held a clickable Zuhul (8427) (source38 critic G3, C7)."
+    },
+    "222": {
+      "empty": [243014150],
+      "why": "Pinnacle of the Temple (adventure), Zuhul's second quest version (quest 2569, objective 19705 on this terrace): a scripted NPC fight, never a group on the terrace (source38 critic G3, C7)."
+    },
+    "223": {
+      "empty": [243015174],
+      "why": "Pinnacle of the Temple (adventure), Zuhul's third quest version (quest 2570, objective 19713 on this terrace): a scripted NPC fight, never a group on the terrace (source38 critic G3, C7)."
+    },
+    "224": {
+      "empty": [243016198],
+      "why": "Pinnacle of the Temple (adventure), Zuhul's fourth quest version (quest 2571, objectives 19721 and 19759 on this terrace): a scripted NPC fight, never a group on the terrace (source38 critic G3, C7)."
+    },
+    "225": {
+      "empty": [243017222],
+      "why": "Pinnacle of the Temple (adventure), Zuhul's fifth quest version (quest 2572, objective 19729 on this terrace): a scripted NPC fight, never a group on the terrace (source38 critic G3, C7)."
     }
   },
   "60": {

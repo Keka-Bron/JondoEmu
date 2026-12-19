@@ -160,7 +160,7 @@ namespace Jondo.Unity.Server.Handlers
             var modeling = request.ModelingInformation;
             int sex = modeling.Gender switch { Gender.Male => 0, Gender.Female => 1, _ => -1 };
             var (id, why) = Make(accountId, serverId, modeling.Name, modeling.BreedId, sex, modeling.Head,
-                modeling.Colors.Select(color => (long)color).ToArray(), modeling.LineageId);
+                modeling.Colors.Select(color => (long)color).ToArray());
             if (id == 0)
             {
                 await SendResultAsync(session, why switch
@@ -171,6 +171,9 @@ namespace Jondo.Unity.Server.Handlers
                 });
                 return;
             }
+
+            // A Beliade is made in the lineage picked on the creation screen.
+            if (modeling.LineageId is int lineage) Lineages.Follow(id, modeling.BreedId, lineage);
 
             await SendResultAsync(session, CharacterCreationResult.CreateOk);
 
@@ -199,12 +202,10 @@ namespace Jondo.Unity.Server.Handlers
         /// and why not: empty, breed, full, name, taken, failed. Colours of -1 are the breed's.
         /// </summary>
         public static (long Id, string Why) Make(long accountId, int serverId, string name, int breed, int sex,
-                                                 int head, IReadOnlyList<long> colors, int? lineageId = null)
+                                                 int head, IReadOnlyList<long> colors)
         {
             if (string.IsNullOrWhiteSpace(name)) return (0, "empty");
             if (breed < 1 || sex is < 0 or > 1) return (0, "breed");
-            var lineage = BreedLineages.Resolve(breed, lineageId ?? 0);
-            if (lineageId.HasValue && lineage == null) return (0, "breed");
 
             // The slots the server list announces: so many per category of server, the client's
             // «Clásico (5/8)». The client opens the creation screen all the same, so the count
@@ -233,7 +234,7 @@ namespace Jondo.Unity.Server.Handlers
             long id = DatabaseManager.CreateCharacter(accountId, serverId, name, breed, sex, head,
                                                       colors, TutorialMap, StartingLevel,
                                                       ServerSettings.Current.StartingKamas, ServerSettings.Current.StartingScrollStats, StarterItems,
-                                                      TutorialCell, lineage?.Id ?? 0);
+                                                      TutorialCell);
             return id == 0 ? (0, "failed") : (id, "");
         }
 

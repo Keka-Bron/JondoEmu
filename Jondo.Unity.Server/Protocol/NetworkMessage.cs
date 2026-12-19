@@ -337,7 +337,7 @@ namespace Jondo.Protocol
                 case "knr": return ("Server List", "Sync", "BreedListMessage (List of enabled character breeds)");
                 case Op.Mfa: return ("Server List", "Connection", "FeatureStatus (Account feature status)");
                 case Op.Mez: return ("Server List", "Connection", "ServerSeasonInfo (Season of the active server)");
-                case Op.Hnv: return ("Server List", "Connection", "ServerOptionalFeatures (Optional features)");
+                case Op.Hnv: return ("In Game", "Spouse", "SpouseStatusEvent");
                 case "kpc": return ("Server List", "Connection", "PingRequest (Latency and session check)");
                 case "kos": return ("Server List", "Connection", "ServerSelectionStatus (Server connection status)");
 
@@ -354,71 +354,60 @@ namespace Jondo.Protocol
                 // === Context: World Loading ===
                 case Op.Itp: return ("World Loading", "Interfaces", "ShortcutBarContentMessage (Keyboard shortcuts and UI bars)");
                 case "izn": return ("World Loading", "Interfaces", "ChatChannelsListMessage (Initialization of the local chat channels)");
-                case Op.Krh: return ("World Loading", "Sync", "ClientReadyForPackets (Ack that the client is ready)");
-                case Op.Imd: return ("Social", "Party", "The details of a party one is invited to (answered with ilb)");
+                case Op.Imd: return ("Social", "Party", "PartyInvitationDetailsRequest (The details of a party one is invited to, answered with ilb)");
                 case Op.Ktw: return ("World Loading", "Character", "CharacterSelectedSuccessMessage (Character spawn on the pedestal)");
                 case "mek": return ("World Loading", "Interfaces", "SpellListMessage (The character's spell book)");
                 case Op.Lry: return ("World Loading", "Interfaces", "QuestListMessage (Active quest list and journal)");
                 case "icb": return ("World Loading", "Character", "CharacterStatsListMessage (Combat state and base stats)");
-                case Op.Irm: return ("World Loading", "Character", "MapActorsListMessage (Initial NPC and mob spawns of the map)");
                 case Op.Hke: return ("Alliance", "TaxCollector", "TaxCollectorSpellMove (A tax collector's spell moved to another slot)");
                 case "kfr": return ("World Loading", "Character", "EmoteListMessage (Unlocked emotes and animations)");
                 case Op.Ipv: return ("World Loading", "Map", "MapComplementaryInformationsData (Cell interactives)");
                 case "ipu": return ("World Loading", "Map", "MapInteractiveElements (Active doors and triggers)");
                 case Op.Ipw: return ("World Loading", "Map", "MapStatedElements (Visual state of the interactive elements)");
                 case "icw": return ("World Loading", "Inventory", "InventoryContentMessage (Full inventory - 180 items)");
-                case Op.Loy: return ("World Loading", "Sync", "WorldLoadAck (Client ack of a successful map load)");
                 case "lok": return ("World Loading", "Sync", "SelectedServerData (Server session metadata)");
                 case "jdj": return ("World Loading", "Sync", "ServerDateMessage (Server date synchronization)");
 
                 // === Context: World Loading - 33 Packets Transition Burst ===
-                case Op.Kqo: return ("World Loading", "Interfaces", "ChatChannelsReadMessage (Chat channels open for reading)");
-                case Op.Hhq: return ("Treasure hunts", "Flags", "TreasureHuntFlagAnswer (A flag put or taken away)");
+                case Op.Kqo: return ("In Game", "Ping", "PingRequest");
+                case Op.Hhq: return ("Treasure hunts", "Flags", "TreasureHuntFlagAnswerEvent (A flag put or taken away)");
                 case Op.Hml: return ("World Loading", "Interfaces", "SocialPreferences (The player's social settings)");
-                case Op.Isf: return ("World Loading", "Sync", "QuestListMessage (Notification of the active quests)");
-                case Op.Lol: return ("World Loading", "Interfaces", "NotificationListMessage (Quest notifications)");
+                case Op.Isf: return ("In Game", "Job", "JobCrafterDirectoryListEvent");
                 case "icg": return ("World Loading", "Inventory", "InventoryWeightMessage (Inventory carry pods)");
                 case Op.Ibo: return ("Guild", "Raids", "RaidInvitation (an invitation into a guild raid)");
-                case Op.Hmj: return ("Items", "Mimicry", "MimicryCreate (a real item into the cosmetics collection)");
-                case Op.Lxs: return ("World Loading", "Sync", "AlignmentSubAreaUpdate (PvP and sub-area alignment)");
+                case Op.Hmj: return ("Items", "Mimicry", "MimicryRequest (a real item into the cosmetics collection)");
+                case Op.Lxs: return ("In Game", "Outfit", "OutfitSaveRequest");
                 case "hnq": return ("World Loading", "Sync", "SpouseStatusMessage (Marital status / marriage)");
                 case Op.Ksv: return ("World Loading", "Character", "CharacterCapabilitiesMessage (Stat caps and capabilities)");
-                case Op.Lou: return ("World Loading", "Connection", "ServerAccessStatus (Server accessibility status)");
-                case Op.Iya: return ("World Loading", "Sync", "FeatureStatusMessage (Active experimental features)");
-                case Op.Kdx: return ("World Loading", "Connection", "AccountCapabilitiesMessage (Global account rights)");
-                case Op.Izh: return ("World Loading", "Sync", "AlmanaxDateMessage (Almanax day and active bonus)");
+                case Op.Iya: return ("In Game", "Infinite", "InfiniteDreamEndEvent");
+                case Op.Kdx: return ("In Game", "Exchange", "ExchangeCraftCountRequest");
+                case Op.Izh: return ("In Game", "Infinite", "InfiniteDreamRerollRequest");
                 case "ity": return ("World Loading", "Sync", "ExpMultiplierMessage (Global experience multipliers)");
-                case Op.Koj: return ("World Loading", "Map", "HavenBagStatusMessage (Haven bag or player house data)");
+                case Op.Koj: return ("In Game", "Acquaintance", "AcquaintanceListEvent");
                 case "kyj": return ("World Loading", "Sync", "ArenaRankInfosMessage (Kolossium league information)");
                 case "ktj": return ("World Loading", "Character", "ExpGainDetails (Details of the accumulated experience pool)");
-                case Op.Ltk: return ("World Loading", "Interfaces", "TitleListMessage (Available honorific titles)");
+                case Op.Ltk: return ("In Game", "Arena", "ArenaFighterStatusEvent");
                 case "lvk": return ("World Loading", "Interfaces", "OrnamentListMessage (Available graphical ornaments)");
                 case Op.Lwb: return ("World Loading", "Character", "EmoteListMessage (Unlocked emoticons)");
-                case Op.Luy: return ("World Loading", "Inventory", "JobDescriptionMessage (List of learned jobs)");
-                case Op.Hhf: return ("Treasure hunts", "State", "TreasureHunt (The hunt as it stands)");
-                case Op.Hhh: return ("Treasure hunts", "Flags", "TreasureHuntFlagRemove (A flag taken away)");
-                case Op.Luq: return ("World Loading", "Interfaces", "JobCrafterDirectorySettings (Job directory visibility settings)");
+                case Op.Luy: return ("In Game", "Arena", "ArenaFightAnswerRequest");
+                case Op.Hhf: return ("Treasure hunts", "State", "TreasureHuntEvent (The hunt as it stands)");
+                case Op.Hhh: return ("Treasure hunts", "Flags", "TreasureHuntFlagRemoveRequest (A flag taken away)");
                 case "hhi": return ("World Loading", "Interfaces", "SocialGroupAlliance (Sheet of the alliance)");
                 case Op.Idf: return ("Guild", "Raids", "RaidStartPrompt (the start asked of a participant)");
-                case Op.Izu: return ("World Loading", "Sync", "QuestStepProgress (Current quest progress)");
+                case Op.Izu: return ("In Game", "House", "HouseSellingUpdateEvent");
 
                 // === Context: Remaining legacy transitions ===
-                case Op.Lpj: return ("World Loading", "Sync", "SecondaryReadySignal (Signal that the secondary threads are ready)");
-                case Op.Lpe: return ("World Loading", "Sync", "SecondaryReadyConfirm (Ack that the secondary threads are ready)");
                 case "hmv": return ("World Loading", "Chat", "ChatChannelsListRequest (Request for the chat channels)");
-                case Op.Hnk: return ("World Loading", "Chat", "ChatChannelsListMessage (Available chat channels)");
-                case Op.Kqm: return ("World Loading", "Chat", "ChatChannelConfigMessage (Configuration and colour of the chat channel)");
+                case Op.Hnk: return ("In Game", "Remove", "RemoveSpellModifierEvent");
                 case "ibt": return ("World Loading", "Sync", "GameReadyTrigger (Request to hand over control of the game)");
                 case Op.Ith: return ("World Loading", "Character", "FullCharacterStatsMessage (Bulk stats sheet)");
 
                 // === Context: In Game ===
                 case Op.Kkr: return ("In Game", "Map", "MapComplementaryInfoRequest (Request for actors and interactives)");
-                case Op.Lxd: return ("In Game", "Appearance", "AppearanceColorsAnswer (the colours picked, taken or not)");
-                case Op.Jpv: return ("In Game", "Character", "MapActorsShowMessage (Character spawns on the current map)");
+                case Op.Lxd: return ("In Game", "Appearance", "OutfitEquipColorsResponse (the colours picked, taken or not)");
                 case "joi": return ("In Game", "Character", "PlayerMovementRequest (Cell-by-cell movement request)");
                 case "jpp": return ("In Game", "Character", "PlayerMovementConfirm (Confirms the destination cell was reached)");
-                case Op.Jos: return ("In Game", "Map", "MapChangeRequest (Request to cross the map boundary)");
-                case Op.Kqp: return ("In Game", "Chat", "ChatBroadcastMessage (Broadcast of a chat message on the channel)");
+                case Op.Kqp: return ("In Game", "Queue", "QueueStatusEvent");
 
                 default: return ("In Game", "Unknown", $"Utility message ({uri})");
             }

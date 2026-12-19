@@ -23,3 +23,11 @@ public sealed class NpcTablesCollection { }
 // three seconds, so a gathering test running beside them would wait for an end that never comes.
 [CollectionDefinition("resource reload", DisableParallelization = true)]
 public sealed class ResourceReloadCollection { }
+
+// These tests write a spell's rows the test world does not have (client 3.8's) over SpellEffects.
+// Any content reload drops every written row (IdolRules.Forget), so they run alone.
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class WrittenSpellRows
+{
+    public const string Name = "written spell rows";
+}

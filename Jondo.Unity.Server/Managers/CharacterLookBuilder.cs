@@ -128,10 +128,6 @@ public static class CharacterLookBuilder
             && owner > 0 && Wardrobe.IdleOf(owner) is var idle && idle > 0)
             body = body with { LookType = idle };
 
-        if (purpose is CharacterLookPurpose.Normal or CharacterLookPurpose.Map
-            or CharacterLookPurpose.AppearancePreview or CharacterLookPurpose.SavedOutfit)
-            body = BreedLineages.Attach(body, character.Breed, character.LineageId);
-
         EntityLook? mount = null;
         if (policy.Mount && !overrides.OnFoot)
         {
@@ -145,9 +141,27 @@ public static class CharacterLookBuilder
         int auraLevel = owner == character.Id ? character.Level : SessionContext.State.CharacterLevel;
         int auraBones = policy.Aura ? Cosmetics.AuraBones(Wardrobe.ShownBy(owner), auraLevel) : 0;
         bool includePets = policy.Pets && (mount == null || policy.MountedPets);
-        return new(body, mount, AttachmentsFor(
-            includePets ? EffectivePetGarments(equipment, garments) : [], colors, auraBones));
+        var attachments = AttachmentsFor(includePets ? EffectivePetGarments(equipment, garments) : [], colors, auraBones);
+        // A Beliade's dragon, of the lineage he follows: beside him wherever his pet would be.
+        if (policy.Pets && Lineages.For(owner, character.Breed) is { Current: { Bones: > 0 } lineage })
+            attachments = [.. attachments, Attachment(new(lineage.Colors, LookType, lineage.Bones, [], lineage.Skin > 0 ? [lineage.Skin] : [], []), DragonHook)];
+        return new(body, mount, attachments);
     }
+
+    /// <summary>
+    /// Where a Beliade's dragon hangs: the lineage's look is "15@0={...}", and the client's creation
+    /// screen (CharacterCreation.AddDragon) hangs it on the character's hook 15 with the lineage's
+    /// colour 15.
+    /// </summary>
+    private const int DragonHook = 15;
+
+    /// <summary>A look hung on a numbered hook the named categories do not cover.</summary>
+    private static SubEntityInformation Attachment(EntityLook look, int hook)
+#if JONDO_MODERN_PROTOCOL
+        => new(look, 0, HookOf(hook), hook);
+#else
+        => new(look, 0, HookOf(hook) ?? SubEntityBindingPointCategory.HookPointCategoryUnused);
+#endif
 
     private static EntityLook? ReplacementFor(DbCharacter character, CharacterLookPurpose purpose)
     {
@@ -330,13 +344,31 @@ public static class CharacterLookBuilder
         _ => null,
     };
 
-    private static int HookNumber(SubEntityBindingPointCategory? category) => category switch
+    /// <summary>
+    /// The category number of a hook, the inverse of <see cref="HookOf"/>: every hook a look of the
+    /// client's data can carry (a lifted entity, a background, the bubbles...), not only the three a
+    /// character's own look builds. A look written for a party member's sheet carried one of the
+    /// others and the exception closed the client's connection.
+    /// </summary>
+    internal static int? HookNumberOf(SubEntityBindingPointCategory? category) => category switch
     {
         SubEntityBindingPointCategory.HookPointCategoryPet => 1,
         SubEntityBindingPointCategory.HookPointCategoryMountDriver => 2,
+        SubEntityBindingPointCategory.HookPointCategoryLiftedEntity => 3,
+        SubEntityBindingPointCategory.HookPointCategoryBaseBackground => 4,
         SubEntityBindingPointCategory.HookPointCategoryBaseForeground => 6,
-        _ => throw new InvalidOperationException("Unsupported composed appearance attachment."),
+        SubEntityBindingPointCategory.HookPointCategoryUnderwaterBubbles => 7,
+        SubEntityBindingPointCategory.Unknown9 => 9,
+        SubEntityBindingPointCategory.Unknown10 => 10,
+        SubEntityBindingPointCategory.Unknown11 => 11,
+        SubEntityBindingPointCategory.Unknown12 => 12,
+        SubEntityBindingPointCategory.Unknown13 => 13,
+        SubEntityBindingPointCategory.Unknown14 => 14,
+        _ => null,
     };
+
+    private static int HookNumber(SubEntityBindingPointCategory? category)
+        => HookNumberOf(category) ?? throw new InvalidOperationException("Unsupported composed appearance attachment.");
 
     /// <summary>The portrait is the shared on-foot body, formatted for the sprite reader.</summary>
     public static string Drawable(DbCharacter character)
@@ -401,7 +433,14 @@ public static class CharacterLookBuilder
         if (look.Skins.Count > 0) pb.Packed(6, look.Skins.Select(value => (long)value).ToArray());
         foreach (var child in look.SubEntities)
         {
-            int category = HookNumber(child.BindingPointCategory);
+            // A hook the client does not have (unused) is left out rather than failing the frame.
+#if JONDO_MODERN_PROTOCOL
+            int? number = child.BindingPointCategoryValue != 0 ? child.BindingPointCategoryValue
+                : HookNumberOf(child.BindingPointCategory);
+#else
+            int? number = HookNumberOf(child.BindingPointCategory);
+#endif
+            if (number is not int category) continue;
             pb.Msg(7, Pb.New().Msg(1, WriteLook(child.SubEntityLook))
                 .VarIfNotZero(3, child.BindingPointIndex).Var(4, category));
         }

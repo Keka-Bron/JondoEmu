@@ -29,7 +29,8 @@
     "16": { "name": "Selatrop",   "passive": 14631, "initialSpellType": 2003, "measured": "1 of 1 fight" },
     "17": { "name": "Hipermago",  "passive": 23959, "initialSpellType": 2000, "measured": "3 of 3 fights (Última Runa); Torrente Arcano in 2 of 3, by name" },
     "18": { "name": "Uginak",     "passive": 21986, "initialSpellType": 2001, "measured": "no fight captured; the spell of the type named after the class" },
-    "20": { "name": "Forjalanza", "passive": 24387, "initialSpellType": 2377, "measured": "no fight captured; the spell of the type named after the class" }
+    "20": { "name": "Forjalanza", "passive": 24387, "initialSpellType": 2377, "measured": "no fight captured; the spell of the type named after the class" },
+    "21": { "name": "Beliade", "passive": 33268, "initialSpellType": 4383, "measured": "no fight captured (client 3.8); 33268 is the spell of the type named after the class (4385) and opens the belaura's counters; 4383 holds the initial spells, matched by icon" }
   },
   "commonInitials": {
     "_": "Common spells, any class, whose initial spell is cast at fight start like the classes' own: the known spell, then its initial. By hand, not by icon: the initial's type (1335) holds the spell's sub-casts too, with the same icon.",

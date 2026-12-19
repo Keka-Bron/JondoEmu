@@ -1,5 +1,7 @@
 using System;
 using Jondo.Unity.Launcher;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -41,12 +43,14 @@ namespace Jondo.Unity.Tests.Commands
         /// are a level-200 woodcutter and a level-41 smith.
         /// </summary>
         [Fact]
-        public void Every_job_goes_in_one_irq()
-            => Assert.Equal(Convert.FromHexString("0a0d080218c80120b0a51828f496200a10080b10c4860118292090800128ca8501"),
-                            ConnectionProtocol.BuildJobsExperience(new[]
-                            {
-                                (2, 0L, 200, 398000L, 527220L),
-                                (11, 17220L, 41, 16400L, 17098L),
-                            }));
+        public void Every_job_goes_in_one_update()
+        {
+            var state = new SessionState();
+            state.Jobs[2] = new() { JobId = 2, Experience = 527220 };
+            state.Jobs[11] = new() { JobId = 11, Experience = 17098 };
+            var update = new ProfessionMessages([2, 11], _ => []).Experiences(state);
+            Assert.Equal(new[] { new JobExperience(2, 0, 200, 398000, 527220),
+                                 new JobExperience(11, 17220, 41, 16400, 17098) }, update.Experiences);
+        }
     }
 }

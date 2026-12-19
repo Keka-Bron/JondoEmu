@@ -83,61 +83,67 @@ namespace Jondo.Unity.Server.Managers
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                foreach (var entry in doc.RootElement.EnumerateObject())
-                {
-                    if (!int.TryParse(entry.Name, out int setId)) continue;
-                    var set = new Set { Id = setId };
-
-                    if (entry.Value.TryGetProperty("items", out var items))
-                    {
-                        foreach (var item in items.EnumerateArray())
-                        {
-                            if (item.TryGetInt32(out int template)) set.Items.Add(template);
-                        }
-                    }
-
-                    if (entry.Value.TryGetProperty("bonuses", out var bonuses))
-                    {
-                        foreach (var howMany in bonuses.EnumerateObject())
-                        {
-                            if (!int.TryParse(howMany.Name, out int pieces)) continue;
-
-                            var effects = new List<(int, long)>();
-                            foreach (var pair in howMany.Value.EnumerateArray())
-                            {
-                                var it = pair.EnumerateArray();
-                                if (!it.MoveNext()) continue;
-                                int effect = it.Current.GetInt32();
-                                if (!it.MoveNext()) continue;
-                                effects.Add((effect, it.Current.GetInt64()));
-                            }
-                            if (effects.Count > 0) set.Bonuses[pieces] = effects;
-                        }
-                    }
-
-                    // The administration command needs the complete catalogue. Some cosmetic or
-                    // internal sets legitimately have no bonus table, but their item list is still
-                    // a real set and must not disappear from .itemset.
-                    if (set.Items.Count == 0) continue;
-
-                    _byId[setId] = set;
-                    _sets.Add(set);
-                    foreach (int template in set.Items)
-                    {
-                        if (!_byItem.TryGetValue(template, out var list))
-                        {
-                            list = new List<Set>();
-                            _byItem[template] = list;
-                        }
-                        list.Add(set);
-                    }
-                }
-
+                Read(doc.RootElement, _sets, _byId, _byItem);
                 Console.WriteLine($"[ItemSets] {_sets.Count} sets, over {_byItem.Count} items.");
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[ItemSets] Could not read {Path.GetFileName(path)}: {ex.Message}");
+            }
+        }
+
+        /// <summary>A catalogue in item_sets.json's shape, into the three lookups.</summary>
+        private static void Read(JsonElement root, List<Set> sets, Dictionary<int, Set> byId,
+                                 Dictionary<int, List<Set>> byItem)
+        {
+            foreach (var entry in root.EnumerateObject())
+            {
+                if (!int.TryParse(entry.Name, out int setId)) continue;
+                var set = new Set { Id = setId };
+
+                if (entry.Value.TryGetProperty("items", out var items))
+                {
+                    foreach (var item in items.EnumerateArray())
+                    {
+                        if (item.TryGetInt32(out int template)) set.Items.Add(template);
+                    }
+                }
+
+                if (entry.Value.TryGetProperty("bonuses", out var bonuses))
+                {
+                    foreach (var howMany in bonuses.EnumerateObject())
+                    {
+                        if (!int.TryParse(howMany.Name, out int pieces)) continue;
+
+                        var effects = new List<(int, long)>();
+                        foreach (var pair in howMany.Value.EnumerateArray())
+                        {
+                            var it = pair.EnumerateArray();
+                            if (!it.MoveNext()) continue;
+                            int effect = it.Current.GetInt32();
+                            if (!it.MoveNext()) continue;
+                            effects.Add((effect, it.Current.GetInt64()));
+                        }
+                        if (effects.Count > 0) set.Bonuses[pieces] = effects;
+                    }
+                }
+
+                // The administration command needs the complete catalogue. Some cosmetic or
+                // internal sets legitimately have no bonus table, but their item list is still
+                // a real set and must not disappear from .itemset.
+                if (set.Items.Count == 0) continue;
+
+                byId[setId] = set;
+                sets.Add(set);
+                foreach (int template in set.Items)
+                {
+                    if (!byItem.TryGetValue(template, out var list))
+                    {
+                        list = new List<Set>();
+                        byItem[template] = list;
+                    }
+                    list.Add(set);
+                }
             }
         }
 
@@ -215,13 +221,31 @@ namespace Jondo.Unity.Server.Managers
         public static List<(int Effect, long Value)> BonusesFor(IEnumerable<int> wornTemplates)
         {
             Ensure();
+            return Count(wornTemplates, _byItem);
+        }
+
+        /// <summary>
+        /// The same count over another catalogue in item_sets.json's shape: a client's sets the running
+        /// one does not have -- client 3.8's Source sets, for the tests of a 3.6 world.
+        /// </summary>
+        internal static Func<IEnumerable<int>, List<(int Effect, long Value)>> CountedBy(string catalogueJson)
+        {
+            var sets = new List<Set>();
+            var byItem = new Dictionary<int, List<Set>>();
+            using (var doc = JsonDocument.Parse(catalogueJson))
+                Read(doc.RootElement, sets, new Dictionary<int, Set>(), byItem);
+            return worn => Count(worn, byItem);
+        }
+
+        private static List<(int Effect, long Value)> Count(IEnumerable<int> wornTemplates, Dictionary<int, List<Set>> byItem)
+        {
             var result = new List<(int, long)>();
-            if (_sets.Count == 0) return result;
+            if (byItem.Count == 0) return result;
 
             var pieces = new Dictionary<Set, int>();
             foreach (int template in wornTemplates)
             {
-                if (!_byItem.TryGetValue(template, out var sets)) continue;
+                if (!byItem.TryGetValue(template, out var sets)) continue;
                 foreach (var set in sets)
                 {
                     pieces.TryGetValue(set, out int had);
@@ -236,5 +260,24 @@ namespace Jondo.Unity.Server.Managers
             }
             return result;
         }
+
+        /// <summary>
+        /// The grade a set's spell is given at: the first, as on each of the client's set rows that
+        /// give one (itemsets 1119 to 1124 of client 3.8, «1175 8394 1») and on every dofus's own 1175.
+        /// item_sets.json keeps only the spell.
+        /// </summary>
+        public const int SpellGrade = 1;
+
+        /// <summary>
+        /// One set bonus as an item's effect, for the messages that show it. Its number is the die's
+        /// first, as the client's set rows carry it: a characteristic's amount, which travels as the
+        /// value; or the spell a set gives (1175, the Source sets' Dofus), which travels as a dofus's
+        /// own 1175 does, the spell and its grade on the die. As an amount, the spell went in the
+        /// die's constant and the die's spell was empty.
+        /// </summary>
+        public static Equipment.ItemEffect AsItemEffect(int effect, long number)
+            => effect == SpellEffects.EfectoQueRegalaHechizo
+                ? new Equipment.ItemEffect(effect, 0, number, SpellGrade)
+                : new Equipment.ItemEffect(effect, number, 0, 0);
     }
 }

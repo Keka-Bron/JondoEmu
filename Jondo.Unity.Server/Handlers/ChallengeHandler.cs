@@ -219,6 +219,10 @@ namespace Jondo.Unity.Server.Handlers
         /// Since they carry an achievement, they are done once: a character who has already completed
         /// them does not get them again. And only the ones the watcher can judge and that fit the party
         /// there is -- no "Dúo" for three -- are imposed: <see cref="Challenges.Imposed"/> decides.
+        ///
+        /// The 3.8 dungeons' challenges name the room instead of a monster ("Gm=id,&lt;map&gt;&amp;Gm=d"):
+        /// those come on the map named -- the normal mode's boss room; the adventure mode's is
+        /// another map and gets none --, read against the fight's roleplay map like the rest.
         /// </summary>
         internal static async Task ImposeAsync(GameSession session, FightInstance fight)
         {
@@ -227,13 +231,16 @@ namespace Jondo.Unity.Server.Handlers
             // looked at was whether the fight had monsters with a challenge. Coming out in the fourth of
             // five also misleads: the player reads them as «this is the last one» and stops advancing.
             //
-            // A fight outside a dungeon does not get here -- IsBossRoom answers no when the map is no
-            // dungeon's room --, which is what already happened before by another road.
+            // A fight outside a dungeon gets none -- IsBossRoom answers no when the map is no dungeon's
+            // room, and a map's own challenges ask for one ("Gm=d") --, which is what already happened
+            // before by another road.
             //
             // The fight's ROLEPLAY map is asked about, not the session's: on entering a fight the
             // session moves to the arena's map, which is no dungeon's room, and with that one the
             // answer was always no. Not one imposed challenge came out since.
-            if (!DungeonHandler.IsBossRoom(fight.RoleplayMapId)) return;
+            long map = fight.RoleplayMapId;
+            var place = new Challenges.Place(map, DungeonManager.IsRoom(map), DungeonHandler.IsBossRoom(map));
+            if (!place.BossRoom && !Challenges.NamesTheMap(map)) return;
 
             var bichos = new List<int>();
             foreach (var uno in fight.Rojo)
@@ -245,7 +252,7 @@ namespace Jondo.Unity.Server.Handlers
             var (players, monsterCount) = Sides(fight);
 
             var cumplidos = DatabaseManager.LoadChallengesDone(session.CharacterId);
-            var puestos = Challenges.Imposed(bichos, cumplidos, players, monsterCount);
+            var puestos = Challenges.Imposed(bichos, place, cumplidos, players, monsterCount);
             if (puestos.Count == 0) return;
 
             var alreadyFixed = FixedIds(fight);

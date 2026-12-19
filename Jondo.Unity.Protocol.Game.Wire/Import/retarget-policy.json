@@ -8,6 +8,33 @@
       }
     }
   },
+  "11-08-2026": {
+    "game": {
+      "corrections": {
+        "jqd": [
+          {"name": "MapComplementaryHavenBagInformation", "fields": {"fuok": "theme", "fuol": "room_id", "fuoo": "owner_information"}},
+          {"name": "MapComplementaryHavenBagInformation", "fields": {"fuok": "room_id", "fuol": "theme", "fuoo": "owner_information"}}
+        ]
+      },
+      "supplement": {
+        "jxu": {
+          "name": "FightResumeEvent",
+          "kind": "event",
+          "fields": {"fvwl": "marks", "fvwm": "effects", "fvwn": "round", "fvwo": "started_at"}
+        },
+        "kvj": {
+          "name": "CharacterSelectionWithRemodelRequest",
+          "kind": "request",
+          "fields": {"fzjq": "character", "fzjr": "character_id"}
+        },
+        "kvq": {
+          "name": "CharacterListWithRemodelingEvent",
+          "kind": "event",
+          "fields": {"fzkt": "characters", "fzku": "characters_to_remodel"}
+        }
+      }
+    }
+  },
   "18-11-2026": {
     "connection": {
       "absentTypes": ["CharacterBreed"],
@@ -16,13 +43,21 @@
       "ignoreMembers": {"CharacterSummary": ["Breed"]}
     },
     "game": {
+      "supplement": {
+        "kaq": {"name": "FightResumeEvent", "kind": "event", "fields": {"fyyx": "marks", "fyys": "effects"}}
+      },
       "endpoints": {"PaddockSelectedEvent": ["event", "PaddockSelectedResponse", "response"], "ChoiceSelectedRequest": ["request", "ChoiceSelectedByIdRequest", "request"]},
       "absentTypes": [
+        "CharacterSelectionWithRemodelRequest", "CharacterListWithRemodelingEvent",
         "TagStoragesRefreshEvent", "TagStorageData", "TagObjectData", "TagInformation", "ConfigurationEvent",
         "GuildConfiguration", "GuildContributionConfiguration", "GuildActivityConfiguration", "SubEntityBindingPointCategory",
         "SurrenderVoteWaiting", "ZaapPriceRequest", "ZaapPriceEvent"
       ],
       "absentFields": {
+        "FightResumeEvent": ["round", "started_at"],
+        "DungeonMatchmakingSearchAccepted": ["estimated_wait_seconds"],
+        "DungeonMatchmakingSearchStartedEvent": ["estimated_wait_seconds"],
+        "LobbyCreateResponse": ["lobby_uid"],
         "Choice": ["position"], "ChoiceSelectedRequest": ["position"], "FightMarkedCell": ["color"],
         "SurrenderVoteAvailability": ["waiting"], "TeleportDestination": ["cost"],
         "InteractiveUseEndedEvent": ["element_id"], "OutfitCreationResponse": ["outfit_uuid"],
@@ -30,18 +65,26 @@
         "PaddockGaugeSimulationData": ["units_used_by_item_uid"]
       },
       "addedFields": {
+        "LobbyCreateRequest": {"add_group_members": "AddGroupMembers"},
+        "LobbyCreateResponse": {"announcement": "Announcement", "excluded_member_ids": "ExcludedMemberIds"},
         "ChoiceSelectedRequest": {"selection_id":"SelectionId","selected_choice_ids":"SelectedChoiceIds"},
         "FightActionTeleportOnSameMap": {"direction": "Direction"}, "MarketPriceHistoryResponse": {"yearly_history": "YearlyHistory"},
         "SurrenderVoteAvailabilityCaseAvailable": {"vote_unlock_time_stamp": "VoteUnlockTimeStamp"},
         "PaddockBreedingContentEvent": {"stable_content": "StableContent"}
       },
       "scalarMembers": {"SubEntityInformation": {"binding_point_category": ["int32", "BindingPointCategoryValue"]}},
-      "ignoreMembers": {"Choice": ["Position"], "FightMarkedCell": ["Color"], "SubEntityInformation": ["BindingPointCategory"]},
+      "ignoreMembers": {
+        "FightResumeEvent": ["Round", "StartedAt"],
+        "DungeonMatchmakingSearchAccepted": ["EstimatedWaitSeconds"],
+        "DungeonMatchmakingSearchStartedEvent": ["EstimatedWaitSeconds"],
+        "Choice": ["Position"], "FightMarkedCell": ["Color"], "SubEntityInformation": ["BindingPointCategory"]
+      },
       "absentValues": {
         "ObjectError": ["CannotDropNoPlace"], "ExchangeError": ["MountPaddockError"],
         "ExchangeType": ["Trashbin", "Unknown13", "Unknown15", "Unknown21", "Unknown23"]
       },
       "addedValues": {
+        "LobbyWriteResult": ["FullWithPartyMembers", "Unknown23"],
         "FightMarkType": ["Preview"], "SpellType": ["Unknown10"], "CharacterCreationResult": ["Fallback9"],
         "FightEffectKind": ["Unknown8", "Unknown9", "Unknown10"], "ExchangeType": ["Unknown14", "Unknown19", "Unknown22"],
         "PaddockGaugeFillError": ["Unknown6"], "PaddockRideInsertError": ["Unknown6"]
@@ -51,6 +94,10 @@
   },
   "08-12-2026": {
     "game": {
+      "supplement": {
+        "kbn": {"name": "FightResumeEvent", "kind": "event", "fields": {"galv": "marks", "galq": "effects"}}
+      },
+      "absentValues": {"DungeonMatchmakingLevelSlice": ["Slice8", "Slice9", "Slice10"]},
       "typeOnly": ["ExchangeObjectModifyPricedRequest"],
       "absentFields": {"CharacterPresetSetResponse": ["preset_info"], "CosmeticInventoryAddObjectsRequest": ["collection_kind"]},
       "ignoreMembers": {"CharacterPresetSetResponse": ["PresetInfo"]}

@@ -15,6 +15,7 @@ namespace Jondo.Unity.Tests.Content
     /// <list type="bullet">
     /// <item>Every fight a dialogue reply starts is offered by some reachable line of that NPC's tree.</item>
     /// <item>Every quest a dialogue line serves is still offered by some reachable line of that NPC.</item>
+    /// <item>An NPC's conversation for one map does not hide what its general one does for a quest there.</item>
     /// <item>Every content row a played quest was played with (played_quest_rows.json) is still there.</item>
     /// </list>
     /// </summary>
@@ -187,6 +188,48 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(lost.Count == 0,
                 "These dialogue lines serve a quest that no reachable line of the NPC offers any more (an opening "
                 + "was replaced without the quest's way in); add an opening gated on the quest:\n" + string.Join("\n", lost));
+        }
+
+        /// <summary>
+        /// A conversation written for a map replaces the NPC's general one there, whole. Zeurg, Djaul and
+        /// Tylezia each had a quest's reply in the general one and a later quest's conversation on the very
+        /// map where the first is done, so they no longer offered it. The rule above does not see it: the
+        /// line is reachable, only never on that map.
+        /// </summary>
+        [Fact]
+        public void No_conversation_of_a_map_hides_the_general_one_s_quest_replies_there()
+        {
+            if (!File.Exists(Paths.QuestsJson)) return;
+            using var quests = JsonDocument.Parse(File.ReadAllText(Paths.QuestsJson));
+            using var dialogues = Read(Path.Combine("npcs", "dialogues.json"));
+            var blocks = Blocks(dialogues);
+            var onMap = blocks.Where(b => b.Map != 0).ToLookup(b => (b.Npc, b.Map));
+
+            static JsonElement? Entry(JsonElement root, string table, int id)
+                => root.GetProperty(table).TryGetProperty(id.ToString(), out var e) ? e : null;
+            static IEnumerable<JsonElement> Choices(Block b) => b.Lines.Values.SelectMany(l => Array(l, "choices"));
+
+            var hidden = new SortedSet<string>();
+            foreach (var general in blocks.Where(b => b.Map == 0))
+                foreach (var choice in Choices(general))
+                {
+                    var reply = Int(choice, "reply");
+                    if (IntOrNull(choice, "completes") is int objective
+                        && Entry(quests.RootElement, "objectives", objective) is JsonElement o)
+                        foreach (var own in onMap[(general.Npc, Int(o, "map"))])
+                            if (!Choices(own).Any(c => Int(c, "reply") == reply))
+                                hidden.Add($"npc {own.Npc} map {own.Map}: reply {reply}, objective {objective}");
+
+                    if (IntOrNull(choice, "startsQuest") is int quest
+                        && Entry(quests.RootElement, "quests", quest) is JsonElement q)
+                        foreach (var giver in Array(q, "givers").Where(g => g[0].GetInt32() == general.Npc))
+                            foreach (var own in onMap[(general.Npc, giver[1].GetInt32())])
+                                if (!Choices(own).Any(c => IntOrNull(c, "startsQuest") == quest))
+                                    hidden.Add($"npc {own.Npc} map {own.Map}: reply {reply}, start of quest {quest}");
+                }
+            Assert.True(hidden.Count == 0,
+                "These replies are in the NPC's general conversation, but the NPC has another one on the map where the "
+                + "quest needs them, and that one is all it says there; join the two:\n" + string.Join("\n", hidden));
         }
 
         [Fact]

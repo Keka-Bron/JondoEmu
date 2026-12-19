@@ -12,14 +12,16 @@ internal static class PlayerbotStarterKit
 {
     private static readonly object SchemaGate = new();
     private static bool _schemaReady;
-    private static readonly ConcurrentDictionary<(int Level, Outfitter.Element Element), Outfitter.Plan> Plans = new();
+    private static readonly ConcurrentDictionary<(int Level, Outfitter.Element Element, int Style), Outfitter.Plan> Plans = new();
 
-    internal static Outfitter.Plan PlanFor(int characterLevel, Outfitter.Element element)
+    internal static Outfitter.Plan PlanFor(int characterLevel, Outfitter.Element element, int style = 0)
     {
         int level = Math.Clamp(characterLevel, 1, 200);
         int band = level <= 20 ? level : Math.Max(20, level / 10 * 10);
-        return Plans.GetOrAdd((band, element), static key =>
-            Outfitter.Best(key.Level, key.Element, Outfitter.Craftable.Value));
+        int styleKey = (int)((uint)style % 32);
+        return Plans.GetOrAdd((band, element, styleKey), static key => key.Style == 0
+            ? Outfitter.Best(key.Level, key.Element, Outfitter.Craftable.Value)
+            : Outfitter.Diverse(key.Level, key.Element, Outfitter.Craftable.Value, key.Style));
     }
 
     private static void EnsureSchema()

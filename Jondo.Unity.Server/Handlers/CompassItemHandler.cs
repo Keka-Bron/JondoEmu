@@ -27,8 +27,6 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>«Posiciona la brújula»: ChangeCompassByRef.</summary>
         public const int CompassByReferenceEffect = 1162;
 
-        /// <summary>The plain compass, lrw's first value.</summary>
-        public const int PlainCompass = 0;
         public const int ArchmonsterFairy = 32183;
         private const int FairyUseMilliseconds = 3000;
 
@@ -87,8 +85,7 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream!,
-                ConnectionProtocol.Push("lsd", BuildCompass(PlainCompass, map.PosX, map.PosY)));
+            await session.SendAsync(PointAt(map.PosX, map.PosY));
             Program.LogDebug($"[Items] Compass {item.Template} points at [{map.PosX},{map.PosY}] (map {mapId}).");
             return true;
         }
@@ -122,7 +119,7 @@ namespace Jondo.Unity.Server.Handlers
                         InfoMessages.NoMonsterDetected, []));
                 else
                 {
-                    await session.SendAsync(ConnectionProtocol.Push("lsd", BuildCompass(PlainCompass, target.PosX, target.PosY)));
+                    await session.SendAsync(PointAt(target.PosX, target.PosY));
                     await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                         InfoMessages.MonsterDetected, [target.MapId.ToString(System.Globalization.CultureInfo.InvariantCulture)]));
                 }
@@ -133,11 +130,7 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        /// <summary>The compass flag (lsd): its type and the world coordinates it points at.</summary>
-        public static byte[] BuildCompass(int type, int x, int y)
-            => Pb.New()
-                .VarIfNotZero(2, type)
-                .Msg(4, Pb.New().Var(1, x).Var(2, y))
-                .Build();
+        internal static Game.CompassUpdateEvent PointAt(int x, int y, Game.CompassType type = Game.CompassType.Simple)
+            => new(type, new(x, y), new Game.CompassUpdateEventCaseNone());
     }
 }

@@ -34,6 +34,14 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
         Console.WriteLine($"[Appearances] {owned.Titles.Count} titles and {owned.Ornaments.Count} ornaments offered.");
     }
 
+    // Both an equipment change and removal of a worn cosmetic refresh the owner's selections.
+    internal static async Task RefreshSelectionsAsync(GameSession owner)
+    {
+        await owner.SendAsync(InitialPresentationMessages.Aura(Wardrobe.AuraOf(owner.CharacterId)));
+        await owner.SendAsync(new OrnamentSelectErrorEvent(TinselSelectError.Already));
+        await owner.SendAsync(new TitleSelectionErrorEvent(TinselSelectError.Already));
+    }
+
     internal async Task AnnounceAsync(GameSession owner)
     {
         using var context = SessionContext.Push(owner);

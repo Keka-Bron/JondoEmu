@@ -65,9 +65,9 @@ namespace Jondo.Unity.Tests.Economy
         [Fact]
         public void A_chest_does_not_list_them_either()
         {
-            byte[] both = ConnectionProtocol.BuildStorageContent(new[] { Stack(Flag, FlagUid + 1), Stack(Plain, PlainUid + 1) });
-            byte[] plain = ConnectionProtocol.BuildStorageContent(new[] { Stack(Plain, PlainUid + 1) });
-            Assert.Equal(plain, both);
+            var content = InventoryMessages.FromCatalogue.Storage([Stack(Flag, FlagUid + 1), Stack(Plain, PlainUid + 1)]);
+            Assert.Equal(Plain, Assert.Single(content.Objects).Item.Gid);
+            Assert.True(InvisibleItems.IsHidden(FlagUid + 1));
         }
 
         [Fact]

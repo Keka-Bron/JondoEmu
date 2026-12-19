@@ -55,20 +55,45 @@ namespace Jondo.Unity.Server.Handlers
         /// The travel an item makes, if it is a travel item and nothing else: its travel effect, or
         /// null.
         /// </summary>
+        /// <remarks><paramref name="groupOf"/>: the drop groups' reader, <see cref="LootBoxes.GroupOf"/> unless a test gives one.</remarks>
         internal static DatabaseManager.ItemEffectData TravelOf(IReadOnlyList<DatabaseManager.ItemEffectData> effects,
-            int template = 0)
+            int template = 0, Func<int, LootBoxes.Group> groupOf = null)
         {
             var travel = effects.FirstOrDefault(e => e.EffectId is RecallEffect or MapReferenceEffect
                 or OtherMapReferenceEffect or ChoiceEffect or GuildHallEffect
                 || (e.EffectId == HouseEffect && e.Value is OwnHouse or GuildHouse));
             if (travel == null) return null;
             bool directTravel = travel.EffectId is MapReferenceEffect or OtherMapReferenceEffect;
+            // Croquette Kipu (17650) names itself in effect 192. GoAsync already spends
+            // one on landing. A cost in another item or a mixed exchange needs its own handler.
+            if (directTravel && template > 0 && effects.Count == 2 &&
+                effects.Any(e => e.EffectId == BonusItemHandler.UsedUp && e.DiceNum == template &&
+                                 e.DiceSide == 0 && e.Value == 0))
+                return travel;
             return effects.All(e => ReferenceEquals(e, travel) || Markers.Contains(e.EffectId)
-                || (directTravel && ReturnsSingleItem(e, template))) ? travel : null;
+                || (directTravel && GivesItselfBack(e, template, groupOf))) ? travel : null;
         }
 
         private static bool ReturnsSingleItem(DatabaseManager.ItemEffectData effect, int template) =>
             template > 0 && effect.EffectId == BonusItemHandler.GainItems && effect.Value == template && effect.DiceSide == 1;
+
+        /// <summary>
+        /// Whether an effect hands the item itself back, one of it: a «Gana x1» of it (209), or a box
+        /// (222) whose drop group holds only the item, one, always given. The Ocarina de las olas
+        /// (35014, client 3.8) carries beside its 826 to the statues of the Source (map reference 828)
+        /// a 222 of group 579, whose one entry is 35014 itself at weight -1: it is played again, not
+        /// spent, and the box is not to be opened on top of the journey.
+        /// </summary>
+        internal static bool GivesItselfBack(DatabaseManager.ItemEffectData effect, int template,
+            Func<int, LootBoxes.Group> groupOf = null)
+        {
+            if (ReturnsSingleItem(effect, template)) return true;
+            if (template <= 0 || effect.EffectId != LootBoxes.OpensIntoEffect) return false;
+            var group = (groupOf ?? LootBoxes.GroupOf)(effect.Value);
+            if (group is not { GivesAll: true } || group.Items.Count != 1) return false;
+            var only = group.Items[0];
+            return only.ItemId == template && Math.Max(1, only.MinQuantity) == 1 && only.MaxQuantity <= 1;
+        }
 
         /// <summary>
         /// A travel item used: false when the item is no such thing, so the caller tries the rest.
@@ -127,7 +152,7 @@ namespace Jondo.Unity.Server.Handlers
                         await DungeonHandler.EnterByItemAsync(session, dungeon, item.Uid, cellId);
                     else
                         await GoAsync(session, item.Uid, mapId, cellId,
-                            consume: !effects.Any(e => ReturnsSingleItem(e, item.Template)));
+                            consume: !effects.Any(e => GivesItselfBack(e, item.Template)));
                     break;
                 case HouseEffect:
                     await HomeAsync(session, item, guildHouse: travel.Value == GuildHouse);

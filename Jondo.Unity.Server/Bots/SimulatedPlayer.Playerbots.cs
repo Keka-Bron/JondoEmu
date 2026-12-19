@@ -17,6 +17,7 @@ internal sealed partial class SimulatedPlayer
     internal bool IsPlayerbotManaged { get; init; }
     internal bool IsLobbyBot { get; init; }
     internal int? LobbyStartingLevel { get; init; }
+    internal int? LobbyStartingBreed { get; init; }
     internal long LobbyStartingMap { get; init; }
     internal int LobbyStartingCell { get; init; }
     private bool _lobbyOutfitted;
@@ -125,8 +126,11 @@ internal sealed partial class SimulatedPlayer
             {
                 if (!_lobbyOutfitted)
                 {
+                    if (session.State.IsInFight) return 1_000;
+                    // Tried once: a kit that keeps failing must not keep the companion from following its leader.
                     _lobbyOutfitted = true;
                     await OutfitLobbyAsync(session, stop);
+                    _lobbyOutfitted = !session.State.IsInFight && _cosmeticsOutfitted;
                 }
                 await TryPartyAsync(session, stop);
                 _playerbotActivity = "dungeon group";
@@ -151,7 +155,13 @@ internal sealed partial class SimulatedPlayer
         bool succeeded = false;
         try
         {
+            // Lazy and under the existing work budget: no mass wardrobe writes at server boot.
+            if (!_cosmeticsOutfitted && !session.State.IsInFight
+                && (priority || SimulatedPlayers.NearPlayer(session.State.MapId)))
+                await OutfitCosmeticsAsync(session, stop);
             await SpendCapitalAsync();
+            if (HasPartyCommitment && !_managedDungeonStyled && !session.State.IsInFight)
+                await OutfitManagedDungeonStyleAsync(session, stop);
             if (await TryPartyAsync(session, stop))
             {
                 _playerbotActivity = HasPartyCommitment ? "group" : "dungeon standby";
@@ -164,6 +174,9 @@ internal sealed partial class SimulatedPlayer
             if (!_starterKitComplete && !HasPartyCommitment && !session.State.IsInFight
                 && DateTime.UtcNow >= _nextStarterKitAttempt)
                 await EnsureStarterEquipmentAsync(session, stop);
+            if (!_mountOutfitted && !HasPartyCommitment && !session.State.IsInFight
+                && session.State.CharacterLevel >= 60)
+                await OutfitMountAsync(session, stop);
 
             if (_queuedSince is DateTime since && (!options.EnableKoliseum || DateTime.UtcNow - since > TimeSpan.FromMinutes(6)))
             {

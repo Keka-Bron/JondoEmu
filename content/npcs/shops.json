@@ -1902,6 +1902,9 @@
       ],
       "npc": 1396,
       "why": "The ski seller, there once quest 646 is done: each pair of skis for 50 kamas (Dofus pour les noobs, the page of quest 646, last paragraph)."
-    }
+    },
+    {"npc": 2960, "currency": 17019, "source": "https://www.dofuspourlesnoobs.com (Rencontres d'un soir)", "items": [{"gid": 20960, "price": 4, "criterion": "Ps=1&((Pr>3&Pr<7)|(Pr>8&Pr<12)|(Pr>14&Pr<18))"}], "why": "The militia merchant of Bonta: the Aziz feather for four Alitons each, once 2075 has been told of, «uniquement si vous avez au moins atteint l'ordre 3 dans votre alignement». INFERRED: that is the third rank of any of the city's orders or a later one (Alignments.Progression's numbers). The rest of his stock is not known."},
+    {"npc": 2961, "currency": 17019, "source": "https://www.dofuspourlesnoobs.com (Rencontres d'un soir)", "items": [{"gid": 20960, "price": 4, "criterion": "Ps=2&((Pr>20&Pr<24)|(Pr>25&Pr<29)|(Pr>30&Pr<34))"}], "why": "The militia merchant of Brakmar: the Aziz feather for four Alitons each, once 2075 has been told of, «uniquement si vous avez au moins atteint l'ordre 3 dans votre alignement». INFERRED: that is the third rank of any of the city's orders or a later one (Alignments.Progression's numbers). The rest of his stock is not known."},
+    {"npc": 5549, "extends": true, "items": [{"gid": 34577}], "why": "Client 3.8: the Dofus seller («Dofus y prismaraditas»), whose 54 items are measured in datos/npc_shops.json, also sells the Dofus that version brings, the Dofus de la Fuente (34577), at the price of the others. The 3.6 client has no such item and its server leaves it out."}
   ]
 }

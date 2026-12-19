@@ -1,9 +1,7 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -30,36 +28,19 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class CosmeticCollectionHandler
     {
-        private static Task WriteAsync(NetworkStream stream, string op, byte[] body)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(op, body));
-
-        /// <summary>An item as the collection carries it: { 1 template, 2 effects, 3 quantity, 4 uid }.</summary>
-        internal static Pb Body(CosmeticCollection.Entry entry)
-        {
-            var body = Pb.New().Var(1, entry.Gid);
-            foreach (var effect in Equipment.ParseEffects(entry.Effects))
-            {
-                var line = ConnectionProtocol.EffectEntry(effect);
-                if (line != null) body.Msg(2, line);
-            }
-            return body.Var(3, Math.Max(1, entry.Quantity)).Var(4, entry.Uid);
-        }
-
         /// <summary>The account's collection and unlocked heads, idles and bodies; empty lists replace state.</summary>
         public static Task SendAsync(GameSession owner)
             => owner.SendAsync(CosmeticCollectionMessages.Live.ForAccount(owner.AccountId));
 
-        private static byte[] Pods()
-            => ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State));
-
         /// <summary>lyn: the bag's appearance items into the collection, one of each template.</summary>
-        public static async Task AddAsync(NetworkStream stream, byte[] payload)
+        public static async Task AddAsync(GameSession owner, CosmeticInventoryAddObjectsRequest request)
         {
-            byte[]? lyn = ConnectionProtocol.ReadPayload(payload, "lyn");
-            if (lyn == null) return;
-            long account = SessionContext.Current.AccountId, character = SessionContext.State.CharacterId;
+#if !JONDO_PROTOCOL_DECEMBER
+            if (request.CollectionKind != CosmeticCollectionKind.Cosmetic) return;
+#endif
+            long account = owner.AccountId, character = owner.CharacterId;
 
-            foreach (long uid in BankHandler.PackedOrSingle(ProtoMessage.Parse(lyn).Fields, 2))
+            foreach (int uid in request.Uids)
             {
                 var item = Equipment.ByUid(uid);
                 if (item == null || item.Position != Equipment.Bag || !CosmeticCollection.Takes(item.Template)
@@ -78,17 +59,18 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (whole)
                 {
-                    await WriteAsync(stream, Op.Ium, ConnectionProtocol.BuildItemGone(uid));
+                    await owner.SendAsync(InventoryMessages.StackRemaining(uid, 0));
                 }
                 else if (HavenBagStore.FromInventory(character, uid) is { } rest)
                 {
                     // The stack's new total: an iua's quantity is added to the stack the client shows.
-                    await WriteAsync(stream, Op.Ivj, ConnectionProtocol.BuildItemQuantity(uid, rest.Quantity));
+                    await owner.SendAsync(InventoryMessages.StackRemaining(uid, rest.Quantity));
                 }
-                await WriteAsync(stream, "lyb", Pb.New().Packed(1, new long[] { entry.Gid }).Msg(3, Body(entry)).Build());
-                await WriteAsync(stream, Op.Iun, Pods());
-                await WriteAsync(stream, "lyg", Pb.New().Msg(1, Pb.New().Var(1, uid).Var(2, 2)).Build());
-                Console.WriteLine($"[Cosmetics] {SessionContext.State.CharacterName} keeps {entry.Gid} in the collection ({entry.Uid}).");
+                await owner.SendAsync(CosmeticCollectionMessages.Live.Added(entry));
+                await InventoryMessages.WeighAsync(owner);
+                await owner.SendAsync(new CosmeticInventoryAddObjectsResponse(
+                    new Dictionary<int, CosmeticInventoryAddResult> { [uid] = CosmeticInventoryAddResult.Success }));
+                Console.WriteLine($"[Cosmetics] {owner.State.CharacterName} keeps {entry.Gid} in the collection ({entry.Uid}).");
             }
         }
 
@@ -97,13 +79,12 @@ namespace Jondo.Unity.Server.Handlers
         /// any of the account's characters comes off them: the real window greys it out and stops
         /// drawing it, and here the slot is emptied.
         /// </summary>
-        public static async Task RemoveAsync(NetworkStream stream, byte[] payload, long accountId)
+        public static async Task RemoveAsync(GameSession owner, CosmeticInventoryPopObjectsRequest request)
         {
-            byte[]? lxh = ConnectionProtocol.ReadPayload(payload, "lxh");
-            if (lxh == null) return;
-            long account = SessionContext.Current.AccountId, character = SessionContext.State.CharacterId;
+            if (request.CollectionKind != CosmeticCollectionKind.Cosmetic) return;
+            long account = owner.AccountId, character = owner.CharacterId;
 
-            foreach (int gid in BankHandler.PackedOrSingle(ProtoMessage.Parse(lxh).Fields, 1).Select(g => (int)g))
+            foreach (int gid in request.Gids)
             {
                 // A mimisymbic's appearance stays for good: «il n'est pas possible de retirer de votre
                 // collection une apparence issue d'un mimibiote».
@@ -118,18 +99,27 @@ namespace Jondo.Unity.Server.Handlers
                     continue;
                 }
                 Equipment.Add(uid, gid, entry.Quantity, Equipment.Bag, entry.Effects);
-                await WriteAsync(stream, ChestHandler.ArrivesInBag, ConnectionProtocol.BuildItemArrived(
-                    ChestHandler.FieldOf(ChestHandler.ArrivesInBag),
-                    new HavenBagStore.StoredItem { Uid = uid, Gid = gid, Quantity = entry.Quantity, Effects = entry.Effects }));
+                var item = InventoryMessages.FromCatalogue.Item(gid, Equipment.ParseEffects(entry.Effects), entry.Quantity, uid);
+                await owner.SendAsync(new ObjectAddedEvent(ObjectOrigin.OriginUndefined, new(Equipment.Bag, false, item)));
 
-                bool wornHere = TakeOffEverywhere(account, gid, character);
-                if (wornHere) await LookChangedAsync(stream, accountId);
-                await WriteAsync(stream, Op.Iun, Pods());
-                if (wornHere) await BroadcastLookAsync(stream);
-                await WriteAsync(stream, "lya", Pb.New().Msg(1, Pb.New().Var(1, gid)
-                    .Msg(2, Pb.New().Packed(1, new long[] { gid })))
-                    .Build());
-                Console.WriteLine($"[Cosmetics] {SessionContext.State.CharacterName} takes {gid} out of the collection ({uid}).");
+                var wearer = TakeOffEverywhere(account, gid, character) ? DatabaseManager.GetCharacterById(character) : null;
+                if (wearer != null)
+                {
+                    await WardrobeStateService.RefreshSelectionsAsync(owner);
+                    await MapPresenceService.Live.RefreshAsync(owner, wearer, includeMap: false);
+                    await owner.SendAsync(WardrobeMessages.LookChanged(wearer));
+                }
+                await InventoryMessages.WeighAsync(owner);
+                if (wearer != null)
+                {
+                    var audience = owner.Map;
+                    var refresh = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(wearer), character);
+                    await owner.SendAsync(refresh);
+                    await audience.SendAsync(refresh, exceptSessionId: owner.Id);
+                }
+                await owner.SendAsync(new CosmeticInventoryPopObjectsResponse(
+                    new Dictionary<int, CosmeticRemoval> { [gid] = new([gid]) }));
+                Console.WriteLine($"[Cosmetics] {owner.State.CharacterName} takes {gid} out of the collection ({uid}).");
             }
         }
 
@@ -147,31 +137,6 @@ namespace Jondo.Unity.Server.Handlers
                     if (id == playing) here = true;
                 }
             return here;
-        }
-
-        /// <summary>The playing character's new look, to him: lym, hie, hii, jsn and lxc, as the capture sends them.</summary>
-        private static async Task LookChangedAsync(NetworkStream stream, long accountId)
-        {
-            var state = SessionContext.State;
-            var character = DatabaseManager.GetCharacterById(state.CharacterId);
-            if (character == null) return;
-            await WriteAsync(stream, Op.Lym, ConnectionProtocol.BuildAura(Wardrobe.AuraOf(state.CharacterId)));
-            await WriteAsync(stream, Op.Hie, Pb.New().Var(1, 2).Build());
-            await WriteAsync(stream, Op.Hii, Pb.New().Var(1, 2).Build());
-            await MapPresenceService.Live.RefreshAsync(SessionContext.Current, character, includeMap: false);
-            await WriteAsync(stream, Op.Lxc, ConnectionProtocol.BuildLookChanged(character));
-        }
-
-        /// <summary>The same look to him and to his map (kmb).</summary>
-        private static async Task BroadcastLookAsync(NetworkStream stream)
-        {
-            var state = SessionContext.State;
-            var character = DatabaseManager.GetCharacterById(state.CharacterId);
-            if (character == null) return;
-            byte[] kmb = ConnectionProtocol.Push(Op.Kmb,
-                Pb.New().Bytes(1, CharacterLookBuilder.MapLook(character)).Var(2, state.CharacterId).Build());
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, kmb);
-            await SessionRegistry.BroadcastToMapAsync(state.MapId, kmb, SessionContext.Current.Id);
         }
     }
 }

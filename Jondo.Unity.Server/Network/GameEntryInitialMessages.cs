@@ -23,8 +23,7 @@ internal sealed class GameEntryInitialMessages(
     Func<AlmanachCalendarDateEvent?> calendar,
     Func<TextInformationEvent?> previousConnection,
     AfterSelectionMessages afterSelection,
-    InitialPresentationMessages presentation,
-    Func<CharacterLineagesEvent?>? lineages = null)
+    InitialPresentationMessages presentation)
 {
     internal async Task<int> SendAsync(GameSession session)
     {
@@ -42,11 +41,6 @@ internal sealed class GameEntryInitialMessages(
         await SendAsync(new CharacterExperienceGainEvent(0));
         await SendAsync(new NotificationsEvent([]));
         await SendAsync(selection());
-#if JONDO_PROTOCOL_DECEMBER
-        // The native spell window builds its lineage tab from the player service's
-        // catalogue. Supply it after selection and before loading-complete.
-        if (lineages?.Invoke() is { } lineageState) await SendAsync(lineageState);
-#endif
         // The captured standings were someone else's. Keep this position after
         // selection, using the character's own leagues and penalty. The captured
         // emote additions are reference-only; actual ownership travels at map entry.
@@ -91,6 +85,8 @@ internal sealed class GameEntryInitialMessages(
         // The captured limit was 100 for everyone. Keep Jondo's experience policy
         // and this character's persisted limit, including zero.
         await SendAsync(ExperienceLimitHandler.Settings(experienceLimit));
+        // A Beliade's lineages, which he follows and how far each has gone; nothing for the other classes.
+        if (LineageHandler.Snapshot(characterState.CharacterId, characterState.Breed) is { } lineages) await SendAsync(lineages);
 
         await SendAsync(presentation.Capabilities());
         if (calendar() is { } date) await SendAsync(date);

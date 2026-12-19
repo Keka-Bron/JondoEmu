@@ -73,7 +73,8 @@ namespace Jondo.Unity.Server.Managers
                                           : null,
                                   KoliseoLeague: () => KoliseoLadder.HighestLeague(state.CharacterId, state.CharacterLevel),
                                   HavenBagTheme: id => SessionContext.Current.AccountId > 0
-                                      ? HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, id) : null);
+                                      ? HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, id) : null,
+                                  FollowedLineage: () => Lineages.FollowedBy(state.CharacterId, state.Breed));
             return condition => Resolve(condition, facts);
         }
 
@@ -129,7 +130,8 @@ namespace Jondo.Unity.Server.Managers
                                               Func<int, int, bool?>? LiveMonsterInSubarea = null,
                                               Func<bool?>? IsAdministrator = null,
                                               Func<int>? KoliseoLeague = null,
-                                              Func<int, bool?>? HavenBagTheme = null);
+                                              Func<int, bool?>? HavenBagTheme = null,
+                                              Func<int>? FollowedLineage = null);
 
         internal static Answer Resolve(Condition condition, Facts facts)
         {
@@ -141,8 +143,14 @@ namespace Jondo.Unity.Server.Managers
                 case "FP": return facts.State == null ? Answer.Unknown : Truth(PuzzleMarks.Has(facts.State.CharacterId, "fleaster-letter-6", DateTimeOffset.Now), op);
                 case "FM": return facts.State == null ? Answer.Unknown : Compare(FleasterCacao.Pose(facts.State), op, value);
                 case "FD": return facts.State == null ? Answer.Unknown : Truth(FleasterCacao.Disguised, op);
+                // How many players his party has, one for whoever goes alone («GP<2»): the bird of time tells
+                // apart who challenges it on his own. The server's own code, as the ones above.
+                case "GP": return facts.State == null ? Answer.Unknown
+                    : Compare(Parties.Of(facts.State.CharacterId) is { } party ? Parties.MembersOf(party).Count : 1, op, value);
                 case "PL": return facts.State == null ? Answer.Unknown : Compare(facts.State.CharacterLevel, op, value);
                 case "Pm": return Compare(facts.MapId, op, value);
+                // The cell he stands on, as the items' own criteria read it (the ritual of quest 2040).
+                case "PC": return facts.State == null ? Answer.Unknown : Compare(facts.State.CellId, op, value);
                 case "PB": return Compare(DatabaseManager.SubAreaOfMap(facts.MapId), op, value);
                 case "Po": return Compare(Interactives.AreaOfSubArea(DatabaseManager.SubAreaOfMap(facts.MapId)), op, value);
 
@@ -176,6 +184,13 @@ namespace Jondo.Unity.Server.Managers
                     if (facts.KoliseoLeague == null || wanted < 0) return Answer.Unknown;
                     return Compare(KoliseoLeagues.Rank(facts.KoliseoLeague()), op, wanted);
                 }
+
+                // The lineage he follows, by its id (Lineages): the Carne suprema de Saketsú (34871, client
+                // 3.8) asks «Qo=19685&BL=5&PO!6827», Ignemikhal (lineage 5) at the Ignemikhal step of
+                // «La patrulla Kanino» (2566). The client has no criterion for it: its ItemCriterionFactory
+                // logs «Criterion 'BL' unknown or unused» and leaves the term out of the group (clientscan
+                // on 3.8.2.5), so only the server judges it. A class without lineages follows none, 0.
+                case "BL": return facts.FollowedLineage == null ? Answer.Unknown : Compare(facts.FollowedLineage(), op, value);
 
                 // The kamas he carries: Abel Bobel's «Llorar.» is for whoever cannot pay his 3000.
                 case "PK": return facts.State == null ? Answer.Unknown : Compare(facts.State.Kamas, op, value);

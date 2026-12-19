@@ -699,8 +699,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.False(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
                 pipe.Session.State.OpenActorDialogue = -40001;
                 Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
-                Assert.Equal(ConnectionProtocol.BuildDialogClosed(ConnectionProtocol.NpcDialogCloseReason),
-                             await pipe.Next(Op.Kld));
+                Assert.Equal(new DialogLeaveEvent(DialogType.DialogDialog), await pipe.NextEvent<DialogLeaveEvent>());
                 Assert.Equal(0, pipe.Session.State.OpenActorDialogue);
             }
         }

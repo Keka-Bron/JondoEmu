@@ -15,7 +15,8 @@ namespace Jondo.Unity.Server.Bots;
 /// </summary>
 internal static class PlayerbotDungeonReserve
 {
-    internal sealed record Assignment(long HumanLeaderId, int DungeonId, DateTime Since);
+    /// <param name="WithHealer">The planned group has a healer, so a roster without one is not the planned group.</param>
+    internal sealed record Assignment(long HumanLeaderId, int DungeonId, DateTime Since, bool WithHealer = false);
     private static readonly SemaphoreSlim Gate = new(1, 1);
     // A random search offers over a hundred dungeons: each pass weighs only the closest few.
     private const int DungeonsPerSearch = 10;
@@ -113,8 +114,8 @@ internal static class PlayerbotDungeonReserve
                         Candidates = available.Where(bot => PlayerbotPartyRules.DungeonLevelFits(
                                 bot.PartyLevel, humanLevel, dungeon!.MinLevel) && Admission(bot, dungeon!) != null)
                             .OrderByDescending(bot => CanEnter(bot, dungeon!))
-                            .ThenBy(bot => Math.Abs(bot.PartyLevel - humanLevel))
-                            .ThenBy(bot => bot.DungeonReserveOrder).ToArray()
+                            .ThenBy(bot => Math.Abs(bot.PartyLevel - humanLevel) / 4)
+                            .ThenBy(_ => Random.Shared.Next()).ToArray()
                     })
                     .OrderByDescending(plan => plan.Candidates.Count(bot => CanEnter(bot, plan.Dungeon)) >= missing)
                     .ThenByDescending(plan => plan.Candidates.Count(bot => CanEnter(bot, plan.Dungeon)))
@@ -130,11 +131,29 @@ internal static class PlayerbotDungeonReserve
                 // Borrow any available character from the existing population when needed.
                 int count = PlayerbotPartyRules.RecruitCount(Matchmaking.GroupSize,
                     request.Members.Count, already, plan.Candidates.Length);
+                var existingBreeds = request.Members
+                    .Select(SessionRegistry.FindByCharacter)
+                    .Where(s => s != null)
+                    .Select(s => s!.State.Breed)
+                    .Concat(bots.Where(b => b.DungeonAssignment?.HumanLeaderId == request.LeaderId)
+                        .Select(b => b.PartyBreed));
+                // A bot-filled random group must include an actual healing class.
+                // Prefer a specialist Eniripsa; keep tank and damage classes varied.
+                var balanced = PlayerbotPartyComposition.Select(plan.Candidates, existingBreeds,
+                    count, b => b.PartyBreed);
+                bool withHealer = existingBreeds.Any(PlayerbotPartyComposition.IsHealer)
+                    || balanced.Any(b => PlayerbotPartyComposition.IsHealer(b.PartyBreed));
                 int taken = 0;
-                foreach (var bot in plan.Candidates.Take(count))
+                foreach (var bot in balanced)
                 {
                     if (Matchmaking.SeekerOf(request.LeaderId) == null) break;
-                    if (!bot.ReserveDungeon(new Assignment(request.LeaderId, plan.Dungeon.Id, now))) continue;
+                    if (!bot.ReserveDungeon(new Assignment(request.LeaderId, plan.Dungeon.Id, now, withHealer)))
+                    {
+                        // A concurrent claim of our first healer must not leave the damage slots committed alone.
+                        if (taken == 0 && PlayerbotPartyComposition.IsHealer(bot.PartyBreed)
+                            && !existingBreeds.Any(PlayerbotPartyComposition.IsHealer)) break;
+                        continue;
+                    }
                     available.Remove(bot);
                     assigned++;
                     taken++;

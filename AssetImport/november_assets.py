@@ -47,6 +47,49 @@ def map_geometry(row):
     return cells
 
 
+# Where a 3.6 map keeps what can be clicked: references in these lists of its mapData. The zaap is in
+# boundingBoxes, and some maps list an element twice.
+ELEMENT_LISTS = ('interactiveElements', 'boundingBoxes', 'animatedElements', 'sortableElements',
+                 'foregroundElements', 'backgroundElements', 'refractionElements')
+INTERACTIVE_ID = '<interactiveId>k__BackingField'
+
+
+def map_elements(row):
+    """A map's interactive elements as datos/interactive_elements.json has them: [{e: id, c: cell, g: gfx}].
+
+    The id is the one the server declares in the jss. Client 3.6 writes it as m_interactionId on the
+    elements of mapData; 3.8 has no mapData and no such field: its elements are references of class
+    ClientInteractiveMapElement or ClientInteractiveMapAnimatedElement, the id in their interactiveId. An
+    animated one carries its cell; a still one stands on the cell of the middleground entry that lists it.
+    """
+    refs = {ref['rid']: ref for ref in row.get('references', {}).get('RefIds', [])}
+    found = {}
+
+    def put(element, cell, gfx):
+        # An element listed twice keeps the entry that has a cell.
+        if element in found and not cell:
+            return
+        found[element] = dict(e=int(element), c=int(cell or 0), g=int(gfx or 0))
+
+    if 'mapData' in row:
+        for name in ELEMENT_LISTS:
+            for entry in row['mapData'].get(name) or []:
+                data = (refs.get(entry['rid'], {}).get('data') or {}) if set(entry) == {'rid'} else entry
+                if data.get('m_interactionId'):
+                    put(data['m_interactionId'], data.get('cellId'), data.get('gfxId'))
+        return sorted(found.values(), key=lambda element: element['e'])
+    owner = {}
+    for layer in ('backgroundMapElements', 'middlegroundMapElements', 'foregroundMapElements'):
+        for entry in row.get(layer) or []:
+            for ref in entry.get('mapElements') or []:
+                owner[ref['rid']] = entry.get('cellId')
+    for rid, ref in refs.items():
+        data = ref.get('data') or {}
+        if 'Interactive' in ref['type']['class'] and data.get(INTERACTIVE_ID):
+            put(data[INTERACTIVE_ID], data['cellId'] if data.get('cellId') is not None else owner.get(rid), data.get('gfxId'))
+    return sorted(found.values(), key=lambda element: element['e'])
+
+
 def read_maps(directory, expected):
     import UnityPy
     maps = {}
@@ -59,7 +102,7 @@ def read_maps(directory, expected):
             row = pointer.deref().read_typetree()
             if key in maps or key != str(row['id']):
                 raise ValueError(f'Duplicate or mismatched map {name} in {path}')
-            maps[key] = map_geometry(row)
+            maps[key] = dict(map_geometry(row), elements=map_elements(row))
     if maps.keys() != expected:
         raise ValueError('Map geometry IDs differ from the client metadata catalogue')
     return maps
@@ -75,54 +118,15 @@ def normalized(value):
     return value
 
 
-def breed_spell_catalog(breed, variants, spells, levels, lineages):
-    """Keep the breed's choices, lineage ranks and recursively referenced spells.
-
-    DiceNum is a spell ID for these cast/remove/counter actions, not for damage,
-    states, channels or script IDs. Never interpret arbitrary effect numbers as spells.
-    Inputs and results use the normalized staging field names.
-    """
-    selected = {spell for row in variants.values() if row['breed_id'] == breed for spell in row['spell_ids']}
-    for lineage in lineages.values():
-        if lineage['breed_id'] != breed:
-            continue
-        for rank in lineage['lineage_spells']:
-            selected.add(levels[str(rank['spell_level_id'])]['spell_id'])
-    references = {792, 793, 1017, 1018, 1019, 1160, 2160, 2792, 2793, 2794, 2795, 2960,
-                  406, 1406, 4071, 4072, 4073}
-    ranks = {}
-    for row in levels.values():
-        ranks.setdefault(row['spell_id'], []).append(row)
-    pending = list(selected)
-    while pending:
-        spell = pending.pop()
-        if str(spell) not in spells or not ranks.get(spell):
-            raise ValueError(f'Missing breed spell or ranks: {spell}')
-        for rank in ranks[spell]:
-            for effect in rank['effects'] + rank['critical_effect']:
-                child = effect['dice_num']
-                if effect['action_id'] in references and child > 0 and child not in selected:
-                    selected.add(child)
-                    pending.append(child)
-    return ({k: row for k, row in spells.items() if int(k) in selected},
-            {k: row for k, row in levels.items() if row['spell_id'] in selected})
-
-
-def extract(content, breed=None):
+def extract(content):
     import UnityPy
     # November's bundles omit the editor version. This is the version recorded
     # in this client's globalgamemanagers, not the August client's version.
     UnityPy.config.FALLBACK_UNITY_VERSION = '6000.3.16f1'
     data = content / 'Data'
     assets = {'schema_version': 1}
-    for key, table in [('breeds', 'breeds'), ('breed_lineages', 'breedlineages'), ('heads', 'heads'), ('bodies', 'bodies'),
+    for key, table in [('breeds', 'breeds'), ('heads', 'heads'), ('bodies', 'bodies'),
                        ('map_info', 'mapsinformation'), ('scrolls', 'mapscrollactions')]:
         assets[key] = normalized(read_table(data, table))
-    if breed is not None:
-        variants = {k: v for k, v in read_table(data, 'spellvariants').items() if v['breedId'] == breed}
-        assets['spell_variants'] = normalized(variants)
-        assets['spells'], assets['spell_levels'] = breed_spell_catalog(
-            breed, assets['spell_variants'], normalized(read_table(data, 'spells')),
-            normalized(read_table(data, 'spelllevels')), assets['breed_lineages'])
     assets['maps'] = read_maps(content / 'Map/Data', assets['map_info'].keys())
     return assets

@@ -25,13 +25,16 @@ namespace Jondo.Unity.Server.Managers
         /// The same row under another effect number, everything else kept: a share of a blow
         /// goes out as the one of its family in the blow's element (1223 as 1227).
         /// </summary>
-        internal SpellEffect ComoEfecto(int effectId) => new SpellEffect
+        internal SpellEffect ComoEfecto(int effectId) => ComoEfecto(effectId, DiceNum, DiceSide, Value);
+
+        /// <summary>The same row under another effect number and with numbers of its own.</summary>
+        internal SpellEffect ComoEfecto(int effectId, int diceNum, int diceSide, int value) => new SpellEffect
         {
             EffectId = effectId,
             EffectUid = EffectUid,
-            Value = Value,
-            DiceNum = DiceNum,
-            DiceSide = DiceSide,
+            Value = value,
+            DiceNum = diceNum,
+            DiceSide = diceSide,
             Duration = Duration,
             TriggerDuration = TriggerDuration,
             Delay = Delay,
@@ -40,6 +43,8 @@ namespace Jondo.Unity.Server.Managers
             Triggers = Triggers,
             TargetMask = TargetMask,
             CeldasFijas = CeldasFijas,
+            RelativeOffsets = RelativeOffsets,
+            RelativeWrittenFor = RelativeWrittenFor,
             Forma = Forma,
             Tamano = Tamano,
             TamanoMinimo = TamanoMinimo,
@@ -95,6 +100,18 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The cells a ';' zone names, map cells; empty for every other shape.</summary>
         public IReadOnlyList<int> CeldasFijas { get; init; } = Array.Empty<int>();
+
+        /// <summary>
+        /// The (dx, dy) pairs of a relative zone ('c', <see cref="Jondo.Unity.World.Maps.Zone.Relative"/>),
+        /// flat as its <c>cellIds</c> carry them; empty for every other shape.
+        /// </summary>
+        public IReadOnlyList<int> RelativeOffsets { get; init; } = Array.Empty<int>();
+
+        /// <summary>
+        /// The way a relative zone is written for, its raw <c>forcedDirection</c> (-1 for none):
+        /// cast another way it turns (<see cref="Jondo.Unity.World.Maps.Zone.RelativeCells"/>).
+        /// </summary>
+        public int RelativeWrittenFor { get; init; } = -1;
 
         /// <summary>
         /// The SHAPE of the zone, which is a letter stored as its code: 'P' a point, 'C' a
@@ -224,7 +241,8 @@ namespace Jondo.Unity.Server.Managers
             bool toca = false;
             foreach (var d in Disparadores())
             {
-                if (string.Equals(d, disparador, StringComparison.OrdinalIgnoreCase)) toca = true;
+                if (string.Equals(d, disparador, StringComparison.OrdinalIgnoreCase)
+                    || SpellHalos.AnswersTheCounter(d, disparador)) toca = true;
                 else if (ya != null && ya.Contains(d)) return false;
             }
             return toca;
@@ -435,6 +453,8 @@ namespace Jondo.Unity.Server.Managers
                     int forma = 'P', tamano = 1, minimo = 0, paso = 0, tope = 0;
                     bool para = false, enLineaDeVista = false, forzada = false;
                     var fijas = new List<int>();
+                    IReadOnlyList<int> relativas = Array.Empty<int>();
+                    int escritaPara = -1;
                     if (e.TryGetProperty("zoneDescr", out var z) && z.ValueKind == JsonValueKind.Object)
                     {
                         // The ';' zone names its cells outright, map cells: the summons a boss
@@ -458,6 +478,15 @@ namespace Jondo.Unity.Server.Managers
                         forzada = Entero(z, "forcedDirection") > 0;
                         paso = Entero(z, "damageDecreaseStepPercent");
                         tope = Entero(z, "maxDamageDecreaseApplyCount");
+                        // A relative zone's cellIds are (dx, dy) pairs, not cells: they must not
+                        // read as a ';' zone's cells, and its raw forcedDirection is a way.
+                        if (forma == Jondo.Unity.World.Maps.Zone.Relative)
+                        {
+                            relativas = fijas;
+                            fijas = new List<int>();
+                            escritaPara = z.TryGetProperty("forcedDirection", out var fd) && fd.TryGetInt32(out int way) ? way : -1;
+                            forzada = false;
+                        }
                     }
 
                     donde.Add(new SpellEffect
@@ -475,6 +504,8 @@ namespace Jondo.Unity.Server.Managers
                         Triggers = Texto(e, "triggers", "I"),
                         TargetMask = Texto(e, "targetMask", ""),
                         CeldasFijas = fijas,
+                        RelativeOffsets = relativas,
+                        RelativeWrittenFor = escritaPara,
                         Forma = forma,
                         Tamano = tamano,
                         TamanoMinimo = minimo,
@@ -601,13 +632,13 @@ namespace Jondo.Unity.Server.Managers
 
         public static List<int> ActitudesDelEquipo(long personaje)
         {
-            var fuera = new List<int>();
+            var items = new List<(int Position, int Template, IReadOnlyList<Equipment.ItemEffect> Effects)>();
             try
             {
                 using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 conexion.Open();
                 var orden = conexion.CreateCommand();
-                orden.CommandText = "SELECT Effects FROM CharacterItems WHERE CharacterId = $id " +
+                orden.CommandText = "SELECT Position, Gid, Effects FROM CharacterItems WHERE CharacterId = $id " +
                                     "AND Position >= 0 AND Position <= $ultima;";
                 orden.Parameters.AddWithValue("$id", personaje);
                 orden.Parameters.AddWithValue("$ultima", UltimaCasillaDeEquipo);
@@ -617,19 +648,49 @@ namespace Jondo.Unity.Server.Managers
                 {
                     // The raw effect is needed and not the inventory summary: the spell the item
                     // gives away travels in the DIE, not in the value.
-                    foreach (var efecto in Equipment.ParseEffects(lector.IsDBNull(0) ? "" : lector.GetString(0)))
-                    {
-                        if (efecto.Effect != EfectoQueRegalaHechizo) continue;
-                        int hechizo = (int)efecto.DiceNum;
-                        if (hechizo > 0 && !fuera.Contains(hechizo)) fuera.Add(hechizo);
-                    }
+                    items.Add((lector.GetInt32(0), lector.GetInt32(1),
+                               Equipment.ParseEffects(lector.IsDBNull(2) ? "" : lector.GetString(2))));
                 }
             }
             catch (Exception ex)
             {
                 Program.LogDebug($"[Effects] Could not look up the team attitudes: {ex.Message}");
             }
-            return fuera;
+            return AttitudesOf(items, ItemSets.BonusesFor);
+        }
+
+        /// <summary>
+        /// The attitudes of these items: each one's 1175, and those of the sets they make up, since a
+        /// set bonus can give a spell too. The Source sets of client 3.8 give a dofus's with two pieces
+        /// and keep it with three -- «Recuerdos de Ninma» (1121) Amarillo Ocre's 8394, beside its AP --,
+        /// and item_sets.json carries it as «[1175, 8394]». Only the worn slots make up a set, as on
+        /// the sheet (Equipment.BonusesOf). A spell is given once, however many give it: the Ochre
+        /// Dofus worn with two pieces of Ninma is one Amarillo Ocre.
+        /// </summary>
+        internal static List<int> AttitudesOf(
+            IEnumerable<(int Position, int Template, IReadOnlyList<Equipment.ItemEffect> Effects)> items,
+            Func<IEnumerable<int>, IEnumerable<(int Effect, long Value)>> setBonuses)
+        {
+            var given = new List<int>();
+            void Give(long spell)
+            {
+                if (spell > 0 && spell <= int.MaxValue && !given.Contains((int)spell)) given.Add((int)spell);
+            }
+
+            var all = items.ToList();
+            foreach (var (_, _, effects) in all)
+            {
+                foreach (var effect in effects)
+                    if (effect.Effect == EfectoQueRegalaHechizo) Give(effect.DiceNum);
+            }
+
+            // A set bonus keeps its number where the client's set row has its die's first: the spell.
+            var worn = all.Where(item => Equipment.IsWorn(item.Position)).Select(item => item.Template);
+            foreach (var (effect, number) in setBonuses(worn))
+            {
+                if (effect == EfectoQueRegalaHechizo) Give(number);
+            }
+            return given;
         }
     }
 }

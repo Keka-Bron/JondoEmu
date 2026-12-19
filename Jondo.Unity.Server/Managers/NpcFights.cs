@@ -62,9 +62,16 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>Each monster's start cell, in the order of <see cref="Monsters"/> (its «cell»), 0 for none.</summary>
             public IReadOnlyList<int> MonsterCells { get; init; } = Array.Empty<int>();
 
+            /// <summary>
+            /// Whether each monster stands off the board («offBoard» beside its «cell»), in the
+            /// order of <see cref="Monsters"/>: Zuhul and the Dards stand outside the fight's
+            /// ground, where nobody walks and no placement cell is taken.
+            /// </summary>
+            public IReadOnlyList<bool> MonstersOffBoard { get; init; } = Array.Empty<bool>();
+
             /// <summary>Where the row starts its fighters, or null when the board's placement does it all.</summary>
             public StartCells? Start => PlayerCell > 0 || AllyCells.Any(c => c > 0) || MonsterCells.Any(c => c > 0)
-                ? new StartCells(PlayerCell, AllyCells, MonsterCells)
+                ? new StartCells(PlayerCell, AllyCells, MonsterCells, MonstersOffBoard)
                 : null;
 
             /// <summary>Whether the fight is lost when one of the allies falls («alliesMustLive»).</summary>
@@ -196,6 +203,12 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public bool? Solo { get; init; }
 
+            /// <summary>A solo fight that lets the opening player bring a companion, but no other player.</summary>
+            public bool AllowCompanion { get; init; }
+
+            /// <summary>Maximum opening players and companions for a group encounter, or zero for the map default.</summary>
+            public int PeopleCap { get; init; }
+
             /// <summary>
             /// Monsters that come in later, each wave so many rounds after the one before
             /// («waves»: [{ "turns", "monsters" }]): Dark Vlad's chafers. An ally with a «wave»
@@ -233,6 +246,14 @@ namespace Jondo.Unity.Server.Managers
             public bool OnEnter { get; init; }
 
             /// <summary>
+            /// How close a walk may pass to the NPC before he attacks («reach»), for a row with an NPC
+            /// and no reply: the crocodailles on watch in Tikoltenak, «normalement vous êtes agressé à
+            /// 1 case d'eux» (Dofus pour les noobs, «Le dragon noir»). The whole walk counts, not only
+            /// where it ends. Its «marks» says that he has been beaten on this map.
+            /// </summary>
+            public int Reach { get; init; }
+
+            /// <summary>
             /// The fight that starts as soon as this one is won and the character is back on the
             /// map («then», a row of its own without npc, reply or element): the Xelorium chest's
             /// second ambush, right after the first one's waves.
@@ -252,9 +273,16 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// The cells a row starts its fighters on, which win over the board's placement: the
         /// character's, each ally's and each monster's, in the order the row lists them; 0 leaves
-        /// that one to the board.
+        /// that one to the board. <c>MonstersOffBoard</c> marks the monsters whose cell
+        /// is off the board's ground (none when null).
         /// </summary>
-        public sealed record StartCells(int Player, IReadOnlyList<int> Allies, IReadOnlyList<int> Monsters);
+        public sealed record StartCells(int Player, IReadOnlyList<int> Allies, IReadOnlyList<int> Monsters,
+                                        IReadOnlyList<bool>? MonstersOffBoard = null)
+        {
+            /// <summary>Whether the <paramref name="index"/>-th monster starts off the board.</summary>
+            public bool OffBoard(int index) => MonstersOffBoard != null && index >= 0 && index < MonstersOffBoard.Count
+                                               && MonstersOffBoard[index];
+        }
 
         private static List<Fight>? _fights;
         private static readonly object _lock = new();
@@ -265,7 +293,7 @@ namespace Jondo.Unity.Server.Managers
             Load();
             foreach (var fight in _fights!)
             {
-                if (fight.ElementId != 0 || fight.OnEnter) continue;
+                if (fight.ElementId != 0 || fight.OnEnter || fight.Reach > 0) continue;
                 if (fight.NpcId != npcId || fight.Reply != reply || (fight.MapId != 0 && fight.MapId != mapId)) continue;
                 if (fight.Criterion.Length > 0 && !PlayerCriteria.Met(fight.Criterion, mapId)) continue;
                 if (!HasActiveSpell(fight.ActiveSpell)) continue;
@@ -315,6 +343,27 @@ namespace Jondo.Unity.Server.Managers
                                           && (f.Criterion.Length == 0 || met(f.Criterion))
                                           && (f.ActiveSpell == 0 || hasActiveSpell?.Invoke(f.ActiveSpell) == true));
 
+        /// <summary>
+        /// The fight of the NPC on watch this walk has come too close to, or null: a row with «reach»,
+        /// its criterion met and its chain not yet behind him. <paramref name="crossed"/> are the
+        /// cells walked over; the NPCs are the ones the session's character sees.
+        /// </summary>
+        public static Fight? ForWalk(long mapId, IReadOnlyCollection<int> crossed, Func<int, bool> marked)
+        {
+            if (crossed.Count == 0) return null;
+            Load();
+            return WatchAmong(_fights!, mapId, crossed, marked, criterion => PlayerCriteria.Met(criterion, mapId),
+                npc => Npcs.OnMap(mapId).Where(spawn => spawn.NpcId == npc).Select(spawn => spawn.Cell));
+        }
+
+        /// <summary>The «reach» row of <paramref name="fights"/> this walk sets off, with the NPCs' cells given by <paramref name="cellsOf"/>.</summary>
+        internal static Fight? WatchAmong(IEnumerable<Fight> fights, long mapId, IReadOnlyCollection<int> crossed,
+                                          Func<int, bool> marked, Func<string, bool> met, Func<int, IEnumerable<int>> cellsOf)
+            => fights.FirstOrDefault(f => f.Reach > 0 && f.MapId == mapId && !f.Done(marked)
+                                          && (f.Criterion.Length == 0 || met(f.Criterion))
+                                          && cellsOf(f.NpcId).Any(guard => crossed.Any(cell =>
+                                              Jondo.Unity.World.Maps.MapGeometry.Distance(cell, guard) <= f.Reach)));
+
         private static bool HasActiveSpell(int spell)
         {
             if (spell == 0) return true;
@@ -337,21 +386,47 @@ namespace Jondo.Unity.Server.Managers
             lock (_lock) _fights = null;
         }
 
+        /// <summary>The rows the running world has everything for; for the tests.</summary>
+        internal static IReadOnlyList<Fight> Loaded
+        {
+            get
+            {
+                Load();
+                return _fights!;
+            }
+        }
+
+        /// <summary>The rows left out because the running world lacks one of their ids, each with what it lacks; for the tests.</summary>
+        internal static IReadOnlyList<(Fight Fight, string Lacks)> LeftOut
+        {
+            get
+            {
+                Load();
+                return _leftOut;
+            }
+        }
+
+        private static IReadOnlyList<(Fight, string)> _leftOut = Array.Empty<(Fight, string)>();
+
         private static void Load()
         {
             lock (_lock)
             {
                 if (_fights != null) return;
                 var fights = new List<Fight>();
+                var leftOut = new List<(Fight, string)>();
                 try
                 {
                     string path = Paths.ContentFile(AuthoredFile);
                     if (File.Exists(path))
                     {
+                        var world = WorldIds.Read();
                         using var doc = JsonDocument.Parse(File.ReadAllText(path));
                         foreach (var row in doc.RootElement.GetProperty("fights").EnumerateArray())
                         {
-                            fights.Add(Parse(row));
+                            var fight = Parse(row);
+                            if (world.Lacks(fight) is { } lacks) leftOut.Add((fight, lacks));
+                            else fights.Add(fight);
                         }
                     }
                 }
@@ -359,7 +434,82 @@ namespace Jondo.Unity.Server.Managers
                 {
                     Console.WriteLine($"[Content] {AuthoredFile} is unreadable: {ex.Message}");
                 }
+                if (leftOut.Count > 0)
+                    Console.WriteLine($"[Content] {AuthoredFile}: {leftOut.Count} fight(s) left out, this world lacks their ids: " +
+                                      string.Join("; ", leftOut.Select(l => $"npc {l.Item1.NpcId} map {l.Item1.MapId} reply {l.Item1.Reply} ({l.Item2})")));
+                _leftOut = leftOut;
                 _fights = fights;
+            }
+        }
+
+        /// <summary>
+        /// The ids the running world has. One content tree serves every client version: the
+        /// Source's fights name monsters, NPCs and maps a world older than the island lacks, and
+        /// such a row is left out rather than started half-built. A set that could not be read is
+        /// empty, and nothing is judged by it.
+        /// </summary>
+        internal sealed record WorldIds(IReadOnlySet<long> Monsters, IReadOnlySet<long> Npcs, IReadOnlySet<long> Maps)
+        {
+            /// <summary>Reads the world's monsters, NPC templates and maps.</summary>
+            public static WorldIds Read()
+            {
+                var none = new WorldIds(new HashSet<long>(), new HashSet<long>(), new HashSet<long>());
+                // No world yet (a first start before the base is unpacked): nothing is opened, so
+                // nothing is created in its place, and every fight is kept.
+                if (!File.Exists(Paths.WorldDb)) return none;
+                try
+                {
+                    using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                    connection.Open();
+                    return new WorldIds(IdsIn(connection, "SELECT Id FROM Monsters;"),
+                                        IdsIn(connection, "SELECT Id FROM NpcTemplates;"),
+                                        IdsIn(connection, "SELECT MapId FROM MapPositions;"));
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Content] {AuthoredFile}: the world's ids could not be read ({ex.Message}); every fight is kept.");
+                    return none;
+                }
+            }
+
+            /// <summary>What of <paramref name="fight"/> (and the fight it chains to) this world lacks, or null when it has it all.</summary>
+            public string? Lacks(Fight fight)
+            {
+                var lacks = new List<string>();
+                if (fight.NpcId > 0 && Npcs.Count > 0 && !Npcs.Contains(fight.NpcId)) lacks.Add($"npc {fight.NpcId}");
+                foreach (long map in new[] { fight.MapId, fight.ArenaMapId })
+                    if (map > 0 && Maps.Count > 0 && !Maps.Contains(map)) lacks.Add($"map {map}");
+                if (Monsters.Count > 0)
+                    foreach (int monster in FightersOf(fight))
+                        if (!Monsters.Contains(monster)) lacks.Add($"monster {monster}");
+                if (fight.Then != null && Lacks(fight.Then) is { } then) lacks.Add(then);
+                return lacks.Count == 0 ? null : string.Join(", ", lacks.Distinct());
+            }
+
+            /// <summary>Every monster template the fight puts on the board: in front, drawn, beside the player, in a wave or incarnated.</summary>
+            private static IEnumerable<int> FightersOf(Fight fight)
+                => fight.Monsters.Concat(fight.MonsterPool).Concat(fight.Allies)
+                       .Concat(fight.Waves.SelectMany(w => w.Monsters.Concat(w.Allies)))
+                       .Select(m => m.Monster)
+                       .Concat(fight.Incarnates > 0 ? new[] { fight.Incarnates } : Array.Empty<int>())
+                       .Where(m => m > 0);
+
+            private static HashSet<long> IdsIn(Microsoft.Data.Sqlite.SqliteConnection connection, string sql)
+            {
+                var ids = new HashSet<long>();
+                try
+                {
+                    using var command = connection.CreateCommand();
+                    command.CommandText = sql;
+                    using var reader = command.ExecuteReader();
+                    while (reader.Read()) ids.Add(reader.GetInt64(0));
+                }
+                catch (Microsoft.Data.Sqlite.SqliteException ex)
+                {
+                    Console.WriteLine($"[Content] {sql} could not be read: {ex.Message}");
+                    ids.Clear();
+                }
+                return ids;
             }
         }
 
@@ -382,6 +532,7 @@ namespace Jondo.Unity.Server.Managers
                 PlayerCell = Math.Max(0, (int)Long(row, "playerCell")),
                 AllyCells = StartAllyCells(row),
                 MonsterCells = MemberCells(row, "monsters"),
+                MonstersOffBoard = MemberFlags(row, "monsters", "offBoard"),
                 AlliesMustLive = row.TryGetProperty("alliesMustLive", out var must) && must.ValueKind == JsonValueKind.True,
                 ProtectedAlly = Math.Max(0, (int)Long(row, "protectedAlly")),
                 SurviveUntilRound = Math.Max(0, (int)Long(row, "surviveUntilRound")),
@@ -413,11 +564,14 @@ namespace Jondo.Unity.Server.Managers
                 ActiveSpell = (int)Long(row, "activeSpell"),
                 Solo = row.TryGetProperty("solo", out var solo) && solo.ValueKind is JsonValueKind.True or JsonValueKind.False
                        ? solo.GetBoolean() : null,
+                PeopleCap = (int)Math.Clamp(Long(row, "peopleCap"), 0L, 8L),
+                AllowCompanion = row.TryGetProperty("allowCompanion", out var companion) && companion.ValueKind == JsonValueKind.True,
                 Waves = Waves(row),
                 Rules = RulesOf(row),
                 ElementId = (int)Long(row, "element"),
                 ElementType = (int)Long(row, "type"),
                 OnEnter = row.TryGetProperty("enter", out var enter) && enter.ValueKind == JsonValueKind.True,
+                Reach = Math.Clamp((int)Long(row, "reach"), 0, 10),
                 Then = row.TryGetProperty("then", out var then) && then.ValueKind == JsonValueKind.Object ? Parse(then) : null,
             };
         }
@@ -429,8 +583,10 @@ namespace Jondo.Unity.Server.Managers
             foreach (var wave in list.EnumerateArray())
             {
                 var members = Members(wave, "monsters");
-                if (members.Count > 0)
-                    waves.Add(new Jondo.Unity.World.Fights.FightInstance.TimedWave(Math.Max(1, (int)Long(wave, "turns")), members));
+                var alliesAtTurn = Members(wave, "allies");
+                if (members.Count > 0 || alliesAtTurn.Count > 0)
+                    waves.Add(new Jondo.Unity.World.Fights.FightInstance.TimedWave(Math.Max(1, (int)Long(wave, "turns")), members)
+                        { Allies = alliesAtTurn });
             }
             // The allies that arrive with a wave, on the players' side of it.
             var late = new Dictionary<int, List<(int, int)>>();
@@ -441,7 +597,8 @@ namespace Jondo.Unity.Server.Managers
                 if (!late.TryGetValue(index, out var joining)) late[index] = joining = new List<(int, int)>();
                 joining.Add(ally);
             }
-            foreach (var (index, allies) in late) waves[index] = waves[index] with { Allies = allies };
+            foreach (var (index, allies) in late)
+                waves[index] = waves[index] with { Allies = waves[index].Allies.Concat(allies).ToArray() };
             return waves;
         }
 
@@ -475,7 +632,7 @@ namespace Jondo.Unity.Server.Managers
         private static int WaveCount(JsonElement row)
         {
             if (!row.TryGetProperty("waves", out var list) || list.ValueKind != JsonValueKind.Array) return 0;
-            return list.EnumerateArray().Count(wave => Members(wave, "monsters").Count > 0);
+            return list.EnumerateArray().Count(wave => Members(wave, "monsters").Count > 0 || Members(wave, "allies").Count > 0);
         }
 
         /// <summary>The allies on the board from the start: those with no later wave.</summary>
@@ -496,7 +653,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// A row's quest rules: «grants» [spell...], «passives» [{ monster, spell }], «states»
         /// [{ monster, state }], «winState», «sacrifice» { ally, message }, «winMessage» and
-        /// «allyProof» [monster...], «antidotes» [{ item, spells }] and «winOnFall» monster.
+        /// «allyProof» [monster...], «antidotes» [{ item, spells }], «winOnFall» monster and
+        /// «endsWhenOnly» [monster...].
         /// </summary>
         internal static Jondo.Unity.World.Fights.FightInstance.QuestRules RulesOf(JsonElement row)
         {
@@ -531,6 +689,7 @@ namespace Jondo.Unity.Server.Managers
                 Antidotes = antidotes,
                 WinOnFall = (int)Long(row, "winOnFall"),
                 UniformWin = ReadUniformWin(row),
+                EndsWhenOnly = PositiveIds(row, "endsWhenOnly"),
             };
             return rules.IsEmpty ? Jondo.Unity.World.Fights.FightInstance.QuestRules.None : rules;
         }
@@ -591,6 +750,17 @@ namespace Jondo.Unity.Server.Managers
             if (!row.TryGetProperty("allyCells", out var list) || list.ValueKind != JsonValueKind.Array) return found;
             foreach (var cell in list.EnumerateArray())
                 found.Add(cell.ValueKind == JsonValueKind.Number && cell.TryGetInt32(out int n) && n > 0 ? n : 0);
+            return found;
+        }
+
+        /// <summary>Each member's <paramref name="flag"/> (true or not), in the order <see cref="Members"/> reads them.</summary>
+        private static List<bool> MemberFlags(JsonElement row, string name, string flag)
+        {
+            var found = new List<bool>();
+            if (!row.TryGetProperty(name, out var list) || list.ValueKind != JsonValueKind.Array) return found;
+            foreach (var member in list.EnumerateArray())
+                if (Long(member, "monster") != 0)
+                    found.Add(member.TryGetProperty(flag, out var value) && value.ValueKind == JsonValueKind.True);
             return found;
         }
 

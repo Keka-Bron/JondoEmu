@@ -230,6 +230,14 @@ namespace Jondo.Unity.Server.Managers
                             double hooksBefore = sim.HookDamage;
                             var stood = sim.Board.Fighters.Where(f => f.IsAlive).Select(f => (Who: f, Cell: f.CellId)).ToList();
                             sim.Play(candidate);
+                            // Chained effects (including an instant kill) can bypass the raw damage
+                            // estimate. Discard that entire branch before caching any follow-up.
+                            if (board.PartyBot && stood.Any(s => s.Who.TeamId == monster.TeamId
+                                && !s.Who.EsInvocado && s.Who.CurrentHP <= 0))
+                            {
+                                sim.Rewind(mark);
+                                return;
+                            }
                             var landed = stood.Where(s => s.Who.IsAlive && s.Who.CellId != s.Cell && s.Who.CellId != candidate.From)
                                               .Select(s => s.Who.CellId).ToList();
                             threats[candidate] = Threat(sim, monster, spells);
@@ -543,6 +551,19 @@ namespace Jondo.Unity.Server.Managers
             return total;
         }
 
+        private static bool WouldLoseAlly(Simulation sim, Fighter bot, Action step)
+        {
+            var protectedAllies = sim.Board.Fighters
+                .Where(f => f.IsAlive && !f.EsInvocado && f.TeamId == bot.TeamId).ToArray();
+            int mark = sim.Mark();
+            try
+            {
+                sim.Play(step);
+                return protectedAllies.Any(f => f.CurrentHP <= 0);
+            }
+            finally { sim.Rewind(mark); }
+        }
+
         /// <summary>The turn <see cref="Next"/> alone would play, each step on the copy of the fight.</summary>
         private static Node Greedy(Board board, Fighter monster, IReadOnlyList<Spell> spells, Func<Spell, bool>? allowed, int depth)
         {
@@ -556,6 +577,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var usable = allowed == null ? spells : spells.Where(allowed).ToList();
                     step = Next(sim.Board, monster, usable);
+                    if (board.PartyBot && step != null && WouldLoseAlly(sim, monster, step)) break;
                 }
                 if (step == null) break;
                 steps.Add(step);
@@ -588,6 +610,11 @@ namespace Jondo.Unity.Server.Managers
 
             var enemies = Foes(board, monster);
             var allies = board.Fighters.Where(f => f.IsAlive && f.TeamId == monster.TeamId).ToList();
+            if (board.PartyBot)
+            {
+                using var sim = Simulation.Replay(board, monster, Array.Empty<Action>());
+                if (WouldLoseAlly(sim, monster, planned with { Path = route.Path, Target = target })) return null;
+            }
             double value = ValueOfCast(board, planned.Spell, monster, planned.From, planned.TargetCell, enemies, allies, target);
             // A step worth nothing on its own was planned for where it leaves things (a leap, a
             // way back, a state of its own): still castable, it still is what the plan counted on.

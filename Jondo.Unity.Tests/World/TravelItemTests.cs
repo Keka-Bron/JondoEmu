@@ -104,6 +104,20 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void The_Kipu_biscuit_spends_only_itself_and_points_back_to_Ecaflipus()
+        {
+            const int biscuit = 17650;
+            var travel = Effect(826, 682);
+            var spend = new DatabaseManager.ItemEffectData { EffectId = 192, DiceNum = biscuit };
+            Assert.Same(travel, TravelItemHandler.TravelOf([travel, spend], biscuit));
+            Assert.Null(TravelItemHandler.TravelOf([travel, spend], biscuit + 1));
+            Assert.Null(TravelItemHandler.TravelOf([travel, spend, Effect(193, 10911)], biscuit));
+            Assert.Null(TravelItemHandler.TravelOf([Effect(600, 1), spend], biscuit));
+            Assert.True(TravelData.TryMapReference(682, out long map, out int cell));
+            Assert.Equal((160956931L, 441), (map, cell));
+        }
+
+        [Fact]
         public void A_direct_travel_item_can_return_one_copy_of_itself()
         {
             const int hand = 24101;
@@ -116,6 +130,54 @@ namespace Jondo.Unity.Tests.World
             Assert.Null(TravelItemHandler.TravelOf([travel, multiple], hand));
             Assert.Null(TravelItemHandler.TravelOf([travel, single, Effect(110, 50)], hand));
             Assert.Null(TravelItemHandler.TravelOf([Effect(600, 1), single], hand));
+        }
+
+        /// <summary>
+        /// The Ocarina de las olas (35014, client 3.8): an 826 of 828, the statues of the Source, and a
+        /// 222 of group 579, whose one entry is the ocarina itself, always given. It travels and is kept.
+        /// A box giving another item, more than one, a drawn one or two of them makes no travel item.
+        /// </summary>
+        [Fact]
+        public void An_ocarina_whose_box_gives_it_back_travels_and_is_kept()
+        {
+            const int ocarina = 35014;
+            var travel = Effect(826, 828);
+            var box = Effect(LootBoxes.OpensIntoEffect, 579);
+            LootBoxes.Group Groups(int id) => id switch
+            {
+                579 => new(579, false, [new LootBoxes.DropItem(ocarina, -1, 1, 1)]),
+                580 => new(580, false, [new LootBoxes.DropItem(ocarina + 1, -1, 1, 1)]),
+                581 => new(581, false, [new LootBoxes.DropItem(ocarina, -1, 2, 2)]),
+                582 => new(582, false, [new LootBoxes.DropItem(ocarina, 1, 1, 1)]),
+                583 => new(583, false, [new LootBoxes.DropItem(ocarina, -1, 1, 1), new LootBoxes.DropItem(34990, -1, 1, 1)]),
+                _ => null,
+            };
+
+            Assert.True(TravelItemHandler.GivesItselfBack(box, ocarina, Groups));
+            Assert.Same(travel, TravelItemHandler.TravelOf([travel, box], ocarina, Groups));
+            Assert.Null(TravelItemHandler.TravelOf([travel, box], ocarina + 2, Groups));
+            foreach (int other in new[] { 580, 581, 582, 583, 999 })
+            {
+                var otherBox = Effect(LootBoxes.OpensIntoEffect, other);
+                Assert.False(TravelItemHandler.GivesItselfBack(otherBox, ocarina, Groups));
+                Assert.Null(TravelItemHandler.TravelOf([travel, otherBox], ocarina, Groups));
+            }
+            // A direct journey only: the recall potion with such a box is still no travel item.
+            Assert.Null(TravelItemHandler.TravelOf([Effect(600, 1), box], ocarina, Groups));
+        }
+
+        /// <summary>The ocarina as the running world's data has it; a world without the Source (3.6) has none.</summary>
+        [Fact]
+        public void The_client_s_ocarina_travels_to_the_statues_and_stays()
+        {
+            const int ocarina = 35014;
+            var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(ocarina));
+            if (effects.Count == 0) return;   // no such item in this world
+
+            var travel = TravelItemHandler.TravelOf(effects, ocarina);
+            Assert.NotNull(travel);
+            Assert.Equal((826, 828), (travel.EffectId, travel.Value));
+            Assert.Contains(effects, e => TravelItemHandler.GivesItselfBack(e, ocarina));
         }
 
         // ─── Their criteria ─────────────────────────────────────────────────────
@@ -145,6 +207,37 @@ namespace Jondo.Unity.Tests.World
 
                 // The Multygely's: a switch no event and no quest of ours sets is let through.
                 Assert.True(ItemCriteria.Holds("Pz=0&Sc!336"));
+            }
+        }
+
+        /// <summary>
+        /// «BL», the lineage followed, as an item's criterion and a dialogue's read it: a Feca follows
+        /// none (0), so the Carne suprema de Saketsú's «BL=5» is not his. On a world with the Beliade's
+        /// lineages (3.8), one who never chose follows the first.
+        /// </summary>
+        [Fact]
+        public async Task The_lineage_criterion_reads_the_lineage_followed()
+        {
+            await using var wire = await Wire.Open(7303);
+            using (SessionContext.Push(wire.Session))
+            {
+                wire.Session.State.Breed = 1;
+                Assert.Equal(0L, new Achievements.CharacterFacts().Scalar("BL"));
+                Assert.False(ItemCriteria.Holds("BL=5"));
+                Assert.True(ItemCriteria.Holds("BL!5"));
+                Assert.True(ItemCriteria.Holds("BL=0"));
+                Assert.False(PlayerCriteria.Met("BL=5", wire.Session.State.MapId));
+                Assert.True(PlayerCriteria.Met("BL!5", wire.Session.State.MapId));
+
+                var beliade = Lineages.OfBreed(21);
+                if (beliade.Count == 0) return;   // a client without lineages
+                wire.Session.State.Breed = 21;
+                try
+                {
+                    Assert.Equal(beliade[0].Id, new Achievements.CharacterFacts().Scalar("BL"));
+                    Assert.True(PlayerCriteria.Met("BL=" + beliade[0].Id, wire.Session.State.MapId));
+                }
+                finally { Lineages.Forget(7303); }
             }
         }
     }

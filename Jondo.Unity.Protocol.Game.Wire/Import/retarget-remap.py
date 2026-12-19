@@ -59,22 +59,6 @@ def invert(fields):
     return {name: alias for name, (alias, _) in index(fields, lambda _, name: name).items()}
 
 
-def with_supplement(report, policy):
-    messages = dict(report['messages'])
-    # A reviewed client-flow correction can replace only the exact stale entry.
-    for alias, (stale, reviewed) in policy.get('corrections', {}).items():
-        if messages.get(alias) not in (stale, reviewed):
-            raise ValueError(f'Review the local report correction for {alias}')
-        messages[alias] = reviewed
-    for alias, entry in policy.get('supplement', {}).items():
-        # Permit additional reviewed fields; never overwrite a published field or endpoint.
-        if alias in messages and (messages[alias] | {'fields': entry['fields']} != entry or
-                                  not messages[alias]['fields'].items() <= entry['fields'].items()):
-            raise ValueError(f'Review the local report supplement for {alias}')
-        messages[alias] = entry
-    return {**report, 'messages': messages}
-
-
 def binding_contract(mapping):
     """The generator treats missing and empty field/case/policy collections identically."""
     empty = {'fields': {}, 'oneofs': {}, 'defaultOneofs': {}, 'ignoredStableMembers': [], 'defaultOnAbsence': []}
@@ -249,13 +233,13 @@ def import_target(remap, root, build=REMAP_BUILD):
             local = read_json(project / 'Profiles' / PROFILES[REMAP_BUILD] / f'{scope}.json')
             donor_path = remap / 'out' / REMAP_BUILD / 'reports' / f'{report}.json'
             donor = json.loads(published_reader(remap, REMAP_BUILD)(donor_path, report), object_pairs_hook=game.unique)
-            donor = with_supplement(donor, policies[REMAP_BUILD].get(scope, {}))
+            donor = game.with_supplement(donor, policies[REMAP_BUILD].get(scope, {}))
         else:
             local = read_json(project / 'Mappings' / f'{scope}-{version}.json')
             donor = read_json(remap / 'data/bootstrap' / f'{scope}-11-08-2026.json')
-            donor = with_supplement(donor, policies.get('11-08-2026', {}).get(scope, {}))
+            donor = game.with_supplement(donor, policies.get('11-08-2026', {}).get(scope, {}))
         target = json.loads(published(out / 'reports' / f'{report}.json', report), object_pairs_hook=game.unique)
-        bindings = retarget(local, donor, with_supplement(target, policy), schema, policy)
+        bindings = retarget(local, donor, game.with_supplement(target, policy), schema, policy)
         if scope == 'game' and build == DECEMBER:
             canonical = read_json(project / 'Mappings' / 'game-3.6.10.10.json')
             bridges = reviewed_candidates()
@@ -267,22 +251,8 @@ def import_target(remap, root, build=REMAP_BUILD):
                         raise ValueError(f'Review the upstream candidate binding: {alias}')
             bindings = apply_reviewed_candidates(bindings, schema, canonical,
                                                   [b for b in bridges if b['newAlias'] not in bindings['messages']])
-            # Native CharacterCreation -> dgb/dgg -> ers.hlt/gtw -> llk.ctlw:
-            # the selected draconic lineage is optional tag 2 (gfop), not raw tag 3.
-            modeling = next(value for value in bindings['messages'].values()
-                            if value['name'] == 'CharacterRemodelingInformation')
-            modeling['ignoredStableMembers'] = [member for member in modeling.get('ignoredStableMembers', [])
-                                                if member != 'LineageId']
-            modeling['fields']['gfop'] = 'LineageId'
-            # Native eud.zsa/lxp, gl.ncy and PlayerSpellUi -> ggx.bksn (December).
-            bindings['messages'].update({
-                'kwe': dict(name='CharacterLineagesEvent', kind='event',
-                            fields=dict(gdmq='Lineages', gdmr='CurrentLineageId')),
-                'kwc': dict(name='CharacterLineage',
-                            fields=dict(gdmj='Experience', gdmk='ExperienceBonusPercent', gdmm='Level')),
-                'lzi': dict(name='CharacterLineageSetRequest', kind='request', fields=dict(ghyn='LineageId')),
-            })
             bindings = game.normalize_mapping(schema, bindings)
+
         files[dest / f'{scope}.proto'] = schema.normalized(f'Jondo.Unity.Protocol.{scope.title()}.Wire.Messages')
         path = dest / f'{scope}.json'
         if not path.exists() or binding_contract(read_json(path)) != binding_contract(bindings):

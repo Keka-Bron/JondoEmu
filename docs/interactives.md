@@ -767,15 +767,84 @@ maps are not in our world, 1,196 already covered by Giny and a handful of mismat
 usable routes** come out of the graph, of which 2,134 survive import. Total: **3,719 active routes
 across 2,655 maps.**
 
-### Why none of this comes from the 3.6.10.10 client
+### Criteria on catalogue routes
 
-It was looked for, and it is not there. The client ships the whole machinery —
-`Core.PathFinding.WorldPathfinding` with `Vertex`, `Edge`, `Transition`, `AStar` and
-`PathFindingData`, names and source paths perfectly readable in the IL2CPP metadata — but not the
-graph itself. None of the ~200 `DataRoot` assets it distributes holds transitions or destinations.
-Each map bundle gives every interactive its `m_interactionId`, `cellId` and `gfxId` — who it is,
-where it stands and what it looks like — but never where it leads.
+A graph transition can carry a criterion, and 135 of the enabled 2.73 routes do: a quest's passage
+for whoever is at its step (`(Qa=608|Qf=608)`), a door for whoever holds its item (`PO>9935,0`),
+a map-bound portal (`Pm=134218752`). The import used to drop it, so all 135 opened to everybody.
+`TeleportManager.Read` now keeps the row's `criterion`, the `InteractiveTeleports` table stores it
+in its `Criterion` column, and the loaded route carries it. `TeleportHandler` refuses whoever does
+not meet it, with the same refusal message an authored passage gets (`ItemCriteria.RefusalOf`), and
+the floor trigger does not fire for him when he steps on its cell. Bots (`SimulatedPlayer.Routes`)
+leave conditioned routes alone.
 
-So a teleport destination is server data. That is why a Dofus 2 dump is the only practical source,
-and why chasing a deobfuscated build would not help: the names are not the obstacle, the absence of
-the data is.
+The column came after the table: `DatabaseManager.EnsureInteractiveTeleportSchema` adds it to a
+table without it (the one `datos/world.zip` carries, or any base made before), and
+`TeleportManager.Initialize` runs that itself, so a test that never went through
+`DatabaseManager.Initialize` finds it too.
+
+The criterion is read as the catalogue writes it, with the same reader the quests use. Two things
+follow from the 2.73 rows themselves:
+- The 3.6 client's own graph writes each criterion as three parts, `A&B&C`, where the 2.73 row has
+  only the last one. For 53 of the 135 the 3.6 graph's criterion differs from the row's. Mostly
+  the first parts hold a condition the row lacks: for the class temples' doors, the `PG=<breed>`
+  lives there. Those temples are `ways.json`'s anyway (`LeaveTheStatuesToTheirWays`). The rest
+  are elements with several transitions, where the row kept another one.
+- Six portals of subareas 827, 829 and 833 carry a `Pm=<map>` naming a map other than their own:
+  134220802/485425, 136056070/485501, 136185090/485426, 137888768/485441, 137889792/485442 and
+  139198464/485590. In the client's graph those elements have one transition per `Pm`, and the 2.73
+  dump kept one that names another map: with its criterion the route would stay shut, and without
+  it led to the destination of that other map's transition. The six rows now hold the transition
+  whose `Pm` is their own map, as the 3.6.10.11 client's graph gives it (the same element on
+  137887746, 485445, already did); each arrival cell is the door that leads back, as for the
+  other `reverse-element-approx` rows.
+
+### A third catalogue: the running client's own graph
+
+`Paths.ClientWorldGraphTeleportsJson` (`datos/interactive_teleports_worldgraph_client.json`) is
+the slot for routes taken from the running client's own world graph. It uses the same schema-1
+rows with their `criterion`, and `sourceVersion` `WorldGraph-<client version>`. AssetImport
+generates it for a data root that has one. It is imported after Giny's and before the 2.73 graph's,
+because it is the client's own data and newer than the dump. When two catalogues name the same
+element the earlier one still wins, and `overridesGiny` works as for the 2.73 rows (a 2.73 row that
+carries it is still taken before a client-graph row without it). The client's graph repeats most
+of the dump's passages under the table's own key (map, element, destination map and cell): 3,739
+of 3.8.2.5's 6,448 rows. The table keeps one row per key, the enabled one or else the first
+catalogue's (`TeleportManager.OnePerPassage`), so a repeated passage does not cancel the import.
+A data root without the file (3.6.10.10's today) gets no routes from it, only the "catalogue is
+missing" line.
+For 3.8.2.5 it covers the whole world, and it is where La Source's routes come from, since no older
+dump knows those maps.
+
+`AssetImport/world_graph.py` reads `Pm` as the map the player stands on, as the six Keleto rows
+above do. The client hangs a shared door network's transitions on each map's element, each gated by
+`Pm=<its map>`: a transition gated to another map is neither a route nor a way back there
+(`otherMapsTransitions`, 66 in 3.8.2.5), and of an element's several destinations the one gated to
+its own map is an enabled route. Only the destinations left beside it stay `ambiguous` (802 rows
+became 714; the 22 routes enabled, the Keleto canals' and the doors between 139198464/139198468
+and 139202560/139202562, are the same as the 2.73 rows give, arrival cells included).
+
+The Source's passages that have no way back in the graph, and so no arrival, are hand rows in
+`content/interactives/teleports.json` (the Amakna portal, Tiama's memories' stairs, the statues of
+[21,61] and the rest, 25 rows); its elements with several destinations are in `ways.json` (the
+terraces' teleporter 542682, the Forgelance's statue 543082 and the gods' statue's way to their
+temple). Their landings are the client's map references where one exists, else the map's centre
+as `TeleportHandler.MapCentre` lands, and each row's `why` says which. A row of either file whose
+map (or NPC, or element) is not in the running world is left out by its loader with one log line,
+so on 3.6 none of them is loaded.
+
+### The client's own graph: where it is
+
+An earlier search looked for the graph among the client's `DataRoot` assets (about 200), which
+hold no transitions, and concluded that the client did not ship it. It does, as an Addressables
+asset. In both 3.6.10.11 and 3.8.2.5 it is
+`Dofus_Data/StreamingAssets/aa/StandaloneWindows64/worldassets_assets_all.bundle`, container
+`Assets/Content/World/world-graph.asset`, a `PathFindingData` MonoBehaviour with its typetree
+embedded. It holds `m_vertices` (map, zone, uid), `m_edges` (from, to, transitions) and, in each
+`Transition`, `m_type`, `m_direction`, `m_skillId`, `m_criterion`, `m_transitionMapId`, `m_cellId`
+and `m_id` (the map element). 3.6.10.11 has 10,980 maps and 5,503 interactive (type 32)
+transitions; every one of those elements is on its source map in `datos/interactive_elements.json`.
+
+It still does not give the arrival cell, so a route built from it approximates that cell the same
+way the 2.73 rows do. For a type 2 (scroll) transition, `m_transitionMapId` is the raw neighbour id;
+the destination is the edge's `m_to`.

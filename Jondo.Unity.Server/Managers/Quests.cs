@@ -374,6 +374,9 @@ namespace Jondo.Unity.Server.Managers
         /// («Un pueblo sobre las nubes») are still visited in any order.
         /// </remarks>
         private static bool Revealed(QuestStep step, QuestObjective objective, QuestRun run)
+            => Revealed(Log, step, objective, run);
+
+        private static bool Revealed(QuestLog? log, QuestStep step, QuestObjective objective, QuestRun run)
         {
             // What its binding asks to come first: the castle's gate of «Jamais deux sans trois» is
             // gone to once the three wabbits have been heard out, though the catalogue lists it
@@ -381,7 +384,7 @@ namespace Jondo.Unity.Server.Managers
             // ticked it before the first wabbit.
             var own = Bindings.Of(objective.Id);
             if (own != null && own.Kind != QuestBindingKind.Objectives
-                && own.AfterObjectives.Any(before => !run.Done.Contains(before) && Log?.ObjectiveDone(before) != true))
+                && own.AfterObjectives.Any(before => !run.Done.Contains(before) && log?.ObjectiveDone(before) != true))
                 return false;
 
             bool anyOrder = own?.AnyOrder == true;
@@ -645,6 +648,7 @@ namespace Jondo.Unity.Server.Managers
                 }
                 if (binding.Kind != QuestBindingKind.Click) continue;
                 if (binding.QuestId == SnowmanContestQuest && !PlayerCriteria.Met("Qt<642,300", mapId)) continue;
+                if (!binding.AppliesToClick(condition => ItemCriteria.Holds(condition))) continue;
                 // Only the named action counts: «Ir a Astrub.» of a temple's statue is a way, not a prayer.
                 var elementAction = binding.ElementActions.GetValueOrDefault((mapId, elementId));
                 if (elementAction.Read) continue;
@@ -1157,7 +1161,7 @@ namespace Jondo.Unity.Server.Managers
                                                            fight.IncarnationGrade, false);
             await Handlers.FightHandler.InitiateFightFromMobCollision(stream, group, SessionContext.State.MapId,
                 arenaMapId: fight.ArenaMapId, winMapId: fight.WinMapId, winCellId: fight.WinCellId,
-                defeatFree: fight.DefeatFree, solo: null,
+                defeatFree: fight.DefeatFree, solo: fight.Solo,
                 loseMapId: fight.LoseMapId, loseCellId: fight.LoseCellId);
             // Taken by the fight when it was built; one that did not start leaves none for the next.
             Handlers.FightHandler.TakeNextIncarnation(GameState.CharacterId);
@@ -1476,12 +1480,7 @@ namespace Jondo.Unity.Server.Managers
             // And what is required is spent, if the row says so. After handing out and before marking,
             // for the same reason: spending the lemonade and then having the rest fail would be the worst of all.
             if (binding.SpendsRequired) await SpendAsync(session, binding);
-            foreach (int item in binding.Takes)
-            {
-                int held = Equipment.HowMany(item);
-                if (held > 0 && await QuestFollowers.TakeAsync(stream, item, held))
-                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, held, item));
-            }
+            await TakeHeldItemsAsync(session, binding);
 
             if (!talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
 
@@ -1552,7 +1551,7 @@ namespace Jondo.Unity.Server.Managers
             // of «Cien por cien natural» is a fight, not a group left standing to be clicked.
             // «alone»: the playful puceronde is fought by whoever sampled its egg, nobody else.
             if (spawn.Attacks)
-                await Handlers.FightHandler.InitiateFightFromMobCollision(stream, grupo, mapId, solo: spawn.Alone);
+                await Handlers.FightHandler.InitiateFightFromMobCollision(stream, grupo, mapId, solo: spawn.Alone, questFight: true);
         }
 
         /// <summary>
@@ -1838,11 +1837,16 @@ namespace Jondo.Unity.Server.Managers
         public static Task OnItemUsedAsync(GameSession session, int itemId)
             => OnItemAsync(session, itemId, QuestBindingKind.Use);
 
-        private static async Task OnItemAsync(GameSession session, int itemId, QuestBindingKind kind)
+        /// <summary>The same, saying whether an objective closed.</summary>
+        public static Task<bool> ItemUsedAsync(GameSession session, int itemId)
+            => OnItemAsync(session, itemId, QuestBindingKind.Use);
+
+        private static async Task<bool> OnItemAsync(GameSession session, int itemId, QuestBindingKind kind)
         {
             using var context = SessionContext.Push(session);
             var log = Log;
-            if (log == null || _book == null || itemId == 0) return;
+            bool closed = false;
+            if (log == null || _book == null || itemId == 0) return false;
             foreach (var run in new List<QuestRun>(log.Doing()))
             {
                 var step = _book.Step(run.StepId);
@@ -1853,6 +1857,7 @@ namespace Jondo.Unity.Server.Managers
                     if (binding == null || binding.Kind != kind || binding.ItemId != itemId) continue;
                     if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                     if (!await CloseAsync(session, binding)) continue;
+                    closed = true;
                     // And by the companions beside him who carry the book too, each his own copy: as the
                     // recipe of Incarnam's cake (ReadingItemHandler).
                     int stepId = run.StepId;
@@ -1866,6 +1871,7 @@ namespace Jondo.Unity.Server.Managers
                         : new LagCause(QuestLagReason.MissingItems, itemId, 1));
                 }
             }
+            return closed;
         }
 
         /// <summary>
@@ -1879,18 +1885,18 @@ namespace Jondo.Unity.Server.Managers
         public static async Task OnKeyHandedOverAsync(GameSession session, int npcId, int itemId)
         {
             using var context = SessionContext.Push(session);
-            if (KeyObjective(npcId, itemId) is { } awaited) await TickAsync(session, awaited.QuestId, awaited.ObjectiveId);
+            if (KeyObjective(session, npcId, itemId) is { } awaited) await TickAsync(session, awaited.QuestId, awaited.ObjectiveId);
         }
 
         /// <summary>
         /// Whether a quest of whoever is in session waits for that key to be handed to that guardian:
         /// The dungeon admission policy uses this when planning the follower's dungeon entry.
         /// </summary>
-        internal static bool AwaitsKey(int npcId, int itemId) => KeyObjective(npcId, itemId) != null;
+        internal static bool AwaitsKey(GameSession session, int npcId, int itemId) => KeyObjective(session, npcId, itemId) != null;
 
-        private static (int QuestId, int ObjectiveId)? KeyObjective(int npcId, int itemId)
+        private static (int QuestId, int ObjectiveId)? KeyObjective(GameSession session, int npcId, int itemId)
         {
-            var log = Log;
+            var log = session.State.Quests;
             if (log == null || _book == null || npcId == 0 || itemId == 0) return null;
             foreach (var run in log.Doing())
             {
@@ -1899,7 +1905,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     if (objective.NpcId != npcId || objective.ItemId != itemId || !objective.ConsumesItems) continue;
-                    if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                    if (run.Done.Contains(objective.Id) || !Revealed(log, step, objective, run)) continue;
                     return (run.QuestId, objective.Id);
                 }
             }
@@ -2429,6 +2435,13 @@ namespace Jondo.Unity.Server.Managers
             if (run == null) return false;
             if (questId == SnowmanContestQuest)
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+            // 2528's only pick is the recipe. Keep the actual choice, including an
+            // operator's season override. Zero is reserved for old saves. The season is read on
+            // the server's clock, the one the season's world event of its start condition (WE=228,
+            // 229 or 230, or 252, 254 or 255) was just judged on (Achievements.CharacterFacts), or
+            // a moved clock hands one season's quest over with another season's recipe.
+            if (questId == 2528)
+                run.Seed = 1 + (int)OsavoraSeasons.At(new DateTimeOffset(Almanax.Clock()));
 
             // A quest taken again gathers afresh: the fresh carrots of a daily are there for the
             // picking the next day too, and were remembered as taken for the whole session.
@@ -2492,6 +2505,21 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Whether an objective is this character's (QuestCriteria.OfObjective).</summary>
         internal static bool AppliesTo(QuestLog log, int objectiveId)
         {
+            // Suivre son instinct. Draw once from the nine pairs using the saved
+            // run seed, so the clue, prey, catalyst and tool survive a reconnect.
+            if (objectiveId is >= 19379 and <= 19384 or >= 19416 and <= 19418
+                && log.Run(2525) is { } hunt)
+                return OsavoraSeasons.HuntApplies(objectiveId, hunt.Seed);
+            // Le gourmet solitaire: the catalogue lists all three recipes in one step.
+            // Keep the accepted recipe across reconnects and Monday's season change.
+            if (objectiveId is >= 19428 and <= 19445 or >= 19449 and <= 19451
+                && log.Run(2528) is { } gourmet)
+            {
+                var accepted = gourmet.AttemptStartedAt > 0
+                    ? DateTimeOffset.FromUnixTimeSeconds(gourmet.AttemptStartedAt)
+                    : new DateTimeOffset(QuestLog.Clock());
+                return OsavoraSeasons.RecipeApplies(objectiveId, accepted, gourmet.Seed);
+            }
             string criterion = QuestCriteria.OfObjective(objectiveId);
             return criterion.Length == 0 || QuestCriterion.Judge(criterion, log).Met;
         }
@@ -3089,11 +3117,23 @@ namespace Jondo.Unity.Server.Managers
                 // What it hands over is taken, when the row says so: the fat tofu's egg and the
                 // fattening potion left with Vil Smis («Tomber sur un bec»).
                 if (binding.SpendsRequired) await SpendAsync(session, binding);
+                if (binding.Kind == QuestBindingKind.Beat && move.TickedObjective == objectiveId)
+                    await TakeHeldItemsAsync(session, binding);
                 foreach (var (item, count) in binding.Gives)
                 {
                     if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 }
+            }
+        }
+
+        private static async Task TakeHeldItemsAsync(GameSession session, QuestBinding binding)
+        {
+            foreach (int item in binding.Takes)
+            {
+                int held = Equipment.HowMany(item);
+                if (held > 0 && await QuestFollowers.TakeAsync(session.Stream, item, held))
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, held, item));
             }
         }
 

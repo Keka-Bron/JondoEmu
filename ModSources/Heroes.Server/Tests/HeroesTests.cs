@@ -282,28 +282,27 @@ namespace Jondo.Unity.Tests.World
             long master = Character(Account, "Joue-" + tag, 8);
             long hero = Character(Account, "Suit-" + tag, 1);
             long inviter = Character(other, "Invite-" + tag, 2);
-            await using var played = await ClientPipe.OpenAsync(Account, master, Map, "Joue-" + tag);
+            var recording = new Recording();
+            await using var played = await ClientPipe.OpenAsync(Account, master, Map, "Joue-" + tag, recording);
             await using var asking = await ClientPipe.OpenAsync(other, inviter, Map, "Invite-" + tag);
             try
             {
                 Assert.Equal("ok", _package.Groups.Connect(played.Session, hero));
 
                 // The hero, among the others standing there: his master is the one asked (#217).
-                using (SessionContext.Push(asking.Session))
-                    await PartyHandler.InviteAsync(asking.ToClient, PartyRequest("Suit-" + tag));
+                var invite = new PartyInvitationRequest(new(new PlayerSearchCaseSearchByCharacterName(new("Suit-" + tag))), PartyType.Classical);
+                await asking.DispatchAsync(invite, new(asking.Session, new GameEntryBackend()));
                 var party = Parties.Of(inviter);
                 Assert.NotNull(party);
                 Assert.True(party!.Pending.ContainsKey(master));
                 Assert.False(party.Pending.ContainsKey(hero));
                 // The invitation's popup, on the master's client, after his hero's drawing on the map.
-                string seen;
-                string invitation = ServerAlias(Op.Ijz);
-                do seen = (await played.NextAny()).Opcode; while (seen != invitation);
+                var popup = Assert.Single(recording.Frames.Select(f => f.Content).OfType<PartyInvitationEvent>());
+                Assert.Equal((party.Id, inviter), (popup.PartyId, popup.FromPlayerId));
                 Parties.Dissolve(party);
 
                 // One's own hero: whoever plays him is oneself, nobody is asked.
-                using (SessionContext.Push(played.Session))
-                    await PartyHandler.InviteAsync(played.ToClient, PartyRequest("Suit-" + tag));
+                await played.DispatchAsync(invite, new(played.Session, new GameEntryBackend()));
                 Assert.False(Parties.Of(master)?.Pending.Any() == true);
             }
             finally
@@ -1384,16 +1383,6 @@ namespace Jondo.Unity.Tests.World
         /// and id 0 (FreeText). Of type 1 the client takes id 0 for an error number and writes
         /// «L'erreur n°0 est survenue.» instead -- those are left out.
         /// </summary>
-        // The raw handler is fed the canonical request after the wire bridge, not a server event.
-        private static byte[] PartyRequest(string name) => Pb.New().Msg(2, Pb.New().Var(2, 1).Msg(1,
-            Pb.New().Str(1, ConnectionProtocol.UriPrefix + Op.Ime).Msg(2,
-                Pb.New().Msg(1, Pb.New().Msg(4, Pb.New().Str(1, name)))))).Build();
-
-        private static string ServerAlias(string legacy)
-            => Jondo.Unity.Protocol.Game.Wire.RawMessages.Available
-                ? new Jondo.Unity.Protocol.Game.Wire.GameCodec().ReadEnvelope(
-                    Jondo.Unity.Protocol.Game.Wire.RawMessages.Event(legacy, [])!).Alias : legacy;
-
         private static async Task<System.Collections.Generic.List<string>> WarningsAsync(ClientPipe pipe)
         {
             var texts = new System.Collections.Generic.List<string>();
@@ -1402,10 +1391,14 @@ namespace Jondo.Unity.Tests.World
                 var read = Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer);
                 if (await Task.WhenAny(read, Task.Delay(TimeSpan.FromMilliseconds(500))) != read) return texts;
                 byte[] frame = await read;
-                if (ConnectionProtocol.ReadOpcode(frame) != ServerAlias(Op.Lqn)) continue;
-                var message = Assert.IsType<TextInformationEvent>(new Jondo.Unity.Protocol.Game.Wire.GameCodec().Decode(frame).Content);
-                if (message.MessageType != TextInformationType.TextInformationMessage || message.MessageId != 0) continue;
-                texts.Add(string.Join(" ", message.Parameters));
+                string opcode = ConnectionProtocol.ReadOpcode(frame) ?? "";
+                if (opcode != Op.Lqn) continue;
+                byte[] payload = ConnectionProtocol.ReadPayload(frame, opcode) ?? Array.Empty<byte>();
+                var fields = ProtoMessage.Parse(payload).Fields;
+                long type = fields.Find(f => f.FieldNumber == 1)?.VarIntValue ?? 0;
+                long id = fields.Find(f => f.FieldNumber == 2)?.VarIntValue ?? 0;
+                if (type != 0 || id != 0) continue;
+                texts.Add(System.Text.Encoding.UTF8.GetString(payload));
             }
         }
 

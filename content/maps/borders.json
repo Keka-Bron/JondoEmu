@@ -20,6 +20,15 @@
       "toMap": 150214660,
       "why": "Way back from the goblins' clearing (150214662) to Lyeno's (150214660)."
     },
-    {"map": 185863682, "way": "up", "toMap": 70778880, "toCell": 443, "why": "Crackler Mountain [1,-7] to [1,-8]: arrive at the bottom of the right zone, not on the left zone, which is not a transition." }
+    {"map": 185863682, "way": "up", "toMap": 70778880, "toCell": 443, "why": "Crackler Mountain [1,-7] to [1,-8]: arrive at the bottom of the right zone, not on the left zone, which is not a transition." },
+    {"map": 195297280, "way": "right", "toMap": 195298304, "toCell": 463, "why": "Kaziman island: the gate's far side leads right to the fort's sentinels (Dofus pour les noobs, «Le dragon noir», the picture with the arrow). The client has the edge and no neighbour in it."},
+    {"map": 195298304, "way": "left", "toMap": 195297280, "toCell": 152, "why": "Back from the fort's sentinels to the gate of Kaziman island."},
+    {"map": 195299328, "way": "down", "toMap": 195298304, "toCell": 262, "why": "Out of the Vert-de-gris fort, back in front of its door (Dofus pour les noobs, «Le dragon noir»: «Retournez devant la porte du fort»)."},
+    {"map": 195429380, "way": "right", "toMap": 195298308, "toCell": 123, "why": "Tikoltenak: from the square back down the stairs to the second map of the city."},
+    {"map": 195429380, "way": "left", "toMap": 195299332, "toCell": 418, "why": "Tikoltenak: the square leads left to the temple's forecourt (Dofus pour les noobs, «Le dragon noir», the picture with the arrow). The client has the edge and no neighbour in it."},
+    {"map": 195299332, "way": "right", "toMap": 195429380, "toCell": 211, "why": "Tikoltenak: from the temple's forecourt back to the square."},
+    {"map": 195297286, "way": "up", "toMap": 195299334, "toCell": 516, "why": "The temple's first room leads up to the second (Dofus pour les noobs, «Le dragon noir», the picture with the arrow)."},
+    {"map": 195297286, "way": "left", "toMap": 195298310, "toCell": 484, "why": "The temple's first room leads left to the sarcophagus («La vengeance du dernier empereur», Dofus pour les noobs: «Retournez sur la première map du temple et allez sur la gauche»)."},
+    {"map": 195299334, "way": "up", "toMap": 195300358, "toCell": 515, "why": "The temple's second room leads up to Capacrascar's (Dofus pour les noobs, «La vengeance du dernier empereur»: «à droite, en haut et encore en haut», the picture with the arrow). INFERRED: the landing, beside the glow that leads back."}
   ]
 }

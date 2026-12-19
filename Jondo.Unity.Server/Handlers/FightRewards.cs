@@ -107,6 +107,11 @@ namespace Jondo.Unity.Server.Handlers
             return Math.Min(2.5, Math.Max(1, 1 + maxMultiplier * curve - toOne));
         }
 
+        // A revived Calciné still belongs to the original group. Roll once for each
+        // member, including repeated templates, and never for a summon or an illusion.
+        internal static IEnumerable<Fighter> PayingMonsters(FightInstance fight)
+            => fight.Rojo.Where(m => m.IsMonster && m.BeatenAsGroupMember && !m.EsIlusion);
+
         /// <summary>
         /// The shares of a won fight against monsters, for every player who won it: each one's
         /// experience with the challenges' bonus, the kamas cut among them, and the items rolled for
@@ -162,7 +167,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (winners.Count == 0) return;
 
-            var paying = fight.Rojo.Where(m => m.IsMonster && m.BeatenAsGroupMember && !m.EsIlusion).ToList();
+            var paying = PayingMonsters(fight).ToList();
             int extra = ChallengeWatcher.EndBonus(fight, won: true);
 
             // Today's Almanax raises the challenges' bonus where its day says so (type 17).
@@ -203,6 +208,9 @@ namespace Jondo.Unity.Server.Handlers
                         xp = XpShare(xpBase, session.State.CharacterLevel, levels, strongest, monsterLevels, wisdom);
                     }
                     xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.CharacterBonusPercent);
+                    int fromItems;
+                    using (SessionContext.Push(session)) fromItems = CombatExperience.ItemBonusPercent();
+                    if (fromItems > 0) xp = CombatExperience.WithCharacterBonus(xp, fromItems);
                     if (CombatExperience.FightsUnderOwnPrism(fighter.Id, fight.RoleplayMapId))
                         xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.AlliancePrismBonusPercent);
                     xp = ServerSettings.WithBonus(ConElExtra(xp, extra), ServerSettings.Current.ExperienceBonusPercent);

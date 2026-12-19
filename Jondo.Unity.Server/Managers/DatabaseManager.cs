@@ -19,6 +19,7 @@ namespace Jondo.Unity.Server
 
         public static void Initialize()
         {
+            _ = DefaultServerId;
             Console.WriteLine("[SQLite] Initializing databases...");
 
             // 1. Repair world.db before anything else touches it.
@@ -399,14 +400,12 @@ namespace Jondo.Unity.Server
                     }
                 }
 
-                SeedServers(worldConnection);
-
                 // Migration: which server each character belongs to.
                 try
                 {
                     var addServerCmd = worldConnection.CreateCommand();
                     addServerCmd.CommandText =
-                        $"ALTER TABLE Characters ADD COLUMN ServerId INTEGER NOT NULL DEFAULT {DefaultServerId};";
+                        "ALTER TABLE Characters ADD COLUMN ServerId INTEGER NOT NULL DEFAULT 290;";
                     addServerCmd.ExecuteNonQuery();
                     Console.WriteLine("[SQLite] Migration: Added ServerId column to Characters table.");
                 }
@@ -414,6 +413,8 @@ namespace Jondo.Unity.Server
                 {
                     // Already exists.
                 }
+
+                SeedServers(worldConnection, DefaultServerId);
 
                 // Migration: last connection, shown per server on the character list.
                 try
@@ -655,17 +656,7 @@ namespace Jondo.Unity.Server
                 // Week is the Tuesday the week starts on, not the day it was used: the keyring "resets
                 // every Tuesday", which is not the same as seven days later. Whoever goes in on a Monday
                 // has it again the next day.
-                var createKeyring = worldConnection.CreateCommand();
-                createKeyring.CommandText = @"
-                    CREATE TABLE IF NOT EXISTS CharacterKeyring (
-                        CharacterId INTEGER NOT NULL,
-                        DungeonId INTEGER NOT NULL,
-                        Week TEXT NOT NULL DEFAULT '',
-                        PRIMARY KEY (CharacterId, DungeonId)
-                    );
-                ";
-                createKeyring.ExecuteNonQuery();
-
+                DungeonKeyring.EnsureTable(worldConnection);
                 DungeonProgress.EnsureTable(worldConnection);
                 DungeonPuddles.EnsureTable(worldConnection);
                 Expeditions.EnsureTable(worldConnection);
@@ -692,7 +683,6 @@ namespace Jondo.Unity.Server
 
                 // The guilds and their members. The base of everything about the guild; see GuildStore.
                 Managers.GuildStore.EnsureTables(worldConnection);
-                BreedLineages.EnsureTable(worldConnection);
 
                 // The keyring for everybody who already had a character. New ones receive it with the
                 // adventurer's set -- see CharacterCreationHandler --, but those already there would be
@@ -752,14 +742,15 @@ namespace Jondo.Unity.Server
                         INSERT INTO Characters (
                             Id, AccountId, Name, Breed, Sex, Level, MapId, CellId, 
                             RemainingPoints, Vitality, Wisdom, Strength, Intelligence, Chance, Agility, Kamas,
-                            Color1, Color2, Color3, Color4, Color5, Color6
+                            Color1, Color2, Color3, Color4, Color5, Color6, ServerId
                         ) VALUES (
                             13825558, 188940901, $name, 9, 1, 40, 154010884, 280, 
                             195, 0, 0, 0, 0, 0, 0, 50000,
-                            0xE6C5A2, 0xBDB2CB, 0x2E70A4, 0x121312, 0x080608, 0x92DBF5
+                            0xE6C5A2, 0xBDB2CB, 0x2E70A4, 0x121312, 0x080608, 0x92DBF5, $serverId
                         );
                     ";
                     seedChar.Parameters.AddWithValue("$name", "[#KEKA-BRON#]");
+                    seedChar.Parameters.AddWithValue("$serverId", DefaultServerId);
                     seedChar.ExecuteNonQuery();
                 }
 
@@ -1058,8 +1049,13 @@ namespace Jondo.Unity.Server
         /// The key carries the destination inside so that the ambiguous candidates can be stored too -- the
         /// ones that give two destinations for the same element -- which necessarily stay switched off. The
         /// game only loads the rows with Enabled=1.
+        ///
+        /// Criterion is what whoever takes the passage has to meet, as the catalogue writes it:
+        /// the world graph's transitions carry one (135 of the 2.73 routes, «(Qa=1938|Qf=1938)»,
+        /// «PO&lt;17277,1»...). It came last, so it is added to a table that lacks it -- the one in
+        /// datos/world.zip, or a base made before it -- and goes last in a new one too.
         /// </summary>
-        private static void EnsureInteractiveTeleportSchema(SqliteConnection connection)
+        internal static void EnsureInteractiveTeleportSchema(SqliteConnection connection)
         {
             using var command = connection.CreateCommand();
             command.CommandText = @"
@@ -1076,6 +1072,7 @@ namespace Jondo.Unity.Server
                     Confidence TEXT NOT NULL,
                     ValidationStatus TEXT NOT NULL,
                     Enabled INTEGER NOT NULL DEFAULT 0,
+                    Criterion TEXT NOT NULL DEFAULT '',
                     PRIMARY KEY (SourceMapId, ElementId, DestinationMapId, DestinationCellId)
                 );
 
@@ -1085,6 +1082,31 @@ namespace Jondo.Unity.Server
                     ON InteractiveTeleports(Enabled, SourceMapId);
             ";
             command.ExecuteNonQuery();
+
+            // SQLite has no ADD COLUMN IF NOT EXISTS, so the table is looked at first.
+            using (var check = connection.CreateCommand())
+            {
+                check.CommandText = "PRAGMA table_info(InteractiveTeleports);";
+                using var reader = check.ExecuteReader();
+                while (reader.Read())
+                    if (string.Equals(reader.GetString(1), "Criterion", StringComparison.OrdinalIgnoreCase))
+                        return;
+            }
+            using var add = connection.CreateCommand();
+            add.CommandText = "ALTER TABLE InteractiveTeleports ADD COLUMN Criterion TEXT NOT NULL DEFAULT '';";
+            add.ExecuteNonQuery();
+            Console.WriteLine("[SQLite] Criterion column added to InteractiveTeleports.");
+        }
+
+        /// <summary>
+        /// The same, on a connection of its own: for <see cref="TeleportManager"/>, which a test can
+        /// start on a base <see cref="Initialize"/> never went through.
+        /// </summary>
+        internal static void EnsureInteractiveTeleportSchema()
+        {
+            using var connection = new SqliteConnection(WorldConnectionString);
+            connection.Open();
+            EnsureInteractiveTeleportSchema(connection);
         }
 
         public static void EnsureMobsSeeded(SqliteConnection connection)
@@ -1844,7 +1866,7 @@ namespace Jondo.Unity.Server
         /// The server the emulated world lives on. The client resolves each server's name and
         /// artwork by id against its own data, so we use one it already knows about.
         /// </summary>
-        public const int DefaultServerId = 290;
+        public static int DefaultServerId => ServerSettings.Current.ClientServerId;
 
         /// <summary>Where a character starts, and where one goes back to if it ends up nowhere.
         /// The same values the Characters table gives a new row.</summary>
@@ -1881,42 +1903,139 @@ namespace Jondo.Unity.Server
         /// exist. The ids and their category come from the real capture; the client resolves
         /// each server's name against its own data.
         /// </summary>
-        private static void SeedServers(SqliteConnection connection)
+        internal static void SeedServers(SqliteConnection connection, int serverId)
         {
-            // (id, category)
-            var closed = new (int Id, int Type)[]
+            if (serverId <= 0) throw new ArgumentOutOfRangeException(nameof(serverId));
+            string language = ServerNames.ServerLanguage;
+            if (!Enum.IsDefined(typeof(ServerId), serverId))
+                Console.WriteLine($"[SQLite] ServerId {serverId} is absent from the known client catalogue; using a generic server name.");
+            using var transaction = connection.BeginTransaction();
+            using var read = connection.CreateCommand();
+            read.Transaction = transaction;
+            read.CommandText = "SELECT Id, Joinable FROM Servers ORDER BY Id;";
+            var servers = new List<(int Id, bool Joinable)>();
+            using (var reader = read.ExecuteReader())
+                while (reader.Read()) servers.Add((reader.GetInt32(0), reader.GetInt32(1) != 0));
+            var active = servers.Where(server => server.Joinable).Select(server => server.Id).ToArray();
+            if (active.Length > 1)
+                throw new InvalidOperationException("More than one server is joinable; resolve the active servers before changing ServerId.");
+
+            int? oldId = active.Length == 1 ? active[0] : servers.Count == 0 ? 290 : null;
+            if (oldId == null)
+                EnsureNoOtherServerData(connection, transaction, serverId);
+
+            var known = new (int Id, int Type)[]
             {
-                (291, 1), (292, 1), (293, 1), (294, 1), (295, 0),
+                (290, 1), (291, 1), (292, 1), (293, 1), (294, 1), (295, 0),
                 (350, 3), (351, 3), (352, 3),
                 (353, 2), (354, 2), (355, 2),
                 (99, 4), (50, 5)
             };
-
-            var open = connection.CreateCommand();
-            open.CommandText =
-                "INSERT OR IGNORE INTO Servers (Id, Name, Type, Status, Joinable, IsDefault) " +
-                "VALUES ($id, $name, 1, $status, 1, 1);";
-            open.Parameters.AddWithValue("$id", DefaultServerId);
-            open.Parameters.AddWithValue("$name", DefaultServerName);
-            open.Parameters.AddWithValue("$status", ServerStatusOnline);
-            open.ExecuteNonQuery();
-
-            foreach (var (id, type) in closed)
+            foreach (var (id, type) in known.Append((serverId, 1)))
             {
-                var cmd = connection.CreateCommand();
+                using var cmd = connection.CreateCommand();
+                cmd.Transaction = transaction;
                 cmd.CommandText =
                     "INSERT OR IGNORE INTO Servers (Id, Name, Type, Status, Joinable, IsDefault) " +
                     "VALUES ($id, $name, $type, $status, 0, 0);";
                 cmd.Parameters.AddWithValue("$id", id);
-                cmd.Parameters.AddWithValue("$name", "Server " + id);
+                cmd.Parameters.AddWithValue("$name", ServerNames.Name(id, language));
                 cmd.Parameters.AddWithValue("$type", type);
                 cmd.Parameters.AddWithValue("$status", ServerStatusNoJoin);
                 cmd.ExecuteNonQuery();
             }
+
+            if (oldId.HasValue && oldId.Value != serverId)
+                MigrateServer(connection, transaction, oldId.Value, serverId);
+
+            using var activate = connection.CreateCommand();
+            activate.Transaction = transaction;
+            activate.CommandText = """
+                UPDATE Servers SET Joinable=0, IsDefault=0, Status=$closed
+                    WHERE Id<>$id AND (Joinable<>0 OR IsDefault<>0);
+                UPDATE Servers SET Joinable=1, IsDefault=1, Status=$open, Name=$name, Type=1 WHERE Id=$id;
+                """;
+            // The open server is always a classic one (category 1), whatever its ID: 295 is mono-account in the
+            // capture, and a mono-account server limits how many accounts play at once.
+            activate.Parameters.AddWithValue("$id", serverId);
+            activate.Parameters.AddWithValue("$closed", ServerStatusNoJoin);
+            activate.Parameters.AddWithValue("$open", ServerStatusOnline);
+            activate.Parameters.AddWithValue("$name", ServerNames.Name(serverId, language));
+            activate.ExecuteNonQuery();
+            transaction.Commit();
+            if (oldId.HasValue && oldId.Value != serverId)
+                Console.WriteLine($"[SQLite] Migrated server {oldId.Value} to {serverId}.");
         }
 
-        /// <summary>Name of the open server. Only used by the emulator's own logs.</summary>
-        public const string DefaultServerName = "Tal Kasha";
+        private static readonly HashSet<string> MigratedServerTables = new(StringComparer.OrdinalIgnoreCase)
+        {
+            "Characters", "DeletedCharacterArchives", "BakKamaBuffers", "BakBids", "BakSales", "BakBuyReceipts"
+        };
+
+        private static string QuoteIdentifier(string value) => "\"" + value.Replace("\"", "\"\"") + "\"";
+
+        private static List<(string Table, string Column)> ServerIdColumns(SqliteConnection connection, SqliteTransaction transaction)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = """
+                SELECT m.name, p.name FROM sqlite_master m, pragma_table_info(m.name) p
+                WHERE m.type='table' AND m.name NOT LIKE 'sqlite_%'
+                  AND (lower(p.name)='serverid' OR lower(p.name)='server_id');
+                """;
+            using var reader = command.ExecuteReader();
+            var columns = new List<(string, string)>();
+            while (reader.Read()) columns.Add((reader.GetString(0), reader.GetString(1)));
+            return columns;
+        }
+
+        private static void EnsureNoOtherServerData(SqliteConnection connection, SqliteTransaction transaction, int serverId)
+        {
+            foreach (var (table, column) in ServerIdColumns(connection, transaction))
+            {
+                using var command = connection.CreateCommand();
+                command.Transaction = transaction;
+                command.CommandText = $"SELECT EXISTS(SELECT 1 FROM {QuoteIdentifier(table)} WHERE {QuoteIdentifier(column)}<>$id);";
+                command.Parameters.AddWithValue("$id", serverId);
+                if (Convert.ToInt64(command.ExecuteScalar()) != 0)
+                    throw new InvalidOperationException($"No server is joinable but {table}.{column} contains data for another server; choose the old active server before migrating.");
+            }
+        }
+
+        internal static void MigrateServer(SqliteConnection connection, SqliteTransaction transaction, int oldId, int newId)
+        {
+            var columns = ServerIdColumns(connection, transaction);
+            foreach (var (table, column) in columns)
+            {
+                using var check = connection.CreateCommand();
+                check.Transaction = transaction;
+                check.CommandText = $"SELECT EXISTS(SELECT 1 FROM {QuoteIdentifier(table)} WHERE {QuoteIdentifier(column)}=$new);";
+                check.Parameters.AddWithValue("$new", newId);
+                if (Convert.ToInt64(check.ExecuteScalar()) != 0)
+                    throw new InvalidOperationException($"Cannot migrate server {oldId} to {newId}: {table}.{column} already contains destination data.");
+                if (MigratedServerTables.Contains(table) && column.Equals("ServerId", StringComparison.OrdinalIgnoreCase)) continue;
+                check.CommandText = $"SELECT EXISTS(SELECT 1 FROM {QuoteIdentifier(table)} WHERE {QuoteIdentifier(column)}=$old);";
+                check.Parameters.AddWithValue("$old", oldId);
+                if (Convert.ToInt64(check.ExecuteScalar()) != 0)
+                    throw new InvalidOperationException($"Cannot migrate server {oldId}: unsupported data in {table}.{column}.");
+            }
+
+            CharacterArchives.MigrateServer(connection, transaction, oldId, newId);
+            BakExchangeStore.MigrateServerReceipts(connection, transaction, oldId, newId);
+            foreach (var (table, column) in columns.Where(c => MigratedServerTables.Contains(c.Table)
+                         && c.Column.Equals("ServerId", StringComparison.OrdinalIgnoreCase)))
+            {
+                using var update = connection.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText = $"UPDATE {QuoteIdentifier(table)} SET {QuoteIdentifier(column)}=$new WHERE {QuoteIdentifier(column)}=$old;";
+                update.Parameters.AddWithValue("$old", oldId);
+                update.Parameters.AddWithValue("$new", newId);
+                update.ExecuteNonQuery();
+            }
+        }
+
+        /// <summary>Name of the configured server in the server interface's language.</summary>
+        public static string DefaultServerName => ServerNames.Name(DefaultServerId, ServerNames.ServerLanguage);
 
         public static List<DbServer> GetServers()
         {
@@ -2024,8 +2143,7 @@ namespace Jondo.Unity.Server
                     ServerId = reader.GetInt32(5),
                     LastConnection = reader.GetString(6),
                     HeadId = reader.GetInt32(7),
-                    Colors = CharacterColorStorage.Read(reader, 8),
-                    LineageId = reader.GetInt32(2) == 21 ? BreedLineages.Read(connection, reader.GetInt64(0)) : 0
+                    Colors = CharacterColorStorage.Read(reader, 8)
                 });
             }
 
@@ -2068,8 +2186,7 @@ namespace Jondo.Unity.Server
                 ServerId = reader.GetInt32(6),
                 LastConnection = reader.GetString(7),
                 HeadId = reader.GetInt32(8),
-                Colors = CharacterColorStorage.Read(reader, 9),
-                LineageId = reader.GetInt32(3) == 21 ? BreedLineages.Read(connection, characterId) : 0
+                Colors = CharacterColorStorage.Read(reader, 9)
             };
         }
 
@@ -3126,14 +3243,14 @@ namespace Jondo.Unity.Server
                                            int sex, int headId, IReadOnlyList<long> colors,
                                            long mapId, int level, long kamas, int stat,
                                            IReadOnlyList<(int Gid, int Slot)> starterSet,
-                                           int cellId = -1, int lineageId = 0)
+                                           int cellId = -1)
         {
             lock (CharacterIdGate)
             {
                 for (int attempt = 0; attempt < 5; attempt++)
                 {
                     long id = InsertCharacter(accountId, serverId, name, breed, sex, headId, colors,
-                                              mapId, level, kamas, stat, starterSet, cellId, lineageId, out bool idTaken);
+                                              mapId, level, kamas, stat, starterSet, cellId, out bool idTaken);
                     if (id != 0 || !idTaken) return id;
                 }
                 return 0;
@@ -3145,7 +3262,7 @@ namespace Jondo.Unity.Server
         private static long InsertCharacter(long accountId, int serverId, string name, int breed,
                                             int sex, int headId, IReadOnlyList<long> colors,
                                             long mapId, int level, long kamas, int stat,
-                                            IReadOnlyList<(int Gid, int Slot)> starterSet, int cellId, int lineageId,
+                                            IReadOnlyList<(int Gid, int Slot)> starterSet, int cellId,
                                             out bool idTaken)
         {
             idTaken = false;
@@ -3170,7 +3287,6 @@ namespace Jondo.Unity.Server
                 var starterUids = new List<long>();
                 foreach (var _ in starterSet) starterUids.Add(NextItemUid());
 
-                if (lineageId > 0) BreedLineages.EnsureTable(connection);
                 using var transaction = connection.BeginTransaction();
                 // Creation and paid restoration enforce the same allowance under the world write transaction.
                 using (var count = connection.CreateCommand())
@@ -3221,7 +3337,6 @@ namespace Jondo.Unity.Server
                 insertar.ExecuteNonQuery();
 
                 SetServerAndHead(connection, id, serverId, headId);
-                if (lineageId > 0) BreedLineages.Save(connection, id, lineageId);
 
                 int uidIndex = 0;
                 foreach (var (gid, slot) in starterSet)
@@ -4786,7 +4901,10 @@ namespace Jondo.Unity.Server
                     if (category == WeaponEffectCategory) continue;
 
                     string description = rd.IsDBNull(3) ? "" : rd.GetString(3);
-                    int sign = description.TrimStart().StartsWith("-") ? -1 : 1;
+                    // The minus is the description's first character, or right after its name:
+                    // "Tamaño: -#1%" (2871) is the one row of both catalogues written so, and
+                    // read as a plus its "-35 %" counted as +35 on the size (140).
+                    int sign = description.TrimStart().StartsWith("-") || description.Contains(": -#1") ? -1 : 1;
                     int characteristic = rd.GetInt32(1);
                     // A resistance in percent to spells, weapons, melee or range LOWERS the
                     // multiplier the fighter takes damage by (DamagePercentages).
@@ -5005,7 +5123,7 @@ namespace Jondo.Unity.Server
         /// A monster's loot table, already resolved for the given grade.
         ///
         /// It comes from MonsterTemplates.Data → drops[], where every entry carries the item and
-        /// its per-grade probability (percentDropForGrade1..5). Taking the Red Piwi as an example:
+        /// its per-grade probability (<see cref="DropPercentForGrade"/>). Taking the Red Piwi as an example:
         /// red piwi feather at 100 %, sesame seeds at 18 %, pouch of lemons at 3 %.
         ///
         /// Entries with criteria (`hasCriterions`) are conditional -- quest items mostly,
@@ -5071,9 +5189,6 @@ namespace Jondo.Unity.Server
                     dropsProp.TryGetProperty("Array", out var inner)) dropsProp = inner;
                 if (dropsProp.ValueKind != System.Text.Json.JsonValueKind.Array) return drops;
 
-                // percentDropForGrade1..5; grades above the fifth reuse the last one.
-                string percentKey = "percentDropForGrade" + Math.Clamp(gradeIndex + 1, 1, 5);
-
                 foreach (var e in dropsProp.EnumerateArray())
                 {
                     string criterion = "";
@@ -5086,9 +5201,7 @@ namespace Jondo.Unity.Server
                     }
                     if (!e.TryGetProperty("objectId", out var oid)) continue;
 
-                    double pct = 0;
-                    if (e.TryGetProperty(percentKey, out var p)) pct = p.GetDouble();
-                    else if (e.TryGetProperty("percentDropForGrade1", out var p1)) pct = p1.GetDouble();
+                    double pct = DropPercentForGrade(e, gradeIndex);
                     if (criterion.Length > 0 && AlmanaxActivityLoot.IsGuaranteed(monsterId, oid.GetInt32())) pct = 100;
                     if (pct <= 0) continue;
 
@@ -5103,6 +5216,32 @@ namespace Jondo.Unity.Server
                 Program.LogDebug($"[DatabaseManager] Error reading the loot table of monster {monsterId}: {ex.Message}");
             }
             return drops;
+        }
+
+        /// <summary>
+        /// A drop row's chance for one grade (0-based), in either shape the client writes it.
+        /// </summary>
+        /// <remarks>
+        /// 3.6.10.10 writes one key per grade, <c>percentDropForGrade1..5</c>, and a grade past the
+        /// fifth reuses the fifth. 3.8.2.5 writes a single <c>percentDropsForGrades</c> array with
+        /// a value per grade -- 5 for most rows, up to 20, never fewer than the monster's grades
+        /// (772 rows carry more) --, so the grade reads its own entry; one past the end reuses the
+        /// last, as on 3.6. La Source's monsters have six, and their sixth grade is the adventure
+        /// one, which drops only its own items (8374's 34735 at 2 there, 0 at the other five).
+        /// Twelve 3.8 rows still carry the old keys, which is why both are read.
+        /// </remarks>
+        internal static double DropPercentForGrade(System.Text.Json.JsonElement drop, int gradeIndex)
+        {
+            if (drop.TryGetProperty("percentDropsForGrades", out var perGrade))
+            {
+                if (perGrade.ValueKind == System.Text.Json.JsonValueKind.Object &&
+                    perGrade.TryGetProperty("Array", out var values)) perGrade = values;
+                if (perGrade.ValueKind == System.Text.Json.JsonValueKind.Array && perGrade.GetArrayLength() > 0)
+                    return perGrade[Math.Clamp(gradeIndex, 0, perGrade.GetArrayLength() - 1)].GetDouble();
+            }
+            if (drop.TryGetProperty("percentDropForGrade" + Math.Clamp(gradeIndex + 1, 1, 5), out var p)) return p.GetDouble();
+            if (drop.TryGetProperty("percentDropForGrade1", out var p1)) return p1.GetDouble();
+            return 0;
         }
 
         /// <summary>

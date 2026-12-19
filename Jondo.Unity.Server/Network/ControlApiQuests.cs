@@ -543,6 +543,37 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>
+        /// A Beliade's lineage, {"lineage": id, "experience": N}: followed, and given that experience
+        /// as a won fight gives it (told, its level shown, its spells on the bar), so its six levels
+        /// can be tried without a hundred fights each.
+        /// </summary>
+        private static Respuesta TestLineage(string cuerpo)
+        {
+            var session = TestSessionOnline();
+            if (session == null) return Mal(404, "offline");
+            int lineage = 0;
+            long experience = 0;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(cuerpo);
+                if (doc.RootElement.TryGetProperty("lineage", out var id)) id.TryGetInt32(out lineage);
+                if (doc.RootElement.TryGetProperty("experience", out var xp)) xp.TryGetInt64(out experience);
+            }
+            catch (System.Text.Json.JsonException) { return Mal(400, "json"); }
+            var state = session.State;
+            if (Lineages.For(state.CharacterId, state.Breed) == null) return Mal(409, "no lineages for this class");
+            if (lineage != 0)
+            {
+                var request = new Jondo.Unity.Protocol.Game.LineageSelectRequest(lineage);
+                RunInSession(session, _ => Handlers.LineageHandler.TryHandleAsync(session, request, 0));
+            }
+            if (experience > 0) RunInSession(session, _ => Handlers.LineageHandler.EarnAsync(session, experience));
+            var now = Lineages.For(state.CharacterId, state.Breed);
+            return Bien(new { lineage = now.Current.Id, name = now.Current.Name, level = now.Level,
+                              experience = now.ExperienceOf(now.Current.Id) });
+        }
+
+        /// <summary>
         /// Guild kamas put in the slot character's guild, {"amount": N}: a raid is bought with them,
         /// and the game earns them ten at a time from each member's weekly contributions.
         /// </summary>

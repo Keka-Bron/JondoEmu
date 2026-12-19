@@ -129,6 +129,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.SacrificeTakes = rules.SacrificeTakes;
             fight.WinMessage = rules.WinMessage;
             fight.WinOnFall = rules.WinOnFall;
+            fight.EndsWhenOnly.UnionWith(rules.EndsWhenOnly);
             foreach (var ally in fight.Azul.Where(f => f.IsMonster && rules.AllyProof.Contains(f.MonsterId)))
                 ally.ImmuneToAllies = true;
             held ??= Managers.Equipment.HowMany;

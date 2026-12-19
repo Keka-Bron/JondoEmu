@@ -359,23 +359,9 @@ namespace Jondo.Unity.Server.Network
         /// capture's: { f1: the criterion, left out when there is none, f2: the item, f3: how
         /// many, f5: the percent as a float }.
         /// </summary>
-        public static byte[] BuildDropTable(IEnumerable<(string Criterion, int Item, int Quantity, double Percent)> drops)
-        {
-            var izo = Pb.New();
-            foreach (var (criterion, item, quantity, percent) in drops)
-                izo.Msg(2, Pb.New()
-                    .StrIfNotEmpty(1, criterion)
-                    .Var(2, item)
-                    .Var(3, quantity)
-                    .Fixed32(5, BitConverter.GetBytes((float)percent)));
-            return izo.Build();
-        }
-
-        /// <summary>The izj accompanying the astral storm: «1001» from the capture.</summary>
-        public static byte[] BuildStorm() => Pb.New().Var(2, 1).Build();
-
-        /// <summary>The exit's iyb: «0801» from the capture.</summary>
-        public static byte[] BuildLeft() => Pb.New().Var(1, 1).Build();
+        public static InfiniteDreamDropTableResponse BuildDropTable(
+            IEnumerable<(string Criterion, int Item, int Quantity, double Percent)> drops)
+            => new(drops.Select(d => new InfiniteDreamDrop(d.Criterion, d.Item, d.Quantity, (float)d.Percent)).ToArray());
 
         /// <summary>
         /// Room numbers travel as a STRING, and that is why they go through here.

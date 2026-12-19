@@ -34,7 +34,7 @@ namespace Jondo.Unity.Tests.Economy
         }
 
         public static async Task<ClientPipe> OpenAsync(long accountId, long characterId, long mapId, string name = "", IGameCodec? codec = null,
-                                                       bool enterWorld = true)
+                                                       bool enterWorld = true, int serverId = 1)
         {
             var listener = new TcpListener(IPAddress.Loopback, 0);
             listener.Start();
@@ -43,7 +43,7 @@ namespace Jondo.Unity.Tests.Economy
             var server = await listener.AcceptTcpClientAsync();
 
             var pipe = new ClientPipe(listener, client, server, codec);
-            pipe.Session.BindAccount(accountId, 1);
+            pipe.Session.BindAccount(accountId, serverId);
             pipe.Session.State.CharacterId = characterId;
             pipe.Session.State.CharacterName = name;
             pipe.Session.State.MapId = mapId;
@@ -65,7 +65,9 @@ namespace Jondo.Unity.Tests.Economy
         public async Task<T> NextEvent<T>() where T : GameEvent
         {
             var bytes = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(FromServer).WaitAsync(TimeSpan.FromSeconds(10));
-            return Assert.IsType<T>(GameCodec.Decode(bytes).Content);
+            var frame = GameCodec.Decode(bytes);
+            Assert.Null(frame.Uid);
+            return Assert.IsType<T>(frame.Content);
         }
 
         public async Task<T> NextResponse<T>(int uid) where T : GameResponse

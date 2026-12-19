@@ -92,7 +92,7 @@ each thing that happens asks only about its own:
 |---|---|---|
 | Finishing a quest | the ones waiting for that quest | `Qf` `Qc` `QF` `QQ` |
 | Reaching a map | the area, if new; the level, if it changed; the bag; the map; one's guild hall; the best Koliseo league | `Xs` `ES` `PL` `PO` `Pm` `HP` `lB` |
-| Winning a fight | each defeated monster; with a challenge met, again; the challenges, all and in dungeons | `EM` `Ef` `EH` `EA` `Ea` |
+| Winning a fight | each defeated monster; with a challenge met, again; the challenges, all and in dungeons | `EM` `Ef` `EH` `EA` `Ea` (`Ek` `Eb` in adventure mode) |
 | Crafting | what was crafted and the jobs | `Xc` `EC` `Xj` |
 | Breeding | the mounts born | `EB` |
 | Catching a ride in a fight | the ride's item, back on the map | `HD` |
@@ -109,6 +109,13 @@ The counters nothing else keeps are kept in `CharacterAchievementCounters` (mons
 defeated with a challenge, areas visited, items crafted, the day of the last Almanax offering,
 challenges won, mounts born, rides caught, guild missions and tokens, items used and broken,
 maps been on, dream trials won and the dreams' tallies per difficulty).
+
+La Source's adventure mode (client 3.8, `AdventureMode.IsAdventureMap`) counts its own: `Ek` every
+monster beaten (with the `d` flag, in its dungeon: 9070, 9110-9114, «Vencer a ... en modo aventura en
+su mazmorra») and `Eb` the ones beaten with a challenge met (9068, 9127, 9129, 9131, 9133, 9135, «en el
+modo aventura superando un reto»), instead of `EM` and `Ef`. Each of them has a twin on the same
+monsters with `EM`/`Ef` and `PL>189` (9069, 9071...) for the advanced mode, which counting both would
+let an adventure run earn; INFERRED from that pairing.
 
 `BI=map` is «has been on that map»: the 421 objectives of Incarnam's «A lo largo y a lo ancho» and its
 kind. Only the maps some objective names are written down, once each, on arriving.

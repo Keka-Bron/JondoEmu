@@ -42,13 +42,13 @@ namespace Jondo.Unity.Tests.World
             Assert.Empty(enclave.Bosses);
             Assert.Same(enclave, DungeonManager.AtEntrance(Entrance));
 
-            Assert.Equal(Hall, DungeonHandler.AfterAWinIn(FourthRoom).Map);
+            Assert.Equal(Hall, DungeonHandler.AfterAWinIn(0, FourthRoom).Map);
             foreach (var (room, boss) in Royal)
             {
                 var dungeon = DungeonManager.OfRoom(room)!;
                 Assert.Equal(new[] { boss }, dungeon.Bosses);
                 Assert.Equal(room, dungeon.LastRoom);
-                Assert.Equal(ExitRoom, DungeonHandler.AfterAWinIn(room).Map);
+                Assert.Equal(ExitRoom, DungeonHandler.AfterAWinIn(0, room).Map);
             }
             Assert.False(DungeonManager.IsRoom(Hall));
             Assert.False(DungeonManager.IsRoom(ExitRoom));

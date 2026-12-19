@@ -58,6 +58,9 @@ namespace Jondo.Unity.Server.Managers
         public static ExitRoom? At(long mapId)
             => Ensure().ByRoom.TryGetValue(mapId, out var room) ? room : null;
 
+        /// <summary>Every post-boss room: no place for a monster group (MobSpawnManager's veto).</summary>
+        public static IReadOnlyCollection<long> Rooms => Ensure().ByRoom.Keys.ToArray();
+
         /// <summary>The dungeon whose way out that cell is; zero when it is no door.</summary>
         public static int DoorAt(long mapId, int cell)
             => Ensure().Doors.TryGetValue((mapId, cell), out int dungeon) ? dungeon : 0;

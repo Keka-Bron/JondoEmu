@@ -131,6 +131,14 @@ internal static class MapInteractiveMessages
             states.RemoveAll(s => s.ElementId == elementId);
             Add(elementId, QuestBinding.DefaultSkill, scripted.ElementType != 0 ? scripted.ElementType : QuestBinding.DefaultType);
         }
+        // Zuhul's altar on the summit, where the reinforcements are chosen (ZuhulAltar).
+        if (mapId == ZuhulAltar.Map && ZuhulAltar.Stands()
+            && !elements.Any(e => e.ElementId == ZuhulAltar.Element && e.EnabledSkills.Count > 0))
+        {
+            elements.RemoveAll(e => e.ElementId == ZuhulAltar.Element);
+            states.RemoveAll(s => s.ElementId == ZuhulAltar.Element);
+            Add(ZuhulAltar.Element, QuestBinding.DefaultSkill, QuestBinding.DefaultType);
+        }
         int altar = AlmanaxOfferingHandler.AltarOn(mapId);
         if (ProtectorBlessingHandler.CanPray(mapId))
         {
