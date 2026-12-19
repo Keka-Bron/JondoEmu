@@ -290,8 +290,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The fight this reply to this NPC starts here, or null.</summary>
         public static Fight? For(int npcId, long mapId, long reply)
         {
-            Load();
-            foreach (var fight in _fights!)
+            foreach (var fight in Load())
             {
                 if (fight.ElementId != 0 || fight.OnEnter || fight.Reach > 0) continue;
                 if (fight.NpcId != npcId || fight.Reply != reply || (fight.MapId != 0 && fight.MapId != mapId)) continue;
@@ -311,8 +310,7 @@ namespace Jondo.Unity.Server.Managers
             // Rows without an element are an NPC's or a map's, never an element's: an element the
             // client reports as 0 must not start the fight of a reply on that map.
             if (elementId == 0) return null;
-            Load();
-            foreach (var fight in _fights!)
+            foreach (var fight in Load())
             {
                 if (fight.ElementId != elementId || fight.MapId != mapId) continue;
                 if (fight.Done(marked)) continue;
@@ -332,8 +330,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static Fight? ForEntry(long mapId, Func<int, bool> marked)
         {
-            Load();
-            return EntryAmong(_fights!, mapId, marked, criterion => PlayerCriteria.Met(criterion, mapId), HasActiveSpell);
+            return EntryAmong(Load(), mapId, marked, criterion => PlayerCriteria.Met(criterion, mapId), HasActiveSpell);
         }
 
         /// <summary>The «enter» row of <paramref name="fights"/> for this map, with the criterion tested by <paramref name="met"/>.</summary>
@@ -351,8 +348,7 @@ namespace Jondo.Unity.Server.Managers
         public static Fight? ForWalk(long mapId, IReadOnlyCollection<int> crossed, Func<int, bool> marked)
         {
             if (crossed.Count == 0) return null;
-            Load();
-            return WatchAmong(_fights!, mapId, crossed, marked, criterion => PlayerCriteria.Met(criterion, mapId),
+            return WatchAmong(Load(), mapId, crossed, marked, criterion => PlayerCriteria.Met(criterion, mapId),
                 npc => Npcs.OnMap(mapId).Where(spawn => spawn.NpcId == npc).Select(spawn => spawn.Cell));
         }
 
@@ -375,8 +371,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The element rows of a map, to declare their elements usable.</summary>
         public static IEnumerable<Fight> OnMap(long mapId)
         {
-            Load();
-            foreach (var fight in _fights!)
+            foreach (var fight in Load())
                 if (fight.ElementId != 0 && fight.MapId == mapId) yield return fight;
         }
 
@@ -391,8 +386,7 @@ namespace Jondo.Unity.Server.Managers
         {
             get
             {
-                Load();
-                return _fights!;
+                return Load();
             }
         }
 
@@ -408,11 +402,15 @@ namespace Jondo.Unity.Server.Managers
 
         private static IReadOnlyList<(Fight, string)> _leftOut = Array.Empty<(Fight, string)>();
 
-        private static void Load()
+        /// <summary>
+        /// The rows, read if they are not yet. Returned rather than read again from the field: a
+        /// content reload (<see cref="Forget"/>) may empty the field between the two.
+        /// </summary>
+        private static List<Fight> Load()
         {
             lock (_lock)
             {
-                if (_fights != null) return;
+                if (_fights != null) return _fights;
                 var fights = new List<Fight>();
                 var leftOut = new List<(Fight, string)>();
                 try
@@ -439,6 +437,7 @@ namespace Jondo.Unity.Server.Managers
                                       string.Join("; ", leftOut.Select(l => $"npc {l.Item1.NpcId} map {l.Item1.MapId} reply {l.Item1.Reply} ({l.Item2})")));
                 _leftOut = leftOut;
                 _fights = fights;
+                return fights;
             }
         }
 

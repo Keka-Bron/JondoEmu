@@ -26,7 +26,10 @@ public sealed class ValoniaHeritageFightOrderTests
         int objective, int prerequisite, int monster, int map)
     {
         long character = 8_906_247_900L + objective;
-        DatabaseManager.Initialize();
+        // The tables this test writes, not the server's whole start (DatabaseManager.Initialize):
+        // that one backs up and verifies the 250 MB world.db, migrates it and clears every pooled
+        // connection, with the other collections reading and writing the same base beside it.
+        DatabaseManager.EnsureProgressionTables();
         QuestEngine.Load();
         QuestEngine.ReloadContent();
         Assert.Equal(monster, QuestEngine.Book!.Objective(objective)!.MonsterId);

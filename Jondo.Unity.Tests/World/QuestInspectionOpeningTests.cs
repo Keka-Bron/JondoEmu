@@ -19,7 +19,7 @@ namespace Jondo.Unity.Tests.World;
 /// then enters through the native cave mouth. The first successful inspection
 /// must expose that mouth without transporting or requiring another inspection.
 /// </summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class QuestInspectionOpeningTests
 {
     private const int Quest = 1817, Step = 2456, Inspection = 11923;

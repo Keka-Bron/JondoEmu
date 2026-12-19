@@ -14,7 +14,7 @@ using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 namespace Jondo.Unity.Tests.World;
 
 /// <summary>Isolated test character only. Never points at the live QA character.</summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class ValoniaSawdustFightGateTests
 {
     private const long Character = 8_906_246_301, Map = 225972993;

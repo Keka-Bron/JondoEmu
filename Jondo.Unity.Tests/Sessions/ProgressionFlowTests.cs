@@ -27,7 +27,7 @@ namespace Jondo.Unity.Tests.Sessions
     /// The character is the one of the captures — 300000000001, account 60000001 — so that what
     /// comes out can be compared byte for byte with what the real server sent to it.
     /// </remarks>
-    [Collection(Jondo.Unity.Tests.Quests.AlmanaxTests.AlmanaxClock)]
+    [Collection(CaptureCharacterSessions.Name)]
     public class ProgressionFlowTests
     {
         private const long Character = 300000000001;

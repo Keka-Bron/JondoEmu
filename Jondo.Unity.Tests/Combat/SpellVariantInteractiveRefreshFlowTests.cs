@@ -14,7 +14,7 @@ namespace Jondo.Unity.Tests.Combat;
 /// Calls the actual handler and map snapshot through an owned semantic session, without a socket.
 /// Spell and map catalogues are read from the test runner's isolated root; no character choice is persisted.
 /// </summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class SpellVariantInteractiveRefreshFlowTests
 {
     private const long Character = 8_906_247_109, House = 225968899, PlacementFight = 8_906_247_109;

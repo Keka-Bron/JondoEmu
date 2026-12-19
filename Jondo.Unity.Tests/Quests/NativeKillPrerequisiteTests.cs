@@ -16,7 +16,7 @@ using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 namespace Jondo.Unity.Tests.Quests;
 
 /// <summary>Actual native-monster credit path on an isolated fixture character, never Main.</summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class NativeKillPrerequisiteTests
 {
     private const long Character = 8_906_246_601, BossMap = 224137216;
