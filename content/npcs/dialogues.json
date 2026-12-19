@@ -19027,6 +19027,7 @@
         {
           "message": 3873,
           "choices": [
+            { "reply": 3419 },
             { "reply": 3421, "next": 3874 }
           ]
         },
@@ -26584,7 +26585,7 @@
         {
           "message": 50501,
           "choices": [
-            { "reply": 67699, "next": 50502, "quest": 161, "beforeObjective": 931 },
+            { "reply": 67699, "next": 50502, "quest": 161, "afterObjectives": [665, 666], "beforeObjective": 931 },
             { "reply": 67704, "next": 50504, "quest": 167, "step": 376 },
             { "reply": 67712, "next": 50506, "beforeQuest": 166 },
             { "reply": 67714, "next": 50511, "quest": 166, "step": 324, "completesAll": [676, 677, 678], "params": [[30, 676]] },
@@ -35513,8 +35514,8 @@
       "map": 0,
       "opening": 13464,
       "openings": [
-        { "quest": 1201, "objective": 6770, "pending": 6771, "message": 13485 },
-        { "quest": 1201, "objective": 6771, "pending": 6772, "message": 13489 }
+        { "quest": 1201, "objective": 6770, "pending": 6771, "criterion": "Qo>6769&Pm=192675842", "message": 13485 },
+        { "quest": 1201, "objective": 6771, "pending": 6772, "criterion": "Qo>6769&Pm=192675842", "message": 13489 }
       ],
       "lines": [
         {
@@ -170095,8 +170096,37 @@
     {
       "npc": 197,
       "map": 0,
-      "opening": 1001,
+      "opening": 55345,
+      "openings": [
+        { "quest": 72, "objective": 1501, "pending": 1502, "message": 1001 },
+        { "quest": 72, "objective": 1503, "pending": 9896, "message": 1001 }
+      ],
       "lines": [
+        {
+          "message": 55345,
+          "choices": [
+            { "reply": 74548, "next": 55349 },
+            { "reply": 75200, "teleport": 139990533, "cell": 491 }
+          ]
+        },
+        {
+          "message": 55349,
+          "choices": [
+            { "reply": 74547, "next": 55811 }
+          ]
+        },
+        {
+          "message": 55811,
+          "choices": [
+            { "reply": 75198, "next": 55812 }
+          ]
+        },
+        {
+          "message": 55812,
+          "choices": [
+            { "reply": 75197 }
+          ]
+        },
         {
           "message": 1001,
           "choices": [
@@ -170113,7 +170143,7 @@
           "choices": []
         }
       ],
-      "why": "Quest 72: Leonzi Trool, the fair's owner [-11,-37]: «Make him fill out the form.» (952) -> 1264 (here is your filled-out form) ticks 1502; «Ask for advice on finding a suitable souvenir for Amayiro's nephew.» (25399) -> 21115 (see the seer Yova Etna) ticks 9896. INFERRED: opening 1001. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
+      "why": "Outside quest 72 he opens on 3.6's own 55345, measured in a real-game capture of the fair: the goblin invasion (74548, 55349, 55811, 55812) and «Jeter un œil dans la tente de Leonzi» (75200), which takes the character into his tent at cell 491. Quest 72: Leonzi Trool, the fair's owner [-11,-37]: «Make him fill out the form.» (952) -> 1264 (here is your filled-out form) ticks 1502; «Ask for advice on finding a suitable souvenir for Amayiro's nephew.» (25399) -> 21115 (see the seer Yova Etna) ticks 9896. INFERRED: opening 1001. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
     },
     {
       "npc": 238,

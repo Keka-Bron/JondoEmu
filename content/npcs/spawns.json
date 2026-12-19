@@ -11957,9 +11957,9 @@
     {
       "map": 139724293,
       "npc": 7516,
-      "cell": 410,
-      "orientation": 1,
-      "why": "Hinss Hert, the plush collector of the Foire du Trool [-11,-37] (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+      "cell": 326,
+      "orientation": 3,
+      "why": "Hinss Hert, the plush collector of the Foire du Trool [-11,-37] (Dofus pour les noobs, «Partie de chasse»). Cell and facing measured in a real-game capture of the fair."
     },
     {
       "map": 188484106,
@@ -17191,9 +17191,9 @@
     {
       "map": 139724293,
       "npc": 197,
-      "cell": 369,
-      "orientation": 1,
-      "why": "Leonzi Trool, owner of the Trool Fair [-11,-37] (Dofus pour les noobs «La foire du Trool suspectée»). INFERRED cell: open floor (a walkable cell near the other NPCs)."
+      "cell": 456,
+      "orientation": 3,
+      "why": "Leonzi Trool, owner of the Trool Fair [-11,-37] (Dofus pour les noobs «La foire du Trool suspectée»). Cell and facing measured in a real-game capture of the fair."
     },
     {
       "map": 163840000,
