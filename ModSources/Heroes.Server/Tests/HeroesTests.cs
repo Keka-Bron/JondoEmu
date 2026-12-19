@@ -1346,6 +1346,86 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        /// <summary>Teleportation, the Xelor's spell born with a round of cooldown (InitialCooldown 1).</summary>
+        private const int Teleportation = 13249;
+
+        /// <summary>
+        /// A hero is born waiting for his spells as a player is: a Xelor brought in at the opening
+        /// cannot teleport in round one. His session is no registered one, so the player's own
+        /// burst, which sets the initial cooldowns, never ran for him.
+        /// </summary>
+        [Fact]
+        public async Task A_hero_brought_in_at_the_opening_starts_with_his_initial_cooldowns()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Jefe-" + tag, 8);
+            long hero = Character(Account, "Cronos-" + tag, 5);
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Jefe-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                var fight = await OpenFightAsync(pipe);
+                var xelor = Assert.Single(fight.Azul, f => f.Id == hero);
+                Assert.Contains(xelor.HechizosDeInvocado, s => s.Spell == Teleportation);
+                Assert.Equal(1, FightHandler.LimitesDelQueLanza(xelor, Teleportation).EsperaInicial);
+
+                await StartFightAsync(pipe, fight);
+
+                Assert.Equal(1, fight.RoundNumber);
+                Assert.Equal(1, xelor.Recarga.GetValueOrDefault(Teleportation));
+            }
+            finally
+            {
+                await RemoveFightAsync(pipe);
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+            }
+        }
+
+        /// <summary>
+        /// And a hero who comes in behind a player joining an open fight: born waiting the same.
+        /// </summary>
+        [Fact]
+        public async Task A_hero_brought_in_by_a_player_who_joins_starts_with_his_initial_cooldowns()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long joinerAccount = Account + 3;
+            long leader = Character(Account, "Guia-" + tag, 8);
+            long joiner = Character(joinerAccount, "Socio-" + tag, 9);
+            long hero = Character(joinerAccount, "Cronos-" + tag, 5);
+            await using var leaderPipe = await ClientPipe.OpenAsync(Account, leader, Map, "Guia-" + tag);
+            await using var joinerPipe = await ClientPipe.OpenAsync(joinerAccount, joiner, Map, "Socio-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(joinerPipe.Session, hero));
+                var fight = await OpenFightAsync(leaderPipe);
+                fight.PeopleCap = 3;
+                Assert.True(await FightHandler.JoinFightAsync(joinerPipe.Session, fight, FightInstance.Azules, autoJoining: true));
+                var xelor = Assert.Single(fight.Azul, f => f.Id == hero);
+                Assert.True(xelor.ControlledBy(joiner));
+                Assert.Contains(xelor.HechizosDeInvocado, s => s.Spell == Teleportation);
+
+                await StartFightAsync(leaderPipe, fight);
+
+                Assert.Equal(1, fight.RoundNumber);
+                Assert.Equal(1, xelor.Recarga.GetValueOrDefault(Teleportation));
+            }
+            finally
+            {
+                await RemoveFightAsync(joinerPipe);
+                await RemoveFightAsync(leaderPipe);
+                _package.Groups.DisconnectAll(joiner);
+                SessionRegistry.Unregister(joinerPipe.Session);
+                SessionRegistry.Unregister(leaderPipe.Session);
+            }
+        }
+
+        private static async Task StartFightAsync(ClientPipe pipe, FightInstance fight)
+        {
+            using var context = SessionContext.Push(pipe.Session);
+            await FightHandler.InTurnAsync(fight, () => FightHandler.StartFightAsync(fight));
+        }
+
         [Fact]
         public async Task A_player_who_joins_a_full_side_brings_no_hero()
         {

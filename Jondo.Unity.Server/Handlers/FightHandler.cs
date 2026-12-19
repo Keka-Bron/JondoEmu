@@ -3182,6 +3182,7 @@ namespace Jondo.Unity.Server.Handlers
             // capture carries -- kai, jyy, jxz, jxc, jto, jxb, jwi, jxh -- mixes fight frames with
             // frames of whoever is watching, and splitting it would leave a client receiving the jxb
             // out of its own sequence.
+            ControlledCharactersBornWaiting(fight);
             await ACadaUnoAsync(fight, session => ArrancarParaUnoAsync(session, fight));
 
             // And what happens on the board before the first turn, once, behind everybody's burst.
@@ -3285,15 +3286,7 @@ namespace Jondo.Unity.Server.Handlers
             // On whichever team, for the same reason: in a challenge the watcher can be on red and
             // was left without his initial cooldowns.
             var yoMismo = fight.Buscar(me);
-            if (yoMismo != null)
-            {
-                foreach (var (hechizo, _) in spells)
-                {
-                    // A monster he fights as at its spells' own grades (FightIncarnation).
-                    int espera = LimitesDelQueLanza(yoMismo, hechizo).EsperaInicial;
-                    if (espera > 0) yoMismo.Recarga[hechizo] = espera;
-                }
-            }
+            if (yoMismo != null) BornWithInitialCooldowns(yoMismo, spells);
 
             await session.SendAsync(SpellCooldowns(me, yoMismo));
 
@@ -3331,6 +3324,13 @@ namespace Jondo.Unity.Server.Handlers
             if (yoMismo != null)
                 await SendEverySpellModifiersAsync(session.SendAsync, fight, yoMismo, spells.Select(s => s.Spell));
 
+            // And those of each character he plays, a hero of the Heroes mod: his client draws and
+            // allows the hero's spells from them as it does his own.
+            foreach (var played in fight.Azul.Concat(fight.Rojo)
+                         .Where(f => f.IsPlayedAlly && f.IsCharacter && f.ControlledBy(me)).ToList())
+                await SendEverySpellModifiersAsync(session.SendAsync, fight, played,
+                    PlayedCharacterLayout(played).Spells.Select(s => s.Spell));
+
             // In an arena fight the client greys its leave button out until the server unlocks
             // giving up, and nothing did: against JondoBots there was no way out but losing. The
             // kme it then sends is the one AbandonAsync already answers.
@@ -3342,6 +3342,41 @@ namespace Jondo.Unity.Server.Handlers
 
             // The board's own start -- the passives, the raids' and the first turn -- follows
             // everybody's burst, once (BoardStartsAsync).
+        }
+
+        /// <summary>
+        /// The spells a fighter is BORN waiting for: their grade's InitialCooldown, at the grade he
+        /// casts them at (<see cref="LimitesDelQueLanza"/>: a monster he fights as at its spells'
+        /// own grades, a played character at his own).
+        /// </summary>
+        private static void BornWithInitialCooldowns(Fighter fighter, IEnumerable<(int Spell, int Grade)> spells)
+        {
+            foreach (var (hechizo, _) in spells)
+            {
+                int espera = LimitesDelQueLanza(fighter, hechizo).EsperaInicial;
+                if (espera > 0) fighter.Recarga[hechizo] = espera;
+            }
+        }
+
+        /// <summary>
+        /// Each character played from another one's client -- a hero of the Heroes mod, put in at
+        /// the opening or behind a player who joined -- born waiting for his spells as a player is.
+        /// </summary>
+        /// <remarks>
+        /// A player gets his initial cooldowns in his own burst (<see cref="ArrancarParaUnoAsync"/>),
+        /// which runs only for the sessions <see cref="Publico"/> finds; a hero's session is no
+        /// registered one, so he started with none and could cast Teleportation (13249) in round one.
+        /// Done once, before the bursts, so the jxc his controller gets for him already carries them.
+        /// </remarks>
+        private static void ControlledCharactersBornWaiting(FightInstance fight)
+        {
+            foreach (var fighter in fight.Azul.Concat(fight.Rojo).ToList())
+            {
+                if (!fighter.IsPlayedAlly || !fighter.IsCharacter
+                    || !_controlledCharacters.TryGetValue(fighter, out var controlled))
+                    continue;
+                BornWithInitialCooldowns(fighter, controlled.Layout.Spells);
+            }
         }
 
         private static Game.FightSpellCooldownEvent SpellCooldowns(long id, Fighter? fighter)
