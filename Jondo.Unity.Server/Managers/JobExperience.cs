@@ -1,5 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using Jondo.Unity.Launcher;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -50,45 +53,50 @@ namespace Jondo.Unity.Server.Managers
         /// The widest gap between job level and recipe level that still gives experience. A recipe more
         /// than this many levels below the job gives nothing (a level 125 job gets nothing from recipes under level 25)
         /// </summary>
+        /// <remarks>
+        /// Not measured. The client's recipe list (the method behind its XP label) has such a cut-off
+        /// too, but its constant does not read the same in 3.6.10.11 and 3.8.2.5, so it is not taken
+        /// from there; 100 stays until a capture of a far-below craft settles it.
+        /// </remarks>
         public const int MaxXpLevelGap = 100;
 
         /// <summary>
-        /// Each receipe has a different craft XP ratio depending on its type
-        /// Default ratio is 100% of the level (need exactly one lvl X item to go to level X+1), mainly for equipments
-        /// Most consumables (bread, potions) have a ratio of around 5~10%, and it can go up to 300% with trophies
+        /// The craft XP ratio of every item type that has one, from the client's ItemTypeData
+        /// (datos/item_types_3.6.10.11.json, written by AssetImport/catalogue.py): potions and bread 5,
+        /// oils 2, keys 60, trophies 300... A type the data does not list, or lists with -1, has none.
         /// </summary>
-        private static readonly Dictionary<int, int> TypeCraftXpRatios = new()
+        private static readonly Lazy<IReadOnlyDictionary<int, int>> TypeCraftXpRatios = new(ReadTypeRatios);
+
+        private static IReadOnlyDictionary<int, int> ReadTypeRatios()
         {
-            [12] = 5,    // Potion
-            [26] = 10,   // Smithmagic Potion
-            [33] = 5,    // Bread
-            [40] = 30,   // Alloy
-            [42] = 5,    // Treat
-            [43] = 20,   // Teleportation Potion
-            [49] = 5,    // Edible Fish
-            [50] = 10,   // Precious Stone
-            [60] = 2,    // Oil
-            [69] = 10,   // Edible Meat
-            [70] = 10,   // Dye
-            [84] = 60,   // Key
-            [95] = 20,   // Plank
-            [99] = 5,    // Capturing Net
-            [151] = 300, // Trophy
-            [165] = 10,  // Conquest Potion
-            [167] = 20,  // Dungeon Keeper Essence
-            [179] = 5,   // Preparation
-            [183] = 20,  // Substrate
-            [323] = 5,   // Makina
-            [326] = 5,   // Paddock Fuel
-        };
+            var ratios = new Dictionary<int, int>();
+            string path = Paths.ItemTypesJson;
+            try
+            {
+                if (!File.Exists(path))
+                {
+                    Console.WriteLine($"[JobExperience] {Path.GetFileName(path)} is missing; no item type has a craft XP ratio.");
+                    return ratios;
+                }
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                foreach (var type in doc.RootElement.GetProperty("types").EnumerateArray())
+                    if (type.TryGetProperty("craftXpRatio", out var ratio) && ratio.GetInt32() >= 0)
+                        ratios[type.GetProperty("id").GetInt32()] = ratio.GetInt32();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[JobExperience] Could not read {Path.GetFileName(path)}: {ex.Message}");
+            }
+            return ratios;
+        }
 
         /// <summary>
-        /// Coefficient used in craft XP formula
-        /// Ratio can either be hardcoded for specific items (most lvl 1 receipes ratio is increased to 50 or 100%)
-        /// or set to -1 to use default ratio, defined in DefaultCraftXpRatio dictionary
+        /// The ratio a craft's experience is paid at, as the client's recipe list picks it: the item's
+        /// own craftXpRatio when it has one (0 and up; many level-1 recipes have 50 or 100), else its
+        /// type's, else the full <see cref="DefaultCraftXpRatio"/>.
         /// </summary>
         public static int CraftCoefficient(int craftXpRatio, int typeId)
-            => craftXpRatio >= 0 ? craftXpRatio : TypeCraftXpRatios.GetValueOrDefault(typeId, DefaultCraftXpRatio);
+            => craftXpRatio >= 0 ? craftXpRatio : TypeCraftXpRatios.Value.GetValueOrDefault(typeId, DefaultCraftXpRatio);
 
         /// <summary>The accumulated experience a level starts with.</summary>
         public static long Floor(int level)
@@ -175,17 +183,22 @@ namespace Jondo.Unity.Server.Managers
         /// level 1: +20, which is exactly what takes the job to level 2. The rest is the formula
         /// players measured on the official server and posted on its forum (2021):
         ///
-        ///     xp = ⌊craftXpRatio / 5.0 · recipe level / (1 + 0.1 · (job level − recipe level)^1.1)⌋
+        ///     xp = ⌊20 · recipe level / (1 + 0.1 · (job level − recipe level)^1.1) · craftXpRatio / 100⌋
         ///
-        /// which gives 20 there. A recipe above the job's level cannot be crafted at all.
+        /// which gives 20 there. A recipe above the job's level cannot be crafted at all. The client's
+        /// recipe list works its XP label out the same way (RecipesUI calls an item-wrapper method that
+        /// takes the job level): the fall-off on the level gap, then the item's ratio, else its type's,
+        /// divided by 100 in single precision and widened, then floored. The ratio is taken the same
+        /// way here, so 2 % (oils) or 8 % land on the same side of a whole number as on the client.
+        /// It does not depend on how many ingredients the recipe has.
         /// </remarks>
         public static int Craft(int jobLevel, int recipeLevel, int craftXpRatio = 100)
         {
             if (recipeLevel <= 0 || craftXpRatio <= 0) return 0;
             int gap = Math.Max(0, jobLevel - recipeLevel);
             if (gap > MaxXpLevelGap) return 0;
-            double coefficient = craftXpRatio / 5.0;
-            return (int)Math.Floor(coefficient * recipeLevel / (1 + 0.1 * Math.Pow(gap, 1.1)));
+            double ratio = craftXpRatio / 100f;
+            return (int)Math.Floor(20.0 * recipeLevel / (1 + 0.1 * Math.Pow(gap, 1.1)) * ratio);
         }
 
         /// <summary>

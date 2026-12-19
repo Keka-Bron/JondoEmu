@@ -83,7 +83,16 @@ internal static class ItemBarHandler
         foreach (var stack in arrived)
         {
             if (stack.Position != Equipment.Bag) continue;
-            foreach (var slot in ItemShortcuts.Relink(session.CharacterId, stack.Item.Gid, stack.Item.Uid))
+            // Every event goes through here (GameSession.SendAsync): a bar that cannot be re-linked
+            // is logged and left as it was, it never fails the send that brought the item.
+            IReadOnlyList<Shortcut> moved;
+            try { moved = ItemShortcuts.Relink(session.CharacterId, stack.Item.Gid, stack.Item.Uid); }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[ItemBar] Could not re-link the bar to stack {stack.Item.Uid}: {ex.Message}");
+                continue;
+            }
+            foreach (var slot in moved)
                 await session.SendAsync(new ShortcutBarRefreshEvent(slot, ShortcutBar.General));
         }
     }

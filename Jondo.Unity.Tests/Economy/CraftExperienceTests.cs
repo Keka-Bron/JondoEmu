@@ -323,4 +323,30 @@ public sealed class CraftExperienceTests
     [Fact]
     public void A_batch_of_recipes_far_below_the_job_gives_nothing()
         => Assert.Equal(0, JobExperience.CraftBatch(JobExperience.Floor(125), 24, 100, 10, xp => xp));
+
+    // ─── Corrections on top: the client's data and arithmetic ──────────────────────────────
+
+    /// <summary>
+    /// The type ratios come from the client's ItemTypeData (datos/item_types_3.6.10.11.json), not
+    /// from a list by hand: rough stones 10, seeds 3, and the two types the client sets to 0 (maps,
+    /// guarantees) were missing from the list the server first had.
+    /// </summary>
+    [Theory]
+    [InlineData(51, 10)]
+    [InlineData(58, 3)]
+    [InlineData(174, 0)]
+    [InlineData(197, 0)]
+    public void Every_type_ratio_of_the_client_data_is_used(int typeId, int expected)
+        => Assert.Equal(expected, JobExperience.CraftCoefficient(-1, typeId));
+
+    /// <summary>
+    /// The client divides the ratio by 100 in single precision before it multiplies (divss, then
+    /// cvtps2pd): 2 % is 0.0199999996 there, so a level-50 oil at job level 50 shows 19, not 20.
+    /// </summary>
+    [Fact]
+    public void The_ratio_is_taken_in_single_precision_as_the_client_does()
+    {
+        Assert.Equal(19, JobExperience.Craft(50, 50, 2));
+        Assert.Equal(1000, JobExperience.Craft(50, 50, 100));
+    }
     }
