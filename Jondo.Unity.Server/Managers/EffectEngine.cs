@@ -2646,6 +2646,21 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Is it one of the five fixed heals?</summary>
         private static bool EsCuraFija(int efecto) => CurasFijas.Contains(efecto);
 
+        /// <summary>Whether an effect is one of the fixed heals, fire's (108) and its five siblings (2998 to 3002).</summary>
+        internal static bool IsFixedHeal(int effect) => CurasFijas.Contains(effect);
+
+        /// <summary>
+        /// The points a fixed heal grows with: its element's characteristic, and for 3002 the
+        /// caster's best element -- the heal branch's own reading, for the tactics to weigh it.
+        /// </summary>
+        internal static int FixedHealPoints(SpellEffect row, Fighter caster, int round)
+        {
+            int element = row.Element >= 0 ? row.Element : DatabaseManager.EffectElement(row.EffectId);
+            if (row.EffectId == CuraDelMejorElemento || element == ElementoMejor) element = MejorElementoDe(caster, round);
+            int characteristic = CharacteristicOfElement(element);
+            return StatOf(caster, characteristic) + caster.Buffs.De(characteristic, round);
+        }
+
         private const int HealsCharacteristic = 49;
 
         /// <summary>The fighter's own points for one of the four elemental characteristics.</summary>

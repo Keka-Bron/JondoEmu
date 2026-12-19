@@ -217,6 +217,19 @@ namespace Jondo.Unity.Server.Managers
             public bool UtilityOnEnemies { get; init; }
 
             /// <summary>
+            /// Whether it is a mark: what it does comes after the turn. Either it only hooks a row on
+            /// the enemy it is aimed at -- Tiama's Clarividencia (33369) hooks on its target the cast
+            /// of its own second grade at the end of his turn, the Écho put under him --, or its blow
+            /// is a spell it casts on the same cell a turn later -- the Melancolía de la Vagabunda's
+            /// cage (33018, and 33716 in the adventure), whose circle is hit at her next turn.
+            /// Weighed per AP against the blows of this turn it lost: Tiama spent her twelve AP on
+            /// four blows and never had the two the mark costs, and the adventure's cage, half her
+            /// blows' worth, was never thrown. A mark is kept the AP it costs (<see cref="Next"/>),
+            /// as a summon is.
+            /// </summary>
+            public bool Marks { get; init; }
+
+            /// <summary>
             /// The row of what it does to enemies when that row's zone leaves out the cell it is
             /// aimed at (a ring, a cross without its centre), and nothing else it does to them
             /// lands there: aimed at the enemy, it misses him. Null otherwise. Dungeon 35's 301
@@ -651,12 +664,14 @@ namespace Jondo.Unity.Server.Managers
                 if (opener != null) return opener;
             }
 
-            Action? best = null, summon = null;
-            foreach (var option in Options(board, monster, spells))
+            Action? best = null, summon = null, mark = null;
+            var options = Options(board, monster, spells);
+            foreach (var option in options)
             {
                 if (best == null || option.Score > best.Score) best = option;
                 if (option.Spell.Summons && !option.Spell.Offensive && option.Score > 0
                     && (summon == null || option.Score > summon.Score)) summon = option;
+                if (option.Spell.Marks && option.Score > 0 && (mark == null || option.Score > mark.Score)) mark = option;
             }
 
             // In the wreck the cannonball's blast is its only attack. A target on its cross
@@ -685,6 +700,16 @@ namespace Jondo.Unity.Server.Managers
             if (summon != null && !monster.IsBot && best != summon && best!.ActionPoints - best.Spell.Cost < summon.Spell.Cost)
                 return summon;
 
+            // A mark the same (Spell.Marks): what it does comes after the turn, and weighed per AP
+            // against the blows it never had the AP left for. Tiama spent her twelve on four blows
+            // and never put her Clarividencia (33369) on anybody.
+            if (mark != null && !monster.IsBot && best != mark && best!.ActionPoints - best.Spell.Cost < mark.Spell.Cost)
+                return mark;
+
+            // The turn's AP spent whole: the best spell per AP first leaves points no spell can use,
+            // where another one that costs more fits them (Packed). The mark's AP are kept for it.
+            if (best != null && !monster.IsBot && Packed(monster, options, best, mark) is { } packed) best = packed;
+
             // Power before the blow: a buff that raises its damage goes first when both can be
             // paid -- "lancer puissance le tour d'avant", as the players' own advice goes.
             if (best != null && best.Spell.Offensive && best.Target.TeamId != monster.TeamId)
@@ -693,6 +718,80 @@ namespace Jondo.Unity.Server.Managers
                 if (boost != null && boost.Score >= BoostShare * best.Score) return boost;
             }
             return best;
+        }
+
+        /// <summary>How much more a turn packed whole must be worth than the greedy one to change its order.</summary>
+        private const double PackMargin = 1.05;
+
+        /// <summary>
+        /// The cast to begin with when the best per AP, cast first, leaves the turn worth less than
+        /// another set of casts its AP pays for -- or null, when it does not. The adventure's
+        /// Pezcorpión has seven AP for Acuapedreo, three AP twice a target, and Escorplof, four once
+        /// a turn: greedy, the three went twice and one AP was lost, and Escorplof was never cast;
+        /// the adventure's Tornagón, with eight, the same with Garras del Viento and Aliento
+        /// Tempestuoso. Each spell
+        /// counts its best cast as many times as it can still go this turn -- its casts a turn and
+        /// on each target, once when it is not a blow or waits turns between casts -- and the
+        /// set worth the most for the AP is packed the knapsack way. When the best per AP is part of
+        /// it nothing changes; when it is not, the best per AP of those in it goes first. Each
+        /// cast decides again on the AP that are left, so the rest follows. A mark's AP are kept
+        /// out of the packing: it is cast all the same, and the blows round it should fit what is
+        /// left -- the adventure's Tiama, with eight, kept two for it and spent four on her two
+        /// cheap blows, and the two over paid for nothing.
+        /// </summary>
+        private static Action? Packed(Fighter monster, List<Action> options, Action best, Action? mark)
+        {
+            if (mark != null && best.Spell.Id == mark.Spell.Id) return null;
+            int ap = monster.CurrentAP - (mark?.Spell.Cost ?? 0);
+            if (ap <= 0 || options.Count < 2) return null;
+            var items = new List<(int Spell, int Cost, double Value, int Casts)>();
+            foreach (var group in options.Where(o => o.Value > 0 && o.Spell.Cost > 0 && o.Spell.Id != mark?.Spell.Id)
+                                         .GroupBy(o => o.Spell.Id))
+            {
+                var spell = group.First().Spell;
+                monster.LanzadosEsteTurno.TryGetValue(spell.Id, out int thisTurn);
+                int casts = ap / spell.Cost;
+                if (spell.PerTurn > 0) casts = Math.Min(casts, spell.PerTurn - thisTurn);
+                if (!spell.Offensive || spell.Interval > 0) casts = Math.Min(casts, 1);
+                if (spell.PerTarget > 0)
+                    casts = Math.Min(casts, group.Select(o => o.Target).Where(t => t != null).Distinct()
+                        .Sum(t => Math.Max(0, spell.PerTarget - monster.LanzadosPorObjetivo.GetValueOrDefault((spell.Id, t.Id)))));
+                if (casts > 0) items.Add((spell.Id, spell.Cost, group.Max(o => o.Value), casts));
+            }
+            if (items.Count < 2) return null;
+
+            // Greedy: the best per AP while it fits, as the turn goes when nothing is packed.
+            double greedy = 0;
+            int left = ap;
+            var used = new int[items.Count];
+            while (true)
+            {
+                int pick = -1;
+                for (int i = 0; i < items.Count; i++)
+                    if (used[i] < items[i].Casts && items[i].Cost <= left
+                        && (pick < 0 || items[i].Value / items[i].Cost > items[pick].Value / items[pick].Cost)) pick = i;
+                if (pick < 0) break;
+                used[pick]++;
+                left -= items[pick].Cost;
+                greedy += items[pick].Value;
+            }
+
+            // Packed: the most the AP buy, each spell up to its casts.
+            var worth = new double[ap + 1];
+            var sets = new List<int>[ap + 1];
+            for (int a = 0; a <= ap; a++) sets[a] = new List<int>();
+            for (int i = 0; i < items.Count; i++)
+                for (int n = 0; n < items[i].Casts; n++)
+                    for (int a = ap; a >= items[i].Cost; a--)
+                        if (worth[a - items[i].Cost] + items[i].Value > worth[a])
+                        {
+                            worth[a] = worth[a - items[i].Cost] + items[i].Value;
+                            sets[a] = new List<int>(sets[a - items[i].Cost]) { items[i].Spell };
+                        }
+            if (worth[ap] <= greedy * PackMargin) return null;
+            var packed = sets[ap].ToHashSet();
+            if (packed.Count == 0 || packed.Contains(best.Spell.Id)) return null;
+            return options.Where(o => packed.Contains(o.Spell.Id)).MaxBy(o => o.Score);
         }
 
         private static bool IsOnWreckBlastCross((int X, int Y) origin, int target)
@@ -2068,13 +2167,18 @@ namespace Jondo.Unity.Server.Managers
                         continue;
                     }
 
-                    if (id == Jondo.Unity.World.Combat.EffectSupport.FireHeal || id == Jondo.Unity.World.Combat.EffectSupport.HealPercent)
+                    // The fixed heals of the other elements too (2998 to 3002), grown by their own
+                    // characteristic: the Amargura de la Psicopompa heals in his best element (32950).
+                    if (id == Jondo.Unity.World.Combat.EffectSupport.FireHeal || id == Jondo.Unity.World.Combat.EffectSupport.HealPercent
+                        || EffectEngine.IsFixedHeal(id))
                     {
                         foreach (var who in reached)
                         {
                             double amount = id == Jondo.Unity.World.Combat.EffectSupport.HealPercent
                                 ? who.MaxHP * Average(row) / 100.0
-                                : Average(row) * (100 + Math.Max(0, caster.Intelligence)) / 100.0;
+                                : id == Jondo.Unity.World.Combat.EffectSupport.FireHeal
+                                    ? Average(row) * (100 + Math.Max(0, caster.Intelligence)) / 100.0
+                                    : Average(row) * (100 + Math.Max(0, EffectEngine.FixedHealPoints(row, caster, board.Round))) / 100.0;
                             amount *= p;
                             if (who.TeamId == monster.TeamId)
                             {
