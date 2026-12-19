@@ -2007,11 +2007,8 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public int TurnTackledMp { get; set; }
 
-        /// <summary>Whom to finish off before hitting another (challenges 31 and 32).</summary>
+        /// <summary>Whom to finish off before hitting another (Focus, challenge 31).</summary>
         public long ChallengeFocus { get; set; }
-
-        /// <summary>The level of the last enemy that fell, for the order of deaths.</summary>
-        public int LastKilledLevel { get; set; } = -1;
 
         /// <summary>The spells already used in the WHOLE fight, for the Ahorrador.</summary>
         public HashSet<int> SpellsEverUsed { get; } = new HashSet<int>();

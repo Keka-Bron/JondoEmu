@@ -140,12 +140,16 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// The ones that need an enemy pointed out, and when it is pointed out again.
         ///
-        ///   at the start      First, Last and Hitman: one for the whole fight, and Hitman also
-        ///                     points out another every time its own falls
-        ///   every round       Unpredictable: a new one at the start of each global turn
-        ///   every turn        Assassin's Eye: the nearest to whoever is about to play
+        ///   at the start      First, Last, Elitist and Hitman: one for the whole fight, and Hitman
+        ///                     also points out another every time its own falls
+        ///   every round       Unpredictable: a new one at the start of each global turn, and
+        ///                     another as soon as its own falls
+        ///   every turn        Assassin's Eye: the nearest to whoever is about to play, and again
+        ///                     when its own falls
+        ///   every kill        Cruel and Maniac: every enemy that may fall next, the lowest (Cruel)
+        ///                     or the highest (Maniac) level still standing
         /// </summary>
-        private static readonly int[] SenalanAlEmpezar = { Primero, Ultimo, AsesinoASueldo };
+        private static readonly int[] SenalanAlEmpezar = { Primero, Ultimo, Elitista, AsesinoASueldo };
 
         // ─── The notices the fight sends it ─────────────────────────────────────
 
@@ -183,25 +187,75 @@ namespace Jondo.Unity.Server.Handlers
                 if (target == null) continue;
                 fight.ChallengeTargets[reto] = target.Id;
                 int percent = fight.ChallengesFixed.First(challenge => challenge.Id == reto).Percent;
-                await session.SendAsync(TargetEvent(reto, percent, target));
+                await session.SendAsync(TargetEvent(reto, percent, [target]));
+            }
+
+            // Cruel and Maniac: the ones that may fall first.
+            foreach (var (reto, percent) in LevelOrderInPlay(fight))
+            {
+                var targets = LevelOrderTargets(fight, Challenges.KindOf(reto) == Cruel);
+                if (targets.Count > 0) await session.SendAsync(TargetEvent(reto, percent, targets));
             }
         }
 
         /// <summary>
         /// The icon hovered in the fight (kwi): the kwm goes again, which is what puts the orange arrow
         /// back over the target, where it stands now. Not for a settled challenge: the kwm says «in progress».
-        /// Focus and Elitist point at the first one hit, kept apart in ChallengeFocus.
+        /// Focus points at the first one hit, kept apart in ChallengeFocus; Cruel and Maniac at every
+        /// enemy that may fall next, worked out as they stand now.
         /// </summary>
         public static Task ShowTargetAsync(GameSession session, FightInstance fight, int reto)
-            => fight.State == FightState.Ongoing && !fight.ChallengesBroken.Contains(reto)
-               && fight.Buscar(reto is Focalizacion or Elitista ? fight.ChallengeFocus
-                   : fight.ChallengeTargets.GetValueOrDefault(reto)) is { IsAlive: true } target
-                ? session.SendAsync(TargetEvent(reto, fight.ChallengesFixed.FirstOrDefault(c => c.Id == reto).Percent, target))
+        {
+            if (fight.State != FightState.Ongoing || fight.ChallengesBroken.Contains(reto)) return Task.CompletedTask;
+            var targets = TargetsOf(fight, reto);
+            return targets.Count > 0
+                ? session.SendAsync(TargetEvent(reto, fight.ChallengesFixed.FirstOrDefault(c => c.Id == reto).Percent, targets))
                 : Task.CompletedTask;
+        }
 
-        /// <summary>The kwm that puts the mark on <paramref name="target"/>, on the cell he stands on.</summary>
-        private static Game.ChallengeTargetsEvent TargetEvent(int reto, int percent, Fighter target)
-            => new(new(percent, reto, [new(target.CellId, target.Id, [])], percent, Game.ChallengeState.InProgress));
+        /// <summary>Whom that challenge points at right now: nobody, one enemy, or several.</summary>
+        private static IReadOnlyList<Fighter> TargetsOf(FightInstance fight, int reto)
+        {
+            int kind = Challenges.KindOf(reto);
+            if (kind is Cruel or Ordenado) return LevelOrderTargets(fight, kind == Cruel);
+            long id = reto == Focalizacion ? fight.ChallengeFocus : fight.ChallengeTargets.GetValueOrDefault(reto);
+            return fight.Buscar(id) is { IsAlive: true } target ? [target] : [];
+        }
+
+        /// <summary>The kwm that puts the mark on each of <paramref name="targets"/>, on the cell he stands on.</summary>
+        private static Game.ChallengeTargetsEvent TargetEvent(int reto, int percent, IEnumerable<Fighter> targets)
+            => new(new(percent, reto, targets.Select(target => new Game.ChallengeTarget(target.CellId, target.Id, [])).ToArray(),
+                       percent, Game.ChallengeState.InProgress));
+
+        /// <summary>
+        /// Cruel (10, «Enemies must be finished off in increasing order by level») and Maniac (25,
+        /// «... in decreasing order by level»): the enemies that may fall next, every one standing at
+        /// the lowest level (Cruel) or the highest (Maniac). Equal levels go in either order, so all of
+        /// them are pointed out. Summons count on neither side, as in a boss's kill order.
+        /// </summary>
+        internal static IReadOnlyList<Fighter> LevelOrderTargets(FightInstance fight, bool increasing)
+        {
+            var standing = fight.Rojo.Where(enemy => enemy.IsAlive && !enemy.EsInvocado).ToList();
+            if (standing.Count == 0) return standing;
+            int level = increasing ? standing.Min(enemy => enemy.Level) : standing.Max(enemy => enemy.Level);
+            return standing.Where(enemy => enemy.Level == level).ToList();
+        }
+
+        /// <summary>The Cruel and Maniac of this fight still standing, a boss's twin of them included.</summary>
+        private static List<(int Id, int Percent)> LevelOrderInPlay(FightInstance fight)
+            => fight.ChallengesFixed
+                .Where(c => Challenges.KindOf(c.Id) is Cruel or Ordenado && !fight.ChallengesBroken.Contains(c.Id))
+                .ToList();
+
+        /// <summary>Cruel and Maniac point out again whom may fall next: after a death, or a new wave.</summary>
+        private static async Task SendLevelOrderTargetsAsync(FightInstance fight)
+        {
+            foreach (var (reto, percent) in LevelOrderInPlay(fight))
+            {
+                var targets = LevelOrderTargets(fight, Challenges.KindOf(reto) == Cruel);
+                if (targets.Count > 0) await SessionContext.Current.SendAsync(TargetEvent(reto, percent, targets));
+            }
+        }
 
         /// <summary>Somebody's turn starts: where he starts from and with how many MP is noted.</summary>
         public static void TurnStarted(FightInstance fight, Fighter quien)
@@ -247,6 +301,8 @@ namespace Jondo.Unity.Server.Handlers
 
         public static async Task WaveArrivedAsync(NetworkStream stream, FightInstance fight, int wave)
         {
+            // A new wave can bring a lower or a higher level: Cruel and Maniac point again.
+            await SendLevelOrderTargetsAsync(fight);
             if (WithRule(fight, Challenges.BossRule.ClearWaveBeforeNextArrival).Count == 0) return;
             if (fight.Rojo.Any(enemy => enemy.IsAlive && !enemy.EsInvocado && enemy.Wave < wave))
                 await BreakRuleAsync(stream, fight, Challenges.BossRule.ClearWaveBeforeNextArrival,
@@ -276,15 +332,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (!Vivo(fight, AsesinoAOjo)) return;
 
-            Fighter? masCerca = null;
-            int mejor = int.MaxValue;
-            foreach (var enemigo in fight.Rojo)
-            {
-                if (!enemigo.IsAlive) continue;
-                int lejos = MapGeometry.Distance(quien.CellId, enemigo.CellId);
-                if (lejos < mejor) { mejor = lejos; masCerca = enemigo; }
-            }
-            if (masCerca != null) await SenalarAsync(stream, fight, AsesinoAOjo, masCerca);
+            await SenalarAsync(stream, fight, AsesinoAOjo, MasCercano(fight, quien));
         }
 
         /// <summary>
@@ -850,22 +898,28 @@ namespace Jondo.Unity.Server.Handlers
                                  $"{quien.Name} hits {victima.Name} instead of the marked one");
             }
 
-            // Focus and Elitist: whoever you start hitting, you finish. The difference in the real
-            // game is that Elitist's target is POINTED OUT by the server; here both behave the same,
-            // pointing out the first one hit.
-            foreach (int reto in new[] { Focalizacion, Elitista })
+            // Focus: whoever you start hitting, you finish.
+            if (Vivo(fight, Focalizacion))
             {
-                if (!Vivo(fight, reto)) continue;
-
                 if (fight.ChallengeFocus == 0 || !SigueVivo(fight, fight.ChallengeFocus))
                 {
                     fight.ChallengeFocus = victima.Id;
                 }
                 else if (fight.ChallengeFocus != victima.Id)
                 {
-                    await BreakAsync(stream, fight, reto,
+                    await BreakAsync(stream, fight, Focalizacion,
                                      $"{quien.Name} switches target without finishing off the previous one");
                 }
+            }
+
+            // Elitist: «All attacks must be focused on the designated target until it dies». The
+            // target is the one the server pointed out at the start (FightStartedAsync), not the
+            // first one hit; once it is down, DiedAsync meets the challenge.
+            if (Vivo(fight, Elitista) && fight.ChallengeTargets.TryGetValue(Elitista, out long elegido)
+                && elegido != victima.Id && SigueVivo(fight, elegido))
+            {
+                await BreakAsync(stream, fight, Elitista,
+                                 $"{quien.Name} hits {victima.Name} instead of the designated target");
             }
         }
 
@@ -905,8 +959,10 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
-            bool quedanEnemigos = false;
-            foreach (var uno in fight.Rojo) if (uno.IsAlive) { quedanEnemigos = true; break; }
+            // Who is still standing, summons left out: they count on neither side of a kill order
+            // (a boss's KillLast skips them too), and the one who falls still has his own summons
+            // around here, since they only drop after this (CaenSusInvocadosAsync).
+            bool quedanEnemigos = fight.Rojo.Any(uno => uno.IsAlive && !uno.EsInvocado && uno.Id != victima.Id);
 
             await KillOrderAsync(stream, fight, victima);
 
@@ -959,6 +1015,43 @@ namespace Jondo.Unity.Server.Handlers
                                      $"{quienRemata.Name} finishes off the summon {victima.Name}");
             }
 
+            // A summon's death settles no kill order: First, Last, Hitman, Elitist, Cruel and Maniac
+            // only look at the monsters of the group.
+            if (!victima.EsInvocado) await KillOrderOfTheGroupAsync(stream, fight, victima, quienRemata, quedanEnemigos);
+
+            // Unpredictable and Assassin's Eye: «or when the previous enemy is killed» -- another
+            // one is pointed out at once, not at the next round or turn.
+            if (Vivo(fight, Imprevisible) && EsElSenalado(fight, Imprevisible, victima.Id))
+                await SenalarAsync(stream, fight, Imprevisible, UnEnemigoVivo(fight));
+            if (Vivo(fight, AsesinoAOjo) && EsElSenalado(fight, AsesinoAOjo, victima.Id))
+            {
+                var quien = fight.CurrentFighter is { TeamId: 0, IsAlive: true } playing ? playing
+                          : quienRemata is { TeamId: 0, IsAlive: true } ? quienRemata : null;
+                if (quien != null) await SenalarAsync(stream, fight, AsesinoAOjo, MasCercano(fight, quien));
+            }
+
+            // The little ones first: finishing off is up to the lowest-level ally.
+            if (Vivo(fight, LosPequenosAntes) && quienRemata != null && !EsDeLosMasBajos(fight, quienRemata))
+            {
+                await BreakAsync(stream, fight, LosPequenosAntes,
+                                 $"{quienRemata.Name} finishes it off, and is not the lowest level one");
+            }
+
+            // Barbaric: finishing off with a weapon.
+            if (Vivo(fight, Barbaro) && !conArma)
+                await BreakAsync(stream, fight, Barbaro, $"{victima.Name} falls to a spell");
+
+            // Pinned: every enemy has to fall next to an obstacle.
+            if (Vivo(fight, MerecidoPin) && !JuntoAObstaculo(fight, victima.CellId))
+                await BreakAsync(stream, fight, MerecidoPin, $"{victima.Name} falls in the open");
+        }
+
+        /// <summary>
+        /// A monster of the group falls (no summon): the challenges about WHO falls WHEN.
+        /// </summary>
+        private static async Task KillOrderOfTheGroupAsync(NetworkStream stream, FightInstance fight, Fighter victima,
+                                                           Fighter? quienRemata, bool quedanEnemigos)
+        {
             // First: the one pointed out has to be the very first to fall. Once he has, nothing can
             // break it any more, and it is met then.
             if (Vivo(fight, Primero))
@@ -991,35 +1084,26 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
-            // The little ones first: finishing off is up to the lowest-level ally.
-            if (Vivo(fight, LosPequenosAntes) && quienRemata != null && !EsDeLosMasBajos(fight, quienRemata))
-            {
-                await BreakAsync(stream, fight, LosPequenosAntes,
-                                 $"{quienRemata.Name} finishes it off, and is not the lowest level one");
-            }
+            // Elitist: all attacks on the designated target until it dies. It has died, so nothing
+            // can break it any more.
+            if (Vivo(fight, Elitista) && EsElSenalado(fight, Elitista, victima.Id))
+                await MeetAsync(stream, fight, Elitista, $"the designated target {victima.Name} falls");
 
-            // Cruel: in increasing order of level. Ordered: the reverse.
-            if (Vivo(fight, Cruel) && fight.LastKilledLevel >= 0 && victima.Level < fight.LastKilledLevel)
-            {
+            // Cruel: «increasing order by level», Maniac: «decreasing». Each death is judged against
+            // the enemies STILL STANDING, not against the previous death: the one who falls must
+            // be of the lowest (Cruel) or highest (Maniac) level left, and an equal level is fine.
+            // Comparing with the last death let the first kill through whatever it was, and
+            // Cruel took an intermediate first and then the highest.
+            var standing = fight.Rojo.Where(enemy => enemy.IsAlive && !enemy.EsInvocado && enemy.Id != victima.Id).ToList();
+            var lower = standing.FirstOrDefault(enemy => enemy.Level < victima.Level);
+            if (Vivo(fight, Cruel) && lower != null)
                 await BreakAsync(stream, fight, Cruel,
-                                 $"{victima.Name} (level {victima.Level}) falls after one of level " +
-                                 $"{fight.LastKilledLevel}");
-            }
-            if (Vivo(fight, Ordenado) && fight.LastKilledLevel >= 0 && victima.Level > fight.LastKilledLevel)
-            {
+                                 $"{victima.Name} (level {victima.Level}) falls while {lower.Name} (level {lower.Level}) stands");
+            var higher = standing.FirstOrDefault(enemy => enemy.Level > victima.Level);
+            if (Vivo(fight, Ordenado) && higher != null)
                 await BreakAsync(stream, fight, Ordenado,
-                                 $"{victima.Name} (level {victima.Level}) falls after one of level " +
-                                 $"{fight.LastKilledLevel}");
-            }
-            fight.LastKilledLevel = victima.Level;
-
-            // Barbaric: finishing off with a weapon.
-            if (Vivo(fight, Barbaro) && !conArma)
-                await BreakAsync(stream, fight, Barbaro, $"{victima.Name} falls to a spell");
-
-            // Pinned: every enemy has to fall next to an obstacle.
-            if (Vivo(fight, MerecidoPin) && !JuntoAObstaculo(fight, victima.CellId))
-                await BreakAsync(stream, fight, MerecidoPin, $"{victima.Name} falls in the open");
+                                 $"{victima.Name} (level {victima.Level}) falls while {higher.Name} (level {higher.Level}) stands");
+            if (quedanEnemigos) await SendLevelOrderTargetsAsync(fight);
         }
 
         /// <summary>
@@ -1406,7 +1490,7 @@ namespace Jondo.Unity.Server.Handlers
             int porcentaje = 0;
             foreach (var (id, pct) in fight.ChallengesFixed) if (id == reto) porcentaje = pct;
 
-            await SessionContext.Current.SendAsync(TargetEvent(reto, porcentaje, aQuien));
+            await SessionContext.Current.SendAsync(TargetEvent(reto, porcentaje, [aQuien]));
 
             Console.WriteLine($"[Challenges] «{Challenges.Get(reto)?.Name ?? reto.ToString()}» marks " +
                               $"{aQuien.Name}.");
@@ -1415,9 +1499,25 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Any one of those still standing. At random, which is the honest thing.</summary>
         private static Fighter? UnEnemigoVivo(FightInstance fight)
         {
+            // A monster of the group, never a summon: First, Last, Hitman and Elitist ask for the
+            // order the group falls in, which summons have no part in.
             var vivos = new List<Fighter>();
-            foreach (var uno in fight.Rojo) if (uno.IsAlive) vivos.Add(uno);
+            foreach (var uno in fight.Rojo) if (uno.IsAlive && !uno.EsInvocado) vivos.Add(uno);
             return vivos.Count == 0 ? null : vivos[_dado.Next(vivos.Count)];
+        }
+
+        /// <summary>The living enemy nearest to <paramref name="quien"/>, for Assassin's Eye.</summary>
+        private static Fighter? MasCercano(FightInstance fight, Fighter quien)
+        {
+            Fighter? masCerca = null;
+            int mejor = int.MaxValue;
+            foreach (var enemigo in fight.Rojo)
+            {
+                if (!enemigo.IsAlive) continue;
+                int lejos = MapGeometry.Distance(quien.CellId, enemigo.CellId);
+                if (lejos < mejor) { mejor = lejos; masCerca = enemigo; }
+            }
+            return masCerca;
         }
 
         /// <summary>The shared die: several fights and sessions draw from it at once, and a plain
