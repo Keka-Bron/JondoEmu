@@ -3196,8 +3196,9 @@ namespace Jondo.Unity.Server.Managers
         {
             if (hondo > HondoMaximo) return new List<Outcome>();
             if (!armar) combate.SinArmar++;
-            int spellOutside = _spellOfTheRows;
+            int spellOutside = _spellOfTheRows, gradeOutside = _gradeOfTheRows;
             _spellOfTheRows = hechizo;
+            _gradeOfTheRows = grado;
             var raizDeFuera = combate.RootCaster;
             int hechizoRaizDeFuera = combate.CastRootSpell, filasDeFuera = combate.CastRowsAfter;
             var struckDownOutside = combate.StruckDownThisCast;
@@ -3237,6 +3238,7 @@ namespace Jondo.Unity.Server.Managers
             finally
             {
                 _spellOfTheRows = spellOutside;
+                _gradeOfTheRows = gradeOutside;
                 if (!armar) combate.SinArmar--;
                 // Cast: from now on its triggered rows can answer for an attitude (see
                 // Buffs.GradosLanzados). After its rows, so a 406 of its own clears the older
@@ -4819,6 +4821,9 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         [ThreadStatic] private static int _spellOfTheRows;
 
+        /// <summary>The grade of <see cref="_spellOfTheRows"/>: whether its level goes through prisons (EnLaZona).</summary>
+        [ThreadStatic] private static int _gradeOfTheRows;
+
         private static IEnumerable<Fighter> AQuien(FightInstance combate, Fighter quienLanza,
                                                    Fighter objetivo, SpellEffect efecto,
                                                    int celdaApuntada = -1,
@@ -5569,7 +5574,16 @@ namespace Jondo.Unity.Server.Managers
                 => celdas != null && celdas.TryGetValue(quien, out int celda) ? celda : quien.CellId;
 
             // A line from the caster drawn from where he stood as the cast landed (LineFromWhereHeStood).
-            var casillas = CasillasDelEfecto(efecto, lineFrom >= 0 ? lineFrom : CeldaDe(quienLanza), celdaApuntada, quienLanza.LastFacing);
+            int origen = lineFrom >= 0 ? lineFrom : CeldaDe(quienLanza);
+            var casillas = CasillasDelEfecto(efecto, origen, celdaApuntada, quienLanza.LastFacing);
+            // Not across a prison's wall from its origin, unless the level goes through them: the
+            // client leaves those cells out of the zone (FightPrisons). Zuhul's blows on «A» no
+            // longer reach the two shut in his square, nor theirs the board.
+            if (_spellOfTheRows != 0 && casillas.Count > 0)
+            {
+                casillas = FightPrisons.ZoneWithinTheWalls(combate, _spellOfTheRows, _gradeOfTheRows, origen, casillas);
+                if (casillas.Count == 0) yield break;
+            }
             if (casillas.Count == 0)
             {
                 if (objetivo != null) yield return objetivo;
