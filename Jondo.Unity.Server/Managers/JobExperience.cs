@@ -43,6 +43,53 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>What one harvest gives. Measured three times with different quantities.</summary>
         public const int PerGather = 10;
 
+        /// <summary>Default XP ratio is 100% of a level</summary>
+        public const int DefaultCraftXpRatio = 100;
+
+        /// <summary>
+        /// The widest gap between job level and recipe level that still gives experience. A recipe more
+        /// than this many levels below the job gives nothing (a level 125 job gets nothing from recipes under level 25)
+        /// </summary>
+        public const int MaxXpLevelGap = 100;
+
+        /// <summary>
+        /// Each receipe has a different craft XP ratio depending on its type
+        /// Default ratio is 100% of the level (need exactly one lvl X item to go to level X+1), mainly for equipments
+        /// Most consumables (bread, potions) have a ratio of around 5~10%, and it can go up to 300% with trophies
+        /// </summary>
+        private static readonly Dictionary<int, int> TypeCraftXpRatios = new()
+        {
+            [12] = 5,    // Potion
+            [26] = 10,   // Smithmagic Potion
+            [33] = 5,    // Bread
+            [40] = 30,   // Alloy
+            [42] = 5,    // Treat
+            [43] = 20,   // Teleportation Potion
+            [49] = 5,    // Edible Fish
+            [50] = 10,   // Precious Stone
+            [60] = 2,    // Oil
+            [69] = 10,   // Edible Meat
+            [70] = 10,   // Dye
+            [84] = 60,   // Key
+            [95] = 20,   // Plank
+            [99] = 5,    // Capturing Net
+            [151] = 300, // Trophy
+            [165] = 10,  // Conquest Potion
+            [167] = 20,  // Dungeon Keeper Essence
+            [179] = 5,   // Preparation
+            [183] = 20,  // Substrate
+            [323] = 5,   // Makina
+            [326] = 5,   // Paddock Fuel
+        };
+
+        /// <summary>
+        /// Coefficient used in craft XP formula
+        /// Ratio can either be hardcoded for specific items (most lvl 1 receipes ratio is increased to 50 or 100%)
+        /// or set to -1 to use default ratio, defined in DefaultCraftXpRatio dictionary
+        /// </summary>
+        public static int CraftCoefficient(int craftXpRatio, int typeId)
+            => craftXpRatio >= 0 ? craftXpRatio : TypeCraftXpRatios.GetValueOrDefault(typeId, DefaultCraftXpRatio);
+
         /// <summary>The accumulated experience a level starts with.</summary>
         public static long Floor(int level)
         {
@@ -97,22 +144,48 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// What one craft gives: 20 a level of the recipe, less the further the job is above it.
+        /// What a batch of <paramref name="count"/> crafts of one recipe gives in all. Each craft is worked
+        /// out at the job level reached by the crafts before it, so the fall-off applies as the job levels
+        /// up during the batch, instead of the whole batch being paid at the starting level.
+        /// </summary>
+        /// <param name="experience">The job's experience before the batch.</param>
+        /// <param name="bonus">Applies the Almanax and server bonuses to one craft's experience.</param>
+        /// <returns>The total experience earned, bonuses already included.</returns>
+        public static long CraftBatch(long experience, int recipeLevel, int craftXpRatio, int count, Func<long, long> bonus)
+        {
+            long total = 0;
+            long cap = Floor(MaxLevel);
+            for (int i = 0; i < count && experience < cap; i++)
+            {
+                long gained = bonus(Craft(LevelOf(experience), recipeLevel, craftXpRatio));
+                gained = Math.Min(gained, cap - experience);
+                experience += gained;
+                total += gained;
+            }
+            return total;
+        }
+
+        /// <summary>
+        /// XP given by crafting a receipe depends on job level, item level and its custom XP ratio
+        /// By defaut the XP ratio is 100% of the level (true for all equipments), but can be lower
+        /// for most consumables
         /// </summary>
         /// <remarks>
         /// The only craft in the captures is the tutorial's ring, a level-1 recipe crafted at job
         /// level 1: +20, which is exactly what takes the job to level 2. The rest is the formula
         /// players measured on the official server and posted on its forum (2021):
         ///
-        ///     xp = ⌊20 · recipe level / (1 + 0.1 · (job level − recipe level)^1.1)⌋
+        ///     xp = ⌊craftXpRatio / 5.0 · recipe level / (1 + 0.1 · (job level − recipe level)^1.1)⌋
         ///
         /// which gives 20 there. A recipe above the job's level cannot be crafted at all.
         /// </remarks>
-        public static int Craft(int jobLevel, int recipeLevel)
+        public static int Craft(int jobLevel, int recipeLevel, int craftXpRatio = 100)
         {
-            if (recipeLevel <= 0) return 0;
+            if (recipeLevel <= 0 || craftXpRatio <= 0) return 0;
             int gap = Math.Max(0, jobLevel - recipeLevel);
-            return (int)Math.Floor(20.0 * recipeLevel / (1 + 0.1 * Math.Pow(gap, 1.1)));
+            if (gap > MaxXpLevelGap) return 0;
+            double coefficient = craftXpRatio / 5.0;
+            return (int)Math.Floor(coefficient * recipeLevel / (1 + 0.1 * Math.Pow(gap, 1.1)));
         }
 
         /// <summary>

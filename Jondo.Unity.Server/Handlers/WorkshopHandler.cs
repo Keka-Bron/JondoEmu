@@ -419,12 +419,17 @@ namespace Jondo.Unity.Server.Handlers
             var (reportEffects, reportUid) = await ProduceAsync(session, recipe.ResultId, template!, count + seconds, signatures);
             await session.SendAsync(WorkshopMessages.Crafted(recipe.ResultId, reportEffects, count + seconds, reportUid));
 
-            int experience = 0;
+            long experience = 0;
             if (recipe.JobId != BaseJob)
             {
-                experience = JobExperience.Craft(jobLevel, recipe.ResultLevel) * count;
-                await GiveJobExperienceAsync(session, recipe.JobId, experience);
+                int craftXpRatio = JobExperience.CraftCoefficient(template!.CraftXpRatio, recipe.ResultTypeId);
+                long currentJobXp = SessionContext.State.JobExperienceOf(recipe.JobId);
+
+                // When batch crafting, gain XP one item at a time to take into account mid-crafting level up
+                experience = JobExperience.CraftBatch(currentJobXp, recipe.ResultLevel, craftXpRatio, count, xp => WithJobBonus(recipe.JobId, xp));
+                await GiveJobExperienceAsync(session, recipe.JobId, experience, bonus: false);
             }
+
             await SendPodsAsync(session);
 
             // "Fabricar 1 objeto": the tutorial earns it right here, after the ring.
@@ -915,17 +920,22 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             if (amount <= 0) return;
-            if (bonus)
-            {
-                amount = Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, amount,
-                                                    Managers.Almanax.Where.AtWork(jobId));
-                amount = ServerSettings.WithBonus(amount, ServerSettings.Current.JobExperienceBonusPercent);
-            }
+            if (bonus) amount = WithJobBonus(jobId, amount);
             bool up = session.State.AddJobExperience(jobId, amount, out long total, out int level);
             DatabaseManager.SaveJobExperience(session.CharacterId, jobId, total);
             if (up) await SendLevelUpAsync(session, jobId, level);
             await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(jobId, JobExperience.Next(level), level, JobExperience.Floor(level), total)]));
             if (up) await Managers.Achievements.AfterJobLevelAsync(session);
+        }
+
+        /// <summary>
+        /// An amount of experience earned working, with today's Almanax bonus and the server's
+        /// JobExperienceBonusPercent applied. Shared by the single grant and by the per-craft batch calculation.
+        /// </summary>
+        public static long WithJobBonus(int jobId, long amount)
+        {
+            amount = Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, amount, Managers.Almanax.Where.AtWork(jobId));
+            return ServerSettings.WithBonus(amount, ServerSettings.Current.JobExperienceBonusPercent);
         }
 
         /// <summary>isz: the job's new level and all of its skills, the way the tutorial's ring sends it.</summary>
