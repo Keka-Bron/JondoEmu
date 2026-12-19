@@ -11334,7 +11334,7 @@ namespace Jondo.Unity.Server.Handlers
             // inventory (Equipment), which every equip goes through, and the login's list only
             // when that one does not have it: a hammer equipped after logging in was missing
             // from the second, and its hit went out as «Puñetazo» with the hammer's damage.
-            var enLaMano = Managers.Equipment.InSlot(CasillaDelArma);
+            var enLaMano = Managers.Equipment.InSlot(SessionContext.Current, CasillaDelArma);
             if (enLaMano != null) return enLaMano.Template;
             foreach (var pieza in GameState.GetInventoryCopy())
                 if (pieza.Position == CasillaDelArma) return pieza.ItemId;
@@ -14274,7 +14274,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 foreach (int item in fight.WinItems)
                 {
-                    if (item > 0 && Managers.Equipment.HowMany(item) == 0) await Managers.Equipment.GiveAsync(session, item, 1);
+                    if (item > 0 && Managers.Equipment.HowMany(session, item) == 0) await Managers.Equipment.GiveAsync(session, item, 1);
                 }
             }
 
@@ -15225,12 +15225,13 @@ namespace Jondo.Unity.Server.Handlers
                 own.TryGetValue(item, out int had);
                 own[item] = had + 1;
             }
-            var worn = Managers.Equipment.WornTemplates();
+            var session = SessionContext.Current;
+            var worn = Managers.Equipment.WornTemplates(session);
             bool inDungeon = DungeonManager.IsRoom(fight.RoleplayMapId);
             // An open anomaly's zone: its 120 %, on the rows prospecting raises.
             int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
             // His prospecting, which the client's tooltip applies to the monster's own table.
-            double prospecting = DropMultiplier(ProspectingNow());
+            double prospecting = DropMultiplier(ProspectingOf(session));
             // The anomaly fragments: where the fight is and the side's elixir (Managers.AnomalyLoot).
             var (inAnomalyRoom, inAnomalyZone) = Managers.AnomalyLoot.WhereFought(fight.RoleplayMapId);
             int sideElixir = inAnomalyRoom || inAnomalyZone ? Managers.AnomalyLoot.SideElixir(fight, GameState.CharacterId) : 0;
@@ -15261,7 +15262,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 // What he holds counts what this fight has already dropped him: «PO!11683» is one,
                 // not one a monster.
-                int Held(int item) => Managers.Equipment.HowMany(item) + (loot.TryGetValue(item, out int rolled) ? rolled : 0);
+                int Held(int item) => Managers.Equipment.HowMany(session, item) + (loot.TryGetValue(item, out int rolled) ? rolled : 0);
 
                 // WantedHandler awards this captive when the quest registers the capture.
                 // The client's loot tables also list it and would otherwise replace the occupied follower slot.
@@ -15517,12 +15518,13 @@ namespace Jondo.Unity.Server.Handlers
 
             if (loot.Count == 0) return;
 
-            GameState.SetInventory(DatabaseManager.LoadInventory(GameState.CharacterId));
+            var session = SessionContext.Current;
+            session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
 
             foreach (var pieza in caidos)
             {
-                Managers.Equipment.Remove(pieza.Uid, int.MaxValue);
-                Managers.Equipment.Add(pieza.Uid, pieza.ItemId, pieza.Quantity,
+                Managers.Equipment.Remove(session, pieza.Uid, int.MaxValue);
+                Managers.Equipment.Add(session, pieza.Uid, pieza.ItemId, pieza.Quantity,
                                        Managers.Equipment.Bag, pieza.RawEffects ?? "[]");
             }
         }

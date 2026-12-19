@@ -87,12 +87,12 @@ public sealed class VulkaniaShellTests
             Assert.True(log.Active(tier));
             Assert.True(log.Active(Stamp));
             Assert.Single(log.Doing(), q => QuestLog.IsShellHunt(q.QuestId));
-            Assert.Equal(1, Equipment.HowMany(12487));
+            Assert.Equal(1, Equipment.HowMany(session, 12487));
             Assert.Equal(8996, NpcHandler.OpeningFor(tree)!.Message);
             long start = log.Run(tier)!.AttemptStartedAt;
             Assert.Equal(new DateTimeOffset(now).ToUnixTimeSeconds(), start);
             await Reply(8995, 9102);
-            Assert.Equal(1, Equipment.HowMany(12487));
+            Assert.Equal(1, Equipment.HowMany(session, 12487));
 
             now = now.AddSeconds(899);
             Assert.True(VulkaniaShells.Collecting(log.Run(tier)));
@@ -102,8 +102,8 @@ public sealed class VulkaniaShellTests
             Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, 12470, 2));
             if (score > 0) Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, 12471, score));
             await Reply(9003, 9121);
-            Assert.Equal(0, Equipment.HowMany(Cards));
-            Assert.Equal(score, Equipment.HowMany(12471));
+            Assert.Equal(0, Equipment.HowMany(session, Cards));
+            Assert.Equal(score, Equipment.HowMany(session, 12471));
             now = now.AddSeconds(1);
             Assert.False(Enabled());
             Assert.Equal(8998, NpcHandler.OpeningFor(tree)!.Message);
@@ -113,12 +113,12 @@ public sealed class VulkaniaShellTests
             {
                 // Real 10/5/1 trade choices, including an invalid batch after the last item.
                 foreach (var (size, reply) in new[] { (10, 9123), (5, 9122), (1, 9121) })
-                    for (int n = Equipment.HowMany(12471) / size; n > 0; --n)
+                    for (int n = Equipment.HowMany(session, 12471) / size; n > 0; --n)
                         await Reply(9003, reply);
                 await Reply(9003, 9121);
             }
-            Assert.Equal(0, Equipment.HowMany(12471));
-            Assert.Equal(score, Equipment.HowMany(Cards));
+            Assert.Equal(0, Equipment.HowMany(session, 12471));
+            Assert.Equal(score, Equipment.HowMany(session, Cards));
             int claim = score < 40 ? 12683 : score < 80 ? 12684 : 9129;
             long xp = session.State.Experience;
             await Reply(9004, claim == 9129 ? 12684 : 9129);
@@ -130,10 +130,10 @@ public sealed class VulkaniaShellTests
             Assert.Equal(score >= 80, log.Finished(Stamp));
             Assert.Equal(score < 80, log.Active(Stamp));
             Assert.Equal(score >= 40, session.State.Experience > xp);
-            Assert.Equal(0, Equipment.HowMany(Cards));
-            Assert.Equal(0, Equipment.HowMany(12470));
-            Assert.Equal(lots, Enumerable.Range(12428, 20).Sum(Equipment.HowMany));
-            Assert.Equal(lots, Enumerable.Range(0, 5).Sum(i => Equipment.HowMany(12428 + 4*i + tier - 727)));
+            Assert.Equal(0, Equipment.HowMany(session, Cards));
+            Assert.Equal(0, Equipment.HowMany(session, 12470));
+            Assert.Equal(lots, Enumerable.Range(12428, 20).Sum(i => Equipment.HowMany(session, i)));
+            Assert.Equal(lots, Enumerable.Range(0, 5).Sum(i => Equipment.HowMany(session, 12428 + 4*i + tier - 727)));
             long paid = session.State.Experience;
             await Reply(9004, claim);
             Assert.Equal(paid, session.State.Experience);

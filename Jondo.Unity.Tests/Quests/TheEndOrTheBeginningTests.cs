@@ -44,10 +44,10 @@ public sealed class TheEndOrTheBeginningTests
         const string effects = "[[630,1021,0,0]]";
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, Seer, 1, Equipment.Bag, effects));
-        Equipment.Add(uid, Seer, 1, Equipment.Bag, effects);
+        Equipment.Add(p.Session, uid, Seer, 1, Equipment.Bag, effects);
         await ItemUseHandler.UseAsync(p.Session, new Game.ObjectUseRequest(checked((int)uid)));
         Assert.Equal(ConnectionProtocol.BuildSystemMessage(1021), await p.Next(Op.Lqn));
-        Assert.Equal(1, Equipment.HowMany(Seer));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Seer));
     });
 
     /// <summary>

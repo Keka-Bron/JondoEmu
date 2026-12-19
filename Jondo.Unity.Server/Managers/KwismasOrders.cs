@@ -37,7 +37,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         internal static int Crate(bool cape, bool hat) => SmallCrate + (cape ? 1 : 0) + (hat ? 1 : 0);
-        private static int HeldCrate() => Enumerable.Range(SmallCrate, 3).FirstOrDefault(i => Equipment.HowMany(i) > 0);
+        private static int HeldCrate(GameSession session) => Enumerable.Range(SmallCrate, 3).FirstOrDefault(i => Equipment.HowMany(session, i) > 0);
 
         internal static async Task IssueAsync(GameSession session, bool exchange)
         {
@@ -62,7 +62,7 @@ namespace Jondo.Unity.Server.Managers
             }
             if (!await Quests.StartAsync(session, next)) return;
 
-            if (Equipment.HowMany(Order) > 0) await QuestFollowers.TakeAsync(session.Stream, Order, 1);
+            if (Equipment.HowMany(session, Order) > 0) await QuestFollowers.TakeAsync(session.Stream, Order, 1);
             await QuestFollowers.GiveAsync(session.Stream, Order, 1);
             int boss = book.Of(next)!.Steps[0].Objectives[0].MonsterId;
             var dungeon = DungeonManager.All.Values.FirstOrDefault(d => d.Bosses.Contains(boss));
@@ -71,14 +71,14 @@ namespace Jondo.Unity.Server.Managers
 
         internal static async Task WonAsync(GameSession session)
         {
-            int crate = Crate(Equipment.HowManyWorn(8333) > 0, Equipment.HowManyWorn(8334) > 0);
+            int crate = Crate(Equipment.HowManyWorn(session, 8333) > 0, Equipment.HowManyWorn(session, 8334) > 0);
             if (await QuestFollowers.GiveAsync(session.Stream, crate, 1))
                 await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, crate));
         }
 
         internal static async Task DeliveredAsync(GameSession session, int quest)
         {
-            int crate = HeldCrate();
+            int crate = HeldCrate(session);
             if (crate == 0 || !await QuestFollowers.TakeAsync(session.Stream, crate, 1)) return;
             await QuestFollowers.TakeAsync(session.Stream, Order, 1);
             int quantity = crate - SmallCrate + 1;

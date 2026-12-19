@@ -110,7 +110,7 @@ public static class CharacterLookBuilder
         var breed = BreedLookCatalog.Get(character.Breed, character.Sex);
         var colors = Ints(overrides.Colors ?? character.Colors.ToIndexed(breed?.Colors));
         var scales = breed != null ? Ints(CharacterSize.Applied(breed.Scales, owner)) : [];
-        var equipment = policy.Equipment ? overrides.Equipment ?? Equipment.WornOf(owner) : [];
+        var equipment = policy.Equipment ? overrides.Equipment ?? Equipment.WornOf(SessionContext.Current, owner) : [];
         var garments = policy.Garments ? overrides.Garments ?? Wardrobe.AppearanceOf(owner) : [];
         int bodyId = overrides.BodyId ?? (owner > 0 ? Wardrobe.BodyOf(owner) : 0);
         var body = BuildBodyLook(breed, BodyTable.SkinFor(bodyId, character.Breed, character.Sex),

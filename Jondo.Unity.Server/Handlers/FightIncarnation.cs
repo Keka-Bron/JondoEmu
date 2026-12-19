@@ -132,7 +132,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.EndsWhenOnly.UnionWith(rules.EndsWhenOnly);
             foreach (var ally in fight.Azul.Where(f => f.IsMonster && rules.AllyProof.Contains(f.MonsterId)))
                 ally.ImmuneToAllies = true;
-            held ??= Managers.Equipment.HowMany;
+            held ??= gid => Managers.Equipment.HowMany(SessionContext.Current, gid);
             foreach (var (item, spells) in rules.Antidotes)
                 if (held(item) > 0) player.SpellImmunities.UnionWith(spells);
             foreach (int spell in rules.Grants)

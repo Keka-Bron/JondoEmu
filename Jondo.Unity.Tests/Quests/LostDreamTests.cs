@@ -59,7 +59,7 @@ public sealed class LostDreamTests
             {
                 long uid = DatabaseManager.NextItemUid();
                 Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, item, 1, Equipment.Bag, ""));
-                Equipment.Add(uid, item, 1, Equipment.Bag, "");
+                Equipment.Add(pipe.Session, uid, item, 1, Equipment.Bag, "");
             }
             await Talk(Cave, 6167, 61124);
             Assert.Equal(new long[] { wish }, pipe.Session.State.LastNpcReplies);
@@ -68,7 +68,7 @@ public sealed class LostDreamTests
             await NpcHandler.ReplyAsync(pipe.Session, new(leave));
             await Talk(map, npc, replies);
             Assert.True(log.ObjectiveDone(18081));
-            Assert.Equal(1, Equipment.HowMany(25276));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 25276));
             pipe.Session.State.MapId = Ruins;
             Assert.DoesNotContain(Npcs.OnMap(Ruins), n => n.NpcId == 6204);
             Assert.Null(NpcFights.For(6204, Ruins, 61646));
@@ -86,7 +86,7 @@ public sealed class LostDreamTests
             await Victory(Ruins, 6669);
             await Talk(Ruins, 6196, 61654, 61653, 61652);
             Assert.True(log.ObjectiveDone(18086));
-            Assert.Equal(1, Equipment.HowMany(25276));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 25276));
             await Talk(Cave, 6167, 61657, 61656, 61655, 61661, 61660, 61659, 61658);
             Assert.True(log.ObjectiveDone(18087));
             if (npc != 2205) return;
@@ -101,7 +101,7 @@ public sealed class LostDreamTests
             Assert.False(log.ObjectiveDone(18088));
             Assert.DoesNotContain(Npcs.OnMap(temple), n => n.NpcId == 6207);
             for (int i = 0; i < Six.Length; i++)
-                Equipment.Add(DatabaseManager.NextItemUid(), Six[i], 1, 9 + i, "");
+                Equipment.Add(pipe.Session, DatabaseManager.NextItemUid(), Six[i], 1, 9 + i, "");
             await Pray();
             Assert.True(log.ObjectiveDone(18088));
             await Talk(temple, 6207, 61687, 61686, 61685, 61684, 61683, 61681);

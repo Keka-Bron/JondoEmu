@@ -75,7 +75,7 @@ public sealed class MiningWorkshopFlowTests
             long before = JobExperience.Floor(recipe.ResultLevel);
             pipe.Session.State.Jobs[recipe.JobId] = new() { JobId = recipe.JobId, Experience = before };
             foreach (var ingredient in recipe.Ingredients)
-                Assert.NotNull(Equipment.Create(ingredient.ItemId, ingredient.Quantity, []));
+                Assert.NotNull(Equipment.Create(pipe.Session, ingredient.ItemId, ingredient.Quantity, []));
             pipe.Session.State.ElementsUsed.Add(element);
 
             await pipe.DispatchAsync(new InteractiveUseRequest(action.SkillInstanceId, element, null), entry);
@@ -102,9 +102,9 @@ public sealed class MiningWorkshopFlowTests
             Assert.True(progress.JobXp > before);
             Assert.Equal(progress.JobXp, DatabaseManager.LoadJobExperience(character)[recipe.JobId]);
             await pipe.NextEvent<InventoryWeightEvent>();
-            Assert.Contains(Equipment.All, item => item.Template == result && item.Quantity > 0);
+            Assert.Contains(Equipment.All(pipe.Session), item => item.Template == result && item.Quantity > 0);
             foreach (var ingredient in recipe.Ingredients)
-                Assert.DoesNotContain(Equipment.All, item => item.Template == ingredient.ItemId);
+                Assert.DoesNotContain(Equipment.All(pipe.Session), item => item.Template == ingredient.ItemId);
             Assert.Empty(pipe.Session.State.Workshop.Slots);
 
             await pipe.DispatchAsync(new DialogLeaveRequest(), entry);

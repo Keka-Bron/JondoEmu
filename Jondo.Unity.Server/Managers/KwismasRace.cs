@@ -43,7 +43,7 @@ internal static class KwismasRace
     internal static async Task ClearAsync(GameSession session)
     {
         foreach (int id in RaceItems)
-            if (Equipment.HowMany(id) is int held && held > 0)
+            if (Equipment.HowMany(session, id) is int held && held > 0)
                 await QuestFollowers.TakeAsync(session.Stream, id, held);
     }
 

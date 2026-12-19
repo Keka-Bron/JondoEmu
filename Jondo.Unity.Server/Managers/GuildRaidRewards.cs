@@ -176,7 +176,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var step in steps)
                 foreach (var item in step.Items)
                 {
-                    if (!await Equipment.GiveAsync(stream, item.Id, Math.Max(1, item.Quantity)))
+                    if (!await Equipment.GiveAsync(SessionContext.Current, item.Id, Math.Max(1, item.Quantity)))
                         Console.WriteLine($"[Raids] Item {item.Id} of frieze step {step.Id} could not be given.");
                 }
                 if (kamas > 0 || experience > 0) CharacterRewards.Save();

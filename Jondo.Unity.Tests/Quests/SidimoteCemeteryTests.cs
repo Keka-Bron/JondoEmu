@@ -84,7 +84,7 @@ public sealed class SidimoteCemeteryTests
             await Talk(p,3856,Jail,27544);
             await Choose(p,33064,33059,33058);
             Assert.True(log.ObjectiveDone(12362));
-            Assert.Equal(0,Equipment.HowMany(2044));
+            Assert.Equal(0,Equipment.HowMany(p.Session, 2044));
             await Talk(p,3855,Jail,27368);await Choose(p,32863);
             Assert.True(log.ObjectiveDone(12363));
             p.Session.State.MapId=Switch;
@@ -99,7 +99,7 @@ public sealed class SidimoteCemeteryTests
             await Talk(p,3855,Jail,27368);
             await Choose(p,32874,32872,32871,32873,32870);
             Assert.True(log.Finished(Quest));
-            Assert.Equal(5,Equipment.HowMany(13491));
+            Assert.Equal(5,Equipment.HowMany(p.Session, 13491));
             Assert.True(log.CanStart(Follow,out _));
             QuestEngine.LoadFrom(Character);Assert.True(QuestEngine.Log!.Finished(Quest));
             await Talk(p,3855,Jail,27383);await Choose(p,32876);
@@ -128,7 +128,7 @@ public sealed class SidimoteCemeteryTests
             Assert.Null(NpcFights.For(3864,171445249,32897));
             await Talk(p,3857,Jail,27373);await Choose(p,32880,32879,32878);
             Assert.True(log.ObjectiveDone(12367));
-            Assert.Equal(1,Equipment.HowMany(18837));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 18837));
             await Talk(p,3859,171442178,27386);
             Assert.DoesNotContain(32883L,p.Session.State.LastNpcReplies);
             // Supply only the crafted consumables in this fixture. Their real use
@@ -149,7 +149,7 @@ public sealed class SidimoteCemeteryTests
             Assert.True(log.ObjectiveDone(12370));
             Assert.Null(NpcFights.For(3863,clue,32884));
             await AlterationHandler.AfterFightAsync(p.Session,true);
-            Assert.Null(Equipment.InSlot(SlotLooks.RoleplayBuffer));
+            Assert.Null(Equipment.InSlot(p.Session, SlotLooks.RoleplayBuffer));
             await UseDisguise(p,1);
             await Talk(p,3859,171442178,27387);await Choose(p,32886);
             await Talk(p,3860,171443200,27394);await Choose(p,32893,32892,32891,32888,32889,32890);
@@ -161,11 +161,11 @@ public sealed class SidimoteCemeteryTests
             Assert.True(log.ObjectiveDone(12374));
             Assert.Null(NpcFights.For(3864,171445249,32897));
             await AlterationHandler.AfterFightAsync(p.Session,true);
-            Assert.Null(Equipment.InSlot(SlotLooks.RoleplayBuffer));
+            Assert.Null(Equipment.InSlot(p.Session, SlotLooks.RoleplayBuffer));
             await UseDisguise(p,0);
             await Talk(p,3861,171444737,27402);await Choose(p,32900);
             await Talk(p,3862,178259202,27408);await Choose(p,32903,32902,32901);
-            Assert.True(log.Finished(Follow));Assert.Equal(5,Equipment.HowMany(429));
+            Assert.True(log.Finished(Follow));Assert.Equal(5,Equipment.HowMany(p.Session, 429));
             QuestEngine.LoadFrom(Character);Assert.True(QuestEngine.Log!.Finished(Follow));
         }finally{Clean();}
     }
@@ -188,13 +188,13 @@ public sealed class SidimoteCemeteryTests
 
     private static async Task UseDisguise(ClientPipe p,int remaining)
     {
-        var potion=Assert.Single(Equipment.All,i=>i.Template==18836);
+        var potion=Assert.Single(Equipment.All(p.Session),i=>i.Template==18836);
         Assert.True(await BonusItemHandler.TryUseAsync(p.Session,potion));
-        Assert.Equal(remaining,Equipment.HowMany(18836));
-        var disguise=Equipment.InSlot(SlotLooks.RoleplayBuffer);
+        Assert.Equal(remaining,Equipment.HowMany(p.Session, 18836));
+        var disguise=Equipment.InSlot(p.Session, SlotLooks.RoleplayBuffer);
         Assert.NotNull(disguise);
         Assert.Equal(18838,disguise!.Template);
-        Assert.Equal(1,Equipment.HowMany(18838));
+        Assert.Equal(1,Equipment.HowMany(p.Session, 18838));
     }
 
     private static async Task Enter(ClientPipe p,long map)
@@ -219,7 +219,7 @@ public sealed class SidimoteCemeteryTests
     {
         long uid=DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,template,quantity,Equipment.Bag,""));
-        Equipment.Add(uid,template,quantity,Equipment.Bag,"");
+        Equipment.Add(SessionContext.Current, uid,template,quantity,Equipment.Bag,"");
     }
     private static void Prepare()
     {

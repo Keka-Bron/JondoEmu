@@ -49,15 +49,15 @@ public sealed class CostsOfFateTests
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, plant);
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, plant);
         }
-        Assert.Equal(4, Equipment.HowMany(18245));
+        Assert.Equal(4, Equipment.HowMany(p.Session, 18245));
         Assert.False(log.ObjectiveDone(11510));
         p.Session.State.MapId = Yado;
         await Talk(p, 3439, 30557, 30556);
         Assert.True(log.ObjectiveDone(11510));
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Yado, 509453);
         Assert.True(log.ObjectiveDone(11511));
-        Assert.Equal(0, Equipment.HowMany(18245));
-        Assert.Equal(3, Equipment.HowMany(18247));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18245));
+        Assert.Equal(3, Equipment.HowMany(p.Session, 18247));
 
         await Talk(p, 3436, 30538, 30537);
         Assert.False(log.ObjectiveDone(11512));
@@ -77,7 +77,7 @@ public sealed class CostsOfFateTests
         Assert.False(log.ObjectiveDone(11519));
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Receptacle, 519729);
         Assert.True(log.ObjectiveDone(11518));
-        Assert.Equal(0, Equipment.HowMany(18248));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18248));
 
         p.Session.State.CellId = 356;
         await QuestEngine.OnWalkedAsync(p.Session, Receptacle, 356);
@@ -104,15 +104,15 @@ public sealed class CostsOfFateTests
             await QuestEngine.OnInteractiveUsedAsync(p.Session, Spirits, 509506);
             Assert.False(log.ObjectiveDone(11526));
             await Talk(p, spirit, raise);
-            Assert.Equal(1, Equipment.HowMany(orb));
+            Assert.Equal(1, Equipment.HowMany(p.Session, orb));
             await Open(p, spirit);
             Assert.DoesNotContain((long)raise, p.Session.State.LastNpcReplies);
             await NpcHandler.CloseAsync(p.Session);
         }
-        Assert.Equal(0, Equipment.HowMany(18249));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18249));
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Spirits, 509506);
         Assert.True(log.ObjectiveDone(11526));
-        Assert.All(new[] { 18250, 18251, 18252, 18253 }, orb => Assert.Equal(0, Equipment.HowMany(orb)));
+        Assert.All(new[] { 18250, 18251, 18252, 18253 }, orb => Assert.Equal(0, Equipment.HowMany(p.Session, orb)));
         Assert.True(ItemCriteria.Holds(Assert.Single(Npcs.Of(Spirits), n => n.NpcId == 3444).Criterion));
     });
 
@@ -121,15 +121,15 @@ public sealed class CostsOfFateTests
     {
         Add(18254, 1);
         await Talk(p, 3428, 30405, 30404, 30400, 30399);
-        Assert.Equal(1, Equipment.HowMany(18254));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18254));
         Assert.True(NpcSulks.Sulking(Character, 3428));
         await Open(p, 3428);
         Assert.Empty(p.Session.State.LastNpcReplies);
         NpcSulks.Forget();
 
         await Talk(p, 3428, 30405, 30404, 30401, 30411, 30417, 30420);
-        Assert.Equal(0, Equipment.HowMany(18254));
-        Assert.Equal(1, Equipment.HowMany(18255));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18254));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18255));
         Assert.True(log.Finished(Quest));
     });
 
@@ -182,7 +182,7 @@ public sealed class CostsOfFateTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, position, ""));
-        Equipment.Add(uid, template, quantity, position, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, position, "");
     }
 
     static void Clean()

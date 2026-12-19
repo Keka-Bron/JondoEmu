@@ -43,17 +43,18 @@ internal static class VulkaniaWager
         run.AttemptStartedAt >= new DateTimeOffset(QuestResets.Weekly(now)).ToUnixTimeSeconds()
         && run.Seed == Sheet(now);
 
-    internal static bool Available(DialogueChoice choice)
+    internal static bool Available(GameSession session, DialogueChoice choice)
     {
         if (choice.Quest != Quest) return true;
-        var run = Quests.Log?.Run(Quest);
+        var run = session.State.Quests?.Run(Quest);
         if (run == null || run.Finished) return false;
         if (choice.Reply is 13128 or 13127) return !Current(run, QuestLog.Clock());
-        if (!Current(run, QuestLog.Clock()) || Equipment.HowMany(13241 + run.Seed) == 0) return false;
-        if (Cards.Contains(choice.Gives) && Equipment.HowMany(choice.Gives) != 0) return false;
+        int Held(int item) => Equipment.HowMany(session, item);
+        if (!Current(run, QuestLog.Clock()) || Held(13241 + run.Seed) == 0) return false;
+        if (Cards.Contains(choice.Gives) && Held(choice.Gives) != 0) return false;
         if (choice.Reply is 13143 or 13145)
-            return Wins(run.Seed, Equipment.HowMany) == (choice.Reply == 13143);
-        if (choice.Completes == 5697) return Wins(run.Seed, Equipment.HowMany);
+            return Wins(run.Seed, Held) == (choice.Reply == 13143);
+        if (choice.Completes == 5697) return Wins(run.Seed, Held);
         return true;
     }
 
@@ -61,7 +62,7 @@ internal static class VulkaniaWager
     {
         foreach (int item in sheets ? Cards.Concat([13242,13243,13244]) : Cards)
         {
-            int held = Equipment.HowMany(item);
+            int held = Equipment.HowMany(session, item);
             if (held > 0) await Equipment.TakeAsync(session, item, held);
         }
     }

@@ -63,16 +63,16 @@ public sealed class ShopHavenBagTests
             await using var pipe = await ClientPipe.OpenAsync(Account, first, 191105026);
             using (SessionContext.Push(pipe.Session))
             {
-                Equipment.LoadFrom(first);
+                Equipment.LoadFrom(pipe.Session);
                 await ItemUseHandler.UseAsync(pipe.Session, new ObjectUseRequest(checked((int)uid)));
                 Assert.Equal(1, (await pipe.NextEvent<ObjectQuantityEvent>()).Object.Quantity);
                 Assert.Contains(Theme, (await pipe.NextEvent<HavenBagPackListEvent>()).PacksId);
                 Assert.Equal(2, (await pipe.NextEvent<HavenBagRoomUpdateEvent>()).Preview.Count);
                 await pipe.NextEvent<InventoryWeightEvent>();
                 Assert.True(HavenBagAccess.OwnsTheme(Account, Theme));
-                Assert.Equal(1, Equipment.ByUid(uid)!.Quantity);
+                Assert.Equal(1, Equipment.ByUid(pipe.Session, uid)!.Quantity);
                 await ItemUseHandler.UseAsync(pipe.Session, new ObjectUseRequest(checked((int)uid)));
-                Assert.Equal(1, Equipment.ByUid(uid)!.Quantity);
+                Assert.Equal(1, Equipment.ByUid(pipe.Session, uid)!.Quantity);
                 Assert.Equal(1, DatabaseManager.LoadInventory(first).Single(i => i.Uid == uid).Quantity);
             }
             Assert.Equal(2, HavenBagAccess.RoomsFor(second));

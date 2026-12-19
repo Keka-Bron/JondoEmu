@@ -240,8 +240,8 @@ internal sealed partial class SimulatedPlayer
                 BlockQuest(quest, objective.Id, "objective criterion is not satisfied");
                 return null;
             }
-            if (binding.Lost || binding.Unarmed || binding.Worn.Any(piece => Equipment.HowManyWorn(piece.Item) < piece.Count)
-                || binding.Wears.Any(item => Equipment.HowManyWorn(item) == 0)
+            if (binding.Lost || binding.Unarmed || binding.Worn.Any(piece => Equipment.HowManyWorn(session, piece.Item) < piece.Count)
+                || binding.Wears.Any(item => Equipment.HowManyWorn(session, item) == 0)
                 || Quests.Bindings.TrailOf(objective.Id) != null)
             {
                 BlockQuest(quest, objective.Id, "requires a specialised fight, outfit or timed trail");
@@ -249,7 +249,7 @@ internal sealed partial class SimulatedPlayer
             }
             foreach (var requirement in binding.Requires)
             {
-                int missing = requirement.Count - Equipment.HowMany(requirement.Item);
+                int missing = requirement.Count - Equipment.HowMany(session, requirement.Item);
                 if (missing > 0) return Missing(requirement.Item, missing);
             }
         }
@@ -265,7 +265,7 @@ internal sealed partial class SimulatedPlayer
 
         bool deliveredItemsReady = objective.ItemId > 0
             && objective.TypeId is QuestCatalogue.BringItems or QuestCatalogue.ShowItems
-            && Equipment.HowMany(objective.ItemId) >= Math.Max(1, objective.ItemCount);
+            && Equipment.HowMany(session, objective.ItemId) >= Math.Max(1, objective.ItemCount);
         if (binding?.Kind is QuestBindingKind.Click or QuestBindingKind.Beat or QuestBindingKind.Read
             && binding.Elements.Count > 0 && !(binding.OnlyGives && deliveredItemsReady))
         {
@@ -294,7 +294,7 @@ internal sealed partial class SimulatedPlayer
             var chosen = choices.OrderBy(element => element.MapId == session.State.MapId ? 0 : 1).FirstOrDefault();
             if (chosen.ElementId != 0)
             {
-                if (binding.ElementItems.TryGetValue(chosen, out int required) && Equipment.HowMany(required) == 0)
+                if (binding.ElementItems.TryGetValue(chosen, out int required) && Equipment.HowMany(session, required) == 0)
                     return Missing(required, 1);
                 return Basic(QuestAction.Click, new[] { chosen.MapId }, element: chosen.ElementId);
             }
@@ -302,7 +302,7 @@ internal sealed partial class SimulatedPlayer
 
         if (objective.ItemId > 0 && objective.TypeId is QuestCatalogue.BringItems or QuestCatalogue.ShowItems)
         {
-            int missing = Math.Max(1, objective.ItemCount) - Equipment.HowMany(objective.ItemId);
+            int missing = Math.Max(1, objective.ItemCount) - Equipment.HowMany(session, objective.ItemId);
             if (missing > 0) return Missing(objective.ItemId, missing);
         }
 
@@ -343,7 +343,7 @@ internal sealed partial class SimulatedPlayer
 
         if (binding?.Kind is QuestBindingKind.Read or QuestBindingKind.Use && binding.ItemId > 0)
         {
-            if (Equipment.HowMany(binding.ItemId) == 0) return Missing(binding.ItemId, 1);
+            if (Equipment.HowMany(session, binding.ItemId) == 0) return Missing(binding.ItemId, 1);
             return Basic(QuestAction.Use, binding.MapId > 0 ? new[] { binding.MapId } : Array.Empty<long>(), item: binding.ItemId);
         }
 
@@ -544,9 +544,8 @@ internal sealed partial class SimulatedPlayer
         Resources.Resource? resource;
         int before;
         using (await session.EnterTurnAsync())
-        using (SessionContext.Push(session))
         {
-            before = Equipment.HowMany(plan.Item);
+            before = Equipment.HowMany(session, plan.Item);
             resource = Resources.On(map).FirstOrDefault(candidate => candidate.ItemId == plan.Item
                 && !candidate.IsCopy
                 && session.State.JobLevel(candidate.JobId) >= candidate.LevelMin
@@ -565,8 +564,7 @@ internal sealed partial class SimulatedPlayer
         await UseInteractiveAsync(Interactives.SkillInstanceOf(resource.ElementId), resource.ElementId);
         await Task.Delay(TimeSpan.FromSeconds(Resources.GatherTenths / 10.0 + 1), stop);
         using (await session.EnterTurnAsync())
-        using (SessionContext.Push(session))
-            if (Equipment.HowMany(plan.Item) > before)
+            if (Equipment.HowMany(session, plan.Item) > before)
             {
                 _questAttempts.Remove(plan.Key); // more than three real harvests may be required
                 return true;
@@ -578,8 +576,7 @@ internal sealed partial class SimulatedPlayer
     {
         long uid;
         using (await session.EnterTurnAsync())
-        using (SessionContext.Push(session))
-            uid = Equipment.All.FirstOrDefault(item => item.Template == plan.Item && item.Quantity > 0)?.Uid ?? 0;
+            uid = Equipment.All(session).FirstOrDefault(item => item.Template == plan.Item && item.Quantity > 0)?.Uid ?? 0;
         if (uid <= 0 || uid > int.MaxValue || HasPartyCommitment || session.State.IsInFight) return false;
         if (plan.Binding?.SpawnsAttack == true && !MayStartAutonomousFight()) return false;
         await WriteFrameAsync(GameCodec.Encode(new(new Game.ObjectUseRequest((int)uid), -1)));
@@ -655,7 +652,7 @@ internal sealed partial class SimulatedPlayer
         hash.Add(SessionContext.State.QuestElementsTaken.Count(element => element.Objective == plan.Objective));
         if (plan.Binding?.Kind == QuestBindingKind.Read)
             hash.Add(plan.Binding.Elements.Count(element => SessionContext.State.ElementsUsed.Contains(element.ElementId)));
-        if (plan.Action == QuestAction.Gather || plan.Action == QuestAction.Use) hash.Add(Equipment.HowMany(plan.Item));
+        if (plan.Action == QuestAction.Gather || plan.Action == QuestAction.Use) hash.Add(Equipment.HowMany(SessionContext.Current, plan.Item));
         if (plan.Action == QuestAction.Emote) hash.Add(SessionContext.State.MapEmotes.Count);
         return hash.ToHashCode();
     }
@@ -788,7 +785,7 @@ internal sealed partial class SimulatedPlayer
     private int QuestReserveFor(int gid) => QuestReservedItems().GetValueOrDefault(gid);
 
     private IReadOnlyDictionary<int, int> QuestWantedItems()
-        => QuestReservedItems().Select(pair => (pair.Key, Missing: Math.Max(0, pair.Value - Equipment.HowMany(pair.Key))))
+        => QuestReservedItems().Select(pair => (pair.Key, Missing: Math.Max(0, pair.Value - Equipment.HowMany(SessionContext.Current, pair.Key))))
             .Where(pair => pair.Missing > 0).ToDictionary(pair => pair.Key, pair => pair.Missing);
 
     private Dictionary<int, int> QuestReservedItems()

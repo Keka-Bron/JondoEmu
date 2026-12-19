@@ -38,14 +38,14 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage, message, []));
             foreach (var (item, count) in said.Takes)
             {
-                int taken = said.TakeNow(Equipment.HowMany(item), count);
-                if (taken <= 0 || !await Equipment.TakeAsync(session.Stream, item, taken)) continue;
+                int taken = said.TakeNow(Equipment.HowMany(session, item), count);
+                if (taken <= 0 || !await Equipment.TakeAsync(session, item, taken)) continue;
                 await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, taken, item));
             }
             foreach (var (item, count) in said.Gives)
             {
-                int given = said.GiveNow(Equipment.HowMany(item), count);
-                if (given <= 0 || !await Equipment.GiveAsync(session.Stream, item, given)) continue;
+                int given = said.GiveNow(Equipment.HowMany(session, item), count);
+                if (given <= 0 || !await Equipment.GiveAsync(session, item, given)) continue;
                 await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, given, item));
             }
             foreach (string mark in said.Unmark) PuzzleMarks.Clear(character, mark);

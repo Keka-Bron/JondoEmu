@@ -62,12 +62,12 @@ public sealed class ValoniaNascheriteAmuletTests
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
             AssertStack(character, uid, Amulet, quantity);
             Assert.True(Alterations.Has(character, Alteration));
-            Assert.Equal(1, Equipment.HowMany(Pickaxe));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, Pickaxe));
 
             // HA!82 is the native immediate repeat guard; no special test bypass.
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
             AssertStack(character, uid, Amulet, quantity);
-            Assert.Equal(1, Equipment.HowMany(Pickaxe));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, Pickaxe));
             Assert.Single(Alterations.Of(character), a => a.Id == Alteration);
 
             // Use the ordinary alteration lifecycle. The synthetic fight result is a unit
@@ -79,7 +79,7 @@ public sealed class ValoniaNascheriteAmuletTests
             AssertStack(character, uid, Amulet, quantity);
             Assert.True(Alterations.Has(character, Alteration));
             // Preserve effect 193 as exported, including a second legitimate pickaxe.
-            Assert.Equal(2, Equipment.HowMany(Pickaxe));
+            Assert.Equal(2, Equipment.HowMany(pipe.Session, Pickaxe));
         }
         finally { Clean(character); }
     }
@@ -104,7 +104,7 @@ public sealed class ValoniaNascheriteAmuletTests
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
             AssertStack(character, uid, Amulet, 1);
             Assert.False(Alterations.Has(character, Alteration));
-            Assert.Equal(0, Equipment.HowMany(Pickaxe));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, Pickaxe));
         }
         finally { Clean(character); }
     }
@@ -119,13 +119,13 @@ public sealed class ValoniaNascheriteAmuletTests
             using var scope = SessionContext.Push(pipe.Session);
             SetJournal(pipe.Session, ready: true);
             long uid = Add(character, Amulet, 1);
-            var stale = Equipment.ByUid(uid)!;
+            var stale = Equipment.ByUid(pipe.Session, uid)!;
             Assert.True(DatabaseManager.DestroyCharacterItem(character, uid, 1));
-            Equipment.Remove(uid, 1);
+            Equipment.Remove(pipe.Session, uid, 1);
             Assert.True(await BonusItemHandler.TryUseAsync(pipe.Session, stale));
-            Assert.Null(Equipment.ByUid(uid));
+            Assert.Null(Equipment.ByUid(pipe.Session, uid));
             Assert.False(Alterations.Has(character, Alteration));
-            Assert.Equal(0, Equipment.HowMany(Pickaxe));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, Pickaxe));
         }
         finally { Clean(character); }
     }
@@ -163,13 +163,13 @@ public sealed class ValoniaNascheriteAmuletTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, character, template, quantity, Equipment.Bag, ""));
-        Equipment.Add(uid, template, quantity, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, Equipment.Bag, "");
         return uid;
     }
 
     private static void AssertStack(long character, long uid, int template, int quantity)
     {
-        var held = Equipment.ByUid(uid);
+        var held = Equipment.ByUid(SessionContext.Current, uid);
         Assert.NotNull(held);
         Assert.Equal((template, quantity, Equipment.Bag), (held!.Template, held.Quantity, held.Position));
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString); db.Open();

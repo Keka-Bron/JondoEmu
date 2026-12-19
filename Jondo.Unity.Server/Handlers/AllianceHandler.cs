@@ -92,10 +92,9 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task UseTempleAsync(GameSession session, int elementId, int skillId)
         {
-            using var context = SessionContext.Push(session); // MayFound reads the carried gem through Equipment.
             await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
 
-            if (!MayFound())
+            if (!MayFound(session))
             {
                 await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, DoorRefused, []));
                 return;
@@ -115,9 +114,9 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>What the door asks: level 50 and an alliance gem in the bag.</summary>
-        private static bool MayFound()
-            => SessionContext.State.CharacterLevel >= AllianceStore.MinimumLevel &&
-               Equipment.HowMany(AllianceGemTemplate) > 0;
+        private static bool MayFound(GameSession session)
+            => session.State.CharacterLevel >= AllianceStore.MinimumLevel &&
+               Equipment.HowMany(session, AllianceGemTemplate) > 0;
 
         /// <summary>
         /// Founding an alliance (mdk): f1 the emblem {symbol, symbol colour, background, shape,
@@ -173,12 +172,13 @@ namespace Jondo.Unity.Server.Handlers
             if (!IsValidTag(tag)) return AllianceProtocol.CreationInvalidTag;
             if (AllianceStore.ByName(name) != null) return AllianceProtocol.CreationNameUsed;
             if (AllianceStore.ByTag(tag) != null) return AllianceProtocol.CreationTagUsed;
-            if (!MayFound()) return AllianceProtocol.CreationRequirementUnmet;
-            if (!await Equipment.TakeAsync(stream, AllianceGemTemplate, 1)) return AllianceProtocol.CreationRequirementUnmet;
+            var session = SessionContext.Current;
+            if (!MayFound(session)) return AllianceProtocol.CreationRequirementUnmet;
+            if (!await Equipment.TakeAsync(session, AllianceGemTemplate, 1)) return AllianceProtocol.CreationRequirementUnmet;
 
             var alliance = AllianceStore.Create(founder, name, tag, symbol, symbolColor, background, shape, symbolRgb);
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Mch, AllianceProtocol.BuildCreationResult(AllianceProtocol.CreationOk)));
-            await SendJoinedAsync(SessionContext.Current, alliance);
+            await SendJoinedAsync(session, alliance);
 
             Console.WriteLine($"[Alliance] {SessionContext.State.CharacterName} founds «{name}» [{tag}] " +
                               "and spends their alliance gem.");

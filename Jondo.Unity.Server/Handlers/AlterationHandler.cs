@@ -153,7 +153,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // And the bonus slots' items that count minutes, a perlequín's flavour, whose end has come.
             long seconds = new DateTimeOffset(now).ToUnixTimeSeconds();
-            var ended = Equipment.All.Where(i => BonusSlots.IsBonusSlot(i.Position))
+            var ended = Equipment.All(session).Where(i => BonusSlots.IsBonusSlot(i.Position))
                                      .Where(i => (BonusSlots.EndsAt(i.Effects) is > 0 and var end && end <= seconds)
                                                  // And the followers whose minutes are up: the pingwobble digests its fish.
                                                  || FollowerLifetimes.Ended(i, seconds))
@@ -164,7 +164,7 @@ namespace Jondo.Unity.Server.Handlers
             // marker of a group beaten or a jar emptied wears off, and what it hid comes back.
             if (ItemLifetimes.Any)
             {
-                var worn = Equipment.All.Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
+                var worn = Equipment.All(session).Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
                 var changedTemplates = new HashSet<int>();
                 foreach (var item in worn)
                 {
@@ -174,7 +174,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (ItemLifetimes.RenewalOf(item.Template) is not { } renewal || !ItemCriteria.Holds(renewal.Criterion))
                         continue;
                     int drawn = renewal.GivesOneOf[Random.Shared.Next(renewal.GivesOneOf.Length)];
-                    if (await Equipment.GiveAsync(stream, drawn, 1)) changedTemplates.Add(drawn);
+                    if (await Equipment.GiveAsync(session, drawn, 1)) changedTemplates.Add(drawn);
                 }
                 if (changedTemplates.Count > 0)
                     await CriterionActors.RefreshAsync(session, changedTemplates);
@@ -193,7 +193,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static async Task DropCandyEffectsAsync(GameSession session)
         {
-            foreach (var item in Equipment.All.Where(i => i.Position == BonusSlots.BoostFood).ToList())
+            foreach (var item in Equipment.All(session).Where(i => i.Position == BonusSlots.BoostFood).ToList())
                 await RemoveSlotItemAsync(session, item);
 
             foreach (var active in Alterations.Of(session.CharacterId).Where(a => AlterationCatalogue.IsCandy(a.Id)))
@@ -214,7 +214,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             bool redraw = false;
-            foreach (var item in Equipment.All.Where(i => BonusSlots.IsBonusSlot(i.Position)).ToList())
+            foreach (var item in Equipment.All(session).Where(i => BonusSlots.IsBonusSlot(i.Position)).ToList())
             {
                 var counted = BonusSlots.CountDown(item.Effects, won, Forgemagic.TemplateOf(item.Template)?.Type ?? 0);
                 if (counted == null) continue;
@@ -232,8 +232,8 @@ namespace Jondo.Unity.Server.Handlers
                     await RemoveSlotItemAsync(session, item);
                     continue;
                 }
-                if (!Equipment.Rewrite(item, item.Quantity, effects)) continue;
-                Equipment.RememberWorn(item.Uid, item.Position, item.Effects);
+                if (!Equipment.Rewrite(session, item, item.Quantity, effects)) continue;
+                Equipment.RememberWorn(session, item.Uid, item.Position, item.Effects);
                 await session.SendAsync(new ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(item)));
             }
             // A follower or a disguise gone: the others on his map see him without it.
@@ -257,10 +257,9 @@ namespace Jondo.Unity.Server.Handlers
         internal static bool TakeSlotItem(GameSession session, Equipment.Item item)
         {
             if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, item.Quantity)) return false;
-            using var context = SessionContext.Push(session);
-            Equipment.Remove(item.Uid, item.Quantity);
-            Equipment.RememberWorn(item.Uid, Equipment.Bag, (string?)null);
-            SlotLooks.Current();
+            Equipment.Remove(session, item.Uid, item.Quantity);
+            Equipment.RememberWorn(session, item.Uid, Equipment.Bag, (string?)null);
+            SlotLooks.Current(session);
             return true;
         }
 

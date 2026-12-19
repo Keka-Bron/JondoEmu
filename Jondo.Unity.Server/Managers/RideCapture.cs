@@ -52,7 +52,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The net equipped in the consumables' slot of the character being served, and its data.</summary>
         public static (Equipment.Item Item, Breeding.CaptureNet Net)? EquippedNet()
         {
-            foreach (var item in Equipment.All)
+            foreach (var item in Equipment.All(SessionContext.Current))
             {
                 if (item.Position != ConsumableSlot) continue;
                 if (Breeding.NetByItem(item.Template) is { } net) return (item, net);
@@ -133,7 +133,7 @@ namespace Jondo.Unity.Server.Managers
                 if (ride == null || ride.Item <= 0) continue;
                 for (int i = 0; i < count; i++)
                 {
-                    if (!await Equipment.GiveAsync(stream, ride.Item, 1)) continue;
+                    if (!await Equipment.GiveAsync(session, ride.Item, 1)) continue;
                     caught++;
                     await Achievements.CountAsync(session, "HD", ride.Item, defer: true);   // «Cazamonturas», back on the map
                 }

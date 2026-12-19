@@ -77,19 +77,19 @@ public sealed class LastStoneTests
             var said = await p.NextEvent<Game.TextInformationEvent>();
             Assert.Equal(Game.TextInformationType.TextInformationError, said.MessageType);
             Assert.Equal(InfoMessages.JobLevelTooLow, said.MessageId);
-            Assert.All(Components, c => Assert.Equal(c.Count, Equipment.HowMany(c.Item)));
+            Assert.All(Components, c => Assert.Equal(c.Count, Equipment.HowMany(p.Session, c.Item)));
 
             SetMiner(p, 20);
-            await Equipment.TakeAsync(p.ToClient, 18240, 1);
+            await Equipment.TakeAsync(p.Session, 18240, 1);
             Assert.False(await QuestEngine.OnInteractiveUsedAsync(p.Session, Workshop, Grindstone));
-            Assert.Equal(0, Equipment.HowMany(Stone));
-            Assert.Equal(25, Equipment.HowMany(31521));
+            Assert.Equal(0, Equipment.HowMany(p.Session, Stone));
+            Assert.Equal(25, Equipment.HowMany(p.Session, 31521));
 
             Add(18240, 1);
             Assert.True(await QuestEngine.OnInteractiveUsedAsync(p.Session, Workshop, Grindstone));
             Assert.True(log.ObjectiveDone(11498));
-            Assert.Equal(1, Equipment.HowMany(Stone));
-            Assert.All(Components, c => Assert.Equal(0, Equipment.HowMany(c.Item)));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Stone));
+            Assert.All(Components, c => Assert.Equal(0, Equipment.HowMany(p.Session, c.Item)));
         }
         finally { Clean(); }
     }
@@ -123,7 +123,7 @@ public sealed class LastStoneTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, Equipment.Bag, ""));
-        Equipment.Add(uid, template, quantity, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, Equipment.Bag, "");
     }
 
     static void Clean()

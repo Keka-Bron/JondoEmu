@@ -190,7 +190,7 @@ namespace Jondo.Unity.Server.Network
             long uid = 0;
             var lines = RunInSession(session, async stream =>
             {
-                uid = Managers.Equipment.All.FirstOrDefault(i => i.Template == template && i.Quantity > 0)?.Uid ?? 0;
+                uid = Managers.Equipment.All(session).FirstOrDefault(i => i.Template == template && i.Quantity > 0)?.Uid ?? 0;
                 if (uid != 0)
                     await ItemUseHandler.UseAsync(session, new(checked((int)uid)));
             });
@@ -213,9 +213,9 @@ namespace Jondo.Unity.Server.Network
             int[] positions = Array.Empty<int>();
             RunInSession(session, _ =>
             {
-                var mine = Managers.Equipment.All.Where(i => i.Template == template && i.Quantity > 0).ToList();
+                var mine = Managers.Equipment.All(session).Where(i => i.Template == template && i.Quantity > 0).ToList();
                 count = mine.Sum(i => i.Quantity);
-                worn = Managers.Equipment.HowManyWorn(template);
+                worn = Managers.Equipment.HowManyWorn(session, template);
                 uid = mine.OrderByDescending(i => i.Position).FirstOrDefault()?.Uid ?? 0;
                 positions = mine.Select(i => i.Position).ToArray();
                 return Task.CompletedTask;

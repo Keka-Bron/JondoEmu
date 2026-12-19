@@ -467,7 +467,7 @@ public sealed class AllianceRankFlowTests : IDisposable
             await using var pipe = await ClientPipe.OpenAsync(account, who, 8_196_211, codec: spy);
             pipe.Session.State.CharacterLevel = 200;
             using var context = SessionContext.Push(pipe.Session);
-            Assert.True(await Equipment.GiveAsync(pipe.ToClient, AllianceHandler.AllianceGemTemplate, 1));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, AllianceHandler.AllianceGemTemplate, 1));
             Assert.Equal(AllianceProtocol.CreationOk, await AllianceHandler.FoundAsync(pipe.ToClient, who,
                 "Rank founders", "RNK", 101, 202, 0x123456, 0, 0xabcdef));
             var prefix = new List<byte[]>();
@@ -475,7 +475,7 @@ public sealed class AllianceRankFlowTests : IDisposable
             Assert.Contains(prefix, packet => packet.AsSpan().SequenceEqual(ConnectionProtocol.Push(Op.Mch,
                 AllianceProtocol.BuildCreationResult(AllianceProtocol.CreationOk))));
             Assert.Equal(new[] { 1, 2, 3, 4 }, snapshot.Ranks.Select(rank => rank.Id));
-            Assert.Equal(0, Equipment.HowMany(AllianceHandler.AllianceGemTemplate));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, AllianceHandler.AllianceGemTemplate));
             Assert.Single(spy.Encoded, frame => frame.Content is AllianceRanksEvent);
         }
         finally { DatabaseManager.DeleteCharacter(who, account); }

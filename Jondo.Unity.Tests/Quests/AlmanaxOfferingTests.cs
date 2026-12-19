@@ -96,14 +96,14 @@ namespace Jondo.Unity.Tests.Quests
                     Assert.Empty(QuestEngine.Log!.Run(Quest)!.Done);
 
                     // Two fibres: «ni más, ni menos». One: «Haré esta ofrenda en tu nombre, #1».
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, Fibre, 2));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, Fibre, 2));
                     Assert.Contains(Offering.HandTheOffering, Offering.Opening().Replies);
                     Assert.Equal(Offering.TooMany, (await Offering.ReplyAsync(pipe.ToClient, Offering.HandTheOffering)).Question);
-                    Assert.True(await Equipment.TakeAsync(pipe.ToClient, Fibre, 1));
+                    Assert.True(await Equipment.TakeAsync(pipe.Session, Fibre, 1));
                     var made = await Offering.ReplyAsync(pipe.ToClient, Offering.HandTheOffering);
                     Assert.Equal(Offering.OfferingMade, made.Question);
                     Assert.Equal(new[] { "Devoto" }, made.Parameters);
-                    Assert.Equal(0, Equipment.HowMany(Fibre));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, Fibre));
                     Assert.Contains(Bring, QuestEngine.Log!.Run(Quest)!.Done);
 
                     // The saint before the prayer: nobody has shown up.

@@ -43,7 +43,7 @@ public sealed class TebesEvilForestTests
             Assert.False(log.ObjectiveDone(18560));
             await Enter(pipe, RitualRoom);
             Assert.True(log.ObjectiveDone(18560));
-            Assert.Equal(1, Equipment.HowMany(26766));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 26766));
         }
         finally { Clean(); }
     }
@@ -99,7 +99,7 @@ public sealed class TebesEvilForestTests
     {
         long uid=DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,template,quantity,Equipment.Bag,""));
-        Equipment.Add(uid,template,quantity,Equipment.Bag,"");
+        Equipment.Add(SessionContext.Current, uid,template,quantity,Equipment.Bag,"");
     }
     static void Clean()
     {

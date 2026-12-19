@@ -134,8 +134,8 @@ public sealed class ProfessionStationFlowTests
         try
         {
             using var actor = SessionContext.Push(pipe.Session);
-            var boots = Equipment.Create(8229, 1, [])!;
-            var rune = Equipment.Create(Forgemagic.SignatureRune, 2, [])!;
+            var boots = Equipment.Create(pipe.Session, 8229, 1, [])!;
+            var rune = Equipment.Create(pipe.Session, Forgemagic.SignatureRune, 2, [])!;
             pipe.Session.State.Workshop = new() { Magus = true, Item = boots.Uid };
             const int requestUid = -731;
             await pipe.DispatchAsync(new ExchangeSmithMagicRuneRequest(checked((int)rune.Uid)), new(pipe.Session, new GameEntryBackend()), requestUid);
@@ -167,9 +167,9 @@ public sealed class ProfessionStationFlowTests
         try
         {
             using var actor = SessionContext.Push(pipe.Session);
-            var boots = Equipment.Create(8229, 1, [])!;
+            var boots = Equipment.Create(pipe.Session, 8229, 1, [])!;
             Forgemagic.Initialize();
-            var rune = Equipment.Create(1519, 2, [])!;
+            var rune = Equipment.Create(pipe.Session, 1519, 2, [])!;
             Assert.NotNull(Forgemagic.RuneOf(rune.Template));
             pipe.Session.State.ForgeGod = true;
             pipe.Session.State.Workshop = new() { Magus = true, Item = boots.Uid };

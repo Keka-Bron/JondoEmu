@@ -103,14 +103,14 @@ namespace Jondo.Unity.Tests.World
             {
                 using var context = SessionContext.Push(pipe.Session);
                 using var turn = await pipe.Session.EnterTurnAsync();
-                Equipment.Add(item.Uid, GuildHandler.GuildalogemTemplate, 1, Equipment.Bag, null);
+                Equipment.Add(pipe.Session, item.Uid, GuildHandler.GuildalogemTemplate, 1, Equipment.Bag, null);
                 var founding = GuildHandler.CreateFromCommandAsync(pipe.Session, "TypedHouseGuild");
                 if (fail) await Assert.ThrowsAsync<IOException>(() => founding);
                 else Assert.Null(await founding.WaitAsync(TimeSpan.FromSeconds(5)));
                 // The guildalogem leaves first, as a typed deletion through the same codec.
                 Assert.Equal(new byte[] { 0x73, 1 }, await Packet(pipe));
                 Assert.Equal(checked((int)item.Uid), Assert.IsType<ObjectDeletedEvent>(codec.Frames[0].Content).ObjectUid);
-                Assert.Null(Equipment.ByUid(item.Uid));
+                Assert.Null(Equipment.ByUid(pipe.Session, item.Uid));
                 Assert.NotNull(GuildStore.GuildOf(founder));
                 Assert.Empty(Assert.IsType<GuildHousesEvent>(codec.Frames[1].Content).Houses);
                 Assert.Null(codec.Frames[1].Uid);

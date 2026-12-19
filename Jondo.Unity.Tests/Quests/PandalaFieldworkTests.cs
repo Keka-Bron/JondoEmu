@@ -56,17 +56,17 @@ public sealed class PandalaFieldworkTests
             Assert.DoesNotContain(55057L, pipe.Session.State.LastNpcReplies);
             await Choose(pipe, 55058);
             Assert.False(QuestEngine.Log.ObjectiveDone(objective));
-            Assert.Equal(199, Equipment.HowMany(rice));
+            Assert.Equal(199, Equipment.HowMany(pipe.Session, rice));
             Add(rice, 2);
             await OpenNpc(pipe, field, spirit);
             await Choose(pipe, 55059);
             Assert.DoesNotContain(55058L, pipe.Session.State.LastNpcReplies);
             await Choose(pipe, 55057);
             Assert.True(QuestEngine.Log.ObjectiveDone(objective));
-            Assert.Equal(1, Equipment.HowMany(rice));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, rice));
             Assert.DoesNotContain(Npcs.OnMap(field), n => n.NpcId == spirit);
             await Choose(pipe, 55060);
-            Assert.Equal(1, Equipment.HowMany(rice));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, rice));
             Assert.False(QuestEngine.Log.ObjectiveDone(Reports));
         }
         finally
@@ -108,7 +108,7 @@ public sealed class PandalaFieldworkTests
             log.Restore(2153, 0, null, true);
             await OpenNpc(pipe, palace, 5621);
             await Choose(pipe, 54864, 54863, 54862);
-            Assert.Equal(1, Equipment.HowMany(lotus));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, lotus));
             Assert.DoesNotContain(Npcs.OnMap(palace), n => n.NpcId == 5621);
             state.MapId = bridge;
             state.CellId = 261;
@@ -142,7 +142,7 @@ public sealed class PandalaFieldworkTests
             await OpenNpc(pipe, bridge, spirit);
             await Choose(pipe, 55027, 55026, 55025, 55021);
             Assert.True(log.ObjectiveDone(16640));
-            Assert.Equal(0, Equipment.HowMany(lotus));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, lotus));
             Assert.DoesNotContain(Npcs.OnMap(bridge), n => n.NpcId == spirit);
             Assert.False(log.ObjectiveDone(Reports));
         }
@@ -196,17 +196,17 @@ public sealed class PandalaFieldworkTests
                 if (ink)
                 {
                     await Use(label);
-                    Assert.Equal(0, Equipment.HowMany(timer));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, timer));
                     Add(offering, 3);
                 }
                 await Use(harvest ? 130 : label);
-                Assert.Equal(ink ? 2 : 1, Equipment.HowMany(offering));
-                var clock = Assert.Single(Equipment.All, item => item.Template == timer);
+                Assert.Equal(ink ? 2 : 1, Equipment.HowMany(pipe.Session, offering));
+                var clock = Assert.Single(Equipment.All(pipe.Session), item => item.Template == timer);
                 long started = clock.Effects.Single(e => e.Effect == Equipment.ReceivedOn).Value;
                 Assert.True(started > 0);
                 Assert.False(ItemLifetimes.Ended(clock, started + 3599));
                 Assert.True(ItemLifetimes.Ended(clock, started + 3600));
-                int pos = Assert.Single(Enumerable.Range(0, 3), i => Equipment.HowMany(first+i) == 1);
+                int pos = Assert.Single(Enumerable.Range(0, 3), i => Equipment.HowMany(pipe.Session, first+i) == 1);
                 for (int i = 0; i < 3; i++)
                 {
                     pipe.Session.State.MapId = maps[i];
@@ -219,18 +219,18 @@ public sealed class PandalaFieldworkTests
                 int prize = harvest ? 23891 : (ink ? 23892 : 23893);
                 Assert.Equal(100, choice.GiftRolls);
                 Assert.Equal(harvest ? 10 : 33, Enumerable.Range(0, 100).Count(roll => choice.DrawGift(roll) == prize));
-                int Count() => choice.GivesOneOf.Sum(Equipment.HowMany);
+                int Count() => choice.GivesOneOf.Sum(gid => Equipment.HowMany(pipe.Session, gid));
                 int before = Count();
                 await Choose(pipe, reply);
-                Assert.Equal(0, Equipment.HowMany(first + pos));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, first + pos));
                 Assert.Equal(before + 1, Count());
                 Assert.DoesNotContain(Npcs.OnMap(maps[pos]), n => n.NpcId == npc);
                 await NpcHandler.ReplyAsync(pipe.Session, new Game.NpcDialogReplyRequest(reply));
                 Assert.Equal(before + 1, Count());
                 pipe.Session.State.MapId = map;
                 await Use(harvest ? label : 130);
-                Assert.Equal(ink ? 2 : 1, Equipment.HowMany(offering));
-                Assert.Equal(1, Equipment.HowMany(timer));
+                Assert.Equal(ink ? 2 : 1, Equipment.HowMany(pipe.Session, offering));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, timer));
                 Assert.False(QuestEngine.Log!.ObjectiveDone(ink ? 17075 : 17076));
             }
         }
@@ -305,7 +305,7 @@ public sealed class PandalaFieldworkTests
             await OpenNpc(pipe, prayerRoom, priest);
             await Choose(pipe, 56993, 56992, 56991, 56989, 56988);
             Assert.True(log.ObjectiveDone(permission));
-            Assert.Equal(2, Equipment.HowMany(lemonade));
+            Assert.Equal(2, Equipment.HowMany(pipe.Session, lemonade));
             await NpcHandler.CloseAsync(pipe.Session);
 
             await OpenNpc(pipe, prayerRoom, grandapan);
@@ -314,14 +314,14 @@ public sealed class PandalaFieldworkTests
 
             await OpenNpc(pipe, prayerRoom, priest);
             await Choose(pipe, giveLemonade);
-            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, lemonade));
             await OpenNpc(pipe, prayerRoom, priest);
             Assert.DoesNotContain((long)giveLemonade, pipe.Session.State.LastNpcReplies);
 
             await OpenNpc(pipe, prayerRoom, grandapan);
             await Choose(pipe, 57369, 57375, 57378, 57374, 57373, 57372);
             Assert.True(log.ObjectiveDone(wake));
-            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, lemonade));
         }
         finally { Clean(); }
     }
@@ -392,7 +392,7 @@ public sealed class PandalaFieldworkTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, item, count, Equipment.Bag, ""));
-        Equipment.Add(uid, item, count, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, item, count, Equipment.Bag, "");
     }
 
     private static void Clean()

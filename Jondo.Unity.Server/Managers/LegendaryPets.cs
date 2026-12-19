@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -117,6 +118,6 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The power of the pet the character in session wears.</summary>
-        public static (int Spell, int Grade) PowerOfWornPet() => PowerOf(Equipment.InSlot(PetSlot));
+        public static (int Spell, int Grade) PowerOfWornPet() => PowerOf(Equipment.InSlot(SessionContext.Current, PetSlot));
     }
 }

@@ -107,7 +107,7 @@ namespace Jondo.Unity.Tests.Quests
                 var step = QuestEngine.Book!.Of(quest)!.Steps.First(s => s.Objectives.Any(o => o.Id == objective));
                 var run = log.Restore(quest, step.Id, null, false);
                 run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != objective).Select(o => o.Id));
-                Assert.Equal(0, Equipment.HowMany(tablet));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, tablet));
 
                 pipe.Session.State.MapId = altar;
                 pipe.Session.State.OpenDialogueNpcId = npc;
@@ -116,7 +116,7 @@ namespace Jondo.Unity.Tests.Quests
                 await NpcHandler.ReplyAsync(pipe.Session, new(leave));
 
                 Assert.True(log.ObjectiveDone(objective));
-                Assert.Equal(1, Equipment.HowMany(tablet));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, tablet));
                 Assert.NotEqual(altar, pipe.Session.State.MapId);
 
                 // Back at the altar and leaving again: the objective is done, so no second tablet.
@@ -125,7 +125,7 @@ namespace Jondo.Unity.Tests.Quests
                 pipe.Session.State.OpenDialogueMapId = altar;
                 pipe.Session.State.OpenDialogueMessage = line;
                 await NpcHandler.ReplyAsync(pipe.Session, new(leave));
-                Assert.Equal(1, Equipment.HowMany(tablet));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, tablet));
             }
             finally
             {
@@ -174,12 +174,12 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.Equal(0L, DungeonHandler.ExitForReply(npc, room, 73343));
                 await NpcHandler.ReplyAsync(pipe.Session, new(69743));
                 Assert.Equal(entrance, state.MapId);
-                Assert.Equal(0, Equipment.HowMany(collar));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, collar));
 
                 var step = QuestEngine.Book!.Step(QuestEngine.Book.Objective(objective)!.StepId)!;
                 QuestEngine.Log!.Restore(quest, step.Id, "18977,18978,18979,18980", false);
                 state.ElementsUsed.Add(bossWitness);
-                Equipment.Add(71140001, 7114, 1, 9, null);
+                Equipment.Add(pipe.Session, 71140001, 7114, 1, 9, null);
                 await Talk();
                 foreach (int reply in new int[] { 73338, 73342, 73341, 73340, 73339, 73346, 73345, 73344, 73343 })
                 {
@@ -187,7 +187,7 @@ namespace Jondo.Unity.Tests.Quests
                     await NpcHandler.ReplyAsync(pipe.Session, new(reply));
                 }
                 Assert.Equal(room, state.MapId);
-                Assert.Equal(2, Equipment.HowMany(collar));
+                Assert.Equal(2, Equipment.HowMany(pipe.Session, collar));
                 Assert.Contains(collarWitness, DatabaseManager.LoadElementsUsed(Character));
                 Assert.False(QuestEngine.Log!.ObjectiveDone(objective));
 
@@ -196,7 +196,7 @@ namespace Jondo.Unity.Tests.Quests
                 await Talk();
                 Assert.DoesNotContain(73338L, state.LastNpcReplies);
                 await NpcHandler.ReplyAsync(pipe.Session, new(73343));
-                Assert.Equal(2, Equipment.HowMany(collar));
+                Assert.Equal(2, Equipment.HowMany(pipe.Session, collar));
                 await Talk();
                 await NpcHandler.ReplyAsync(pipe.Session, new(69743));
                 Assert.Equal(entrance, state.MapId);

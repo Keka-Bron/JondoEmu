@@ -235,11 +235,8 @@ namespace Jondo.Unity.Tests.Economy
             public long Give(GameSession session, int gid, int quantity, string? effects = null)
             {
                 long uid = DatabaseManager.NextItemUid();
-                using (SessionContext.Push(session))
-                {
-                    Assert.True(DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity, Server.Managers.Equipment.Bag, effects));
-                    Server.Managers.Equipment.Add(uid, gid, quantity, Server.Managers.Equipment.Bag, effects);
-                }
+                Assert.True(DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity, Server.Managers.Equipment.Bag, effects));
+                Server.Managers.Equipment.Add(session, uid, gid, quantity, Server.Managers.Equipment.Bag, effects);
                 return uid;
             }
 
@@ -267,9 +264,8 @@ namespace Jondo.Unity.Tests.Economy
                 MarketplaceListings.EraseAccount(SystemSeller.AccountId);
                 foreach (var session in _sessions)
                 {
-                    using (SessionContext.Push(session))
-                        foreach (var item in Server.Managers.Equipment.All.ToList())
-                            DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, 0);
+                    foreach (var item in Server.Managers.Equipment.All(session).ToList())
+                        DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, 0);
                     MarketplaceListings.EraseAccount(session.AccountId);
                     SessionRegistry.Unregister(session);
                 }
@@ -512,7 +508,7 @@ namespace Jondo.Unity.Tests.Economy
 
         private static List<Server.Managers.Equipment.Item> Bag(GameSession session)
         {
-            using (SessionContext.Push(session)) return Server.Managers.Equipment.All.ToList();
+            return Server.Managers.Equipment.All(session).ToList();
         }
 
         /// <summary>

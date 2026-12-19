@@ -55,22 +55,22 @@ public sealed class WillfreyDaggerReturnTests
 
             Assert.Empty(await QuestEngine.OnReplyChosenAsync(pipe.Session, 30671));
             Assert.False(log.ObjectiveDone(Objective));
-            Assert.Equal(0, Equipment.HowMany(Dagger));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, Dagger));
 
             // Keep a second copy in the fixture to detect a duplicate take on retry.
             long uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, Dagger, 2, Equipment.Bag, ""));
-            Equipment.Add(uid, Dagger, 2, Equipment.Bag, "");
+            Equipment.Add(pipe.Session, uid, Dagger, 2, Equipment.Bag, "");
             await QuestEngine.OnTalkingToAsync(pipe.Session, 3592);
             Assert.False(log.ObjectiveDone(Objective));
-            Assert.Equal(2, Equipment.HowMany(Dagger));
+            Assert.Equal(2, Equipment.HowMany(pipe.Session, Dagger));
 
             Assert.Equal(new[] { Objective }, await QuestEngine.OnReplyChosenAsync(pipe.Session, 30671));
             Assert.True(log.ObjectiveDone(Objective));
-            Assert.Equal(1, Equipment.HowMany(Dagger));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, Dagger));
             Assert.False(log.Finished(Quest));
             Assert.Empty(await QuestEngine.OnReplyChosenAsync(pipe.Session, 30671));
-            Assert.Equal(1, Equipment.HowMany(Dagger));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, Dagger));
 
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();

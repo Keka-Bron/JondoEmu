@@ -79,7 +79,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var book = TimeExplosives.Current;
             var kind = TimeExplosives.OfDetonatorSkill(action.SkillId);
-            var verdict = TimeExplosives.Judge(kind, Equipment.HowMany, kind != null && Equipment.HowMany(kind.Detonator) > 0);
+            var verdict = TimeExplosives.Judge(kind, gid => Equipment.HowMany(session, gid), kind != null && Equipment.HowMany(session, kind.Detonator) > 0);
             if (verdict == TimeExplosives.Verdict.Nothing)
             {
                 Console.WriteLine($"[TimeExplosives] {state.CharacterName} has nothing to set off with skill {action.SkillId}.");
@@ -100,7 +100,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (place.GuardedBy == 0)
                 {
-                    await Equipment.TakeAsync(stream, kind.Explosive, 1);
+                    await Equipment.TakeAsync(session, kind.Explosive, 1);
                     TimeExplosives.Reroll(state.CharacterId);
                     Console.WriteLine($"[TimeExplosives] {state.CharacterName} sets off explosive {kind.Explosive} on {mapId}.");
                     await Quests.TickAsync(session, book.Quest, place.Objective);
@@ -115,7 +115,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             else if (state.ElementsUsed.Contains(place.BeatenMark))
             {
-                await Equipment.TakeAsync(stream, kind.Explosive, 1);
+                await Equipment.TakeAsync(session, kind.Explosive, 1);
                 TimeExplosives.Reroll(state.CharacterId);
                 Console.WriteLine($"[TimeExplosives] {state.CharacterName} sets off the guarded explosive on {mapId}.");
                 await Quests.TickAsync(session, book.Quest, place.GuardedBy);

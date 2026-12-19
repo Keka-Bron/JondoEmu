@@ -484,7 +484,7 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(player))
                 {
                     long uid = Give(character, 17626, 1);
-                    Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
+                    Equipment.Add(player, uid, 17626, 1, Equipment.Bag, null);
 
                     Assert.False(BankHandler.IsOpen);
                     Assert.False(await BankHandler.MoveAsync(player, 1, uid));
@@ -501,13 +501,13 @@ namespace Jondo.Unity.Tests.Economy
 
                     // In: gone from the bag and from the session's inventory.
                     Assert.True(await BankHandler.MoveAsync(player, 1, uid));
-                    Assert.Null(Equipment.ByUid(uid));
+                    Assert.Null(Equipment.ByUid(player, uid));
                     var stored = Assert.Single(Bank.ItemsOf(account));
 
                     // Out, with the -1 of frame 61: back under a new uid.
                     Assert.True(await BankHandler.MoveAsync(player, -1, stored.Uid));
                     Assert.Empty(Bank.ItemsOf(account));
-                    var back = Assert.Single(Equipment.All, i => i.Template == 17626);
+                    var back = Assert.Single(Equipment.All(player), i => i.Template == 17626);
                     Assert.NotEqual(stored.Uid, back.Uid);
                     Assert.Equal(1, InBag(character, back.Uid));
 
@@ -561,8 +561,8 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(player))
                 {
                     long first = Give(character, 17626, 1), second = Give(character, 289, 5);
-                    Equipment.Add(first, 17626, 1, Equipment.Bag, null);
-                    Equipment.Add(second, 289, 5, Equipment.Bag, null);
+                    Equipment.Add(player, first, 17626, 1, Equipment.Bag, null);
+                    Equipment.Add(player, second, 289, 5, Equipment.Bag, null);
                     await BankHandler.OpenAsync(player);
 
                     // A selection: only the first.
@@ -572,17 +572,17 @@ namespace Jondo.Unity.Tests.Economy
                     // Everything else in, then everything out.
                     Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
                     Assert.Equal(2, Bank.ItemsOf(account).Count);
-                    Assert.DoesNotContain(Equipment.All, i => i.Position == Equipment.Bag && (i.Template == 17626 || i.Template == 289));
+                    Assert.DoesNotContain(Equipment.All(player), i => i.Position == Equipment.Bag && (i.Template == 17626 || i.Template == 289));
 
                     Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllToInventoryRequest()));
                     Assert.Empty(Bank.ItemsOf(account));
-                    Assert.Contains(Equipment.All, i => i.Template == 289 && i.Quantity == 5);
+                    Assert.Contains(Equipment.All(player), i => i.Template == 289 && i.Quantity == 5);
 
                     // What the bank already has: a second stack of 289 joins it, 17626 stays.
-                    Assert.True(await BankHandler.MoveAsync(player, 2, Equipment.All.First(i => i.Template == 289).Uid));
+                    Assert.True(await BankHandler.MoveAsync(player, 2, Equipment.All(player).First(i => i.Template == 289).Uid));
                     Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferExistingFromInventoryRequest()));
                     Assert.Equal(5, Bank.ItemsOf(account).Where(i => i.Gid == 289).Sum(i => i.Quantity));
-                    Assert.Contains(Equipment.All, i => i.Template == 17626 && i.Position == Equipment.Bag);
+                    Assert.Contains(Equipment.All(player), i => i.Template == 17626 && i.Position == Equipment.Bag);
 
                     await BankHandler.CloseAsync(player);
                     Assert.False(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
@@ -733,7 +733,7 @@ namespace Jondo.Unity.Tests.Economy
                     // itd with a new uid, ium with the old one, the pods.
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, 17626, 1, Equipment.Bag, null));
-                    Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
+                    Equipment.Add(player, uid, 17626, 1, Equipment.Bag, null);
 
                     await BankHandler.MoveAsync(player, 1, uid);
                     var inBank = ProtoMessage.Parse(await Next(fromServer, Op.Itd)).Fields.Single();
@@ -761,7 +761,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(Hex("180b"), await Next(fromServer, Op.Khd));
                     Assert.False(BankHandler.IsOpen);
 
-                    foreach (var item in Equipment.All.ToList())
+                    foreach (var item in Equipment.All(player).ToList())
                         DatabaseManager.DestroyCharacterItem(character, item.Uid, 0);
                 }
             }

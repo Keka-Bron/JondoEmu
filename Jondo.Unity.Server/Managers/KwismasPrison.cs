@@ -13,7 +13,7 @@ internal static class KwismasPrison
     internal static bool MeetsPlate(GameSession player, int cell)
     {
         var state = player.State;
-        bool Has(int template) => Equipment.HowMany(template) > 0;
+        bool Has(int template) => Equipment.HowMany(player, template) > 0;
         return cell switch
         {
             394 => Has(12188), // Ow

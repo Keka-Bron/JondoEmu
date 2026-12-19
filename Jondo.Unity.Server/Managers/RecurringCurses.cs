@@ -26,7 +26,7 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The curses a character enters a fight with, for a log of quests.</summary>
         public static IReadOnlyList<int> Due()
-            => Rows().Where(r => Equipment.HowMany(r.Item) == 0 && ItemCriteria.Holds(r.Criterion)).Select(r => r.Item).ToList();
+            => Rows().Where(r => Equipment.HowMany(SessionContext.Current, r.Item) == 0 && ItemCriteria.Holds(r.Criterion)).Select(r => r.Item).ToList();
 
         /// <summary>Puts them on the character of the session, who is about to have his sheet read for a fight.</summary>
         public static void CastForFight(GameSession session)

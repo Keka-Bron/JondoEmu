@@ -31,7 +31,6 @@ namespace Jondo.Unity.Server.Handlers
 
         public static async Task DrawAsync(GameSession session, int elementId, int skillId)
         {
-            using var context = SessionContext.Push(session); // Lottery.Draw adds the prize through Equipment.
             await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
 
             // Turned off in the server's settings: the machine refuses, as the real one does once
@@ -49,7 +48,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var prize = Lottery.Draw(session.CharacterId);
+            var prize = Lottery.Draw(session);
             if (prize == null)
             {
                 Console.WriteLine("[Lottery] The draw gave nothing.");

@@ -600,7 +600,7 @@ namespace Jondo.Unity.Server.Managers
             if (stream != null)
             {
                 foreach (var (template, count) in RaidTreasures.InTheBag())
-                    await Equipment.TakeAsync(stream, template, count);
+                    await Equipment.TakeAsync(SessionContext.Current, template, count);
             }
             return EntryMapOf(kind);
         }

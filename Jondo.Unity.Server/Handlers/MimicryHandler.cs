@@ -37,8 +37,8 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task CreateAsync(GameSession owner, MimicryRequest request)
         {
             var (mimicryUid, hostUid) = request;
-            var mimicry = Equipment.ByUid(mimicryUid);
-            var host = Equipment.ByUid(hostUid);
+            var mimicry = Equipment.ByUid(owner, mimicryUid);
+            var host = Equipment.ByUid(owner, hostUid);
             if (mimicry == null || host == null || host.Position != Equipment.Bag
                 || DatabaseManager.GetItemTemplateType(mimicry.Template) != MimisymbicType
                 || Cosmetics.MimicrySlotOf(host.Template) < 0)

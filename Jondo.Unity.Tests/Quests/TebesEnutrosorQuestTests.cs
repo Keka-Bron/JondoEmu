@@ -47,7 +47,7 @@ namespace Jondo.Unity.Tests.Quests
                 log.Restore(1500, prerequisite.Steps.Last().Id, null, true);
                 await Reply(pipe, 2342, Outpost, 17898, 21450);
                 Assert.True(log.Active(1492));
-                Assert.Equal(1, Equipment.HowMany(15286));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 15286));
                 pipe.Session.State.MapId = Bank;
                 Assert.Null(NpcFights.For(2363, Bank, 21330));
                 await Reply(pipe, 2363, Bank, 17799, 21332);
@@ -65,7 +65,7 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.True(log.ObjectiveDone(8392));
                 await Reply(pipe, 2364, Retreat, 17807, 21343);
                 Assert.True(log.Finished(1492));
-                Assert.Equal(0, Equipment.HowMany(15286));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, 15286));
                 await Reply(pipe, 2364, Retreat, 17809, 21340);
                 Assert.True(log.Active(1493));
             }
@@ -87,7 +87,7 @@ namespace Jondo.Unity.Tests.Quests
                 var first = Assert.IsType<NpcFights.Fight>(NpcFights.For(2368, Outpost, 21372));
                 Assert.Equal(3720, Assert.Single(first.Monsters).Monster);
                 await Win(pipe, Outpost, 3720);
-                Assert.Equal(1, Equipment.HowMany(15334));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 15334));
                 Assert.False(log.ObjectiveDone(8394));
                 await Reply(pipe, 2368, Outpost, 17831, 21371);
                 Assert.True(log.ObjectiveDone(8394));
@@ -111,10 +111,10 @@ namespace Jondo.Unity.Tests.Quests
                 // The preceding paid dialogue is represented by its final reply here.
                 await Reply(pipe, 2413, Mine, 17605, 21087);
                 Assert.True(log.ObjectiveDone(8402));
-                Assert.Equal(1, Equipment.HowMany(15288));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 15288));
                 await Reply(pipe, 2364, Bank, 17812, 21412);
                 Assert.True(log.Finished(1493));
-                Assert.Equal(0, Equipment.HowMany(15288));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, 15288));
             }
             finally { Clean(); }
         }
@@ -133,7 +133,7 @@ namespace Jondo.Unity.Tests.Quests
                 log.Restore(1493, 2113, null, true);
                 await Reply(pipe, 2364, Bank, 17873, 21409);
                 Assert.True(log.Active(1494));
-                Assert.Equal(1, Equipment.HowMany(15289));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 15289));
                 foreach (var (map, element, objective) in new (long,int,int)[]{
                     (128975874,485018,8407),(130547712,485017,8406),
                     (129368579,485015,8404),(130285568,485016,8405)})
@@ -148,10 +148,10 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.Equal(new[]{3676,3677,3678}, fight.Monsters.Select(m=>m.Monster).OrderBy(m=>m));
                 await Win(pipe, 129761538,3676,3677,3678);
                 Assert.True(log.ObjectiveDone(8408));
-                Assert.Equal(1, Equipment.HowMany(15290));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 15290));
                 await Reply(pipe,2364,Bank,17812,21419);
                 Assert.True(log.Finished(1494));
-                Assert.Equal(0, Equipment.HowMany(15290));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, 15290));
                 await Reply(pipe,2364,Bank,17879,21420);
                 Assert.True(log.Active(1495));
                 Add(15292);
@@ -160,7 +160,7 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.True(log.ObjectiveDone(8410));
                 await Reply(pipe,2364,Bank,17812,21424);
                 Assert.True(log.Finished(1495));
-                Assert.Equal(0,Equipment.HowMany(15292));
+                Assert.Equal(0,Equipment.HowMany(pipe.Session, 15292));
             }
             finally { Clean(); }
         }
@@ -179,10 +179,10 @@ namespace Jondo.Unity.Tests.Quests
                 log.Restore(1495,2115,null,true);
                 await Reply(pipe,2364,Bank,17882,21426);
                 Assert.True(log.Active(1496));
-                Assert.Equal(1,Equipment.HowMany(15293));
+                Assert.Equal(1,Equipment.HowMany(pipe.Session, 15293));
                 // Validate the seal handover without making the socket fixture perform a world transfer.
                 Assert.True(await QuestEngine.CompleteByReplyAsync(pipe.Session,1496,8412));
-                Assert.Equal(1,Equipment.HowMany(15293));
+                Assert.Equal(1,Equipment.HowMany(pipe.Session, 15293));
                 await Reply(pipe,2369,Throne,17892,21442);
                 Assert.True(log.ObjectiveDone(8413));
                 await Reply(pipe,2373,129238530,17907,21465);
@@ -224,7 +224,7 @@ namespace Jondo.Unity.Tests.Quests
         {
             long uid=DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,template,1,Equipment.Bag,""));
-            Equipment.Add(uid,template,1,Equipment.Bag,"");
+            Equipment.Add(SessionContext.Current, uid,template,1,Equipment.Bag,"");
         }
 
         private static void Clean()

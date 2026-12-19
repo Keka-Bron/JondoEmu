@@ -70,13 +70,13 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             {
                 own.Session.State.CellId = 312;
                 own.Session.State.Orientation = 7;
-                Equipment.Add(item.Uid, template, 1, Equipment.Bag, null);
+                Equipment.Add(own.Session, item.Uid, template, 1, Equipment.Bag, null);
                 var placing = prism
-                    ? PrismHandler.TryPlaceAsync(own.ToClient, Equipment.ByUid(item.Uid)!)
-                    : TaxCollectorHandler.TryPlaceAsync(own.ToClient, Equipment.ByUid(item.Uid)!);
+                    ? PrismHandler.TryPlaceAsync(own.ToClient, Equipment.ByUid(own.Session, item.Uid)!)
+                    : TaxCollectorHandler.TryPlaceAsync(own.ToClient, Equipment.ByUid(own.Session, item.Uid)!);
                 if (ownFailure) await Assert.ThrowsAsync<IOException>(() => placing);
                 else Assert.True(await placing.WaitAsync(TimeSpan.FromSeconds(5)));
-                Assert.Null(Equipment.ByUid(item.Uid));
+                Assert.Null(Equipment.ByUid(own.Session, item.Uid));
             }
             // The spent item leaves and the bag is weighed, both typed through the same codec, before
             // the own actor; a failure on the actor still stops everything after it.

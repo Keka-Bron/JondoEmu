@@ -31,17 +31,17 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     await WantedHandler.TakeAlongAsync(pipe.ToClient, gein!);
-                    var follower = Equipment.All.Single(i => i.Template == gein!.Follower);
+                    var follower = Equipment.All(pipe.Session).Single(i => i.Template == gein!.Follower);
                     Assert.Equal(SlotLooks.Follower, follower.Position);
                     // «148»: the criminal's own monster is what follows.
                     Assert.Contains(follower.Effects, e => e.Effect == SlotLooks.Follows && e.Value == gein!.Monster);
 
                     // Caught twice is still one.
                     await WantedHandler.TakeAlongAsync(pipe.ToClient, gein!);
-                    Assert.Single(Equipment.All, i => i.Template == gein!.Follower);
+                    Assert.Single(Equipment.All(pipe.Session), i => i.Template == gein!.Follower);
 
                     await WantedHandler.LetGoAsync(pipe.ToClient, gein!);
-                    Assert.DoesNotContain(Equipment.All, i => i.Template == gein!.Follower);
+                    Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == gein!.Follower);
                 }
             }
             finally

@@ -180,7 +180,6 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task<bool> MoveOneAsync(GameSession session, long uid, long quantity)
         {
-            using var context = SessionContext.Push(session); // Equipment and legacy inventory mirror.
             long account = session.AccountId;
             long character = session.CharacterId;
             var items = InventoryMessages.FromCatalogue;
@@ -194,8 +193,8 @@ namespace Jondo.Unity.Server.Handlers
                     return false;
                 }
 
-                Equipment.Remove(deposit.FromUid, deposit.Moved);
-                RefreshLegacyInventory(character);
+                Equipment.Remove(session, deposit.FromUid, deposit.Moved);
+                RefreshLegacyInventory(session);
 
                 await session.SendAsync(new Game.StorageObjectUpdateEvent(items.StoredItem(deposit.InBank)));
                 if (deposit.LeftInBag == 0)
@@ -212,9 +211,9 @@ namespace Jondo.Unity.Server.Handlers
                     return false;
                 }
 
-                Equipment.Add(withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag,
+                Equipment.Add(session, withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag,
                               withdrawal.InBag.Effects);
-                RefreshLegacyInventory(character);
+                RefreshLegacyInventory(session);
 
                 if (withdrawal.Merged)
                     await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity), []));
@@ -313,11 +312,11 @@ namespace Jondo.Unity.Server.Handlers
         /// The legacy inventory list, which some readers still use, read again from the database:
         /// what NpcHandler does after paying in tokens and FightHandler after the loot.
         /// </summary>
-        private static void RefreshLegacyInventory(long characterId)
+        private static void RefreshLegacyInventory(GameSession session)
         {
             try
             {
-                GameState.SetInventory(DatabaseManager.LoadInventory(characterId));
+                session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
             }
             catch (Exception ex)
             {

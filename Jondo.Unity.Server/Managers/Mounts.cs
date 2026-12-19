@@ -1,4 +1,5 @@
-﻿using Jondo.Unity.Launcher;
+﻿using Jondo.Unity.Server.Network;
+using Jondo.Unity.Launcher;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -388,7 +389,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static Look? Ridden()
         {
-            foreach (var item in Equipment.All)
+            foreach (var item in Equipment.All(SessionContext.Current))
             {
                 if (item.Position != Slot) continue;
                 var look = Of(item.Template);

@@ -21,7 +21,7 @@ namespace Jondo.Unity.Tests.Social
         {
             long uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, character, template, 1, Equipment.Bag, ""));
-            Equipment.Add(uid, template, 1, Equipment.Bag, "");
+            Equipment.Add(SessionContext.Current, uid, template, 1, Equipment.Bag, "");
             return uid;
         }
 
@@ -29,7 +29,7 @@ namespace Jondo.Unity.Tests.Social
         {
             Assert.Equal(uid, (await pipe.NextEvent<ObjectDeletedEvent>()).ObjectUid);
             await pipe.NextEvent<InventoryWeightEvent>();
-            Assert.Null(Equipment.ByUid(uid));
+            Assert.Null(Equipment.ByUid(pipe.Session, uid));
         }
 
         private static async Task AssertInfoAsync(ClientPipe pipe, TextInformationType type, int id)
@@ -71,9 +71,9 @@ namespace Jondo.Unity.Tests.Social
                     Assert.False(GameEntryDispatch.IsAllowed(pipe.Session, secondUse));
                     // Recognized forbidden gameplay is Handled as a no-op, without invoking item use.
                     await pipe.DispatchAsync(secondUse, entry);
-                    Equipment.LoadFrom(character);
-                    Assert.Equal(1, Equipment.ByUid(other)!.Quantity);
-                    Assert.Null(Equipment.ByUid(potion));
+                    Equipment.LoadFrom(pipe.Session);
+                    Assert.Equal(1, Equipment.ByUid(pipe.Session, other)!.Quantity);
+                    Assert.Null(Equipment.ByUid(pipe.Session, potion));
                     Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
                     Assert.False(pipe.Session.IsInWorld);
                     Assert.False(CharacterRemodel.RequestAndSpend(Account, character, other, SexPotion, CharacterRemodel.Change.Sex));
@@ -98,9 +98,9 @@ namespace Jondo.Unity.Tests.Social
                     Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
                     Assert.Null(CharacterRemodel.SelectionFor(DatabaseManager.GetCharacterById(character)!));
                     Assert.False(backend.RemodelCharacter(pipe.Session, character, offered with { Name = "Remodelo-Twice" }));
-                    Equipment.LoadFrom(character);
-                    Assert.Null(Equipment.ByUid(potion));
-                    Assert.NotNull(Equipment.ByUid(other));
+                    Equipment.LoadFrom(pipe.Session);
+                    Assert.Null(Equipment.ByUid(pipe.Session, potion));
+                    Assert.NotNull(Equipment.ByUid(pipe.Session, other));
                 }
             }
             finally
@@ -168,7 +168,7 @@ namespace Jondo.Unity.Tests.Social
                 long other = Give(character, ColorPotion);
                 await pipe.DispatchAsync(new ObjectUseRequest(checked((int)other)), entry);
                 await AssertInfoAsync(pipe, TextInformationType.TextInformationError, InfoMessages.RequirementsNotMet);
-                Assert.NotNull(Equipment.ByUid(other));
+                Assert.NotNull(Equipment.ByUid(pipe.Session, other));
                 Assert.Equal(ColorPaletteManager.TotalSlots, ColorPaletteManager.GetSlotsUnlocked(character));
                 Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
             }

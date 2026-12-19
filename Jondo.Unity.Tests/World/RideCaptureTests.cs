@@ -177,11 +177,11 @@ namespace Jondo.Unity.Tests.World
             player.State.CharacterId = 9_100_300;
             using (SessionContext.Push(player))
             {
-                Equipment.Add(9_100_301, ReinforcedDragoturkeys, 2, Equipment.Bag, null);
+                Equipment.Add(player, 9_100_301, ReinforcedDragoturkeys, 2, Equipment.Bag, null);
                 Assert.Equal(0, RideCapture.SpellOfEquippedNet());
 
-                Equipment.Remove(9_100_301, 2);
-                Equipment.Add(9_100_302, ReinforcedDragoturkeys, 2, RideCapture.ConsumableSlot, null);
+                Equipment.Remove(player, 9_100_301, 2);
+                Equipment.Add(player, 9_100_302, ReinforcedDragoturkeys, 2, RideCapture.ConsumableSlot, null);
                 Assert.Equal(32270, RideCapture.SpellOfEquippedNet());
 
                 var layout = FightSpellLayout.ForFight(1, 1, 0);

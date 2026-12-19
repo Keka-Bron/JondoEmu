@@ -383,7 +383,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task PutOnAsync(NetworkStream stream, TaxCollectorStore.TaxCollector tc, long uid)
         {
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(SessionContext.Current, uid);
             if (item == null) return;
             int type = Forgemagic.TemplateOf(item.Template)?.Type ?? 0;
             if (!TaxCollectorProtocol.SlotOfType.ContainsKey(type)) return;
@@ -394,7 +394,7 @@ namespace Jondo.Unity.Server.Handlers
             long me = SessionContext.State.CharacterId;
             var deposit = StorageStacks.Put(TaxCollectorStore.EquipmentPlace(tc), me, uid, 1);
             if (deposit == null) return;
-            Equipment.Remove(deposit.FromUid, deposit.Moved);
+            Equipment.Remove(SessionContext.Current, deposit.FromUid, deposit.Moved);
             RefreshInventory(me);
             await SessionContext.Current.SendAsync(InventoryMessages.StackRemaining(deposit.FromUid, deposit.LeftInBag));
             await SendAsync(stream, Op.Hkh, TaxCollectorProtocol.BuildEquipmentChanged(tc.Uuid, true,
@@ -408,7 +408,7 @@ namespace Jondo.Unity.Server.Handlers
             var worn = StorageStacks.Find(place, uid);
             var withdrawal = worn == null ? null : StorageStacks.Take(place, me, uid, Math.Max(1, worn.Quantity));
             if (withdrawal == null) return;
-            Equipment.Add(withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag, withdrawal.InBag.Effects);
+            Equipment.Add(SessionContext.Current, withdrawal.InBag.Uid, withdrawal.InBag.Gid, withdrawal.Moved, Equipment.Bag, withdrawal.InBag.Effects);
             RefreshInventory(me);
             await SessionContext.Current.SendAsync(withdrawal.Merged
                 ? InventoryMessages.StackRemaining(withdrawal.InBag.Uid, withdrawal.InBag.Quantity)

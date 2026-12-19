@@ -66,7 +66,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The mutation of the character in session, from his slot.</summary>
         public static Mutation? Current()
         {
-            var item = Equipment.InSlot(Slot);
+            var item = Equipment.InSlot(SessionContext.Current, Slot);
             return item == null ? null : Of(item.Effects);
         }
 

@@ -197,7 +197,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(SessionContext.Current, uid);
             if (delta > 0 && (item == null || !Recycling.Recyclable(item.Template))) return;
             if (index < 0 && bench.Slots.Count >= Recycling.MaxItems) return;
             int now = item == null || item.Position != Equipment.Bag ? 0 : Math.Clamp(had + delta, 0, item.Quantity);
@@ -238,7 +238,7 @@ namespace Jondo.Unity.Server.Handlers
                     stacks++;
                     continue;
                 }
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(me, uid);
                 if (item == null || item.Position != Equipment.Bag) continue;
                 int units = Math.Min(quantity, item.Quantity);
                 if (!await WorkshopHandler.ConsumeAsync(me, item, units, inWorkshop: false)) continue;

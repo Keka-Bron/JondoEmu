@@ -79,12 +79,11 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 if (!delivered.Replayed && target is not null && target.CharacterId == character)
                 {
-                    using var owner = SessionContext.Push(target);
                     try
                     {
                         foreach (var item in delivered.Items)
-                            Equipment.Add(item.Uid, item.Gid, item.Quantity, Equipment.Bag, item.Effects);
-                        GameState.SetInventory(DatabaseManager.LoadInventory(character));
+                            Equipment.Add(target, item.Uid, item.Gid, item.Quantity, Equipment.Bag, item.Effects);
+                        target.State.SetInventory(DatabaseManager.LoadInventory(character));
                     }
                     catch (Exception ex)
                     {
@@ -97,10 +96,9 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new GameActionItemConsumedEvent(giftId));
                 if (!delivered.Replayed && target is not null && target.IsInWorld && target.CharacterId == character)
                 {
-                    using var owner = SessionContext.Push(target);
                     foreach (var item in delivered.Items)
                         await target.SendAsync(new ObjectAddedEvent(ObjectOrigin.OriginUndefined,
-                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(item.Uid)!)));
+                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(target, item.Uid)!, target.State.Language)));
                     await InventoryMessages.WeighAsync(target);
                 }
                 Console.WriteLine($"[Gifts] Gift {giftId} committed to character {delivered.CharacterId}.");

@@ -156,7 +156,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 if (action == Npcs.Trade && npc.NpcId == 5595 && mapId == 207619076L
                     && Quests.Log?.Active(2186) == true
-                    && !Quests.Log.ObjectiveDone(16624) && Equipment.HowMany(23283) == 0)
+                    && !Quests.Log.ObjectiveDone(16624) && Equipment.HowMany(session, 23283) == 0)
                 {
                     await OpenDialogAsync(session, npc, mapId);
                     return;
@@ -583,7 +583,7 @@ namespace Jondo.Unity.Server.Handlers
                 var entregados = new Dictionary<int, int>();
                 foreach (var kv in traidos)
                 {
-                    if (await Managers.Equipment.TakeAsync(stream, kv.Key, kv.Value))
+                    if (await Managers.Equipment.TakeAsync(SessionContext.Current, kv.Key, kv.Value))
                     {
                         entregados[kv.Key] = kv.Value;
                     }
@@ -1019,7 +1019,7 @@ namespace Jondo.Unity.Server.Handlers
             return LineFor(escrito, (breed, active, finished, onStep, objectiveDone) =>
                 escrito.OpeningsThatHold(breed, active, finished, onStep, objectiveDone,
                                          quest => diario != null && diario.CanStart(quest, out _),
-                                         item => Managers.Equipment.HowMany(item) > 0,
+                                         item => Managers.Equipment.HowMany(SessionContext.Current, item) > 0,
                                          criterion => Managers.PlayerCriteria.Met(criterion, SessionContext.State.MapId),
                                          SessionContext.State.CellId,
                                          element => SessionContext.State.ElementsUsed.Contains(element)).ToList());
@@ -1178,11 +1178,11 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
-            if (!VulkaniaWager.Available(choice)) return "Vulkania wager";
-            if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(choice))
+            if (!VulkaniaWager.Available(session, choice)) return "Vulkania wager";
+            if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(session, choice))
                 return "shell collection unavailable";
             if (!HasTradeCurrency(choice)) return "trade (currency unavailable)";
-            if (choice.QualityTrade != null && choice.ResolveTrade(Managers.Equipment.HowMany) == null) return "trade (nothing to trade)";
+            if (choice.QualityTrade != null && choice.ResolveTrade(gid => Managers.Equipment.HowMany(session, gid)) == null) return "trade (nothing to trade)";
             var state = session.State;
             var diario = state.Quests;
             if (diario == null) return choice.Always ? null : "quest log unavailable";
@@ -1198,7 +1198,7 @@ namespace Jondo.Unity.Server.Handlers
             if (choice.StillWaiting.Count == 2
                 && (!diario.ObjectiveDone(choice.StillWaiting[0])
                     || diario.WaitedSince(choice.StillWaiting[0], choice.StillWaiting[1]))) return $"stillWaiting {string.Join(",", choice.StillWaiting)}";
-            if (choice.Holds != 0 && Managers.Equipment.HowMany(choice.Holds) < choice.HoldsCount) return $"holds {choice.Holds} x{choice.HoldsCount} (have {Managers.Equipment.HowMany(choice.Holds)})";
+            if (choice.Holds != 0 && Managers.Equipment.HowMany(session, choice.Holds) < choice.HoldsCount) return $"holds {choice.Holds} x{choice.HoldsCount} (have {Managers.Equipment.HowMany(session, choice.Holds)})";
             if (!Managers.Quests.HandsOverEnough(choice.Objectives(), choice.Partial)) return $"objective handover {string.Join(",", choice.Objectives())} (missing items or souls)";
             if (choice.Criterion.Length > 0 && !Managers.PlayerCriteria.Met(choice.Criterion, state.MapId)) return $"criterion {choice.Criterion}";
             // The keyring's door only while the keyring can open it, as the guardians' own reply.
@@ -1223,10 +1223,10 @@ namespace Jondo.Unity.Server.Handlers
                     return $"{q} (active={diario.Active(q)}, finished={diario.Finished(q)}, criterion={quest?.Criterion ?? "unknown"})";
                 }));
             }
-            if (choice.RefusedNext == 0 && choice.TakesAll.Any(i => Managers.Equipment.HowMany(i) < choice.TakesCount))
-                return $"takesAll missing {string.Join(",", choice.TakesAll.Where(i => Managers.Equipment.HowMany(i) < choice.TakesCount))} x{choice.TakesCount}";
-            if (choice.Takes != 0 && Managers.Equipment.HowMany(choice.Takes) < choice.TakesCount)
-                return $"takes {choice.Takes} x{choice.TakesCount} (have {Managers.Equipment.HowMany(choice.Takes)})";
+            if (choice.RefusedNext == 0 && choice.TakesAll.Any(i => Managers.Equipment.HowMany(session, i) < choice.TakesCount))
+                return $"takesAll missing {string.Join(",", choice.TakesAll.Where(i => Managers.Equipment.HowMany(session, i) < choice.TakesCount))} x{choice.TakesCount}";
+            if (choice.Takes != 0 && Managers.Equipment.HowMany(session, choice.Takes) < choice.TakesCount)
+                return $"takes {choice.Takes} x{choice.TakesCount} (have {Managers.Equipment.HowMany(session, choice.Takes)})";
             return null;
         }
 
@@ -1430,7 +1430,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (int drawn in choice.DrawGifts(Random.Shared))
             {
                 bool cursedAlready = Managers.Forgemagic.TemplateOf(drawn)?.Type == Managers.BonusSlots.CurseType
-                                     && Managers.Equipment.HowMany(drawn) > 0;
+                                     && Managers.Equipment.HowMany(session, drawn) > 0;
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));
             }
             // And the kamas it pays: the mulou's 10,000 for a goblin.
@@ -1882,7 +1882,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (elegidaAhora?.QualityTrade != null)
             {
-                elegidaAhora = elegidaAhora.ResolveTrade(Managers.Equipment.HowMany);
+                elegidaAhora = elegidaAhora.ResolveTrade(gid => Managers.Equipment.HowMany(session, gid));
                 if (elegidaAhora == null)
                 {
                     await CloseAsync(stream);
@@ -1912,7 +1912,7 @@ namespace Jondo.Unity.Server.Handlers
             // What the reply hands over all at once (Nibe Lula's samples): check all of them before
             // charging kamas or leaving any mark, so a refused payment never consumes items or marks.
             if (elegidaAhora != null && elegidaAhora.TakesAll.Count > 0
-                && elegidaAhora.TakesAll.Any(i => Managers.Equipment.HowMany(i) < elegidaAhora.TakesCount))
+                && elegidaAhora.TakesAll.Any(i => Managers.Equipment.HowMany(session, i) < elegidaAhora.TakesCount))
             {
                 var falta = elegidaAhora.RefusedNext == 0 ? null
                     : NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
@@ -1932,7 +1932,7 @@ namespace Jondo.Unity.Server.Handlers
             // A reply that both charges kamas and takes an item must verify the item (and its quest
             // gate, if any) before charging kamas.
             if (elegidaAhora != null && elegidaAhora.Takes != 0
-                && (Managers.Equipment.HowMany(elegidaAhora.Takes) < elegidaAhora.TakesCount
+                && (Managers.Equipment.HowMany(session, elegidaAhora.Takes) < elegidaAhora.TakesCount
                     || (elegidaAhora.StartsQuest != 0 && !ItsQuestIsOpenToHim(elegidaAhora))))
             {
                 return;
@@ -2073,7 +2073,7 @@ namespace Jondo.Unity.Server.Handlers
             bool takesAfterStart = false;
             if (elegidaAhora != null && elegidaAhora.Takes != 0)
             {
-                if (Managers.Equipment.HowMany(elegidaAhora.Takes) < elegidaAhora.TakesCount) return;
+                if (Managers.Equipment.HowMany(session, elegidaAhora.Takes) < elegidaAhora.TakesCount) return;
                 if (elegidaAhora.StartsQuest != 0)
                 {
                     if (!ItsQuestIsOpenToHim(elegidaAhora)) return;
@@ -2601,7 +2601,7 @@ namespace Jondo.Unity.Server.Handlers
             if (tokenShop != null)
             {
                 // Out of the live inventory: tokens won after logging in were not in the login's list.
-                foreach (var item in Equipment.All)
+                foreach (var item in Equipment.All(session))
                 {
                     if (item.Template != tokenShop.TokenGid || item.Position != Equipment.Bag) continue;
                     tokenUid = item.Uid;
@@ -2634,7 +2634,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            Equipment.Add(uid, gid, quantity, Equipment.Bag, effects);
+            Equipment.Add(session, uid, gid, quantity, Equipment.Bag, effects);
 
             if (tokenShop == null)
             {
@@ -2644,7 +2644,7 @@ namespace Jondo.Unity.Server.Handlers
             else
             {
                 // SQLite has already paid for the item. Bring the session's two inventory views up to date.
-                Equipment.Remove(tokenUid, (int)price);
+                Equipment.Remove(session, tokenUid, (int)price);
                 tokenLeft -= (int)price;
                 GameState.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
             }
@@ -2723,13 +2723,13 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (wanted, uid) in request.Objects)
             {
                 if (uid <= 0 || wanted <= 0) continue;
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(session, uid);
                 if (item == null || item.Position != Equipment.Bag
                     || ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow)) continue;
                 int quantity = Math.Min(wanted, item.Quantity);
                 int left = item.Quantity - quantity;
                 if (!DatabaseManager.DestroyCharacterItem(GameState.CharacterId, uid, quantity)) continue;
-                Equipment.Remove(uid, quantity);
+                Equipment.Remove(session, uid, quantity);
 
                 long price = NpcShops.BuyBackOf(item.Template, quantity);
                 GameState.Kamas += price;

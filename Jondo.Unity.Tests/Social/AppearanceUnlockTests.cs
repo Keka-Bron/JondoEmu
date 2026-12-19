@@ -24,7 +24,7 @@ namespace Jondo.Unity.Tests.Social
         {
             long uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, character, template, 1, Equipment.Bag, ""));
-            Equipment.Add(uid, template, 1, Equipment.Bag, "");
+            Equipment.Add(SessionContext.Current, uid, template, 1, Equipment.Bag, "");
             return uid;
         }
 
@@ -55,7 +55,7 @@ namespace Jondo.Unity.Tests.Social
                     Assert.Equal(CosmeticCollectionKind.Head, added.CollectionKind);
                     Assert.Equal(new[] { Male, Female }, added.AddedIds.OrderBy(x => x));
                     Assert.Equal(uid, added.Object!.Uid);
-                    Assert.Null(Equipment.ByUid(uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, uid));
                     Assert.Equal(new long[] { Male, Female },
                                  CosmeticCollectionMessages.Live.ForAccount(Account).Heads.Select(id => (long)id).OrderBy(x => x));
 
@@ -70,7 +70,7 @@ namespace Jondo.Unity.Tests.Social
                     long again = Give(character, OcraFace);
                     await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)again)));
                     await pipe.Quiet();
-                    Assert.NotNull(Equipment.ByUid(again));
+                    Assert.NotNull(Equipment.ByUid(pipe.Session, again));
                 }
             }
             finally

@@ -169,7 +169,7 @@ namespace Jondo.Unity.Server.Handlers
             var failed = new List<long>();
             foreach (long uid in items.Distinct())
             {
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(session, uid);
                 if (item == null || item.Position != Equipment.Bag || !Rides.IsRide(item.Template) || room <= 0)
                 {
                     failed.Add(uid);
@@ -188,7 +188,7 @@ namespace Jondo.Unity.Server.Handlers
                     failed.Add(uid);
                     continue;
                 }
-                Equipment.Remove(uid, item.Quantity);
+                Equipment.Remove(session, uid, item.Quantity);
                 await session.SendAsync(new ObjectDeletedEvent(checked((int)uid)));
                 added.Add((uid, ride));
                 room--;
@@ -230,7 +230,7 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.DestroyCharacterItem(Me, ride.Uid, 1);
                 return false;
             }
-            Equipment.Add(ride.Uid, ride.Gid, 1, Equipment.Bag, effects);
+            Equipment.Add(session, ride.Uid, ride.Gid, 1, Equipment.Bag, effects);
             var legacy = new PlayerItem { Uid = ride.Uid, ItemId = ride.Gid, Quantity = 1, Position = Equipment.Bag, RawEffects = effects };
             foreach (var effect in ride.Effects)
             {
@@ -239,7 +239,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             GameState.AddInventoryItem(legacy);
             await session.SendAsync(new ObjectAddedEvent(ObjectOrigin.Unknown3,
-                InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(ride.Uid)!, session.State.Language)));
+                InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(session, ride.Uid)!, session.State.Language)));
             return true;
         }
 
@@ -357,7 +357,7 @@ namespace Jondo.Unity.Server.Handlers
             var used = new Dictionary<long, int>();
             foreach (var (uid, asked) in fuel)
             {
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(SessionContext.Current, uid);
                 if (item == null || item.Position != Equipment.Bag) continue;
                 var data = FuelOf(item.Template);
                 if (data is not { } f || f.Amount <= 0) continue;
@@ -379,7 +379,7 @@ namespace Jondo.Unity.Server.Handlers
             int paddock = OpenPaddock();
             Stable.Advance(Me, paddock, NowMs);
             var gauges = Stable.GaugesOf(Me, paddock);
-            if (fuel.Keys.Any(uid => Equipment.ByUid(uid) == null))
+            if (fuel.Keys.Any(uid => Equipment.ByUid(session, uid) == null))
             {
                 await session.SendAsync(new PaddockGaugeValuesEvent(new PaddockGaugeValuesCaseRefusal(PaddockGaugeFillError.MissingItem)));
                 return;
@@ -420,11 +420,11 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task SpendAsync(GameSession session, long uid, int count)
         {
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null || count <= 0) return;
             bool whole = count >= item.Quantity;
             if (!DatabaseManager.DestroyCharacterItem(Me, uid, count)) return;
-            Equipment.Remove(uid, count);
+            Equipment.Remove(session, uid, count);
             await session.SendAsync(InventoryMessages.StackRemaining(uid, whole ? 0 : item.Quantity));
         }
 
@@ -481,7 +481,7 @@ namespace Jondo.Unity.Server.Handlers
         private static (Equipment.Item Item, Mating.Makina Makina)? MakinaIn(int? uid)
         {
             if (uid is null or < 0) return null;
-            var item = Equipment.ByUid(uid.Value);
+            var item = Equipment.ByUid(SessionContext.Current, uid.Value);
             if (item == null) return null;
             var makina = Mating.MakinaOf(item.Template);
             return makina == null ? null : (item, makina);

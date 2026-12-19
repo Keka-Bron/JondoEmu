@@ -31,7 +31,7 @@ namespace Jondo.Unity.Server.Handlers
             var me = fight.Buscar(who);
             if (me == null || me.IsMonster || me.EsInvocado || me.IsCompanion || fight.Gone.Contains(who)) return null;
 
-            var stone = Equipment.InSlot(SoulCapture.Slot);
+            var stone = Equipment.InSlot(session, SoulCapture.Slot);
             if (stone == null) return null;
             var (maxLevel, chance) = SoulCapture.PowerOf(stone.Effects);
             if (maxLevel <= 0) return null;
@@ -87,9 +87,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // Legacy inventories can still have another occupant or a stack in the slot.
             // The equipment path evicts those occupants and equips exactly one stone.
-            var replacement = Equipment.All.FirstOrDefault(i => i.Template == stone.Template
+            var replacement = Equipment.All(session).FirstOrDefault(i => i.Template == stone.Template
                     && i.Position == Equipment.Bag && i.Quantity > 0)
-                ?? Equipment.All.FirstOrDefault(i => i.Template == stone.Template
+                ?? Equipment.All(session).FirstOrDefault(i => i.Template == stone.Template
                     && i.Position == SoulCapture.Slot && i.Quantity > 0);
             if (replacement != null)
             {
@@ -110,7 +110,7 @@ namespace Jondo.Unity.Server.Handlers
                         ? "Qa=592&Qo>3828&Qo<3932&PO!34132"
                         : AsCarried(criterion);
                     if (!FightHandler.SeLoLleva(fight, captureCriterion, monsterId: monster)) continue;
-                    if (await Equipment.GiveAsync(SessionContext.Current, item, 1))
+                    if (await Equipment.GiveAsync(session, item, 1))
                     {
                         await Quests.OnGatheredAsync(SessionContext.Current, item,
                             fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId);
@@ -178,7 +178,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> GrantAsync(GameSession session, SoulCapture.Stone full)
         {
             using var context = SessionContext.Push(session);
-            var item = Equipment.Create(full.Item, 1, full.Effects);
+            var item = Equipment.Create(session, full.Item, 1, full.Effects);
             if (item == null)
             {
                 Console.WriteLine($"[Souls] Could not add captured soul stone {full.Item} to the inventory.");

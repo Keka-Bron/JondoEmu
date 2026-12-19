@@ -48,11 +48,11 @@ public sealed class BrotherhoodNecronyxTests
                 await NpcHandler.ReplyAsync(p.Session,new(reply));
             }
             Assert.All(Enumerable.Range(13476,9), o=>Assert.True(log.ObjectiveDone(o), $"Missing {o}"));
-            Assert.All(Ingredients, i=>Assert.Equal(0,Equipment.HowMany(i.Item)));
-            Assert.Equal(1,Equipment.HowMany(19397));
+            Assert.All(Ingredients, i=>Assert.Equal(0,Equipment.HowMany(p.Session, i.Item)));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 19397));
             await Open();
             Assert.DoesNotContain(36252L,p.Session.State.LastNpcReplies);
-            Assert.Equal(1,Equipment.HowMany(19397));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 19397));
         }
         finally { Clean(); }
     }
@@ -61,7 +61,7 @@ public sealed class BrotherhoodNecronyxTests
     {
         long uid=DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,template,count,Equipment.Bag,""));
-        Equipment.Add(uid,template,count,Equipment.Bag,"");
+        Equipment.Add(SessionContext.Current, uid,template,count,Equipment.Bag,"");
     }
     private static void Clean()
     {

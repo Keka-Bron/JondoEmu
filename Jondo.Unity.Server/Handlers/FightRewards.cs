@@ -80,16 +80,10 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Prospecting: a hundred, a tenth of chance, and what the gear gives.</summary>
-        private static int ProspectingOf(GameSession session)
+        internal static int ProspectingOf(GameSession session)
         {
-            using (SessionContext.Push(session)) return ProspectingNow();
-        }
-
-        /// <summary>The prospecting of the session in context.</summary>
-        internal static int ProspectingNow()
-        {
-            Equipment.Bonuses().TryGetValue(Stat.Prospecting, out long fromGear);
-            return (int)Math.Clamp(100L + SessionContext.State.TotalChance / 10 + fromGear, int.MinValue, int.MaxValue);
+            Equipment.Bonuses(session).TryGetValue(Stat.Prospecting, out long fromGear);
+            return (int)Math.Clamp(100L + session.State.TotalChance / 10 + fromGear, int.MinValue, int.MaxValue);
         }
 
         /// <summary>
@@ -331,7 +325,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             long total = paying.Sum(m => (long)m.XpReward);
             if (xp <= 0 || total <= 0) return xp;
-            var worn = Equipment.WornTemplates();
+            var worn = Equipment.WornTemplates(SessionContext.Current);
             double raised = 0;
             foreach (var monster in paying)
             {

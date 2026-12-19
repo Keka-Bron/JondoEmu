@@ -77,7 +77,7 @@ public sealed class AfterSelectionFlowTests
             // Initial selection precedes world entry, so neither socket receives world broadcasts.
             await using var own = await ClientPipe.OpenAsync(account, character, 191105026, codec: ownCodec, enterWorld: false);
             await using var other = await ClientPipe.OpenAsync(otherAccount, otherCharacter, 191105026, codec: otherCodec, enterWorld: false);
-            using (SessionContext.Push(own.Session)) Equipment.LoadFrom(character);
+            Equipment.LoadFrom(own.Session);
             own.Session.State.Kamas = 123;
             own.Session.State.StatStrength = 17;
             own.Session.State.ScrolledStrength = 3;

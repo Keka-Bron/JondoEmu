@@ -258,8 +258,8 @@ public sealed class GuildStateFlowTests : IDisposable
             using var context = SessionContext.Push(leader.Session);
             using var turn = await leader.Session.EnterTurnAsync();
             int template = emblem ? GuildHandler.ReEmblemPotionTemplate : GuildHandler.RenamePotionTemplate;
-            Assert.True(await Equipment.GiveAsync(leader.ToClient, template, 1));
-            Assert.True(await GuildHandler.TryUsePotionAsync(leader.ToClient, Equipment.All.Single(item => item.Template == template)));
+            Assert.True(await Equipment.GiveAsync(leader.Session, template, 1));
+            Assert.True(await GuildHandler.TryUsePotionAsync(leader.ToClient, Equipment.All(leader.Session).Single(item => item.Template == template)));
             await UntilLegacy(leader, Op.Jje);
             if (emblem)
                 await GuildHandler.ReEmblemAsync(leader.ToClient, ConnectionProtocol.Push(Op.Jhz,

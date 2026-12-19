@@ -20,18 +20,18 @@ internal sealed partial class CharacterWorld
         => ((GameSession)recipient).SendAsync(InfoMessages.Notice($"<color=#FF0000><b>{text}</b></color>"));
 
     public int QuestItemCount(ICharacterSession session, int item)
-        => CommissionHandler.As((GameSession)session, () => Equipment.HowMany(item));
+        => Equipment.HowMany((GameSession)session, item);
 
     /// <summary>What one can give of an item and still keep his own share: his bag's unbound stacks.</summary>
     public int SpareQuestItems(ICharacterSession session, int item, int keeps)
-        => CommissionHandler.As((GameSession)session, () =>
-        {
-            int over = Equipment.HowMany(item) - keeps;
-            return over <= 0 ? 0 : Math.Min(over, Movable(item).Sum(i => i.Quantity));
-        });
+    {
+        var owner = (GameSession)session;
+        int over = Equipment.HowMany(owner, item) - keeps;
+        return over <= 0 ? 0 : Math.Min(over, Movable(owner, item).Sum(i => i.Quantity));
+    }
 
-    private static List<Equipment.Item> Movable(int item)
-        => Equipment.All.Where(i => i.Template == item && i.Position == Equipment.Bag
+    private static List<Equipment.Item> Movable(GameSession session, int item)
+        => Equipment.All(session).Where(i => i.Template == item && i.Position == Equipment.Bag
                                     && !ItemBinding.CharacterOnly(i.Effects)).ToList();
 
     /// <summary>Up to <paramref name="count"/> of an item from one bag into the other, as a trade moves them.</summary>
@@ -41,17 +41,17 @@ internal sealed partial class CharacterWorld
         var receiver = (GameSession)destination;
         int moved = 0;
         if (count <= 0) return 0;
-        var stacks = CommissionHandler.As(giver, () => Movable(item));
+        var stacks = Movable(giver, item);
         foreach (var stack in stacks)
         {
             int quantity = Math.Min(count - moved, stack.Quantity);
             if (quantity <= 0) break;
-            var given = CommissionHandler.As(giver, () => TradeHandler.Give(stack.Uid, quantity, ownAccount: true));
+            var given = TradeHandler.Give(giver, stack.Uid, quantity, ownAccount: true);
             if (given == null) continue;
             await giver.SendAsync(given.Value.Update);
             await giver.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, item));
 
-            var received = CommissionHandler.As(receiver, () => TradeHandler.Receive(given.Value.Gid, quantity, given.Value.Effects));
+            var received = TradeHandler.Receive(receiver, given.Value.Gid, quantity, given.Value.Effects);
             if (received == null)
             {
                 Console.WriteLine($"[Character world] {quantity}x{item} out of {giver.CharacterId}'s bag did not reach {receiver.CharacterId}'s.");

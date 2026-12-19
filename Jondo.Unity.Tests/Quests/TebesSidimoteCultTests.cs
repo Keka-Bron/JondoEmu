@@ -47,7 +47,7 @@ public sealed class TebesSidimoteCultTests
                 Assert.True(await QuestEngine.OnInteractiveUsedAsync(p.Session,m,e));
                 Assert.True(log.ObjectiveDone(o));
                 Assert.False(await QuestEngine.OnInteractiveUsedAsync(p.Session,m,e));
-                if(item!=0)Assert.Equal(1,Equipment.HowMany(item));
+                if(item!=0)Assert.Equal(1,Equipment.HowMany(p.Session, item));
             }
             await Talk(p,3953,Camp,27868);Assert.DoesNotContain(33451L,p.Session.State.LastNpcReplies);
             var last=clues.Last();p.Session.State.MapId=last.m;
@@ -77,11 +77,11 @@ public sealed class TebesSidimoteCultTests
             Assert.DoesNotContain(Npcs.OnMap(Cave),s=>s.NpcId is 3954 or 3955);
             await Enter(p,Camp);Assert.False(log.ObjectiveDone(12575));
             await Talk(p,3915,Cave,27891);await Choose(p,33475,33474,33473);
-            Assert.True(log.ObjectiveDone(12574));Assert.Equal(1,Equipment.HowMany(18882));
+            Assert.True(log.ObjectiveDone(12574));Assert.Equal(1,Equipment.HowMany(p.Session, 18882));
             await Enter(p,Camp);Assert.True(log.ObjectiveDone(12575));
             await Talk(p,3953,Camp,27875);await Choose(p,33459,33458,33457,33456,33455);
-            Assert.True(log.Finished(1874));Assert.Equal(0,Equipment.HowMany(18882));
-            Assert.Equal(3,Equipment.HowMany(19071));Assert.Equal(3,Equipment.HowMany(19070));
+            Assert.True(log.Finished(1874));Assert.Equal(0,Equipment.HowMany(p.Session, 18882));
+            Assert.Equal(3,Equipment.HowMany(p.Session, 19071));Assert.Equal(3,Equipment.HowMany(p.Session, 19070));
             Assert.True(log.CanStart(1875,out _));
             QuestEngine.LoadFrom(Character);Assert.True(QuestEngine.Log!.Finished(1874));
         }finally{Clean();}
@@ -114,7 +114,7 @@ public sealed class TebesSidimoteCultTests
             await QuestWatcher.FightEndedAsync(p.Session,Fight(Hunter,4881),true);
             Assert.All(Enumerable.Range(12652,4),o=>Assert.True(log.ObjectiveDone(o)));
             await Talk(p,3988,Hunter,27864);await Choose(p,33441,33440);
-            Assert.True(log.Finished(1882));Assert.Equal(3,Equipment.HowMany(19073));Assert.Equal(3,Equipment.HowMany(19072));
+            Assert.True(log.Finished(1882));Assert.Equal(3,Equipment.HowMany(p.Session, 19073));Assert.Equal(3,Equipment.HowMany(p.Session, 19072));
             QuestEngine.LoadFrom(Character);Assert.True(QuestEngine.Log!.Finished(1882));
         }finally{Clean();}
     }

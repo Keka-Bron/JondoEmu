@@ -67,12 +67,12 @@ internal sealed class GameEntryBackend : IGameEntryBackend
 
     public void LoadCharacterState(GameSession session, DbCharacter character)
     {
-        Managers.Equipment.LoadFrom(character.Id);
+        Managers.Equipment.LoadFrom(session);
         Managers.SpellChoices.LoadFrom(character.Id);
         Managers.Quests.LoadFrom(character.Id);
         Managers.Achievements.LoadFrom(character.Id);
         Managers.Emotes.LoadFrom(character.Id);
-        Managers.Equipment.TakeOffReserved();
+        Managers.Equipment.TakeOffReserved(session, Managers.ItemCriteria.Holds);
         session.State.ElementsUsed = DatabaseManager.LoadElementsUsed(character.Id);
     }
 

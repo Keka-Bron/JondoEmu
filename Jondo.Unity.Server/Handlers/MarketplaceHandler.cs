@@ -338,7 +338,7 @@ namespace Jondo.Unity.Server.Handlers
             using var actor = SessionContext.Push(me); // Character persistence and the bag mirror.
             me.State.Kamas -= listing.Price;
             DatabaseManager.SaveCurrentCharacter();
-            var received = TradeHandler.Receive(listing.Gid, listing.Quantity, MarketplaceEvents.PurchasedEffects(listing));
+            var received = TradeHandler.Receive(me, listing.Gid, listing.Quantity, MarketplaceEvents.PurchasedEffects(listing));
             if (received == null)
             {
                 me.State.Kamas += listing.Price;
@@ -385,9 +385,9 @@ namespace Jondo.Unity.Server.Handlers
             var window = WindowOf(me, out var house);
             if (window == null || !window.Selling) return;
             var (price, uid, lot) = request;
-            using var actor = SessionContext.Push(me); // Equipment and character persistence.
+            using var actor = SessionContext.Push(me); // Character persistence.
 
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(me, uid);
             if (item == null || item.Position != Equipment.Bag || price <= 0 || house.LotIndex(lot) < 0
                 || item.Quantity < lot || ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow))
             {
@@ -421,14 +421,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var given = TradeHandler.Give(uid, lot);
+            var given = TradeHandler.Give(me, uid, lot);
             if (given == null) return;
             var added = MarketplaceListings.Add(house, me.CharacterId, account, given.Value.Gid, template.Type,
                                                 lot, given.Value.Effects, price, Clock());
             if (added == null)
             {
                 // Could not be written: the lot goes back where it was.
-                var back = TradeHandler.Receive(given.Value.Gid, lot, given.Value.Effects);
+                var back = TradeHandler.Receive(me, given.Value.Gid, lot, given.Value.Effects);
                 await me.SendAsync(given.Value.Update);
                 if (back != null) await me.SendAsync(back.Value.Update);
                 return;
@@ -466,7 +466,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             var (listing, offer) = taken.Value;
 
-            var received = CommissionHandler.As(me, () => TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects));
+            var received = TradeHandler.Receive(me, listing.Gid, listing.Quantity, listing.Effects);
             if (received == null)
             {
                 Console.WriteLine($"[Marketplaces] Listing {listing.Id} could not reach {me.CharacterId}'s bag.");
@@ -608,7 +608,7 @@ namespace Jondo.Unity.Server.Handlers
             var seller = SessionRegistry.FindByCharacter(listing.SellerCharacterId);
             if (seller != null && seller.IsInWorld)
             {
-                var received = CommissionHandler.As(seller, () => TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects));
+                var received = TradeHandler.Receive(seller, listing.Gid, listing.Quantity, listing.Effects);
                 if (received != null)
                 {
                     await seller.SendAsync(received.Value.Update);

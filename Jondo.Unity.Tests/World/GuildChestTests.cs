@@ -136,7 +136,7 @@ namespace Jondo.Unity.Tests.World
                 {
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, leader, 17626, 1, Equipment.Bag, null));
-                    Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, uid, 17626, 1, Equipment.Bag, null);
 
                     // Frames 26-32.
                     await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
@@ -204,7 +204,7 @@ namespace Jondo.Unity.Tests.World
                 {
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, leader, 289, 5, Equipment.Bag, null));
-                    Equipment.Add(uid, 289, 5, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, uid, 289, 5, Equipment.Bag, null);
                     await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                     await pipe.Take(6);   // iwn, ivl, kbk, iwb, jlo, jlq
                     Assert.True(await StorageHandler.MoveInWindowAsync(pipe.Session, 5, uid));

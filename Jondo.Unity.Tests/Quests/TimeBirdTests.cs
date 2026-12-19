@@ -108,12 +108,12 @@ public sealed class TimeBirdTests
             Assert.True(log.ObjectiveDone(9502));
             await Talk(Stone, 2804, 24194, 24193, 24192, 24191);
             Assert.True(log.ObjectiveDone(9503));
-            Assert.Equal(1, Equipment.HowMany(16139));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 16139));
             Assert.DoesNotContain(Npcs.OnMap(Well), n => n.NpcId == 2657);
             await Talk(Well, 2701, 23428, 24202, 24201, 24200, 24199);
             Assert.True(log.ObjectiveDone(9504));
             Assert.False(log.ObjectiveDone(9505));
-            Assert.Equal(0, Equipment.HowMany(16139));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 16139));
             Assert.DoesNotContain(Npcs.OnMap(Well), n => n.NpcId is 2657 or 2701);
             await Talk(Well, 2804);
             Assert.Contains(24204L, pipe.Session.State.LastNpcReplies);

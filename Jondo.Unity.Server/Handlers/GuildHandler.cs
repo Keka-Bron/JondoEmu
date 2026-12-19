@@ -325,8 +325,8 @@ namespace Jondo.Unity.Server.Handlers
             name = (name ?? "").Trim();
             if (!IsValidGuildName(name)) return "guild.create.invalidname";
             if (GuildStore.ByName(name) != null) return "guild.create.exists";
-            if (Equipment.HowMany(GuildalogemTemplate) < 1) return "guild.create.nogem";
-            if (!await Equipment.TakeAsync(stream, GuildalogemTemplate, 1)) return "guild.create.nogem";
+            if (Equipment.HowMany(session, GuildalogemTemplate) < 1) return "guild.create.nogem";
+            if (!await Equipment.TakeAsync(session, GuildalogemTemplate, 1)) return "guild.create.nogem";
 
             var guild = GuildStore.Create(founderCharacterId, name, symbol, symbolColor, background, symbolRgb);
 

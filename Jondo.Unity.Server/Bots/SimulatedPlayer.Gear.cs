@@ -474,7 +474,7 @@ namespace Jondo.Unity.Server.Bots
             {
                 foreach (var (gid, quantity) in items)
                 {
-                    if (!await Equipment.GiveAsync(stream, gid, quantity)) continue;
+                    if (!await Equipment.GiveAsync(session, gid, quantity)) continue;
                     session.State.Kamas = Math.Max(0, session.State.Kamas - Outfitter.BasePrice(gid) * quantity);
                 }
                 await session.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(session.State.Kamas));
@@ -615,7 +615,7 @@ namespace Jondo.Unity.Server.Bots
                     using (await session.EnterTurnAsync())
                     using (SessionContext.Push(session))
                     {
-                        var item = Equipment.ByUid(uid);
+                        var item = Equipment.ByUid(session, uid);
                         int reserve = Math.Max(houseId == ResourceHouse ? 30 : 0, QuestReserveFor(template));
                         stillSurplus = item != null && item.Position == Equipment.Bag
                             && item.Template == template && item.Quantity >= lot && item.Quantity - lot >= reserve;

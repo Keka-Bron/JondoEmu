@@ -41,7 +41,7 @@ namespace Jondo.Unity.Tests.Quests
                 var step = QuestEngine.Book!.Of(quest)!.Steps.First(s => s.Objectives.Any(o => o.Id == 9244));
                 var run = log.Restore(quest, step.Id, null, false);
                 run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != 9244).Select(o => o.Id));
-                Assert.Equal(0, Equipment.HowMany(flask));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, flask));
 
                 pipe.Session.State.MapId = qiuMap;
                 pipe.Session.State.OpenDialogueNpcId = npc;
@@ -49,7 +49,7 @@ namespace Jondo.Unity.Tests.Quests
                 pipe.Session.State.OpenDialogueMessage = 19215;
                 await NpcHandler.ReplyAsync(pipe.Session, new(22903));
                 Assert.True(log.ObjectiveDone(9244));
-                Assert.Equal(1, Equipment.HowMany(flask));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, flask));
             }
             finally
             {
@@ -85,10 +85,10 @@ namespace Jondo.Unity.Tests.Quests
 
                 // The wooden crate in the middle of the room: the client offers it with no skill and
                 // sends the use of instance 497852.
-                Assert.Equal(0, Equipment.HowMany(16021));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, 16021));
                 bool used = await QuestEngine.OnInteractiveUsedAsync(pipe.Session, lowerFloor, 487852, 497852);
                 Assert.True(used && log.ObjectiveDone(9404), $"used {used}; done {string.Join(",", log.Run(quest)?.Done ?? new())}");
-                Assert.Equal(1, Equipment.HowMany(16021));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 16021));
             }
             finally
             {
@@ -116,12 +116,12 @@ namespace Jondo.Unity.Tests.Quests
                 var step = QuestEngine.Book!.Of(quest)!.Steps.First(s => s.Objectives.Any(o => o.Id == 9243));
                 var run = log.Restore(quest, step.Id, null, false);
                 run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != 9243).Select(o => o.Id));
-                Assert.Equal(0, Equipment.HowMany(follower));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, follower));
 
                 pipe.Session.State.MapId = zaapMap;
                 await QuestEngine.OnTalkingToAsync(pipe.Session, overseer);
                 Assert.True(log.ObjectiveDone(9243));
-                Assert.Equal(1, Equipment.HowMany(follower));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, follower));
             }
             finally
             {

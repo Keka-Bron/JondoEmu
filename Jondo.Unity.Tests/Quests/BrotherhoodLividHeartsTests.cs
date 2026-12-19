@@ -32,7 +32,7 @@ public sealed class BrotherhoodLividHeartsTests
             var step=QuestEngine.Book!.Of(Q)!.Steps.Last();
             log.Restore(Q,step.Id,"13590,13591,13592,13593,13694,13695",false);
             var items=step.Rewards.Where(r=>r.For(200)).SelectMany(r=>r.Items)
-                .GroupBy(i=>i.Item).Select(g=>(Item:g.Key,Count:g.Sum(x=>x.Count),Before:Equipment.HowMany(g.Key))).ToArray();
+                .GroupBy(i=>i.Item).Select(g=>(Item:g.Key,Count:g.Sum(x=>x.Count),Before:Equipment.HowMany(p.Session, g.Key))).ToArray();
             await Talk(p,4197,Domain,36449,36448,36447);
             Assert.True(log.ObjectiveDone(13726));
             var towers=new[]{
@@ -69,12 +69,12 @@ public sealed class BrotherhoodLividHeartsTests
             long kamasAfter=p.Session.State.Kamas, xpAfter=p.Session.State.Experience;
             Assert.True(kamasAfter>kamasBefore); Assert.True(xpAfter>xpBefore);
             Assert.True(log.Finished(Q));
-            foreach(var item in items) Assert.Equal(item.Before+item.Count,Equipment.HowMany(item.Item));
+            foreach(var item in items) Assert.Equal(item.Before+item.Count,Equipment.HowMany(p.Session, item.Item));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.Finished(Q));
             Assert.False(await QuestEngine.CompleteByReplyAsync(p.Session,Q,13737));
             Assert.Equal(kamasAfter,p.Session.State.Kamas); Assert.Equal(xpAfter,p.Session.State.Experience);
-            foreach(var item in items) Assert.Equal(item.Before+item.Count,Equipment.HowMany(item.Item));
+            foreach(var item in items) Assert.Equal(item.Before+item.Count,Equipment.HowMany(p.Session, item.Item));
         }
         finally { Clean(); }
     }

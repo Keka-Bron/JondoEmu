@@ -154,7 +154,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (run != null)
             {
-                if (!Done(run, today!.Bring) && Equipment.HowMany(today.Bring.ItemId) >= Math.Max(1, today.Bring.ItemCount))
+                if (!Done(run, today!.Bring) && Equipment.HowMany(SessionContext.Current, today.Bring.ItemId) >= Math.Max(1, today.Bring.ItemCount))
                     replies.Add(HandTheOffering);
                 if (Done(run, today.Bring) && Done(run, today.Prayer) && Done(run, today.Saint) && !Done(run, today.Back))
                     replies.Add(SpokeWithTheSpirit);
@@ -210,12 +210,12 @@ namespace Jondo.Unity.Server.Handlers
 
             if (reply == HandTheOffering && current != null && RunOf(current.Quest) is { } run && !Done(run, current.Bring))
             {
-                int wanted = Math.Max(1, current.Bring.ItemCount), carried = Equipment.HowMany(current.Bring.ItemId);
+                int wanted = Math.Max(1, current.Bring.ItemCount), carried = Equipment.HowMany(SessionContext.Current, current.Bring.ItemId);
                 if (carried < wanted) return Close;
                 // «Retira los que quieras conservar y luego vuelve a verme con la cantidad necesaria
                 // -ni más, ni menos-»: more than asked, and he does not know which to take.
                 if (carried > wanted) return (TooMany, new[] { Goodbye }, Array.Empty<string>());
-                if (!await Equipment.TakeAsync(stream, current.Bring.ItemId, wanted)) return Close;
+                if (!await Equipment.TakeAsync(SessionContext.Current, current.Bring.ItemId, wanted)) return Close;
                 await QuestEngine.TickAsync(SessionContext.Current, current.Quest, current.Bring.Id);
                 Console.WriteLine($"[Almanax] {Me} makes the offering of quest {current.Quest}.");
                 return (OfferingMade, new[] { GoAndPray }, new[] { Me });
@@ -246,7 +246,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (QuestEngine.Log?.Finished(CompensationQuest) == true) QuestEngine.Forget(CompensationQuest);
                 if (RunOf(CompensationQuest) == null
                     && !await QuestEngine.StartAsync(SessionContext.Current, CompensationQuest)) return Close;
-                if (!await Equipment.TakeAsync(stream, PlertiCylinder, Math.Max(1, objective.ItemCount))) return Close;
+                if (!await Equipment.TakeAsync(SessionContext.Current, PlertiCylinder, Math.Max(1, objective.ItemCount))) return Close;
                 await QuestEngine.TickAsync(SessionContext.Current, CompensationQuest, objective.Id);
                 return (CylinderRewarded, new[] { Goodbye }, Array.Empty<string>());
             }
@@ -257,7 +257,7 @@ namespace Jondo.Unity.Server.Handlers
                 var dragon = Almanax.Dragon;
                 var objective = QuestEngine.Book?.Of(dragon.Quest)?.Steps.SelectMany(s => s.Objectives)
                                            .FirstOrDefault(o => o.ConsumesItems && o.ItemId == dragon.Page);
-                if (objective == null || !await Equipment.TakeAsync(stream, dragon.Page, dragon.Pages)) return Close;
+                if (objective == null || !await Equipment.TakeAsync(SessionContext.Current, dragon.Page, dragon.Pages)) return Close;
                 await QuestEngine.TickAsync(SessionContext.Current, dragon.Quest, objective.Id);
                 return (DolmanaxGiven, new[] { MissionOver }, Array.Empty<string>());
             }
@@ -287,7 +287,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var log = QuestEngine.Log;
             return log != null && QuestEngine.Book?.Of(CompensationQuest) != null
-                   && Equipment.HowMany(PlertiCylinder) > 0
+                   && Equipment.HowMany(SessionContext.Current, PlertiCylinder) > 0
                    && (log.Active(CompensationQuest) || log.Finished(CompensationQuest) || QuestEngine.MayTake(CompensationQuest));
         }
 
@@ -295,7 +295,7 @@ namespace Jondo.Unity.Server.Handlers
         private static bool DragonReady()
         {
             var dragon = Almanax.Dragon;
-            return dragon.Quest != 0 && RunOf(dragon.Quest) != null && Equipment.HowMany(dragon.Page) >= dragon.Pages;
+            return dragon.Quest != 0 && RunOf(dragon.Quest) != null && Equipment.HowMany(SessionContext.Current, dragon.Page) >= dragon.Pages;
         }
 
         // ─── The altar ────────────────────────────────────────────────────────────────────────

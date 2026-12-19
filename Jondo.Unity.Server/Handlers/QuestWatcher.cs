@@ -44,7 +44,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             // The description of Clé du Destin says a fight breaks the blessing.
-            if (Equipment.HowMany(12581) > 0)
+            if (Equipment.HowMany(session, 12581) > 0)
                 await Equipment.TakeAsync(session, 12581, 1);
             if (!won)
             {
@@ -143,7 +143,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before)))
                         continue;
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
-                    if (binding.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
+                    if (binding.Worn.Any(w => Equipment.HowManyWorn(session, w.Item) < w.Count)) continue;
                     if (!binding.AllowsFightParty(alone)) continue;
                     if (run.QuestId == 2471 && objective.Id == 18704 && !NascheriteOrdealEarned(session, fight))
                         continue;
@@ -227,7 +227,7 @@ namespace Jondo.Unity.Server.Handlers
                         && row.MapId != mapId && !SameDungeonRoom(row.MapId, mapId)) continue;
                     if (row?.Kind == QuestBindingKind.Order && row.FightMaps.Count > 0
                         && !row.FightMaps.Contains(mapId)) continue;
-                    if (row != null && row.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
+                    if (row != null && row.Worn.Any(w => Equipment.HowManyWorn(session, w.Item) < w.Count)) continue;
 
                     // Native monster objectives also honour authored prerequisites: generic
                     // ordering permits talks in any order, but an explicit instruction must
@@ -276,8 +276,8 @@ namespace Jondo.Unity.Server.Handlers
                     if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before)))
                         continue;
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
-                    if (binding.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
-                    if (binding.Unarmed && Equipment.HoldsWeapon)
+                    if (binding.Worn.Any(w => Equipment.HowManyWorn(session, w.Item) < w.Count)) continue;
+                    if (binding.Unarmed && Equipment.HoldsWeapon(session))
                     {
                         System.Console.WriteLine($"[Quests] Objective {objective.Id}: won with a weapon in hand; it wants bare hands.");
                         continue;

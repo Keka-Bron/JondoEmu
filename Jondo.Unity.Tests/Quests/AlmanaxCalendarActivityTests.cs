@@ -270,7 +270,7 @@ namespace Jondo.Unity.Tests.Quests
                     var won = Victory(map, members);
                     await QuestWatcher.FightEndedAsync(pipe.Session, won, won: false);
                     Assert.False(QuestEngine.Log.ObjectiveDone(objective));
-                    Assert.Equal(0, Equipment.HowMany(item));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
 
                     foreach (int level in new[] { 20, 30, 39, 50, 109, 110, 200 })
                     {
@@ -282,7 +282,7 @@ namespace Jondo.Unity.Tests.Quests
                     pipe.Session.State.CharacterLevel = 200;
                     var loot = Loot(won);
                     Assert.Equal(2, loot[item]);
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, item, loot[item]));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, item, loot[item]));
                     await QuestWatcher.FightEndedAsync(pipe.Session, won, won: true);
                     Assert.True(QuestEngine.Log.ObjectiveDone(objective));
                     Assert.Null(NpcFights.For(npc, map, reply));
@@ -295,7 +295,7 @@ namespace Jondo.Unity.Tests.Quests
                         Talk(pipe.Session, npc, e.GetProperty("opening").GetInt64());
                         await Reply(pipe, e.GetProperty("healReply").GetInt64());
                         Assert.Equal(0, RestingLife.MissingAt(Character, DateTime.UtcNow));
-                        Assert.Equal(2, Equipment.HowMany(item));
+                        Assert.Equal(2, Equipment.HowMany(pipe.Session, item));
                     }
                 }
 
@@ -311,7 +311,7 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.True(QuestEngine.Log.Finished(quest));
                 Assert.Equal(experience + expected, pipe.Session.State.Experience);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
-                foreach (var e in p.GetProperty("encounters").EnumerateArray()) Assert.Equal(0, Equipment.HowMany(e.GetProperty("item").GetInt32()));
+                foreach (var e in p.GetProperty("encounters").EnumerateArray()) Assert.Equal(0, Equipment.HowMany(pipe.Session, e.GetProperty("item").GetInt32()));
 
                 long paid = pipe.Session.State.Experience;
                 Talk(pipe.Session, giverNpc, finish.GetProperty("opening").GetInt64());

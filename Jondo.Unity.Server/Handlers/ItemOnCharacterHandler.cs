@@ -37,7 +37,7 @@ namespace Jondo.Unity.Server.Handlers
             var (target, uid) = request;
             var stream = session.Stream!;
 
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null || item.Quantity <= 0) return;
             if (item.Template != IronScissors)
             {
@@ -60,7 +60,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (!await Equipment.GiveAsync(stream, lockOfHair, 1)) return;
+            if (!await Equipment.GiveAsync(session, lockOfHair, 1)) return;
             await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, lockOfHair));
             Console.WriteLine($"[Items] {state.CharacterName} cuts a lock of hair off {target} (class {other.Breed}): item {lockOfHair}.");
         }

@@ -68,8 +68,6 @@ internal static class PartyMessages
 
     private static PartyMemberInformation Information(GameSession session)
     {
-        // Equipment and combat calculations must run as the depicted member, not the viewer.
-        using var member = SessionContext.Push(session);
         var state = session.State;
         var stats = session.Combat;
         var map = MapManager.GetMapInfo(state.MapId);
@@ -77,7 +75,7 @@ internal static class PartyMessages
         int maxLife = Math.Max(1, fighter?.MaxHP ?? stats.GetPlayerMaxHp());
         int life = fighter == null ? RestingLife.LifeAt(session.CharacterId, maxLife, DateTime.UtcNow)
             : Math.Clamp(fighter.CurrentHP, 0, maxLife);
-        Equipment.Bonuses().TryGetValue(Stat.Prospecting, out long bonus);
+        Equipment.Bonuses(session).TryGetValue(Stat.Prospecting, out long bonus);
         int prospecting = 100 + state.TotalChance / 10 + (int)bonus;
         return new(SocialStatusMessages.Status(state), [], map == null ? null : Coordinates(state.MapId, map), null,
             new PartyUpdateCommonsInformation(ConnectionProtocol.RegenerationRate, prospecting, life, maxLife), stats.GetPlayerInitiative());

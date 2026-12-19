@@ -238,7 +238,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             foreach (var (template, quantity) in spent)
             {
-                if (Equipment.HowMany(template) >= quantity) continue;
+                if (Equipment.HowMany(session, template) >= quantity) continue;
                 Console.WriteLine($"[Items] Using item {item.Template} needs {quantity} x {template}.");
                 return true;
             }
@@ -330,12 +330,12 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // Spending used to verify ownership too. A stale or missing UID must
                 // not grant an alteration or another quest tool when the item is kept.
-                var held = Equipment.ByUid(item.Uid);
+                var held = Equipment.ByUid(session, item.Uid);
                 if (held == null || held.Template != item.Template || held.Quantity <= 0) return true;
             }
             else if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
             foreach (var (template, quantity) in spent)
-                if (await Equipment.TakeAsync(stream, template, quantity))
+                if (await Equipment.TakeAsync(session, template, quantity))
                     await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, template));
             if (typed.Any(g => g.Type == BonusSlots.BoostFoodType) || gains.Any(AlterationCatalogue.IsCandy))
                 await AlterationHandler.DropCandyEffectsAsync(session);
@@ -355,7 +355,7 @@ namespace Jondo.Unity.Server.Handlers
                 var slots = BonusSlots.SlotsFor(type);
                 if (slots.Count > 0)
                 {
-                    var put = await PlaceAsync(stream, template, slots);
+                    var put = await PlaceAsync(session, template, slots);
                     if (put != null) placed = true;
                     if (put != null && SlotLooks.ChangesTheLook(put.Effects)) redraw = true;
                     continue;
@@ -400,7 +400,7 @@ namespace Jondo.Unity.Server.Handlers
                     continue;
                 }
                 var slots = BonusSlots.SlotsFor(type);
-                var put = slots.Count > 0 ? await PlaceAsync(stream, template, slots) : null;
+                var put = slots.Count > 0 ? await PlaceAsync(SessionContext.Current, template, slots) : null;
                 if (put == null)
                 {
                     if (!await WorkshopHandler.GiveAsync(stream, template, 1)) continue;
@@ -427,31 +427,28 @@ namespace Jondo.Unity.Server.Handlers
         /// its slots, or the one whose item has the fewest fights left. Told with an iua into the slot,
         /// as the orbalantir's mutation arrives.
         /// </summary>
-        internal static async Task<Equipment.Item?> PlaceAsync(NetworkStream stream, int template, IReadOnlyList<int> slots)
+        internal static async Task<Equipment.Item?> PlaceAsync(GameSession session, int template, IReadOnlyList<int> slots)
         {
-            long character = SessionContext.State.CharacterId;
             if (!DatabaseManager.TryGetItemTemplateEffects(template, out string json)) return null;
 
-            int slot = slots.FirstOrDefault(s => !Equipment.All.Any(i => i.Position == s), -1);
+            int slot = slots.FirstOrDefault(s => Equipment.InSlot(session, s) == null, -1);
             if (slot < 0)
             {
-                var weakest = Equipment.All.Where(i => slots.Contains(i.Position))
+                var weakest = Equipment.All(session).Where(i => slots.Contains(i.Position))
                                            .OrderBy(i => FightsLeftOf(i)).First();
                 slot = weakest.Position;
-                await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, weakest);
+                await AlterationHandler.RemoveSlotItemAsync(session, weakest);
             }
 
-            var created = Equipment.Create(template, 1, BonusSlots.Fresh(Equipment.ParseEffects(json)));
+            var created = Equipment.Create(session, template, 1, BonusSlots.Fresh(Equipment.ParseEffects(json)));
             if (created == null) return null;
-            DatabaseManager.SaveItemPosition(created.Uid, slot, character);
-            Equipment.Move(created.Uid, slot);
-            var legacy = GameState.GetInventoryItem(created.Uid);
-            if (legacy != null) legacy.Position = slot;
-            Equipment.RememberWorn(created.Uid, slot, created.Effects);
-            SlotLooks.Current();
+            DatabaseManager.SaveItemPosition(created.Uid, slot, session.CharacterId);
+            Equipment.Move(session, created.Uid, slot);
+            Equipment.RememberWorn(session, created.Uid, slot, created.Effects);
+            SlotLooks.Current(session);
 
-            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.ObjectAddedEvent(Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined,
-                InventoryMessages.FromCatalogue.InventoryItem(created)));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectAddedEvent(Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined,
+                InventoryMessages.FromCatalogue.InventoryItem(created, session.State.Language)));
             return created;
         }
 
@@ -475,7 +472,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The mount ridden, back to the bag: what «Subir/Bajar de una montura» asks of a rider.</summary>
         private static async Task GetOffAsync(GameSession session)
         {
-            var ridden = Equipment.All.FirstOrDefault(i => i.Position == Mounts.Slot && Mounts.Of(i.Template) != null);
+            var ridden = Equipment.All(session).FirstOrDefault(i => i.Position == Mounts.Slot && Mounts.Of(i.Template) != null);
             if (ridden == null) return;
             await EquipmentHandler.MoveItemAsync(session, ridden.Uid, Equipment.Bag);
         }

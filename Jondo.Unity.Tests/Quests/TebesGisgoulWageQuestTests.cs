@@ -43,23 +43,23 @@ public sealed class TebesGisgoulWageQuestTests
             Assert.DoesNotContain(33695L,p.Session.State.LastNpcReplies);
             Add(446,1);
             await Talk(p,3944,Mine,28077,33693,33694,33695);
-            Assert.Equal(0,Equipment.HowMany(446)); Assert.Equal(0,Equipment.HowMany(350));
-            Assert.Equal(1,Equipment.HowMany(18873));
+            Assert.Equal(0,Equipment.HowMany(p.Session, 446)); Assert.Equal(0,Equipment.HowMany(p.Session, 350));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 18873));
             await Enter(p,Inn); Assert.True(log.ObjectiveDone(12548));
             Add(18810,3);
             await Talk(p,3950,Inn,28090,33714,33723,33720,33721);
-            Assert.False(log.ObjectiveDone(12549)); Assert.Equal(0,Equipment.HowMany(18810));
+            Assert.False(log.ObjectiveDone(12549)); Assert.Equal(0,Equipment.HowMany(p.Session, 18810));
             Assert.DoesNotContain(33722L,p.Session.State.LastNpcReplies);
             Add(18810,1);
             await Talk(p,3950,Inn,28090,33714,33722);
-            Assert.True(log.ObjectiveDone(12549)); Assert.Equal(0,Equipment.HowMany(18873));
+            Assert.True(log.ObjectiveDone(12549)); Assert.Equal(0,Equipment.HowMany(p.Session, 18873));
             await Talk(p,3952,Inn,28089,33713);
-            Assert.Equal(1,Equipment.HowMany(18876));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 18876));
             await Talk(p,3943,Bwork,27946,33708,33707);
-            Assert.True(log.ObjectiveDone(12550)); Assert.Equal(0,Equipment.HowMany(18876));
+            Assert.True(log.ObjectiveDone(12550)); Assert.Equal(0,Equipment.HowMany(p.Session, 18876));
             await Enter(p,Sewer);Assert.False(log.ObjectiveDone(12555));
             await Talk(p,3944,Mine,28077,33696);
-            Assert.Equal(1,Equipment.HowMany(18875));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 18875));
             await Enter(p,Sewer);Assert.True(log.ObjectiveDone(12555));
             await QuestWatcher.FightEndedAsync(p.Session,Encounter(Inn,4920),true);
             await QuestWatcher.FightEndedAsync(p.Session,Encounter(Sewer,4919),true);
@@ -69,9 +69,9 @@ public sealed class TebesGisgoulWageQuestTests
             Assert.True(log.ObjectiveDone(12556));
             await Talk(p,3948,Sewer,28087,33711);
             await Talk(p,3943,Bwork,27946,33706,33705,33709);
-            Assert.Equal(0,Equipment.HowMany(18875));
+            Assert.Equal(0,Equipment.HowMany(p.Session, 18875));
             await Talk(p,3944,Mine,28078,33700,33699,33697);
-            Assert.True(log.Finished(1873));Assert.Equal(5,Equipment.HowMany(13746));
+            Assert.True(log.Finished(1873));Assert.Equal(5,Equipment.HowMany(p.Session, 13746));
             QuestEngine.LoadFrom(Character);Assert.True(QuestEngine.Log!.Finished(1873));
         }
         finally { Clean(); }
@@ -102,7 +102,7 @@ public sealed class TebesGisgoulWageQuestTests
     {
         long uid=DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,template,quantity,Equipment.Bag,""));
-        Equipment.Add(uid,template,quantity,Equipment.Bag,"");
+        Equipment.Add(SessionContext.Current, uid,template,quantity,Equipment.Bag,"");
     }
     static void Clean()
     {

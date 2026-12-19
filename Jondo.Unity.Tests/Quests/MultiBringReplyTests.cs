@@ -73,8 +73,8 @@ namespace Jondo.Unity.Tests.Quests
             await WithQuestAsync(async pipe =>
             {
                 QuestEngine.Log!.Restore(stars, 2462, packed: null, finished: false);
-                Assert.True(await Equipment.GiveAsync(pipe.ToClient, pincer, 5));
-                Assert.True(await Equipment.GiveAsync(pipe.ToClient, powder, 10));
+                Assert.True(await Equipment.GiveAsync(pipe.Session, pincer, 5));
+                Assert.True(await Equipment.GiveAsync(pipe.Session, powder, 10));
                 pipe.Session.State.OpenDialogueNpcId = joelle;
                 pipe.Session.State.OpenDialogueMapId = 91751941;
                 pipe.Session.State.OpenDialogueMessage = 26396;
@@ -83,8 +83,8 @@ namespace Jondo.Unity.Tests.Quests
 
                 Assert.True(QuestEngine.Log!.ObjectiveDone(pincers));
                 Assert.True(QuestEngine.Log!.ObjectiveDone(powders));
-                Assert.Equal(0, Equipment.HowMany(pincer));
-                Assert.Equal(0, Equipment.HowMany(powder));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, pincer));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, powder));
             });
         }
 

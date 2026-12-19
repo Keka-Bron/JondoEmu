@@ -296,7 +296,7 @@ namespace Jondo.Unity.Server.Managers
 
             int page = manuscript[0].Page;
             using var context = SessionContext.Push(session);
-            if (Equipment.HowMany(page) > 0)
+            if (Equipment.HowMany(session, page) > 0)
             {
                 await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "raid.page.had")));
                 return true;

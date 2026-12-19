@@ -137,8 +137,8 @@ namespace Jondo.Unity.Tests.Quests
                 using var scope = SessionContext.Push(pipe.Session);
                 pipe.Session.State.CharacterLevel = 200;
                 QuestEngine.LoadFrom(Character);
-                Assert.True(await Equipment.GiveAsync(pipe.ToClient, Offering.PlertiCylinder, 2));
-                Assert.True(await Equipment.GiveAsync(pipe.ToClient, 13345, 365));
+                Assert.True(await Equipment.GiveAsync(pipe.Session, Offering.PlertiCylinder, 2));
+                Assert.True(await Equipment.GiveAsync(pipe.Session, 13345, 365));
                 Assert.True(await QuestEngine.StartAsync(pipe.Session, 954));
                 Assert.Contains(1066, QuestEngine.OfferedRightNowBy(1625, AlmanaxTemple.Sanctuary));
 
@@ -151,13 +151,13 @@ namespace Jondo.Unity.Tests.Quests
                 // An unsolicited Accept, or showing and refusing, consumes and grants nothing.
                 Talk(pipe.Session, 1625, Offering.Welcome);
                 await Reply(pipe, Offering.Accept);
-                Assert.Equal(365, Equipment.HowMany(13345));
+                Assert.Equal(365, Equipment.HowMany(pipe.Session, 13345));
                 Talk(pipe.Session, 1625, Offering.Welcome);
                 await Reply(pipe, Offering.ShowCylinder);
                 Assert.Equal(Offering.CylinderProposal, pipe.Session.State.OpenDialogueMessage);
                 await Reply(pipe, Offering.Refuse);
                 Assert.Null(QuestEngine.Log!.Run(1066));
-                Assert.Equal(2, Equipment.HowMany(Offering.PlertiCylinder));
+                Assert.Equal(2, Equipment.HowMany(pipe.Session, Offering.PlertiCylinder));
                 Assert.Equal(xp, pipe.Session.State.Experience);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
 
@@ -165,16 +165,16 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.True(await QuestEngine.StartAsync(pipe.Session, 1066));
                 await QuestEngine.OnTalkingToAsync(pipe.Session, 1625);
                 Assert.True(QuestEngine.Log.Active(1066));
-                Assert.Equal(2, Equipment.HowMany(Offering.PlertiCylinder));
+                Assert.Equal(2, Equipment.HowMany(pipe.Session, Offering.PlertiCylinder));
 
                 Talk(pipe.Session, 1625, Offering.Welcome);
                 await Reply(pipe, Offering.ShowCylinder);
                 await Reply(pipe, Offering.Accept);
                 Assert.Equal(Offering.CylinderRewarded, pipe.Session.State.OpenDialogueMessage);
                 Assert.True(QuestEngine.Log.Finished(1066));
-                Assert.Equal(1, Equipment.HowMany(Offering.PlertiCylinder));
-                Assert.Equal(17, Equipment.HowMany(13330));
-                Assert.Equal(365, Equipment.HowMany(13345));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, Offering.PlertiCylinder));
+                Assert.Equal(17, Equipment.HowMany(pipe.Session, 13330));
+                Assert.Equal(365, Equipment.HowMany(pipe.Session, 13345));
                 Assert.True(QuestEngine.Log.Active(954));
                 Assert.True(pipe.Session.State.Experience > xp);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
@@ -182,9 +182,9 @@ namespace Jondo.Unity.Tests.Quests
                 xp = pipe.Session.State.Experience;
                 await Reply(pipe, Offering.Accept); // stale network reply after the receipt
                 Assert.Equal(xp, pipe.Session.State.Experience);
-                Assert.Equal(1, Equipment.HowMany(Offering.PlertiCylinder));
-                Assert.Equal(17, Equipment.HowMany(13330));
-                Assert.Equal(365, Equipment.HowMany(13345));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, Offering.PlertiCylinder));
+                Assert.Equal(17, Equipment.HowMany(pipe.Session, 13330));
+                Assert.Equal(365, Equipment.HowMany(pipe.Session, 13345));
 
                 // A second cylinder is accepted immediately, including its quest marker.
                 Assert.Contains(1066, QuestEngine.OfferedRightNowBy(1625, AlmanaxTemple.Sanctuary));
@@ -192,9 +192,9 @@ namespace Jondo.Unity.Tests.Quests
                 await Reply(pipe, Offering.ShowCylinder);
                 await Reply(pipe, Offering.Accept);
                 Assert.True(QuestEngine.Log.Finished(1066));
-                Assert.Equal(0, Equipment.HowMany(Offering.PlertiCylinder));
-                Assert.Equal(34, Equipment.HowMany(13330));
-                Assert.Equal(365, Equipment.HowMany(13345));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, Offering.PlertiCylinder));
+                Assert.Equal(34, Equipment.HowMany(pipe.Session, 13330));
+                Assert.Equal(365, Equipment.HowMany(pipe.Session, 13345));
                 Assert.True(pipe.Session.State.Experience > xp);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
                 Assert.DoesNotContain(Offering.ShowCylinder, Offering.Opening().Replies);
@@ -205,9 +205,9 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.Equal(Offering.Proud, pipe.Session.State.OpenDialogueMessage);
                 await Reply(pipe, Offering.Accept);
                 Assert.True(QuestEngine.Log.Finished(954));
-                Assert.Equal(0, Equipment.HowMany(13345));
-                Assert.Equal(34, Equipment.HowMany(13330));
-                Assert.Equal(0, Equipment.HowMany(Almanax.Dolmanax));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, 13345));
+                Assert.Equal(34, Equipment.HowMany(pipe.Session, 13330));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, Almanax.Dolmanax));
             }
             finally
             {

@@ -90,14 +90,14 @@ namespace Jondo.Unity.Tests.World
                 ServerSettings.UseForTests(new ServerSettings { HavenBagLottery = false });
                 using (SessionContext.Push(pipe.Session))
                 {
-                    int before = Equipment.All.Count();
+                    int before = Equipment.All(pipe.Session).Count();
                     await LotteryHandler.DrawAsync(pipe.Session, element, Lottery.Skill);
                     Assert.Equal(new Game.InteractiveUsedEvent(true, element, 0, Lottery.Skill, character),
                         await pipe.NextEvent<Game.InteractiveUsedEvent>());
                     var refusal = await pipe.NextEvent<Game.HavenBagLotteryResultEvent>();
                     Assert.Equal(Game.DailyLotteryResult.HavenBagDailyLotteryAlreadyUsed, refusal.Result);
                     Assert.Null(refusal.PrizeItemUid);
-                    Assert.Equal(before, Equipment.All.Count());
+                    Assert.Equal(before, Equipment.All(pipe.Session).Count());
                 }
             }
             finally

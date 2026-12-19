@@ -309,8 +309,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Full inventory refreshes (including workshops) read Equipment, while other
                 // handlers read the session inventory. Keep both in step with the stored total.
                 SessionContext.State.SetInventory(DatabaseManager.LoadInventory(characterId));
-                Equipment.Remove(item.Uid, int.MaxValue);
-                Equipment.Add(item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
+                Equipment.Remove(session, item.Uid, int.MaxValue);
+                Equipment.Add(session, item.Uid, item.ItemId, item.Quantity, item.Position, item.RawEffects);
                 await CriterionActors.CropChangedAsync(resource, harvested: true);
 
                 if (pilaNueva)

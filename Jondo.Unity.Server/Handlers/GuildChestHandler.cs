@@ -45,7 +45,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The item a move is about, read before it moves: from the bag going in, from the tab coming out.</summary>
         internal static (int Gid, IReadOnlyList<Equipment.ItemEffect> Effects)? ItemOfMove(StorageHandler.Window window, int quantity, long uid)
         {
-            if (quantity > 0) return Equipment.ByUid(uid) is { } bagged ? (bagged.Template, bagged.Effects) : null;
+            if (quantity > 0) return Equipment.ByUid(SessionContext.Current, uid) is { } bagged ? (bagged.Template, bagged.Effects) : null;
             foreach (var stored in StorageStacks.ItemsOf(window.Place))
                 if (stored.Uid == uid) return (stored.Gid, Equipment.ParseEffects(stored.Effects));
             return null;

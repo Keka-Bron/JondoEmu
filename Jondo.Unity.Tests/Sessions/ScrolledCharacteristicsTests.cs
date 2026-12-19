@@ -77,7 +77,7 @@ namespace Jondo.Unity.Tests.Sessions
                 session.State.ScrolledWisdom = 100;
                 session.State.ScrolledChance = 100;
                 session.State.StatStrength = 50;
-                Equipment.Add(9_000_000_123, 17626, 1, 0, "[[124,254,0,0]]");
+                Equipment.Add(session, 9_000_000_123, 17626, 1, 0, "[[124,254,0,0]]");
 
                 var body = CharacteristicsMessages.Live.Snapshot(session).Stats;
 

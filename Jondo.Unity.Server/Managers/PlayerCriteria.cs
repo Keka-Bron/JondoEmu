@@ -59,21 +59,22 @@ namespace Jondo.Unity.Server.Managers
         public static Criterion.Resolver ResolverFor(long mapId, Func<int, int>? held = null, int monsterId = 0,
                                                      bool? playerAlive = null, bool? soulStoneFight = null)
         {
-            var state = SessionContext.State;
-            held ??= Equipment.HowMany;
-            var facts = new Facts(state, Quests.Log, Quests.Book, mapId, held, state.JobLevel, HuntingWeaponInHand,
-                                  Equipment.HowManyWorn, monsterId, playerAlive, soulStoneFight,
+            var session = SessionContext.Current;
+            var state = session.State;
+            held ??= gid => Equipment.HowMany(session, gid);
+            var facts = new Facts(state, Quests.Log, Quests.Book, mapId, held, state.JobLevel, () => HuntingWeaponInHand(session),
+                                  gid => Equipment.HowManyWorn(session, gid), monsterId, playerAlive, soulStoneFight,
                                   titleId => Titles.Knows(state.CharacterId, titleId),
-                                  slot => Equipment.InSlot(slot) is { Quantity: > 0 },
-                                  () => Equipment.Worn == 0,
+                                  slot => Equipment.InSlot(session, slot) is { Quantity: > 0 },
+                                  () => Equipment.Worn(session) == 0,
                                   MobSpawnManager.IsMonsterAliveInSubarea,
-                                  () => SessionContext.Actual is { IsAuthenticated: true } session
+                                  () => session.IsAuthenticated
                                       && DatabaseManager.TryGetAccountRole(session.AccountId, out int role)
                                           ? role >= Jondo.Unity.Launcher.Roles.Administrador
                                           : null,
                                   KoliseoLeague: () => KoliseoLadder.HighestLeague(state.CharacterId, state.CharacterLevel),
-                                  HavenBagTheme: id => SessionContext.Current.AccountId > 0
-                                      ? HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, id) : null,
+                                  HavenBagTheme: id => session.AccountId > 0
+                                      ? HavenBagAccess.OwnsTheme(session.AccountId, id) : null,
                                   FollowedLineage: () => Lineages.FollowedBy(state.CharacterId, state.Breed));
             return condition => Resolve(condition, facts);
         }
@@ -84,8 +85,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The weapon's slot.</summary>
         private const int WeaponSlot = 1;
 
-        private static bool HuntingWeaponInHand()
-            => Equipment.InSlot(WeaponSlot)?.Effects.Any(e => e.Effect == HuntingWeaponEffect) ?? false;
+        private static bool HuntingWeaponInHand(GameSession session)
+            => Equipment.InSlot(session, WeaponSlot)?.Effects.Any(e => e.Effect == HuntingWeaponEffect) ?? false;
 
         /// <summary>Whether the roleplay map is one of the Bonta or Brakmar arenas.</summary>
         private static bool? IsBontaOrBrakmarArena(long mapId)

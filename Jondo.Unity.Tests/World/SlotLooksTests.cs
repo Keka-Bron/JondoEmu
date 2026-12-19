@@ -129,16 +129,13 @@ namespace Jondo.Unity.Tests.World
             session.State.EquipmentItems[max.Uid] = max;
             session.State.EquipmentItems[bread.Uid] = bread;
 
-            using (SessionContext.Push(session))
-            {
-                var walking = Assert.Single(SlotLooks.Current());
-                Assert.Equal(SlotLooks.Follower, walking.Position);
-                var follows = Assert.Single(walking.Effects);
-                Assert.Equal((SlotLooks.Follows, 4675L, (long)SlotLooks.FollowerMonster),
-                             (follows.Effect, follows.Value, follows.DiceNum));
-                Assert.NotNull(SlotLooks.LookOfFollower(SlotLooks.FollowerMonster, 4675));
-                Assert.Single(SlotLooks.FollowerLooks(SlotLooks.Current()));
-            }
+            var walking = Assert.Single(SlotLooks.Current(session));
+            Assert.Equal(SlotLooks.Follower, walking.Position);
+            var follows = Assert.Single(walking.Effects);
+            Assert.Equal((SlotLooks.Follows, 4675L, (long)SlotLooks.FollowerMonster),
+                         (follows.Effect, follows.Value, follows.DiceNum));
+            Assert.NotNull(SlotLooks.LookOfFollower(SlotLooks.FollowerMonster, 4675));
+            Assert.Single(SlotLooks.FollowerLooks(SlotLooks.Current(session)));
         }
 
         private static long Varint(ProtoMessage message, int field)

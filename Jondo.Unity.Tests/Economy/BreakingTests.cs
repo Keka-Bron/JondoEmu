@@ -71,7 +71,7 @@ namespace Jondo.Unity.Tests.Economy
             {
                 using var actor = SessionContext.Push(pipe.Session);
                 var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
-                var cape = Equipment.Create(8258, 2, [E(Chance, 25), E(Agility, 15)])!;
+                var cape = Equipment.Create(pipe.Session, 8258, 2, [E(Chance, 25), E(Agility, 15)])!;
                 pipe.Session.State.Workshop = new WorkshopHandler.Bench { Breaker = true, SkillId = Breaking.Skill };
                 await pipe.DispatchAsync(new ExchangeObjectMoveRequest(1, checked((int)cape.Uid)), entry);
                 await pipe.NextEvent<ExchangeObjectsAddedEvent>();

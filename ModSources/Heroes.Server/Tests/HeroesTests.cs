@@ -128,7 +128,7 @@ namespace Jondo.Unity.Tests.World
                 var companion = CompanionSessions.SessionOf(hero)!;
                 companion.State.MapId = cellar;
                 Assert.True(_package.Groups.SharesQuests(hero));
-                Assert.True(await Equipment.GiveAsync(pipe.ToClient, lemonade, 2));
+                Assert.True(await Equipment.GiveAsync(pipe.Session, lemonade, 2));
                 var rat = Assert.Single(Npcs.Of(cellar), n => n.NpcId == 2912);
                 Assert.False(Npcs.VisibleNow(rat));
                 var request = new InteractiveUseRequest(Interactives.SkillInstanceOf(barrel), barrel, null);
@@ -150,8 +150,8 @@ namespace Jondo.Unity.Tests.World
                     Assert.True(companion.State.Quests!.ObjectiveDone(inspect));
                     Assert.Equal(click == 2, pipe.Session.State.Quests.ObjectiveDone(lure));
                     Assert.Equal(click == 2, companion.State.Quests.ObjectiveDone(lure));
-                    Assert.Equal(click == 1 ? 2 : 0, Equipment.HowMany(lemonade));
-                    using (SessionContext.Push(companion)) Assert.Equal(0, Equipment.HowMany(lemonade));
+                    Assert.Equal(click == 1 ? 2 : 0, Equipment.HowMany(pipe.Session, lemonade));
+                    Assert.Equal(0, Equipment.HowMany(companion, lemonade));
                     Assert.Equal(click == 2, Npcs.VisibleNow(rat));
                     Assert.Equal(cellar, pipe.Session.MapId);
                     Assert.Equal(cellar, companion.MapId);
@@ -160,7 +160,7 @@ namespace Jondo.Unity.Tests.World
                 }
                 int after = codec.Frames.Count;
                 await InteractiveActionHandler.UseAsync(pipe.Session, request);
-                Assert.Equal(0, Equipment.HowMany(lemonade));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, lemonade));
                 Assert.DoesNotContain(codec.Frames.Skip(after), f => f.Content is QuestObjectiveValidatedEvent);
                 Assert.DoesNotContain(codec.Frames.Skip(after), f => f.Content is GameRolePlayShowActorsEvent);
             }
@@ -240,21 +240,21 @@ namespace Jondo.Unity.Tests.World
 
                     // One lemonade for the master and his hero: all or nobody, so nobody pours it, nothing
                     // is moved, and the master is told (Keka-Bron/JondoEmu#206).
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, lemonade, 1));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, lemonade, 1));
                     await QuestEngine.OnInteractiveUsedAsync(pipe.Session, cellar, tap);
                     Assert.False(QuestEngine.Log.ObjectiveDone(lureRat));
                     Assert.False(eligible.Quests.ObjectiveDone(lureRat));
-                    Assert.Equal(1, Equipment.HowMany(lemonade));
+                    Assert.Equal(1, Equipment.HowMany(pipe.Session, lemonade));
                     Assert.Empty(_package.Groups.LagsOf(pipe.Session, optedIn));
                     Assert.Contains(await WarningsAsync(pipe), text => text.Contains("Nadie avanza") && text.Contains(" 1 "));
 
                     // Two, both in the master's bag: the hero's is handed to him, and each pours his own.
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, lemonade, 1));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, lemonade, 1));
                     Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, cellar, tap));
                     Assert.True(QuestEngine.Log.ObjectiveDone(lureRat));
                     Assert.True(eligible.Quests.ObjectiveDone(lureRat));
-                    Assert.Equal(0, Equipment.HowMany(lemonade));
-                    using (SessionContext.Push(CompanionSessions.SessionOf(optedIn)!)) Assert.Equal(0, Equipment.HowMany(lemonade));
+                    Assert.Equal(0, Equipment.HowMany(pipe.Session, lemonade));
+                    Assert.Equal(0, Equipment.HowMany(CompanionSessions.SessionOf(optedIn)!, lemonade));
                     Assert.Empty(_package.Groups.LagsOf(pipe.Session, optedIn));
                 }
 
@@ -769,10 +769,10 @@ namespace Jondo.Unity.Tests.World
                     QuestEngine.LoadFrom(master);
                     foreach (var session in new[] { pipe.Session, withIt, withoutIt })
                         using (SessionContext.Push(session)) Assert.NotNull(session.State.Quests!.Start(quest));
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, recipe, 1));
-                    using (SessionContext.Push(withIt)) Assert.True(await Equipment.GiveAsync(withIt, recipe, 1));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, recipe, 1));
+                    Assert.True(await Equipment.GiveAsync(withIt, recipe, 1));
 
-                    var book = Equipment.All.First(i => i.Template == recipe);
+                    var book = Equipment.All(pipe.Session).First(i => i.Template == recipe);
                     Assert.True(await ReadingItemHandler.TryReadAsync(pipe.Session, book));
 
                     Assert.True(QuestEngine.Log!.ObjectiveDone(readIt));
@@ -822,8 +822,8 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     QuestEngine.LoadFrom(master);
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, legend, 1));
-                    using (SessionContext.Push(withIt)) Assert.True(await Equipment.GiveAsync(withIt, legend, 1));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, legend, 1));
+                    Assert.True(await Equipment.GiveAsync(withIt, legend, 1));
 
                     await QuestEngine.OnItemReadAsync(pipe.Session, legend);
                     Assert.True(QuestEngine.Log!.ObjectiveDone(readLegend));
@@ -944,8 +944,8 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     QuestEngine.LoadFrom(master);
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, key, 1));
-                    using (SessionContext.Push(follower)) Assert.True(await Equipment.GiveAsync(follower, key, 1));
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, key, 1));
+                    Assert.True(await Equipment.GiveAsync(follower, key, 1));
 
                     var guardian = Assert.Single(Npcs.OnMap(outside), n => n.NpcId == guardianId);
                     await NpcHandler.InteractAsync(pipe.Session, new(Npcs.Talk, outside, checked((int)guardian.ContextualId)));
@@ -1001,7 +1001,7 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, master, 6902, 3, Equipment.Bag, null));
-                    Equipment.Add(uid, 6902, 3, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, uid, 6902, 3, Equipment.Bag, null);
                 }
 
                 // Another player's hero: asked of the character that player plays, who can accept.
@@ -1035,9 +1035,8 @@ namespace Jondo.Unity.Tests.World
                 Assert.Null(heroSession.State.Trade);
                 Assert.Equal(2_000, pipe.Session.State.Kamas);
                 Assert.Equal(heroKamas + 3_000, heroSession.State.Kamas);
-                using (SessionContext.Push(pipe.Session)) Assert.Equal(1, Equipment.ByUid(uid)!.Quantity);
-                using (SessionContext.Push(heroSession))
-                    Assert.Contains(Equipment.All, i => i.Template == 6902 && i.Quantity == 2 && i.Uid != uid);
+                Assert.Equal(1, Equipment.ByUid(pipe.Session, uid)!.Quantity);
+                Assert.Contains(Equipment.All(heroSession), i => i.Template == 6902 && i.Quantity == 2 && i.Uid != uid);
             }
             finally
             {

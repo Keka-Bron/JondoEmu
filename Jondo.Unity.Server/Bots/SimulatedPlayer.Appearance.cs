@@ -183,7 +183,6 @@ internal sealed partial class SimulatedPlayer
         if (item == null)
         {
             using (await session.EnterTurnAsync())
-            using (SessionContext.Push(session))
             {
                 var added = await Equipment.GrantAsync(session, gid, 1);
                 if (added != null && !IsLobbyBot && _characterId != 0)
@@ -221,7 +220,6 @@ internal sealed partial class SimulatedPlayer
             if (item == null)
             {
                 using (await session.EnterTurnAsync())
-                using (SessionContext.Push(session))
                 {
                     var granted = await Equipment.GrantAsync(session, desired.Gid, 1);
                     if (granted != null && _characterId != 0)

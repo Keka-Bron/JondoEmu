@@ -109,7 +109,7 @@ public sealed class KingNidasErrandsTests
     public Task Some_barrels_are_guarded(long map, int barrel, int objective, params int[] guards) => With(map, 1494, 2114, "", async (p, log) =>
     {
         Assert.Null(NpcFights.ForElement(map, barrel, _ => false));          // without the verifier nothing is checked
-        Assert.True(await Equipment.GiveAsync(p.ToClient, Verifier, 1));
+        Assert.True(await Equipment.GiveAsync(p.Session, Verifier, 1));
         var fight = NpcFights.ForElement(map, barrel, _ => false);
         Assert.Equal(guards, fight?.Monsters.Select(m => m.Item1).ToArray() ?? Array.Empty<int>());
 
@@ -148,7 +148,7 @@ public sealed class KingNidasErrandsTests
         Assert.Equal(new long[] { 21415 }, await Talk(p, Richard, Bank));
         foreach (int reply in new[] { 21415, 21414, 21413 }) await NpcHandler.ReplyAsync(p.Session, new(reply));
         Assert.True(log.Active(1494));
-        Assert.Equal(1, Equipment.HowMany(Verifier));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Verifier));
     });
 
     /// <summary>

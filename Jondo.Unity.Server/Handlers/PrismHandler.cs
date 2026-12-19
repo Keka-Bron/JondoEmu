@@ -309,7 +309,7 @@ namespace Jondo.Unity.Server.Handlers
             if (uid <= 0 || quantity <= 0) return true;
 
             var prism = PrismStore.All().FirstOrDefault(p => p.Id == me.OpenPrismCrystals);
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(SessionContext.Current, uid);
             if (prism == null || item == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != prism.AllianceId) return true;
             int hours = CrystalHours(item.Template);
             if (hours <= 0) return true;

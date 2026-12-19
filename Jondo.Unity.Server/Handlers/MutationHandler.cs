@@ -25,7 +25,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task UpdateMapMutationAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
-            int current = Equipment.InSlot(Mutations.Slot)?.Template ?? 0;
+            int current = Equipment.InSlot(session, Mutations.Slot)?.Template ?? 0;
             int expected = session.MapId switch
             {
                 64227328 when CanEnterIncarnationCave(608) => 11897,
@@ -49,7 +49,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task<bool> GiveAsync(NetworkStream stream, int template)
         {
-            var me = SessionContext.State;
+            var session = SessionContext.Current;
+            var me = session.State;
             if (me.IsInFight || me.FightId != 0) return false;
             if (!DatabaseManager.TryGetItemTemplateEffects(template, out string json)
                 || Mutations.Of(Equipment.ParseEffects(json)) == null)
@@ -59,10 +60,10 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // One at a time: the old one goes quietly, the new one's messages say everything.
-            foreach (var old in Equipment.All.Where(i => i.Position == Mutations.Slot).ToList())
-                await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, old);
+            foreach (var old in Equipment.All(session).Where(i => i.Position == Mutations.Slot).ToList())
+                await AlterationHandler.RemoveSlotItemAsync(session, old);
 
-            var placed = await BonusItemHandler.PlaceAsync(stream, template, new[] { Mutations.Slot });
+            var placed = await BonusItemHandler.PlaceAsync(session, template, new[] { Mutations.Slot });
             if (placed == null) return false;
             var mutation = Mutations.Current();
 
@@ -81,7 +82,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> EndAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
-            var item = Equipment.InSlot(Mutations.Slot);
+            var item = Equipment.InSlot(session, Mutations.Slot);
             if (item == null) return false;
             if (!AlterationHandler.TakeSlotItem(session, item)) return false;
             Mutations.Current();

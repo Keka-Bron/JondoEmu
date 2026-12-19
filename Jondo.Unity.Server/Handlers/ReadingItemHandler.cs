@@ -78,11 +78,11 @@ namespace Jondo.Unity.Server.Handlers
             if (step == null) return;
             await QuestSharing.ShareQuestActionAsync(async companion =>
             {
-                if (Equipment.HowMany(template) > 0 && Quests.SharedObjective(step.QuestId, step.Id, objectiveId, out _))
+                if (Equipment.HowMany(companion, template) > 0 && Quests.SharedObjective(step.QuestId, step.Id, objectiveId, out _))
                     await Quests.CompleteByReplyAsync(companion, step.QuestId, objectiveId);
             },
             quests: new[] { step.QuestId },
-            explain: companion => Equipment.HowMany(template) > 0 ? null
+            explain: companion => Equipment.HowMany(companion, template) > 0 ? null
                 : new LagCause(QuestLagReason.MissingItems, template, 1));
         }
 

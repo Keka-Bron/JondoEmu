@@ -140,7 +140,7 @@ public sealed class VulkaniaHeroTests
             Assert.Equal(exit, DungeonHandler.AfterAWinIn(character, room).Map);
             Assert.Contains(13467L, DungeonHandler.ExitReplies(1468, exit));
             long xp = session.State.Experience;
-            int before = Equipment.HowMany(token);
+            int before = Equipment.HowMany(session, token);
             var fight = new FightInstance(9_923_000 + quest, room);
             fight.AddPlayer(new Fighter { Id = character, TeamId = 0, MaxHP = 100, CurrentHP = 100 });
             foreach (int monster in new[] { first, second })
@@ -148,13 +148,13 @@ public sealed class VulkaniaHeroTests
                     IsMonster = true, MaxHP = 1, CurrentHP = 0 });
             await QuestWatcher.FightEndedAsync(session, fight, true);
             Assert.True(log.Active(quest));
-            Assert.Equal(before, Equipment.HowMany(token));
+            Assert.Equal(before, Equipment.HowMany(session, token));
             await QuestEngine.OnMapEnteredAsync(session, exit, 771);
             Assert.True(log.Finished(quest));
-            Assert.Equal(before + quantity, Equipment.HowMany(token));
+            Assert.Equal(before + quantity, Equipment.HowMany(session, token));
             Assert.True(session.State.Experience > xp);
             await QuestEngine.OnMapEnteredAsync(session, exit, 771);
-            Assert.Equal(before + quantity, Equipment.HowMany(token));
+            Assert.Equal(before + quantity, Equipment.HowMany(session, token));
             QuestEngine.LoadFrom(character);
             Assert.True(QuestEngine.Log!.Finished(quest));
             foreach (int other in new[] { 732, 921, 922, 923 })
@@ -254,13 +254,13 @@ public sealed class VulkaniaHeroTests
             run.Done.Add(5681);
             Assert.True(await Equipment.GiveAsync(session, 13238, 1));
             Assert.False(await QuestEngine.OnInteractiveUsedAsync(session, cellar, 515320));
-            Assert.Equal(1, Equipment.HowMany(13238));
+            Assert.Equal(1, Equipment.HowMany(session, 13238));
             bool stayed = false;
             Assert.True(await QuestEngine.OnInteractiveUsedAsync(session, cellar, 515316,
                 completedInspection: binding => stayed = binding.StayOnMap));
             Assert.True(stayed);
             Assert.Contains(5682, run.Done);
-            Assert.Equal(0, Equipment.HowMany(13238));
+            Assert.Equal(0, Equipment.HowMany(session, 13238));
             Assert.False(await QuestEngine.OnInteractiveUsedAsync(session, cellar, 515316));
             Assert.DoesNotContain(5683, run.Done);
         }

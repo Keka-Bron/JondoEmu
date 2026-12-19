@@ -65,8 +65,8 @@ namespace Jondo.Unity.Server.Handlers
             // the hour, and that one points.
             if (HourItems.CurrentFor(item.Template, Almanax.Clock()) is int current && current != item.Template)
             {
-                if (!await Equipment.TakeAsync(session.Stream!, item.Template, 1)) return true;
-                if (!await Equipment.GiveAsync(session.Stream!, current, 1))
+                if (!await Equipment.TakeAsync(session, item.Template, 1)) return true;
+                if (!await Equipment.GiveAsync(session, current, 1))
                 {
                     Program.LogDebug($"[Items] Compass {item.Template}: could not hand over {current}.");
                     return true;
@@ -106,7 +106,7 @@ namespace Jondo.Unity.Server.Handlers
                     || session.State.PlatePresenceRevision != presence
                     || session.State.IsInFight || session.State.FightId != 0
                     || !SessionRegistry.TryGet(session.Id, out var connected) || connected != session
-                    || Equipment.ByUid(uid) is not { Template: ArchmonsterFairy, Quantity: > 0 } item)
+                    || Equipment.ByUid(session, uid) is not { Template: ArchmonsterFairy, Quantity: > 0 } item)
                 {
                     Program.LogDebug($"[Items] Archmonster fairy use by {character} was interrupted.");
                     return;

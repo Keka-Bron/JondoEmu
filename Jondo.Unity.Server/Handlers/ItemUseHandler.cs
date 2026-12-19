@@ -51,10 +51,10 @@ namespace Jondo.Unity.Server.Handlers
             int used = 0;
             for (; used < count; used++)
             {
-                int before = Equipment.ByUid(uid)?.Quantity ?? 0;
+                int before = Equipment.ByUid(session, uid)?.Quantity ?? 0;
                 if (before <= 0) break;
                 await UseOneAsync(session, uid);
-                if ((Equipment.ByUid(uid)?.Quantity ?? 0) >= before) break;
+                if ((Equipment.ByUid(session, uid)?.Quantity ?? 0) >= before) break;
             }
             Console.WriteLine($"[Items] {SessionContext.State.CharacterName} uses {used} of {count} asked of uid {uid}.");
         }
@@ -62,7 +62,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task UseOneAsync(GameSession session, long uid)
         {
             var stream = session.Stream;
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null || item.Quantity <= 0) return;
 
             if (await SoulCaptureHandler.TryReleaseAsync(session, item)) return;
@@ -151,7 +151,7 @@ namespace Jondo.Unity.Server.Handlers
                                       Count: Math.Max(1, e.DiceSide)))
                         .Where(g => g.Template > 0).ToList();
                     bool kept = gains.RemoveAll(g => g.Template == item.Template) > 0;
-                    if (!kept) await Equipment.TakeAsync(stream, item.Template, 1);
+                    if (!kept) await Equipment.TakeAsync(session, item.Template, 1);
                     foreach (var (template, count) in gains)
                     {
                         // A follower walks behind the character instead of going to the bag: the
@@ -254,7 +254,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var given = LootBoxes.Open(opened.Group, opened.Draws, Random.Shared);
             TreasureQuests.ReplaceMilivarPoints(item.Template, given,
-                Equipment.HowMany(TreasureQuests.MilivarPoint));
+                Equipment.HowMany(session, TreasureQuests.MilivarPoint));
             foreach (var (gid, quantity) in given)
             {
                 if (!await WorkshopHandler.GiveAsync(stream, gid, quantity)) continue;
@@ -370,11 +370,11 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task<bool> SpendOneAsync(GameSession session, long uid, bool weigh = true)
         {
             using var context = SessionContext.Push(session);
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null || item.Quantity <= 0) return false;
             int left = item.Quantity - 1;
             if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, uid, 1)) return false;
-            Equipment.Remove(uid, 1);
+            Equipment.Remove(session, uid, 1);
             await ReportSpendAsync(session, item.Template, uid, left, 1, weigh);
             return true;
         }
@@ -454,7 +454,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             if (!await Quests.StartSharedAsync(session, questId, () =>
-                Equipment.HowMany(item.Template) > 0
+                Equipment.HowMany(session, item.Template) > 0
                 && StartCriterionHolds(criterion, questId, PlayerCriteria.ResolverFor(SessionContext.State.MapId))))
                 Console.WriteLine($"[Items] {SessionContext.State.CharacterName} cannot start quest {questId} with item {item.Template}.");
             return true;
@@ -471,7 +471,7 @@ namespace Jondo.Unity.Server.Handlers
             if (use.StartsQuest != 0)
             {
                 string criterion = DatabaseManager.GetItemTemplateCriterion(item.Template);
-                bool Open() => Equipment.HowMany(item.Template) > 0
+                bool Open() => Equipment.HowMany(session, item.Template) > 0
                     && StartCriterionHolds(criterion, use.StartsQuest, PlayerCriteria.ResolverFor(SessionContext.State.MapId));
                 if (!Open() || !await Quests.StartSharedAsync(session, use.StartsQuest, Open))
                 {

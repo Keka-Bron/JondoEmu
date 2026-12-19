@@ -209,7 +209,7 @@ namespace Jondo.Unity.Replay.Tests
             try
             {
                 Wipe(character);
-                Equipment.LoadFrom(character);
+                Equipment.LoadFrom(session);
                 Achievements.LoadFrom(character);
                 QuestEngine.LoadFrom(character);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
@@ -438,7 +438,7 @@ namespace Jondo.Unity.Replay.Tests
 
         private async Task CarryAsync(int item, int count)
         {
-            int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(item);
+            int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(_session, item);
             // An item some monster drops is fought for, which is playing; only the others are handed.
             if (missing > 0 && await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
         }
@@ -699,12 +699,12 @@ namespace Jondo.Unity.Replay.Tests
                 case "PO" when one.Operator is '=' or '>' && _character != 0:
                     int item = one.Args.Count > 1 && int.TryParse(one.Args[0], out int named) ? named : value;
                     int some = one.Args.Count > 1 && int.TryParse(one.Args[1], out int asked) ? asked + (one.Operator == '>' ? 1 : 0) : 1;
-                    if (some > Equipment.HowMany(item)) Equipment.GiveAsync(_session, item, some - Equipment.HowMany(item)).GetAwaiter().GetResult();
+                    if (some > Equipment.HowMany(_session, item)) Equipment.GiveAsync(_session, item, some - Equipment.HowMany(_session, item)).GetAwaiter().GetResult();
                     break;
                 case "PO" when one.Operator == 'E' && _character != 0:
                     int worn = int.TryParse(one.Args[0], out int dressed) ? dressed : value;
                     Equipment.GiveAsync(_session, worn, 1).GetAwaiter().GetResult();
-                    if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece) piece.Position = 6;
+                    if (Equipment.All(_session).FirstOrDefault(i => i.Template == worn) is { } piece) piece.Position = 6;
                     break;
                 case "HA" when one.Operator == '=' && _character != 0: Alterations.Gain(_character, value, DateTime.UtcNow); break;
                 // The jobs: a level above the one asked for.
@@ -956,10 +956,10 @@ namespace Jondo.Unity.Replay.Tests
                     if (one.Code == "PO" && one.Operator == '=' && one.Args.Count <= 1) wanted.Add((int)one.Value);
             }
             bool fetched = false;
-            foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(item) == 0).Take(6).ToList())
+            foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(_session, item) == 0).Take(6).ToList())
                 foreach (var (npc, map, _) in Handing.Value[item].Where(one => one.Choice.Quest == quest.Id).Distinct().Take(3))
                 {
-                    bool Holds() => Equipment.HowMany(item) > 0;
+                    bool Holds() => Equipment.HowMany(_session, item) > 0;
                     await TalkAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, 0),
                                     choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
@@ -1036,20 +1036,20 @@ namespace Jondo.Unity.Replay.Tests
             foreach (var soul in RepliesFor(objective.Id).SelectMany(one => one.Choice.Objectives()).Append(objective.Id).Distinct()
                          .Select(id => Book.Objective(id)).Where(o => o is { SoulMonster: > 0 }).Take(40))
             {
-                long carried = Equipment.All.Sum(i => (long)i.Effects.Count(e => SoulCapture.MonsterOf(e) == soul!.SoulMonster));
+                long carried = Equipment.All(_session).Sum(i => (long)i.Effects.Count(e => SoulCapture.MonsterOf(e) == soul!.SoulMonster));
                 if (carried >= soul!.SoulCount) continue;
                 var souls = Enumerable.Repeat(new SoulCapture.Soul(soul.SoulMonster, 1, 100, false, false), soul.SoulCount).ToList();
                 var stone = new SoulCapture.Stone(SoulCapture.FullStone, souls);
-                if (Equipment.Create(stone.Item, 1, stone.Effects) != null) _handed = true;
+                if (Equipment.Create(_session, stone.Item, 1, stone.Effects) != null) _handed = true;
             }
             foreach (var (item, count) in needs.Distinct())
             {
-                int missing = count - Equipment.HowMany(item);
+                int missing = count - Equipment.HowMany(_session, item);
                 if (missing <= 0) continue;
                 if (await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
             }
             foreach (int worn in (binding?.Worn.Select(w => w.Item) ?? Array.Empty<int>()).Concat(binding?.Wears ?? Array.Empty<int>()))
-                if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }
             return _handed;
         }
 
@@ -1319,7 +1319,7 @@ namespace Jondo.Unity.Replay.Tests
             foreach (int item in UsedFor.Value[objective.Id])
             {
                 if (closed()) return true;
-                if (Equipment.All.FirstOrDefault(i => i.Template == item) is not { } held) continue;
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == item) is not { } held) continue;
                 if (binding?.MapId > 0 && State.MapId != binding.MapId) await GoAsync(binding.MapId);
                 await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)held.Uid)));
                 State.CloseDocument();
@@ -1332,7 +1332,7 @@ namespace Jondo.Unity.Replay.Tests
                 if (binding.Cells.Count > 0) State.CellId = binding.Cells[0];
                 foreach (int emote in binding.Emotes) await QuestEngine.OnEmoteAsync(_session, binding.MapId, emote);
             }
-            if (binding.ItemId <= 0 || Equipment.HowMany(binding.ItemId) == 0) return closed();
+            if (binding.ItemId <= 0 || Equipment.HowMany(_session, binding.ItemId) == 0) return closed();
             if (binding.Kind == QuestBindingKind.Read) await QuestEngine.OnItemReadAsync(_session, binding.ItemId);
             if (binding.Kind == QuestBindingKind.Use) await QuestEngine.OnItemUsedAsync(_session, binding.ItemId);
             if (binding.Kind == QuestBindingKind.Gather)

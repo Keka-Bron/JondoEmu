@@ -326,13 +326,13 @@ namespace Jondo.Unity.Tests.Sessions
                     foreach (var objective in QuestEngine.Book!.Of(965)!.Steps[0].Objectives)
                         await QuestEngine.TickAsync(at.Player, 965, objective.Id);
                     Assert.False(QuestEngine.Log!.Active(965));
-                    Assert.Equal(1, Equipment.HowMany(13345));
+                    Assert.Equal(1, Equipment.HowMany(at.Player, 13345));
 
                     // A year of them, brought to Ontoral: the pages go and the achievement is earned.
-                    Assert.True(await Equipment.GiveAsync(at.ToClient, 13345, 363));
+                    Assert.True(await Equipment.GiveAsync(at.Player, 13345, 363));
                     Assert.DoesNotContain(AlmanaxOfferingHandler.ShowThePages, AlmanaxOfferingHandler.Opening().Replies);
                     Assert.True(QuestEngine.Log!.Active(954));
-                    Assert.True(await Equipment.GiveAsync(at.ToClient, 13345, 1));
+                    Assert.True(await Equipment.GiveAsync(at.Player, 13345, 1));
                     await QuestEngine.OnTalkingToAsync(at.Player, 1625);
                     Assert.True(QuestEngine.Log!.Active(954));   // a hello hands nothing over
                     Assert.Contains(AlmanaxOfferingHandler.ShowThePages, AlmanaxOfferingHandler.Opening().Replies);
@@ -342,12 +342,12 @@ namespace Jondo.Unity.Tests.Sessions
                     Assert.Equal(AlmanaxOfferingHandler.DolmanaxGiven,
                                  (await AlmanaxOfferingHandler.ReplyAsync(at.ToClient, AlmanaxOfferingHandler.Accept)).Question);
                     Assert.False(QuestEngine.Log!.Active(954));
-                    Assert.Equal(0, Equipment.HowMany(13345));
+                    Assert.Equal(0, Equipment.HowMany(at.Player, 13345));
 
                     // The client awards the Dolmanax through achievement 568, not twice via the
                     // quest hand-in and then the achievement's claimable reward.
                     const int DragonAchievement = 568;
-                    Assert.Equal(0, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(0, Equipment.HowMany(at.Player, Almanax.Dolmanax));
                     Assert.True(Achievements.Log!.Has(DragonAchievement));
                     Assert.False(Achievements.Log.WasClaimed(DragonAchievement));
                     var payout = Achievements.Log.Payout(DragonAchievement, at.Player.State.CharacterLevel,
@@ -358,7 +358,7 @@ namespace Jondo.Unity.Tests.Sessions
                     long kamasBefore = at.Player.State.Kamas;
 
                     await Achievements.ClaimAsync(at.Player, DragonAchievement);
-                    Assert.Equal(1, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(1, Equipment.HowMany(at.Player, Almanax.Dolmanax));
                     Assert.Equal(experienceBefore + payout.Experience, at.Player.State.Experience);
                     Assert.Equal(kamasBefore + payout.Kamas, at.Player.State.Kamas);
                     Assert.True(Achievements.Log.WasClaimed(DragonAchievement));
@@ -367,7 +367,7 @@ namespace Jondo.Unity.Tests.Sessions
 
                     // Duplicate network requests must not pay the item, XP or kamas again.
                     await Achievements.ClaimAsync(at.Player, DragonAchievement);
-                    Assert.Equal(1, Equipment.HowMany(Almanax.Dolmanax));
+                    Assert.Equal(1, Equipment.HowMany(at.Player, Almanax.Dolmanax));
                     Assert.Equal(experienceBefore + payout.Experience, at.Player.State.Experience);
                     Assert.Equal(kamasBefore + payout.Kamas, at.Player.State.Kamas);
                 }

@@ -170,13 +170,13 @@ public sealed class FrigostReviewMigrationTests
             await Reply(p,17546);
             await NpcHandler.ReplyAsync(p.Session,new(17545));
             Assert.False(QuestEngine.Log!.ObjectiveDone(7464));
-            Assert.NotNull(Equipment.Create(14018,2,[]));
+            Assert.NotNull(Equipment.Create(p.Session, 14018,2,[]));
             await Open(p,2047,112204547L);
             await Reply(p,17547);
             await Reply(p,17546);
             await Reply(p,17545);
-            Assert.Equal(1,Equipment.HowMany(14018));
-            Assert.Equal(1,Equipment.HowMany(14240));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 14018));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 14240));
         });
 
     [Fact]
@@ -185,7 +185,7 @@ public sealed class FrigostReviewMigrationTests
         {
             await Open(p,1590,91753989L);
             await Reply(p,22951);
-            Assert.Equal(1,Equipment.HowMany(15871));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 15871));
         });
 
     [Fact]
@@ -272,7 +272,7 @@ public sealed class FrigostReviewMigrationTests
             }
             await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, element, 0);
 
-            Assert.Equal(expected, Equipment.HowMany(water));
+            Assert.Equal(expected, Equipment.HowMany(pipe.Session, water));
             Assert.False(QuestEngine.Log.ObjectiveDone(objective));
         }
         finally { Clean(character); }
@@ -289,17 +289,17 @@ public sealed class FrigostReviewMigrationTests
             foreach (int reply in new[] { 38639, 38635, 38650, 38646 })
                 await Reply(pipe, reply);
 
-            Assert.Equal(0, Equipment.HowMany(water));
-            Assert.Equal(0, Equipment.HowMany(repaired));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, water));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, repaired));
             await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 194775300L, bucket, 0);
             await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 194775300L, bucket, 0);
             await Open(pipe, 4501, 194775300L, cell: 287);
             foreach (int reply in new[] { 38724, 38720, 38717, 38716, 38713, 38708, 38705, 38704, 38703, 38702, 38701 })
                 await Reply(pipe, reply);
 
-            Assert.Equal(0, Equipment.HowMany(water));
-            Assert.Equal(0, Equipment.HowMany(broken));
-            Assert.Equal(1, Equipment.HowMany(repaired));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, water));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, broken));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, repaired));
         });
 
     [Theory]
@@ -353,7 +353,7 @@ public sealed class FrigostReviewMigrationTests
             Assert.Null(Ambush());
             Assert.True(await Equipment.GiveAsync(pipe.Session, 19937, 1));
             await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, logs, 0);
-            Assert.Equal(0, Equipment.HowMany(19937));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 19937));
             Assert.Null(NpcFights.For(4506, map, 38752));
             var fight = Assert.IsType<NpcFights.Fight>(Ambush());
             Assert.Equal(14299, fight.AfterClickObjective);
@@ -477,7 +477,7 @@ public sealed class FrigostReviewMigrationTests
             Assert.True(await Equipment.GiveAsync(pipe.Session, suit, 1));
             await Open(pipe, 1273, 54165815L);
             await Reply(pipe, 16527);
-            Assert.Equal(1, Equipment.HowMany(suit));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, suit));
         });
 
     [Theory]
@@ -506,8 +506,8 @@ public sealed class FrigostReviewMigrationTests
                 await Open(pipe, npc, map);
                 await Reply(pipe, show);
                 await Reply(pipe, show - 2);
-                Assert.Equal(0, Equipment.HowMany(item));
-                Assert.Equal(count, Equipment.HowMany(item + 1));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
+                Assert.Equal(count, Equipment.HowMany(pipe.Session, item + 1));
                 await NpcHandler.CloseAsync(pipe.Session);
             }
 
@@ -519,17 +519,17 @@ public sealed class FrigostReviewMigrationTests
             await Open(pipe, 1279, 54163769L);
             await Reply(pipe, 16507);
             await NpcHandler.CloseAsync(pipe.Session);
-            Assert.Equal(1, Equipment.HowMany(13962));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 13962));
             await Open(pipe, 1279, 54163769L);
             await Reply(pipe, 16507);
             await Reply(pipe, 16506);
-            Assert.Equal(1, Equipment.HowMany(13961));
-            Assert.Equal(0, Equipment.HowMany(13962));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 13961));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 13962));
             foreach (var t in trades)
-                Assert.Equal(0, Equipment.HowMany(t.Item) + Equipment.HowMany(t.Item + 1));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, t.Item) + Equipment.HowMany(pipe.Session, t.Item + 1));
             for (int i = 7142; i <= 7148; i++) Assert.True(QuestEngine.Log!.ObjectiveDone(i), $"objective {i}");
-            Assert.Equal(1, Equipment.HowMany(suit));
-            Assert.Equal(1, Enumerable.Range(13965, 6).Sum(Equipment.HowMany));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, suit));
+            Assert.Equal(1, Enumerable.Range(13965, 6).Sum(gid => Equipment.HowMany(pipe.Session, gid)));
             await NpcHandler.CloseAsync(pipe.Session);
             await Open(pipe, 1279, 54163769L);
             Assert.DoesNotContain(16507L, pipe.Session.State.LastNpcReplies);
@@ -560,8 +560,8 @@ public sealed class FrigostReviewMigrationTests
             Assert.True(await Equipment.GiveAsync(pipe.Session, 13963, 1));
             await Open(pipe, 1279, 54163769L);
             await Reply(pipe, 16506);
-            Assert.Equal(1, Equipment.HowMany(13966));
-            Assert.Equal(0, Equipment.HowMany(13962) + Equipment.HowMany(13963));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 13966));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 13962) + Equipment.HowMany(pipe.Session, 13963));
         });
 
     [Fact]
@@ -573,8 +573,8 @@ public sealed class FrigostReviewMigrationTests
             await Reply(pipe, 16511);
             await Reply(pipe, 16509);
             Assert.Equal(14191, pipe.Session.State.OpenDialogueMessage);
-            Assert.Equal(3, Equipment.HowMany(13951));
-            Assert.Equal(0, Equipment.HowMany(13952));
+            Assert.Equal(3, Equipment.HowMany(pipe.Session, 13951));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 13952));
         });
 
     [Theory]
@@ -610,7 +610,7 @@ public sealed class FrigostReviewMigrationTests
             Assert.True(await Equipment.GiveAsync(pipe.Session, 19939, 1));
             await Audience();
             await Reply(pipe, 38726);
-            Assert.Equal(0, Equipment.HowMany(19939));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 19939));
             Assert.True(QuestEngine.Log.ObjectiveDone(14287));
             Assert.False(QuestEngine.Log.Active(2013));
             Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, map, book, 0));
@@ -687,17 +687,17 @@ public sealed class FrigostReviewMigrationTests
 
             await Open(pipe, 4502, 195040256L);
             Assert.DoesNotContain(38813L, pipe.Session.State.LastNpcReplies);
-            Assert.Equal(previousBread ? 0 : 20, Equipment.HowMany(11503));
-            Assert.Equal(20, Equipment.HowMany(11568));
-            Assert.Equal(19, Equipment.HowMany(11370));
+            Assert.Equal(previousBread ? 0 : 20, Equipment.HowMany(pipe.Session, 11503));
+            Assert.Equal(20, Equipment.HowMany(pipe.Session, 11568));
+            Assert.Equal(19, Equipment.HowMany(pipe.Session, 11370));
             Assert.False(run.Done.Contains(14322));
 
             Assert.True(await Equipment.GiveAsync(pipe.Session, 11370, 1));
             await Open(pipe, 4502, 195040256L);
-            Assert.Equal(20, Equipment.HowMany(11510));
+            Assert.Equal(20, Equipment.HowMany(pipe.Session, 11510));
             await Reply(pipe, 38813);
             foreach (int objective in Enumerable.Range(14320, 4)) Assert.Contains(objective, run.Done);
-            foreach (int item in items) Assert.Equal(0, Equipment.HowMany(item));
+            foreach (int item in items) Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
             await Open(pipe, 4502, 195040256L);
             Assert.DoesNotContain(38813L, pipe.Session.State.LastNpcReplies);
         });
@@ -710,13 +710,13 @@ public sealed class FrigostReviewMigrationTests
             Assert.True(await Equipment.GiveAsync(pipe.Session, 15879, 9));
             await Open(pipe, 2652, 145229323L);
             Assert.DoesNotContain(22954L, pipe.Session.State.LastNpcReplies);
-            Assert.Equal(1, Equipment.HowMany(15871));
-            Assert.Equal(9, Equipment.HowMany(15879));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 15871));
+            Assert.Equal(9, Equipment.HowMany(pipe.Session, 15879));
             Assert.True(await Equipment.GiveAsync(pipe.Session, 15879, 1));
             await Open(pipe, 2652, 145229323L);
             await Reply(pipe, 22954);
-            Assert.Equal(0, Equipment.HowMany(15871));
-            Assert.Equal(0, Equipment.HowMany(15879));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 15871));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 15879));
             await Open(pipe, 2652, 145229323L);
             await Reply(pipe, 22955);
             Assert.True(QuestEngine.Log!.Run(1592)!.Finished);
@@ -768,12 +768,12 @@ public sealed class FrigostReviewMigrationTests
             {
                 await Open(pipe, asselo ? 1372 : 1371, asselo ? 54171975L : 54171467L);
                 await Reply(pipe, asselo ? 8668 : 8665);
-                Assert.Equal(1, Equipment.HowMany(asselo ? 12055 : 12054));
-                Assert.Equal(0, Equipment.HowMany(asselo ? 12048 : 11107));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, asselo ? 12055 : 12054));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, asselo ? 12048 : 11107));
             }
             Assert.Equal(1286, QuestEngine.Log.Run(597)!.StepId);
-            foreach (int item in Enumerable.Range(12047, 7)) Assert.Equal(0, Equipment.HowMany(item));
-            foreach (int item in Enumerable.Range(12054, 3)) Assert.Equal(1, Equipment.HowMany(item));
+            foreach (int item in Enumerable.Range(12047, 7)) Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
+            foreach (int item in Enumerable.Range(12054, 3)) Assert.Equal(1, Equipment.HowMany(pipe.Session, item));
         });
 
     [Fact]
@@ -788,12 +788,12 @@ public sealed class FrigostReviewMigrationTests
             Assert.Equal(214436866L, down.DestinationMapId);
             await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 214436868L, 523136, 0);
             Assert.False(QuestEngine.Log!.ObjectiveDone(3949));
-            Assert.Equal(0, Equipment.HowMany(11412));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 11412));
             Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 214436868L, 539678, 0));
             Assert.True(QuestEngine.Log.ObjectiveDone(3949));
-            Assert.Equal(1, Equipment.HowMany(11412));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11412));
             await QuestEngine.OnInteractiveUsedAsync(pipe.Session, 214436868L, 539678, 0);
-            Assert.Equal(1, Equipment.HowMany(11412));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11412));
         });
 
     [Fact]
@@ -805,15 +805,15 @@ public sealed class FrigostReviewMigrationTests
                 Assert.True(await Equipment.GiveAsync(pipe.Session, item, 1));
             await Open(pipe, 1260, 54531089L);
             Assert.DoesNotContain(8038L, pipe.Session.State.LastNpcReplies);
-            foreach (int item in items) Assert.Equal(1, Equipment.HowMany(item));
-            Assert.Equal(0, Equipment.HowMany(11408));
+            foreach (int item in items) Assert.Equal(1, Equipment.HowMany(pipe.Session, item));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 11408));
             Assert.True(await Equipment.GiveAsync(pipe.Session, 11102, 1));
             await Open(pipe, 1260, 54531089L);
             await Reply(pipe, 8038);
-            foreach (int item in items) Assert.Equal(0, Equipment.HowMany(item));
+            foreach (int item in items) Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
             foreach (int objective in Enumerable.Range(3940, 4))
                 Assert.True(QuestEngine.Log!.ObjectiveDone(objective));
-            Assert.Equal(1, Equipment.HowMany(11408));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 11408));
         });
 
     [Theory]
@@ -841,10 +841,10 @@ public sealed class FrigostReviewMigrationTests
         {
             await QuestEngine.OnMapEnteredAsync(p.Session, 54171984L, 0);
             Assert.False(QuestEngine.Log!.ObjectiveDone(7303));
-            Assert.NotNull(Equipment.Create(14038, 1, []));
+            Assert.NotNull(Equipment.Create(p.Session, 14038, 1, []));
             await QuestEngine.OnMapEnteredAsync(p.Session, 54171984L, 0);
             Assert.True(QuestEngine.Log.ObjectiveDone(7303));
-            Assert.Equal(1, Equipment.HowMany(14038));
+            Assert.Equal(1, Equipment.HowMany(p.Session, 14038));
             await Open(p, 2026, 54171984L);
             Assert.DoesNotContain(17069L, p.Session.State.LastNpcReplies);
         });

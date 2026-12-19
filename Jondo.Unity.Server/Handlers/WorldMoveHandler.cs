@@ -230,7 +230,7 @@ namespace Jondo.Unity.Server.Handlers
             // location rather than remaining at the cell the player left.
             // Avoid an extra snapshot on a map transition (Travel handles it).
             if (session.State.MapId == previousMap && !session.State.IsInFight &&
-                Managers.Equipment.WornOf(session.CharacterId).Any(item =>
+                Managers.Equipment.WornOf(session, session.CharacterId).Any(item =>
                     item.Slot == 8 && Managers.Cosmetics.PetOf(item.Template) is { Bones: > 0 }) &&
                 DatabaseManager.GetCharacterById(session.CharacterId) is { } character)
                 await MapPresenceService.Live.RefreshAsync(session, character);

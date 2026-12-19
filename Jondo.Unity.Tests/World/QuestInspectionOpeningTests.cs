@@ -304,7 +304,7 @@ public sealed class QuestInspectionOpeningTests
             var frames = await FramesThroughSentinel(pipe);
             var peerFrames = await FramesThroughSentinel(peer);
             var spectatorFrames = await FramesThroughSentinel(spectator);
-            Assert.Equal(1, Equipment.HowMany(item));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, item));
             var source = Interactives.ByElementId(map, mushroom);
             Assert.Equal(1, Count(frames, InteractiveUseMessages.Started(pipe.Session, mushroom, binding.SkillId)));
             Assert.Equal(1, Count(frames, InteractiveUseMessages.Ended(mushroom)));
@@ -326,7 +326,7 @@ public sealed class QuestInspectionOpeningTests
                 new InteractiveUseRequest(Interactives.SkillInstanceOf(mushroom), mushroom, null));
             var repeated = await FramesThroughSentinel(peer);
             Assert.Equal(1, Count(repeated, new InteractiveUseErrorEvent(mushroom)));
-            Assert.Equal(1, Equipment.HowMany(item));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, item));
 
             var fresh = MapInteractiveMessages.Snapshot(otherMap, pipe.Session.AccountId);
             Assert.Single(Assert.Single(fresh.Elements, e => e.ElementId == mushroom).EnabledSkills);
@@ -343,19 +343,19 @@ public sealed class QuestInspectionOpeningTests
             await FramesThroughSentinel(pipe);
             await FramesThroughSentinel(peer);
             await FramesThroughSentinel(spectator);
-            Assert.Equal(2, Equipment.HowMany(item));
+            Assert.Equal(2, Equipment.HowMany(pipe.Session, item));
             Assert.DoesNotContain((objective, mushroom), pipe.Session.State.QuestElementsTaken);
             Assert.False(await QuestHarvests.RegrowAsync(map, mushroom, at, at.AddMinutes(10)));
             Assert.Equal(ResourceState.Depleted, Resources.StateOf(map, mushroom));
 
             var uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, item, 8, Equipment.Bag, ""));
-            Equipment.Add(uid, item, 8, Equipment.Bag, "");
+            Equipment.Add(pipe.Session, uid, item, 8, Equipment.Bag, "");
             const int freshAtCap = 484020;
             await InteractiveActionHandler.UseAsync(pipe.Session,
                 new InteractiveUseRequest(Interactives.SkillInstanceOf(freshAtCap), freshAtCap, null));
             Assert.Equal(1, Count(await FramesThroughSentinel(pipe), new InteractiveUseErrorEvent(freshAtCap)));
-            Assert.Equal(10, Equipment.HowMany(item));
+            Assert.Equal(10, Equipment.HowMany(pipe.Session, item));
             Assert.DoesNotContain((objective, freshAtCap), pipe.Session.State.QuestElementsTaken);
             var capped = MapInteractiveMessages.Snapshot(map, pipe.Session.AccountId);
             Assert.Single(Assert.Single(capped.Elements, e => e.ElementId == freshAtCap).EnabledSkills);
@@ -423,7 +423,7 @@ public sealed class QuestInspectionOpeningTests
             var session = pipe.Session;
             session.State.CharacterLevel = 200;
             using var context = SessionContext.Push(session);
-            Equipment.LoadFrom(Character);
+            Equipment.LoadFrom(session);
             var log = new QuestLog(QuestEngine.Book!, () => 200, () => session.State.MapId);
             session.State.Quests = log;
             var step = QuestEngine.Book!.Of(quest)!.Steps.Single(s => s.Objectives.Any(o => o.Id == inspect));
@@ -438,7 +438,7 @@ public sealed class QuestInspectionOpeningTests
             var first = await FramesThroughSentinel(pipe);
             Assert.True(log.ObjectiveDone(inspect));
             Assert.False(log.ObjectiveDone(lure));
-            Assert.Equal(2, Equipment.HowMany(lemonade));
+            Assert.Equal(2, Equipment.HowMany(session, lemonade));
             Assert.False(Npcs.VisibleNow(rat));
             Assert.Equal(cellar, session.MapId);
             // The client cannot submit the second click while the first use is pending.
@@ -448,7 +448,7 @@ public sealed class QuestInspectionOpeningTests
             var second = await FramesThroughSentinel(pipe);
             Assert.True(log.ObjectiveDone(lure));
             Assert.False(log.ObjectiveDone(9770));
-            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(1, Equipment.HowMany(session, lemonade));
             Assert.Equal(cellar, session.MapId);
             Assert.True(Npcs.VisibleNow(rat));
             Assert.Equal(1, Count(second, MapActorMessages.NpcShown(rat, cellar)));
@@ -461,7 +461,7 @@ public sealed class QuestInspectionOpeningTests
 
             await InteractiveActionHandler.UseAsync(session, request);
             var repeated = await FramesThroughSentinel(pipe);
-            Assert.Equal(1, Equipment.HowMany(lemonade));
+            Assert.Equal(1, Equipment.HowMany(session, lemonade));
             Assert.Equal(0, Count(repeated, new QuestObjectiveValidatedEvent(quest, lure)));
             Assert.Equal(0, Count(repeated, MapActorMessages.NpcShown(rat, cellar)));
         }

@@ -63,13 +63,13 @@ public sealed class SidimoteMemoryLaboratoryTests
             await Talk(p,3870,Camp,27729);await Choose(p,33380,33379,33282,33281);
             Assert.True(log.ObjectiveDone(12384));
             await Talk(p,3871,Camp,27421);await Choose(p,32918,32916,32917,32915,32914);
-            Assert.True(log.ObjectiveDone(12385));Assert.Equal(1,Equipment.HowMany(18839));
+            Assert.True(log.ObjectiveDone(12385));Assert.Equal(1,Equipment.HowMany(p.Session, 18839));
             await Enter(p,Cafe);Assert.True(log.ObjectiveDone(12386));
             await Talk(p,3865,Cafe,27412);await Choose(p,32921,32920);
             Assert.True(log.ObjectiveDone(12387));
             await Talk(p,3866,Cafe,27432);await Choose(p,32927,32926,32925,32923,32924);
-            Assert.True(log.Finished(Memory));Assert.Equal(0,Equipment.HowMany(18839));
-            Assert.Equal(5,Equipment.HowMany(2301));
+            Assert.True(log.Finished(Memory));Assert.Equal(0,Equipment.HowMany(p.Session, 18839));
+            Assert.Equal(5,Equipment.HowMany(p.Session, 2301));
             Assert.True(log.CanStart(Laboratory,out _));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.Finished(Memory));
@@ -112,7 +112,7 @@ public sealed class SidimoteMemoryLaboratoryTests
             await Click(p,173020161,510393,12399);
             await Click(p,173018119,510394,12400);
             await Talk(p,3875,Cafe,27446);await Choose(p,32937);
-            Assert.True(log.Finished(Laboratory));Assert.Equal(3,Equipment.HowMany(2321));
+            Assert.True(log.Finished(Laboratory));Assert.Equal(3,Equipment.HowMany(p.Session, 2321));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.Finished(Laboratory));
         }finally{Clean();}
