@@ -1082,12 +1082,13 @@ namespace Jondo.Unity.Server.Managers
 
             var occupied = new HashSet<int>();
             foreach (var other in Todos(fight))
-                if (other != null && other.IsAlive && !other.EstaCargado && other != moved) occupied.Add(other.CellId);
+                // A big body's cells stop it as its own cell does: nobody stands on them (Fighter.ExtraCells).
+                if (other != null && other.IsAlive && !other.EstaCargado && other != moved) { occupied.Add(other.CellId); occupied.UnionWith(other.ExtraCells); }
 
             int from = moved.CellId;
             var push = Jondo.Unity.World.Maps.Zone.PushAlong(
                 from, rest.Dx, rest.Dy, rest.Cells,
-                MapManager.GetFightWalkable(fight), occupied,
+                FightPrisons.GroundFrom(fight, MapManager.GetFightWalkable(fight), from), occupied,
                 StoppingCells(fight, moved), PortalStops(fight, moved, leg.Efecto));
             moved.MoverA(push.ToCell);
 
@@ -2177,7 +2178,9 @@ namespace Jondo.Unity.Server.Managers
         {
             var walkable = MapManager.GetFightWalkable(combat);
             return cell >= 0 && (walkable == null || walkable.Contains(cell)) && !combat.DisabledCells.Contains(cell)
-                   && EnLaCasilla(combat, cell) == null;
+                   && EnLaCasilla(combat, cell) == null
+                   // Nor a big body's cell: nobody stands on them (Fighter.ExtraCells).
+                   && !Todos(combat).Any(f => f != null && f.IsAlive && f.ExtraCells.Contains(cell));
         }
 
         /// <summary>
@@ -6094,6 +6097,8 @@ namespace Jondo.Unity.Server.Managers
                 marca.Tipo = efecto.EffectId;
                 marca.ZoneShape = efecto.Forma;
                 marca.ZoneSize = efecto.Tamano;
+                marca.PrisonWalking = efecto.DiceNum;
+                marca.PrisonSpells = efecto.DiceSide;
                 return new Outcome
                 {
                     Sobre = quienLanza, Caster = quienLanza, Efecto = efecto,
@@ -6985,14 +6990,15 @@ namespace Jondo.Unity.Server.Managers
 
                 var ocupadas = new HashSet<int>();
                 foreach (var otro in Todos(combate))
-                    if (otro != null && otro.IsAlive && !otro.EstaCargado && otro != sobre) ocupadas.Add(otro.CellId);
+                    if (otro != null && otro.IsAlive && !otro.EstaCargado && otro != sobre) { ocupadas.Add(otro.CellId); ocupadas.UnionWith(otro.ExtraCells); }
 
                 int desde = sobre.CellId;
                 // The cells that can be stepped on in the arena. They went as null, which means "do not
                 // look at the ground", and that is why the piwis ended up in a hole or off the map: the
                 // only border left was the edge of the 560-cell grid, which is much larger than a map's
                 // floor.
-                var pisables = MapManager.GetFightWalkable(combate);
+                // A prison's border stops it as an obstacle would (FightPrisons).
+                var pisables = FightPrisons.GroundFrom(combate, MapManager.GetFightWalkable(combate), sobre.CellId);
                 // Moved since the cast found him -- by one of its blows' hooks, Resonancia's
                 // Teleportal, or by one of its own rows -- he is pushed from where he is now, the
                 // way the spell found him (FightInstance.CastLanded). Bolaloca pulls 10 and then

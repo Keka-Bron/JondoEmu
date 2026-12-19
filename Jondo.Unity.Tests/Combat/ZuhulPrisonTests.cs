@@ -159,7 +159,11 @@ namespace Jondo.Unity.Tests.Combat
             finally { Forget(); }
         }
 
-        /// <summary>The pair still standing when the third round comes: the two prisoners die (33604 g1, 141 over the square).</summary>
+        /// <summary>
+        /// The pair still standing when the third round comes: 33604 g1 kills «a,A» over the square,
+        /// both sides, so the two prisoners die and the pair with them (the guide: «S'il reste un
+        /// monstre quand Zuhul joue son troisième tour de jeu, alors les deux personnages sont OS»).
+        /// </summary>
         [Fact]
         public async Task The_prisoners_die_on_the_third_round_while_the_pair_stands()
         {
@@ -167,12 +171,103 @@ namespace Jondo.Unity.Tests.Combat
             try
             {
                 var (fight, _, players) = await StartAsync();
+                var pair = Pair(fight);
                 await PlayThroughAsync(fight, 2);
                 Assert.All(players, p => Assert.True(p.IsAlive));
                 await PlayThroughAsync(fight, 3);
                 Assert.True(players[0].IsAlive);
                 Assert.False(players[1].IsAlive);
                 Assert.False(players[2].IsAlive);
+                Assert.All(pair, m => Assert.False(m.IsAlive));
+            }
+            finally { Forget(); }
+        }
+
+        /// <summary>
+        /// The prison is barred both ways while it lies: 33376 o5/o6 lay it as two prison glyphs (4040)
+        /// with dice 0/0, which the client keeps as «no entry, no exit» (CellMarkData's
+        /// m_forbiddenEntryPrisonIds / m_forbiddenExitPrisonIds). Live, a prisoner walked 144 -> 170 and
+        /// struck the Dard from outside, and nothing kept the one outside from walking in.
+        /// </summary>
+        [Fact]
+        public async Task Nobody_walks_out_of_the_prison_nor_into_it()
+        {
+            WriteRows();
+            try
+            {
+                var (fight, _, players) = await StartAsync();
+                var pair = Pair(fight);
+                var prisoners = players.Where(p => p.Buffs.TieneEstado(Prisoner)).ToList();
+                Assert.Equal(2, prisoners.Count);
+                // Laid out so that nobody holds anybody back: the pair in the far corner of the
+                // square, a prisoner on 129 beside the board's 143, the one outside on 157 beside 144.
+                pair[0].CellId = 102; pair[1].CellId = 117;
+                prisoners[0].CellId = 129; prisoners[1].CellId = 158;
+                players[0].CellId = 157;
+
+                Assert.False(await FightHandler.TestWalkAsync(null, fight, players[0], 144));
+                Assert.Equal(157, players[0].CellId);
+                Assert.False(await FightHandler.TestWalkAsync(null, fight, prisoners[0], 143));
+                Assert.Equal(129, prisoners[0].CellId);
+                // Inside, he walks as he likes.
+                Assert.True(await FightHandler.TestWalkAsync(null, fight, prisoners[0], 144));
+                Assert.Equal(144, prisoners[0].CellId);
+            }
+            finally { Forget(); }
+        }
+
+        /// <summary>
+        /// A push does not take a prisoner across the border either: it stops on it as on an obstacle.
+        /// No spell the client lets past a prison (ignorePrisonGlyph) pushes or pulls.
+        /// </summary>
+        [Fact]
+        public async Task A_push_stops_at_the_prison_s_border()
+        {
+            WriteRows();
+            try
+            {
+                var (fight, _, players) = await StartAsync();
+                var pair = Pair(fight);
+                var prisoners = players.Where(p => p.Buffs.TieneEstado(Prisoner)).ToList();
+                pair[0].CellId = 116; pair[1].CellId = 117;
+                prisoners[0].CellId = 129; prisoners[1].CellId = 158;
+                await FightHandler.AplicarEfectosAsync(null, fight, pair[0], 1, 1, prisoners[0], EffectEngine.AlLanzar,
+                    prisoners[0].CellId, tirada: new[] { new SpellEffect { EffectId = 5, DiceNum = 3, TargetMask = "a,A", Triggers = "I" } });
+                Assert.Contains(prisoners[0].CellId, Square);
+            }
+            finally { Forget(); }
+        }
+
+        /// <summary>
+        /// Nobody stands on a big body's cells (Zuhul's 33182 band, 2191): the harness's walk kept to
+        /// fighters' own cells and walked a player onto 159, and 33377's «a,A» on the cell of the one
+        /// standing there reached Zuhul too -- he teleported himself into his prison and his own 33604
+        /// killed him two rounds later (live fight, round 9). A push stops against the body too.
+        /// </summary>
+        [Fact]
+        public async Task Nobody_is_walked_or_pushed_onto_zuhul_s_body()
+        {
+            WriteRows();
+            try
+            {
+                var fight = new FightInstance(1, Summit, ZuhulBoard);
+                var zuhul = new Fighter
+                {
+                    Id = -1, TeamId = 1, CellId = ZuhulPost, IsMonster = true, MonsterId = 8427, Level = 200,
+                    MaxHP = 100000, CurrentHP = 100000, MaxAP = 20, CurrentAP = 20, MaxMP = 0, CurrentMP = 0,
+                };
+                zuhul.ExtraCells.Add(159);
+                var walker = Player(10, 173, 30000);
+                var pusher = Player(11, 186, 30000);
+                fight.AddPlayer(walker); fight.AddPlayer(pusher);
+                fight.AddOpponent(zuhul);
+                fight.StartFight();
+
+                Assert.False(await FightHandler.TestWalkAsync(null, fight, walker, 159));
+                Assert.Equal(173, walker.CellId);
+                await FightHandler.AplicarEfectosAsync(null, fight, pusher, 1, 1, walker, EffectEngine.AlLanzar,
+                    walker.CellId, tirada: new[] { new SpellEffect { EffectId = 5, DiceNum = 3, TargetMask = "a,A", Triggers = "I" } });
+                Assert.NotEqual(159, walker.CellId);
             }
             finally { Forget(); }
         }

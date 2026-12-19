@@ -2515,8 +2515,11 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static Task<bool> TestWalkAsync(NetworkStream stream, FightInstance fight, Fighter who, int to)
         {
-            var walkable = MapManager.GetFightWalkable(fight) ?? new HashSet<int>();
-            var occupied = fight.Todos.Where(f => f.IsAlive && f != who).Select(f => f.CellId).ToHashSet();
+            var walkable = Managers.FightPrisons.GroundFrom(fight, MapManager.GetFightWalkable(fight), who.CellId) ?? new HashSet<int>();
+            // A big body's cells too, as the player's own walk (WalkAsync) keeps him off them.
+            var occupied = fight.Todos.Where(f => f.IsAlive && f != who).SelectMany(f => f.ExtraCells.Prepend(f.CellId)).ToHashSet();
+            // The path finder lets its target be taken; the walk does not end on anybody.
+            if (occupied.Contains(to)) return Task.FromResult(false);
             var path = Jondo.Unity.World.Maps.MapGeometry.FindShortestPath(who.CellId, to, walkable, occupied);
             return path.Count < 2 ? Task.FromResult(false) : MonsterWalkAsync(stream, fight, who, path);
         }
@@ -4746,7 +4749,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // In a fight it sends the ARENA's list of cells, not the walking one: the outer ring of
             // a fight map is not walkable even if it is on the normal map.
-            var pisables = MapManager.GetFightWalkable(fight);
+            // And a prison's border is crossed neither way (Managers.FightPrisons).
+            var pisables = Managers.FightPrisons.GroundFrom(fight, MapManager.GetFightWalkable(fight), walker.CellId);
             if (pisables != null && !pisables.Contains(destination)) return;
             if (pisables == null && !MapManager.IsCellWalkable(fight.MapId, destination)) return;
 
@@ -12676,9 +12680,13 @@ namespace Jondo.Unity.Server.Handlers
         internal static Managers.MonsterTactics.Board BoardOf(FightInstance fight)
         {
             var blockers = MapManager.GetLosBlockers(fight.ArenaMapId);
+            var shut = Managers.FightPrisons.Shut(fight);
             return new Managers.MonsterTactics.Board
             {
-                Walkable = cell => PisableEnCombate(fight, cell),
+                // Not across a prison's border from where the one playing stands (FightPrisons).
+                Walkable = cell => PisableEnCombate(fight, cell)
+                                   && (shut.Count == 0 || fight.CurrentFighter is not { } mover
+                                       || Managers.FightPrisons.SameSide(shut, mover.CellId, cell)),
                 Sees = (from, to) => MapGeometry.HasLineOfSight(from, to,
                     cell => (blockers != null && blockers.Contains(cell)) || BlocksSight(fight, cell)),
                 Fighters = TodosLosCombatientes(fight).ToList(),
