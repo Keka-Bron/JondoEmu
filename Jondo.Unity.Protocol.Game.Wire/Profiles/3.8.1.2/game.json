@@ -4,6 +4,101 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "hnq": {
+      "name": "PvpEnableSetRequest",
+      "kind": "request",
+      "fields": {
+        "fpjr": "Enable"
+      }
+    },
+    "jdh": {
+      "name": "GuildRecruitmentUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fvjp": "Recruitment"
+      }
+    },
+    "jfo": {
+      "name": "GuildActivityTierSelectRequest",
+      "kind": "request",
+      "fields": {
+        "fvqt": "TierId",
+        "fvqu": "Preferences"
+      }
+    },
+    "jhk": {
+      "name": "GuildMissionPreferences",
+      "fields": {
+        "fvxh": "SuperCategoryIds",
+        "fvxi": "Ranks"
+      }
+    },
+    "jij": {
+      "name": "GuildJoinAutomaticallyRequest",
+      "kind": "request",
+      "fields": {
+        "fwbh": "GuildId"
+      }
+    },
+    "jii": {
+      "name": "GuildInvitedEvent",
+      "kind": "event",
+      "fields": {
+        "fwbc": "GuildInformation",
+        "fwbd": "RecruiterName"
+      }
+    },
+    "jjg": {
+      "name": "GuildInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "fwfa": "Accepted"
+      }
+    },
+    "jmf": {
+      "name": "GuildContributionRequest",
+      "kind": "request",
+      "fields": {
+        "fwpe": "ContributionCount"
+      }
+    },
+    "kgi": {
+      "name": "ExchangeNpcTradeStartedEvent",
+      "kind": "event",
+      "fields": {
+        "fzys": "NpcId"
+      }
+    },
+    "kiq": {
+      "name": "EmotePlayRequest",
+      "kind": "request",
+      "fields": {
+        "gaic": "EmoteId",
+        "gaid": "Automatic"
+      }
+    },
+    "kpp": {
+      "name": "FriendAddRequest",
+      "kind": "request",
+      "fields": {
+        "gbec": "Target"
+      }
+    },
+    "kvk": {
+      "name": "CharacterRestrictionsEvent",
+      "kind": "event",
+      "fields": {
+        "gcbd": "CharacterId",
+        "gcbe": "Restrictions"
+      }
+    },
+    "maw": {
+      "name": "AlterationAddedEvent",
+      "kind": "event",
+      "fields": {
+        "ggze": "Alteration"
+      }
+    },
     "inc": {
       "name": "PartyFollowStatusUpdateEvent",
       "kind": "event",
@@ -10624,7 +10719,8 @@
     "jcy": {
       "name": "HavenBagLotteryResultEvent",
       "fields": {
-        "fvii": "PrizeItemUid"
+        "fvii": "PrizeItemUid",
+        "fvik": "Result"
       },
       "kind": "event"
     },
@@ -12972,6 +13068,14 @@
     }
   },
   "enums": {
+    "jcw": {
+      "name": "DailyLotteryResult",
+      "values": {
+        "eoea": "HavenBagDailyLotteryOk",
+        "eoeb": "HavenBagDailyLotteryAlreadyUsed",
+        "eoec": "HavenBagDailyLotteryError"
+      }
+    },
     "ltw": {
       "name": "CompassType",
       "values": {

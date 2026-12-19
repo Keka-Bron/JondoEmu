@@ -10,12 +10,19 @@ public sealed record AllianceCreationValidRequest(
 public sealed record AllianceNuggetsDistributionRequest() : GameRequest;
 public sealed record AllianceNuggetsInformationEvent(int Quantity) : GameEvent;
 public sealed record AllianceNuggetsListenStopRequest() : GameRequest;
+public sealed record GuildActivityTierSelectRequest(int TierId, GuildMissionPreferences? Preferences) : GameRequest;
 public sealed record GuildChestCurrentListenersAddEvent(string Players) : GameEvent;
 public sealed record GuildChestCurrentListenersEvent(IReadOnlyList<string> Players) : GameEvent;
 public sealed record GuildChestTabSelectRequest(int TabNumber) : GameRequest;
+public sealed record GuildContributionRequest(int ContributionCount) : GameRequest;
 public sealed record GuildCreationResultEvent(SocialGroupOperationResult Result) : GameEvent;
 public sealed record GuildCreationStartedEvent() : GameEvent;
 public sealed record GuildCreationValidRequest(SocialEmblem? Emblem, string Name) : GameRequest;
+public sealed record GuildInvitationAnswerRequest(bool Accepted) : GameRequest;
+public sealed record GuildInvitedEvent(GuildInformation? GuildInformation, string RecruiterName) : GameEvent;
+public sealed record GuildJoinAutomaticallyRequest(int GuildId) : GameRequest;
+public sealed record GuildMissionPreferences(IReadOnlyList<int> SuperCategoryIds, IReadOnlyList<int> Ranks);
+public sealed record GuildRecruitmentUpdateRequest(GuildRecruitmentInformation? Recruitment) : GameRequest;
 public sealed record RunningRaidStateUpdatedEvent(RunningRaidState? State, string RaidUuid) : GameEvent;
 public enum SocialGroupOperationResult
 {
@@ -30,7 +37,12 @@ public sealed record TaxCollectorTopListEvent(
     IReadOnlyList<TaxCollectorInformation> DungeonTaxCollectorsInformation) : GameEvent;
 
 // Housing and locks
-public sealed record HavenBagLotteryResultEvent(long? PrizeItemUid) : GameEvent;
+public enum DailyLotteryResult
+{
+    HavenBagDailyLotteryOk, HavenBagDailyLotteryAlreadyUsed, HavenBagDailyLotteryError,
+}
+public sealed record HavenBagLotteryResultEvent(
+    long? PrizeItemUid, DailyLotteryResult Result = DailyLotteryResult.HavenBagDailyLotteryOk) : GameEvent;
 public sealed record HouseBuyRequest(long ProposedPrice) : GameRequest;
 public sealed record HouseGuildRightsEvent(int InstanceId, int HouseId, GuildInformation? Guild = null, int Rights = 0) : GameEvent;
 public sealed record HouseGuildRightsViewRequest(int HouseId, int InstanceId) : GameRequest;
