@@ -131,6 +131,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session); // Equipment's cache is still ambient.
             var stream = session.Stream!;
+            int experienceBonus = Managers.CombatExperience.BonusPercent(session.State);
 
             // WHAT CANNOT BE WORN IS NOT PUT ON. The server did not look at the item's level, so a
             // level 1 character equipped a level 110 weapon and kept its bonuses: the client draws it
@@ -311,6 +312,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Put on or taken off while placing for a fight, the fight starts with it.
                 await FightHandler.RefreshPlacementSheetAsync(stream);
             }
+            // An experience multiplier (2967) put on or taken off changes the hox's bonus.
+            await ExperienceLimitHandler.BonusChangedAsync(session, experienceBonus);
 
             Console.WriteLine($"[Equipment] Item {uid} -> position {position}"
                               + (position == Bag ? " (taken off)." : ".")

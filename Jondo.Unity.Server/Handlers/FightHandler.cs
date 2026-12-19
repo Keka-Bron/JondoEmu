@@ -2238,9 +2238,16 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (IsGroupFighting(groupId))
+            if (FightOfGroup(groupId) is { } taken)
             {
-                Program.LogDebug($"[Fight] Group {groupId} of map {here} is already being fought.");
+                // Two parties clicked the same group, or the client still drew it: the second is
+                // told why he is not fighting it, as by its swords -- too late once placement is
+                // over, the attackers' side full, closed or kept to its party. While it would take
+                // him, its swords are on the map to join it by.
+                var shown = WhyNotWithTheAttackers(taken, session.CharacterId);
+                if (shown is { } reason) await session.SendAsync(new Game.FightChallengeJoinRefuseEvent(reason));
+                Program.LogDebug($"[Fight] Group {groupId} of map {here} is already being fought (#{taken.FightId})" +
+                                 (shown is { } told ? $", told {told}." : "."));
                 return;
             }
 

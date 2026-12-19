@@ -252,7 +252,8 @@ public sealed partial class MapFightPresenceTests
             await queued.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.Null(fight.Buscar(joiner.Session.CharacterId));
             Assert.Null(next?.Fight.Buscar(joiner.Session.CharacterId));
-            Assert.Empty(joiner.Sequence);
+            // Nothing of either fight; only why not, which the client has a text for (ui.fight.tooLate).
+            Assert.Equal(new FightChallengeJoinRefuseEvent(FighterRefusedReason.TooLate), Assert.Single(joiner.Sequence));
         }
     }
 }
