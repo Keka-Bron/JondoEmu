@@ -3785,6 +3785,9 @@ namespace Jondo.Unity.Server.Handlers
             // hooks of the states that fall now still see them gone.
             var statesBeforeTheSweep = (fighter.Id, new HashSet<int>(fighter.Buffs.Estados));
             var caducados = TurnStartSweep(fight, fighter);
+            // The ones of them that fell at this very start: the turn-start hooks below read them
+            // as held too (TurnStartHooksAsync).
+            var statesThatFellNow = (fighter.Id, new HashSet<int>(statesBeforeTheSweep.Item2.Except(fighter.Buffs.Estados)));
 
             if (caducados.Count > 0)
             {
@@ -3970,11 +3973,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // And now the "start of turn" attitudes: this is where the Ochre Dofus checks whether he
             // has been hit since his previous turn.
-            await ActitudesAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
-            await ActitudesQueLoVigilanAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
-            await EngancheAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
-            fighter.LeHanPegado = false;
-            await NonPlayingSummonsAnswerAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
+            await TurnStartHooksAsync(stream, fight, fighter, statesThatFellNow);
             await DispararAsync(stream, fight, fighter, Managers.EffectEngine.AfterTheTurnBegan);
 
             // A poison can kill here, at the start of its victim's turn -- a JondoBot Sram's
@@ -4497,6 +4496,37 @@ namespace Jondo.Unity.Server.Handlers
             await UnGolpeAsync(stream, fight, caster, waiting.HechizoOrigen, row, element, result.Target,
                                rolled, 0, waiting.Critico, fromTurnTrigger: true);
             await RefrescarLaVidaAsync(stream, fight, result.Target, caster);
+        }
+
+        /// <summary>
+        /// The hooks of a turn start (TB): the fighter's attitudes, those that watch him, the hooks
+        /// on him and his summons that never play. Their state conditions (E, e) on him read the
+        /// states that fell at this very start (<paramref name="statesThatFellNow"/>, taken around
+        /// <see cref="TurnStartSweep"/>) as still held.
+        /// </summary>
+        /// <remarks>
+        /// Tiama's behaviour (client 3.8, spell 32768) walks a cycle of one-turn states, Flujo,
+        /// Marea Menguante, Reflejo and Remolino (7312-7315): its hook at every turn start casts
+        /// grade 4, whose «C,E7312» to «C,E7315» branches pull, push, send back or swap, and each
+        /// branch puts the next state for one turn. A state put at one start falls at the next
+        /// one, in the sweep that runs before these hooks, so no branch ever matched again and the
+        /// cycle stopped after its first pull. The glyphs of a turn start already read them so
+        /// (StatesBeforeTheSweep, Karnhell's climb); the hooks of the same start do now too.
+        /// </remarks>
+        internal static async Task TurnStartHooksAsync(NetworkStream stream, FightInstance fight, Fighter fighter,
+                                                       (long Id, HashSet<int> States)? statesThatFellNow)
+        {
+            var before = fight.StatesBeforeTheSweep;
+            fight.StatesBeforeTheSweep = statesThatFellNow;
+            try
+            {
+                await ActitudesAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
+                await ActitudesQueLoVigilanAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
+                await EngancheAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
+                fighter.LeHanPegado = false;
+                await NonPlayingSummonsAnswerAsync(stream, fight, fighter, Managers.EffectEngine.AlEmpezarElTurno);
+            }
+            finally { fight.StatesBeforeTheSweep = before; }
         }
 
         /// <summary>
@@ -13320,17 +13350,26 @@ namespace Jondo.Unity.Server.Handlers
         /// For the test harness alone (ControlApiTest's endturn): told before and after every cast
         /// a monster or a summon makes, with the fight, the caster, the spell, its grade and the
         /// cell, so that a summon's spells are judged as the player's are. Nobody listens on a
-        /// server that is not started for the harness.
+        /// server that is not started for the harness. The one after is also handed the lines the
+        /// cast wrote (a crash on being pushed, a critical), which its verdicts read.
         /// </summary>
         internal static event Action<FightInstance, Fighter, int, int, int>? CastWatchBefore;
-        internal static event Action<FightInstance, Fighter, int, int, int>? CastWatchAfter;
+        internal static event Action<FightInstance, Fighter, int, int, int, IReadOnlyList<string>>? CastWatchAfter;
 
         private static async Task<bool> WatchedMonsterCastAsync(NetworkStream stream, FightInstance fight, Fighter monster,
                                                           Managers.MonsterTactics.Spell chosen, Fighter objetivo, int aim)
         {
             CastWatchBefore?.Invoke(fight, monster, chosen.Id, chosen.Grade, aim);
+            var written = new List<string>();
+            var collecting = CastWatchAfter != null ? ConsoleLogBuffer.CollectInto(written) : null;
             try { return await MonsterCastAsync(stream, fight, monster, chosen, objetivo, aim); }
-            finally { CastWatchAfter?.Invoke(fight, monster, chosen.Id, chosen.Grade, aim); }
+            finally
+            {
+                collecting?.Dispose();
+                List<string> lines;
+                lock (written) lines = written.ToList();
+                CastWatchAfter?.Invoke(fight, monster, chosen.Id, chosen.Grade, aim, lines);
+            }
         }
 
         /// <summary>Whether the cast was made: a refused one charged nothing and must not be tried again this turn.</summary>

@@ -46,6 +46,37 @@ namespace Jondo.Unity.Server
             public void Dispose() => QuietFlow.Value = _before;
         }
 
+        /// <summary>The list a flow's lines are collected into, if any (<see cref="CollectInto"/>).</summary>
+        private static readonly System.Threading.AsyncLocal<List<string>?> CollectingFlow = new();
+
+        /// <summary>
+        /// Until disposed, every line written in this flow and whatever it starts goes into
+        /// <paramref name="into"/> as well: what a monster's cast wrote, for the test harness to
+        /// judge it by (FightHandler.CastWatchAfter), as a player's cast is judged by the lines of
+        /// its request. A monster's turn runs on no request of the harness, so its crashes and
+        /// criticals never reached the verdicts.
+        /// </summary>
+        internal static IDisposable CollectInto(List<string> into)
+        {
+            var before = CollectingFlow.Value;
+            CollectingFlow.Value = into;
+            return new StopCollecting(before);
+        }
+
+        /// <summary>A line written in this flow, into the list it collects into, if any.</summary>
+        internal static void Collect(string line)
+        {
+            if (CollectingFlow.Value is { } collected)
+                lock (collected) collected.Add(line);
+        }
+
+        private sealed class StopCollecting : IDisposable
+        {
+            private readonly List<string>? _before;
+            public StopCollecting(List<string>? before) => _before = before;
+            public void Dispose() => CollectingFlow.Value = _before;
+        }
+
         /// <summary>
         /// Whether what is written now is to be dropped: a quiet flow's, or a quiet session's -- unless
         /// that session is fighting somebody real, whose fight is told whole.
@@ -225,6 +256,7 @@ namespace Jondo.Unity.Server
                 }
                 if (Network.SessionContext.Actual?.Capture is { } capture)
                     lock (capture) capture.Add(line);
+                Collect(line);
                 AddLog(line);
             }
 

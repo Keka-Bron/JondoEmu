@@ -1608,7 +1608,9 @@ namespace Jondo.Unity.World.Fights
         /// conditions (E, e) read them as held: Karnhell's «Tu m'attraperas pas !» climbs her from
         /// Chasseur chassé I to V by "state I -> II" rows that last ONE round, so the glyph has to
         /// see the I that falls at this very turn start, or she is back at I every turn and the
-        /// guide's «la monter en état V» is out of reach.
+        /// guide's «la monter en état V» is out of reach. The hooks of the same turn start read the
+        /// states that fell there the same way (FightHandler.TurnStartHooksAsync): Tiama's cycle of
+        /// one-turn states (7312-7315) moves on through them.
         /// </summary>
         public (long Id, HashSet<int> States)? StatesBeforeTheSweep { get; set; }
 
