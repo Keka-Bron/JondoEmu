@@ -127,7 +127,10 @@ public sealed record TeleportDestinationCaseAnomaly(TeleportDestinationAnomaly V
 public sealed record TeleportDestinationAnomaly(long RemainingTime, int BonusPercentage);
 public sealed record TeleportDestinationsEvent(
     long? SpawnMapId, IReadOnlyList<TeleportDestination> Destinations, TeleporterType Type) : GameEvent;
-public sealed record TeleportRequest(long MapId, TeleporterType DestinationType = TeleporterType.Zaap) : GameRequest;
+// SourceType is the teleporter the choice comes from: the open window's type, or Unknown5 when no
+// teleporter is open (the 3.8 autopilot and world map ask a known zaap from anywhere).
+public sealed record TeleportRequest(long MapId, TeleporterType DestinationType = TeleporterType.Zaap,
+    TeleporterType SourceType = TeleporterType.Zaap) : GameRequest;
 #if !JONDO_MODERN_PROTOCOL
 public sealed record ZaapPriceEvent(long MapId, int Price) : GameEvent;
 #endif

@@ -17,7 +17,7 @@ internal sealed record TravelWindow(long Map, int Teleporter, IReadOnlyList<Trav
     {
         var entries = destinations.Select(d => new TeleportDestination(d.Level,
 #if !JONDO_MODERN_PROTOCOL
-            checked((int)d.Cost), // Beta computes the display price locally. The offer still owns the debit.
+            checked((int)d.Cost), // 3.8 has no price on the wire nor in its client: travel there is free (GameVersion.FreeTravel).
 #endif
             d.MapId, d.SubAreaId,
             d.MinutesLeft is int remaining ? new TeleportDestinationCaseAnomaly(new(remaining, Handlers.AnomalyHandler.AnomalyZoneBonus)) : new TeleportDestinationCaseNone(),
