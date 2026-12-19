@@ -213,7 +213,10 @@ namespace Jondo.Unity.Server.Handlers
         {
             var side = fight.Bando(team).ToArray();
             bool collector = team == FightInstance.Rojos && fight.TaxCollectorUuid != null;
-            bool monsters = side.Any(f => f.IsMonster && !f.EsInvocado)
+            // A side with people is the players', even with a monster fighting beside them (Joris
+            // against Zuhul): its leader is its first character, and the party can join it.
+            bool people = side.Any(f => !f.IsMonster && !f.EsInvocado);
+            bool monsters = !people && side.Any(f => f.IsMonster && !f.EsInvocado)
                 || team == FightInstance.Rojos && fight.Reglas.EnfrenteHayMonstruos;
             long leader = collector || monsters ? fight.DefenderLeaderId
                 : side.FirstOrDefault(f => !f.IsMonster && !f.EsInvocado)?.Id

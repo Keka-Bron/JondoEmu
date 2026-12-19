@@ -1026,8 +1026,10 @@ namespace Jondo.Unity.World.Fights
         {
             if (State != FightState.Placement) return JoinRefusal.NotInPlacement;
             if (team != Azules && team != Rojos) return JoinRefusal.NoSuchTeam;
-            // A companion does not make a side the monsters': its master's friends join him.
-            if (DefendingAllianceId == 0 && Bando(team).Exists(f => f.IsMonster && !f.EsInvocado && !f.IsCompanion))
+            // A companion does not make a side the monsters': its master's friends join him. Nor does
+            // a monster fighting beside the players (Joris against Zuhul): a side with people is theirs.
+            if (DefendingAllianceId == 0 && PeopleIn(team) == 0
+                && Bando(team).Exists(f => f.IsMonster && !f.EsInvocado && !f.IsCompanion))
                 return JoinRefusal.MonsterTeam;
             if (OptionOn(team, OptionClosed)) return JoinRefusal.Closed;
             if (CombatSlotsIn(team) >= maxPeoplePerTeam) return JoinRefusal.TeamFull;
