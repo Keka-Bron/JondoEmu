@@ -202224,7 +202224,7 @@
           "message": 71445,
           "choices": [
             { "reply": 94357, "next": 71446, "criterion": "Qa=2573&Qo<19738" },
-            { "reply": 94360, "next": 71446, "criterion": "Qa=2573&Qo>19738&Qo<19739" },
+            { "reply": 94360, "next": 71446, "criterion": "Qf=2573|(Qa=2573&Qo>19738&Qo<19739)" },
             { "reply": 94362, "next": 71447, "door": "resume", "dungeon": 219 },
             { "reply": 94363, "criterion": "Qf=2573|(Qa=2573&Qo>19739)", "door": "key", "dungeon": 219 },
             { "reply": 94365, "next": 71448, "door": "resume", "dungeon": 220 },
@@ -202236,7 +202236,7 @@
         {
           "message": 71446,
           "choices": [
-            { "reply": 94358, "criterion": "Qa=2573&Qo>19738&Qo<19739", "door": "key", "dungeon": 219 },
+            { "reply": 94358, "criterion": "Qf=2573|(Qa=2573&Qo>19738&Qo<19739)", "door": "key", "dungeon": 219 },
             { "reply": 94359 }
           ]
         },
