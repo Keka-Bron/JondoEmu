@@ -176,6 +176,9 @@ namespace Jondo.Unity.Server.Network
             // reach compatibility routing. Called under the owning session's packet turn.
             async Task DispatchLegacyAsync()
             {
+                // Keep the client's own alias and UID: compatibility routing below rewrites
+                // payload into the canonical legacy profile before trying its raw handlers.
+                byte[] originalRequest = payload;
                 if (RawMessages.Available)
                 {
                     // Another version's client: the same request, in the letters these handlers read.
@@ -627,6 +630,7 @@ namespace Jondo.Unity.Server.Network
                     }
                     else
                     {
+                        RecordUnmatchedCompatibilityRequest(session, originalRequest);
                         UnknownPackets.RecordFrame(payload, UnknownPackets.Kind.Unhandled);
 
                         Console.ForegroundColor = ConsoleColor.Cyan;
@@ -652,16 +656,44 @@ namespace Jondo.Unity.Server.Network
             }
         }
 
+        internal static void RecordUnmatchedCompatibilityRequest(GameSession session, byte[] originalRequest,
+            Action<RejectedRequest>? diagnostic = null)
+        {
+            try
+            {
+                var frame = DecodeRequest(session, originalRequest, out _);
+                var rejection = RequestDiagnostics.Describe(session, originalRequest, frame, "missing_handler");
+                if (diagnostic != null) diagnostic(rejection);
+                else RequestDiagnostics.Record(rejection, originalRequest);
+            }
+            catch { /* Observability must not disconnect the owning client. */ }
+        }
+
         internal static async Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
-            GameEntryService entryService, Func<Task> dispatchLegacy)
+            GameEntryService entryService, Func<Task> dispatchLegacy, Action<RejectedRequest>? diagnostic = null)
         {
             if (await BakNativePacket.TryHandleAsync(session, payload))
                 return GameEntryResult.Handled;
-            var frame = DecodeRequest(session, payload);
+            var frame = DecodeRequest(session, payload, out string? decodeFailure);
             var result = await DispatchTypedAsync(session, frame, entryService);
             if (result != GameEntryResult.Unhandled) return result;
-            if (!UsesLegacyRouting && !RawMessages.Available)
+            // Only the reviewed dictionary may bridge a modern request to raw handlers.
+            // Missing aliases, malformed frames and absent UIDs still reach diagnostics.
+            bool rawAllowed = UsesLegacyRouting;
+            if (!rawAllowed && RawMessages.Available && (frame != null || decodeFailure == "missing_mapping"))
             {
+                try { rawAllowed = RawMessages.Request(payload) != null; }
+                catch (Exception ex) when (ex is InvalidProtocolBufferException or InvalidDataException or ArgumentException) { }
+            }
+            if (!rawAllowed)
+            {
+                var rejection = RequestDiagnostics.Describe(session, payload, frame, decodeFailure ?? "missing_handler");
+                try
+                {
+                    if (diagnostic != null) diagnostic(rejection);
+                    else RequestDiagnostics.Record(rejection, payload);
+                }
+                catch { /* Diagnostics cannot terminate a player's connection. */ }
                 if (frame?.Content is Game.GameRequest request)
                     Program.LogDebug($"[Game Node][ERROR] Unhandled typed request: {request.GetType().Name} (UID: {frame.Uid})");
                 return result;
@@ -724,23 +756,31 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>Best-effort semantic decoding; only the August profile has a raw fallback.</summary>
         internal static Game.GameFrame? DecodeRequest(GameSession session, byte[] payload)
+            => DecodeRequest(session, payload, out _);
+
+        private static Game.GameFrame? DecodeRequest(GameSession session, byte[] payload, out string? failure)
         {
+            failure = null;
             try
             {
                 var frame = session.Decode(payload);
-                if (frame.Content is not Game.GameRequest || frame.Uid is null) return null;
+                if (frame.Content is not Game.GameRequest || frame.Uid is null)
+                {
+                    failure = frame.Uid is null ? "missing_uid" : "not_a_request";
+                    return null;
+                }
                 return frame;
             }
-            catch (Game.GameConversionException) when (
-                NetworkEnvelope.GetMessageTypeUrl(payload) is { } typeUrl
-                && typeUrl.StartsWith(ConnectionProtocol.UriPrefix, StringComparison.Ordinal)
-                && GameBindings.StableName(typeUrl[ConnectionProtocol.UriPrefix.Length..]) is null)
+            catch (Exception ex) when (ex is InvalidProtocolBufferException or Game.GameConversionException
+                && Jondo.Unity.Protocol.Wire.Envelope.Read(payload) is { Found: true } envelope
+                && GameBindings.StableName(envelope.Opcode) is null)
             {
-                // Missing semantic mappings are expected during migration; raw routing owns diagnostics.
+                failure = "missing_mapping";
                 return null;
             }
             catch (Exception ex) when (ex is InvalidProtocolBufferException or Game.GameConversionException)
             {
+                failure = "decode_failed";
                 Program.LogDebug($"[Game Node] Typed request decode unavailable: {ex.Message}");
                 return null;
             }
@@ -782,12 +822,6 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, bulletin)) await GuildHandler.SetBulletinAsync(session, bulletin);
                     break;
 
-                case Game.OutfitRefreshLookRequest refresh:
-                    if (GameEntryDispatch.IsAllowed(session, refresh)) await AppearanceHandler.RefreshLookAsync(session);
-                    break;
-                case Game.OutfitEquipRequest outfit:
-                    if (GameEntryDispatch.IsAllowed(session, outfit)) await AppearanceHandler.EquipAsync(session, outfit, frame.Uid.Value);
-                    break;
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
                     break;

@@ -112,6 +112,7 @@ namespace Jondo.Unity.Server.Network
                     case Prefijo + "rol": return ConRol(cuerpo, Roles.Administrador,
                         cuenta => CambiarRol(cuerpo, cuenta));
                     case Prefijo + "conectados": return ConRol(cuerpo, Roles.Administrador, Conectados);
+                    case Prefijo + "diagnostic/scenario": return ConRol(cuerpo, Roles.Administrador, _ => DiagnosticScenario(cuerpo));
                     // The administrator's window: his map, what he puts on it and takes off it,
                     // and the jail. See ControlApiWorld.cs.
                     case Prefijo + "mapa": return ConRol(cuerpo, Roles.Administrador, Mapa);
@@ -435,6 +436,18 @@ namespace Jondo.Unity.Server.Network
                 });
             }
             return Bien(new { conectados });
+        }
+
+        private static Respuesta DiagnosticScenario(string body)
+        {
+            string name = Texto(body, "personaje"), action = Texto(body, "action").Trim();
+            if (action.Length > 160 || action.Any(char.IsControl)) return Mal(400, "action");
+            var session = SessionRegistry.InWorld().FirstOrDefault(candidate =>
+                string.Equals(candidate.State.CharacterName, name, StringComparison.OrdinalIgnoreCase));
+            if (session == null) return Mal(404, "personaje-desconectado");
+            session.DiagnosticAction = action;
+            ActivityJournal.Current.Write("packet.scenario", session.AccountId, session.CharacterId, new { action, session.Id });
+            return Bien(new { action });
         }
 
         /// <summary>How long to wait for the session's turn before giving up on it.</summary>

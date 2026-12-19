@@ -69,10 +69,10 @@ public sealed class DecemberProtocolTests
     public async Task Repricing_no_lot_is_answered_with_nothing()
         => Assert.False(await ReachesTheRawHandlersAsync("keb"));
 
-    /// <summary>A request nobody has named goes to the raw handlers, which read it through the dictionary.</summary>
+    /// <summary>A request absent from both reviewed dictionaries stays rejected and observable.</summary>
     [Fact]
-    public async Task An_unnamed_request_is_left_to_the_raw_handlers()
-        => Assert.True(await ReachesTheRawHandlersAsync("zz0"));
+    public async Task A_request_without_a_reviewed_raw_twin_is_not_sent_to_raw_handlers()
+        => Assert.False(await ReachesTheRawHandlersAsync("zz0"));
 
     private static async Task<bool> ReachesTheRawHandlersAsync(string letters)
     {
@@ -82,7 +82,7 @@ public sealed class DecemberProtocolTests
         session.EnterWorld();
         var request = Pb.New().Msg(2, Pb.New().Var(1, 7).Msg(2, Pb.New().Str(1, "type.ankama.com/" + letters))).Build();
         bool raw = false;
-        Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(session, request,
+        Assert.Equal(letters == "zz0" ? GameEntryResult.Unhandled : GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(session, request,
             new GameEntryService(session, new GameEntryBackend()), () => { raw = true; return Task.CompletedTask; }));
         return raw;
     }

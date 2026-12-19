@@ -2108,7 +2108,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (await FinishPendingFightAsync(session, fight) || fight.State != FightState.Ongoing) return;
                 switch (request)
                 {
-                    case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.TestKey.Length > 0)
+                    case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.LongTestTurns)
                         && fight.CurrentFighter?.ControlledBy(session.CharacterId) == true:
                         await PassTurnOfAsync(session.Stream, fight);
                         break;
@@ -3712,7 +3712,7 @@ namespace Jondo.Unity.Server.Handlers
             await ChooseBeforeHisTurnAsync(stream, fight, fighter);
 
             int duration = TurnDeciseconds(fight, fighter,
-                harness: Network.ControlApi.TestKey.Length > 0 && HisClientIsThere(fighter));
+                harness: Network.ControlApi.LongTestTurns && HisClientIsThere(fighter));
 
             // A turn of his, or of a summon he drives, for the per-turn averages of the end.
             if (!fighter.IsMonster || Dueno(fight, fighter) != null)
