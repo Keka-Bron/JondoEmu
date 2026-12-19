@@ -218,7 +218,8 @@ def item_sets(tables, old, text):
 
 def item_types(tables, old, text):
     return dict(old, types=[dict(id=key, name=text.get(int(row['nameId'])), superTypeId=row['superTypeId'],
-                                 categoryId=row['categoryId'], evolutiveTypeId=row['evolutiveTypeId'],
+                                 categoryId=row['categoryId'], craftXpRatio=row.get('craftXpRatio', -1),
+                                 evolutiveTypeId=row['evolutiveTypeId'],
                                  isInEncyclopedia=bool(row['isInEncyclopedia']))
                             for key, row in sorted(tables('itemtypes').items())])
 

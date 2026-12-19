@@ -6,6 +6,7 @@
    "name": "Amuleto",
    "superTypeId": 1,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -14,6 +15,7 @@
    "name": "Arco",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -22,6 +24,7 @@
    "name": "Varita",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -30,6 +33,7 @@
    "name": "Bastón",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -38,6 +42,7 @@
    "name": "Daga",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -46,6 +51,7 @@
    "name": "Espada",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -54,6 +60,7 @@
    "name": "Martillo",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -62,6 +69,7 @@
    "name": "Pala",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -70,6 +78,7 @@
    "name": "Anillo",
    "superTypeId": 3,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -78,6 +87,7 @@
    "name": "Cinturón",
    "superTypeId": 4,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -86,6 +96,7 @@
    "name": "Bota",
    "superTypeId": 5,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -94,6 +105,7 @@
    "name": "Pócima",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -102,6 +114,7 @@
    "name": "Pergamino de experiencia",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -110,6 +123,7 @@
    "name": "Objeto de dones",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -118,6 +132,7 @@
    "name": "Recurso variado",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -126,6 +141,7 @@
    "name": "Sombrero",
    "superTypeId": 10,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -134,6 +150,7 @@
    "name": "Capa",
    "superTypeId": 11,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -142,6 +159,7 @@
    "name": "Mascota",
    "superTypeId": 12,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 1,
    "isInEncyclopedia": true
   },
@@ -150,6 +168,7 @@
    "name": "Hacha",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -158,6 +177,7 @@
    "name": "Herramienta",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -166,6 +186,7 @@
    "name": "Pico",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -174,6 +195,7 @@
    "name": "Guadaña",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -182,6 +204,7 @@
    "name": "Dofus",
    "superTypeId": 13,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -190,6 +213,7 @@
    "name": "Diversos",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -198,6 +222,7 @@
    "name": "Documento",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -206,6 +231,7 @@
    "name": "Pócima de forjamagia",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 10,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -214,6 +240,7 @@
    "name": "Objeto de mutación",
    "superTypeId": 15,
    "categoryId": 4,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -222,6 +249,7 @@
    "name": "Alimento boost",
    "superTypeId": 16,
    "categoryId": 4,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -230,6 +258,7 @@
    "name": "Bendición",
    "superTypeId": 17,
    "categoryId": 4,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -238,6 +267,7 @@
    "name": "Maldición",
    "superTypeId": 18,
    "categoryId": 4,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -246,6 +276,7 @@
    "name": "Roleplay buffs",
    "superTypeId": 19,
    "categoryId": 4,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -254,6 +285,7 @@
    "name": "Personaje seguidor",
    "superTypeId": 20,
    "categoryId": 4,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -262,6 +294,7 @@
    "name": "Pan",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -270,6 +303,7 @@
    "name": "Cereal",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -278,6 +312,7 @@
    "name": "Flor",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -286,6 +321,7 @@
    "name": "Planta",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -294,6 +330,7 @@
    "name": "Cerveza",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -302,6 +339,7 @@
    "name": "Madera",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -310,6 +348,7 @@
    "name": "Mineral",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -318,6 +357,7 @@
    "name": "Aleación",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 30,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -326,6 +366,7 @@
    "name": "Pescado",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -334,6 +375,7 @@
    "name": "Golosina",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -342,6 +384,7 @@
    "name": "Pócima de teletransportación",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": 20,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -350,6 +393,7 @@
    "name": "Fruta",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -358,6 +402,7 @@
    "name": "Hueso",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -366,6 +411,7 @@
    "name": "Polvo",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -374,6 +420,7 @@
    "name": "Pescado comestible",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -382,6 +429,7 @@
    "name": "Piedra preciosa",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 10,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -390,6 +438,7 @@
    "name": "Piedra bruta",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 10,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -398,6 +447,7 @@
    "name": "Pluma",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -406,6 +456,7 @@
    "name": "Pelo",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -414,6 +465,7 @@
    "name": "Tejido",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -422,6 +474,7 @@
    "name": "Cuero",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -430,6 +483,7 @@
    "name": "Lana",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -438,6 +492,7 @@
    "name": "Semilla",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 3,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -446,6 +501,7 @@
    "name": "Piel",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -454,6 +510,7 @@
    "name": "Aceite",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 2,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -462,6 +519,7 @@
    "name": "Peluche",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -470,6 +528,7 @@
    "name": "Carne",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -478,6 +537,7 @@
    "name": "Cola",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -486,6 +546,7 @@
    "name": "Metaria:",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -494,6 +555,7 @@
    "name": "Legumbre",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -502,6 +564,7 @@
    "name": "Carne comestible",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": 10,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -510,6 +573,7 @@
    "name": "Tinte",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 10,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -518,6 +582,7 @@
    "name": "Material de alquimia",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -526,6 +591,7 @@
    "name": "Hada artificial",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -534,6 +600,7 @@
    "name": "Pergamino con un hechizo",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -542,6 +609,7 @@
    "name": "Pergamino de característica",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -550,6 +618,7 @@
    "name": "Runa de forjamagia",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -558,6 +627,7 @@
    "name": "Bebida",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -566,6 +636,7 @@
    "name": "Objeto de misión",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -574,6 +645,7 @@
    "name": "Escudo",
    "superTypeId": 7,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -582,6 +654,7 @@
    "name": "Piedra de alma",
    "superTypeId": 70,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -590,6 +663,7 @@
    "name": "Llave",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 60,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -598,6 +672,7 @@
    "name": "Piedra de alma llena",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -606,6 +681,7 @@
    "name": "Pergamino de búsqueda",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -614,6 +690,7 @@
    "name": "Piedra mágica",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -622,6 +699,7 @@
    "name": "Regalo",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -630,6 +708,7 @@
    "name": "Objeto utilizable",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -638,6 +717,7 @@
    "name": "Tabla",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 20,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -646,6 +726,7 @@
    "name": "Corteza",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -654,6 +735,7 @@
    "name": "Certificado de dragopavo",
    "superTypeId": 27,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -662,6 +744,7 @@
    "name": "Raíz",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -670,6 +753,7 @@
    "name": "Red de captura",
    "superTypeId": 70,
    "categoryId": 1,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -678,6 +762,7 @@
    "name": "Saco de recursos",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -686,6 +771,7 @@
    "name": "Pata",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -694,6 +780,7 @@
    "name": "Ala",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -702,6 +789,7 @@
    "name": "Huevo",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -710,6 +798,7 @@
    "name": "Oreja",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -718,6 +807,7 @@
    "name": "Caparazón",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -726,6 +816,7 @@
    "name": "Brote",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -734,6 +825,7 @@
    "name": "Ojo",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -742,6 +834,7 @@
    "name": "Gelatina",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -750,6 +843,7 @@
    "name": "Cáscara",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -758,6 +852,7 @@
    "name": "Prisma",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -766,6 +861,7 @@
    "name": "Objeto viviente",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -774,6 +870,7 @@
    "name": "Arma mágica",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -782,6 +879,7 @@
    "name": "Hongo",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -790,6 +888,7 @@
    "name": "Mascotura",
    "superTypeId": 12,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 1,
    "isInEncyclopedia": true
   },
@@ -798,6 +897,7 @@
    "name": "Recuerdo",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -806,6 +906,7 @@
    "name": "Misiones principales",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -814,6 +915,7 @@
    "name": "Misiones de templo",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -822,6 +924,7 @@
    "name": "Cartel de busca y captura",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -830,6 +933,7 @@
    "name": "Alineamiento",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -838,6 +942,7 @@
    "name": "Eventos",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -846,6 +951,7 @@
    "name": "Archipielago de Vulkania",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -854,6 +960,7 @@
    "name": "Astrub",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -862,6 +969,7 @@
    "name": "Campamentos de los bworks y de los goblins",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -870,6 +978,7 @@
    "name": "Cania",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -878,6 +987,7 @@
    "name": "Isla de Frigost",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -886,6 +996,7 @@
    "name": "Isla de Otomai",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -894,6 +1005,7 @@
    "name": "Isla de Nawidad",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -902,6 +1014,7 @@
    "name": "Incarnam",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -910,6 +1023,7 @@
    "name": "Montaña de los koalaks",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -918,6 +1032,7 @@
    "name": "Pandala",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -926,6 +1041,7 @@
    "name": "Reino de Amakna",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -934,6 +1050,7 @@
    "name": "Krosmoz",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -942,6 +1059,7 @@
    "name": "Fichas",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -950,6 +1068,7 @@
    "name": "Isla de Moon",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -958,6 +1077,7 @@
    "name": "Archipiélago wabbit",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -966,6 +1086,7 @@
    "name": "Trofeo",
    "superTypeId": 13,
    "categoryId": 0,
+   "craftXpRatio": 300,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -974,6 +1095,7 @@
    "name": "Guijarro",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -982,6 +1104,7 @@
    "name": "Nawidad",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -990,6 +1113,7 @@
    "name": "Caja",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -998,6 +1122,7 @@
    "name": "Sufokia",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1006,6 +1131,7 @@
    "name": "Almanax",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1014,6 +1140,7 @@
    "name": "Figura",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1022,6 +1149,7 @@
    "name": "Ropaje",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1030,6 +1158,7 @@
    "name": "Pócima de conquista",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": 10,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1038,6 +1167,7 @@
    "name": "Mimobionte",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1046,6 +1176,7 @@
    "name": "Esencia de guardián de mazmorra",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 20,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1054,6 +1185,7 @@
    "name": "Justicieros",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1062,6 +1194,7 @@
    "name": "Compañero",
    "superTypeId": 23,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1070,6 +1203,7 @@
    "name": "Dimensiones divinas",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1078,6 +1212,7 @@
    "name": "Cofre",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1086,6 +1221,7 @@
    "name": "Pergamino de actitud",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1094,6 +1230,7 @@
    "name": "Mapa",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 0,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1102,6 +1239,7 @@
    "name": "Fragmento de mapa",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1110,6 +1248,7 @@
    "name": "Caja de fragmentos",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1118,6 +1257,7 @@
    "name": "Preparación",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1126,6 +1266,7 @@
    "name": "Concentrado",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 20,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1134,6 +1275,7 @@
    "name": "Contenedor",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1142,6 +1284,7 @@
    "name": "Savia",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1150,6 +1293,7 @@
    "name": "Carne primitiva",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1158,6 +1302,7 @@
    "name": "Pergamino de emoticonos",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1166,6 +1311,7 @@
    "name": "Orbe de forjamagia",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1174,6 +1320,7 @@
    "name": "Material de exploración",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1182,6 +1329,7 @@
    "name": "Certificado de mulagua",
    "superTypeId": 27,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1190,6 +1338,7 @@
    "name": "Garantía",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 0,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1198,6 +1347,7 @@
    "name": "Picahari",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1206,6 +1356,7 @@
    "name": "Traje",
    "superTypeId": 25,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1214,6 +1365,7 @@
    "name": "Pergamino de título",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1222,6 +1374,7 @@
    "name": "Animatopía",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1230,6 +1383,7 @@
    "name": "Sidimote",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1238,6 +1392,7 @@
    "name": "Objeto invisible",
    "superTypeId": 26,
    "categoryId": 4,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1246,6 +1401,7 @@
    "name": "Torres de la Hermandad",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1254,6 +1410,7 @@
    "name": "Pócima de montura",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1262,6 +1419,7 @@
    "name": "Certificado de vueloceronte",
    "superTypeId": 27,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1270,6 +1428,7 @@
    "name": "Comida para mascotas",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1278,6 +1437,7 @@
    "name": "Runa de trascendencia",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1286,6 +1446,7 @@
    "name": "Isla de Pazcuak",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1294,6 +1455,7 @@
    "name": "Pócima de actitud",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1302,6 +1464,7 @@
    "name": "Archipiélago de las Escamas",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1310,6 +1473,7 @@
    "name": "Bolsa",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1318,6 +1482,7 @@
    "name": "Prismaradita",
    "superTypeId": 13,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1326,6 +1491,7 @@
    "name": "Bosillito de merkasako",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1334,6 +1500,7 @@
    "name": "Recurso de los Sueños",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1342,6 +1509,7 @@
    "name": "Selocalipsis",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1350,6 +1518,7 @@
    "name": "Pergamino de ornamento",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1358,6 +1527,7 @@
    "name": "Temporis",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1366,6 +1536,7 @@
    "name": "Objeto utilizable de Temporis",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1374,6 +1545,7 @@
    "name": "Líquido",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1382,6 +1554,7 @@
    "name": "Recurso de combate",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1390,6 +1563,7 @@
    "name": "Obsoleto",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1398,6 +1572,7 @@
    "name": "Lotachistoso",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1406,6 +1581,7 @@
    "name": "Haiku",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1414,6 +1590,7 @@
    "name": "Runa astral",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1422,6 +1599,7 @@
    "name": "Palabras de haiku",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1430,6 +1608,7 @@
    "name": "Recurso de Temporis",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1438,6 +1617,7 @@
    "name": "Atolón de los poseídos",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1446,6 +1626,7 @@
    "name": "Recurso obsoleto",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1454,6 +1635,7 @@
    "name": "Sombrero de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1462,6 +1644,7 @@
    "name": "Capa de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1470,6 +1653,7 @@
    "name": "Escudo de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1478,6 +1662,7 @@
    "name": "Mascota de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1486,6 +1671,7 @@
    "name": "Mascotura de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1494,6 +1680,7 @@
    "name": "Arma de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1502,6 +1689,7 @@
    "name": "Objeto diverso de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1510,6 +1698,7 @@
    "name": "Pesadilla de los Devastadores",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1518,6 +1707,7 @@
    "name": "Bonta y Brakmar",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1526,6 +1716,7 @@
    "name": "Grabado de forjamagia",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1534,6 +1725,7 @@
    "name": "Kajaklón",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1542,6 +1734,7 @@
    "name": "Bosque Maléfico",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1550,6 +1743,7 @@
    "name": "Material de megalteración",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1558,6 +1752,7 @@
    "name": "Recurso de las anomalías temporales",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1566,6 +1761,7 @@
    "name": "Expediciones",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1574,6 +1770,7 @@
    "name": "Lanza",
    "superTypeId": 2,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1582,6 +1779,7 @@
    "name": "Archipiélago de Valonia",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1590,6 +1788,7 @@
    "name": "Herraduras de recaudador",
    "superTypeId": 69,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1598,6 +1797,7 @@
    "name": "Cotas de recaudador",
    "superTypeId": 69,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1606,6 +1806,7 @@
    "name": "Estandarte de recaudador",
    "superTypeId": 69,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1614,6 +1815,7 @@
    "name": "Puñales de recaudador",
    "superTypeId": 69,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1622,6 +1824,7 @@
    "name": "Túnica de recaudador",
    "superTypeId": 69,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1630,6 +1833,7 @@
    "name": "Recurso de recaudador",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1638,6 +1842,7 @@
    "name": "Cofres de recaudador",
    "superTypeId": 69,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1646,6 +1851,7 @@
    "name": "Alforjas de recaudador",
    "superTypeId": 69,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1654,6 +1860,7 @@
    "name": "Reliquia de encarnación",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1662,6 +1869,7 @@
    "name": "Portaseñal de compañero",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1670,6 +1878,7 @@
    "name": "Ídolos de misiones",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1678,6 +1887,7 @@
    "name": "Esfera de luz",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1686,6 +1896,7 @@
    "name": "Hombrera",
    "superTypeId": 25,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1694,6 +1905,7 @@
    "name": "Alas",
    "superTypeId": 25,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1702,6 +1914,7 @@
    "name": "Montura domada",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1710,6 +1923,7 @@
    "name": "Tatuaje de la Feria del Trool",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1718,6 +1932,7 @@
    "name": "Globo",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1726,6 +1941,7 @@
    "name": "Set cosmético",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1734,6 +1950,7 @@
    "name": "Feria del Trool",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1742,6 +1959,7 @@
    "name": "Cara",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1750,6 +1968,7 @@
    "name": "Piedra de alma especial",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1758,6 +1977,7 @@
    "name": "Piedra de alma especial llena",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1766,6 +1986,7 @@
    "name": "Piedra de alma especial no transformada",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1774,6 +1995,7 @@
    "name": "Esquíritu",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1782,6 +2004,7 @@
    "name": "Montura",
    "superTypeId": 12,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 2,
    "isInEncyclopedia": true
   },
@@ -1790,6 +2013,7 @@
    "name": "Recurso de misión",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1798,6 +2022,7 @@
    "name": "Consumible obsoleto de los Sueños",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1806,6 +2031,7 @@
    "name": "Recurso de raid",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1814,6 +2040,7 @@
    "name": "Esquirlas",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1822,6 +2049,7 @@
    "name": "Mákina",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1830,6 +2058,7 @@
    "name": "Montura de apariencia",
    "superTypeId": 22,
    "categoryId": 5,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1838,6 +2067,7 @@
    "name": "La fuente: el legado de los dofus",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   },
@@ -1846,6 +2076,7 @@
    "name": "Carburante de cercados",
    "superTypeId": 9,
    "categoryId": 2,
+   "craftXpRatio": 5,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1854,6 +2085,7 @@
    "name": "Alma de guardián de mazmorra",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1862,6 +2094,7 @@
    "name": "Alma de archimonstruo",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1870,6 +2103,7 @@
    "name": "Cuerpo",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1878,6 +2112,7 @@
    "name": "Poses",
    "superTypeId": 6,
    "categoryId": 1,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": true
   },
@@ -1886,6 +2121,7 @@
    "name": "Dragopavo",
    "superTypeId": 12,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 2,
    "isInEncyclopedia": true
   },
@@ -1894,6 +2130,7 @@
    "name": "Mulagua",
    "superTypeId": 12,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 2,
    "isInEncyclopedia": true
   },
@@ -1902,6 +2139,7 @@
    "name": "Vueloceronte",
    "superTypeId": 12,
    "categoryId": 0,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 2,
    "isInEncyclopedia": true
   },
@@ -1910,6 +2148,7 @@
    "name": "Fichas de evento",
    "superTypeId": 14,
    "categoryId": 3,
+   "craftXpRatio": -1,
    "evolutiveTypeId": 0,
    "isInEncyclopedia": false
   }
