@@ -37,7 +37,7 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         PrismStore.ConnectionStringOverride = null;
         AllianceStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
 
     [Theory]

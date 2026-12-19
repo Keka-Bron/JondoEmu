@@ -33,7 +33,7 @@ public sealed class GuildRosterFlowTests : IDisposable
         DatabaseManager.DeleteCharacter(_character, Account);
         GuildStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
 
     [Fact]

@@ -24,7 +24,7 @@ namespace Jondo.Unity.Tests.Combat
         {
             GuildStore.ConnectionStringOverride = null;
             TestDatabases.ReleasePool(file);
-            File.Delete(file);
+            try { File.Delete(file); } catch (IOException) { }
         }
 
         [Theory]
