@@ -108,12 +108,10 @@ namespace Jondo.Unity.Tests.Combat
             await using var client = await ClientPipe.OpenAsync(player.Id, player.Id, fight.MapId, player.Name);
             try
             {
-                using (SessionContext.Push(client.Session))
-                {
-                    await ChallengeWatcher.FailAsync(client.ToClient, fight, 527, "not this fight's");
-                    await ChallengeWatcher.FailAsync(client.ToClient, fight, 526, "the script fails it");
-                    await ChallengeWatcher.FailAsync(client.ToClient, fight, 526, "and fails it again");
-                }
+                fight.StartFight();
+                await ChallengeWatcher.FailAsync(fight, 527, "not this fight's");
+                await ChallengeWatcher.FailAsync(fight, 526, "the script fails it");
+                await ChallengeWatcher.FailAsync(fight, 526, "and fails it again");
 
                 var verdict = await client.NextEvent<ChallengeResultEvent>();
                 Assert.Equal((526, false), (verdict.ChallengeId, verdict.Success));
@@ -139,8 +137,8 @@ namespace Jondo.Unity.Tests.Combat
             await using var client = await ClientPipe.OpenAsync(player.Id, player.Id, fight.MapId, player.Name);
             try
             {
-                using (SessionContext.Push(client.Session))
-                    await ChallengeWatcher.FailAsync(client.ToClient, fight, 525, "a yokianzhi falls in round 7");
+                fight.StartFight();
+                await ChallengeWatcher.FailAsync(fight, 525, "a yokianzhi falls in round 7");
                 await client.Quiet();
                 Assert.DoesNotContain(525, fight.ChallengesBroken);
             }

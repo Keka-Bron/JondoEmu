@@ -119,7 +119,7 @@ public sealed class ShopRemodelTests
             await using var pipe = await ClientPipe.OpenAsync(Account + 3, character, Map);
             using var actor = SessionContext.Push(pipe.Session);
             Assert.True(DatabaseManager.LoadCharacter(character));
-            Equipment.LoadFrom(character);
+            Equipment.LoadFrom(pipe.Session);
             long potion = Give(character, ClassPotion, mirror: true);
             Assert.Equal(0, RemodelHandler.MaximumClassLevel(ClassPotion));
             await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), new(pipe.Session, new GameEntryBackend()));

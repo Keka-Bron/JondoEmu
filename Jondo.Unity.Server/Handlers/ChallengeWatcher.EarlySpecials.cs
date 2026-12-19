@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
@@ -44,7 +43,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Call at the start of a new global round with the round that just ended.</summary>
-        public static async Task EarlySpecialRoundStartedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task EarlySpecialRoundStartedAsync(FightInstance fight,
                                                                 int previousRound)
         {
             if (!RuleInPlay(fight, Challenges.BossRule.PushOrPullLasponjaEachRound) || previousRound < 2) return;
@@ -54,13 +53,13 @@ namespace Jondo.Unity.Server.Handlers
             if (fight.Rojo.Exists(enemy => enemy.IsAlive && enemy.MonsterId == MobLasponja)
                 && displacedRound != previousRound)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.PushOrPullLasponjaEachRound,
+                await BreakRuleAsync(fight, Challenges.BossRule.PushOrPullLasponjaEachRound,
                     $"Mob Lasponja was not pushed or pulled during global round {previousRound}");
             }
         }
 
         /// <summary>Call on death before the victim is removed from the fight.</summary>
-        public static async Task EarlySpecialMonsterDiedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task EarlySpecialMonsterDiedAsync(FightInstance fight,
                                                                Fighter victim)
         {
             if (victim.MonsterId != MobLasponja || fight.RoundNumber < 2
@@ -69,12 +68,12 @@ namespace Jondo.Unity.Server.Handlers
             int displacedRound;
             lock (state) displacedRound = state.LastLasponjaDisplacedRound;
             if (displacedRound != fight.RoundNumber)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.PushOrPullLasponjaEachRound,
+                await BreakRuleAsync(fight, Challenges.BossRule.PushOrPullLasponjaEachRound,
                     $"Mob Lasponja dies in global round {fight.RoundNumber} before being pushed or pulled");
         }
 
         /// <summary>Call from DiedAsync with the credited killer for Presas del encanto (987).</summary>
-        public static async Task EarlySpecialDiedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task EarlySpecialDiedAsync(FightInstance fight,
                                                         Fighter victim, Fighter? killer)
         {
             if (victim.TeamId == 1 && victim.MonsterId == PapaNoes
@@ -84,7 +83,7 @@ namespace Jondo.Unity.Server.Handlers
                 bool puppetKilled;
                 lock (state) puppetKilled = state.PapaNoesPuppetKilledByAlly;
                 if (!puppetKilled)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.PapaNoesPuppetBeforeBoss,
+                    await BreakRuleAsync(fight, Challenges.BossRule.PapaNoesPuppetBeforeBoss,
                         "Papa No-es dies before an ally kills one of his puppets");
             }
             // Spell 913 transforms a unit into one of the puppet templates watched by spell 28598.
@@ -103,25 +102,25 @@ namespace Jondo.Unity.Server.Handlers
                 bool hadTurn;
                 lock (state) hadTurn = state.EnemiesHadTurnWithoutMp.Contains(victim.Id);
                 if (!hadTurn)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.EveryEnemyUsesNoMpTurnBeforeDeath,
+                    await BreakRuleAsync(fight, Challenges.BossRule.EveryEnemyUsesNoMpTurnBeforeDeath,
                         $"{victim.Name} dies without having played a turn that spent no MP");
             }
 
             if (victim.TeamId == 0 || killer == null || killer.TeamId != 0
                 || !RuleInPlay(fight, Challenges.BossRule.IncurableFightersOnlyKill)) return;
             if (!SpellStates.IsIncurable(killer))
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.IncurableFightersOnlyKill,
+                await BreakRuleAsync(fight, Challenges.BossRule.IncurableFightersOnlyKill,
                     $"{killer.Name} kills an enemy without being Incurable");
         }
 
         /// <summary>Call from TurnEndedAsync before it returns for an enemy turn.</summary>
-        public static async Task EarlySpecialTurnEndedAsync(NetworkStream stream, FightInstance fight, Fighter fighter)
+        public static async Task EarlySpecialTurnEndedAsync(FightInstance fight, Fighter fighter)
         {
             if (fighter.TeamId == 1 && fighter.IsAlive && fighter.MonsterId == Pikabeto
                 && RuleInPlay(fight, Challenges.BossRule.PikabetoAtMostOneKepikaAtTurnEnd)
                 && fight.Rojo.Count(monster => monster.IsAlive && monster.MonsterId == Kepika) > 1)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.PikabetoAtMostOneKepikaAtTurnEnd,
+                await BreakRuleAsync(fight, Challenges.BossRule.PikabetoAtMostOneKepikaAtTurnEnd,
                     "more than one Kepika is alive at the end of Pikabeto's turn");
             }
 
@@ -155,14 +154,14 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Call at enemy turn start. Each turn after the first requires damage since the end of the preceding turn.
         /// </summary>
-        public static async Task EarlySpecialEnemyTurnStartedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task EarlySpecialEnemyTurnStartedAsync(FightInstance fight,
                                                                     Fighter enemy)
         {
             if (enemy.MonsterId == SilfGreaterRasgabol && enemy.IsAlive
                 && RuleInPlay(fight, Challenges.BossRule.LesserRasgabolasMaxTwoAtBossTurn)
                 && fight.Rojo.Count(monster => monster.IsAlive && monster.MonsterId == LesserRasgabol) > 2)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.LesserRasgabolasMaxTwoAtBossTurn,
+                await BreakRuleAsync(fight, Challenges.BossRule.LesserRasgabolasMaxTwoAtBossTurn,
                     "more than two lesser Rasgabolas are alive when Silf starts its turn");
             }
 
@@ -178,7 +177,7 @@ namespace Jondo.Unity.Server.Handlers
                     state.HungrySunflowerSummonTurnStarts[enemy.Id] = starts;
                 }
                 if (starts >= 2)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.MalaSemillaSummonSecondTurn,
+                    await BreakRuleAsync(fight, Challenges.BossRule.MalaSemillaSummonSecondTurn,
                         $"a Hungry Sunflower summon {enemy.Name} begins its second turn");
             }
 
@@ -197,7 +196,7 @@ namespace Jondo.Unity.Server.Handlers
                     eggState.EggTurnStarts[enemy.Id] = eggStarts;
                 }
                 if (eggStarts >= 2)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.LasoberanaEggKilledBeforeNextTurn,
+                    await BreakRuleAsync(fight, Challenges.BossRule.LasoberanaEggKilledBeforeNextTurn,
                         "a Tregenaria egg summoned by Lasoberaña begins its second turn");
             }
 
@@ -212,26 +211,26 @@ namespace Jondo.Unity.Server.Handlers
                 damaged = enemyState.EnemiesDamagedSinceTurn.Remove(enemy.Id);
             }
             if (playedBefore && !damaged)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.RataCortadaDamageBetweenTurns,
+                await BreakRuleAsync(fight, Challenges.BossRule.RataCortadaDamageBetweenTurns,
                     $"{enemy.Name} starts a turn without having taken damage since its previous turn");
         }
 
         /// <summary>Call after positive damage to Minotauroro, alongside other boss damage rules.</summary>
-        public static async Task EarlySpecialBossDamagedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task EarlySpecialBossDamagedAsync(FightInstance fight,
                                                                Fighter target, int lifeDamage)
         {
             if (lifeDamage <= 0 || target.MonsterId != Minotauroro
                 || !RuleInPlay(fight, Challenges.BossRule.MinotauroroUntouchedWhileTofuAlive)
                 || !HasLivingSummonOwnedBy(fight, target.Id, TofuLance)) return;
-            await BreakRuleAsync(stream, fight, Challenges.BossRule.MinotauroroUntouchedWhileTofuAlive,
+            await BreakRuleAsync(fight, Challenges.BossRule.MinotauroroUntouchedWhileTofuAlive,
                 $"{target.Name} takes damage while one of its summoned tofus is alive");
         }
 
-        public static async Task TotemLifeLostAsync(NetworkStream stream, FightInstance fight, Fighter target)
+        public static async Task TotemLifeLostAsync(FightInstance fight, Fighter target)
         {
             // Darkli Moon's four elemental totems, as referenced by challenge spell 26051.
             if (target.TeamId == 1 && target.MonsterId is >= 2815 and <= 2818)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoLifeLossForDarkliMoonTotems,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoLifeLossForDarkliMoonTotems,
                                      $"{target.Name} loses life");
         }
 

@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.World.Fights;
 
@@ -54,7 +53,7 @@ namespace Jondo.Unity.Server.Handlers
         /// Called after the existing enemy-turn-start logic. Resets displacement windows and
         /// fails the egg-shell challenge when an un-killed shell begins its third turn.
         /// </summary>
-        public static async Task MidSpecialEnemyTurnStartedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialEnemyTurnStartedAsync(FightInstance fight,
                                                                   Fighter enemy)
         {
             if (!Alguno(fight) || enemy.TeamId == 0) return;
@@ -73,7 +72,7 @@ namespace Jondo.Unity.Server.Handlers
             turns++;
             notes.ShellTurns[enemy.Id] = turns;
             if (turns >= 3)
-                await BreakOneAsync(stream, fight, 1031,
+                await BreakOneAsync(fight, 1031,
                                     $"the summoned shell {enemy.Name} begins its third turn alive");
         }
 
@@ -98,7 +97,7 @@ namespace Jondo.Unity.Server.Handlers
         /// Called only for a successful displacement. Records displacement-first rules and catches
         /// an enemy displaced more than once before its next turn.
         /// </summary>
-        public static async Task MidSpecialDisplacedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialDisplacedAsync(FightInstance fight,
                                                             Fighter target, Fighter source)
         {
             if (!Alguno(fight) || target.TeamId != 1) return;
@@ -113,7 +112,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (HasSpecial(fight, 1035)) MidNotes(fight).DisplacedBeforeNextTurn.Add(target.Id);
             if (source.TeamId == 0 && target.Buffs.TieneEstado(74) && HasSpecial(fight, 1065))
-                await BreakOneAsync(stream, fight, 1065,
+                await BreakOneAsync(fight, 1065,
                                     $"the zombified enemy {target.Name} is displaced");
 
             if (HasSpecial(fight, 1038) && MidNotes(fight).EnemiesBetweenTurns.Contains(target.Id))
@@ -123,7 +122,7 @@ namespace Jondo.Unity.Server.Handlers
                 count++;
                 notes.DisplacementsSinceTurn[target.Id] = count;
                 if (count > 1)
-                    await BreakOneAsync(stream, fight, 1038,
+                    await BreakOneAsync(fight, 1038,
                                         $"{target.Name} is displaced more than once before its next turn");
             }
         }
@@ -132,7 +131,7 @@ namespace Jondo.Unity.Server.Handlers
         /// Called on positive damage, beside DamagedAsync. Implements Parsimony, Intermediary,
         /// and the source-specific Hamrack damage prohibition.
         /// </summary>
-        public static async Task MidSpecialDamageAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialDamageAsync(FightInstance fight,
                                                         Fighter target, Fighter source)
         {
             if (!Alguno(fight)) return;
@@ -147,21 +146,21 @@ namespace Jondo.Unity.Server.Handlers
                     && notes.CurrentAllyTurnOwner == sourceOwner
                     && notes.DisplacedByCurrentAllyTurn.TryGetValue(target.Id, out long displacedBy)
                     && displacedBy == sourceOwner)
-                    await BreakOneAsync(stream, fight, 1032,
+                    await BreakOneAsync(fight, 1032,
                                         $"an ally damages {target.Name} after displacing it in the same turn");
 
                 if (HasSpecial(fight, 1035) && !notes.DisplacedBeforeNextTurn.Contains(target.Id))
-                    await BreakOneAsync(stream, fight, 1035,
+                    await BreakOneAsync(fight, 1035,
                                         $"{target.Name} takes damage before being displaced");
             }
 
             if (target.TeamId == 0 && source.TeamId == 1 && source.MonsterId == Hamrack
                 && HasSpecial(fight, 1044))
-                await BreakOneAsync(stream, fight, 1044, $"{target.Name} takes damage from a Hamrack");
+                await BreakOneAsync(fight, 1044, $"{target.Name} takes damage from a Hamrack");
 
             if (target.TeamId == 0 && source.TeamId == 1 && IsCocabuliaShell(source)
                 && HasSpecial(fight, 1031))
-                await BreakOneAsync(stream, fight, 1031,
+                await BreakOneAsync(fight, 1031,
                                     $"{target.Name} takes damage caused by an exploding shell");
         }
 
@@ -169,53 +168,53 @@ namespace Jondo.Unity.Server.Handlers
         /// A spell/effect-specific hook. The caller resolves spell identity and whether an effect
         /// was actually applied, since an attempted cast alone is not enough for these rules.
         /// </summary>
-        public static async Task MidSpecialEffectAppliedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialEffectAppliedAsync(FightInstance fight,
                                                                Fighter target, int spellId)
         {
             if (!Alguno(fight)) return;
             if (spellId == Destinos && target.TeamId == 0 && HasSpecial(fight, 1048))
-                await BreakOneAsync(stream, fight, 1048, $"{target.Name} is affected by Destinos");
+                await BreakOneAsync(fight, 1048, $"{target.Name} is affected by Destinos");
         }
 
-        public static async Task MidSpecialStateAddedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialStateAddedAsync(FightInstance fight,
                                                             Fighter target, int state)
         {
             // The original Special listens for this state in spell 26083, grades 1 and 2.
             if (state == SpiritLanternEffect && target.TeamId == 1 && target.MonsterId != ShogunTofugawa
                 && HasSpecial(fight, 1052))
-                await BreakOneAsync(stream, fight, 1052, $"{target.Name} is affected by the spirit lantern");
+                await BreakOneAsync(fight, 1052, $"{target.Name} is affected by the spirit lantern");
 
             // State IDs are the EON triggers of the catalogue's challenge spells 25986 and 26001.
             if (state == KawabungaState && target.TeamId == 0 && HasSpecial(fight, 1043))
-                await BreakOneAsync(stream, fight, 1043, $"{target.Name} is affected by Kawabunga");
+                await BreakOneAsync(fight, 1043, $"{target.Name} is affected by Kawabunga");
             if (state == NanoimpatienceV && target.TeamId == 1 && HasSpecial(fight, 1068))
-                await BreakOneAsync(stream, fight, 1068, $"{target.Name} enters Nanoimpatience V");
+                await BreakOneAsync(fight, 1068, $"{target.Name} enters Nanoimpatience V");
         }
 
         /// <summary>Challenge 1034: the Guerrillero spell must not damage an ally.</summary>
-        public static async Task MidSpecialGuerrilleroDamageAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialGuerrilleroDamageAsync(FightInstance fight,
                                                                    Fighter target, Fighter source, int spellId)
         {
             if (target.TeamId == 0 && source.TeamId == 0 && source.Id != target.Id
                 && GuerrilleroSpells.Contains(spellId) && HasSpecial(fight, 1034))
-                await BreakOneAsync(stream, fight, 1034,
+                await BreakOneAsync(fight, 1034,
                                     $"{source.Name} damages ally {target.Name} with Guerrillero");
         }
 
         /// <summary>Called when an ally begins casting the no-lantern spell (regardless of outcome).</summary>
-        public static async Task MidSpecialForbiddenSpellCastAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialForbiddenSpellCastAsync(FightInstance fight,
                                                                      Fighter caster, int spellId)
         {
             if (caster.TeamId == 0 && spellId == SpiritLantern
                 && HasSpecial(fight, 1057))
-                await BreakOneAsync(stream, fight, 1057, $"{caster.Name} casts the spirit lantern");
+                await BreakOneAsync(fight, 1057, $"{caster.Name} casts the spirit lantern");
         }
 
         /// <summary>
         /// Apply the Zombi kill-radius rule after confirming that the victim carried the actual
         /// state id from content data. Radius uses the fight's cell distance and living fighters.
         /// </summary>
-        public static async Task MidSpecialZombieEnemyDiedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialZombieEnemyDiedAsync(FightInstance fight,
                                                                  Fighter victim, bool wasZombie)
         {
             wasZombie |= victim.Buffs.TieneEstado(74);
@@ -224,7 +223,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (ally.IsAlive && Jondo.Unity.World.Maps.MapGeometry.Distance(ally.CellId, victim.CellId) <= 5)
                 {
-                    await BreakOneAsync(stream, fight, 1069,
+                    await BreakOneAsync(fight, 1069,
                                         $"the zombified enemy {victim.Name} dies within 5 cells of {ally.Name}");
                     return;
                 }
@@ -234,7 +233,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (enemy.Id != victim.Id && enemy.IsAlive
                     && Jondo.Unity.World.Maps.MapGeometry.Distance(enemy.CellId, victim.CellId) <= 5)
                 {
-                    await BreakOneAsync(stream, fight, 1069,
+                    await BreakOneAsync(fight, 1069,
                                         $"the zombified enemy {victim.Name} dies within 5 cells of {enemy.Name}");
                     return;
                 }
@@ -245,13 +244,13 @@ namespace Jondo.Unity.Server.Handlers
         /// Call when an enemy dies. The client's script (spell 29370) fails on any death while a Kao
         /// rock stands, a summon's too; only the rocks themselves do not count.
         /// </summary>
-        public static async Task MidSpecialKaoEnemyDiedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task MidSpecialKaoEnemyDiedAsync(FightInstance fight,
                                                               Fighter victim)
         {
             if (HasSpecial(fight, 1406) && victim.TeamId == 1
                 && victim.MonsterId != KaoRock
                 && fight.Rojo.Any(enemy => enemy.MonsterId == KaoRock && enemy.IsAlive))
-                await BreakOneAsync(stream, fight, 1406,
+                await BreakOneAsync(fight, 1406,
                                     $"{victim.Name} dies while Kao rocks remain on the field");
         }
 

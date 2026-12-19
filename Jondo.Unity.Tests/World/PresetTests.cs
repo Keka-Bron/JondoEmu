@@ -211,7 +211,7 @@ public sealed class PresetTests
             foreach (var (uid, effects) in new[] { (one, "[[118,30,0,0]]"), (two, "[[118,20,0,0]]") })
             {
                 Assert.True(DatabaseManager.InsertCharacterItem(uid, character, amuletTemplate, 1, Equipment.Bag, effects));
-                Equipment.Add(uid, amuletTemplate, 1, Equipment.Bag, effects);
+                Equipment.Add(pipe.Session, uid, amuletTemplate, 1, Equipment.Bag, effects);
             }
 
             async Task<string> SavePlayerState(string name, int uid)
@@ -227,10 +227,10 @@ public sealed class PresetTests
                 return card.Info!.EquipmentByPosition.TryGetValue(0, out var item) ? item.Uid : null;
             }
 
-            Assert.True(Equipment.Move(one, 0));
+            Assert.True(Equipment.Move(pipe.Session, one, 0));
             string first = await SavePlayerState("First", 1);
-            Assert.True(Equipment.Move(one, Equipment.Bag));
-            Assert.True(Equipment.Move(two, 0));
+            Assert.True(Equipment.Move(pipe.Session, one, Equipment.Bag));
+            Assert.True(Equipment.Move(pipe.Session, two, 0));
             string second = await SavePlayerState("Second", 2);
             Assert.Equal(one, CharacterPresets.Find(character, first)!.Items[0]);
             Assert.Equal(two, CharacterPresets.Find(character, second)!.Items[0]);
@@ -242,7 +242,7 @@ public sealed class PresetTests
             // Equipping the first, and the window's refresh after the items moved.
             var frames = await actions.Send(pipe, new PresetUseRequest(first), 5);
             PresetActions.AssertEquipped(frames[^1], 5);
-            Assert.Equal(0, Equipment.ByUid(one)!.Position);
+            Assert.Equal(0, Equipment.ByUid(pipe.Session, one)!.Position);
             Assert.Equal(checked((int)one), await Shown(first, 6));
             var current = (await actions.Ask<CharacterPresetCurrentStateResponse>(pipe, new CharacterPresetCurrentStateRequest(), 7)).Preset!;
             Assert.Equal(checked((int)one), current.EquipmentByPosition[0].Uid);
@@ -287,7 +287,7 @@ public sealed class PresetTests
             foreach (var (uid, effects) in new[] { (kept, "[[118,30,0,0]]"), (stray, "[[118,20,0,0]]") })
             {
                 Assert.True(DatabaseManager.InsertCharacterItem(uid, character, amuletTemplate, 1, Equipment.Bag, effects));
-                Equipment.Add(uid, amuletTemplate, 1, Equipment.Bag, effects);
+                Equipment.Add(pipe.Session, uid, amuletTemplate, 1, Equipment.Bag, effects);
             }
             var set = CharacterPresets.Create(character, new() { Name = "Kept", Items = new() { [0] = kept } })!;
 
