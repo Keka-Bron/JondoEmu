@@ -952,6 +952,20 @@ namespace Jondo.Unity.Replay.Tests
                                     choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
                 }
+            // Joint deliveries can mix drops with harvests. Source the actual quantities
+            // for the whole reply before trying it, as for crafting ingredients below.
+            // Leave anything without a drop, shop or harvest node to HandOverAsync.
+            foreach (var (_, _, choice) in RepliesFor(objective.Id))
+            {
+                var joint = choice.Objectives().Distinct().Select(Book.Objective)
+                    .Where(o => o is { TypeId: 3, ItemId: > 0 }).ToList();
+                if (joint.Count < 2 || !joint.All(o => Fought(o!.ItemId) || Gatherable.Value.Contains(o.ItemId))) continue;
+                foreach (var group in joint.GroupBy(o => o!.ItemId))
+                {
+                    int missing = group.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(group.Key);
+                    if (missing > 0) fetched |= await Equipment.GiveAsync(_session, group.Key, missing);
+                }
+            }
             // Some deliveries take several products together. The recipe is available only
             // after the preceding reply. Make each one at an actual station before trying the
             // hand-in again. HandOverAsync remains the fallback if a material has no source.

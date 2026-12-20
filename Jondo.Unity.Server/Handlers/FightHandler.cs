@@ -3208,6 +3208,13 @@ namespace Jondo.Unity.Server.Handlers
                 using (SessionContext.Push(first))
                 {
                     var stream = first.Stream;
+                    if (Coffiot.IsPuzzle(fight) && !Coffiot.EnoughPlayers(fight))
+                    {
+                        await LoseAtOnceAsync(stream, fight);
+                        return;
+                    }
+
+                    if (Coffiot.IsPuzzle(fight)) await Coffiot.ClearSpawnCellsAsync(fight);
                     await CascadaDePasivosAsync(stream, fight);
 
                     // The Reina's jails: their monsters and Floráculos, the cages closed.
@@ -12603,7 +12610,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             // A monster a guide keeps still (the small Llamas of 2048, the curse of Crâ of 1793)
             // passes its turn at once: one with no spell of its own to cast would still place itself.
-            if (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId))
+            if (Coffiot.Still(fight, monster) || (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId)))
             {
                 await EndMonsterTurnAsync(stream, fight);
                 return;
@@ -15062,6 +15069,8 @@ namespace Jondo.Unity.Server.Handlers
                     await EndFightAsync(fight);
                     return;
                 }
+
+                if (await Coffiot.ResolveAsync(stream, fight)) return;
 
                 // Unpredictable points out another enemy on every global turn.
                 await ChallengeWatcher.RoundStartedAsync(stream, fight);

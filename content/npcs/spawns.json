@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 1155, "map": 84938247, "cell": 316, "orientation": 3, "criterion": "Qa=335&Qo>1281", "why": "INFERRED links, cells and grades. DPLN Esprit, es-tu là ? and 3.6 map art, objectives, native monster drop 17472 and dialogue ids. One of each offering in inventory except ten temporal powders. The three plates work in any order."},
     {"npc": 1152, "map": 83103242, "cell": 330, "orientation": 3, "criterion": "Qa=334&Qo>3066&Qo<3067", "why": "INFERRED links, cells and grades. DPLN Si j'avais un marteau, Dofuserie, 3.6 map graph and spell sets. Fluid 17446 and vampire loot 10179 are native drops. Torch, tomb and four plates in the right-hand crypt."},
     {"npc": 6396, "map": 217318400, "cell": 216, "orientation": 3, "criterion": "Qa=326&(Qs=566|Qs=567)", "why": "INFERRED links, cells and grades. DPLN Sram d'Égoutant, JOL Bonta 61-100. Sewer via 212601858, [-31,-54], native captures 10123 and 10124, 3 rats and five cats. Trial follows client votes 9235-9245. Majority inferred, equal votes dismiss the case."},
     {"npc": 6309, "map": 217318400, "cell": 243, "orientation": 3, "criterion": "Qa=326&(Qs=566|Qs=567)", "why": "INFERRED links, cells and grades. DPLN Sram d'Égoutant, JOL Bonta 61-100. Sewer via 212601858, [-31,-54], native captures 10123 and 10124, 3 rats and five cats. Trial follows client votes 9235-9245. Majority inferred, equal votes dismiss the case."},
