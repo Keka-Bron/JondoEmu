@@ -1002,12 +1002,14 @@ namespace Jondo.Unity.Replay.Tests
                         fetched = true;
                     }
                 }
-                if (!joint.All(o => Fought(o!.ItemId) || Gatherable.Value.Contains(o.ItemId))) continue;
-                foreach (var group in joint.GroupBy(o => o!.ItemId))
-                {
-                    int missing = group.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(group.Key);
-                    if (missing > 0) fetched |= await Equipment.GiveAsync(_session, group.Key, missing);
-                }
+                // A finished craft can share the reply with a drop (Ougah and
+                // the potion). Require a source only for the stacks still missing.
+                var remaining = joint.GroupBy(o => o!.ItemId)
+                    .Select(g => (Item: g.Key, Missing: g.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(g.Key)))
+                    .Where(part => part.Missing > 0).ToArray();
+                if (!remaining.All(part => Fought(part.Item) || Gatherable.Value.Contains(part.Item))) continue;
+                foreach (var part in remaining)
+                    fetched |= await Equipment.GiveAsync(_session, part.Item, part.Missing);
             }
             // Some deliveries take several products together. The recipe is available only
             // after the preceding reply. Make each one at an actual station before trying the
@@ -1523,6 +1525,39 @@ namespace Jondo.Unity.Replay.Tests
             await ScriptedFightHandler.OnMapLoadedAsync(_session);
             await WinFightsAsync(false);
             State.MapId = map;
+            await WorkFieldAsync(map);
+        }
+
+        // Bring the six workers to Mac Ronald. The real gate, including each
+        // profession check, has to credit the player before the reply appears.
+        private async Task WorkFieldAsync(long map)
+        {
+            if (map != 142086150 || PlateGates.On(map) is not { } gate
+                || State.ElementsUsed.Contains(gate.Marks) || !PlayerCriteria.Met(gate.MarkCriterion, map)) return;
+            var workers = new List<GameSession>();
+            try
+            {
+                foreach (var (cell, job, level) in new[] { (75, 26, 80), (317, 26, 80), (396, 26, 80),
+                                                         (131, 28, 40), (416, 28, 40), (440, 28, 40) })
+                {
+                    var worker = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+                    long id = 910184000L + cell;
+                    worker.BindAccount(id, 1);
+                    worker.State.CharacterId = id;
+                    worker.State.CharacterName = $"Field-{cell}";
+                    worker.State.MapId = map;
+                    worker.State.CellId = cell;
+                    worker.State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress
+                    { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(level) };
+                    worker.EnterWorld();
+                    if (SessionRegistry.Register(worker)) workers.Add(worker);
+                    await PlateGates.SteppedAsync(map, cell);
+                }
+            }
+            finally
+            {
+                foreach (var worker in workers) SessionRegistry.Unregister(worker);
+            }
         }
 
         /// <summary>Wins the fight the server has started, and the ones it chains to.</summary>

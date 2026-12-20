@@ -48,6 +48,9 @@
     }
   ],
   "passages": [
+    {"map": 85721601, "cell": 481, "toMap": 75500290, "toCell": 150, "why": "DPLN Maître des Parchemins, client objectives and map drawings. INFERRED links, cells, gate duration and return routes. Two people above, four with ropes below. The left spring completes the potion. Collect the statue in Ougah’s exit room."},
+    {"map": 85721603, "cell": 479, "toMap": 85721601, "toCell": 116, "why": "DPLN Maître des Parchemins, client objectives and map drawings. INFERRED links, cells, gate duration and return routes. Two people above, four with ropes below. The left spring completes the potion. Collect the statue in Ougah’s exit room."},
+    {"map": 85722625, "cell": 478, "toMap": 85721601, "toCell": 164, "why": "DPLN Maître des Parchemins, client objectives and map drawings. INFERRED links, cells, gate duration and return routes. Two people above, four with ropes below. The left spring completes the potion. Collect the statue in Ougah’s exit room."},
     {"map": 184811527, "cell": 406, "toMap": 184943623, "toCell": 376, "why": "DPLN Maître des Illusions. Return to the common gate. The client walks onto the west arrow but sends no map change. MapScrolls confirms the destination. Landing INFERRED by the stairs."},
     {"map": 184811527, "cell": 420, "toMap": 184943623, "toCell": 376, "why": "DPLN Maître des Illusions. Return to the common gate. The client walks onto the west arrow but sends no map change. MapScrolls confirms the destination. Landing INFERRED by the stairs."},
     {"map": 184943617, "cell": 353, "toMap": 177209344, "toCell": 431, "why": "DPLN L'exorciste warns of expulsion on the spike holes. INFERRED from the floor drawing. Land by the Srambad portal in the temple. Henri has already disarmed the next room."},
