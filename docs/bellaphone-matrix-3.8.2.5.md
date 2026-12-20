@@ -2,9 +2,11 @@
 
 Catalogue natif : **91 sorts, 217 rangs**, passifs, lignées et sorts enfants compris.
 
-Campagne du 18 décembre : [preuves et limites](../../Rapports/Jeu-Release-20261218/LIRE-MOI.md). Les lignes partielles ci-dessous ne sont pas déclarées entièrement fonctionnelles.
+Campagne du 18 décembre : [preuves et limites résumées](3.8.2.5-playtest.md). Les lignes partielles ci-dessous ne sont pas déclarées entièrement fonctionnelles.
 
 **Provenance :** les essais du 18 décembre précèdent l’intégration du nouveau moteur upstream ; leur résultat reste historique jusqu’au rejeu sur ce moteur.
+
+[Retour natif du 20 décembre : lignées et rafraîchissement différé](3.8.2.5-playtest.md).
 
 Les colonnes sont extraites du client sur D:. Une ligne de catalogue ne vaut pas validation du sort. Les tests de Bellaura/counters couvrent des mécaniques communes ; chaque parcours complet en jeu reste à consigner séparément.
 
@@ -109,14 +111,14 @@ Les colonnes sont extraites du client sur D:. Une ligne de catalogue ne vaut pas
 | Royaume des Ombres | 33233 | 5 | 4 | 0–0 | 2822,2160 | À tester en jeu |
 | Expiration | 33234 | 1 | 2 | 0–0 | 950,792 | À tester en jeu |
 | Expiration | 33234 | 2 | 2 | 0–0 | 950,792 | À tester en jeu |
-| Expiration | 33234 | 3 | 1 | 0–0 | 950,792 | Partiel harnais 18/12 : rayon 2→3, 4071/CTT/434 ; rendu à qualifier |
+| Expiration | 33234 | 3 | 1 | 0–0 | 950,792 | Historique harnais 18/12 : rayon 2→3, 4071/CTT/434. Joueur 20/12 : agrandissement affiché après autre action ; correctif visuel à rejouer |
 | Inspiration | 33235 | 1 | 1 | 0–0 | 950,138,138,792 | À tester en jeu |
-| Inspiration | 33235 | 2 | 1 | 0–0 | 950,138,138,792 | Partiel harnais 18/12 : rayon 3→2, puissance +120 ; rendu à qualifier |
+| Inspiration | 33235 | 2 | 1 | 0–0 | 950,138,138,792 | Historique harnais 18/12 : rayon 3→2, puissance +120. Joueur 20/12 : réduction affichée après autre action ; correctif visuel à rejouer |
 | Discorde | 33236 | 1 | 1 | 1–4 | 1041,1160 | À tester en jeu |
 | Discorde | 33236 | 2 | 1 | 1–5 | 1041,1160 | À tester en jeu |
 | Discorde | 33236 | 3 | 1 | 1–6 | 1041,1160 | À tester en jeu |
 | Extension du Territoire | 33237 | 1 | 3 | 0–0 | 950,4073,1406,1406 | À tester en jeu |
-| Extension du Territoire | 33237 | 2 | 3 | 0–0 | 950,4073,1406,1406 | À tester en jeu |
+| Extension du Territoire | 33237 | 2 | 3 | 0–0 | 950,4073,1406,1406 | Partiel joueur 20/12 : effets sur cibles éloignées OK ; agrandissement visuel différé. 3 PA et forme maximale 434/C63 envoyés. Correctif client publié, rendu immédiat à rejouer après relancement |
 | Ovation | 33238 | 1 | 2 | 0–0 | 1160 | À tester en jeu |
 | Ovation | 33238 | 2 | 2 | 0–0 | 1160 | À tester en jeu |
 | Recueillement | 33239 | 1 | 1 | 0–0 | 950,1109,1109,792 | À tester en jeu |
