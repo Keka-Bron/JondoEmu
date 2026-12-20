@@ -113,6 +113,67 @@ public sealed class VulkaniaSafariTests
         finally { Clean(character); }
     }
 
+    [Theory]
+    [InlineData(737, 9267, 82804, 9261, 9508, 9262, 9175, 3178, 183, 1059581, 13920)]
+    [InlineData(738, 9262, 9175, 9268, 9509, 9263, 9176, 3183, 183, 5323499, 47920)]
+    [InlineData(739, 9263, 9176, 9269, 9510, 9266, 9177, 3188, 184, 9667007, 101920)]
+    public async Task Partial_souls_never_open_the_next_tier(int quest, int offer, int accept,
+        int report, int handOver, int nextLine, int nextReply, int firstMonster, int level, long xp, long kamas)
+    {
+        long character = 8_900_738_000L + quest;
+        Assert.True(File.Exists(Paths.WorldDb));
+        DatabaseManager.EnsureProgressionTables();
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        Npcs.Initialize();
+        Clean(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, NevarkMap);
+            var session = pipe.Session;
+            using var scope = SessionContext.Push(session);
+            session.State.CharacterLevel = level;
+            QuestEngine.LoadFrom(character);
+            var log = QuestEngine.Log!;
+            log.Restore(742, 0, "", true);
+            for (int previous = 737; previous < quest; previous++)
+                log.Restore(previous, 0, "", true);
+            async Task Reply(int line, int reply)
+            {
+                session.State.OpenDialogueNpcId = Nevark;
+                session.State.OpenDialogueMapId = NevarkMap;
+                session.State.OpenDialogueMessage = session.State.LastNpcQuestion = line;
+                session.State.LastNpcReplies = new long[] { reply };
+                await NpcHandler.ReplyAsync(session, new Game.NpcDialogReplyRequest(reply));
+            }
+
+            void Stone(int monster) => Assert.NotNull(Equipment.Create(SoulCapture.ArchmonsterStone, 1,
+                new[] { new Equipment.ItemEffect(SoulCapture.SoulEffect, monster, 1, 0) }));
+
+            await Reply(offer, accept);
+            Assert.True(log.Active(quest));
+            long before = session.State.Experience, wallet = session.State.Kamas;
+            Stone(firstMonster + 4);
+            Stone(firstMonster);
+            await Reply(report, handOver);
+            Assert.Equal(0, Equipment.HowMany(SoulCapture.ArchmonsterStone));
+            Assert.Equal(2, log.Run(quest)!.Done.Count);
+            await Reply(nextLine, nextReply);
+            Assert.False(log.Active(quest + 1));
+            Assert.Equal(before, session.State.Experience);
+            Assert.Equal(wallet, session.State.Kamas);
+            for (int offset = 1; offset <= 3; offset++) Stone(firstMonster + offset);
+            await Reply(report, handOver);
+            Assert.True(log.Finished(quest));
+            Assert.Equal(0, Equipment.HowMany(SoulCapture.ArchmonsterStone));
+            Assert.Equal(before + xp, session.State.Experience);
+            Assert.Equal(wallet + kamas, session.State.Kamas);
+            await Reply(nextLine, nextReply);
+            Assert.True(log.Active(quest + 1));
+        }
+        finally { Clean(character); }
+    }
+
     private static void Clean(long character)
     {
         foreach (int quest in FollowedQuests.Of(character)) FollowedQuests.Unfollow(character, quest);
