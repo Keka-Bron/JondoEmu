@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 3241, "map": 176820227, "cell": 242, "orientation": 3, "criterion": "Qa=1729&Qo>10947&Qo<10948", "why": "INFERRED links, guard cell and grades. DPLN Tout est bien qui finit mal and JeuxOnline 61–100. Either negotiate Crow down to 150000 or trade a venom and a claw in Srambad. Victory at the statue is required to finish taking readings. Keep both fragments for mission 90."},
     {"npc": 3237, "map": 88213267, "cell": 315, "orientation": 3, "criterion": "Qa=1728&Qo>10929&Qo<10930", "why": "INFERRED dialogue links and officer cells. DPLN On se calme, JeuxOnline 61–100, catalogue step 2365. Three separate summonses. The second officer requests the soup. Book 12789 carries 10936. The audience requires Balade en forêt."},
     {"npc": 3237, "map": 88084755, "cell": 319, "orientation": 3, "criterion": "Qa=1728&Qo>10929&Qo<10931", "why": "INFERRED dialogue links and officer cells. DPLN On se calme, JeuxOnline 61–100, catalogue step 2365. Three separate summonses. The second officer requests the soup. Book 12789 carries 10936. The audience requires Balade en forêt."},
     {"npc": 3209, "map": 54790159, "cell": 355, "orientation": 3, "criterion": "Qa=1719&Qo>10806&Qo<10808", "why": "INFERRED links, cells and grades. DPLN Gelé à pierre fendre and JOL 61–100. 4378 knows 6621–23. The boss drops 17780 and native alchemy yields 17781. The last stone follows Rammola."},
