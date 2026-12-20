@@ -1,4 +1,5 @@
 using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.World.Fights;
 using Xunit;
 
@@ -6,6 +7,24 @@ namespace Jondo.Unity.Tests.World;
 
 public sealed class BontaTrialsTests
 {
+    [Fact]
+    public void Lacame_needs_the_expired_blood_state_before_spending_it()
+    {
+        var fight = new FightInstance(7, 178520066);
+        var player = new Fighter { Id = 1, CellId = 410, MaxHP = 1000, CurrentHP = 1000 };
+        var vampire = new Fighter { Id = -1, CellId = 424, MonsterId = 4954, IsMonster = true, MaxHP = 5300, CurrentHP = 5300 };
+        fight.AddPlayer(player);
+        fight.AddMonster(vampire);
+        Assert.Equal(553, MonsterSpellGates.StateFor(8951));
+        Assert.False(MonsterSpellGates.Open(fight, vampire, 8951));
+        player.Buffs.PonerEstado(552);
+        Assert.False(MonsterSpellGates.Open(fight, vampire, 8951));
+        Assert.True(MonsterSpellGates.Open(fight, vampire, 8954));
+        player.Buffs.PonerEstado(553);
+        Assert.True(MonsterSpellGates.Open(fight, vampire, 8951));
+        Assert.False(MonsterSpellGates.Open(fight, vampire, 8954));
+    }
+
     [Fact]
     public void The_egg_draws_one_family_and_renews_a_live_brood_every_eight_turns()
     {
