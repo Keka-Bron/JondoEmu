@@ -216,8 +216,16 @@ namespace Jondo.Unity.Replay.Tests
                 // A fresh run of the treasure hunt must present all five stones.
                 // Play their sources on this same inventory: just marking the
                 // prerequisite quests finished loses the three earlier stones.
-                if (questId == 1721 && !last)
-                    foreach (int previous in new[] { 1715, 1717, 1719 })
+                // Likewise, play the source of the book and earn Fallanster's
+                // audience before testing the reconciliation in Amakna.
+                int[] preparation = questId switch
+                {
+                    1721 => new[] { 1715, 1717, 1719 },
+                    1728 => new[] { 1988, 1962 },
+                    _ => Array.Empty<int>()
+                };
+                if (!last)
+                    foreach (int previous in preparation)
                         await new QuestReplay(session, character).PlayAsync(Book.Of(previous)!);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
                 return await replay.PlayAsync(Book.Of(questId)!);
