@@ -349,6 +349,12 @@ namespace Jondo.Unity.Replay.Tests
                     var path = here.Path.Append(choice).ToList();
                     if (!ReferenceEquals(choice, wanted)) { if (choice.Next != 0) from.Enqueue((choice.Next, path, here.Opening)); continue; }
                     _stand = path.SelectMany(step => step.Cells).Concat(here.Opening?.Cells ?? Array.Empty<int>()).FirstOrDefault();
+                    // Nothing but items monsters drop on the way, and every step already reached: that is played.
+                    bool onlyFought = here.Opening is not { } first
+                        || first.AfterElement == 0 && Fought(first.HoldsItem) && Ways(first.Criterion)[0].All(Holds);
+                    onlyFought &= path.All(step => step.AfterElement == 0 && !(step.AfterQuest && step.Quest != 0)
+                        && step.AfterObjectives.Append(step.AfterObjective).All(objective => objective == 0 || Log.ObjectiveDone(objective))
+                        && Fought(step.Holds) && Fought(step.Takes) && Ways(step.Criterion)[0].All(Holds));
                     if (here.Opening is { } opening)
                     {
                         if (opening.AfterElement != 0) State.ElementsUsed.Add(opening.AfterElement);
@@ -364,7 +370,7 @@ namespace Jondo.Unity.Replay.Tests
                         await CarryAsync(step.Takes, step.TakesCount);
                         foreach (var one in Ways(step.Criterion)[0]) Grant(one, _playing);
                     }
-                    _handed = true;
+                    if (!onlyFought) _handed = true;
                     return;
                 }
             }
@@ -409,8 +415,30 @@ namespace Jondo.Unity.Replay.Tests
         private async Task CarryAsync(int item, int count)
         {
             int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(item);
-            if (missing > 0 && await Equipment.GiveAsync(_session, item, missing)) _handed = true;
+            // An item some monster drops is fought for, which is playing; only the others are handed.
+            if (missing > 0 && await Equipment.GiveAsync(_session, item, missing) && !Dropped.Value.Contains(item)) _handed = true;
         }
+
+        private static bool Fought(int item) => item == 0 || Dropped.Value.Contains(item);
+
+        /// <summary>The items a monster drops in a fight, from the monsters' own drop tables.</summary>
+        private static readonly Lazy<HashSet<int>> Dropped = new(() =>
+        {
+            var items = new HashSet<int>();
+            var monsters = new List<int>();
+            using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id FROM MonsterTemplates;";
+                using var rows = command.ExecuteReader();
+                while (rows.Read()) monsters.Add(rows.GetInt32(0));
+            }
+            foreach (int monster in monsters)
+                foreach (var drop in DatabaseManager.GetMonsterDrops(monster, 0))
+                    if (drop.PercentDrop > 0) items.Add(drop.ObjectId);
+            return items;
+        });
 
         private static readonly Lazy<List<(int NpcId, long MapId, NpcDialogue Tree)>> Written = new(() =>
             NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile)).Rows
@@ -868,41 +896,6 @@ namespace Jondo.Unity.Replay.Tests
             }
         }
 
-        private async Task<bool> FetchQuestDropAsync(Quest quest, QuestObjective objective)
-        {
-            int item = objective.ItemId;
-            if (item <= 0 || Equipment.HowMany(item) >= objective.ItemCount) return false;
-
-            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
-            connection.Open();
-            using var command = connection.CreateCommand();
-            command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id=$item";
-            command.Parameters.AddWithValue("$item", item);
-            if (command.ExecuteScalar() is not string data) return false;
-            using var doc = System.Text.Json.JsonDocument.Parse(data);
-            if (!doc.RootElement.TryGetProperty("dropMonsterIds", out var ids)
-                || !ids.TryGetProperty("Array", out var monsters)) return false;
-
-            foreach (var monster in monsters.EnumerateArray())
-            {
-                int id = monster.GetInt32();
-                var row = DatabaseManager.GetMonsterDrops(id, 0).FirstOrDefault(d => d.ObjectId == item
-                    && d.PercentDrop >= 100 && d.ReceiverCriterion?.Contains($"Qa={quest.Id}") == true);
-                if (row == null) continue;
-                var fight = new FightInstance(8_908_000_000 + objective.Id, State.MapId);
-                fight.AddPlayer(new Fighter { Id = _character, TeamId = 0, MaxHP = 500, CurrentHP = 500 });
-                fight.AddMonster(new Fighter { Id = -1, TeamId = 1, IsMonster = true, MonsterId = id,
-                    MaxHP = 100, CurrentHP = 0 });
-                for (int i = Equipment.HowMany(item); i < Math.Min(30, objective.ItemCount); i++)
-                {
-                    if (!FightHandler.SeLoLleva(fight, row.ReceiverCriterion, Equipment.HowMany, id)
-                        || !await Equipment.GiveAsync(_session, item, 1)) break;
-                }
-                if (Equipment.HowMany(item) >= objective.ItemCount) return true;
-            }
-            return false;
-        }
-
         /// <summary>The replies that hand an item over, by the item.</summary>
         private static readonly Lazy<ILookup<int, (int Npc, long Map, DialogueChoice Choice)>> Handing = new(() =>
             Written.Value.SelectMany(row => row.Tree.Lines.SelectMany(line => line.Choices)
@@ -927,10 +920,7 @@ namespace Jondo.Unity.Replay.Tests
                 foreach (var one in Ways(choice.Criterion).FirstOrDefault() ?? new List<Condition>())
                     if (one.Code == "PO" && one.Operator == '=' && one.Args.Count <= 1) wanted.Add((int)one.Value);
             }
-            // The quest itself supplies certain hand-ins via guaranteed, quest-gated
-            // loot. Use the actual monster table and the fight's receiver predicate.
-            // A missing drop or an unmet condition still falls back to WithItems.
-            bool fetched = quest.CategoryId == 26 && await FetchQuestDropAsync(quest, objective);
+            bool fetched = false;
             foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(item) == 0).Take(6).ToList())
                 foreach (var (npc, map, _) in Handing.Value[item].Where(one => one.Choice.Quest == quest.Id).Distinct().Take(3))
                 {
@@ -1021,7 +1011,7 @@ namespace Jondo.Unity.Replay.Tests
             {
                 int missing = count - Equipment.HowMany(item);
                 if (missing <= 0) continue;
-                if (await Equipment.GiveAsync(_session, item, missing)) _handed = true;
+                if (await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
             }
             foreach (int worn in (binding?.Worn.Select(w => w.Item) ?? Array.Empty<int>()).Concat(binding?.Wears ?? Array.Empty<int>()))
                 if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }

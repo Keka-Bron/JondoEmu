@@ -21329,7 +21329,6 @@
   {"file":"npcs/dialogues.json","npc":4373,"map":0,"line":30487,"reply":36775},
   {"file":"npcs/dialogues.json","npc":4373,"map":0,"line":30488,"reply":36767},
   {"file":"npcs/dialogues.json","npc":4373,"map":0,"line":30490,"reply":36773},
-  {"file":"npcs/spawns.json","npc":4372,"map":120062982,"cell":287,"_list":"spawns"},
   {"file":"npcs/spawns.json","npc":4373,"map":120062470,"cell":286,"_list":"spawns"},
   {"file":"npcs/spawns.json","npc":4373,"map":192677894,"cell":345,"_list":"spawns"},
   {"file":"npcs/spawns.json","npc":4372,"map":192677894,"cell":386,"_list":"spawns"},

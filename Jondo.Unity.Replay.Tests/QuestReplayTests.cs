@@ -29,26 +29,20 @@ namespace Jondo.Unity.Replay.Tests
     /// JONDO_REPLAY=1960,1991 replays those alone and says how each objective went.
     /// </remarks>
     [Collection("Quest replay")]
-    public sealed class QuestReplayTests : IDisposable
+    public sealed class QuestReplayTests
     {
         private readonly ITestOutputHelper _output;
 
-        // Replays freeze the clock in June for the Osavora rotation. Run the
-        // seasonal content with its NPCs present, as on a server with Nowel open.
-        private readonly bool _openedKwismas = SeasonalEvents.ForcedOn.TryAdd(SeasonalEvents.Kwismas, true);
-
         public QuestReplayTests(ITestOutputHelper output) => _output = output;
-
-        public void Dispose()
-        {
-            if (_openedKwismas) SeasonalEvents.ForcedOn.TryRemove(SeasonalEvents.Kwismas, out _);
-        }
 
         private static string Baseline([System.Runtime.CompilerServices.CallerFilePath] string here = "")
             => Path.Combine(Path.GetDirectoryName(here)!, "quest_replay.txt");
 
         private static void LoadTheWorld()
         {
+            // A seasonal event's quests are played while it runs or the operator holds it open; the
+            // replay's clock sits in June, so every event is held open here, as on the Events page.
+            foreach (int season in SeasonalEvents.Events) SeasonalEvents.ForcedOn[season] = true;
             DatabaseManager.Initialize();
             DungeonManager.Initialize();
             MapManager.Initialize();

@@ -97,7 +97,7 @@
     {"npc": 1541, "map": 156169, "cell": 285, "orientation": 3, "criterion": "Qa=867", "why": "DPLN Métamorphoooose ! Dr Erbaf outside the coral grotto [-49,9]. INFERRED walkable cell."},
     {"npc": 1536, "map": 68422664, "cell": 288, "orientation": 3, "criterion": "Qa=862&Qo>5406", "why": "DPLN Tous les chemins mènent au rhum, Kana at [13,1]. She leaves before the letter on the crate in L’empire de la jetée. INFERRED walkable cell."},
     {"npc": 1538, "map": 156894210, "cell": 284, "orientation": 3, "criterion": "Qa=862&Qo>5408&Qo<5409", "why": "DPLN Tous les chemins mènent au rhum. Greg on Moon [33,6]. INFERRED walkable cell."},
-    {"npc": 1540, "map": 66062340, "cell": 230, "orientation": 3, "criterion": "Qa=863|(PL>80&Qf=862&Qf=863&(Qa=878|Qf=878))|Qa=864|Qf=864|Qa=866|(PL>110&Qf=865&Qf=866&(Qa=878|Qf=878))|Qa=867|Qf=867|Qa=868|Qf=868", "why": "DPLN L’empire de la jetée. Make Docker visible when showing Kana’s letter, before the next quest starts. Keep the existing placement and later quests."},
+    {"npc": 1540, "map": 66062340, "cell": 230, "orientation": 3, "criterion": "Qa=863|(PL>80&Qf=862&Qf=863&(Qa=878|Qf=878))|Qa=864|Qf=864|Qa=866|(PL>110&Qf=865&Qf=866&(Qa=878|Qf=878))|Qa=867|Qf=867|Qa=868|Qf=868", "why": "DPLN L’empire de la jetée. Make Docker visible when showing Kana’s letter, while «Souvenirs entomologiques» waits for him, and before the next quest starts. Keep the existing placement and later quests."},
     {"npc": 1531, "map": 85986816, "cell": 328, "remove": true, "why": "Remove the derived placement replaced below. Its actor overlapped the neighbouring workshop NPCs."},
     {"npc": 1415, "map": 85986816, "cell": 343, "remove": true, "why": "Remove the derived placement replaced below. Its actor overlapped the neighbouring workshop NPCs."},
     {"npc": 1524, "map": 85983744, "cell": 313, "orientation": 3, "criterion": "Sc=90001&Qf=858", "why": "DPLN Île de Nowel, merchants in the room behind the left door. INFERRED cell on the shop floor. Client action 11, currencies confirmed by messages 10727–10725."},
@@ -1638,14 +1638,6 @@
       "why": "Guy Ivolví by Astrub's pond [1,-20] (Dofus pour les noobs: «[1,-20] Guy Al'Eudroi»). INFERRED cell."
     },
     {
-      "map": 120062982,
-      "npc": 4372,
-      "cell": 287,
-      "orientation": 1,
-      "criterion": "Qa!1999|Qo<13813|Qo>13816",
-      "why": "Leonor Mando at Tainela [1,-29], where Dofus pour les noobs starts «Le génie se meut», except while she is in the porkasses' cave with the character (13813 until 13816). INFERRED cell."
-    },
-    {
       "map": 120062470,
       "npc": 4373,
       "cell": 286,
@@ -1658,8 +1650,8 @@
       "npc": 4373,
       "cell": 345,
       "orientation": 5,
-      "criterion": "Qa=1999&Qo>13813&Qo<13815",
-      "why": "Khalislas in the porkasses' cave until they are beaten (13815), by the junk pile and clear of the arch the character comes in by. INFERRED cell."
+      "criterion": "Qa=1999&Qo>13813&Qo<13816",
+      "why": "Khalislas in the porkasses' cave until they are beaten (13816), by the junk pile and clear of the arch the character comes in by. INFERRED cell."
     },
     {
       "map": 192677894,
