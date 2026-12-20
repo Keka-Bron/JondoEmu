@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 3209, "map": 54790159, "cell": 355, "orientation": 3, "criterion": "Qa=1719&Qo>10806&Qo<10808", "why": "INFERRED links, cells and grades. DPLN Gelé à pierre fendre and JOL 61–100. 4378 knows 6621–23. The boss drops 17780 and native alchemy yields 17781. The last stone follows Rammola."},
     {"npc": 3199, "map": 217062400, "cell": 353, "orientation": 3, "criterion": "Qa=1717&Qo>10772&Qo<10773", "why": "INFERRED links, cells and encounters from DPLN Le plateau de Leng, JOL and 3.6.10.11. The native elixir gives mutation 17811. Placement flags, spell 6631 and passage 6651 determine the trials."},
     {"npc": 3235, "map": 163840002, "cell": 342, "orientation": 3, "criterion": "Qa=1717&Qo>10775&Qo<10776", "why": "INFERRED links, cells and encounters from DPLN Le plateau de Leng, JOL and 3.6.10.11. The native elixir gives mutation 17811. Placement flags, spell 6631 and passage 6651 determine the trials."},
     {"npc": 239, "map": 134660, "cell": 317, "orientation": 3, "criterion": "Qa=1715&Qo>10718&Qo<10720", "why": "INFERRED links, cells and enemy distribution. DPLN Les gardiens de la galerie, JOL 61–100, Miel 80–90 (eight Cybworks), catalogue 2351. The breeder and Musa exchange one trap. Keep the first stone."},
