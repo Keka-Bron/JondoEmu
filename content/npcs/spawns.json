@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"map": 88213273, "npc": 8027, "cell": 287, "orientation": 3, "why": "Joris starts Open Source (2551) beside the portal in Amakna [-2,-2] (client quest giver 8027/88213273; https://www.dofuspourlesnoobs.com/open-source.html). His dialogue was authored but his starting placement was absent. Cell 287 and facing INFERRED: a walkable cell beside portal element 542136 on cell 272, clear of Boff Chalon on cell 300; exact sprite placement still needs visual confirmation."},
     { "map": 161483012, "npc": 3170, "cell": 272, "orientation": 1, "criterion": "Qa=1712&Qo>10473&Qo<10475", "why": "The powder reveals Larry Slim. He can be challenged again until victory. Derived cell. https://www.dofuspourlesnoobs.com/il-sen-est-fallu-dun-poil.html" },
     { "map": 161483012, "npc": 3172, "cell": 287, "orientation": 1, "criterion": "Qa=1712&Qo>10475&Qo<10477", "why": "Phuan speaks after helping defeat Charcaroth. Derived cell. https://www.dofuspourlesnoobs.com/il-sen-est-fallu-dun-poil.html" },
     { "map": 161481986, "npc": 3183, "cell": 304, "orientation": 1, "criterion": "Qa=1701&Qo>10656&Qo=10657", "why": "Meet Ecalice outside the court to begin the escort. INFERRED cell. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html" },
