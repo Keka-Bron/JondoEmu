@@ -314,6 +314,11 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The effects of a stored string, loose, with no item to hold them.</summary>
+        /// <remarks>
+        /// "[]", "" and NULL all read as an item with no effects, and that is what it is: every
+        /// road that makes an item rolls it as it is made, so there is no "not rolled yet" row to
+        /// fill from the template later. An item smithmagic wiped is stored as "[]" and stays so.
+        /// </remarks>
         public static IReadOnlyList<ItemEffect> ParseEffects(string? json)
         {
             if (string.IsNullOrEmpty(json)) return Array.Empty<ItemEffect>();

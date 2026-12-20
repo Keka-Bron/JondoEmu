@@ -778,13 +778,37 @@ namespace Jondo.Unity.Server.Handlers
                     bench.SignatureSlot = null;
                 }
 
-                // 5. The item, in its owner's bag and on both screens.
-                Equipment.Rewrite(itemOwner, item, item.Quantity, result.Effects);
+                // 5. The item, in its owner's bag and on both screens. A rune changes the one item
+                // on the table: on a stack, the rest keeps its effects as a stack of its own, and
+                // the changed one keeps the uid the table shows. Rewriting the whole stack gave
+                // every copy the rune's result -- a cape wiped by one failure wiped all four.
+                bool changed = Forgemagic.Serialize(result.Effects) != Forgemagic.Serialize(item.Effects);
+                var rest = changed && item.Quantity > 1
+                    ? Equipment.Create(itemOwner, item.Template, item.Quantity - 1, item.Effects.ToList())
+                    : null;
+                if (!Equipment.Rewrite(itemOwner, item, rest != null ? 1 : item.Quantity, result.Effects) && rest != null)
+                {
+                    // The item could not be written: the rest goes back where it came from.
+                    DatabaseManager.DestroyCharacterItem(itemOwner.CharacterId, rest.Uid, rest.Quantity);
+                    Equipment.Remove(itemOwner, rest.Uid, rest.Quantity);
+                    itemOwner.State.SetInventory(itemOwner.State.GetInventoryCopy().Where(i => i.Uid != rest.Uid).ToList());
+                    rest = null;
+                }
                 var craftResult = WorkshopMessages.RuneResult(result, item);
                 await crafter.SendAsync(craftResult);
                 await crafter.SendAsync(new Game.ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, 1)], false));
                 await SendAsync(customer, craftResult);
                 await SendAsync(customer, new Game.ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, 1)], true));
+
+                // The owner's bag is told too. kex changes only the table's copy: taken back off
+                // the table, the bag showed the item as it was before the first rune (all its
+                // lines again) until the table closed and the inventory was sent whole.
+                if (rest != null)
+                    await itemOwner.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                        InventoryMessages.FromCatalogue.InventoryItem(rest, itemOwner.State.Language)));
+                if (changed)
+                    await itemOwner.SendAsync(new Game.ObjectModifiedEvent(
+                        InventoryMessages.FromCatalogue.InventoryItem(item, itemOwner.State.Language)));
                 if (ReferenceEquals(runeOwner, crafter) || ReferenceEquals(signatureOwner, crafter))
                     await SendPodsAsync(crafter);
                 if (directRequestUid is int uid)
