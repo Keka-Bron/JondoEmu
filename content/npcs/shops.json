@@ -63,6 +63,7 @@
     "purchaseConditions": "An optional item criterion gates both catalogue visibility and purchase, scoped to that vendor."
   },
   "shops": [
+    {"npc": 1457, "items": [{"gid": 12609, "price": 99}, {"gid": 12611, "price": 49}], "why": "DPLN Des Kœurs du tonnerre ! Food sold at the bar [-44,44], Pikie's greeting 9503."},
     {
       "npc": 3816,
       "currency": 31434,

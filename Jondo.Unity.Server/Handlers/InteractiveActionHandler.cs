@@ -56,6 +56,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (await VulkaniaShells.TryGatherAsync(session, mapId, elementId)) return;
+
             // A configured encounter harvest owns its click before any quest/scenery credit.
             if (await ScriptedElementHarvests.TryUseAsync(session, mapId, elementId)) return;
 
@@ -428,6 +430,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId}: «{said.Criterion}» not met.");
                 return;
             }
+            if (said.AfterElement != 0 && !session.State.ElementsUsed.Contains(said.AfterElement)) return;
             var gifts = InteractiveMessages.HandOut(said, Equipment.HowMany);
             if (gifts.Length == 0) return;
             if (session.State.Kamas < said.KamasCost)

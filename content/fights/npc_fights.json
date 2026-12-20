@@ -61,6 +61,12 @@
     "«playerPassives»: spells cast on the player as the fight starts, as «passives» are on a monster."
   ],
   "fights": [
+    {"npc": 1470, "map": 76283906, "reply": 10041, "criterion": "Qa=757&Qo>4828&Qo=4829", "solo": false, "byLevel": true, "monsters": [{"monster": 3170, "grade": 0}, {"monster": 3169, "grade": 0}, {"monster": 3171, "grade": 0}], "why": "DPLN Le Secret de la baie Tarad, optional encounter with three smugglers. INFERRED roster from the three rogues in the client Vulkania quest family, IDs 3169–3171. Reply 10040 is the noncombat alternative."},
+    {"npc": 1611, "map": 76809732, "reply": 13056, "criterion": "Qa=936&PO=12524&Qo<5663&PO!13241", "solo": false, "byLevel": true, "monsters": [{"monster": 3280, "grade": 0}], "why": "DPLN Des Kœurs du tonnerre ! Client grades and native monster loot. INFERRED level bracket from monster grades."},
+    {"npc": 1612, "map": 68420097, "reply": 13061, "criterion": "Qa=936&(Qo>5665|Qo>5666)&Qo<5668", "solo": false, "byLevel": true, "monsters": [{"monster": 3278, "grade": 0}], "why": "DPLN Des Kœurs du tonnerre ! Client grades and native monster loot. INFERRED level bracket from monster grades."},
+    {"npc": 1612, "map": 68420097, "reply": 13065, "criterion": "Qa=936&(Qo>5665|Qo>5666)&Qo<5668", "solo": false, "byLevel": true, "monsters": [{"monster": 3278, "grade": 0}], "why": "DPLN Des Kœurs du tonnerre ! Client grades and native monster loot. INFERRED level bracket from monster grades."},
+    {"npc": 1614, "map": 97255957, "reply": 13095, "criterion": "Qa=936&Qo>5672&Qo<5674", "solo": false, "byLevel": true, "monsters": [{"monster": 3279, "grade": 0}], "why": "DPLN Des Kœurs du tonnerre ! Client grades and native monster loot. INFERRED level bracket from monster grades."},
+    {"npc": 1614, "map": 97255957, "reply": 13097, "criterion": "Qa=936&Qo>5672&Qo<5674", "solo": false, "byLevel": true, "monsters": [{"monster": 3279, "grade": 0}], "why": "DPLN Des Kœurs du tonnerre ! Client grades and native monster loot. INFERRED level bracket from monster grades."},
     {"npc": 4801, "map": 197264388, "reply": 43371, "criterion": "Qa=2059&Qo>14925&Qo<14828", "solo": true, "monsters": [{"monster": 5725, "grade": 4}, {"monster": 5725, "grade": 4}]},
     {"npc": 4814, "map": 197002246, "reply": 41099, "criterion": "Qa=2057&Qo>14804&Qo<14805", "solo": true, "monsters": [{"monster": 5694, "grade": 0}]},
     {"npc": 4814, "map": 197002246, "reply": 45193, "criterion": "Qa=2057&Qo>14804&Qo<14805", "solo": true, "monsters": [{"monster": 5694, "grade": 0}]},

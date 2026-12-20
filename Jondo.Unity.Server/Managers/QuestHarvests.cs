@@ -8,7 +8,7 @@ namespace Jondo.Unity.Server.Managers;
 internal static class QuestHarvests
 {
     internal static async Task<bool> UseAsync(GameSession session, QuestBinding binding, long map, int element,
-        Func<Task<bool>> give)
+        Func<Task<bool>> give, TimeSpan? regrowth = null)
     {
         var source = Interactives.ByElementId(map, element);
         var resource = new Resources.Resource
@@ -25,7 +25,7 @@ internal static class QuestHarvests
 
         void Spend()
         {
-            if (!Resources.Spend(held, Resources.Regrowth))
+            if (!Resources.Spend(held, regrowth ?? Resources.Regrowth))
                 throw new InvalidOperationException($"Quest harvest reservation lost: map {map}, element {element}.");
             var at = Resources.RegrowsAt(map, element)
                 ?? throw new InvalidOperationException($"Quest harvest has no regrowth time: map {map}, element {element}.");

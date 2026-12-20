@@ -88,7 +88,7 @@ namespace Jondo.Unity.Tests.Quests
         }
 
         [Fact]
-        public void Only_the_ten_calendar_activities_gain_immediate_repetition()
+        public void Only_calendar_activities_and_Vulkania_clan_tasks_gain_immediate_repetition()
         {
             if (!File.Exists(Paths.QuestsJson)) return;
             var book = new QuestCatalogue();
@@ -101,7 +101,8 @@ namespace Jondo.Unity.Tests.Quests
                 int type = row.TryGetProperty("repeatType", out var rt) ? rt.GetInt32() : 0;
                 int limit = row.TryGetProperty("repeatLimit", out var rl) ? rl.GetInt32() : 0;
                 Assert.Equal(type, quest.RepeatType);
-                Assert.Equal(type > 0 || limit > 1 || activities.Contains(quest.Id), quest.Repeatable);
+                bool clanTask = quest.Id is 926 or 927 or 928 or 929 or 930 or 931 or 932 or 933 or 937;
+                Assert.Equal(type > 0 || limit > 1 || activities.Contains(quest.Id) || clanTask, quest.Repeatable);
             }
             foreach (int id in activities)
             {

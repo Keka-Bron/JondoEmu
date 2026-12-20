@@ -1348,5 +1348,241 @@
     "required": [],
     "autoGroup": 0,
     "why": "Use the existing cavern room for the Cire Momore encounter and return to the exterior after victory. Verified in the native client with one player."
+  },
+  "9016": {
+    "name": "Grozilla and Grasmera (normal)",
+    "minLevel": 1,
+    "optimalLevel": 200,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978817
+    ],
+    "bosses": [
+      3142,
+      3143
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978817": [
+        3142,
+        3143
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 923. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
+  },
+  "9017": {
+    "name": "Grozilla and Grasmera (tired)",
+    "minLevel": 1,
+    "optimalLevel": 150,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978819
+    ],
+    "bosses": [
+      3293,
+      3296
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978819": [
+        3293,
+        3296
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 732. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
+  },
+  "9018": {
+    "name": "Grozilla and Grasmera (exhausted)",
+    "minLevel": 1,
+    "optimalLevel": 100,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978821
+    ],
+    "bosses": [
+      3294,
+      3297
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978821": [
+        3294,
+        3297
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 922. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
+  },
+  "9019": {
+    "name": "Grozilla and Grasmera (sleepwalking)",
+    "minLevel": 1,
+    "optimalLevel": 50,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978823
+    ],
+    "bosses": [
+      3295,
+      3298
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978823": [
+        3295,
+        3298
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 921. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
+  },
+  "9020": {
+    "name": "Vulkania - Tourists",
+    "minLevel": 1,
+    "optimalLevel": 50,
+    "difficulty": 1,
+    "entrance": 74974727,
+    "exit": 74977795,
+    "rooms": [
+      74975751,
+      74976775
+    ],
+    "bosses": [],
+    "alone": {
+      "74975751": [
+        3145,
+        3146,
+        3147,
+        3148,
+        3149
+      ],
+      "74976775": [
+        3145,
+        3146,
+        3147,
+        3148,
+        3149
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "DPLN Grozilla et Grasmera III. Both rooms have one of each Krokille of this level bracket regardless of team size. Malikila offers all four boss pairs after the second victory. INFERRED room ordering by matching map series."
+  },
+  "9021": {
+    "name": "Vulkania - Amateurs",
+    "minLevel": 51,
+    "optimalLevel": 100,
+    "difficulty": 1,
+    "entrance": 74974725,
+    "exit": 74977795,
+    "rooms": [
+      74975749,
+      74976773
+    ],
+    "bosses": [],
+    "alone": {
+      "74975749": [
+        3150,
+        3151,
+        3152,
+        3153,
+        3154
+      ],
+      "74976773": [
+        3150,
+        3151,
+        3152,
+        3153,
+        3154
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "DPLN Grozilla et Grasmera III. Both rooms have one of each Krokille of this level bracket regardless of team size. Malikila offers all four boss pairs after the second victory. INFERRED room ordering by matching map series."
+  },
+  "9022": {
+    "name": "Vulkania - Specialists",
+    "minLevel": 101,
+    "optimalLevel": 150,
+    "difficulty": 1,
+    "entrance": 74974721,
+    "exit": 74977795,
+    "rooms": [
+      74975747,
+      74976771
+    ],
+    "bosses": [],
+    "alone": {
+      "74975747": [
+        3155,
+        3156,
+        3157,
+        3158,
+        3159
+      ],
+      "74976771": [
+        3155,
+        3156,
+        3157,
+        3158,
+        3159
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "DPLN Grozilla et Grasmera III. Both rooms have one of each Krokille of this level bracket regardless of team size. Malikila offers all four boss pairs after the second victory. INFERRED room ordering by matching map series."
+  },
+  "9023": {
+    "name": "Vulkania - Experts",
+    "minLevel": 151,
+    "optimalLevel": 200,
+    "difficulty": 1,
+    "entrance": 74974723,
+    "exit": 74977795,
+    "rooms": [
+      74975745,
+      74976769
+    ],
+    "bosses": [],
+    "alone": {
+      "74975745": [
+        3160,
+        3161,
+        3162,
+        3163,
+        3164
+      ],
+      "74976769": [
+        3160,
+        3161,
+        3162,
+        3163,
+        3164
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "DPLN Grozilla et Grasmera III. Both rooms have one of each Krokille of this level bracket regardless of team size. Malikila offers all four boss pairs after the second victory. INFERRED room ordering by matching map series."
   }
 }
