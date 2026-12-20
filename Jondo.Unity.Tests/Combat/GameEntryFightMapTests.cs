@@ -94,6 +94,11 @@ public sealed class GameEntryFightMapTests
         var fight = board.Fight;
         await board.Send(new ContextReadyRequest(fight.RoleplayMapId));
         Assert.Empty(board.Frames);
+        // The open-world mod's «end the neighbour views» (jrh for map 0) is not the fight asking: the
+        // placement waits for the client to have entered the fight, or it never builds its timeline.
+        await board.Send(new MapInformationRequest(0));
+        Assert.False(fight.HasPrepared(board.Session.CharacterId));
+        board.Frames.Clear();
         await board.Send(new ContextReadyRequest(fight.MapId));
         Assert.True(fight.HasPrepared(board.Session.CharacterId));
         Assert.All(board.Frames, f => Assert.Null(f.Uid));
