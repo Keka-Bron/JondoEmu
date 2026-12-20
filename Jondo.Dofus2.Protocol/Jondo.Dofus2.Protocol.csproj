@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Dofus 2.x (Flash/AIR client) network protocol. Generated/ comes from
+    Jondo.Dofus2.Protocol/Generator/as3_protocol.py; the rest is hand-written and version-independent.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <NoWarn>$(NoWarn);CS0108;CS0114</NoWarn>
+  </PropertyGroup>
+</Project>

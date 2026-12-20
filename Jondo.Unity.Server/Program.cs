@@ -307,6 +307,7 @@ namespace Jondo.Unity.Server
                 GameServerProxy.Start(Launcher.ServerPorts.Game);
                 GameNodeProxy.Start(Launcher.ServerPorts.GameNode);
                 ChatServer.Start(Launcher.ServerPorts.Chat);
+                Dofus2.Dofus2Frontend.Start();
             }
             catch (Exception ex)
             {

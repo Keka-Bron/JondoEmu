@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Readers for the data files of the Dofus 2.x (Flash/AIR) client: map archives (.d2p/.dlm),
+    game data (.d2o), texts (.d2i) and graphical element definitions (elements.ele).
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Jondo.Dofus2.Data.Tests" />
+  </ItemGroup>
+</Project>

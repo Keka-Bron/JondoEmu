@@ -3013,6 +3013,18 @@ namespace Jondo.Unity.Server
             command.ExecuteNonQuery();
         }
 
+        /// <summary>The map and cell a character out of the world is kept on; (0, -1) if there is no such character.</summary>
+        public static (long MapId, int CellId) PlaceOfOffline(long characterId)
+        {
+            using var connection = new SqliteConnection(WorldConnectionString);
+            connection.Open();
+            var command = connection.CreateCommand();
+            command.CommandText = "SELECT MapId, CellId FROM Characters WHERE Id = $id;";
+            command.Parameters.AddWithValue("$id", characterId);
+            using var reader = command.ExecuteReader();
+            return reader.Read() ? (reader.GetInt64(0), reader.IsDBNull(1) ? -1 : reader.GetInt32(1)) : (0, -1);
+        }
+
         /// <summary>The map a character out of the world is kept on; 0 if there is no such character.</summary>
         public static long MapOfOffline(long characterId)
         {
