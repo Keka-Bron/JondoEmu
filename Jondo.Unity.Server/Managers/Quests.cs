@@ -2076,6 +2076,14 @@ namespace Jondo.Unity.Server.Managers
             var closed = new List<int>();
             var log = Log;
             if (log == null || _book == null || reply <= 0) return closed;
+            // Puja's father sends the winner away for thirteen hours. Start the
+            // persisted Qt clock here, not at acceptance or when the duel ends.
+            if (reply == 64481 && log.Run(404) is { Finished: false, StepId: 755, AttemptStartedAt: 0 } duel
+                && duel.Done.Contains(1577) && SessionContext.State.ElementsUsed.Contains(-404001))
+            {
+                duel.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+                Save(404, duel);
+            }
             foreach (var run in new List<QuestRun>(log.Doing()))
             {
                 var step = _book.Step(run.StepId);

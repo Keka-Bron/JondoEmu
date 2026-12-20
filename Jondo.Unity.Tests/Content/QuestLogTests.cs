@@ -22,6 +22,30 @@ namespace Jondo.Unity.Tests.Content
     {
         private static bool Available => File.Exists(Paths.QuestsJson);
 
+        [Theory]
+        [InlineData(9713, 9714)]
+        [InlineData(9714, 9713)]
+        public void Sbab_accepts_one_delivery_then_waits_for_the_report(int chosen, int other)
+        {
+            if (!Available) return;
+            var log = LogAt(200, out _);
+            var run = log.Start(399, ignoreCriteria: true)!;
+            log.Tick(399, 1568);
+            Assert.True(run.IncludesObjective(chosen));
+            Assert.True(run.IncludesObjective(other));
+            log.Tick(399, chosen);
+            Assert.Contains(chosen, run.Done);
+            Assert.False(run.Finished);
+
+            var reconnected = LogAt(200, out _);
+            var saved = reconnected.Restore(399, 750, QuestLog.Pack(run), false);
+            Assert.False(saved.IncludesObjective(other));
+            reconnected.Tick(399, other);
+            Assert.DoesNotContain(other, saved.Done);
+            reconnected.Tick(399, 9715);
+            Assert.True(saved.Finished);
+        }
+
         private static QuestLog LogAt(int level, out QuestCatalogue book)
         {
             book = new QuestCatalogue();

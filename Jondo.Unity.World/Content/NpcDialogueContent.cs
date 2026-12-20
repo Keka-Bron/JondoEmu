@@ -741,6 +741,11 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public int TakesCount { get; init; } = 1;
 
+        /// <summary>Hand in every copy of a single item, including excess quest drops.</summary>
+        public bool TakesStack { get; init; }
+
+        public int HandInCount(int carried) => TakesStack ? carried : TakesCount;
+
         /// <summary>
         /// Items the reply hands to the NPC, one of each (or «takesCount»), all or none: Nibe Lula's five contaminated
         /// samples. Without <see cref="RefusedNext"/> it is offered only to whoever carries them all;
@@ -1603,6 +1608,10 @@ namespace Jondo.Unity.World.Content
 
         private static void ValidateCounts(JsonElement choice)
         {
+            if (choice.TryGetProperty("takesStack", out var stack) && stack.ValueKind == JsonValueKind.True
+                && (Number(choice, "takes") <= 0 || choice.TryGetProperty("takesCount", out _)
+                    || choice.TryGetProperty("takesAll", out _)))
+                throw new JsonException("takesStack requires one item in takes and no fixed count.");
             foreach (var name in new[] { "buyCount", "tradeCount", "givesCount", "holdsCount", "takesCount" })
             {
                 if (!choice.TryGetProperty(name, out _)) continue;
@@ -1812,6 +1821,7 @@ namespace Jondo.Unity.World.Content
                             MinLevel = (int)Number(choice, "minLevel"),
                             BelowLevel = (int)Number(choice, "belowLevel"),
                             Takes = (int)Number(choice, "takes"),
+                            TakesStack = choice.TryGetProperty("takesStack", out var stack) && stack.ValueKind == JsonValueKind.True,
                             TakesCount = Math.Max(1, (int)Number(choice, "takesCount")),
                             TakesAll = Numbers(choice, "takesAll").Select(o => (int)o).ToArray(),
                             Holds = (int)Number(choice, "holds"),
@@ -2150,6 +2160,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.MinLevel != 0) writer.WriteNumber("minLevel", choice.MinLevel);
                             if (choice.BelowLevel != 0) writer.WriteNumber("belowLevel", choice.BelowLevel);
                             if (choice.Takes != 0) writer.WriteNumber("takes", choice.Takes);
+                            if (choice.TakesStack) writer.WriteBoolean("takesStack", true);
                             if ((choice.Takes != 0 || choice.TakesAll.Count > 0) && choice.TakesCount != 1) writer.WriteNumber("takesCount", choice.TakesCount);
                             if (choice.TakesAll.Count > 0)
                             {
@@ -2425,7 +2436,7 @@ namespace Jondo.Unity.World.Content
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "sizeOnMap", "stagings", "walksOff",
-            "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
+            "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "takesStack", "teaches",
             "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "title", "trade", "tradeCount", "verdict",
             "waited"
         };
@@ -2471,7 +2482,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
         {
             "afterQuest", "dreamFavor", "leaves", "shop", "teleportBack", "duel", "verdict",
-            "endsMutation", "dies", "partial", "restoresLife", "walksOff",
+            "endsMutation", "dies", "partial", "restoresLife", "walksOff", "takesStack",
         };
         private static readonly HashSet<string> ChoiceNullable = new(StringComparer.Ordinal) { "next", "afterObjective" };
 

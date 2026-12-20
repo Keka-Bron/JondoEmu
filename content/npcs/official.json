@@ -15886,7 +15886,7 @@
      "npc": 342,
      "cell": 299,
      "orientation": 1,
-     "criterion": "Qa=1726",
+     "criterion": "Qa=1726|(Qa=400&Qo>1572&Qo<9716)",
      "name": "Raaga",
      "kept": "quest [1726] sends the player to it on this map"
     }

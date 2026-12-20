@@ -28,6 +28,9 @@ namespace Jondo.Unity.World.Quests
         public bool IncludesObjective(int id)
             => QuestId switch
             {
+                // Sbab accepts either delivery. The handed-in one persists across reconnects.
+                399 when id == 9713 => !Done.Contains(9714),
+                399 when id == 9714 => !Done.Contains(9713),
                 750 => id is < 4811 or > 4815 || Seed is < 4811 or > 4815 || Seed == id,
                 // The two employers in 936 ask to see the same supplies. The prior
                 // choice in Tarad Bay determines which half of each pair is listed.

@@ -1,0 +1,34 @@
+# Brakmar alignment · client verification
+
+Each row records a completed quest on a separate local server with the French client. Final XP and kamas are the server's last step payment on this character, excluding combat, sales and earlier steps. A quest can grant items or alignment progress independently of that payment.
+
+The QA run used assisted travel including access to boss rooms, supplied materials, boosted stats and combat positioning. Some NPC and monster selections, recipe choices and other actions used the local test interface. The rows describe the routes played. Inferred reply links, positions and combat compositions still need comparison with official play.
+
+The mission links point to Dofus pour les Noobs. Additional reference for early quests comes from [JeuxOnline](https://dofus.jeuxonline.info/article/2668/quetes-alignement-brakmar-1-60).
+
+| Rank | ID | Quest | Final XP | Kamas | Client checks |
+| --- | --- | --- | ---: | ---: | --- |
+| 1 | 375 | [Cliquetis fou](https://www.dofuspourlesnoobs.com/cliquetis-fou.html) | 22,539 | 0 | Supplied ten daggers. Swore the oath, defeated Mak Gahan and returned the bone. |
+| 2 | 376 | [Le professionnel](https://www.dofuspourlesnoobs.com/le-professionnel.html) | 24,395 | 0 | Bought a Chabrûlé beer and served the drunk. |
+| 3 | 377 | [Un coup de fouet](https://www.dofuspourlesnoobs.com/un-coup-de-fouet.html) | 101,901 | 0 | Supplied twenty potions for the infirmary. |
+| 4 | 378 | [Le dentiste dément](https://www.dofuspourlesnoobs.com/le-dentiste-deacutement.html) | 109,907 | 0 | Verified the reset above 32 and a 32-kill route. Replayed the corrected hand-in from a save holding 32 teeth. Both teeth and pliers were consumed. |
+| 5 | 379 | [La revanche de Mak](https://www.dofuspourlesnoobs.com/la-revanche-de-mak.html) | 28,636 | 0 | Checked Oto before combat, fought Mak again and returned his new bone. |
+| 6 | 380 | [La noirceur des armes blanches](https://www.dofuspourlesnoobs.com/la-noirceur-des-armes-blanches.html) | 30,788 | 0 | Made five separate deliveries. Seci refused a second crate while carrying one. |
+| 7 | 381 | [La mise à mort](https://www.dofuspourlesnoobs.com/la-mise-agrave-mort.html) | 32,033 | 0 | Fought the squirrel and returned the key. |
+| 8 | 382 | [Les gardes d'honneur... à punir](https://www.dofuspourlesnoobs.com/les-gardes-dhonneur-agrave-punir.html) | 68,681 | 0 | Obtained both lists and three statements. Checked Oto after two. The final exchange consumed all five papers. |
+| 9 | 383 | [Un oubli regrettable](https://www.dofuspourlesnoobs.com/un-oubli-regrettable.html) | 142,689 | 0 | Bought the Tabasse beer and delivered it. |
+| 10 | 384 | [Tête de gland](https://www.dofuspourlesnoobs.com/tecircte-de-gland.html) | 152,560 | 0 | Defeated the enraged Croc Gland in the border area and returned its tooth. |
+| 11 | 385 | [Pauvre larve](https://www.dofuspourlesnoobs.com/pauvre-larve.html) | 504,341 | 0 | Collected ten eyes and one clutch from blue larvae. Defeated Kwakwa, gathered the egg and fought the hatchlings. Checked the follower. |
+| 12 | 386 | [Pauvre larve... dorée](https://www.dofuspourlesnoobs.com/pauvre-larve-doreacutee.html) | 532,660 | 0 | Spoke to Harry, brought the follower into the dungeon, defeated Shin Larva and left the follower in the exit room. |
+| 13 | 387 | [Agent double et demi](https://www.dofuspourlesnoobs.com/agent-double-et-demi.html) | 274,409 | 0 | Questioned Finche, Cloude and Karl. Returned the report. |
+| 14 | 388 | [Livreur de mauvaise nouvelle](https://www.dofuspourlesnoobs.com/livreur-de-mauvaise-nouvelle.html) | 144,677 | 0 | Visited Brank, Tink and Mulic. Delivered the daggers. |
+| 15 | 389 | [Une collection digne de Xilébo](https://www.dofuspourlesnoobs.com/une-collection-digne-de-xileacutebo.html) | 297,875 | 0 | Collected fifteen helmets in combat and handed them to Oto. |
+| 16 | 390 | [D'égout pillé](https://www.dofuspourlesnoobs.com/deacutegout-pilleacute.html) | 313,631 | 0 | Collected the pot, got vaccinated and used the green machine. Defeated the infected rat and surrendered the blood. |
+| 17 | 391 | [Le tabi mangeur de blops](https://www.dofuspourlesnoobs.com/le-tabi-mangeur-de-blops.html) | 322,600 | 0 | Crafted the mash at the crusher from four supplied ingredients. Took it to Epuop and delivered the crushed flowers. |
+| 18 | 392 | [Alchimie malfaisante](https://www.dofuspourlesnoobs.com/alchimie-malfaisante.html) | 339,186 | 0 | Paid Tamiat 1,000 kamas. Used Bud's passage, exchanged Oto's letter with Vil and delivered the reply. |
+| 19 | 393 | [Des capes typiques](https://www.dofuspourlesnoobs.com/des-capes-typiques.html) | 697,234 | 0 | Supplied five capes. Used the yellow tree in the dungeon exit and returned the sugar. |
+| 20 | 394 | [Le testament du papa](https://www.dofuspourlesnoobs.com/le-testament-du-papa.html) | 366,055 | 0 | Entered the lit crypt and compared distant and adjacent dialogue. Tested the same shore cell first without and then with a supplied shovel equipped. Returned the will. |
+| 21 | 395 | [Amadouer ou corrompre ?](https://www.dofuspourlesnoobs.com/amadouer-ou-corrompre.html) | 533,629 | 0 | Used the jar and fought the three worms. Delivered the cocoons, paid 500 for the wrapping and 1,000 with the gift. |
+| 22 | 396 | [Taxe gratuite](https://www.dofuspourlesnoobs.com/taxe-gratuite.html) | 1,113,220 | 0 | Visited the five taverns out of order. Fought both holdouts and the Legendary Crackler. Checked the five checks and the gold tooth. |
+| 23 | 397 | [Par la force ou par la finesse ?](https://www.dofuspourlesnoobs.com/par-la-force-ou-par-la-finesse.html) | 569,586 | 0 | Fought Azra and Nogard alone. Returned the necklace. |
+| 24 | 398 | [Le dur travail d'éplucheur de patates](https://www.dofuspourlesnoobs.com/le-dur-travail-deacuteplucheur-de-patates.html) | 593,561 | 0 | Delivered a complete meal from supplied ingredients. |

@@ -63,6 +63,16 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 357, "map": 214435846, "opening": 1445, "lines": [{"message": 1445, "choices": [{"reply": 1090, "quest": 404, "beforeObjective": 1577}]}], "why": "DPLN Le défi du maître guerrier. INFERRED links from client 1445 and 48463-71. Both results count but winning against Puja gives 2193 and angers Oto. The 13-hour wait begins when sent to the cemetery. INFERRED landing at the family tomb."},
+    {"npc": 347, "map": 171967496, "opening": 1394, "lines": [{"message": 1394, "choices": [{"reply": 1044, "quest": 401, "completes": 1573, "params": [[30, 1573]], "next": 1396, "beforeObjective": 1573, "gives": 2174}]}, {"message": 1396, "choices": []}], "why": "DPLN Chasse à l'espion, Un petit oubli and JoL #27-28. INFERRED links from client messages 1394-96, 1457 and 48714-19. Emide at [-25,2], Grace sees pass 2174, all accusations accepted. Documents 2192 drop natively from 299 or 2378."},
+    {"npc": 6424, "map": 216663302, "opening": 48714, "lines": [{"message": 48714, "choices": [{"reply": 64880, "quest": 401, "completes": 1574, "params": [[30, 1574]], "next": 48715, "afterObjective": 1573, "beforeObjective": 1574, "takes": 2174}, {"reply": 64883, "quest": 401, "completes": 1574, "params": [[30, 1574]], "next": 48716, "afterObjective": 1573, "beforeObjective": 1574, "takes": 2174}, {"reply": 64885, "quest": 401, "completes": 1574, "params": [[30, 1574]], "next": 48717, "afterObjective": 1573, "beforeObjective": 1574, "takes": 2174}, {"reply": 64888, "quest": 401, "completes": 1574, "params": [[30, 1574]], "next": 48718, "afterObjective": 1573, "beforeObjective": 1574, "takes": 2174}, {"reply": 64890, "quest": 401, "completes": 1574, "params": [[30, 1574]], "next": 48719, "afterObjective": 1573, "beforeObjective": 1574, "takes": 2174}, {"reply": 64892, "quest": 401, "completes": 1574, "params": [[30, 1574]], "next": 48720, "afterObjective": 1573, "beforeObjective": 1574, "takes": 2174}]}, {"message": 48715, "choices": [{"reply": 64879}]}, {"message": 48716, "choices": [{"reply": 64884}]}, {"message": 48717, "choices": [{"reply": 64886}]}, {"message": 48718, "choices": [{"reply": 64889}]}, {"message": 48719, "choices": [{"reply": 64891}]}, {"message": 48720, "choices": [{"reply": 64893}]}], "why": "DPLN Chasse à l'espion, Un petit oubli and JoL #27-28. INFERRED links from client messages 1394-96, 1457 and 48714-19. Emide at [-25,2], Grace sees pass 2174, all accusations accepted. Documents 2192 drop natively from 299 or 2378."},
+    {"npc": 342, "map": 179177738, "opening": 21203, "lines": [{"message": 21203, "choices": [{"reply": 25491, "quest": 400, "afterObjective": 1571, "beforeObjective": 1572, "criterion": "PO=2169"}, {"reply": 25492, "next": 21204, "quest": 400, "afterObjective": 1572, "beforeObjective": 9716, "criterion": "PO=17036", "marks": -4001572}]}, {"message": 21204, "choices": []}], "why": "DPLN Activités volcaniques, client 1369-77 and 21203-04, objectives 1569-72 and 9716-17. INFERRED reply links and specimen order by consecutive graphics 57996-99. Raaga is follower 2169. Ally 4142, enemies 4143-46 inferred from the four matching spell lists, retry at the same place. Use the existing Raaga in the last room."},
+    {"npc": 342, "map": 179177227, "opening": 1376, "lines": [{"message": 1376, "choices": [{"reply": 1036, "quest": 400, "completes": 9716, "params": [[30, 9716]], "next": 1377, "afterObjective": 1572, "beforeObjective": 9716, "criterion": "PO=2169&PO=2168&PO=17036&Ue=-4001572", "takesAll": [2168, 2169, 17036], "gives": 2171}]}, {"message": 1377, "choices": []}], "why": "DPLN Activités volcaniques, client 1369-77 and 21203-04, objectives 1569-72 and 9716-17. INFERRED reply links and specimen order by consecutive graphics 57996-99. Raaga is follower 2169. Ally 4142, enemies 4143-46 inferred from the four matching spell lists, retry at the same place. Use the existing Raaga in the last room."},
+    {"npc": 1573, "map": 139993605, "opening": 11400, "lines": [{"message": 11400, "choices": [{"reply": 12605, "next": 11401}, {"reply": 24760, "next": 20685, "quest": 395, "afterObjective": 9698, "beforeObjective": 9699, "criterion": "PO=16363"}, {"reply": 24761, "quest": 395, "completes": 9700, "params": [[30, 9700]], "afterObjective": 9699, "beforeObjective": 9700, "criterion": "PO=12911", "gives": 16364, "next": 20687}]}, {"message": 11401, "choices": []}, {"message": 20685, "choices": [{"reply": 24759, "quest": 395, "completes": 9699, "params": [[30, 9699]], "next": 20686, "afterObjective": 9698, "beforeObjective": 9699, "criterion": "PO=16363"}]}, {"message": 20686, "choices": []}, {"message": 20687, "choices": []}], "why": "DPLN Amadouer ou corrompre ? INFERRED links from client messages 20682-87 and 48434-35. Jar at the workshop table 522424, worms on the three plant graphics at Erty's (also 1998), native cocoon drops. Jean's shop 1573 already stocks 12911 for 500. INFERRED stall cell from walkable interior."},
+    {"npc": 317, "map": 178521092, "opening": 47161, "lines": [{"message": 47161, "choices": [{"reply": 62561, "next": 59596, "quest": 394, "afterObjective": 10116, "beforeObjective": 19508, "criterion": "(PC=300|PC=313|PC=314|PC=285|PC=286)"}]}, {"message": 59596, "choices": [{"reply": 81460, "quest": 394, "completes": 19508, "params": [[30, 19508]], "afterObjective": 10116, "beforeObjective": 19508, "gives": 2120}]}], "why": "DPLN Le testament du papa, Matrix Hub #20. INFERRED links from client messages 48423-30, 47161 and 59596. Lit crypt element 539324 opposite the measured return to cell 214. Ixa at 300, on or beside him to hear, then walk beside the trees of [13,-3] with the shovel equipped. INFERRED cells from client terrain."},
+    {"npc": 2925, "map": 96998919, "opening": 20633, "lines": [{"message": 20633, "choices": [{"reply": 24702, "quest": 386, "completes": 9642, "params": [[30, 9642]], "afterObjective": 9641, "beforeObjective": 9642, "takes": 2272}]}], "why": "DPLN Pauvre larve... dorée. The follower 2272 is separate from the dungeon key and can be won back from Oto. INFERRED links from Harry 1484-85, Oto 48350-54 and the larva 20633. Use the existing actor on cell 301 of the exit room."},
+    {"npc": 253, "map": 212863494, "opening": 1077, "lines": [{"message": 1077, "choices": [{"reply": 773, "next": 1079, "quest": 382, "afterObjective": 9619, "criterion": "PO=2047&PO=2048&PO!2050", "gives": 2050}]}, {"message": 1079, "choices": []}], "why": "DPLN Les gardes d'honneur à punir. 382, 1548 then 9619 and 9618. INFERRED reply links and turn-in from client messages 1066, 1068-69 and 1078-83, descriptions 2047-2051. Ask Vistra, pay one Chabrule beer for the other list, obtain three different statements and hand these to Oto."},
+    {"npc": 2931, "map": 212863233, "opening": 20722, "lines": [{"message": 20722, "choices": [{"reply": 24814, "quest": 381, "beforeObjective": 1547}]}], "why": "DPLN La mise à mort. Objective 1547 fixes the map and monster, client NPC 2931 has reply 24814. INFERRED links, cell 289 is a free walkable cell on the correct map. Grade 0, same level and HP at all grades. The guide permits groups."},
     {"npc": 4768, "map": 195299340, "opening": 33323, "lines": [{"message": 33323, "choices": [{"reply": 40536, "quest": 2055, "completes": 14779, "beforeObjective": 14779, "params": [[30, 14779]]}]}, {"message": 33324, "choices": [{"reply": 40537, "next": 33325, "quest": 2055, "afterObjective": 14781, "beforeObjective": 14782}]}, {"message": 33325, "choices": [{"reply": 40538, "quest": 2055, "completes": 14782, "beforeObjective": 14782, "params": [[30, 14782]], "gives": 20694, "givesCount": 9}]}, {"message": 33446, "choices": [{"reply": 40689, "next": 33447, "quest": 2055, "afterObjective": 14787, "holds": 20695}]}, {"message": 33447, "choices": [{"reply": 40688, "next": 33448, "always": true}]}, {"message": 33448, "choices": [{"reply": 40687, "quest": 2055, "completes": 14788, "beforeObjective": 14788, "params": [[30, 14788]], "takes": 20695}]}], "why": "INFERRED links from client 3.6 Groocse guests and DPLN Groocse vous souhaite un Joyeux Nowel. One invitation per group, then one gift per guest.", "openings": [{"message": 33446, "criterion": "Qo>14787"}, {"message": 33324, "criterion": "Qo>14781"}]},
     {"npc": 4734, "map": 195299340, "opening": 33220, "lines": [{"message": 33220, "choices": [{"reply": 40405, "next": 33221, "quest": 2055, "afterObjective": 14779, "beforeObjective": 14781}]}, {"message": 33221, "choices": [{"reply": 40404, "quest": 2055, "completes": 14780, "beforeObjective": 14780, "params": [[30, 14780]], "afterObjective": 14779}, {"reply": 40404, "quest": 2055, "afterObjective": 14780, "beforeObjective": 14781}]}], "why": "INFERRED links from client 3.6 Groocse guests and DPLN Groocse vous souhaite un Joyeux Nowel. One invitation per group, then one gift per guest."},
     {"npc": 4759, "map": 195299340, "opening": 33314, "lines": [{"message": 33314, "choices": [{"reply": 40660, "next": 33432, "quest": 2055, "afterObjective": 14782, "beforeObjective": 14787, "takes": 20694, "marks": -2055001, "criterion": "Ue!-2055001&PO>20694,1"}, {"reply": 40662, "next": 33433, "quest": 2055, "afterObjective": 14782, "beforeObjective": 14787, "takes": 20694, "marks": -2055001, "criterion": "Ue!-2055001&PO=20694&PO<20694,2"}]}, {"message": 33432, "choices": []}, {"message": 33433, "choices": [{"reply": 40661, "quest": 2055, "completes": 14787, "beforeObjective": 14787, "params": [[30, 14787]], "afterObjective": 14782, "gives": 20695, "criterion": "PO!20694"}]}], "why": "INFERRED links from client 3.6 Groocse guests and DPLN Groocse vous souhaite un Joyeux Nowel. One invitation per group, then one gift per guest.", "openings": [{"message": 33433, "criterion": "Qa=2055&Qo>14782&Qo<14787&PO!20694&Ue=-2055001"}]},
@@ -20623,6 +20633,8 @@
         {
           "message": 174,
           "choices": [
+            {"reply": 6418, "quest": 392, "completes": 9747, "params": [[30, 9747]], "afterObjective": 1562, "beforeObjective": 9747, "criterion": "PO=2083", "teleport": 67110912},
+            {"reply": 6420, "quest": 392, "afterObjective": 9747, "beforeObjective": 9748, "criterion": "PO=2083", "teleport": 67110912},
             { "reply": 260, "next": 3888, "quest": 209, "afterObjective": 838, "beforeObjective": 839, "holds": 8588 }
           ]
         },
@@ -20634,7 +20646,7 @@
           ]
         }
       ],
-      "why": "Bud Spensur (Boude Spenssour), the rogues' doorkeeper at [10,16]: only the vilest are received (174). «Crypte Honnie»: the badge shown, «follow me» (3888, «Accepter»), into the lair."
+      "why": "DPLN Alchimie malfaisante. INFERRED links from client messages 1261-63, 48412-16 and 1147-48. Bud takes the courier to Vil's existing lair at [10,16] (67110912, same as 209), not the legacy objective pin [10,15]. Bud Spensur (Boude Spenssour), the rogues' doorkeeper at [10,16]: only the vilest are received (174). «Crypte Honnie»: the badge shown, «follow me» (3888, «Accepter»), into the lair."
     },
   {
       "npc": 84,
@@ -20660,9 +20672,12 @@
         { "after": 216, "message": 3924 }
       ],
       "lines": [
+        {"message": 1147, "choices": [{"reply": 815, "quest": 392, "completes": 9748, "params": [[30, 9748]], "next": 1148, "afterObjective": 9747, "beforeObjective": 9748, "criterion": "PO=2083", "gives": 2084}]},
+        {"message": 1148, "choices": []},
         {
           "message": 3880,
           "choices": [
+            {"reply": 814, "next": 1147, "quest": 392, "afterObjective": 9747, "beforeObjective": 9748, "criterion": "PO=2083"},
             { "reply": 3427, "next": 3881, "quest": 209, "afterObjective": 838, "beforeObjective": 839 },
             { "reply": 3428, "next": 3882 },
             { "reply": 3429, "next": 3882 }
@@ -20782,7 +20797,7 @@
           "choices": []
         }
       ],
-      "why": "Vil Smis, chief of the rogues, in their lair. «Crypte Honnie» of Dofus pour les noobs: «hire me? my services are dear» (3880, «Mon employeur a de quoi payer»), «why me?» (3881, «Seul votre talent et votre puissance...»), he will see the employer and takes back the badge (3883: 839); not interested (3882). «Info pour un vrai traître» (216): the counsellor knows nothing to harm the king, the character will find out (3921, «Eeeh, ¡vale!»); the king marrying his niece, a suitor? (3923: 855); a wabbit prince, a plan, a broken chafer helmet (3924: 857). «Usuwpation d'identité» (217) of Dofus pour les noobs: the plan, pass for the prince, a potion to look like a wabbit, then the castle (3941, «Bien sûr que je suis prêt»). «Tomber sur un bec» (218) of Dofus pour les noobs: another plan, a fat tofu's nest, an egg (3957, «Euh, d'accord !»); only a baby, a breeder to fatten it (3958); the egg and the potion, before the prince (3959: 878, both handed over). «À roublard, roublard et demi» (219) of Dofus pour les noobs: the tofu failed, poison the «quewido pwíncipe», a poisoned blopicero (3961, «Bien sûr !»), where is it, no baker? (3962), it will not do, the prince has a taster, kamas to hire assassins, 25000 (3963: 880, «Reparlez donc à Vil Smisse pour lui donner les 25 000 kamas»), «are you bringing them or not?» when short (3964), enough for now, he recruits (3965). «Trouble-fête» (220) of Dofus pour les noobs: the assassins cannot pass the prince's security, a zollo mercenary who could teleport into the throne room on the wedding day (3966, «Bien sûr !»). Afterwards: the wedding did not go as planned (10752), Bob and you made a mess of it, it is cancelled (10753), «another mission?», the wabbit family's relic (10787, «Accepter cette dernière mission»: «À la barbe du roi», 892), intercept the intendant's emissary (10788). «À la barbe du roi»: this is the wey family's treasure? so absurd it must be true, the rogues' strongroom (10798: 5478)."
+      "why": "DPLN Alchimie malfaisante. INFERRED links from client messages 1261-63, 48412-16 and 1147-48. Bud takes the courier to Vil's existing lair at [10,16] (67110912, same as 209), not the legacy objective pin [10,15]. Vil Smis, chief of the rogues, in their lair. «Crypte Honnie» of Dofus pour les noobs: «hire me? my services are dear» (3880, «Mon employeur a de quoi payer»), «why me?» (3881, «Seul votre talent et votre puissance...»), he will see the employer and takes back the badge (3883: 839); not interested (3882). «Info pour un vrai traître» (216): the counsellor knows nothing to harm the king, the character will find out (3921, «Eeeh, ¡vale!»); the king marrying his niece, a suitor? (3923: 855); a wabbit prince, a plan, a broken chafer helmet (3924: 857). «Usuwpation d'identité» (217) of Dofus pour les noobs: the plan, pass for the prince, a potion to look like a wabbit, then the castle (3941, «Bien sûr que je suis prêt»). «Tomber sur un bec» (218) of Dofus pour les noobs: another plan, a fat tofu's nest, an egg (3957, «Euh, d'accord !»); only a baby, a breeder to fatten it (3958); the egg and the potion, before the prince (3959: 878, both handed over). «À roublard, roublard et demi» (219) of Dofus pour les noobs: the tofu failed, poison the «quewido pwíncipe», a poisoned blopicero (3961, «Bien sûr !»), where is it, no baker? (3962), it will not do, the prince has a taster, kamas to hire assassins, 25000 (3963: 880, «Reparlez donc à Vil Smisse pour lui donner les 25 000 kamas»), «are you bringing them or not?» when short (3964), enough for now, he recruits (3965). «Trouble-fête» (220) of Dofus pour les noobs: the assassins cannot pass the prince's security, a zollo mercenary who could teleport into the throne room on the wedding day (3966, «Bien sûr !»). Afterwards: the wedding did not go as planned (10752), Bob and you made a mess of it, it is cancelled (10753), «another mission?», the wabbit family's relic (10787, «Accepter cette dernière mission»: «À la barbe du roi», 892), intercept the intendant's emissary (10788). «À la barbe du roi»: this is the wey family's treasure? so absurd it must be true, the rogues' strongroom (10798: 5478)."
     },
   {
       "npc": 1404,
@@ -21421,7 +21436,21 @@
         { "quest": 222, "pending": 887, "message": 4003 }
       ],
       "lines": [
-        { "message": 1331, "choices": [] },
+        {"message": 1320, "choices": []},
+        {"message": 1322, "choices": []},
+        {"message": 1325, "choices": [{"reply": 989, "quest": 399, "completes": 1568, "params": [[30, 1568]], "next": 1329, "beforeObjective": 1568, "criterion": "PO=2158", "gives": 2145}, {"reply": 991, "next": 1326}]},
+        {"message": 1326, "choices": [{"reply": 993, "quest": 399, "completes": 1568, "params": [[30, 1568]], "next": 1329, "beforeObjective": 1568, "criterion": "PO=2158", "gives": 2145}, {"reply": 78023, "quest": 399, "completes": 1568, "params": [[30, 1568]], "next": 1327, "beforeObjective": 1568, "criterion": "PO=2158"}]},
+        {"message": 1327, "choices": []},
+        {"message": 1329, "choices": []},
+        {"message": 21450, "choices": []},
+        {"message": 21451, "choices": []},
+        { "message": 1331, "choices": [
+            {"reply": 984, "quest": 398, "completes": 1567, "params": [[30, 1567]], "next": 1320, "beforeObjective": 1567},
+            {"reply": 986, "next": 1322, "quest": 398, "afterObjective": 1567, "completesAll": [9899, 9900, 9901], "criterion": "PO>538,24&PO>2588,3&PO>2586,3"},
+            {"reply": 988, "next": 1325, "quest": 399, "beforeObjective": 1568, "criterion": "PO=2158"},
+            {"reply": 25745, "quest": 399, "completes": 9713, "params": [[30, 9713]], "next": 21450, "afterObjective": 1568, "beforeObjective": 9713, "criterion": "PO!2145&PO>16367,9&Qo<9714"},
+            {"reply": 25746, "quest": 399, "completes": 9714, "params": [[30, 9714]], "next": 21451, "afterObjective": 1568, "beforeObjective": 9714, "criterion": "PO=2145&PO>16368,4&Qo<9713", "takes": 2145}
+          ] },
         {
           "message": 4003,
           "choices": [
@@ -21450,7 +21479,7 @@
         { "message": 4007, "choices": [] },
         { "message": 5506, "choices": [] }
       ],
-      "why": "Sbab, cook of the Brakmar militia, in its kitchens [-25,33]. «Suite Woyale» of Dofus pour les noobs: cook for a wabbit? motivate me (4003), «you would leave Brakmar», the pay must be worth it (4004), 5000 or 10000 are not enough (4005), «proposez lui 20 000 kamas»: a deal (4007: 887)."
+      "why": "DPLN Le dur travail d'éplucheur de patates and Cruel, mais à quel point ? INFERRED links from client messages 1319-30, 21450-51, 48448-50. Whole meal in one hand-in. The 2145 brooch distinguishes the two bargains, just as on the native 16367/16368 drops. Sbab, cook of the Brakmar militia, in its kitchens [-25,33]. «Suite Woyale» of Dofus pour les noobs: cook for a wabbit? motivate me (4003), «you would leave Brakmar», the pay must be worth it (4004), 5000 or 10000 are not enough (4005), «proposez lui 20 000 kamas»: a deal (4007: 887)."
     },
   {
       "npc": 5583,
@@ -23876,9 +23905,11 @@
         { "message": 20485, "objective": 9547, "quest": 1618 }
       ],
       "lines": [
+        {"message": 20719, "choices": []},
         {
           "message": 20484,
           "choices": [
+            {"reply": 24810, "quest": 391, "completes": 9745, "params": [[30, 9745]], "next": 20719, "afterObjective": 1559, "beforeObjective": 9745, "criterion": "PO=1882", "gives": 16371},
             { "afterObjective": 4884, "completes": 4885, "next": 20438, "params": [[30, 4885]], "quest": 772, "reply": 24447 },
             { "beforeObjective": 16292, "criterion": "PG=10", "next": 40631, "quest": 2194, "reply": 52928 },
             { "criterion": "PL>49&Qa!1938&Qf!1938", "next": 30073, "reply": 36157 },
@@ -24044,7 +24075,7 @@
           ]
         }
       ],
-      "why": "Etenipse Tik of the Sadida temple [-1,9]: leather braces for his loincloth (20484). «C'est tout simple»: Manzanillo welcome to rest, the Soft Oak's magic in him (20485: 9547). And the class temple's devotion: «Faire preuve de son dévouement» (quest 772, objective 4885), then the line about the book. «Protección divina» (2194), for the class-10 temple's own: «Estoy de camino al Bosque Maléfico» (52928), madness to go without protection, train against a dopeul and pray to the statue (40631); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40634); then Trimpize at the forest's edge (40635), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52925) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36157), the towers' lair (30073), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36153) starts the quest and sends the character to pray before the class statue (30074, «Encontrar la estatua»); under level 50 he is told to wait (30075) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
+      "why": "DPLN Le tabi mangeur de blops. INFERRED links from client messages 48404-08 and 20719. Oto returns 1882 to be taken to Epuop, who replaces it with 16371. Etenipse Tik of the Sadida temple [-1,9]: leather braces for his loincloth (20484). «C'est tout simple»: Manzanillo welcome to rest, the Soft Oak's magic in him (20485: 9547). And the class temple's devotion: «Faire preuve de son dévouement» (quest 772, objective 4885), then the line about the book. «Protección divina» (2194), for the class-10 temple's own: «Estoy de camino al Bosque Maléfico» (52928), madness to go without protection, train against a dopeul and pray to the statue (40631); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40634); then Trimpize at the forest's edge (40635), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52925) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36157), the towers' lair (30073), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36153) starts the quest and sends the character to pray before the class statue (30074, «Encontrar la estatua»); under level 50 he is told to wait (30075) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
     },
   {
       "npc": 2847,
@@ -25534,9 +25565,14 @@
         { "canStart": 840, "message": 15964 }
       ],
       "lines": [
+        {"message": 21190, "choices": []},
+        {"message": 21191, "choices": [{"reply": 25480, "next": 21192}]},
+        {"message": 21192, "choices": []},
         {
           "message": 465,
           "choices": [
+            {"reply": 25479, "quest": 390, "completes": 1558, "params": [[30, 1558]], "next": 21190, "beforeObjective": 1558},
+            {"reply": 25481, "quest": 390, "completes": 9943, "params": [[30, 9943]], "next": 21191, "afterObjective": 9942, "beforeObjective": 9943, "criterion": "PO=16949"},
             { "reply": 11426, "next": 10429, "beforeQuest": 836 },
             { "reply": 18943, "next": 16023, "quest": 843, "afterObjective": 7888 },
             { "reply": 18945, "next": 16026, "beforeQuest": 844 },
@@ -25671,7 +25707,7 @@
           "choices": []
         }
       ],
-      "why": "Emilia the zolla on the Cawotte island [24,-3]: without a remedy for the myxomawosis you go blind (465). «Sauvegarder l'espèce» (836) of Dofus pour les noobs: since that terrible night her people go from bad to worse, four things hidden on the island (10429, «Confirm»; 10430 while they are looked for, each handed on a hello). «Faites l'amour, pas la guerre» (837) of Dofus pour les noobs: part of her plan, a brew to calm the wabbits' warlike ardour (10432, «Accept.»), bring everything at once (10433: the egg, a ripe cawotte, the grated cawotte juice, a squashed black wabbit and Patxi Fista's blood, on a hello). «Ça sent la cawotte» (838): the potion done, a few drops in growing cawottes with a syringe (10437, «Accept.»: the syringe 12880), the island's cawottes (10438). «Il y a un os, de Wabbit» (839) of Dofus pour les noobs: skeleton wabbits eat no cawottes, the tombs' islet (10439, «Agree to help.»); Eliebwe Palp Atynte's information, ask the zollo of the ancient times (15962: 5311); Wob's words, the wabbits themselves must be asked (15963: 5315). «Art gastronomique» (840): «what if we caught some wabbits?», sailors came by with live wabbits for a barbecue (15965, 15964; «Offer to capture some Wabbits.»). «Make Love, Not War» (837): «Bring me all the ingredients at the same time» (10433), so «Hand over the ingredients.» hands the five over together — the egg, the ripe carrot, the juice, the crushed black wabbit and Patxi Fista's blood — and the potion she brews (10435) leads to the next task (10437, «Ça sent la cawotte» in Dofus pour les noobs). Accepting it, she remembers Patxi Fista's blood (11614), the one ingredient her list leaves out. «Des pwinces pas très charmants» ends with her: «allez voir Lilou pour finir la quête» (Dofus pour les noobs): «Share what you've learned over the course of your investigation.», then her law and her king. Her daily «They Help You See in the Dark» (Ça rend aimable): «Ask how she's getting on.», «Say that you're ready and willing to help.» for ten fresh carrots, «Hand over the Fresh Cawwots.» to hand them over («Donnez les cawottes à Lilou en [24,-3] pour achever la quête»). Quest 70: «Ask for a dose of experimental vaccine.» (25472) -> 21183 (she needs more Cawwot Alcohol, a pot from a Wabbit surface house); «Hand over the Cawwot alcohol.» (25474, Cawwot Alcohol 16949, engine bring objective 9937) -> 21184 -> «Wait.» (25473) -> 21185 (the shot). Bontarian variant of the pair 21190-21192 / 25479-25481. INFERRED: the reply-to-line pairing. Dofus pour les noobs («D'égouts temps», Alignement 16)."
+      "why": "DPLN D'égout pillé and catalogue 390. INFERRED links from client messages 21190-92, 48384-90. Same pot as 9936, 522443 at [-22,36] is the only machine candidate excluding passages, resources and 2432's trap. 6814 drops 6602 when 9946 is pending. Emilia the zolla on the Cawotte island [24,-3]: without a remedy for the myxomawosis you go blind (465). «Sauvegarder l'espèce» (836) of Dofus pour les noobs: since that terrible night her people go from bad to worse, four things hidden on the island (10429, «Confirm»; 10430 while they are looked for, each handed on a hello). «Faites l'amour, pas la guerre» (837) of Dofus pour les noobs: part of her plan, a brew to calm the wabbits' warlike ardour (10432, «Accept.»), bring everything at once (10433: the egg, a ripe cawotte, the grated cawotte juice, a squashed black wabbit and Patxi Fista's blood, on a hello). «Ça sent la cawotte» (838): the potion done, a few drops in growing cawottes with a syringe (10437, «Accept.»: the syringe 12880), the island's cawottes (10438). «Il y a un os, de Wabbit» (839) of Dofus pour les noobs: skeleton wabbits eat no cawottes, the tombs' islet (10439, «Agree to help.»); Eliebwe Palp Atynte's information, ask the zollo of the ancient times (15962: 5311); Wob's words, the wabbits themselves must be asked (15963: 5315). «Art gastronomique» (840): «what if we caught some wabbits?», sailors came by with live wabbits for a barbecue (15965, 15964; «Offer to capture some Wabbits.»). «Make Love, Not War» (837): «Bring me all the ingredients at the same time» (10433), so «Hand over the ingredients.» hands the five over together — the egg, the ripe carrot, the juice, the crushed black wabbit and Patxi Fista's blood — and the potion she brews (10435) leads to the next task (10437, «Ça sent la cawotte» in Dofus pour les noobs). Accepting it, she remembers Patxi Fista's blood (11614), the one ingredient her list leaves out. «Des pwinces pas très charmants» ends with her: «allez voir Lilou pour finir la quête» (Dofus pour les noobs): «Share what you've learned over the course of your investigation.», then her law and her king. Her daily «They Help You See in the Dark» (Ça rend aimable): «Ask how she's getting on.», «Say that you're ready and willing to help.» for ten fresh carrots, «Hand over the Fresh Cawwots.» to hand them over («Donnez les cawottes à Lilou en [24,-3] pour achever la quête»). Quest 70: «Ask for a dose of experimental vaccine.» (25472) -> 21183 (she needs more Cawwot Alcohol, a pot from a Wabbit surface house); «Hand over the Cawwot alcohol.» (25474, Cawwot Alcohol 16949, engine bring objective 9937) -> 21184 -> «Wait.» (25473) -> 21185 (the shot). Bontarian variant of the pair 21190-21192 / 25479-25481. INFERRED: the reply-to-line pairing. Dofus pour les noobs («D'égouts temps», Alignement 16)."
     },
   {
       "npc": 1470,
@@ -30828,7 +30864,75 @@
             { "reply": 63970, "next": 48051, "beforeQuest": 377, "criterion": "Ps=2&Qf=376&PL>29" },
             { "reply": 63972, "next": 48052, "quest": 377, "completes": 1543, "params": [[30, 1543]] },
             { "reply": 63974, "next": 48053, "beforeQuest": 378, "criterion": "Ps=2&Qf=377&PL>29" },
-            { "reply": 63976, "next": 48054, "quest": 378, "completes": 9615, "params": [[30, 9615]] }
+            { "reply": 63976, "next": 48054, "quest": 378, "afterObjective": 1544, "criterion": "PO=1870,32", "takes": 1869 },
+            {"reply": 64499, "next": 48479, "beforeQuest": 406, "criterion": "Ps=2&Pa=31&PL>89&Qf=405"},
+            {"reply": 64502, "quest": 406, "completes": 9905, "params": [[30, 9905]], "next": 48480, "afterObjective": 1580, "criterion": "PO>2350,7", "takes": 2350, "takesCount": 8},
+            {"reply": 64525, "next": 48502, "beforeQuest": 407, "criterion": "Ps=2&Pa=32&PL>89&Qf=406"},
+            {"reply": 64528, "quest": 407, "completes": 9906, "params": [[30, 9906]], "next": 48504, "afterObjective": 1582, "criterion": "PO=16868"},
+            {"reply": 64531, "next": 48506, "beforeQuest": 408, "criterion": "Ps=2&Pa=33&PL>89&Qf=407"},
+            {"reply": 64534, "quest": 408, "completes": 9910, "params": [[30, 9910]], "afterObjective": 9909, "next": 48509},
+            {"reply": 64474, "next": 48463, "beforeQuest": 404, "criterion": "Ps=2&Pa=29&PL>69&Qf=403"},
+            {"reply": 64482, "quest": 404, "completes": 9744, "params": [[30, 9744]], "afterObjective": 1577, "next": 48467, "criterion": "Ue=-404002"},
+            {"reply": 64489, "quest": 404, "afterObjective": 1577, "criterion": "Ue=-404001&PO=2193", "next": 48468},
+            {"reply": 64487, "quest": 404, "completes": 9744, "params": [[30, 9744]], "afterObjective": 1577, "criterion": "Ue=-404003&Qt>404,46799", "next": 48471},
+            {"reply": 64496, "next": 48476, "beforeQuest": 405, "criterion": "Ps=2&Pa=30&PL>89&Qf=404"},
+            {"reply": 64498, "quest": 405, "completes": 10120, "params": [[30, 10120]], "afterObjective": 10119, "next": 48478},
+            {"reply": 64462, "next": 48456, "beforeQuest": 401, "criterion": "Ps=2&Pa=26&PL>69&Qf=400"},
+            {"reply": 64466, "quest": 401, "completes": 9718, "params": [[30, 9718]], "next": 48458, "afterObjective": 1574},
+            {"reply": 64468, "next": 48459, "beforeQuest": 402, "criterion": "Ps=2&Pa=27&PL>69&Qf=401"},
+            {"reply": 64470, "quest": 402, "completes": 1575, "params": [[30, 1575]], "next": 48460, "criterion": "PO=2192", "takes": 2192},
+            {"reply": 64473, "next": 48462, "beforeQuest": 403, "criterion": "Ps=2&Pa=28&PL>69&Qf=402"},
+            {"reply": 64456, "next": 48451, "beforeQuest": 400, "criterion": "Ps=2&Pa=25&PL>69&Qf=399"},
+            {"reply": 64458, "quest": 400, "completes": 9717, "params": [[30, 9717]], "next": 48452, "afterObjective": 9716, "criterion": "PO=2171"},
+            {"reply": 64450, "next": 48448, "beforeQuest": 398, "criterion": "Ps=2&Pa=23&PL>69&Qf=397"},
+            {"reply": 64452, "next": 48449, "beforeQuest": 399, "criterion": "Ps=2&Pa=24&PL>69&Qf=398"},
+            {"reply": 64454, "quest": 399, "completes": 9715, "params": [[30, 9715]], "next": 48450, "criterion": "(Qo>9713|Qo>9714)"},
+            {"reply": 64436, "next": 48439, "beforeQuest": 396, "criterion": "Ps=2&Pa=21&PL>69&Qf=395"},
+            {"quest": 396, "reply": 64440, "next": 48441, "beforeObjective": 9708, "criterion": "PO=2133&PO=2135&PO=2136&PO=2137&PO=2138"},
+            {"reply": 64442, "quest": 396, "completes": 9710, "params": [[30, 9710]], "next": 48443, "afterObjective": 9709, "criterion": "PO=16365"},
+            {"reply": 64444, "next": 48444, "beforeQuest": 397, "criterion": "Ps=2&Pa=22&PL>69&Qf=396"},
+            {"reply": 64447, "quest": 397, "completes": 9712, "params": [[30, 9712]], "next": 48446, "afterObjectives": [1566, 9711], "criterion": "PO=2141"},
+            {"reply": 64429, "next": 48434, "beforeQuest": 395, "criterion": "Ps=2&Pa=20&PL>69&Qf=394"},
+            {"reply": 64430, "quest": 395, "completes": 9701, "params": [[30, 9701]], "afterObjective": 9700, "criterion": "PO=16364", "buyPrice": 1000, "next": 48435},
+            {"reply": 64417, "next": 48423, "beforeQuest": 394, "criterion": "Ps=2&Pa=19&PL>49&Qf=393"},
+            {"reply": 64424, "quest": 394, "completes": 10118, "params": [[30, 10118]], "afterObjective": 10117, "criterion": "PO=2078", "next": 48429},
+            {"reply": 64398, "next": 48412, "beforeQuest": 392, "criterion": "Ps=2&Pa=17&PL>49&Qf=391"},
+            {"reply": 64402, "quest": 392, "completes": 1562, "params": [[30, 1562]], "afterObjective": 1560, "beforeObjective": 1562, "next": 48414, "criterion": "PO=2123", "gives": 2083},
+            {"reply": 64404, "quest": 392, "completes": 9749, "params": [[30, 9749]], "afterObjective": 9748, "criterion": "PO=2084", "next": 48416},
+            {"reply": 64407, "next": 48418, "beforeQuest": 393, "criterion": "Ps=2&Pa=18&PL>49&Qf=392"},
+            {"reply": 64409, "quest": 393, "completes": 1561, "params": [[30, 1561]], "beforeObjective": 1561, "criterion": "PO>2118,4", "next": 48419},
+            {"reply": 64411, "quest": 393, "completes": 9666, "params": [[30, 9666]], "afterObjective": 9664, "criterion": "PO=16357", "next": 48420},
+            {"reply": 64379, "next": 48384, "beforeQuest": 390, "criterion": "Ps=2&Pa=15&PL>49&Qf=389"},
+            {"reply": 64382, "quest": 390, "completes": 9944, "params": [[30, 9944]], "next": 48386, "afterObjective": 9943, "beforeObjective": 9944},
+            {"reply": 64385, "quest": 390, "next": 48389, "afterObjective": 9945, "criterion": "PO=6602"},
+            {"reply": 64387, "next": 48404, "beforeQuest": 391, "criterion": "Ps=2&Pa=16&PL>49&Qf=390"},
+            {"reply": 64391, "quest": 391, "completes": 1559, "params": [[30, 1559]], "next": 48407, "beforeObjective": 1559, "criterion": "PO=1882", "gives": 1882},
+            {"reply": 64393, "quest": 391, "completes": 9746, "params": [[30, 9746]], "next": 48408, "afterObjective": 9745, "criterion": "PO=16371"},
+            {"reply": 64341, "next": 48355, "beforeQuest": 387, "criterion": "Ps=2&Pa=12&PL>49&Qf=386"},
+            {"reply": 64343, "quest": 387, "completes": 9645, "params": [[30, 9645]], "afterObjective": 9644, "criterion": "PO=2081", "next": 48357},
+            {"reply": 64345, "next": 48358, "beforeQuest": 388, "criterion": "Ps=2&Pa=13&PL>49&Qf=387"},
+            {"reply": 64354, "quest": 388, "completes": 9648, "params": [[30, 9648]], "afterObjective": 9647, "criterion": "PO=16355", "next": 48365},
+            {"reply": 64356, "next": 48367, "beforeQuest": 389, "criterion": "Ps=2&Pa=14&PL>49&Qf=388"},
+            {"reply": 64358, "quest": 389, "completes": 1557, "params": [[30, 1557]], "criterion": "PO>2065,14", "next": 48368},
+            {"reply": 64337, "next": 48350, "beforeQuest": 386, "criterion": "Ps=2&Pa=11&PL>49&Qf=385&PO=2272"},
+            {"reply": 64339, "quest": 386, "completes": 9643, "params": [[30, 9643]], "afterObjective": 9642, "next": 48354},
+            {"reply": 64318, "next": 48339, "beforeQuest": 385, "criterion": "Ps=2&Pa=10&PL>49&Qf=384"},
+            {"reply": 64324, "next": 48340, "quest": 385, "completesAll": [1551, 9638], "afterObjective": 9637, "criterion": "PO>2269,9&PO=2270&PO=16354", "takes": 2270},
+            {"reply": 64332, "criterion": "Ps=2&Qf=385&Qo<9642&PO!2272&Pa=11"},
+            {"reply": 64294, "next": 48326, "beforeQuest": 382, "criterion": "Ps=2&Pa=7&PL>29&Qf=381"},
+            {"reply": 64299, "quest": 382, "afterObjective": 9619, "criterion": "PO=2049&PO=2050&PO=2051", "next": 48329},
+            { "reply": 63978, "next": 48055, "quest": 378, "afterObjective": 1544, "criterion": "PO>1870,32", "takes": 1870, "takesStack": true },
+            {"reply": 64042, "next": 48105, "beforeQuest": 381, "criterion": "Ps=2&Pa=6&PL>29&Qf=380"},
+            {"reply": 64044, "quest": 381, "completes": 9617, "params": [[30, 9617]], "next": 48106, "afterObjective": 1547, "criterion": "PO=2046"},
+            {"reply": 64301, "next": 48333, "beforeQuest": 383, "criterion": "Ps=2&Pa=8&PL>29&Qf=382"},
+            {"reply": 64308, "quest": 383, "completes": 1549, "params": [[30, 1549]], "next": 48334, "criterion": "PO=2085"},
+            {"reply": 64310, "next": 48336, "beforeQuest": 384, "criterion": "Ps=2&Pa=9&PL>29&Qf=383"},
+            {"reply": 64316, "quest": 384, "completes": 9620, "params": [[30, 9620]], "next": 48337, "afterObjective": 1550, "criterion": "PO=2117"},
+            {"reply": 63984, "next": 48058, "beforeQuest": 380, "criterion": "Ps=2&Pa=5&PL>29&Qf=379"},
+            {"reply": 63985, "quest": 380, "beforeObjective": 1546, "criterion": "PO=1879&PO<2045,4", "takes": 1879, "gives": 2045},
+            {"reply": 63986, "quest": 380, "completes": 1546, "params": [[30, 1546]], "beforeObjective": 1546, "criterion": "PO=1879&PO=2045,4", "takes": 1879, "gives": 2045},
+            { "reply": 63980, "next": 48056, "beforeQuest": 379, "criterion": "Ps=2&Pa=4&PL>29&Qf=378" },
+            { "reply": 63982, "next": 48057, "quest": 379, "afterObjective": 1545, "beforeObjective": 9616, "criterion": "PO=2042", "completes": 9616, "params": [[30, 9616]] }
           ]
         },
         {
@@ -30930,9 +31034,98 @@
         {
           "message": 48054,
           "choices": []
+        },
+        {"message": 48479, "choices": [{"reply": 64500, "startsQuest": 406, "params": [[34, 406]]}]},
+        {"message": 48480, "choices": [{"reply": 64501}]},
+        {"message": 48502, "choices": [{"reply": 64524, "startsQuest": 407, "params": [[34, 407]]}]},
+        {"message": 48504, "choices": [{"reply": 64527}]},
+        {"message": 48506, "choices": [{"reply": 64530, "startsQuest": 408, "params": [[34, 408]]}]},
+        {"message": 48509, "choices": [{"reply": 64533}]},
+        {"message": 48463, "choices": [{"reply": 64477, "next": 48464}]},
+        {"message": 48464, "choices": [{"reply": 64476, "startsQuest": 404, "params": [[34, 404]]}]},
+        {"message": 48467, "choices": [{"reply": 64480}]},
+        {"message": 48468, "choices": [{"reply": 64481, "quest": 404, "takes": 2193, "marks": -404003, "teleport": 178260226, "cell": 214}]},
+        {"message": 48471, "choices": [{"reply": 64493}]},
+        {"message": 48476, "choices": [{"reply": 64495, "next": 48477}]},
+        {"message": 48477, "choices": [{"reply": 64494, "startsQuest": 405, "params": [[34, 405]]}]},
+        {"message": 48478, "choices": [{"reply": 64497}]},
+        {"message": 48456, "choices": [{"reply": 64463, "startsQuest": 401, "params": [[34, 401]]}]},
+        {"message": 48458, "choices": [{"reply": 64465}]},
+        {"message": 48459, "choices": [{"reply": 64467, "startsQuest": 402, "params": [[34, 402]]}]},
+        {"message": 48460, "choices": [{"reply": 64469}]},
+        {"message": 48462, "choices": [{"reply": 64472, "startsQuest": 403, "params": [[34, 403]]}]},
+        {"message": 48451, "choices": [{"reply": 64455, "startsQuest": 400, "params": [[34, 400]]}]},
+        {"message": 48452, "choices": [{"reply": 64457}]},
+        {"message": 48448, "choices": [{"reply": 64449, "startsQuest": 398, "params": [[34, 398]]}]},
+        {"message": 48449, "choices": [{"reply": 64451, "startsQuest": 399, "params": [[34, 399]], "gives": 2158}]},
+        {"message": 48450, "choices": [{"reply": 64453}]},
+        {"message": 48439, "choices": [{"reply": 64435, "startsQuest": 396, "params": [[34, 396]]}]},
+        {"message": 48441, "choices": [{"reply": 64438}]},
+        {"message": 48443, "choices": [{"reply": 64441}]},
+        {"message": 48444, "choices": [{"reply": 64443, "startsQuest": 397, "params": [[34, 397]]}]},
+        {"message": 48446, "choices": [{"reply": 64446}]},
+        {"message": 48434, "choices": [{"reply": 64428, "startsQuest": 395, "params": [[34, 395]]}]},
+        {"message": 48435, "choices": [{"reply": 64432}]},
+        {"message": 48423, "choices": [{"reply": 64414, "startsQuest": 394, "params": [[34, 394]]}]},
+        {"message": 48429, "choices": [{"reply": 64423, "next": 48430}]},
+        {"message": 48430, "choices": [{"reply": 64422}]},
+        {"message": 48412, "choices": [{"reply": 64397, "startsQuest": 392, "params": [[34, 392]]}]},
+        {"message": 48414, "choices": [{"reply": 64401, "next": 48415}]},
+        {"message": 48415, "choices": [{"reply": 64400}]},
+        {"message": 48416, "choices": [{"reply": 64403}]},
+        {"message": 48418, "choices": [{"reply": 64406, "startsQuest": 393, "params": [[34, 393]]}]},
+        {"message": 48419, "choices": [{"reply": 64408}]},
+        {"message": 48420, "choices": [{"reply": 64410}]},
+        {"message": 48384, "choices": [{"reply": 64378, "next": 48385}]},
+        {"message": 48385, "choices": [{"reply": 64377, "startsQuest": 390, "params": [[34, 390]]}]},
+        {"message": 48386, "choices": [{"reply": 64381, "next": 48387}, {"reply": 64380}]},
+        {"message": 48387, "choices": []},
+        {"message": 48389, "choices": [{"reply": 64384, "next": 48390}]},
+        {"message": 48390, "choices": [{"reply": 64383}]},
+        {"message": 48404, "choices": [{"reply": 64386, "startsQuest": 391, "params": [[34, 391]]}]},
+        {"message": 48407, "choices": [{"reply": 64390}]},
+        {"message": 48408, "choices": [{"reply": 64392}]},
+        {"message": 48355, "choices": [{"reply": 64340, "startsQuest": 387, "params": [[34, 387]]}]},
+        {"message": 48357, "choices": [{"reply": 64342}]},
+        {"message": 48358, "choices": [{"reply": 64344, "startsQuest": 388, "params": [[34, 388]]}]},
+        {"message": 48365, "choices": [{"reply": 64353}]},
+        {"message": 48367, "choices": [{"reply": 64355, "startsQuest": 389, "params": [[34, 389]]}]},
+        {"message": 48368, "choices": [{"reply": 64357}]},
+        {"message": 48350, "choices": [{"reply": 64335, "next": 48351}]},
+        {"message": 48351, "choices": [{"reply": 64334, "next": 48352}]},
+        {"message": 48352, "choices": [{"reply": 64333, "startsQuest": 386, "params": [[34, 386]]}]},
+        {"message": 48354, "choices": [{"reply": 64338}]},
+        {"message": 48339, "choices": [{"reply": 64317, "startsQuest": 385, "params": [[34, 385]]}]},
+        {"message": 48340, "choices": [{"reply": 64332, "criterion": "Ps=2&Qf=385&PO!2272"}]},
+        {"message": 48326, "choices": [{"reply": 64293, "startsQuest": 382, "params": [[34, 382]]}]},
+        {"message": 48329, "choices": [{"reply": 64297}]},
+        {
+          "message": 48055,
+          "choices": [
+            { "reply": 63977 }
+          ]
+        },
+        {"message": 48105, "choices": [{"reply": 64041, "startsQuest": 381, "params": [[34, 381]]}]},
+        {"message": 48106, "choices": [{"reply": 64043}]},
+        {"message": 48333, "choices": [{"reply": 64306, "startsQuest": 383, "params": [[34, 383]]}]},
+        {"message": 48334, "choices": [{"reply": 64307}]},
+        {"message": 48336, "choices": [{"reply": 64309, "startsQuest": 384, "params": [[34, 384]]}]},
+        {"message": 48337, "choices": [{"reply": 64315}]},
+        {"message": 48058, "choices": [{"reply": 63983, "startsQuest": 380, "params": [[34, 380]]}]},
+        {
+          "message": 48056,
+          "choices": [
+            { "reply": 63979, "startsQuest": 379, "params": [[34, 379]] }
+          ]
+        },
+        {
+          "message": 48057,
+          "choices": [
+            { "reply": 63981 }
+          ]
         }
       ],
-      "why": "Oto Mustam, Brakmar's chief [-25,33]. His template's greetings: 'An agent of good in Brakmar? Guards!' for a Bontarian, with 'Flee before you feel Oto Mustam's wrath.', 'What do we have here? A neutral soul?' for a neutral and 'The advantage when you run a city like Brakmar...' for his own. Seeing him is the neutral's last step of 2430 (18441, a hello). His militia quests are not written yet. 'Rotten Business in Amakna' (Rotten Business in Amakna, Dofus pour les noobs) (1424), to the neutral (48037), to his own (48039) and to a Bontarian before he flees (48036; the guide sets no alignment on it): 'Ask about the Edict of Velik.' (65176) gets his anger (48900), 'Beg his pardon in the hopes that he'll calm down.' (65175) his contempt (48901), 'Flatter him to try to get him to talk.' (65174) his feigned meekness (48902), 'Continue.' (65173) its limits (48903) and 'Leave.' (65172) is 7909. 'Crazy Clink' (375): whoever has sworn to Brakmar and has not started it asks 'Ask what your first mission is.' (63952) and gets the chafer fight (48040, 'Obey.' 64896 starts it), and 'Hand over Mak's bone.' (63964) hands over Mak Gahan's bone (2042; objective 9612) for 48048 (Dofus pour les noobs ('Crazy Clink')). 'Fate' (711): 'Start a conversation.' (65184) gets the order to look into Frigost (48907) and 'Leave for Frigost Island.' (65126) starts it; 'Hand over the archives.' (65186) hands over the sealed archives (12191, objective 4589) for 48916 (Dofus pour les noobs ('Destiny', note on the Brakmarian version 'Fate')). Replies 65184/65186 and messages 48907/48916 are INFERRED from the client texts (Oto's lines on Frigost and the sealed archives). Quest 376 (The Professional, Alignment 2). Dofus pour les noobs (The Professional). 63966 -> 48049 starts it with 63965; 63968 hands over the murderer's note (2043) and ends it. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quests 310 and 311. Dofus pour les noobs (Priority to the Documents / Are Orders Orders?). 64943 -> 48709 starts 310 with 64944; 64897 hands the documents over for 311 (48711). INFERRED: the reply ids and the order of the lines (the client holds sentences, not their order). Quest 313 (Counter-Spy, Alignment 67). Dofus pour les noobs (Counter-Spy). 64902 -> 48722 starts it with 64898; 64897 hands the secret documents over (48723, he gives the poison pouch 17473); 64899 reports Selma (48724) and ends it. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 377 (Lash, Alignment 3). Dofus pour les noobs (Lash). 63970 -> 48051 starts it with 63969; 63972 hands over the 20 Dre Enredit potions (16404) and ends it (48052). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 378 (El dentista demente, Alignment 4). Dofus pour les noobs (Le dentiste dement). 63974 -> 48053 starts it with 63973; 63976 hands over the 32 chafer teeth (1870) and ends it (48054). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
+      "why": "Oto Mustam, Brakmar's chief [-25,33]. DPLN Au combat ! and JoL #32. INFERRED reply links and composition. The eight enemies are the eight templates that drop 2350 while 9905 is pending. Chafer archers of Brakmar 415 assist. Mulic stands in the current smith workshop [-28,33]. DPLN Un assassin... à Bonta ? and Un dentier pour l'ami Mak. INFERRED links from client messages 48502-09, 21129-31. The poison is the sole prop of the exit room. The plants are 489545 at the lake, excluding resources and edge arrows. DPLN Le défi du maître guerrier. INFERRED links from client 1445 and 48463-71. Both results count but winning against Puja gives 2193 and angers Oto. The 13-hour wait begins when sent to the cemetery. INFERRED landing at the family tomb. DPLN Joie de courte durée. INFERRED links from Boulor 21410-11, Iakos 21412-14 and Oto 48476-78. DPLN Chasse à l'espion, Un petit oubli and JoL #27-28. INFERRED links from client messages 1394-96, 1457 and 48714-19. Emide at [-25,2], Grace sees pass 2174, all accusations accepted. Documents 2192 drop natively from 299 or 2378. DPLN Du venin sinon rien, client 47441-42. INFERRED reply links, exit room's 510480 is the candidate other than 1861's clue. DPLN Activités volcaniques, client 1369-77 and 21203-04, objectives 1569-72 and 9716-17. INFERRED reply links and specimen order by consecutive graphics 57996-99. Raaga is follower 2169. Ally 4142, enemies 4143-46 inferred from the four matching spell lists, retry at the same place. Use the existing Raaga in the last room. DPLN Le dur travail d'éplucheur de patates and Cruel, mais à quel point ? INFERRED links from client messages 1319-30, 21450-51, 48448-50. Whole meal in one hand-in. The 2145 brooch distinguishes the two bargains, just as on the native 16367/16368 drops. DPLN Taxe gratuite, messages 1296-1308, 49068, 48439-43. Five taverns in any order. INFERRED links, native 399/400 drop checks 2135/2136 after the demands. 669 drops 16365 only after all checks are in. DPLN Par la force ou par la finesse ? Azra 402 and Nogard 401 solo. INFERRED links from client 1315, 48444-46 and 2141's native drop between 1566 and 9711. DPLN Amadouer ou corrompre ? INFERRED links from client messages 20682-87 and 48434-35. Jar at the workshop table 522424, worms on the three plant graphics at Erty's (also 1998), native cocoon drops. Jean's shop 1573 already stocks 12911 for 500. INFERRED stall cell from walkable interior. DPLN Le testament du papa, Matrix Hub #20. INFERRED links from client messages 48423-30, 47161 and 59596. Lit crypt element 539324 opposite the measured return to cell 214. Ixa at 300, on or beside him to hear, then walk beside the trees of [13,-3] with the shovel equipped. INFERRED cells from client terrain. DPLN Alchimie malfaisante. INFERRED links from client messages 1261-63, 48412-16 and 1147-48. Bud takes the courier to Vil's existing lair at [10,16] (67110912, same as 209), not the legacy objective pin [10,15]. DPLN Des capes typiques. INFERRED links from client messages 48418-20, item 16357 on 98568705. Yellow jelly tree 488566 at 430, on the right of the exit room. The other element 472856 at 268 is the portal. DPLN D'égout pillé and catalogue 390. INFERRED links from client messages 21190-92, 48384-90. Same pot as 9936, 522443 at [-22,36] is the only machine candidate excluding passages, resources and 2432's trap. 6814 drops 6602 when 9946 is pending. DPLN Le tabi mangeur de blops. INFERRED links from client messages 48404-08 and 20719. Oto returns 1882 to be taken to Epuop, who replaces it with 16371. DPLN Agent double et demi, catalogue 387. INFERRED links from Finche 48542, Cloude 48944-45 and Karl 20640. Use the existing NPCs at the Bagrutte and inside the house at [-34,-55]. DPLN Livreur de mauvaise nouvelle and Une collection digne de Xilébo. INFERRED links from Brank 1233, Tink 1248, Mulic 20641 and Oto 48358/65/67/68. Mulic is on the current smith map 213648386 at [-28,33]. 292 already drops helmets for 389. DPLN Pauvre larve... dorée. The follower 2272 is separate from the dungeon key and can be won back from Oto. INFERRED links from Harry 1484-85, Oto 48350-54 and the larva 20633. Use the existing actor on cell 301 of the exit room. DPLN Pauvre larve and JoL Brakmar 1-60 #11. Item drops 2269/2270 on monster 31, 2272 on 411. INFERRED 488565 is the only object in the Kwakwa exit, 64332 fights four larvae, one per matching catalogue entry 411-414 at grade 0. No second follower grant. DPLN Les gardes d'honneur à punir. 382, 1548 then 9619 and 9618. INFERRED reply links and turn-in from client messages 1066, 1068-69 and 1078-83, descriptions 2047-2051. Ask Vistra, pay one Chabrule beer for the other list, obtain three different statements and hand these to Oto. DPLN Le dentiste dément and messages 48054/48055. INFERRED 63978 discards all surplus teeth for a new attempt, 63976 returns the tool only with exactly 32. DPLN La mise à mort. Objective 1547 fixes the map and monster, client NPC 2931 has reply 24814. INFERRED links, cell 289 is a free walkable cell on the correct map. Grade 0, same level and HP at all grades. The guide permits groups. DPLN Un oubli regrettable and Tête de gland. INFERRED links from client messages 48333-37, Tabasse sale 2085, native hunt 397 and drop 2117. DPLN La noirceur des armes blanches, catalogue 380/1546, Oto 48058, Seci 1061/1062. INFERRED links from client replies. One 1879 per trip, five receipts 2045 in all. Only the fifth exchange reports the objective. His template's greetings: 'An agent of good in Brakmar? Guards!' for a Bontarian, with 'Flee before you feel Oto Mustam's wrath.', 'What do we have here? A neutral soul?' for a neutral and 'The advantage when you run a city like Brakmar...' for his own. Seeing him is the neutral's last step of 2430 (18441, a hello). DPLN La revanche de Mak and JeuxOnline Brakmar 1-60, mission 5. Catalogue 379, objectives 1545 and 9616. INFERRED reply links from Oto messages 48056-57 and the same Mak interaction as 375. Equipped Mak 370 has its own conditional drop 2595. The guide body allows a group. 'Rotten Business in Amakna' (Rotten Business in Amakna, Dofus pour les noobs) (1424), to the neutral (48037), to his own (48039) and to a Bontarian before he flees (48036; the guide sets no alignment on it): 'Ask about the Edict of Velik.' (65176) gets his anger (48900), 'Beg his pardon in the hopes that he'll calm down.' (65175) his contempt (48901), 'Flatter him to try to get him to talk.' (65174) his feigned meekness (48902), 'Continue.' (65173) its limits (48903) and 'Leave.' (65172) is 7909. 'Crazy Clink' (375): whoever has sworn to Brakmar and has not started it asks 'Ask what your first mission is.' (63952) and gets the chafer fight (48040, 'Obey.' 64896 starts it), and 'Hand over Mak's bone.' (63964) hands over Mak Gahan's bone (2042; objective 9612) for 48048 (Dofus pour les noobs ('Crazy Clink')). 'Fate' (711): 'Start a conversation.' (65184) gets the order to look into Frigost (48907) and 'Leave for Frigost Island.' (65126) starts it; 'Hand over the archives.' (65186) hands over the sealed archives (12191, objective 4589) for 48916 (Dofus pour les noobs ('Destiny', note on the Brakmarian version 'Fate')). Replies 65184/65186 and messages 48907/48916 are INFERRED from the client texts (Oto's lines on Frigost and the sealed archives). Quest 376 (The Professional, Alignment 2). Dofus pour les noobs (The Professional). 63966 -> 48049 starts it with 63965; 63968 hands over the murderer's note (2043) and ends it. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quests 310 and 311. Dofus pour les noobs (Priority to the Documents / Are Orders Orders?). 64943 -> 48709 starts 310 with 64944; 64897 hands the documents over for 311 (48711). INFERRED: the reply ids and the order of the lines (the client holds sentences, not their order). Quest 313 (Counter-Spy, Alignment 67). Dofus pour les noobs (Counter-Spy). 64902 -> 48722 starts it with 64898; 64897 hands the secret documents over (48723, he gives the poison pouch 17473); 64899 reports Selma (48724) and ends it. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 377 (Lash, Alignment 3). Dofus pour les noobs (Lash). 63970 -> 48051 starts it with 63969; 63972 hands over the 20 Dre Enredit potions (16404) and ends it (48052). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 378 (El dentista demente, Alignment 4). Dofus pour les noobs (Le dentiste dement). 63974 -> 48053 starts it with 63973; 63976 hands over the 32 chafer teeth (1870) and ends it (48054). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
     },
   {
       "npc": 6576,
@@ -39893,11 +40086,14 @@
         {
           "message": 678,
           "choices": [
+            {"reply": 1127, "next": 1484, "quest": 386, "criterion": "PO=2272", "beforeObjective": 1553},
             { "reply": 21814, "next": 18201, "quest": 1521, "beforeObjective": 8653 },
             { "reply": 21812 },
             { "reply": 38963 }
           ]
         },
+        {"message": 1484, "choices": [{"reply": 1128, "quest": 386, "completes": 1553, "params": [[30, 1553]], "next": 1485, "beforeObjective": 1553, "criterion": "PO=2272"}]},
+        {"message": 1485, "choices": []},
         { "message": 10212, "choices": [] },
         {
           "message": 18201,
@@ -39919,7 +40115,7 @@
           ]
         }
       ],
-      "why": "Harry Stóteles and «El hijo pródigo»: «Permanecer impasible y enseñar el documento que habla de la juventud de Gúltar» (68372) gets his 51022 (an old work by H. Manbillin, which the library no longer has), «Vaya, me habría gustado consultarlo» (68374) his 51023 (the book was lent to a great temple master long ago), and «Ir a investigar a los templos de la ciudad de Amakna» (68373) closes «Ve a ver a Harry Stóteles». His other lines belong to other quests and come with them. The four replies of his first line are the ones Dofus pour les noobs' picture of «Le divin enfant» shows: «Gritar» (319, his 403 «¡¡¡Tssssssssst!!!», and «Perdón ya me callo»), «Susurrar» (320, his 678 «*suspira* ¿Qué quieres?», and «Adiós»), the document, and «Informarte sobre la ciudad de Amakna» (11038, his 10212 on the village's temples). «Le livre des Taures», after «Susurrar» (320, 678), Amakna's library [4,1] («Harry vous apprend alors que l'exemplaire du Livre des Taures qu'il avait à disparu il y a maintenant plusieurs années et il vous conseil d'aller voir à Astrub»): 21814, 18201, 21813, 18202, and «Adiós» (21812) is objective 8653."
+      "why": "DPLN Pauvre larve... dorée. The follower 2272 is separate from the dungeon key and can be won back from Oto. INFERRED links from Harry 1484-85, Oto 48350-54 and the larva 20633. Use the existing actor on cell 301 of the exit room. Harry Stóteles and «El hijo pródigo»: «Permanecer impasible y enseñar el documento que habla de la juventud de Gúltar» (68372) gets his 51022 (an old work by H. Manbillin, which the library no longer has), «Vaya, me habría gustado consultarlo» (68374) his 51023 (the book was lent to a great temple master long ago), and «Ir a investigar a los templos de la ciudad de Amakna» (68373) closes «Ve a ver a Harry Stóteles». His other lines belong to other quests and come with them. The four replies of his first line are the ones Dofus pour les noobs' picture of «Le divin enfant» shows: «Gritar» (319, his 403 «¡¡¡Tssssssssst!!!», and «Perdón ya me callo»), «Susurrar» (320, his 678 «*suspira* ¿Qué quieres?», and «Adiós»), the document, and «Informarte sobre la ciudad de Amakna» (11038, his 10212 on the village's temples). «Le livre des Taures», after «Susurrar» (320, 678), Amakna's library [4,1] («Harry vous apprend alors que l'exemplaire du Livre des Taures qu'il avait à disparu il y a maintenant plusieurs années et il vous conseil d'aller voir à Astrub»): 21814, 18201, 21813, 18202, and «Adiós» (21812) is objective 8653."
     },
   {
       "npc": 6383,
@@ -59721,9 +59917,12 @@
       "map": 217058304,
       "opening": 48939,
       "lines": [
+        {"message": 48944, "choices": [{"reply": 65232, "quest": 387, "completes": 1555, "params": [[30, 1555]], "afterObjective": 1554, "beforeObjective": 1555, "next": 48945}]},
+        {"message": 48945, "choices": []},
         {
           "message": 48939,
           "choices": [
+            {"reply": 65233, "next": 48944, "quest": 387, "afterObjective": 1554, "beforeObjective": 1555},
             { "reply": 65235, "next": 48946, "quest": 56, "beforeObjective": 1481 },
             { "reply": 65229 }
           ]
@@ -59735,7 +59934,7 @@
           ]
         }
       ],
-      "why": "Doña Claudia in the Bagruta inn (client data only (no Dofus pour les noobs page for «La camarera Doña Claudia»)): «Vengo por lo de tu queja» (65235) while quest 56 awaits her -> 48946 (the letter naming the culprit) -> «Agarrar la carta» (65234) completes objective 1481 and hands the letter (item 1727) for Amayiro. 65229 «Hasta luego» closes the welcome 48939. The other replies/lines (65227-65233, 48940-48945) belong to later quests. INFERRED: 65229 as the farewell."
+      "why": "DPLN Agent double et demi, catalogue 387. INFERRED links from Finche 48542, Cloude 48944-45 and Karl 20640. Use the existing NPCs at the Bagrutte and inside the house at [-34,-55]. Doña Claudia in the Bagruta inn (client data only (no Dofus pour les noobs page for «La camarera Doña Claudia»)): «Vengo por lo de tu queja» (65235) while quest 56 awaits her -> 48946 (the letter naming the culprit) -> «Agarrar la carta» (65234) completes objective 1481 and hands the letter (item 1727) for Amayiro. 65229 «Hasta luego» closes the welcome 48939. The other replies/lines (65227-65233, 48940-48945) belong to later quests. INFERRED: 65229 as the farewell."
     },
   {
       "npc": 1394,
@@ -73998,9 +74197,11 @@
       "opening": 35,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
+        {"message": 1315, "choices": [{"reply": 980, "quest": 397, "completes": 1566, "params": [[30, 1566]], "beforeObjective": 9711}]},
         {
           "message": 35,
           "choices": [
+            {"reply": 979, "next": 1315, "quest": 397, "beforeObjective": 9711},
             { "reply": 283, "next": 348 },
             { "reply": 561, "next": 659 },
             { "reply": 28657, "quest": 1738, "next": 23847, "beforeObjective": 11049, "completes": 11049, "params": [[30, 11049]] }
@@ -74029,7 +74230,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Azra Lazarus (52), «Rançon nage» (1738): she takes the IOU (11049) and hands the jewels over (28656). Azra Lazarus: «Comprar un anillo de bodas» (562) after 659 («necesito 25 pepitas de oro y 1.000 kamas»): the ring (1501) for 1000 kamas and 25 Gold (313). Dofus pour les noobs («Donner l'amour, pas le fouet»)"
+      "why": "DPLN Par la force ou par la finesse ? Azra 402 and Nogard 401 solo. INFERRED links from client 1315, 48444-46 and 2141's native drop between 1566 and 9711. As the official server says it, with no quest under way. Azra Lazarus (52), «Rançon nage» (1738): she takes the IOU (11049) and hands the jewels over (28656). Azra Lazarus: «Comprar un anillo de bodas» (562) after 659 («necesito 25 pepitas de oro y 1.000 kamas»): the ring (1501) for 1000 kamas and 25 Gold (313). Dofus pour les noobs («Donner l'amour, pas le fouet»)"
     },
   {
       "npc": 115,
@@ -76491,9 +76692,12 @@
       "map": 0,
       "opening": 20639,
       "lines": [
-        { "message": 20639, "choices": [] }
+        {"message": 20640, "choices": []},
+        { "message": 20639, "choices": [
+            {"reply": 24709, "quest": 387, "completes": 9644, "params": [[30, 9644]], "afterObjective": 1555, "beforeObjective": 9644, "next": 20640, "gives": 2081}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Agent double et demi, catalogue 387. INFERRED links from Finche 48542, Cloude 48944-45 and Karl 20640. Use the existing NPCs at the Bagrutte and inside the house at [-34,-55]. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77343,15 +77547,17 @@
       "map": 0,
       "opening": 48535,
       "lines": [
+        {"message": 48542, "choices": [{"reply": 64601, "quest": 387, "completes": 1554, "params": [[30, 1554]], "beforeObjective": 1554}]},
         {
           "message": 48535,
           "choices": [
+            {"reply": 64590, "next": 48542, "quest": 387, "beforeObjective": 1554},
             { "reply": 64611, "next": 48554 }
           ]
         },
         { "message": 48554, "choices": [] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Agent double et demi, catalogue 387. INFERRED links from Finche 48542, Cloude 48944-45 and Karl 20640. Use the existing NPCs at the Bagrutte and inside the house at [-34,-55]. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77840,9 +78046,12 @@
       "map": 0,
       "opening": 49067,
       "lines": [
-        { "message": 49067, "choices": [] }
+        {"message": 49068, "choices": [{"reply": 65467, "quest": 396, "completes": 9704, "params": [[30, 9704]], "beforeObjective": 9705}]},
+        { "message": 49067, "choices": [
+            {"reply": 65468, "next": 49068, "quest": 396, "beforeObjective": 9705}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Taxe gratuite, messages 1296-1308, 49068, 48439-43. Five taverns in any order. INFERRED links, native 399/400 drop checks 2135/2136 after the demands. 669 drops 16365 only after all checks are in. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77902,9 +78111,10 @@
       "map": 0,
       "opening": 1076,
       "lines": [
-        { "message": 1076, "choices": [] }
+        {"message": 1076, "choices": [{"reply": 772, "next": 1078, "quest": 382, "afterObjective": 9619, "criterion": "PO=2047&PO=2048&PO!2049", "gives": 2049}]},
+        {"message": 1078, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Les gardes d'honneur à punir. 382, 1548 then 9619 and 9618. INFERRED reply links and turn-in from client messages 1066, 1068-69 and 1078-83, descriptions 2047-2051. Ask Vistra, pay one Chabrule beer for the other list, obtain three different statements and hand these to Oto. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77912,9 +78122,14 @@
       "map": 0,
       "opening": 1112,
       "lines": [
-        { "message": 1112, "choices": [] }
+        {"message": 21412, "choices": [{"reply": 25708, "next": 21413}]},
+        {"message": 21413, "choices": [{"reply": 25707, "next": 21414}]},
+        {"message": 21414, "choices": [{"reply": 25706, "quest": 405, "completes": 10119, "params": [[30, 10119]], "afterObjective": 1578, "beforeObjective": 10119}]},
+        { "message": 1112, "choices": [
+            {"reply": 25709, "next": 21412, "quest": 405, "afterObjective": 1578, "beforeObjective": 10119}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Joie de courte durée. INFERRED links from Boulor 21410-11, Iakos 21412-14 and Oto 48476-78. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77947,9 +78162,16 @@
       "map": 0,
       "opening": 1102,
       "lines": [
-        { "message": 1102, "choices": [] }
+        {"message": 20682, "choices": []},
+        {"message": 20683, "choices": []},
+        {"message": 20684, "choices": []},
+        { "message": 1102, "choices": [
+            {"reply": 24756, "quest": 395, "completes": 1564, "params": [[30, 1564]], "next": 20682, "beforeObjective": 1564},
+            {"reply": 24757, "quest": 395, "completes": 9690, "params": [[30, 9690]], "next": 20683, "afterObjective": 9689, "beforeObjective": 9690},
+            {"reply": 24758, "quest": 395, "completes": 9698, "params": [[30, 9698]], "afterObjective": 9697, "beforeObjective": 9698, "criterion": "PO>16362,2", "next": 20684, "gives": 16363}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Amadouer ou corrompre ? INFERRED links from client messages 20682-87 and 48434-35. Jar at the workshop table 522424, worms on the three plant graphics at Erty's (also 1998), native cocoon drops. Jean's shop 1573 already stocks 12911 for 500. INFERRED stall cell from walkable interior. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77958,9 +78180,13 @@
       "opening": 1500,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
+        {"message": 1570, "choices": [{"reply": 1196, "quest": 406, "completes": 1579, "params": [[30, 1579]], "criterion": "PO!2361&PO!2350", "gives": 2361}]},
+        {"message": 20641, "choices": []},
         {
           "message": 1500,
           "choices": [
+            {"reply": 1195, "quest": 406, "criterion": "PO!2361&PO!2350", "next": 1570},
+            {"reply": 24711, "quest": 388, "completes": 9647, "params": [[30, 9647]], "next": 20641, "beforeObjective": 9647, "afterObjective": 9646, "gives": 16355},
             { "reply": 33330, "next": 27771, "quest": 1868, "afterObjective": 12472, "beforeObjective": 12473 },
             { "reply": 33338, "next": 27775, "quest": 1869, "beforeObjective": 12485, "completes": 12484, "params": [[30, 12484]] }
           ]
@@ -78009,7 +78235,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. «La voix des morts» (1868, Dofus pour les noobs («La voix des morts»)): «Necesito urgentemente un frasco de ungüento del herrero.» (33330) -> 27771 «Te vendo uno por 2000 kamas»; «Comprar un frasco de ungüento por 2000 kamas.» (33327) is 12473 and gives 18829 (the price is not charged: no reply can take kamas yet). «Le fléau de Burin» (1869, Dofus pour les noobs («Le fléau de Burin»)): «Decirle que vienes de parte de Nosya y enseñarle la daga.» (33338) hands over the Puñal inalterable (12484; offered only carrying it) -> 27775, the story of the foreman Búril (27776-27779: 33337, 33336, 33335, 33334) and «¿Dónde se encuentra la mina?» (33341) -> 27781. INFERRED reply order. The ointment costs 2000 kamas (33327, DPLN: buy a flask of ointment for 2000 kamas): buyPrice is the fee, taken from the character."
+      "why": "DPLN Au combat ! and JoL #32. INFERRED reply links and composition. The eight enemies are the eight templates that drop 2350 while 9905 is pending. Chafer archers of Brakmar 415 assist. Mulic stands in the current smith workshop [-28,33]. DPLN Livreur de mauvaise nouvelle and Une collection digne de Xilébo. INFERRED links from Brank 1233, Tink 1248, Mulic 20641 and Oto 48358/65/67/68. Mulic is on the current smith map 213648386 at [-28,33]. 292 already drops helmets for 389. As the official server says it, with no quest under way. «La voix des morts» (1868, Dofus pour les noobs («La voix des morts»)): «Necesito urgentemente un frasco de ungüento del herrero.» (33330) -> 27771 «Te vendo uno por 2000 kamas»; «Comprar un frasco de ungüento por 2000 kamas.» (33327) is 12473 and gives 18829 (the price is not charged: no reply can take kamas yet). «Le fléau de Burin» (1869, Dofus pour les noobs («Le fléau de Burin»)): «Decirle que vienes de parte de Nosya y enseñarle la daga.» (33338) hands over the Puñal inalterable (12484; offered only carrying it) -> 27775, the story of the foreman Búril (27776-27779: 33337, 33336, 33335, 33334) and «¿Dónde se encuentra la mina?» (33341) -> 27781. INFERRED reply order. The ointment costs 2000 kamas (33327, DPLN: buy a flask of ointment for 2000 kamas): buyPrice is the fee, taken from the character."
     },
   {
       "npc": 255,
@@ -78020,9 +78246,11 @@
         {
           "message": 1080,
           "choices": [
+            {"reply": 776, "next": 1083, "quest": 382, "afterObjective": 9619, "criterion": "PO=2047&PO=2048&PO!2051", "gives": 2051},
             { "reply": 3842, "next": 4402, "quest": 67, "beforeObjective": 1495 }
           ]
         },
+        {"message": 1083, "choices": []},
         {
           "message": 4402,
           "choices": [
@@ -78040,7 +78268,7 @@
           "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. Quest 67: Warrior Bishom Pot of Brakmar's Anvil district [-28,32]: «Ask for a spy report.» (3842) -> 4402 (Password?) -> «Brakmar is a putrid city at this time of year.» (3844) -> 1095 (Amayiro's report, handed over; the special shipment at the port) ticks 1495 and gives the spy report (1937); «Brakmar's a lovely place to be this time of year.» (3843) is the wrong word (4403). INFERRED: the 3843/3844 pairing and the wrong word's line. Dofus pour les noobs («Pot l'agent double», Alignement 13)."
+      "why": "As the official server says it, with no quest under way. DPLN Les gardes d'honneur à punir. 382, 1548 then 9619 and 9618. INFERRED reply links and turn-in from client messages 1066, 1068-69 and 1078-83, descriptions 2047-2051. Ask Vistra, pay one Chabrule beer for the other list, obtain three different statements and hand these to Oto. Quest 67: Warrior Bishom Pot of Brakmar's Anvil district [-28,32]: «Ask for a spy report.» (3842) -> 4402 (Password?) -> «Brakmar is a putrid city at this time of year.» (3844) -> 1095 (Amayiro's report, handed over; the special shipment at the port) ticks 1495 and gives the spy report (1937); «Brakmar's a lovely place to be this time of year.» (3843) is the wrong word (4403). INFERRED: the 3843/3844 pairing and the wrong word's line. Dofus pour les noobs («Pot l'agent double», Alignement 13)."
     },
   {
       "npc": 6578,
@@ -78072,9 +78300,12 @@
       "map": 0,
       "opening": 1070,
       "lines": [
-        { "message": 1070, "choices": [] }
+        {"message": 1233, "choices": []},
+        { "message": 1070, "choices": [
+            {"reply": 930, "quest": 388, "completes": 1556, "params": [[30, 1556]], "next": 1233, "beforeObjective": 1556}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Livreur de mauvaise nouvelle and Une collection digne de Xilébo. INFERRED links from Brank 1233, Tink 1248, Mulic 20641 and Oto 48358/65/67/68. Mulic is on the current smith map 213648386 at [-28,33]. 292 already drops helmets for 389. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -78096,7 +78327,8 @@
         {
           "message": 1042,
           "choices": [
-            { "reply": 741, "quest": 375, "beforeObjective": 1541 }
+            { "reply": 741, "quest": 375, "beforeObjective": 1541 },
+            { "reply": 741, "quest": 379, "beforeObjective": 1545 }
           ]
         }
       ],
@@ -78160,11 +78392,12 @@
         {
           "message": 1457,
           "choices": [
+            {"reply": 1105, "quest": 401, "afterObjective": 1573, "beforeObjective": 1574, "criterion": "PO=2174", "teleport": 216663302, "cell": 287},
             { "reply": 62605 }
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Chasse à l'espion, Un petit oubli and JoL #27-28. INFERRED links from client messages 1394-96, 1457 and 48714-19. Emide at [-25,2], Grace sees pass 2174, all accusations accepted. Documents 2192 drop natively from 299 or 2378. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -78177,7 +78410,11 @@
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
-  {"npc": 6385, "map": 0, "opening": 48695, "lines": [{"message": 48695, "choices": [{"reply": 64852, "criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208", "next": 48699}]}, {"message": 48699, "choices": [{"reply": 64851, "criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208", "next": 48700}]}, {"message": 48700, "choices": [{"reply": 64850, "quest": 1883, "beforeObjective": 12695, "completes": 12695, "params": [[30, 12695]], "criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208"}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208", "message": 48695}]},
+  {"npc": 6385, "map": 0, "opening": 48695, "lines": [
+        {"message": 47441, "choices": []},
+        {"message": 47442, "choices": []},{"message": 48695, "choices": [
+            {"reply": 62967, "quest": 403, "completes": 1576, "params": [[30, 1576]], "beforeObjective": 1576, "next": 47441, "criterion": "Pm=216531204"},
+            {"reply": 62968, "quest": 403, "completes": 9743, "params": [[30, 9743]], "afterObjective": 9742, "next": 47442, "criterion": "Pm=216531204&PO=1874"},{"reply": 64852, "criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208", "next": 48699}]}, {"message": 48699, "choices": [{"reply": 64851, "criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208", "next": 48700}]}, {"message": 48700, "choices": [{"reply": 64850, "quest": 1883, "beforeObjective": 12695, "completes": 12695, "params": [[30, 12695]], "criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208"}]}], "why": "DPLN Du venin sinon rien, client 47441-42. INFERRED reply links, exit room's 510480 is the candidate other than 1861's clue. As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1883&Qo<12695&Qo>12694&Pm=216531208", "message": 48695}]},
   {
       "npc": 3063,
       "map": 0,
@@ -78305,9 +78542,12 @@
       "map": 0,
       "opening": 1291,
       "lines": [
-        { "message": 1291, "choices": [] }
+        {"message": 1308, "choices": []},
+        { "message": 1291, "choices": [
+            {"reply": 976, "quest": 396, "completes": 9707, "params": [[30, 9707]], "next": 1308, "beforeObjective": 9707, "gives": 2138}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Taxe gratuite, messages 1296-1308, 49068, 48439-43. Five taverns in any order. INFERRED links, native 399/400 drop checks 2135/2136 after the demands. 669 drops 16365 only after all checks are in. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -78536,9 +78776,13 @@
       "map": 0,
       "opening": 1104,
       "lines": [
-        { "message": 1104, "choices": [] }
+        {"message": 21410, "choices": [{"reply": 25704, "quest": 405, "completes": 1578, "params": [[30, 1578]], "next": 21411, "beforeObjective": 1578}]},
+        {"message": 21411, "choices": [{"reply": 62490}]},
+        { "message": 1104, "choices": [
+            {"reply": 25705, "next": 21410, "quest": 405, "beforeObjective": 1578}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Joie de courte durée. INFERRED links from Boulor 21410-11, Iakos 21412-14 and Oto 48476-78. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -78556,9 +78800,12 @@
       "map": 0,
       "opening": 1228,
       "lines": [
-        { "message": 1228, "choices": [] }
+        {"message": 1248, "choices": []},
+        { "message": 1228, "choices": [
+            {"reply": 937, "quest": 388, "completes": 9646, "params": [[30, 9646]], "next": 1248, "beforeObjective": 9646, "afterObjective": 1556}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Livreur de mauvaise nouvelle and Une collection digne de Xilébo. INFERRED links from Brank 1233, Tink 1248, Mulic 20641 and Oto 48358/65/67/68. Mulic is on the current smith map 213648386 at [-28,33]. 292 already drops helmets for 389. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -78606,9 +78853,12 @@
         {
           "message": 1049,
           "choices": [
+            {"reply": 770, "next": 1068, "quest": 382, "afterObjective": 1548, "beforeObjective": 9619, "criterion": "PO=2047&PO!2048", "takes": 2044},
             { "reply": 751, "next": 1052, "takes": 2044, "takesCount": 1, "quest": 376, "criterion": "Qa=376&Qo<9613&PO>2044,0" }
           ]
         },
+        {"message": 1068, "choices": [{"reply": 771, "quest": 382, "completes": 9619, "params": [[30, 9619]], "next": 1069, "afterObjective": 1548, "beforeObjective": 9619, "gives": 2048}]},
+        {"message": 1069, "choices": []},
         {
           "message": 1052,
           "choices": [
@@ -78622,7 +78872,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Quest 376 objective 9613: the beer (2044) is given with 751, then 750 'Informarte sobre el asesinato' gives the note 2043 (31936). Dofus pour les noobs (Le professionnel). INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order)."
+      "why": "As the official server says it, with no quest under way. DPLN Les gardes d'honneur à punir. 382, 1548 then 9619 and 9618. INFERRED reply links and turn-in from client messages 1066, 1068-69 and 1078-83, descriptions 2047-2051. Ask Vistra, pay one Chabrule beer for the other list, obtain three different statements and hand these to Oto. Quest 376 objective 9613: the beer (2044) is given with 751, then 750 'Informarte sobre el asesinato' gives the note 2043 (31936). Dofus pour les noobs (Le professionnel). INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order)."
     },
   {"npc": 4004, "map": 0, "opening": 28134, "lines": [{"message": 28134, "choices": [{"reply": 33771, "criterion": "Qa=1883&Qo<12700&Qo>12699", "next": 28135}]}, {"message": 28135, "choices": [{"reply": 33770, "criterion": "Qa=1883&Qo<12700&Qo>12699", "next": 28136}]}, {"message": 28136, "choices": [{"reply": 33769, "quest": 1883, "beforeObjective": 12700, "completes": 12700, "params": [[30, 12700]], "criterion": "Qa=1883&Qo<12700&Qo>12699", "buyPrice": 1000, "next": 28137, "refusedNext": 28138}]}, {"message": 28137, "choices": []}, {"message": 28138, "choices": []}, {"message": 28156, "choices": [{"reply": 33796, "criterion": "Qa=1884&Qo<12709&Qo>12708", "next": 28156, "marks": -188401, "beforeElement": -188401}, {"reply": 33795, "criterion": "Qa=1884&Qo<12709&Qo>12708", "buyPrice": 1000, "beforeElement": -188402, "marks": -188402, "next": 28157}, {"reply": 33795, "criterion": "Qa=1884&Qo<12709&Qo>12708", "afterElement": -188402, "next": 28157}]}, {"message": 28157, "choices": [{"reply": 33794, "criterion": "Qa=1884&Qo<12709&Qo>12708", "next": 28158}]}, {"message": 28158, "choices": [{"reply": 33793, "criterion": "Qa=1884&Qo<12709&Qo>12708", "next": 28159}]}, {"message": 28159, "choices": [{"reply": 33792, "quest": 1884, "beforeObjective": 12709, "completes": 12709, "params": [[30, 12709]], "criterion": "Qa=1884&Qo<12709&Qo>12708"}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1884&Qo<12709&Qo>12708", "message": 28156}, {"criterion": "Qa=1883&Qo<12700&Qo>12699", "message": 28134}]},
   {"npc": 4002, "map": 0, "opening": 28123, "lines": [{"message": 28123, "choices": [{"reply": 33763, "criterion": "Qa=1883&Qo<12698&Qo>12697", "next": 28124}]}, {"message": 28124, "choices": [{"reply": 33762, "criterion": "Qa=1883&Qo<12698&Qo>12697", "buyPrice": 20, "next": 28125}]}, {"message": 28125, "choices": [{"reply": 33761, "criterion": "Qa=1883&Qo<12698&Qo>12697", "next": 28126}]}, {"message": 28126, "choices": [{"reply": 33760, "quest": 1883, "beforeObjective": 12698, "completes": 12698, "params": [[30, 12698]], "criterion": "Qa=1883&Qo<12698&Qo>12697", "next": 28127}]}, {"message": 28127, "choices": []}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1883&Qo<12698&Qo>12697", "message": 28123}]},
@@ -78635,9 +78885,11 @@
         { "criterion": "Qa=1883&Qo<12697&Qo>12696", "message": 1230 }
       ],
       "lines": [
+        {"message": 1296, "choices": []},
         {
           "message": 1230,
           "choices": [
+            {"reply": 968, "quest": 396, "completes": 1565, "params": [[30, 1565]], "next": 1296, "beforeObjective": 1565, "gives": 2133},
             { "reply": 33759, "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28119 },
             { "reply": 927, "next": 1231, "quest": 376, "completes": 1542, "params": [[30, 1542]], "criterion": "Qa=376&Qo<1542" }
           ]
@@ -78673,7 +78925,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Quest 376 objective 1542: 927 'Informarte sobre el asesinato' -> 1231 (the drunk was the only one there). Dofus pour les noobs (Le professionnel). INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order)."
+      "why": "DPLN Taxe gratuite, messages 1296-1308, 49068, 48439-43. Five taverns in any order. INFERRED links, native 399/400 drop checks 2135/2136 after the demands. 669 drops 16365 only after all checks are in. As the official server says it, with no quest under way. Quest 376 objective 1542: 927 'Informarte sobre el asesinato' -> 1231 (the drunk was the only one there). Dofus pour les noobs (Le professionnel). INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order)."
     },
   {"npc": 4003, "map": 0, "opening": 28129, "lines": [{"message": 28129, "choices": [{"reply": 33768, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28130}]}, {"message": 28130, "choices": [{"reply": 33767, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28131}]}, {"message": 28131, "choices": [{"reply": 33766, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28132}]}, {"message": 28132, "choices": [{"reply": 33765, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28133}]}, {"message": 28133, "choices": [{"reply": 33764, "quest": 1883, "beforeObjective": 12699, "completes": 12699, "params": [[30, 12699]], "criterion": "Qa=1883&Qo<12699&Qo>12698"}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1883&Qo<12699&Qo>12698", "message": 28129}]},
   {
@@ -78890,9 +79142,12 @@
       "map": 0,
       "opening": 1290,
       "lines": [
-        { "message": 1290, "choices": [] }
+        {"message": 1307, "choices": []},
+        { "message": 1290, "choices": [
+            {"reply": 975, "quest": 396, "completes": 9706, "params": [[30, 9706]], "next": 1307, "beforeObjective": 9706, "gives": 2137}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Taxe gratuite, messages 1296-1308, 49068, 48439-43. Five taverns in any order. INFERRED links, native 399/400 drop checks 2135/2136 after the demands. 669 drops 16365 only after all checks are in. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -78991,9 +79246,13 @@
       "map": 0,
       "opening": 1128,
       "lines": [
-        { "message": 1128, "choices": [] }
+        {"message": 1261, "choices": [{"reply": 951, "quest": 392, "completes": 1560, "params": [[30, 1560]], "next": 1262, "beforeObjective": 1560, "buyPrice": 1000, "gives": 2123}]},
+        {"message": 1262, "choices": []},
+        { "message": 1128, "choices": [
+            {"reply": 950, "next": 1261, "quest": 392, "beforeObjective": 1560}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Alchimie malfaisante. INFERRED links from client messages 1261-63, 48412-16 and 1147-48. Bud takes the courier to Vil's existing lair at [10,16] (67110912, same as 209), not the legacy objective pin [10,15]. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -79089,9 +79348,10 @@
       "map": 0,
       "opening": 1065,
       "lines": [
-        { "message": 1065, "choices": [] }
+        {"message": 1065, "choices": [{"reply": 767, "quest": 382, "completes": 1548, "params": [[30, 1548]], "next": 1066, "beforeObjective": 1548, "gives": 2047}]},
+        {"message": 1066, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Les gardes d'honneur à punir. 382, 1548 then 9619 and 9618. INFERRED reply links and turn-in from client messages 1066, 1068-69 and 1078-83, descriptions 2047-2051. Ask Vistra, pay one Chabrule beer for the other list, obtain three different statements and hand these to Oto. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -79099,9 +79359,11 @@
       "map": 0,
       "opening": 1284,
       "lines": [
+        {"message": 1297, "choices": [{"reply": 970, "quest": 396, "completes": 9702, "params": [[30, 9702]], "beforeObjective": 9703}]},
         {
           "message": 1284,
           "choices": [
+            {"reply": 969, "next": 1297, "quest": 396, "beforeObjective": 9703},
             { "reply": 63084, "next": 47507 }
           ]
         },
@@ -79125,7 +79387,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Taxe gratuite, messages 1296-1308, 49068, 48439-43. Five taverns in any order. INFERRED links, native 399/400 drop checks 2135/2136 after the demands. 669 drops 16365 only after all checks are in. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -79162,15 +79424,17 @@
         {
           "message": 1061,
           "choices": [
+            {"reply": 763, "next": 1062, "quest": 380, "beforeObjective": 1546, "criterion": "PO!1879&PO<2045,5", "gives": 1879},
             { "reply": 24692, "next": 20625, "quest": 67, "afterObjective": 1496, "beforeObjective": 9632, "completes": 9632, "params": [[30, 9632]] }
           ]
         },
         {
           "message": 20625,
           "choices": []
-        }
+        },
+        {"message": 1062, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 67: Seci Ves by the Tower of Orders [-22,34]: «Ask if any members of the Order of the Unsound Mind have come to the tower recently.» (24692) -> 20625 (the chest carriers, Divad Dleifrepok wants them left alone) ticks 9632. Dofus pour les noobs («Pot l'agent double», Alignement 13)."
+      "why": "As the official server says it, with no quest under way. DPLN La noirceur des armes blanches, catalogue 380/1546, Oto 48058, Seci 1061/1062. INFERRED links from client replies. One 1879 per trip, five receipts 2045 in all. Only the fifth exchange reports the objective. Quest 67: Seci Ves by the Tower of Orders [-22,34]: «Ask if any members of the Order of the Unsound Mind have come to the tower recently.» (24692) -> 20625 (the chest carriers, Divad Dleifrepok wants them left alone) ticks 9632. Dofus pour les noobs («Pot l'agent double», Alignement 13)."
     },
   {
       "npc": 313,
@@ -79187,9 +79451,14 @@
       "map": 0,
       "opening": 1503,
       "lines": [
-        { "message": 1503, "choices": [] }
+        {"message": 1505, "choices": [{"reply": 1142, "next": 1506, "criterion": "POE2361,1"}, {"reply": 1143, "next": 1507}]},
+        {"message": 1506, "choices": [{"reply": 1146, "quest": 406, "completes": 1580, "params": [[30, 1580]], "afterObjective": 1579, "criterion": "POE2361,1&PO!2350"}]},
+        {"message": 1507, "choices": [{"reply": 1145}]},
+        { "message": 1503, "choices": [
+            {"reply": 1141, "quest": 406, "afterObjective": 1579, "criterion": "PO!2350", "next": 1505}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Au combat ! and JoL #32. INFERRED reply links and composition. The eight enemies are the eight templates that drop 2350 while 9905 is pending. Chafer archers of Brakmar 415 assist. Mulic stands in the current smith workshop [-28,33]. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -79239,9 +79508,15 @@
       "map": 0,
       "opening": 1126,
       "lines": [
-        { "message": 1126, "choices": [] }
+        {"message": 21129, "choices": [{"reply": 25416, "quest": 408, "completes": 1583, "params": [[30, 1583]], "next": 21130, "beforeObjective": 1583}]},
+        {"message": 21130, "choices": []},
+        {"message": 21131, "choices": []},
+        { "message": 1126, "choices": [
+            {"reply": 25417, "quest": 408, "beforeObjective": 1583, "next": 21129},
+            {"reply": 25418, "quest": 408, "afterObjective": 9907, "beforeObjective": 9908, "completesAll": [9908, 9909], "criterion": "PO=16875&PO=2355", "next": 21131}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Un assassin... à Bonta ? and Un dentier pour l'ami Mak. INFERRED links from client messages 48502-09, 21129-31. The poison is the sole prop of the exit room. The plants are 489545 at the lake, excluding resources and edge arrows. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -88180,9 +88455,16 @@
       "map": 0,
       "opening": 1369,
       "lines": [
-        { "message": 1369, "choices": [] }
+        {"message": 1370, "choices": [{"reply": 1033, "next": 1371}]},
+        {"message": 1371, "choices": [{"reply": 1034, "quest": 400, "completes": 1569, "params": [[30, 1569]], "beforeObjective": 1569, "next": 1372, "gives": 2172}]},
+        {"message": 1372, "choices": []},
+        {"message": 1374, "choices": [{"reply": 1060}]},
+        { "message": 1369, "choices": [
+            {"reply": 1032, "quest": 400, "beforeObjective": 1569, "next": 1370},
+            {"reply": 1035, "quest": 400, "completes": 1570, "params": [[30, 1570]], "afterObjective": 1569, "beforeObjective": 1570, "criterion": "PO=2172&PO=2164&PO=2165&PO=2166&PO=2167", "takesAll": [2172, 2164, 2165, 2166, 2167], "giftStacks": [{"item": 2168, "count": 1}, {"item": 2169, "count": 1}], "next": 1374}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Activités volcaniques, client 1369-77 and 21203-04, objectives 1569-72 and 9716-17. INFERRED reply links and specimen order by consecutive graphics 57996-99. Raaga is follower 2169. Ally 4142, enemies 4143-46 inferred from the four matching spell lists, retry at the same place. Use the existing Raaga in the last room. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {

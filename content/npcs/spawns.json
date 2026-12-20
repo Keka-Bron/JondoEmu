@@ -54,6 +54,13 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"map": 214435846, "npc": 357, "cell": 287, "orientation": 1, "criterion": "Qa=404&Qo<1577", "why": "DPLN Le défi du maître guerrier. INFERRED links from client 1445 and 48463-71. Both results count but winning against Puja gives 2193 and angers Oto. The 13-hour wait begins when sent to the cemetery. INFERRED landing at the family tomb. INFERRED cell."},
+    {"map": 171967496, "npc": 347, "cell": 303, "orientation": 3, "criterion": "Qa=401&Qo<1573", "why": "DPLN Chasse à l'espion, Un petit oubli and JoL #27-28. INFERRED links from client messages 1394-96, 1457 and 48714-19. Emide at [-25,2], Grace sees pass 2174, all accusations accepted. Documents 2192 drop natively from 299 or 2378. INFERRED cell."},
+    {"map": 216663302, "npc": 6424, "cell": 300, "orientation": 3, "criterion": "Qa=401&Qo>1573&Qo<1574", "why": "DPLN Chasse à l'espion, Un petit oubli and JoL #27-28. INFERRED links from client messages 1394-96, 1457 and 48714-19. Emide at [-25,2], Grace sees pass 2174, all accusations accepted. Documents 2192 drop natively from 299 or 2378. INFERRED cell."},
+    {"map": 179177738, "npc": 342, "cell": 298, "orientation": 1, "criterion": "Qa=400&Qo>1571&Qo<9716", "why": "DPLN Activités volcaniques, client 1369-77 and 21203-04, objectives 1569-72 and 9716-17. INFERRED reply links and specimen order by consecutive graphics 57996-99. Raaga is follower 2169. Ally 4142, enemies 4143-46 inferred from the four matching spell lists, retry at the same place. Use the existing Raaga in the last room. INFERRED cell."},
+    {"map": 139993605, "npc": 1573, "cell": 287, "orientation": 3, "why": "DPLN Amadouer ou corrompre ? INFERRED links from client messages 20682-87 and 48434-35. Jar at the workshop table 522424, worms on the three plant graphics at Erty's (also 1998), native cocoon drops. Jean's shop 1573 already stocks 12911 for 500. INFERRED stall cell from walkable interior."},
+    {"map": 178521092, "npc": 317, "cell": 300, "orientation": 1, "criterion": "Qa=394&Qo<19508", "why": "DPLN Le testament du papa, Matrix Hub #20. INFERRED links from client messages 48423-30, 47161 and 59596. Lit crypt element 539324 opposite the measured return to cell 214. Ixa at 300, on or beside him to hear, then walk beside the trees of [13,-3] with the shovel equipped. INFERRED cells from client terrain."},
+    {"map": 212863233, "npc": 2931, "cell": 289, "orientation": 3, "criterion": "Qa=381&Qo<1547", "why": "DPLN La mise à mort. Objective 1547 fixes the map and monster, client NPC 2931 has reply 24814. INFERRED links, cell 289 is a free walkable cell on the correct map. Grade 0, same level and HP at all grades. The guide permits groups."},
     {"npc": 1418, "map": 66061824, "cell": 273, "orientation": 3, "criterion": "Sc=90001", "why": "Gas Pawd also trades the gifts of the Was Mages outside quest 871. Same cell as the derived placement, DPLN Île de Nowel."},
     {"npc": 1420, "map": 66060548, "cell": 315, "remove": true, "why": "Suppress the generated placement beside the seasonal Nowel actor on the same map."},
     {"npc": 1419, "map": 66192898, "cell": 315, "remove": true, "why": "Suppress the generated placement beside the seasonal Nowel actor on the same map."},
@@ -2434,7 +2441,7 @@
       "npc": 84,
       "cell": 300,
       "orientation": 3,
-      "criterion": "Qa=209&Qo>838&Qo<839",
+      "criterion": "(Qa=209&Qo>838&Qo<839)|(Qa=392&Qo>9747&Qo<9748)",
       "why": "Vil Smis receiving the character in the rogues' lair, brought by Bud Spensur. INFERRED cell."
     },
     {

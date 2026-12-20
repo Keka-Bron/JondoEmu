@@ -40,6 +40,25 @@ namespace Jondo.Unity.Tests.Content
             => new NpcDialogue { NpcId = npc, MapId = 0, Opening = opening, Lines = lines };
 
         [Fact]
+        public void An_excess_hand_in_uses_the_entire_stack_without_changing_fixed_costs()
+        {
+            NpcDialogueContent.Save(_path, new[]
+            {
+                Tree(6401, 48039, Line(48039,
+                    new DialogueChoice { Reply = 63978, Takes = 1870, TakesStack = true },
+                    new DialogueChoice { Reply = 63976, Takes = 1869 },
+                    new DialogueChoice { Reply = 63949, Takes = 97, TakesCount = 10 })),
+            });
+            var line = NpcDialogueContent.For(NpcDialogueContent.Load(_path), 6401, 0)!.Line(48039)!;
+            var reset = line.Choice(63978)!;
+            Assert.True(reset.TakesStack);
+            Assert.Equal(0, reset.HandInCount(0));
+            Assert.Equal(35, reset.HandInCount(35));
+            Assert.Equal(1, line.Choice(63976)!.HandInCount(35));
+            Assert.Equal(10, line.Choice(63949)!.HandInCount(35));
+        }
+
+        [Fact]
         public void A_passage_reference_survives_saving_the_dialogue()
         {
             NpcDialogueContent.Save(_path, new[]

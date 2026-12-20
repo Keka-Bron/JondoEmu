@@ -1042,15 +1042,20 @@ namespace Jondo.Unity.Replay.Tests
                 var stone = new SoulCapture.Stone(SoulCapture.FullStone, souls);
                 if (Equipment.Create(_session, stone.Item, 1, stone.Effects) != null) _handed = true;
             }
+            // Retry the real reply even when every supplied item has a known source.
+            // Otherwise a precise count gate (e.g. 32 teeth for 378) falls through
+            // to OpenTheWayAsync, which grants the condition a second time.
+            bool supplied = false;
             foreach (var (item, count) in needs.Distinct())
             {
                 int missing = count - Equipment.HowMany(_session, item);
-                if (missing <= 0) continue;
-                if (await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
+                if (missing <= 0 || !await Equipment.GiveAsync(_session, item, missing)) continue;
+                supplied = true;
+                if (!Fought(item)) _handed = true;
             }
             foreach (int worn in (binding?.Worn.Select(w => w.Item) ?? Array.Empty<int>()).Concat(binding?.Wears ?? Array.Empty<int>()))
                 if (Equipment.All(_session).FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }
-            return _handed;
+            return supplied || _handed;
         }
 
         private async Task<bool> ByTalkingAsync(Quest quest, QuestObjective objective, QuestBinding? binding, Func<bool> closed)
@@ -1222,7 +1227,10 @@ namespace Jondo.Unity.Replay.Tests
         private long Towards(NpcDialogue tree, long question, IReadOnlyList<long> offered, Func<DialogueChoice, bool> goal,
                                     HashSet<(long, long)> visited)
         {
-            // The shortest way through what is offered, its first reply; a purchase is as good a step as any.
+            // Keep the shortest route first. On retries explore other offered ways to
+            // the same goal. For example, both bargains with Sbab hand over the letter
+            // but only one gives the brooch, so they lead to different deliveries.
+            var routes = new List<long>();
             var from = new Queue<(NpcDialogue Tree, long Line, long First)>();
             from.Enqueue((tree, question, 0));
             if (tree.Line(question) is { } greeting)
@@ -1237,13 +1245,18 @@ namespace Jondo.Unity.Replay.Tests
                     bool shown = NpcHandler.SeLeOfrece(choice);
                     if (!shown && !DialogueResume.Said(choice, Log)) continue;
                     long first = here.First != 0 ? here.First : choice.Reply;
-                    if (shown && goal(choice)) return first;
+                    if (shown && goal(choice))
+                    {
+                        if (Turn == 0) return first;
+                        if (!routes.Contains(first)) routes.Add(first);
+                        continue;
+                    }
                     if (choice.Next != 0) from.Enqueue((here.Tree, choice.Next, first));
                     else if (choice.ThenNpc != 0 && NpcDialogues.For(choice.ThenNpc, State.MapId) is { } other)
                         from.Enqueue((other, choice.ThenLine != 0 ? choice.ThenLine : NpcHandler.OpeningFor(other)?.Message ?? 0, first));
                 }
             }
-            return 0;
+            return InTurn(routes).FirstOrDefault();
         }
 
         private async Task<bool> ByClickingAsync(QuestBinding? binding, Func<bool> closed)

@@ -1468,8 +1468,10 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>What a reply hands to the NPC («takes»), with the «Has perdido» line after it.</summary>
         private static async Task TakeFromReplyAsync(GameSession session, DialogueChoice choice)
         {
-            await Managers.QuestFollowers.TakeAsync(session.Stream, choice.Takes, choice.TakesCount);
-            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, choice.TakesCount, choice.Takes));
+            int quantity = choice.HandInCount(Managers.Equipment.HowMany(session, choice.Takes));
+            if (quantity <= 0) return;
+            await Managers.QuestFollowers.TakeAsync(session.Stream, choice.Takes, quantity);
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, choice.Takes));
         }
 
         private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
