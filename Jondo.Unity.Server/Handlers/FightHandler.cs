@@ -525,6 +525,15 @@ namespace Jondo.Unity.Server.Handlers
             return fight.State == Jondo.Unity.World.Fights.FightState.Placement ? fight : null;
         }
 
+        // Caveau 6631 grade 3 targets its own caster. The four grades of
+        // Épitaphe's follow-up (6637) put one distinct state on the tomb
+        // per stele reached at turn end. Count those states on that tomb.
+        internal static bool LeorictusReleased(FightInstance fight)
+            => fight.RoleplayMapId == 163840002 && fight.Rojo.Any(tomb =>
+                tomb.MonsterId == 4383 && tomb.IsAlive && tomb.Buffs.TieneEstado(278)
+                && tomb.Buffs.TieneEstado(277) && tomb.Buffs.TieneEstado(276)
+                && tomb.Buffs.TieneEstado(341));
+
         /// <summary>
         /// The jrk of a fight: the map it is drawn on, named after the map it was started from (an
         /// arena has no subarea or coordinates of its own), or after itself when that one is unknown.
@@ -15070,6 +15079,11 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
 
+                if (LeorictusReleased(fight))
+                {
+                    await SideFallsAsync(stream, fight, players: false);
+                    return;
+                }
                 if (await Coffiot.ResolveAsync(stream, fight)) return;
 
                 // Unpredictable points out another enemy on every global turn.
