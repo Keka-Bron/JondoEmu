@@ -741,7 +741,7 @@ namespace Jondo.Unity.Server.Handlers
             byte[] look = !string.IsNullOrEmpty(fighter.IncarnationLook)
                 ? ConnectionProtocol.MonsterLook(fighter.IncarnationLook, false).Build()
                 : ficha != null
-                    ? Managers.CharacterLookBuilder.BuildLook(ficha)
+                    ? Managers.CharacterLookBuilder.BuildLook(ficha, session: SessionRegistry.PlayerOrCompanion(ficha.Id))
                     : Array.Empty<byte>();
             return (look, ficha?.Breed ?? 0, ficha?.Sex ?? 0);
         }
@@ -2058,7 +2058,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var character = DatabaseManager.GetCharacterById(fighter.DoubleOf != 0 ? fighter.DoubleOf : fighter.Id);
             return character != null
-                ? Managers.CharacterLookBuilder.BuildLook(character, onFoot: onFoot)
+                ? Managers.CharacterLookBuilder.BuildLook(character, onFoot: onFoot, session: SessionRegistry.PlayerOrCompanion(character.Id))
                 : Array.Empty<byte>();
         }
 

@@ -374,8 +374,10 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>Whether a character is played by a client or present as someone's companion.</summary>
-        public static bool IsOnline(long characterId)
-            => FindByCharacter(characterId) != null || Managers.CompanionSessions.SessionOf(characterId) != null;
+        public static bool IsOnline(long characterId) => PlayerOrCompanion(characterId) != null;
+
+        internal static GameSession? PlayerOrCompanion(long characterId)
+            => FindByCharacter(characterId) ?? Managers.CompanionSessions.SessionOf(characterId);
 
         /// <summary>Creates a new ticket for a specific account, server and client language.</summary>
         public static Ticket Issue(long accountId, int serverId, string language = "es")

@@ -78,9 +78,10 @@ namespace Jondo.Unity.Tests.Economy
             return Assert.IsType<T>(frame.Content);
         }
 
-        public async Task DispatchAsync(GameRequest request, GameEntryService entry, int uid = 0)
+        public async Task DispatchAsync(GameRequest request, GameEntryService? entry = null, int uid = 0)
             => Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(Session,
-                GameCodec.Encode(new(request, uid)), entry, () => throw new InvalidOperationException("Unexpected legacy dispatch")));
+                GameCodec.Encode(new(request, uid)), entry ?? new GameEntryService(Session, new GameEntryBackend()),
+                () => throw new InvalidOperationException("Unexpected legacy dispatch")));
 
         /// <summary>The next frame, whatever it is: its opcode and payload.</summary>
         public async Task<(string Opcode, byte[] Payload)> NextAny()

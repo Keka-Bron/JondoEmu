@@ -19,8 +19,8 @@ public sealed class GameNodeListenerCollection;
 public sealed class GameNodeDispatchTests
 {
     private static readonly GameCodec Wire = new();
-    // The blocked list is still handled by the legacy router and replies even when empty.
-    private static byte[] LegacyRequest() => Request("kny", []);
+    // The guild perks tab still goes through legacy dispatch and always answers.
+    private static byte[] LegacyRequest() => Request("jfv", []);
 
     [Theory]
     [InlineData("handled")]
@@ -37,7 +37,7 @@ public sealed class GameNodeDispatchTests
         if (scenario == "handled")
             Assert.Equal(new PongEvent(false), Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content));
         else
-            Assert.Equal(ConnectionProtocol.UriPrefix + "koi", Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
+            Assert.Equal(ConnectionProtocol.UriPrefix + "jfs", Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
         await pipe.Finish();
         Assert.Equal(1, codec.Decodes);
         Assert.Equal(scenario == "handled" ? 1 : 0, codec.Encodes);

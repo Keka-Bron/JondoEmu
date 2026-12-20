@@ -43,14 +43,15 @@ internal static class PartyMessages
     {
         var character = DatabaseManager.GetCharacterById(id);
         if (character == null) return null;
-        var status = SocialStatusMessages.Status(SessionRegistry.FindByCharacter(id)?.State, online: true);
-        return new(CharacterLookBuilder.SemanticLook(character), character.Name, id, host, status, [], character.Breed);
+        var session = SessionRegistry.FindByCharacter(id);
+        var status = SocialStatusMessages.Status(session?.State, online: true);
+        return new(CharacterLookBuilder.SemanticLook(session, character), character.Name, id, host, status, [], character.Breed);
     }
 
     internal static Character Member(long id)
     {
         var character = DatabaseManager.GetCharacterById(id);
-        var session = SessionRegistry.FindByCharacter(id) ?? CompanionSessions.SessionOf(id);
+        var session = SessionRegistry.PlayerOrCompanion(id);
         if (character == null)
             return new(id, new CharacterComplementCaseCharacterBasicInformation(new(
                 session?.State.CharacterName ?? "", session?.State.CharacterLevel, new CharacterBasicInformationComplementCaseNone())));
@@ -60,7 +61,7 @@ internal static class PartyMessages
             : new CharacterBaseInformationComplementCasePartyMemberInformation(Information(session));
         var traits = new CharacterBaseInformation(SocialStatusMessages.Gender(character.Sex), complement);
         // A roster without the portrait can leave the client's party window hidden.
-        var portrait = new CharacterLook(CharacterLookBuilder.SemanticLook(character), character.Breed, "", "",
+        var portrait = new CharacterLook(CharacterLookBuilder.SemanticLook(session, character), character.Breed, "", "",
             new CharacterLookComplementCaseBaseInformation(traits));
         return new(id, new CharacterComplementCaseCharacterBasicInformation(new(character.Name,
             session?.State.CharacterLevel ?? character.Level, new CharacterBasicInformationComplementCaseCharacterLook(portrait))));

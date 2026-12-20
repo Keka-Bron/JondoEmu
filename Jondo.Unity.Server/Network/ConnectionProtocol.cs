@@ -363,36 +363,6 @@ namespace Jondo.Unity.Server.Network
         /// <summary>An item that leaves (itc from the chest, ium from the bag): only its identifier.</summary>
         public static byte[] BuildItemGone(long uid) => Pb.New().Var(1, uid).Build();
 
-        /// <summary>
-        /// A private message (kth): { f1: date, f4: empty, f5: the other's id, f6: his name,
-        /// f7: the text }.
-        ///
-        /// Measured from the guild capture, where the whisper to «Player-Alpha» DID arrive:
-        ///
-        ///   0a19 «2026-08-12T22:54:29+02:00»  2200  28 8590d8c69e05
-        ///   320c «Player-Alpha»  3a04 «hola»
-        ///
-        /// Mind two things. It carries no CHANNEL: the client knows it is private by the message
-        /// itself, and that is why sending it as a kti through channel 9 draws nothing. And what it carries is
-        /// not who speaks but THE OTHER —in your copy, whom you are saying it to—, so the same
-        /// message serves both sides by changing whose identity is put in.
-        /// </summary>
-        public static byte[] BuildPrivateMessage(string when, long otherId, string otherName,
-                                                 string text)
-            => Pb.New()
-                .Str(1, when)
-                .EmptyMsg(4)
-                .Var(5, otherId)
-                .Str(6, otherName ?? "")
-                .Str(7, text ?? "")
-                .Build();
-
-        /// <summary>
-        /// The chat could not manage something (ktl), with the reason in its only field. Measured: 0802 is
-        /// what the real server answers on whispering to oneself.
-        /// </summary>
-        public static byte[] BuildChatError(int reason) => Pb.New().Var(1, reason).Build();
-
         // ─── Envelope for answers ───────────────────────────────────────────────
 
         /// <summary>

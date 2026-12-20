@@ -1,7 +1,7 @@
 # Remaining raw Game protobuf work
 
-At `3139a886`, [legacy dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L177-L614) has **154 explicit aliases**:
-146 call handlers and eight have empty branches. This inventory also covers raw Game packets produced
+[Legacy dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L177-L567) has **134 explicit aliases**:
+126 call handlers and eight have empty branches. This inventory also covers raw Game packets produced
 outside dispatch. It excludes the diagnostic `Silenced` list, test harnesses and unused packet builders.
 Remove a task when its last live path is verified.
 
@@ -10,8 +10,8 @@ Aliases and tags below use [3.6.10.10](../Jondo.Unity.Protocol.Game.Wire/Mapping
 
 | Profile | What to check |
 | --- | --- |
-| [3.8.1.2](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.1.2/game.json) | [DispatchPacketAsync](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L655-L671) stops after typed dispatch. There is no raw dictionary; raw pushes reached through other routes still use legacy bytes. |
-| [3.8.2.5](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/game.json) | [RawMessages](../Jondo.Unity.Protocol.Game.Wire/RawMessages.cs) translates unclaimed requests and raw replies. The [dictionary](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/raw.json) covers 153 of the 154 request aliases, missing `hzq`. It drops unknown fields. |
+| [3.8.1.2](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.1.2/game.json) | [DispatchPacketAsync](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L608-L624) stops after typed dispatch. There is no raw dictionary; raw pushes reached through other routes still use legacy bytes. |
+| [3.8.2.5](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/game.json) | [RawMessages](../Jondo.Unity.Protocol.Game.Wire/RawMessages.cs) translates unclaimed requests and raw replies. The [dictionary](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/raw.json) covers 133 of the 134 request aliases, missing `hzq`. It drops unknown fields. |
 
 For each migration, exercise the production dispatcher with the selected codec, including refusals and
 empty inputs. Check populated fields against independent bytes or client evidence, following the
@@ -21,20 +21,16 @@ Check that neither success nor refusal falls through to the raw router.
 
 ## Legacy requests
 
-**Bold request aliases** have semantic request bindings on all three profiles (42 of 154). They still
+**Bold request aliases** have semantic request bindings on all three profiles (22 of 134). They still
 need typed dispatch, and some bindings lack fields. Other request aliases need identification and binding.
 Output aliases describe current server behavior where the client contract is still in question.
 
 ### Social and staff
 
-- [ ] [Contacts](../Jondo.Unity.Server/Handlers/FriendsHandler.cs): blocked list **`kny`**, add **`koq`**, remove **`kog`**, block/unblock **`kok kqd`**, ignore/unignore **`kpa kpl`**, connection warnings **`koe`**. Preserve account tags, success/refusal cases and login notices only to opted-in mutual friends. Replace the `kny` fallback fixture in [GameNodeDispatchTests](../Jondo.Unity.Tests/Sessions/GameNodeDispatchTests.cs#L21-L44) when migrating it.
-- [ ] [Whispers](../Jondo.Unity.Server/Handlers/PrivateMessageHandler.cs): **`ktb`** binds name and account-tag targets plus links; the raw reader uses only text and name. Verify recipient traffic independently: the server reuses the sender's `kth` copy with reversed identity. Use `ChatErrorEvent.Error` (`ktl` tag 1) and test mute, self, offline, block/ignore and private mode.
-- [ ] [Player cards](../Jondo.Unity.Server/Handlers/PlayerCardHandler.cs): **`kxh lag kxs kye`**. The binding treats `lad` as a response; check both entry points and signed UIDs against the legacy positive-only branch. Check `kzl` tab cases, alliance UID and name, displayed jobs and private `kxr` background updates.
-- [ ] [Whois](../Jondo.Unity.Server/Handlers/WhoisHandler.cs) **`lqw`**: check `Verbose`, keep date `lqq` before identity `lqe` and set `DisplayInChat` for the visible result.
-- [ ] [Entity ping](../Jondo.Unity.Server/Handlers/EntityPingHandler.cs) **`ijg`**: send `ijq` then `ijf` to the sender and same-map party members only.
-- [ ] [Alignment](../Jondo.Unity.Server/Handlers/AlignmentHandler.cs) **`hnu`**: route the typed PvP toggle, including empty input for off. Test denied changes and the sheet refresh. Rank, kamas and notices already use typed sends.
-- [ ] [Emotes](../Jondo.Unity.Server/Handlers/EmoteHandler.cs) **`khl hov hor`**: preserve automatic play, throttling and empty mood clears. Replace [raw sends](../Jondo.Unity.Server/Managers/Emotes.cs#L105-L142) for map play `khh`, map/fight smiley `hoc` and private mood `hns`.
-- [ ] [Staff console](../Jondo.Unity.Server/Handlers/StaffConsoleHandler.cs) **`mfb`**: preserve role checks and private output. Replace the two legacy answers with `ConsoleMessage` (`mez`, UID-less event) followed by `ConsoleEnd` (`mew`, correlated response). Test denial, help, unknown command and success without timeout.
+All 20 requests now go through [SocialDispatch](../Jondo.Unity.Server/Network/SocialDispatch.cs).
+They are excluded from the legacy counts above. See [delivery rules](protocol-targets.md#social-and-staff).
+
+- [ ] Verify [recipient-side whispers](../Jondo.Unity.Server/Handlers/PrivateMessageHandler.cs) independently. Only the sender's `ChatPrivateCopyMessageEvent` (`kth`) is confirmed. Jondo still delivers a typed copy with reversed identity to the recipient.
 
 ### Guilds and halls
 
@@ -42,7 +38,7 @@ Output aliases describe current server behavior where the client contract is sti
 - [ ] [Window and directory](../Jondo.Unity.Server/Handlers/GuildHandler.cs#L474-L549): `jlk jml jhp jfv jfw jjm`, **`jcc jiy`**. Preserve chest tabs `ivl`, the profile tab `jci`, card reply `jie` and empty replies `jfs jfr`. Only a set `jml` flag requests a roster. Test the opening sequence separately from closing.
 - [ ] [Applications](../Jondo.Unity.Server/Handlers/GuildHandler.cs#L1689-L1839): `jlx jlt jlv jlw jmo jlu`. Separate the applicant's pending entry, withdrawal and decision from reviewers' lists and updates.
 - [ ] [Ranks and administration](../Jondo.Unity.Server/Handlers/GuildHandler.cs): `jcs jct jck jcv jcn jcu jgv jjd jik jjj jim`. Check rank ordering, rights, assignment, notices, notes and logs. Convert raw member updates `jgz`, including the byte array passed to [GuildPresenceService](../Jondo.Unity.Server/Network/GuildPresenceService.cs).
-- [ ] **Connection warning polarity:** [dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L416-L419) enables **`jha`** and disables **`jhf`**; bindings call them Stop and Start respectively. Verify actual toggle traffic. [GuildWindowTests](../Jondo.Unity.Tests/World/GuildWindowTests.cs#L409-L428) calls the boolean setter directly; [dispatch tests](../Jondo.Unity.Tests/Sessions/GameNodeDispatchTests.cs#L29-L43) use Start as unhandled. Replace both assumptions with packet-level checks.
+- [ ] **Connection warning polarity:** [dispatch](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L387-L390) enables **`jha`** and disables **`jhf`**; bindings call them Stop and Start respectively. Verify actual toggle traffic. [GuildWindowTests](../Jondo.Unity.Tests/World/GuildWindowTests.cs#L409-L428) calls the boolean setter directly; [dispatch tests](../Jondo.Unity.Tests/Sessions/GameNodeDispatchTests.cs#L21-L43) use Start as unhandled and the guild perks tab `jfv` as a fallback fixture. Replace both assumptions when migrating these aliases.
 - [ ] [Week, tiers, preferences and rewards](../Jondo.Unity.Server/Handlers/GuildHandler.cs#L557-L801): `jfp`, **`jet`**, `jey jgr jgg jga jfy`. Preserve present-empty `jgs` preferences and distinct category and rank lists. Resolve `jex` as both a save reply and a [per-member week update](../Jondo.Unity.Server/Handlers/GuildMissionWatcher.cs#L308-L325); preserve each member's token count.
 - [ ] [Missions](../Jondo.Unity.Server/Handlers/GuildHandler.cs#L807-L890): `jeu jej jeq`. Distinguish the `jed` reroll reply from notifications to others. Convert [watcher](../Jondo.Unity.Server/Handlers/GuildMissionWatcher.cs) progress and completion; preserve the typed reward and weight sequence.
 - [ ] [Shop, oracles and contributions](../Jondo.Unity.Server/Handlers/GuildHandler.cs#L1530-L1668): `jki jkw jky`, **`jlb`**. Reconcile `ContributionCount` with the fixed single contribution and the bot's empty request. Verify prices, balances and guild versus contributor updates.
@@ -72,7 +68,7 @@ Output aliases describe current server behavior where the client contract is sti
 
 ### Empty legacy branches
 
-- [ ] Explicitly consume or retire the [spouse and status-share requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L230-L238) `hom`, **`kon`**, and guild close/tab `jlh jii`. Verify that they produce no extra replies; the mapped `Share` value is currently ignored.
+- [ ] Explicitly consume or retire the [spouse and status-share requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L208-L216) `hom`, **`kon`**, and guild close/tab `jlh jii`. Verify that they produce no extra replies; the mapped `Share` value is currently ignored.
 - [ ] Preserve the current silence for pot close **`mdt`**, collector editor close `hkl`, fight-list close **`mdy`** and alliance application listening `mab`. Check subscriptions separately from replies: closing the fight list currently leaves member broadcasts enabled.
 
 ## Raw writers outside legacy dispatch

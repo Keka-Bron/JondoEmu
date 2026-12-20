@@ -104,16 +104,17 @@ namespace Jondo.Unity.Tests.Social
             await SetAsync(a, Game.CharacterStatusStatus.Private);
             await a.NextEvent<Game.PlayerStatusUpdatedEvent>();
 
-            byte[] Whisper(string text) => ConnectionProtocol.Push(Op.Ktb, Pb.New().Str(1, text).Str(5, "Estado-Uno").Build());
+            var whisper = new Game.ChatPrivateMessageRequest("hola", null, new Game.ChatPrivateMessageRequestCaseName("Estado-Uno"));
+            await c.DispatchAsync(whisper);
+            Assert.Equal(Game.ChatErrorReason.ReceiverNotFound, (await c.NextEvent<Game.ChatErrorEvent>()).Error);
 
-            using (SessionContext.Push(c.Session))
-                await PrivateMessageHandler.WhisperAsync(c.ToClient, Whisper("hola"));
-            await c.Next(Op.Ktl);
-
-            using (SessionContext.Push(b.Session))
-                await PrivateMessageHandler.WhisperAsync(b.ToClient, Whisper("hola"));
-            await a.Next(Op.Kth);
-            await b.Next(Op.Kth);
+            await b.DispatchAsync(whisper);
+            var received = await a.NextEvent<Game.ChatPrivateCopyMessageEvent>();
+            var sent = await b.NextEvent<Game.ChatPrivateCopyMessageEvent>();
+            Assert.Equal((CharacterB, "Estado-Dos"), (received.TargetCharacterId, received.TargetName));
+            Assert.Equal((CharacterA, "Estado-Uno"), (sent.TargetCharacterId, sent.TargetName));
+            Assert.Equal(received.Date, sent.Date);
+            Assert.Null(sent.Links);
             Forget();
         }
 

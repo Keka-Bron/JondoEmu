@@ -268,7 +268,7 @@ namespace Jondo.Unity.Server.Handlers
                 // had just taken off until they changed map themselves.
                 await MapPresenceService.Live.RefreshAsync(session, character, includeMap: !session.State.IsInFight);
 
-                await session.SendAsync(WardrobeMessages.LookChanged(character));
+                await session.SendAsync(WardrobeMessages.LookChanged(session, character));
             }
 
             // And the sets the item belongs to (iwd): the pieces now worn and the bonus for that

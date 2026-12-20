@@ -66,11 +66,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Any character's bonus slots: his session's when it is his.</summary>
-        public static IReadOnlyList<Worn> Of(long characterId)
+        public static IReadOnlyList<Worn> Of(GameSession? session, long characterId)
         {
             if (characterId == 0) return Array.Empty<Worn>();
-            var session = SessionContext.Current;
-            if (characterId == session.CharacterId) return Current(session);
+            if (session != null && characterId == session.CharacterId) return Current(session);
             return _known.GetOrAdd(characterId, Read);
         }
 

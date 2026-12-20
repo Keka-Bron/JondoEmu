@@ -387,9 +387,9 @@ namespace Jondo.Unity.Server.Managers
         /// Pets also fit in slot 8, so looking for something there is not enough: one
         /// has to check that the item really is a mount.
         /// </summary>
-        public static Look? Ridden()
+        public static Look? Ridden(GameSession session)
         {
-            foreach (var item in Equipment.All(SessionContext.Current))
+            foreach (var item in Equipment.All(session))
             {
                 if (item.Position != Slot) continue;
                 var look = Of(item.Template);

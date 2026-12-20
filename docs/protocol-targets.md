@@ -230,11 +230,19 @@ reviewed recipient-side whisper event.
 
 ### Social and staff
 
-All three profiles now bind the 20 requests in the [social and staff audit](legacy-protobuf-audit.md#social-and-staff).
-The audit tracks the remaining live dispatch work. The reviewed player-card and tab payloads are
-responses; background changes are events. The card's alliance carries UID, name and emblem.
-The console prints `ConsoleMessage.Content` as an event and completes the request with `ConsoleEnd.Success`.
-Only the latter carries the signed command UID. The command flag, echoed line and print kind remain unmapped.
+[SocialDispatch](../Jondo.Unity.Server/Network/SocialDispatch.cs) handles 20 requests on all three
+profiles, including refusals and empty inputs. The friend login-warning setting is accepted after
+authentication; the other actions require a character in the world.
+
+- Contacts, Whois and whispers share player lookup. Whois sends the game date before the identity
+  and uses `Verbose` for `DisplayInChat`. Whisper refusals hide whether a target blocked the sender.
+  The [recipient copy](legacy-protobuf-audit.md#social-and-staff) still needs independent verification.
+- Player cards and tabs echo the signed request UID. Background updates are private events. The
+  card's alliance carries UID, name and emblem. See [field omissions](populated-unmapped-fields.md#social-and-staff).
+- Entity marks precede ping notifications for the sender and same-map party members. PvP changes
+  refresh the sheet. Emotes go to the map, smileys respect fights, and mood clears are private.
+- The console prints `ConsoleMessage.Content` as an event, then sends `ConsoleEnd.Success` with
+  the signed command UID, including on refusal. The command flag, echoed line and print kind remain unmapped.
 
 The import policy preserves Jondo's August stack-move request and December lineage, bulk-price and
 Haven Bag bindings across report refreshes. The December raw dictionary is maintained separately.

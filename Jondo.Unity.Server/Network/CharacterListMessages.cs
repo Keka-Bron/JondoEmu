@@ -7,7 +7,7 @@ namespace Jondo.Unity.Server.Network;
 internal sealed class CharacterListMessages(Func<DbCharacter, EntityLook> look,
     Func<DbCharacter, CharacterRemodelingInformation?>? remodel = null)
 {
-    internal static CharacterListMessages Live { get; } = new(character => CharacterLookBuilder.SemanticLook(character),
+    internal static CharacterListMessages Live { get; } = new(character => CharacterLookBuilder.Build(character),
         CharacterRemodel.SelectionFor);
 
     internal CharacterListEvent Snapshot(IReadOnlyList<DbCharacter> characters)

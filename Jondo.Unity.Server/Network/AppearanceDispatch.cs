@@ -15,8 +15,6 @@ internal static class AppearanceDispatch
             or CosmeticInventoryAddObjectsRequest or CosmeticInventoryPopObjectsRequest or MimicryRequest)) return false;
         if (!GameEntryDispatch.IsAllowed(owner, request)) return true;
 
-        // Equipment and the look resolver still read the ambient character.
-        using var actor = SessionContext.Push(owner);
         switch (request)
         {
             case OutfitRefreshLookRequest: await AppearanceHandler.PreviewAsync(owner); break;

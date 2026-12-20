@@ -107,13 +107,13 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await WardrobeStateService.RefreshSelectionsAsync(owner);
                     await MapPresenceService.Live.RefreshAsync(owner, wearer, includeMap: false);
-                    await owner.SendAsync(WardrobeMessages.LookChanged(wearer));
+                    await owner.SendAsync(WardrobeMessages.LookChanged(owner, wearer));
                 }
                 await InventoryMessages.WeighAsync(owner);
                 if (wearer != null)
                 {
                     var audience = owner.Map;
-                    var refresh = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(wearer), character);
+                    var refresh = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(owner, wearer), character);
                     await owner.SendAsync(refresh);
                     await audience.SendAsync(refresh, exceptSessionId: owner.Id);
                 }

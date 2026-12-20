@@ -51,6 +51,6 @@ public static class WardrobeHandler
         var character = DatabaseManager.GetCharacterById(session.CharacterId);
         if (character == null) return;
         await MapPresenceService.Live.RefreshAsync(session, character, includeMap: false);
-        await session.SendAsync(WardrobeMessages.LookChanged(character));
+        await session.SendAsync(WardrobeMessages.LookChanged(session, character));
     }
 }

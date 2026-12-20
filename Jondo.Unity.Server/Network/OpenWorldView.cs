@@ -377,9 +377,9 @@ internal static class OpenWorldView
         foreach (var other in SessionRegistry.All())
             if (other.IsInWorld && other.MapId == map && other.Id != viewer.Id && other.CharacterId > 0
                 && SessionRegistry.StandsOnTheMap(other) && DatabaseManager.GetCharacterById(other.CharacterId) is { } player)
-                actors.Add(MapActorMessages.Player(player, other.State.CellId, other.State.Orientation, other.AccountId));
+                actors.Add(MapActorMessages.Player(player, other.State.CellId, other.State.Orientation, other.AccountId, other));
         foreach (var companion in CompanionPresence.On(map))
-            actors.Add(MapActorMessages.Player(companion.Character, companion.Cell, companion.Facing, companion.AccountId));
+            actors.Add(MapActorMessages.Player(companion.Character, companion.Cell, companion.Facing, companion.AccountId, companion.Session));
         foreach (var group in MobSpawnManager.GetMobsForMap(map))
             if (group.Members.Count > 0 && !FightHandler.IsGroupFighting(group.MobId) && MobSpawnManager.SeenBy(viewer, group, map))
                 actors.Add(MapActorMessages.MonsterGroup(group));

@@ -172,23 +172,21 @@ namespace Jondo.Unity.Server.Handlers
         /// tab reads the status back from the sheet (OnCharacterStatsList), so the sheet is sent.
         /// A neutral one has no PvP to switch.
         /// </remarks>
-        public static async Task PvpAsync(NetworkStream stream, byte[] payload)
+        public static async Task PvpAsync(GameSession owner, Jondo.Unity.Protocol.Game.PvpEnableSetRequest request)
         {
-            byte[]? hnu = ConnectionProtocol.ReadPayload(payload, "hnu");
-            if (hnu == null || !Alignments.Of(Me).Sworn) return;
-            bool on = ProtoMessage.Parse(hnu).Fields.Any(f => f.FieldNumber == 1 && f.WireType == 0 && f.VarIntValue != 0);
+            if (!Alignments.Of(owner.CharacterId).Sworn) return;
+            using var actor = SessionContext.Push(owner);
             // A rejected PvP change sends the current sheet to restore the client's switch.
-            if (!on && PlayerPolicies.BlocksAutomaticEncounter(Me, AutomaticEncounter.TurnOffPvp))
+            if (!request.Enable && PlayerPolicies.BlocksAutomaticEncounter(owner.CharacterId, AutomaticEncounter.TurnOffPvp))
             {
-                await SessionContext.Current.SendAsync(InfoMessages.Error(CannotDisablePvp));
-                await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+                await owner.SendAsync(InfoMessages.Error(CannotDisablePvp));
+                await CharacteristicsMessages.Live.SendAsync(owner);
                 return;
             }
 
-            Alignments.SetPvp(Me, on);
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-            await SlotLookHandler.RedrawAsync(SessionContext.Current);
-            Console.WriteLine($"[Alignment] {SessionContext.State.CharacterName} switches PvP {(on ? "on" : "off")}.");
+            Alignments.SetPvp(owner.CharacterId, request.Enable);
+            await CharacteristicsMessages.Live.SendAsync(owner);
+            await SlotLookHandler.RedrawAsync(owner);
         }
 
         /// <summary>

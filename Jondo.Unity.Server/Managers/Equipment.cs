@@ -169,12 +169,12 @@ namespace Jondo.Unity.Server.Managers
             => RandomLoot.FamilyOf(Forgemagic.TemplateOf(template)?.Type ?? 0) == DofusFamily;
 
         /// <summary>Read the selected character's gear from memory and other characters' gear from storage.</summary>
-        public static IReadOnlyList<(int Slot, int Template)> WornOf(GameSession session, long characterId)
+        public static IReadOnlyList<(int Slot, int Template)> WornOf(GameSession? session, long characterId)
         {
             var worn = new List<(int Slot, int Template)>();
             if (characterId == 0) return worn;
 
-            if (characterId == session.CharacterId)
+            if (session != null && characterId == session.CharacterId)
             {
                 foreach (var item in All(session))
                 {

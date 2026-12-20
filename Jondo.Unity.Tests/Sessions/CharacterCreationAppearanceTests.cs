@@ -66,7 +66,7 @@ namespace Jondo.Unity.Tests.Sessions
                 CheckLook(At(list, 1, 1, 4, 6));
                 var sexFields = ProtoMessage.Parse(At(list, 1, 1, 4, 2)).Fields;
                 Assert.Equal(sex, sexFields.SingleOrDefault(f => f.FieldNumber == 3)?.VarIntValue ?? 0);
-                var selection = CharacterSelectionMessages.Success(character);
+                var selection = CharacterSelectionMessages.Selected(pipe.Session, character);
                 var selectedBasic = Assert.IsType<CharacterComplementCaseCharacterBasicInformation>(selection.Value.Character.ComplementCase).Value;
                 var selectedLook = Assert.IsType<CharacterBasicInformationComplementCaseCharacterLook>(selectedBasic.ComplementCase).Value;
                 Assert.Equal(Indexed.Select(value => (int)value), selectedLook.Look.Colors);
@@ -82,11 +82,11 @@ namespace Jondo.Unity.Tests.Sessions
                 Assert.Equal(Indexed.Select(value => (int)value), mapLook.Colors);
                 Assert.Equal(new[] { (int)body, (int)headSkin }, mapLook.Skins);
                 Assert.Equal(new[] { (int)scale }, mapLook.Scales);
-                var preview = WardrobeMessages.LookChanged(character).Look!;
+                var preview = WardrobeMessages.LookChanged(pipe.Session, character).Look!;
                 Assert.Equal(Indexed.Select(value => (int)value), preview.Colors);
                 Assert.Equal(new[] { (int)body, (int)headSkin }, preview.Skins);
                 Assert.Equal(new[] { (int)scale }, preview.Scales);
-                var appearance = WardrobeMessages.Live.Draft(character);
+                var appearance = WardrobeMessages.Live.Draft(pipe.Session, character);
                 Assert.Equal(Rgb, appearance.Colors!.Colors.Select(value => (long)value));
                 Assert.Equal(preview.Colors, appearance.EntityLook!.Colors);
                 Assert.Equal(preview.Skins, appearance.EntityLook.Skins);

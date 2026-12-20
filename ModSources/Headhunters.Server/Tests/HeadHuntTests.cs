@@ -116,7 +116,7 @@ namespace Jondo.Unity.Tests.World
             {
                 // While the hunt is open the prey cannot fold his wings.
                 using (SessionContext.Push(p.Session))
-                    await AlignmentHandler.PvpAsync(p.ToClient, ConnectionProtocol.Push("hnu", Array.Empty<byte>()));
+                    await AlignmentHandler.PvpAsync(p.Session, new(false));
                 Assert.True(Alignments.Of(prey).PvpOn);
 
                 int bounty = hunts.Bounty(prey, 110, 100);
@@ -340,7 +340,7 @@ namespace Jondo.Unity.Tests.World
                 // A due order with both characters present stays closed without the package.
                 p.Session.State.IsInFight = false;
                 using (SessionContext.Push(p.Session))
-                    await AlignmentHandler.PvpAsync(p.ToClient, ConnectionProtocol.Push("hnu", Array.Empty<byte>()));
+                    await AlignmentHandler.PvpAsync(p.Session, new(false));
                 Assert.False(Alignments.Of(prey).PvpOn);
                 Assert.Empty(ServerModHooks.All<IPlayerActivityPolicy>());
                 await Task.Delay(TimeSpan.FromSeconds(6));

@@ -27,11 +27,11 @@ namespace Jondo.Unity.Server.Network
                 () => AlterationMessages.FromCatalogue.Snapshot(Managers.Alterations.Of(character.Id), DateTime.UtcNow),
                 () => ArenaPlayerInformationService.Live.Snapshot(character.Id, character.Level),
                 () => GuildRankService.Live.Initial(character.Id),
-                () => CharacterSelectionMessages.Success(character),
+                () => CharacterSelectionMessages.Selected(session, character),
                 () => InventoryMessages.FromCatalogue.Snapshot(session.State),
                 () => EntryEnvironmentMessages.Live.Zaaps(character.Id), EntryEnvironmentMessages.Live.Calendar,
                 () => EntryInformationMessages.PreviousConnection(session.State.PreviousVisit), AfterSelectionMessages.Live,
-                InitialPresentationMessages.Live(character));
+                InitialPresentationMessages.Live(character, owner: session));
             int sent = await initial.SendAsync(session);
 
             // The jobs this character keeps in the public artisans' list, so that the window's

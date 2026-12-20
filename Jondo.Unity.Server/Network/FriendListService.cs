@@ -77,12 +77,8 @@ internal sealed class FriendListService(IFriendListBackend backend)
     {
         public IReadOnlyList<long> Contacts(long id) => Managers.Contacts.ContactsOf(id);
         public bool IsContact(long id, long other) => Managers.Contacts.IsContact(id, other);
-        public GameSession? Playing(long id) => SessionRegistry.InWorld().FirstOrDefault(s => s.AccountId == id);
-        public AccountTag Tag(long id)
-        {
-            var (name, tag) = HouseHandler.AccountTagOf(id);
-            return new(name, tag);
-        }
+        public GameSession? Playing(long id) => SocialLookup.Playing(id);
+        public AccountTag Tag(long id) => SocialLookup.Tag(id);
         public bool SharesHavenBag(long id) => (HavenBagStore.SharedOf(id) & HavenBagStore.SharedWithFriends) != 0;
         public long HoursOffline(long id)
         {

@@ -104,13 +104,10 @@ public sealed class WardrobeFlowTests : IDisposable
         Assert.NotNull(outfit.Colors);
         Assert.NotNull(outfit.EntityLook);
         // The window and the outfit list use the same corrected semantic outfit.
-        using (SessionContext.Push(pipe.Session))
-        {
-            var character = DatabaseManager.GetCharacterById(_owner)!;
-            var stored = new Outfits.Outfit("distinct", 99, "Saved", -1, false, DateTime.UtcNow,
-                Outfits.Worn(character) with { Head = 617 });
-            Assert.Equal(617, WardrobeMessages.Live.Outfit(character, stored).HeadId);
-        }
+        var character = DatabaseManager.GetCharacterById(_owner)!;
+        var stored = new Outfits.Outfit("distinct", 99, "Saved", -1, false, DateTime.UtcNow,
+            Outfits.Worn(character) with { Head = 617 });
+        Assert.Equal(617, WardrobeMessages.Live.Outfit(pipe.Session, character, stored).HeadId);
         Assert.Same(ambient, SessionContext.Actual);
         await CosmeticCollectionHandler.SendAsync(pipe.Session);
         Assert.Empty((await pipe.NextEvent<CosmeticInventoryLoadedEvent>()).Heads);
