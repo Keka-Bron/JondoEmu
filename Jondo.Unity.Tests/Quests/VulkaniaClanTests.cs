@@ -64,6 +64,8 @@ public sealed class VulkaniaClanTests
                 Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, item, item == 13313 ? 4 : 6));
             long xp = session.State.Experience;
             int tokens = Equipment.HowMany(13218);
+            int scarf = clan == 935 ? 13219 : 13220;
+            int opposite = clan == 935 ? 13220 : 13219;
             await Reply(reportLine, forest);
             Assert.True(log.Active(933));
             Assert.Equal(6, Equipment.HowMany(13309));
@@ -74,6 +76,8 @@ public sealed class VulkaniaClanTests
             Assert.True(log.Finished(933));
             Assert.All(blood, i => Assert.Equal(i == 13313 ? 0 : 1, Equipment.HowMany(i)));
             Assert.Equal(tokens + 1, Equipment.HowMany(13218));
+            Assert.Equal(1, Equipment.HowMany(scarf));
+            Assert.Equal(0, Equipment.HowMany(opposite));
             Assert.True(session.State.Experience > xp);
             Assert.True(QuestEngine.MayTake(933));
 
@@ -92,12 +96,15 @@ public sealed class VulkaniaClanTests
             xp = session.State.Experience;
             await Reply(reportLine, crater);
             Assert.Equal(14, log.Run(929)!.Counted[5622]);
+            Assert.Equal(1, Equipment.HowMany(scarf));
             Assert.True(log.Active(929));
             Assert.Equal(xp, session.State.Experience);
             await Win(1);
             Assert.True(log.ObjectiveDone(5622));
             await Reply(reportLine, crater);
             Assert.True(log.Finished(929));
+            Assert.Equal(2, Equipment.HowMany(scarf));
+            Assert.Equal(0, Equipment.HowMany(opposite));
             Assert.True(session.State.Experience > xp);
             Assert.True(QuestEngine.MayTake(929));
             xp = session.State.Experience;
@@ -107,6 +114,7 @@ public sealed class VulkaniaClanTests
             Assert.True(log.Active(929));
             Assert.False(log.ObjectiveDone(5622));
             Assert.Empty(log.Run(929)!.Counted);
+            Assert.Equal(2, Equipment.HowMany(scarf));
         }
         finally { Clean(character); }
     }
@@ -161,6 +169,8 @@ public sealed class VulkaniaClanTests
                 await Reply(11664, 13013);
                 Assert.Equal(total == 15, log.Finished(quest));
                 Assert.Equal(before + (total == 15 ? 1 : 0), Equipment.HowMany(13218));
+                Assert.Equal(total == 15 ? 1 : 0, Equipment.HowMany(13219));
+                Assert.Equal(0, Equipment.HowMany(13220));
             }
         }
         finally { Clean(character); }
