@@ -16,6 +16,7 @@ global using ReconnectHandler = Il2Cpp.esk;
 global using ReconnectToken = Il2Cpp.ksv;
 global using ReconnectTokenHandler = Il2Cpp.esk;
 global using RefreshOgrinesAction = Il2Cpp.dlh;
+global using HaloRenderer = Il2Cpp.gas;
 global using ShopConfirmation = Il2Cpp.cru;
 global using ShopConfirmationReceiver = Il2Cpp.gpe;
 global using ShopPurchase = Il2Cpp.dky;
@@ -45,6 +46,9 @@ namespace JondoFix
         internal const string MenuShopPressed = nameof(BannerMenu.bjyn);
         internal const string Reconnect = nameof(ReconnectHandler.yqk);
         internal const string ReconnectTokenReceived = nameof(ReconnectTokenHandler.yqn);
+
+        // Native halo mark updates (same signature in this client's four generated paths).
+        internal static readonly string[] HaloRefreshMethods = { "bjaa", "kyg", "eqy", "caa" };
 
         // The windows' common base.
         internal static VisualElement Root<T>(this Il2Cpp.gqx<T> window) => window.foyf;

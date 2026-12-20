@@ -69,6 +69,8 @@ namespace Jondo.Unity.Launcher
             if (Array.IndexOf(args, "--elevated-setup") >= 0) return Setup.SystemIntegration.ElevatedMain(args);
             if (Array.IndexOf(args, "--uninstall-run") >= 0) return Setup.Uninstaller.RunMain(args);
 
+            UserDirectories.ConfigurePortableProfile();
+
             // Started again by the one before it (after an update, after the setup): it waits for that one to be gone.
             WaitForThePreviousOne(args);
 

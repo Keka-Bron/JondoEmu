@@ -31,13 +31,13 @@ namespace Jondo.Unity.Tests.World
 
         public void Dispose() => _package.Dispose();
 
-        // Test sessions must never share their persistent account slots.
+        // Test sessions must never share their persistent account slots, including across test processes.
         // The shop restores the production character-slot cap; using the
         // same historical account for every xUnit instance previously
         // exhausted its slots across independent Heroes tests, causing
         // EnterWorld() to fail with CharacterId == 0. Unique fixture
         // account IDs preserve the real cap without weakening game rules.
-        private static long _nextFixtureAccount = 8_960_000_000;
+        private static long _nextFixtureAccount = 8_960_000_000_000L + Random.Shared.NextInt64(1_000_000_000L) * 64;
         private readonly long Account = System.Threading.Interlocked.Add(
             ref _nextFixtureAccount, 64);
         /// <summary>
@@ -1391,14 +1391,9 @@ namespace Jondo.Unity.Tests.World
                 var read = Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer);
                 if (await Task.WhenAny(read, Task.Delay(TimeSpan.FromMilliseconds(500))) != read) return texts;
                 byte[] frame = await read;
-                string opcode = ConnectionProtocol.ReadOpcode(frame) ?? "";
-                if (opcode != Op.Lqn) continue;
-                byte[] payload = ConnectionProtocol.ReadPayload(frame, opcode) ?? Array.Empty<byte>();
-                var fields = ProtoMessage.Parse(payload).Fields;
-                long type = fields.Find(f => f.FieldNumber == 1)?.VarIntValue ?? 0;
-                long id = fields.Find(f => f.FieldNumber == 2)?.VarIntValue ?? 0;
-                if (type != 0 || id != 0) continue;
-                texts.Add(System.Text.Encoding.UTF8.GetString(payload));
+                var decoded = new Jondo.Unity.Protocol.Game.Wire.GameCodec().Decode(frame);
+                if (decoded.Content is TextInformationEvent { MessageId: 0 } message && (int)message.MessageType == 0)
+                    texts.AddRange(message.Parameters);
             }
         }
 

@@ -36,6 +36,9 @@ namespace Jondo.Unity.Tests.World
     {
         private const long HunterAccount = 8_980_000_001, PreyAccount = 8_980_000_002;
         private const long Map = 191105026;
+        // Raw handlers receive canonical bytes after the modern dictionary bridge.
+        private static byte[] CanonicalPvpOffRequest() => Pb.New().Msg(2,
+            Pb.New().Var(2, 1).Msg(1, Pb.New().Str(1, ConnectionProtocol.UriPrefix + "hnu"))).Build();
         private static string Packages => Path.Combine(AppContext.BaseDirectory, "ServerModFixtures");
 
         private static ServerSettings HuntEnabled() => ServerSettings.Read("""
@@ -116,7 +119,7 @@ namespace Jondo.Unity.Tests.World
             {
                 // While the hunt is open the prey cannot fold his wings.
                 using (SessionContext.Push(p.Session))
-                    await AlignmentHandler.PvpAsync(p.ToClient, ConnectionProtocol.Push("hnu", Array.Empty<byte>()));
+                    await AlignmentHandler.PvpAsync(p.ToClient, CanonicalPvpOffRequest());
                 Assert.True(Alignments.Of(prey).PvpOn);
 
                 int bounty = hunts.Bounty(prey, 110, 100);
@@ -340,7 +343,7 @@ namespace Jondo.Unity.Tests.World
                 // A due order with both characters present stays closed without the package.
                 p.Session.State.IsInFight = false;
                 using (SessionContext.Push(p.Session))
-                    await AlignmentHandler.PvpAsync(p.ToClient, ConnectionProtocol.Push("hnu", Array.Empty<byte>()));
+                    await AlignmentHandler.PvpAsync(p.ToClient, CanonicalPvpOffRequest());
                 Assert.False(Alignments.Of(prey).PvpOn);
                 Assert.Empty(ServerModHooks.All<IPlayerActivityPolicy>());
                 await Task.Delay(TimeSpan.FromSeconds(6));
@@ -386,12 +389,12 @@ namespace Jondo.Unity.Tests.World
             await NpcHandler.ReplyAsync(pipe.Session, new(62780));
             if (modLoaded)
             {
-                await pipe.Next(Op.Ios);
+                Assert.Equal(47282, (await pipe.NextEvent<NpcDialogQuestionEvent>()).MessageId);
                 Assert.Equal(47282, state.OpenDialogueMessage);
             }
             else
             {
-                await pipe.Next(Op.Kld);
+                await pipe.NextEvent<DialogLeaveEvent>();
                 Assert.Equal(0, state.OpenDialogueMessage);
             }
         }

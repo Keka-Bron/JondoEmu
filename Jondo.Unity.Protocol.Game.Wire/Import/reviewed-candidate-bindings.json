@@ -1,0 +1,100 @@
+{
+  "sourceProfile": "3.6.10.10",
+  "targetProfile": "3.8.2.5",
+  "messages": [
+    {
+      "name": "EquipmentViewContentEvent",
+      "oldAlias": "iuf",
+      "newAlias": "iuw",
+      "fields": {
+        "friz": "fvjy",
+        "frja": "fvjz"
+      },
+      "nativeConsumers": {
+        "old": "Core.UILogic.Inventory.Uis.WatchEquipmentUI.UpdateDisplay(iuf)",
+        "new": "Core.UILogic.Inventory.Uis.WatchEquipmentUI.UpdateDisplay(iuw)"
+      },
+      "evidence": "Both native bodies enumerate the list at offset 0x18 into AssignSlotToEquipment/DisplayList and format the int64 at 0x20 into WatchEquipmentUiBinding.kamasTxt."
+    },
+    {
+      "name": "InventoryObjectsModifiedEvent",
+      "oldAlias": "iuy",
+      "newAlias": "iwt",
+      "fields": {
+        "frmb": "fvrl"
+      },
+      "nativeConsumers": {
+        "old": "emr.bdx(iuy)",
+        "new": "fcf.bcog(iwt)"
+      },
+      "evidence": "Both native bodies enumerate the inventory objects at offset 0x18 and call Inventory.ModifyItem followed by Inventory.ReleaseHooks."
+    },
+    {
+      "name": "ContactRemovedEvent",
+      "oldAlias": "kpi",
+      "newAlias": "krx",
+      "fields": {
+        "fynd": "gcwa",
+        "fyne": "gcvz"
+      },
+      "nativeConsumers": {
+        "old": "fhk.bfay(kpi)",
+        "new": "fxq.bhyd(krx)"
+      },
+      "evidence": "Native bodies gate removal from the contact collections on the boolean and match both nickname and discriminator. The boolean moves from tag 1/offset 0x18 to tag 2/offset 0x20; AccountTag moves from tag 2 to tag 1."
+    },
+    {
+      "name": "GuildBulletinEvent",
+      "oldAlias": "jjf",
+      "newAlias": "jkl",
+      "fields": {
+        "ftqj": "fxut"
+      },
+      "nativeConsumers": {
+        "old": "fft.behl(jjf)",
+        "new": "fvu.bhdz(jkl)"
+      },
+      "evidence": "Both native bodies sanitize the first notice's content with Regex.Replace and update the guild bulletin's author and modification time. The existing SocialNoticeInformation binding owns its changed inner tags. The second notice field remains raw-only."
+    },
+    {
+      "name": "GuildHouseUpdateEvent",
+      "oldAlias": "jjp",
+      "newAlias": "jky",
+      "fields": {
+        "ftrz": "fxwp"
+      },
+      "nativeConsumers": {
+        "old": "fft.behp(jjp)",
+        "new": "fvu.bhed(jky)"
+      },
+      "evidence": "Both consumers look up the guild house by house/instance identity and update or append it using the House at offset 0x18. House and its information oneof already have reviewed bindings."
+    },
+    {
+      "name": "GuildContributionResultEvent",
+      "oldAlias": "jle",
+      "newAlias": "jmr",
+      "fields": {
+        "ftwr": "fyda",
+        "ftws": "fydc"
+      },
+      "nativeConsumers": {
+        "old": "fft.bein(jle)",
+        "new": "fvu.bhfb(jmr)"
+      },
+      "evidence": "Both consumers format the contributed kamas and update the remaining contribution count. The int32 counter moves from tag 2 to tag 3; the result enum moves from tag 3 to tag 2 and remains unprojected. Event delivery preserves the existing GuildHandler.ContributeAsync push contract."
+    },
+    {
+      "name": "GuildBulletinSetRequest",
+      "oldAlias": "jik",
+      "newAlias": "jjc",
+      "fields": {
+        "ftnd": "fxop"
+      },
+      "nativeConsumers": {
+        "old": "GuildLogBook.OnValidBulletin; maintained legacy SetBulletinAsync",
+        "new": "Live 3.8.2.5 Guild journal edit / validate action"
+      },
+      "evidence": "Live GUI action on 2026-12-12 sends jjc, request UID -1, with exact UTF-8 test text at field 1 (traffic log 15:33:51.542). Legacy jik field 1 is the maintained bulletin text. Unreviewed field 2 stays raw in both profiles. See Rapports/Tests-Jeu-20261212."
+    }
+  ]
+}

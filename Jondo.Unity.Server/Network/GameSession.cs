@@ -81,6 +81,7 @@ namespace Jondo.Unity.Server.Network
         }
 
         public Guid Id { get; } = Guid.NewGuid();
+        internal string DiagnosticAction { get; set; } = "";
         // The client parses the HAAPI identity as Int64. Keep this process-local
         // connection identity across character changes, independently of the registry GUID.
         internal long HaapiSessionUid { get; } = Interlocked.Increment(ref _nextHaapiSessionUid);
@@ -148,6 +149,7 @@ namespace Jondo.Unity.Server.Network
             => SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)), uid)));
 
         internal GameFrame Decode(ReadOnlySpan<byte> payload) => _codec.Decode(payload);
+        internal byte[] Encode(GameEvent message) => _codec.Encode(new GameFrame(message));
 
         /// <summary>
         /// Sends a packet to this client. If the session has no socket —the fallback one— it does

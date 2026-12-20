@@ -46,7 +46,8 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task HandleAsync(GameSession speaker, ChatChannelMessageRequest request)
         {
             var (text, channel, links) = request;
-            if (text.Length == 0 || await CommandHandler.TryHandleAsync(speaker, text)) return;
+            if (string.IsNullOrWhiteSpace(text) || !Enum.IsDefined(channel) ||
+                await CommandHandler.TryHandleAsync(speaker, text)) return;
 
             long me = speaker.CharacterId;
             var state = speaker.State;
@@ -82,7 +83,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 case ChatChannel.General:
                     // The map's, not the server's.
-                    return speaker.Map.Recipients(speaker.Id);
+                    return speaker.Map.Recipients(speaker.Id, speaker.State.FightId)
+                        .Where(target => !Contacts.Shuts(target.AccountId, speaker.AccountId)).ToArray();
                 case ChatChannel.Guild:
                     return GuildStore.GuildOf(me) is { } guild ? Members(GuildStore.Members(guild.Id).Select(m => m.CharacterId)) : [];
                 case ChatChannel.Alliance:

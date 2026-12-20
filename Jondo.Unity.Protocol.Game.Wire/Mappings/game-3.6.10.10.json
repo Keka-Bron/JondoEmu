@@ -13066,6 +13066,51 @@
         "gaul": "Name",
         "gaun": "Tag"
       }
+    },
+    "jik": {
+      "name": "GuildBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "ftnd": "Content"
+      }
+    },
+    "iuf": {
+      "name": "EquipmentViewContentEvent",
+      "kind": "event",
+      "fields": {
+        "friz": "Objects",
+        "frja": "Kamas"
+      }
+    },
+    "iuy": {
+      "name": "InventoryObjectsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "frmb": "Objects"
+      }
+    },
+    "kpi": {
+      "name": "ContactRemovedEvent",
+      "kind": "event",
+      "fields": {
+        "fynd": "Success",
+        "fyne": "Contact"
+      }
+    },
+    "jjf": {
+      "name": "GuildBulletinEvent",
+      "kind": "event",
+      "fields": {
+        "ftqj": "BulletinInfo"
+      }
+    },
+    "jle": {
+      "name": "GuildContributionResultEvent",
+      "kind": "event",
+      "fields": {
+        "ftwr": "Kamas",
+        "ftws": "ContributionLeft"
+      }
     }
   },
   "enums": {

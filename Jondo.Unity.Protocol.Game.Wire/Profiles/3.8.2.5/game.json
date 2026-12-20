@@ -13021,6 +13021,51 @@
         "geop": "Name",
         "geoq": "Tag"
       }
+    },
+    "jjc": {
+      "name": "GuildBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "fxop": "Content"
+      }
+    },
+    "iuw": {
+      "name": "EquipmentViewContentEvent",
+      "kind": "event",
+      "fields": {
+        "fvjy": "Objects",
+        "fvjz": "Kamas"
+      }
+    },
+    "iwt": {
+      "name": "InventoryObjectsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "fvrl": "Objects"
+      }
+    },
+    "krx": {
+      "name": "ContactRemovedEvent",
+      "kind": "event",
+      "fields": {
+        "gcwa": "Success",
+        "gcvz": "Contact"
+      }
+    },
+    "jkl": {
+      "name": "GuildBulletinEvent",
+      "kind": "event",
+      "fields": {
+        "fxut": "BulletinInfo"
+      }
+    },
+    "jmr": {
+      "name": "GuildContributionResultEvent",
+      "kind": "event",
+      "fields": {
+        "fyda": "Kamas",
+        "fydc": "ContributionLeft"
+      }
     }
   },
   "enums": {
