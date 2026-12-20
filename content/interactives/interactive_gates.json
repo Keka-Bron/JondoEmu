@@ -12,6 +12,7 @@
     "Levers and their target states are defined separately in interactive_triggers.json."
   ],
   "gates": [
+    {"map": 30672658, "element": 496929, "cells": [264, 277], "why": "DPLN La panoplie du milicien and JOL. INFERRED links, cells, fight grades, automaton rooms, plate coordinates and timeouts. Native pirate mineral drop, Norb gives 9101. The journal lists kryptonite before the ship but Nara accepts all four stacks together at the end."},
     {"map": 30672658, "element": 496928, "cells": [272, 273], "why": "DPLN Pour vivre heureux. INFERRED plate cells, lever and gate timings, hidden floor tile and landing cells. The four miners hold two rooms while the fifth pulls the cart lever in the next room."},
     {
       "map": 34340864,

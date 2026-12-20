@@ -2162,7 +2162,7 @@ namespace Jondo.Unity.Server.Managers
         /// Closes the objectives in hand bound to others being done (QuestBindingKind.Objectives):
         /// the tutorial's 19253, once 1629's five resources are gathered.
         /// </summary>
-        private static async Task AfterObjectivesAsync(GameSession session)
+        internal static async Task AfterObjectivesAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
             var log = Log;

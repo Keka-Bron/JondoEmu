@@ -17,6 +17,20 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public sealed class PlateGateLeverTests
     {
+        [Fact]
+        public void A_letter_only_counts_on_its_own_plate()
+        {
+            var gate = new PlateGates.Gate { Plates = [352, 270, 414, 426], PlateCriteria = ["PO=17277", "PO=17278", "PO=17279", "PO=17278"] };
+            bool HasA(string condition) => condition == "PO=17278";
+            Assert.True(gate.Accepts(270, HasA));
+            Assert.True(gate.Accepts(426, HasA));
+            Assert.False(gate.Accepts(352, HasA));
+            Assert.False(gate.Accepts(414, HasA));
+            Assert.False(gate.Accepts(1, HasA));
+            Assert.False(new PlateGates.Gate { Plates = [1, 2], PlateCriteria = ["PO=17278"] }.Accepts(1, HasA));
+            Assert.True(new PlateGates.Gate { Plates = [1] }.Accepts(1, _ => false));
+        }
+
         private readonly ITestOutputHelper _out;
         public PlateGateLeverTests(ITestOutputHelper output) => _out = output;
 
