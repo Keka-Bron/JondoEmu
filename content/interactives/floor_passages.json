@@ -48,6 +48,7 @@
     }
   ],
   "passages": [
+    {"map": 156501762, "cell": 221, "toMap": 160169984, "toCell": 199, "criterion": "(Qa=303&Qo>1146)|Qf=303", "why": "INFERRED links, cells and grade. DPLN Une Corne Edfrit sans sel, JOL 61–100, native 10279, graphic 49824 and map graph. The old entrance 223 is blocked. 221 is its nearest walkable tile behind the trunk. Keep the ship doorway 273 separate."},
     {"map": 156500994, "cell": 319, "toMap": 157811714, "toCell": 352, "criterion": "(Qa=294|Qa=295|Qf=295)&POE6764,1&PO=10025", "why": "DPLN Une rumeur intéressante and Investigations à Moon. INFERRED reply links, Moon cells and guide order. The journal points outside the Amakna tavern, Laura is in its right-hand room on 99094025. East tile next to the legacy 320 entrance. Use the actual hat and boost item from effect 209."},
     {"map": 157811714, "cell": 310, "toMap": 156500994, "toCell": 318, "why": "DPLN Une rumeur intéressante and Investigations à Moon. INFERRED reply links, Moon cells and guide order. The journal points outside the Amakna tavern, Laura is in its right-hand room on 99094025. East tile next to the legacy 320 entrance. Use the actual hat and boost item from effect 209."},
     {"map": 88080663, "cell": 94, "toMap": 99090947, "toCell": 275, "why": "DPLN Pour vivre heureux. INFERRED plate cells, lever and gate timings, hidden floor tile and landing cells. The four miners hold two rooms while the fifth pulls the cart lever in the next room."},

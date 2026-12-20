@@ -57,6 +57,7 @@ namespace Jondo.Unity.Replay.Tests
             SkillManager.Initialize();
             RecipeManager.Initialize();
             Interactives.Initialize();
+            Workshops.Initialize();
             Companions.Initialize();
             TeleportManager.Initialize();
             Resources.Initialize();

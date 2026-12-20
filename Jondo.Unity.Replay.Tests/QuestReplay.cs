@@ -952,7 +952,69 @@ namespace Jondo.Unity.Replay.Tests
                                     choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
                 }
+            // Some deliveries take several products together. The recipe is available only
+            // after the preceding reply. Make each one at an actual station before trying the
+            // hand-in again. HandOverAsync remains the fallback if a material has no source.
+            foreach (int item in wanted.Distinct().Where(i => i > 0 && Equipment.HowMany(i) == 0).Take(6))
+            {
+                if (!RecipeManager.TryGetByResult(item, out var recipe)) continue;
+                string gate = DatabaseManager.GetItemTemplateCriterion(item, "craftConditionalCriterion");
+                if (!string.IsNullOrEmpty(gate) && ItemCriteria.Holds(gate))
+                    fetched |= await MakeAsync(recipe, new HashSet<int>());
+            }
             return fetched;
+        }
+
+        private static readonly Lazy<HashSet<int>> Gatherable = new(() =>
+            Interactives.MapIds.SelectMany(Resources.On).Select(r => r.ItemId).ToHashSet());
+
+        private static readonly Lazy<Dictionary<int, (long Map, int Element)>> Benches = new(() =>
+            Interactives.MapIds.SelectMany(map => Workshops.On(map).SelectMany(station =>
+                station.Station.Skills.Select(skill => (skill, map, station.Element.Id))))
+                .GroupBy(x => x.skill).ToDictionary(g => g.Key, g => (g.First().map, g.First().Id)));
+
+        // As for shops and monster drops, source the raw materials only. The server checks
+        // the recipe and consumes the ingredients. Never create the requested product here.
+        private async Task<bool> MakeAsync(RecipeDefinition recipe, HashSet<int> path)
+        {
+            if (path.Count >= 5 || !Benches.Value.TryGetValue(recipe.SkillId, out var bench)
+                || !path.Add(recipe.ResultId)) return false;
+            try
+            {
+                foreach (var part in recipe.Ingredients)
+                {
+                    int missing = part.Quantity - Equipment.HowMany(part.ItemId);
+                    if (missing <= 0) continue;
+                    if (Fought(part.ItemId) || Gatherable.Value.Contains(part.ItemId))
+                    {
+                        if (!await Equipment.GiveAsync(_session, part.ItemId, missing)) return false;
+                    }
+                    else if (missing != 1 || !RecipeManager.TryGetByResult(part.ItemId, out var sub)
+                             || !await MakeAsync(sub, path)) return false;
+                }
+
+                var map = State.MapId;
+                int job = recipe.JobId;
+                State.Jobs.TryGetValue(job, out var old);
+                try
+                {
+                    State.MapId = bench.Map;
+                    State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
+                    await WorkshopHandler.OpenAsync(_session, bench.Element, recipe.SkillId);
+                    await WorkshopHandler.SelectRecipeAsync(_session, recipe.ResultId);
+                    int before = Equipment.HowMany(recipe.ResultId);
+                    await WorkshopHandler.CraftAsync(_session, true);
+                    return Equipment.HowMany(recipe.ResultId) > before;
+                }
+                finally
+                {
+                    await WorkshopHandler.CloseAsync(_session);
+                    State.MapId = map;
+                    if (old == null) State.Jobs.Remove(job);
+                    else State.Jobs[job] = old;
+                }
+            }
+            finally { path.Remove(recipe.ResultId); }
         }
 
         /// <summary>
