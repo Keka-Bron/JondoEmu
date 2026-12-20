@@ -8,6 +8,28 @@ namespace Jondo.Unity.Tests.World;
 public sealed class BontaTrialsTests
 {
     [Fact]
+    public async System.Threading.Tasks.Task Ilyzaelle_can_retreat_again_after_the_immunity_expires()
+    {
+        if (SpellEffects.De(9047, 1).Count == 0) return;
+        var fight = new FightInstance(7, 184686337);
+        var player = new Fighter { Id = 1, CellId = 214, Level = 191, MaxHP = 10000, CurrentHP = 10000 };
+        var boss = new Fighter { Id = -1, CellId = 437, MonsterId = 4967, Level = 220,
+            IsMonster = true, MaxHP = 42000, CurrentHP = 30837, Conducta = (9052, 1) };
+        fight.AddPlayer(player);
+        fight.AddMonster(boss);
+        fight.StartFight();
+        await FightHandler.AplicarEfectosAsync(null, fight, boss, 9047, 1, boss,
+            EffectEngine.AlLanzar, boss.CellId);
+        var hook = Assert.Single(boss.Buffs.ActiveSpells, h => h.Hechizo == 25127 && h.Grado == 2);
+        Assert.True(hook.Vivo(fight.RoundNumber + 4));
+        boss.Buffs.BarrerEnganches(fight.RoundNumber + 4);
+        boss.CurrentHP = 19562;
+        await FightHandler.DispararAsync(null, fight, boss, "TR25124");
+        Assert.True(boss.Buffs.TieneEstado(555));
+        Assert.Contains(boss.Buffs.ActiveSpells, h => h.Hechizo == 9048 && h.Grado == 2);
+    }
+
+    [Fact]
     public void Lacame_needs_the_expired_blood_state_before_spending_it()
     {
         var fight = new FightInstance(7, 178520066);

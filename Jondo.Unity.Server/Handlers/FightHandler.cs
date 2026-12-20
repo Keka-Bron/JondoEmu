@@ -6991,6 +6991,14 @@ namespace Jondo.Unity.Server.Handlers
                     }
                 }
                 if (hasta >= 0 && !alternating) hasta = Math.Max(hasta, byTheRowsLeft);
+                // Ilyzaelle's return casts 25127 at grade 2. Unlike the immunity
+                // for one turn, this row must still hear TR25124 when her second
+                // life threshold breaks. The threshold itself is spent once.
+                if (grupo.Key.Sobre.MonsterId == 4967 && grupo.Key.Quien == grupo.Key.Sobre.Id
+                    && grupo.Key.HechizoOrigen == 25127 && grupo.Key.NivelOrigen == 2
+                    && grupo.Any(c => c.Efecto?.Triggers == "TR25124"
+                                      && Managers.EffectEngine.WaitsWithNoLimit(c.Efecto)))
+                    hasta = -1;
                 // Taken off again later in the same cast: the rows are armed once the cast is
                 // done, so a 406 on that spell further down -- from a child, by somebody else --
                 // found nothing to take. The Bworker's Hunt (8676) gives him 3 MP at his next
