@@ -15,6 +15,9 @@
     "Prefer defining gate cells once in interactive_gates.json, independently from these actions."
   ],
   "triggers": [
+    {"map": 214435842, "element": 539704, "targets": [{"element": 539704, "state": 1, "timeoutSeconds": 120}], "why": "DPLN Le cristal de Kain Dharyn. INFERRED links from client 6249-68, 48561-67 and 48590-92, 49099-100. Native Sabine drop 9993. Guard opposite Oto, player opposite Mak. INFERRED cells 388 and 399, stations, two-minute shared window, floor links. The three craftsmen may be one character."},
+    {"map": 214435842, "element": 539705, "targets": [{"element": 539705, "state": 1, "timeoutSeconds": 120}], "why": "DPLN Le cristal de Kain Dharyn. INFERRED links from client 6249-68, 48561-67 and 48590-92, 49099-100. Native Sabine drop 9993. Guard opposite Oto, player opposite Mak. INFERRED cells 388 and 399, stations, two-minute shared window, floor links. The three craftsmen may be one character."},
+    {"map": 214435842, "element": 539706, "targets": [{"element": 539706, "state": 1, "timeoutSeconds": 120}], "why": "DPLN Le cristal de Kain Dharyn. INFERRED links from client 6249-68, 48561-67 and 48590-92, 49099-100. Native Sabine drop 9993. Guard opposite Oto, player opposite Mak. INFERRED cells 388 and 399, stations, two-minute shared window, floor links. The three craftsmen may be one character."},
     {"map": 217317376, "element": 521785, "targets": [{"element": 523242, "targetMap": 217317380, "state": 1, "timeoutSeconds": 30}], "why": "DPLN À la rescousse d'un incapable. Eight guards on 217317376. Lever 521785, gate 523242. INFERRED 30-second lever window, analogous to 93. Trof is follower 2134."},
     {
       "map": 34340864,

@@ -1176,8 +1176,21 @@ namespace Jondo.Unity.Server.Handlers
                 ? (HasTradeCurrency(choice) ? null : "trade (currency unavailable)")
                 : ChoiceBlocker(SessionContext.Current, choice, npcId);
 
+        // A separate Brakmarian must be standing opposite Oto. Evaluate side and
+        // rank in the guard's session rather than using the quest owner's alignment.
+        private static bool IsSabineGuard(GameSession speaker, GameSession guard)
+        {
+            if (speaker.CharacterId == guard.CharacterId || guard.State.CellId != 388 || guard.State.IsInFight)
+                return false;
+            using var context = SessionContext.Push(guard);
+            return Managers.PlayerCriteria.Met("Ps=2&Pa>9", guard.State.MapId);
+        }
+
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            if (choice.Quest == 252 && choice.Reply == 64626 &&
+                !SessionRegistry.OnMap(session.State.MapId).Any(player => IsSabineGuard(session, player)))
+                return "missing Brakmar guard";
             if (choice.RequiresOpenElement != 0 && !Managers.InteractiveTriggers.TargetsOn(session.State.MapId)
                 .Any(target => target.Target.Element == choice.RequiresOpenElement && target.State == Managers.InteractiveTriggers.OpenState))
                 return "gate closed";
@@ -1214,6 +1227,20 @@ namespace Jondo.Unity.Server.Handlers
             // A colour dungeon's boss room only for the colours won (the Gelatinous Dimension's puddles).
             if (choice.TeleportsTo != 0 && !Managers.DungeonPuddles.Opens(session.CharacterId, choice.TeleportsTo)) return $"teleport {choice.TeleportsTo} (dungeon conditions)";
             if (choice.Cells.Count > 0 && !choice.Cells.Contains(state.CellId)) return $"cells {string.Join(",", choice.Cells)} (current {state.CellId})";
+            if (choice.PlateItem > 0)
+            {
+                // Check the speaker and every other plate again at reply time. Use persisted
+                // inventory for helpers rather than enumerating another session's mutable bag.
+                var occupants = SessionRegistry.OnMap(state.MapId)
+                    .Where(player => !player.State.IsInFight && choice.Cells.Contains(player.State.CellId))
+                    .Select(player => (player.State.CharacterId, player.State.CellId)).ToArray();
+                bool Carries(long id) => DatabaseManager.LoadInventory(id)
+                    .Any(item => item.ItemId == choice.PlateItem && item.Quantity > 0);
+                if (choice.Cells.Count == 0 || !Carries(state.CharacterId) ||
+                    choice.Cells.Any(cell => cell != state.CellId && !occupants.Any(person =>
+                        person.CellId == cell && person.CharacterId != state.CharacterId && Carries(person.CharacterId))))
+                    return "missing player or item on a plate";
+            }
             if (!choice.MarksAllow(state.ElementsUsed)) return $"marksBelow {string.Join(",", choice.MarksBelow)} / marksReached {string.Join(",", choice.MarksReached)}";
             if (NotItsTurnYet(choice)) return $"objective not yet revealed: {string.Join(",", choice.Objectives())}";
             if (!ItsQuestIsOpenToHim(choice))

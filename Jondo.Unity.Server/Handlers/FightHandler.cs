@@ -15493,6 +15493,18 @@ namespace Jondo.Unity.Server.Handlers
 
             foreach (var kv in loot)
             {
+                // The turtle brain in 91 and 411 has a five-minute lifetime. The ordinary
+                // stack path discards its native receipt date (805), so even a new drop
+                // would be rejected by Sbab. Keep that date through a reconnect.
+                if (kv.Key == 2354 && DatabaseManager.TryGetItemTemplateEffects(kv.Key, out var dated))
+                {
+                    for (int n = 0; n < kv.Value; n++)
+                    {
+                        var brain = DatabaseManager.AddPieceToInventory(GameState.CharacterId, kv.Key, dated);
+                        if (brain != null) pieces.Add(brain);
+                    }
+                    continue;
+                }
                 var template = Managers.Forgemagic.TemplateOf(kv.Key);
                 if (template == null || template.Lines.Count == 0 || !Managers.RandomLoot.IsWorn(template.Type))
                 {

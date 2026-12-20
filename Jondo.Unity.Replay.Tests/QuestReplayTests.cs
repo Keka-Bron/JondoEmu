@@ -44,6 +44,8 @@ namespace Jondo.Unity.Replay.Tests
             // replay's clock sits in June, so every event is held open here, as on the Events page.
             foreach (int season in SeasonalEvents.Events) SeasonalEvents.ForcedOn[season] = true;
             DatabaseManager.Initialize();
+            // Entry ambushes compose their groups from monster templates.
+            MobSpawnManager.EnsureMonsterData();
             DungeonManager.Initialize();
             MapManager.Initialize();
             ExperienceTable.Initialize();

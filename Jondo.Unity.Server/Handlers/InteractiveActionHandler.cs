@@ -11,6 +11,14 @@ namespace Jondo.Unity.Server.Handlers
     /// <summary>Single door for the <c>iwo</c> requests the client sends.</summary>
     public static class InteractiveActionHandler
     {
+        private static int KainStationJob(int element) => element switch
+        {
+            539704 => 63, // jewelmagus
+            539705 => 26, // alchemist
+            539706 => 24, // miner
+            _ => 0,
+        };
+
         public static async Task UseAsync(GameSession session, InteractiveUseRequest request)
         {
             using var context = SessionContext.Push(session);
@@ -54,6 +62,23 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Interactives] Unresolved selection: map {mapId}, element {elementId}, instance {skillInstanceId}.");
                 return;
+            }
+
+            // The three stations may be operated by one artisan or by several.
+            // Only a qualified pull opens its own timed trigger. Check all three
+            // before the quest can consume the crystal and reagents at the square.
+            if (mapId == 214435842)
+            {
+                int job = KainStationJob(elementId);
+                if (job != 0 && session.State.JobLevel(job) < 116) return;
+                if (elementId == 539597)
+                {
+                    var active = new HashSet<int>();
+                    foreach (var (target, state) in InteractiveTriggers.TargetsOn(mapId))
+                        if (state == InteractiveTriggers.OpenState && KainStationJob(target.Element) != 0)
+                            active.Add(target.Element);
+                    if (active.Count != 3) return;
+                }
             }
 
             if (await VulkaniaShells.TryGatherAsync(session, mapId, elementId)) return;

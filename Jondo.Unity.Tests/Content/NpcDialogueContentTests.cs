@@ -71,6 +71,20 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void Item_on_each_plate_survives_saving_the_dialogue()
+        {
+            NpcDialogueContent.Save(_path, new[]
+            {
+                Tree(962, 6236, Line(6236, new DialogueChoice { Reply = 5466, Cells = new[] { 10, 11, 12 }, PlateItem = 9935 })),
+            });
+            var tree = NpcDialogueContent.For(NpcDialogueContent.Load(_path), 962, 0);
+            var choice = tree!.Line(6236)!.Choice(5466)!;
+            Assert.Equal(9935, choice.PlateItem);
+            Assert.Equal(new[] { 10, 11, 12 }, choice.Cells);
+            Assert.Equal(0, Choice(1199).PlateItem);
+        }
+
+        [Fact]
         public void A_passage_reference_survives_saving_the_dialogue()
         {
             NpcDialogueContent.Save(_path, new[]

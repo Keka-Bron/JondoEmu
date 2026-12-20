@@ -889,6 +889,16 @@ namespace Jondo.Unity.Replay.Tests
             // First with what the quest has given; then with what it asks for put in the bag.
             // And then with the way to each of its replies opened, whatever it looks for.
             var replies = RepliesFor(objective.Id).Take(4).ToList();
+            // The guard outside Sabine's prison only speaks after the indoor ambush.
+            // Visit the map and let the normal encounter earn the mark before trying
+            // the conversation. Never grant a victory on a missing or lost fight.
+            foreach (var reply in replies)
+            {
+                int mark = reply.Choice.AfterElement;
+                if (mark >= 0 || State.ElementsUsed.Contains(mark)) continue;
+                var entry = NpcFights.Loaded.FirstOrDefault(f => f.OnEnter && f.Marks == mark);
+                if (entry != null) await GoAsync(entry.MapId);
+            }
             for (int round = 0; round < 3 + replies.Count; round++)
             {
                 // Whoever only comes out after dark: the same again, at night.
