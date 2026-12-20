@@ -132,6 +132,7 @@ namespace Jondo.Unity.Replay.Tests
         private readonly long _character;
         private readonly List<string> _trouble = new();
         private bool _handed;
+        private HashSet<int>? _openingVictories;
         private int _stand;   // the cell a reply wants him on
         private int _playing;
         private bool _owed;   // past the quest's own start condition: no other quest is owed from here on
@@ -241,7 +242,13 @@ namespace Jondo.Unity.Replay.Tests
             var done = new Dictionary<int, How>();
             _playing = quest.Id;
             _handed = false;
+            // Accepting a quest can start and finish a real fight before TakeAsync returns.
+            // Finished steps no longer carry their list of checked objectives.
+            _openingVictories = new HashSet<int>();
             bool taken = await TakeAsync(quest);
+            if (taken)
+                foreach (int id in _openingVictories) Note(done, id, _handed ? How.WithItems : How.Played);
+            _openingVictories = null;
             if (!taken) Trouble("not taken: " + await WhyNotTakenAsync(quest));
             // What the hand-over itself does: «A Torturous Enquiry - Identification» (748) is handed over in Tony
             // Bleurgh's Barnacabin, which is objective 4729, reaching it, done at once.
@@ -1378,7 +1385,18 @@ namespace Jondo.Unity.Replay.Tests
                         fight.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = monster, MaxHP = 1, CurrentHP = 0 });
                 fight.TimedWaves.Clear();
                 foreach (var loser in fight.Todos.Where(f => lose ? f.TeamId == 0 : f.TeamId != 0).ToList()) loser.CurrentHP = 0;
+                int? offeredObjective = null;
+                if (_openingVictories != null && !lose && Log.Run(_playing) is { Finished: false } run &&
+                    Book.Step(run.StepId) is { } step && step.Objectives.Count() == 1)
+                {
+                    var objective = step.Objectives.Single();
+                    if (objective.MonsterId > 0 && !run.Done.Contains(objective.Id) && run.IncludesObjective(objective.Id)
+                        && fight.Todos.Any(f => f.TeamId != 0 && f.MonsterId == objective.MonsterId))
+                        offeredObjective = objective.Id;
+                }
                 await FightHandler.CheckFightOverAsync(null!, fight, skipWaves: true);
+                if (offeredObjective is int won && Log.Run(_playing) is { Finished: true })
+                    _openingVictories!.Add(won);
                 if (State.FightId == fight.FightId) { State.FightId = 0; State.IsInFight = false; }
                 await ScriptedFightHandler.OnMapLoadedAsync(_session);
             }
