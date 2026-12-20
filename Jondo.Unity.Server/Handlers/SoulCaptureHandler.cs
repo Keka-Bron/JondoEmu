@@ -27,6 +27,21 @@ namespace Jondo.Unity.Server.Handlers
         private static Task WriteAsync(NetworkStream stream, byte[] frame)
             => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
 
+        // A Hordemon yields a quest item, not a stone that can be released at the
+        // arena. Follow the monster's own row (including the not-carried check).
+        // One eligible soul per fight, even for groups with several different kinds.
+        internal static int HordemonSoul(IEnumerable<SoulCapture.Soul> souls, int power,
+            bool seeking, Func<int, IEnumerable<(int ObjectId, string Criterion)>> rows,
+            Func<int, string, bool> eligible)
+        {
+            if (!seeking || power < 190) return 0;
+            foreach (int monster in souls.Select(s => s.Monster).Distinct().Where(m => m is >= 3840 and <= 3843))
+                foreach (var (item, criterion) in rows(monster))
+                    if (item is >= 34225 and <= 34228 && criterion.Length > 0 && eligible(monster, criterion))
+                        return item;
+            return 0;
+        }
+
         public static async Task<int?> FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
         {
             if (!won || fight.SoulStoneFight == true) return null;
@@ -57,7 +72,10 @@ namespace Jondo.Unity.Server.Handlers
                         && !fight.Gone.Contains(f.Id) && f.Buffs.TieneEstado(SoulCapture.SeekerState))))
                 return null;
 
-            var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice);
+            int questItem = HordemonSoul(souls, maxLevel, me.Buffs.TieneEstado(SoulCapture.SeekerState),
+                DatabaseManager.GetMonsterSouls, (monster, criterion) =>
+                    FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster));
+            var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice, questItem);
             if (stones.Count == 0)
             {
                 Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s stone (level {maxLevel}) captures nothing: " +
@@ -72,7 +90,7 @@ namespace Jondo.Unity.Server.Handlers
                 .FirstOrDefault(row => row.Template?.Type is SoulCapture.GuardianType or SoulCapture.ArchmonsterType
                     && FightHandler.SeLoLleva(fight, AsCarried(row.Criterion), monsterId: row.Soul.Monster));
             if (named.Template != null) full = SoulCapture.WithTemplate(full, named.Template);
-            else Console.WriteLine($"[Souls] No eligible named stone template for {string.Join(", ", souls.Select(s => s.Monster))}; " +
+            else if (questItem == 0) Console.WriteLine($"[Souls] No eligible named stone template for {string.Join(", ", souls.Select(s => s.Monster))}; " +
                                    $"using legacy stone {full.Item}.");
 
             if (!fight.TryClaimSoulCapture(who, shared)) return null;
@@ -80,7 +98,11 @@ namespace Jondo.Unity.Server.Handlers
             try
             {
                 if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, stone.Uid)) return null;
-                if (!await GrantAsync(stream, full)) return null;
+                if (questItem != 0)
+                {
+                    if (!await Equipment.GiveAsync(SessionContext.Current, questItem, 1)) return null;
+                }
+                else if (!await GrantAsync(stream, full)) return null;
                 captured = true;
             }
             finally
@@ -101,6 +123,13 @@ namespace Jondo.Unity.Server.Handlers
                 else Console.WriteLine($"[Souls] Equipped replacement empty soul stone {stone.Template}.");
             }
             else Console.WriteLine($"[Souls] No replacement empty soul stone {stone.Template} available.");
+
+            if (questItem != 0)
+            {
+                await Quests.OnGatheredAsync(SessionContext.Current, questItem, roleplayMap);
+                Console.WriteLine($"[Souls] Captured one Hordemon for item {questItem}.");
+                return questItem;
+            }
 
             foreach (var monster in full.Souls.Select(s => s.Monster).Distinct())
                 foreach (var (item, criterion) in DatabaseManager.GetMonsterSouls(monster))

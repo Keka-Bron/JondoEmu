@@ -19,6 +19,31 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public class SoulCaptureTests
     {
+        [Fact]
+        public void Hordemons_need_the_spell_an_adequate_stone_and_an_unclaimed_quest_soul()
+        {
+            SoulCapture.Soul[] group = [
+                new(3841, 1, 162, false, false), new(3841, 1, 162, false, false),
+                new(3840, 1, 165, false, false), new(3843, 1, 160, false, false)
+            ];
+            int Pick(int power, bool seeking, bool eligible = true) =>
+                SoulCaptureHandler.HordemonSoul(group, power, seeking,
+                    m => [(34228 - (m - 3840), "Qa=328")],
+                    (monster, criterion) => eligible && monster != 3841 && criterion == "Qa=328");
+            Assert.Equal(0, Pick(150, true));
+            Assert.Equal(0, Pick(190, false));
+            Assert.Equal(0, Pick(190, true, false));
+            int item = Pick(190, true);
+            Assert.Equal(34228, item);
+            Assert.Empty(SoulCapture.Capture(group, 190, 100, new Random(1)));
+            Assert.Empty(SoulCapture.Capture(group, 190, 0, new Random(1), item));
+            Assert.Empty(SoulCapture.Capture(group.Append(new(123, 1, 191, false, false)).ToList(),
+                190, 100, new Random(1), item));
+            var captured = Assert.Single(SoulCapture.Capture(group, 190, 100, new Random(1), item));
+            Assert.Equal(item, captured.Item);
+            Assert.Empty(captured.Effects);
+        }
+
         private static readonly Equipment.ItemEffect[] Small =
         {
             new(SoulCapture.PowerEffect, 50, 100, 0),
