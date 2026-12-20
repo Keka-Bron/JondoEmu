@@ -349,6 +349,12 @@ namespace Jondo.Unity.Replay.Tests
                     var path = here.Path.Append(choice).ToList();
                     if (!ReferenceEquals(choice, wanted)) { if (choice.Next != 0) from.Enqueue((choice.Next, path, here.Opening)); continue; }
                     _stand = path.SelectMany(step => step.Cells).Concat(here.Opening?.Cells ?? Array.Empty<int>()).FirstOrDefault();
+                    // Nothing but items monsters drop on the way, and every step already reached: that is played.
+                    bool onlyFought = here.Opening is not { } first
+                        || first.AfterElement == 0 && Fought(first.HoldsItem) && Ways(first.Criterion)[0].All(Holds);
+                    onlyFought &= path.All(step => step.AfterElement == 0 && !(step.AfterQuest && step.Quest != 0)
+                        && step.AfterObjectives.Append(step.AfterObjective).All(objective => objective == 0 || Log.ObjectiveDone(objective))
+                        && Fought(step.Holds) && Fought(step.Takes) && Ways(step.Criterion)[0].All(Holds));
                     if (here.Opening is { } opening)
                     {
                         if (opening.AfterElement != 0) State.ElementsUsed.Add(opening.AfterElement);
@@ -364,7 +370,7 @@ namespace Jondo.Unity.Replay.Tests
                         await CarryAsync(step.Takes, step.TakesCount);
                         foreach (var one in Ways(step.Criterion)[0]) Grant(one, _playing);
                     }
-                    _handed = true;
+                    if (!onlyFought) _handed = true;
                     return;
                 }
             }
@@ -409,8 +415,30 @@ namespace Jondo.Unity.Replay.Tests
         private async Task CarryAsync(int item, int count)
         {
             int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(item);
-            if (missing > 0 && await Equipment.GiveAsync(_session, item, missing)) _handed = true;
+            // An item some monster drops is fought for, which is playing; only the others are handed.
+            if (missing > 0 && await Equipment.GiveAsync(_session, item, missing) && !Dropped.Value.Contains(item)) _handed = true;
         }
+
+        private static bool Fought(int item) => item == 0 || Dropped.Value.Contains(item);
+
+        /// <summary>The items a monster drops in a fight, from the monsters' own drop tables.</summary>
+        private static readonly Lazy<HashSet<int>> Dropped = new(() =>
+        {
+            var items = new HashSet<int>();
+            var monsters = new List<int>();
+            using (var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString))
+            {
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT Id FROM MonsterTemplates;";
+                using var rows = command.ExecuteReader();
+                while (rows.Read()) monsters.Add(rows.GetInt32(0));
+            }
+            foreach (int monster in monsters)
+                foreach (var drop in DatabaseManager.GetMonsterDrops(monster, 0))
+                    if (drop.PercentDrop > 0) items.Add(drop.ObjectId);
+            return items;
+        });
 
         private static readonly Lazy<List<(int NpcId, long MapId, NpcDialogue Tree)>> Written = new(() =>
             NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile)).Rows
@@ -964,7 +992,7 @@ namespace Jondo.Unity.Replay.Tests
             {
                 int missing = count - Equipment.HowMany(item);
                 if (missing <= 0) continue;
-                if (await Equipment.GiveAsync(_session, item, missing)) _handed = true;
+                if (await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
             }
             foreach (int worn in (binding?.Worn.Select(w => w.Item) ?? Array.Empty<int>()).Concat(binding?.Wears ?? Array.Empty<int>()))
                 if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }
