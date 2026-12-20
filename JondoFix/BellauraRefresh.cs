@@ -12,9 +12,9 @@ using UnityEngine;
 namespace JondoFix
 {
     /// <summary>
-    /// Replay a native halo drawing update after the frame's buff/state changes have settled.
-    /// Only the renderer is called: no new spell, buff, counter or movement is produced.
-    /// Native playtesting of the immediate visual result is still required.
+    /// Redraw a Bellaphone halo when its current fight-state snapshot changes, even
+    /// when the native renderer receives no movement notification. Rendering uses
+    /// the live buff IDs and shape, never a saved EntityHaloInfo value-type copy.
     /// </summary>
     internal static class BellauraRefresh
     {
@@ -23,15 +23,15 @@ namespace JondoFix
         {
             internal HaloRenderer Renderer;
             internal long Actor;
-            internal EntityHaloInfo Halo;
             internal MethodBase Method;
-            internal int Frame;
+            internal string Drawn;
+            internal int DueFrame = -1;
         }
 
         private static readonly object Sync = new object();
-        private static readonly Dictionary<(IntPtr Renderer, long Actor, int Halo, long Caster), Entry> Pending = new();
-        private static readonly Dictionary<(IntPtr Renderer, long Actor, int Halo, long Caster), (int Forced, int Offset)> Shapes = new();
+        private static readonly Dictionary<(IntPtr Renderer, long Actor, int Halo, long Caster), Entry> Tracked = new();
         [ThreadStatic] private static bool _replaying;
+        private static int _nextPollFrame;
         private static int _warnings;
         private static int _reported;
         private static bool _installed;
@@ -60,7 +60,7 @@ namespace JondoFix
                     prefix: new HarmonyMethod(AccessTools.Method(typeof(ForgetScene), "Prefix")));
             }
             catch (Exception exception) { Warn(exception); }
-            MelonLogger.Msg($"[JondoFix] Bellaura refresh: {installed}/{ClientNames.HaloRefreshMethods.Length} native rendering hooks installed.");
+            MelonLogger.Msg($"[JondoFix] Bellaura refresh v3: {installed}/{ClientNames.HaloRefreshMethods.Length} native rendering hooks installed; live fight-state tracking with list reader.");
         }
 
         private static class ObserveNativeUpdate
@@ -73,22 +73,22 @@ namespace JondoFix
                     if (__instance.Pointer == IntPtr.Zero || __1.Pointer == IntPtr.Zero) return;
                     int halo = __1.haloId;
                     if (!(halo >= 11 && halo <= 16) && !(halo >= 32 && halo <= 35)) return;
-                    // Coalesce updates of the same actor/halo/source, keeping the newest native info.
-                    // Retain the first deadline so repeated notifications cannot postpone the redraw forever.
+                    // This argument is a native value-type snapshot. Keep its visual stamp,
+                    // not the object: size-only spells can replace it without calling us again.
                     var key = (__instance.Pointer, __0, __1.haloId, __1.casterId);
                     lock (Sync)
                     {
-                        var shape = (__1.m_forcedShape, __1.m_shapeOffset);
-                        if (Shapes.TryGetValue(key, out var seen) && seen == shape && !Pending.ContainsKey(key)) return;
-                        if (!Shapes.ContainsKey(key) && Shapes.Count >= 64) return;
-                        Shapes[key] = shape;
-                        int frame = Pending.TryGetValue(key, out var previous) ? previous.Frame : Time.frameCount + 2;
-                        if (!Pending.ContainsKey(key) && Pending.Count >= 64) return;
-                        Pending[key] = new Entry
+                        if (!Tracked.TryGetValue(key, out var entry))
                         {
-                            Renderer = __instance, Actor = __0, Halo = __1,
-                            Method = __originalMethod, Frame = frame
-                        };
+                            if (Tracked.Count >= 64) return;
+                            entry = new Entry();
+                            Tracked.Add(key, entry);
+                        }
+                        entry.Renderer = __instance;
+                        entry.Actor = __0;
+                        entry.Method = __originalMethod;
+                        entry.Drawn = Stamp(__1);
+                        entry.DueFrame = -1;
                     }
                 }
                 catch (Exception exception) { Warn(exception); }
@@ -102,42 +102,75 @@ namespace JondoFix
                 if (__instance == null) return;
                 lock (Sync)
                 {
-                    foreach (var key in Pending.Keys.Where(key => key.Renderer == __instance.Pointer).ToArray())
-                        Pending.Remove(key);
-                    foreach (var key in Shapes.Keys.Where(key => key.Renderer == __instance.Pointer).ToArray())
-                        Shapes.Remove(key);
+                    foreach (var key in Tracked.Keys.Where(key => key.Renderer == __instance.Pointer).ToArray())
+                        Tracked.Remove(key);
+                    _nextPollFrame = 0;
+                    _reported = 0;
                 }
             }
         }
 
         internal static void Tick()
         {
-            List<Entry> due;
+            KeyValuePair<(IntPtr Renderer, long Actor, int Halo, long Caster), Entry>[] tracked;
+            int frame = Time.frameCount;
             lock (Sync)
             {
-                if (Pending.Count == 0) return;
-                var keys = Pending.Where(pair => Time.frameCount >= pair.Value.Frame).Select(pair => pair.Key).ToArray();
-                due = new List<Entry>(keys.Length);
-                foreach (var key in keys) { due.Add(Pending[key]); Pending.Remove(key); }
+                if (!JondoFixMod.UseLocalRedirect) { Tracked.Clear(); return; }
+                if (Tracked.Count == 0 || frame < _nextPollFrame) return;
+                _nextPollFrame = frame + 2;
+                tracked = Tracked.ToArray();
             }
 
-            foreach (var entry in due)
+            foreach (var pair in tracked)
             {
+                var key = pair.Key;
+                var entry = pair.Value;
                 try
                 {
-                    if (!JondoFixMod.UseLocalRedirect || entry.Renderer == null || entry.Renderer.Pointer == IntPtr.Zero
-                        || entry.Halo == null || entry.Halo.Pointer == IntPtr.Zero) continue;
+                    if (entry.Renderer == null || entry.Renderer.Pointer == IntPtr.Zero)
+                    {
+                        lock (Sync) Tracked.Remove(key);
+                        continue;
+                    }
+                    var state = entry.Renderer?.CurrentFightState();
+                    // Missing/dead/dispelled halos must never be recreated from a saved copy.
+                    if (state == null
+                        || !state.TryCurrentHalo(key.Actor, key.Halo, key.Caster, out var halo)
+                        || halo == null || halo.Pointer == IntPtr.Zero || halo.haloId != key.Halo
+                        || halo.casterId != key.Caster || halo.buffIds == null || halo.buffIds.Length == 0)
+                    {
+                        lock (Sync) Tracked.Remove(key);
+                        continue;
+                    }
+                    string current = Stamp(halo);
+                    lock (Sync)
+                    {
+                        if (!Tracked.TryGetValue(key, out var owner) || !ReferenceEquals(owner, entry)) continue;
+                        if (current == entry.Drawn) { entry.DueFrame = -1; continue; }
+                        // Keep the first deadline but read the latest snapshot when drawing.
+                        if (entry.DueFrame < 0) entry.DueFrame = frame + 2;
+                        if (frame < entry.DueFrame) continue;
+                    }
                     _replaying = true;
-                    // This native method checks the current fight's buff IDs before updating its mark.
-                    // Removed buffs therefore do not create an old halo again.
-                    entry.Method.Invoke(entry.Renderer, new object[] { entry.Actor, entry.Halo });
-                    if (_reported++ < 12)
-                        MelonLogger.Msg($"[JondoFix] Bellaura redraw: actor={entry.Actor}, halo={entry.Halo.haloId}, source={entry.Halo.casterId}.");
+                    entry.Method.Invoke(entry.Renderer, new object[] { entry.Actor, halo });
+                    lock (Sync) { entry.Drawn = current; entry.DueFrame = -1; }
+                    if (_reported++ < 24)
+                        MelonLogger.Msg($"[JondoFix] Bellaura redraw v3: actor={key.Actor}, halo={key.Halo}, source={key.Caster}, forced={halo.m_forcedShape}, offset={halo.m_shapeOffset}, status={(int)halo.m_status}.");
                 }
-                catch (Exception exception) { Warn(exception); }
+                catch (Exception exception)
+                {
+                    lock (Sync) Tracked.Remove(key);
+                    Warn(exception);
+                }
                 finally { _replaying = false; }
             }
         }
+
+        private static string Stamp(EntityHaloInfo halo)
+            => $"{halo.m_forcedShape}:{halo.m_shapeOffset}:{(int)halo.m_status}|"
+                + (halo.m_shapes == null ? "" : string.Join(",", halo.m_shapes)) + "|"
+                + (halo.buffIds == null ? "" : string.Join(",", halo.buffIds.Select(buff => $"{buff.baseId}:{(int)buff.scope}")));
 
         private static void Warn(Exception exception)
         {

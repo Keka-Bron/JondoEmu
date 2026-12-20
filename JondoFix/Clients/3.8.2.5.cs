@@ -23,6 +23,7 @@ global using ShopPurchase = Il2Cpp.dky;
 global using WebService = Il2Cpp.eno;
 
 using Il2CppCore.Services.UI.MainMenu;
+using Il2CppCore.Features.Fight.FightStates.State;
 using UnityEngine.UIElements;
 
 namespace JondoFix
@@ -49,6 +50,19 @@ namespace JondoFix
 
         // Native halo mark updates (same signature in this client's four generated paths).
         internal static readonly string[] HaloRefreshMethods = { "bjaa", "kyg", "eqy", "caa" };
+
+        // The authoritative current snapshot, not an EntityHaloInfo captured by a movement callback.
+        internal static FightState CurrentFightState(this HaloRenderer renderer) => renderer.dyhi?.forc?.wcj();
+        internal static bool TryCurrentHalo(this FightState state, long actor, int halo, long caster, out EntityHaloInfo info)
+        {
+            // Do not call win(..., out EntityHaloInfo): this client's generated wrapper
+            // reserves an IntPtr for the 48-byte non-blittable native value-type output.
+            // The native win itself selects the first entry of wip's list; read that
+            // reference-returning list instead, without a native by-ref struct boundary.
+            var matches = state.wip(actor, halo, caster);
+            info = matches != null && matches.Count > 0 ? matches[0] : null;
+            return info != null;
+        }
 
         // The windows' common base.
         internal static VisualElement Root<T>(this Il2Cpp.gqx<T> window) => window.foyf;
