@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 977, "map": 157811714, "cell": 316, "orientation": 3, "criterion": "Qa=294|Qa=295|Qf=295", "why": "DPLN Une rumeur intéressante and Investigations à Moon. INFERRED reply links, Moon cells and guide order. The journal points outside the Amakna tavern, Laura is in its right-hand room on 99094025. East tile next to the legacy 320 entrance. Use the actual hat and boost item from effect 209."},
     {"npc": 972, "map": 30673925, "cell": 301, "orientation": 3, "criterion": "Qa=285&Qo>2838", "why": "DPLN La panoplie du milicien and JOL. INFERRED links, cells, fight grades, automaton rooms, plate coordinates and timeouts. Native pirate mineral drop, Norb gives 9101. The journal lists kryptonite before the ship but Nara accepts all four stacks together at the end."},
     {"npc": 1118, "map": 207622158, "cell": 372, "orientation": 3, "criterion": "Qa=284&Qo>2834&Qo<2836", "why": "DPLN La tactique des gens d'armes. INFERRED reply links, Dréna's cell, opponents and grades. Lenglad grade 1 for 135 and the three level 98 acolytes. Native drops 9100 (Qs=502) and follower 9096 (Qo=2836). The workshop ladder is in the world graph."},
     {"npc": 972, "map": 72619522, "cell": 302, "orientation": 3, "criterion": "Qa=283&Qo>2824&Qo<2829", "why": "DPLN Pour vivre heureux. INFERRED reply links and Nara cells. Free re-entry after 282. The client splits the hand-in: five stacks outside, then Zoth cloth in the workshop. Truche pieces use the native Qs=928 monster drops."},
@@ -6036,7 +6037,7 @@
       "npc": 151,
       "cell": 272,
       "orientation": 1,
-      "criterion": "(Qf=1667)|Qa=1668|Qf=1668|Qa=1667|Qf=1667|Qa=1665",
+      "criterion": "(Qf=1667)|Qa=1668|Qf=1668|Qa=1667|Qf=1667|Qa=1665|Qa=295",
       "why": "Propanzón Crizoe, the lone tourist of the isle of Moon [33,12]: the derived layer's cell and quests (1667, 1668), and also while «La sombra del reino» (1665) is in hand, whose «Pregúntale a un turista solo por la isla de Moon» (10140) is asked of him (26220). Dofus pour les noobs («L'ombre et la proie»): «Allez maintenant voir un touriste esseulé en [33,12] (map de gauche)»."
     },
     {

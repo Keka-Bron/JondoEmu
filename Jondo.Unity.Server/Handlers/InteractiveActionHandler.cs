@@ -218,6 +218,15 @@ namespace Jondo.Unity.Server.Handlers
             // it is one of their objectives; as the official server does it: in use, then the message.
             if (said != null)
             {
+                if (said.DepositMark != 0)
+                {
+                    if (said.DepositMark >= 0 || said.Takes.Length != 1 || said.Gives.Length != 0
+                        || string.IsNullOrWhiteSpace(said.Criterion) || !ItemCriteria.Holds(said.Criterion)) return;
+                    var (item, quantity) = said.Takes[0];
+                    if (await Equipment.TakeAndRememberUseAsync(session, item, quantity, said.DepositMark))
+                        await session.SendAsync(InteractiveUseMessages.Started(session, elementId, said.Skill));
+                    return;
+                }
                 if (said.ShowsNpc > 0 && said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))
                 {
                     await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,

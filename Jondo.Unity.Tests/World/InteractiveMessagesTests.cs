@@ -15,6 +15,24 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public sealed class InteractiveMessagesTests
     {
+        [Fact]
+        public void Forest_prison_pedestals_use_distinct_personal_deposits()
+        {
+            Load();
+            var rows = new[] { (148115971, 539387), (148115971, 539388), (148115971, 539389),
+                (148115971, 539390), (148112901, 539391), (148112901, 539392), (148112901, 539393) }
+                .Select(p => InteractiveMessages.Of(p.Item1, p.Item2)!).ToArray();
+            Assert.Equal(7, rows.Select(row => row.DepositMark).Distinct().Count());
+            Assert.All(rows, row =>
+            {
+                Assert.True(row.DepositMark < 0);
+                Assert.Contains("Qa=289", row.Criterion);
+                Assert.Empty(row.Gives);
+                Assert.Equal(1, Assert.Single(row.Takes).Count);
+            });
+            Assert.Equal(new[] { 1457, 1456, 1456, 1457, 519, 463, 1652 }, rows.Select(row => row.Takes[0].Item));
+        }
+
         private static void Load()
         {
             if (MapManager.GetMapInfo(190972421) == null) MapManager.Initialize();

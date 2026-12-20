@@ -86,6 +86,9 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>The character marker persisted when the actor is revealed.</summary>
             public int RevealMark { get; init; }
 
+            /// <summary>A negative, personal mark committed with the one stack deposited here.</summary>
+            public int DepositMark { get; init; }
+
             // SkillNamesDataRoot label, separate from the action's Skills ID.
             public int SkillName { get; init; }
             public int AfterElement { get; init; }
@@ -216,6 +219,7 @@ namespace Jondo.Unity.Server.Managers
                         Type = (int)Number(row, "type"),
                         ShowsNpc = (int)Number(row, "showsNpc"),
                         RevealMark = (int)Number(row, "revealMark"),
+                        DepositMark = (int)Number(row, "depositMark"),
                         SkillName = (int)Number(row, "skillName"),
                         AfterElement = (int)Number(row, "afterElement"),
                         OfferingItem = (int)Number(row, "offeringItem"),
