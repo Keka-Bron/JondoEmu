@@ -80,6 +80,8 @@
     "Quest bands go below -2000000 by quest id: quest 2198's groups are -2198001 and down."
   ],
   "groups": [
+    {"map": 164889090, "group": -2261001, "cell": 300, "orientation": 3, "members": [{"monster": 1121, "grade": 0}, {"monster": 1119, "grade": 0}, {"monster": 1119, "grade": 0}, {"monster": 1119, "grade": 0}, {"monster": 1119, "grade": 0}, {"monster": 1119, "grade": 0}, {"monster": 1119, "grade": 0}, {"monster": 1119, "grade": 0}], "criterion": "Qa=261&Qo>2776&Qo<2777", "why": "DPLN Dans la gueule du chacha and JeuxOnline (eight bandits). INFERRED win mark, bandit mix, grade, cells. The ladder on 312 goes outside, door 289 leads to the document room. Liroye's five boards are required by the client journal."},
+    {"map": 172235270, "group": -2086001, "cell": 305, "orientation": 3, "members": [{"monster": 415, "grade": 2}, {"monster": 415, "grade": 2}, {"monster": 415, "grade": 2}, {"monster": 415, "grade": 2}, {"monster": 415, "grade": 2}, {"monster": 415, "grade": 2}, {"monster": 415, "grade": 2}, {"monster": 415, "grade": 2}], "criterion": "Qa=86&Qo>1525&Qo<9754", "why": "DPLN Mission de reconnaissance au cimetière, client lines 47231–47234 and 1513. The second offer replaces a lost quest item. Papycha lists a group of eight. INFERRED grade and cell."},
     {
       "map": 99090957,
       "group": -2000000,

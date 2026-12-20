@@ -1180,6 +1180,13 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            if (choice.RequiresOpenElement != 0 && !Managers.InteractiveTriggers.TargetsOn(session.State.MapId)
+                .Any(target => target.Target.Element == choice.RequiresOpenElement && target.State == Managers.InteractiveTriggers.OpenState))
+                return "gate closed";
+            if (choice.OtherPlayerCell is int cell && !SessionRegistry.OnMap(session.State.MapId)
+                .Any(other => other.State.CharacterId != session.State.CharacterId &&
+                    !other.State.IsInFight && other.State.CellId == cell))
+                return "another player must stand on cell " + cell;
             if (!VulkaniaWager.Available(choice)) return "Vulkania wager";
             if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(choice))
                 return "shell collection unavailable";

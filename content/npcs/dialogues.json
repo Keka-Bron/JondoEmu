@@ -63,6 +63,21 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 1113, "map": 165155844, "opening": 6494, "lines": [{"message": 6494, "choices": [{"reply": 5983, "quest": 260, "afterObjective": 2761, "beforeObjective": 2762}]}], "why": "DPLN À l'endroit, à l'envers, JOL (five attackers), native spells on 1119/1121. INFERRED cells and composition, 165155844 at [-6,-31] replaces obsolete 134431. Reply 62943 starts the second patrol. 47425 pays only after refusing Ekusoyk in person."},
+    {"npc": 965, "map": 217055232, "opening": 4376, "lines": [{"message": 4376, "choices": [{"reply": 3826, "next": 4377, "quest": 260, "beforeObjective": 1059, "completes": 1059, "params": [[30, 1059]], "afterObjective": 1058, "takes": 9074, "gives": 9076, "givesKamas": 10000, "criterion": "PO=9074"}, {"reply": 3828, "next": 4378, "quest": 260, "beforeObjective": 1059, "completes": 1059, "params": [[30, 1059]], "afterObjective": 1058, "criterion": "PO=9074"}]}, {"message": 4377, "choices": []}, {"message": 4378, "choices": []}], "why": "DPLN À l'endroit, à l'envers, JOL (five attackers), native spells on 1119/1121. INFERRED cells and composition, 165155844 at [-6,-31] replaces obsolete 134431. Reply 62943 starts the second patrol. 47425 pays only after refusing Ekusoyk in person."},
+    {"npc": 1106, "map": 139462660, "opening": 6433, "lines": [{"message": 6433, "choices": [{"reply": 5717, "quest": 259, "afterObjective": 1054, "beforeObjective": 2904}, {"reply": 5718, "next": 6434, "quest": 259, "beforeObjective": 2904, "completes": 2904, "params": [[30, 2904]], "afterObjective": 1054, "buyPrice": 3000, "marks": -25901}]}, {"message": 6434, "choices": []}], "why": "DPLN Plaine de chats, objectives 1054/2904, Hersa 49018–49021. INFERRED bandit cell, grade, marker for the paid route and passage landing cells."},
+    {"npc": 246, "map": 212862209, "opening": 1070, "lines": [{"message": 1070, "choices": [{"reply": 24666, "quest": 63, "beforeObjective": 9608, "completes": 9608, "params": [[30, 9608]], "afterObjective": 9607}]}], "why": "DPLN Première visite à Brâkmar. Talk to Brank, find Fulsura on the next map, talk to the diverted guard, examine the lever, report to Amayiro. INFERRED lever element from the only non-placeholder on the gate map."},
+    {"npc": 331, "map": 216531208, "opening": 1576, "lines": [{"message": 1576, "choices": [{"reply": 25453, "next": 21162, "quest": 93, "beforeObjective": 9926, "completes": 9926, "params": [[30, 9926]], "afterObjective": 1539}, {"reply": 1199, "next": 21163, "quest": 93, "afterObjective": 9927, "beforeObjective": 9928, "criterion": "PO!2132"}]}, {"message": 21162, "choices": []}, {"message": 21163, "choices": [{"reply": 25454, "quest": 93, "afterObjective": 9927, "beforeObjective": 9928, "criterion": "PO!2132", "requiresOpenElement": 523273, "gives": 2132}]}], "why": "DPLN Dapyus n'est pas doué and Dofuserie. The catalogue asks for eight guards in 9927. INFERRED 30-second lever window and guard cell. Release after victory, then escort 2132 to Amayiro."},
+    {"npc": 2972, "map": 216531204, "opening": 21164, "lines": [{"message": 21164, "choices": [{"reply": 25455, "quest": 93, "afterObjective": 9926, "beforeObjective": 9927}]}], "why": "DPLN Dapyus n'est pas doué and Dofuserie. The catalogue asks for eight guards in 9927. INFERRED 30-second lever window and guard cell. Release after victory, then escort 2132 to Amayiro."},
+    {"npc": 2973, "map": 73405452, "opening": 21170, "lines": [{"message": 21170, "choices": [{"reply": 25462, "next": 21171, "quest": 94, "afterObjective": 1540, "beforeObjective": 9929}]}, {"message": 21171, "choices": [{"reply": 25461, "quest": 94, "beforeObjective": 9929, "completes": 9929, "params": [[30, 9929]], "afterObjective": 1540}]}], "why": "DPLN C'est stupéfiant and client lines 21168–21181. Thelma identifies Wid in the forest. Interview him twice, before and after the dungeon. INFERRED links."},
+    {"npc": 2973, "map": 217317380, "opening": 21173, "lines": [{"message": 21173, "choices": [{"reply": 25466, "next": 21174, "quest": 94, "afterObjective": 9930, "beforeObjective": 9931}, {"reply": 25467, "next": 21177, "quest": 94, "beforeObjective": 9934, "completes": 9934, "params": [[30, 9934]], "afterObjective": 9933}]}, {"message": 21174, "choices": [{"reply": 25465, "next": 21175}]}, {"message": 21175, "choices": [{"reply": 25464, "next": 21176, "quest": 94, "beforeObjective": 9931, "completes": 9931, "params": [[30, 9931]], "afterObjective": 9930}]}, {"message": 21176, "choices": []}, {"message": 21177, "choices": []}], "why": "DPLN C'est stupéfiant and client lines 21168–21181. Thelma identifies Wid in the forest. Interview him twice, before and after the dungeon. INFERRED links."},
+    {"npc": 755, "map": 107228160, "opening": 21178, "lines": [{"message": 21178, "choices": [{"reply": 25471, "next": 21179, "quest": 94, "afterObjective": 9932, "beforeObjective": 9933}]}, {"message": 21179, "choices": [{"reply": 25470, "next": 21180}]}, {"message": 21180, "choices": [{"reply": 25469, "next": 21181}]}, {"message": 21181, "choices": [{"reply": 25468, "quest": 94, "beforeObjective": 9933, "completes": 9933, "params": [[30, 9933]], "afterObjective": 9932}]}], "why": "DPLN C'est stupéfiant and client lines 21168–21181. Thelma identifies Wid in the forest. Interview him twice, before and after the dungeon. INFERRED links."},
+    {"npc": 2951, "map": 212865030, "opening": 21123, "lines": [{"message": 21123, "choices": [{"reply": 25410, "quest": 90, "afterObjective": 1535, "beforeObjective": 9780}]}], "why": "DPLN Des badges pour la bonne cause. The eight 4122s are objective 9780. Drop 1607 gives the badges individually. INFERRED grades and cell on the quay."},
+    {"npc": 373, "map": 155975680, "opening": 1584, "lines": [{"message": 1584, "choices": [{"reply": 1209, "next": 1585, "quest": 89, "beforeObjective": 9778, "completes": 9778, "params": [[30, 9778]], "afterObjective": 1534, "criterion": "PO=393&PO!2356", "takes": 393, "gives": 2356}, {"reply": 1209, "next": 1585, "quest": 89, "afterObjective": 9778, "beforeObjective": 9779, "criterion": "PO=393&PO!2356", "takes": 393, "gives": 2356}]}, {"message": 1585, "choices": []}], "why": "DPLN Tabi t'a fleuri and lines 47851–47853, 49051 and 1584–1585. The giver depends on the earlier decision. INFERRED reply links."},
+    {"npc": 6425, "map": 217059338, "opening": 48737, "lines": [{"message": 48737, "choices": [{"reply": 64932, "quest": 84, "afterObjective": 1522, "beforeObjective": 1523}]}], "why": "DPLN Dike Tarak, la menace and lines 47227–47228, 48738, 50344. Lose to Dike in his training room. INFERRED link to the indoor rematch."},
+    {"npc": 2932, "map": 217057280, "opening": 20748, "lines": [{"message": 20748, "choices": [{"reply": 24853, "next": 20747, "quest": 87, "beforeObjective": 1526, "completes": 1526, "params": [[30, 1526]]}, {"reply": 24854, "next": 20749, "quest": 87, "beforeObjective": 9757, "completes": 9757, "params": [[30, 9757]], "afterObjective": 9756, "criterion": "PO=16372"}, {"reply": 25742, "next": 21447, "quest": 82, "beforeObjective": 10123, "completes": 10123, "params": [[30, 10123]], "afterObjective": 1519, "criterion": "Ue!-80001&PO>2178,0", "takes": 2178}]}, {"message": 21447, "choices": []},
+        {"message": 20747, "choices": []},
+        {"message": 20749, "choices": []}], "why": "DPLN Le décès de Rimaraf (poison branch), quest 82 objectives 10123–10125 and client lines 21447–21449 (refusal). INFERRED split from the decision in 80 and lines 47220–47225. DPLN Vengeance par procuration. Lyeno waits at the tavern, sends the player to the Ancestral Treechnid and asks for its acorn."},
     {"npc": 1417, "map": 66060802, "opening": 8700, "lines": [{"message": 8700, "choices": [{"reply": 11748, "next": 10645, "quest": 868, "beforeObjective": 5434}, {"reply": 11744, "next": 10644}]}, {"message": 10644, "choices": [{"reply": 11743}]}, {"message": 10645, "choices": [{"reply": 11747, "next": 10646}]}, {"message": 10646, "choices": [{"reply": 11746, "next": 10647, "quest": 868, "beforeObjective": 5434, "completes": 5434, "params": [[30, 5434]]}]}, {"message": 10647, "choices": [{"reply": 11745}]}], "why": "DPLN Cognez avant d’entrer. Ask Carole about Betty and Adrienne. INFERRED links from client messages 10644–10647."},
     {"npc": 1543, "map": 206308867, "opening": 10650, "lines": [{"message": 10650, "choices": [{"reply": 11760, "next": 10651, "quest": 868, "afterObjective": 5435, "beforeObjective": 5436}, {"reply": 11772, "next": 10661, "quest": 869, "beforeObjective": 5441}, {"reply": 11773, "next": 10664, "quest": 869, "afterObjective": 5440, "beforeObjective": 5441, "holds": 12956, "holdsCount": 7, "criterion": "PO>12957,2", "completesAll": [5441, 5442], "params": [[30, 5441], [30, 5442]]}, {"reply": 11775, "next": 10666, "afterQuest": 869, "beforeQuest": 870}, {"reply": 11778, "next": 10667, "quest": 870, "afterObjectives": [5443, 5444, 5445, 5446], "beforeObjective": 5448, "takes": 12958, "gives": 12973, "criterion": "PO!12973"}]}, {"message": 10651, "choices": [{"reply": 11759, "next": 10652}]}, {"message": 10652, "choices": [{"reply": 11758, "next": 10653}]}, {"message": 10653, "choices": [{"reply": 11757, "next": 10654}]}, {"message": 10654, "choices": [{"reply": 11756, "next": 10655}]}, {"message": 10655, "choices": [{"reply": 11754, "next": 10656, "quest": 868, "afterObjective": 5435, "beforeObjective": 5436, "completes": 5436, "params": [[30, 5436]]}, {"reply": 11755}]}, {"message": 10656, "choices": [{"reply": 11753}]}, {"message": 10661, "choices": [{"reply": 11771, "next": 10662}]}, {"message": 10662, "choices": [{"reply": 11769, "next": 10663}, {"reply": 11770}]}, {"message": 10663, "choices": [{"reply": 11768}]}, {"message": 10664, "choices": [{"reply": 11776, "next": 10665}]}, {"message": 10665, "choices": [{"reply": 11775, "next": 10666}]}, {"message": 10666, "choices": [{"reply": 11774, "afterQuest": 869, "beforeQuest": 870, "startsQuest": 870, "params": [[34, 870]], "gives": 12958, "criterion": "PO!12958"}]}, {"message": 10667, "choices": [{"reply": 11777}]}], "why": "DPLN Cognez avant d’entrer, Boisson pour un champion and Eau courante. INFERRED client links 10650–10656 and 10661–10667. The training report and the final barrel report use native talk objectives. Take the two ingredients together. Offer the vial again if the dialogue was closed."},
     {"npc": 1544, "map": 207622146, "opening": 10657, "lines": [{"message": 10657, "choices": [{"reply": 11762, "next": 10658, "quest": 868, "afterObjective": 5436, "beforeObjective": 5438}, {"reply": 11767, "next": 10660, "afterQuest": 868, "beforeQuest": 869}]}, {"message": 10658, "choices": [{"reply": 11765, "next": 10659}, {"reply": 11761, "quest": 868, "afterObjective": 5436, "beforeObjective": 5437, "completes": 5437, "params": [[30, 5437]]}, {"reply": 11761, "quest": 868, "afterObjective": 5437, "beforeObjective": 5438}, {"reply": 11763}]}, {"message": 10659, "choices": [{"reply": 11764, "quest": 868, "afterObjective": 5436, "beforeObjective": 5437, "completes": 5437, "params": [[30, 5437]]}, {"reply": 11764, "quest": 868, "afterObjective": 5437, "beforeObjective": 5438}]}, {"message": 10660, "choices": [{"reply": 11766, "afterQuest": 868, "beforeQuest": 869, "startsQuest": 869, "params": [[34, 869]]}]}], "why": "DPLN Cognez avant d’entrer. INFERRED links from Glupperkut's messages 10657–10660. A win and a return visit are required before taking the next quest."},
@@ -105,7 +120,18 @@
     {"npc": 1613, "map": 93849600, "opening": 11716, "lines": [{"message": 11716, "choices": [{"reply": 13088, "next": 11721, "quest": 936, "beforeObjective": 5671, "criterion": "PO!12524"}, {"reply": 13086, "next": 11717, "quest": 936, "beforeObjective": 5671, "criterion": "PO=12524"}]}, {"message": 11717, "choices": [{"reply": 13085, "next": 11718, "quest": 936, "beforeObjective": 5671}]}, {"message": 11718, "choices": [{"reply": 13084, "next": 11719, "quest": 936, "beforeObjective": 5671}]}, {"message": 11719, "choices": [{"reply": 13083, "quest": 936, "beforeObjective": 5671, "completes": 5671, "params": [[30, 5671]], "afterObjective": 5670}]}, {"message": 11721, "choices": [{"reply": 13089, "next": 11722, "quest": 936, "beforeObjective": 5671, "takes": 12609}, {"reply": 13087}]}, {"message": 11722, "choices": [{"reply": 13092, "next": 11723, "quest": 936, "beforeObjective": 5671}]}, {"message": 11723, "choices": [{"reply": 13091, "next": 11724, "quest": 936, "beforeObjective": 5671}]}, {"message": 11724, "choices": [{"reply": 13090, "quest": 936, "beforeObjective": 5671, "completes": 5671, "params": [[30, 5671]], "afterObjective": 5670}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
     {"npc": 1614, "map": 97255957, "opening": 11726, "lines": [{"message": 11726, "choices": [{"reply": 13096, "next": 11727, "quest": 936, "beforeObjective": 5674, "criterion": "PO!12524"}, {"reply": 13098, "next": 11728, "quest": 936, "beforeObjective": 5674, "criterion": "PO=12524"}]}, {"message": 11727, "choices": [{"reply": 13095, "quest": 936, "beforeObjective": 5673, "completes": 5673, "params": [[30, 5673]], "afterObjective": 5672}, {"reply": 13095, "quest": 936, "beforeObjective": 5674, "afterObjective": 5673}]}, {"message": 11728, "choices": [{"reply": 13097, "quest": 936, "beforeObjective": 5673, "completes": 5673, "params": [[30, 5673]], "afterObjective": 5672}, {"reply": 13097, "quest": 936, "beforeObjective": 5674, "afterObjective": 5673}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
     {"npc": 58, "map": 76809730, "opening": 11736, "lines": [{"message": 11736, "choices": [{"reply": 13112, "next": 11737, "quest": 936, "beforeObjective": 5687, "afterObjective": 5686}]}, {"message": 11737, "choices": [{"reply": 13115, "next": 11738, "quest": 936, "beforeObjective": 5687, "completes": 5687, "params": [[30, 5687]], "afterObjective": 5686, "takesAll": [13229, 13236, 13237, 13235, 13235, 13235, 13235, 13235, 13235, 13235, 13235, 13235, 13235], "criterion": "PO=13229&PO=13236&PO=13237&PO>13235,9"}]}, {"message": 11738, "choices": [{"reply": 13114, "next": 11739}]}, {"message": 11739, "choices": [{"reply": 13113}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
-    {"npc": 1462, "map": 76416012, "opening": 9494, "openings": [{"quest": 761, "message": 9500}], "lines": [{"message": 9494, "choices": [{"reply": 9971, "next": 9495}, {"reply": 74715}]}, {"message": 9495, "choices": [{"reply": 9972, "next": 9496, "quest": 757, "afterObjective": 4823, "beforeObjective": 4824, "takes": 12582, "marks": -7574824, "beforeElement": -7574824}, {"reply": 9975, "startsQuest": 761, "params": [[34, 761]], "takes": 12585, "holds": 12585, "next": 9500}, {"reply": 9977, "startsQuest": 761, "params": [[34, 761]], "takes": 12587, "holds": 12587, "next": 9499}, {"reply": 9973, "startsQuest": 761, "params": [[34, 761]], "takes": 12583, "holds": 12583, "next": 9498}, {"reply": 9972, "startsQuest": 761, "params": [[34, 761]], "takes": 12582, "holds": 12582, "next": 9497}, {"reply": 9976, "startsQuest": 761, "params": [[34, 761]], "takes": 12586, "holds": 12586, "next": 9496}, {"reply": 9974, "startsQuest": 761, "params": [[34, 761]], "takes": 12584, "holds": 12584, "next": 9501}]}, {"message": 9496, "choices": []}, {"message": 9497, "choices": []}, {"message": 9498, "choices": []}, {"message": 9499, "choices": []}, {"message": 9500, "choices": []}, {"message": 9501, "choices": []}], "why": "Avotte on her islet also hands over the offering quest «Divine Divinity» (761, Dofus pour les noobs «Divine divinité»), as her tree for every map does: this map's tree replaces that one here, so it carries both. DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards. Avotte's stone offering precedes the bowl at 358."},
+    {"npc": 1462, "map": 76416012, "opening": 9494, "openings": [{"quest": 761, "message": 9500}], "lines": [{"message": 9494, "choices": [{"reply": 9971, "next": 9495}, {"reply": 74715}]}, {
+          "message": 9495,
+          "choices": [
+            { "reply": 9972, "next": 9496, "quest": 757, "afterObjective": 4823, "beforeObjective": 4824, "takes": 12582, "marks": -7574824, "beforeElement": -7574824 },
+            { "reply": 9975, "startsQuest": 761, "params": [[34, 761]], "takes": 12585, "holds": 12585, "next": 9500 },
+            { "reply": 9977, "startsQuest": 761, "params": [[34, 761]], "takes": 12587, "holds": 12587, "next": 9499 },
+            { "reply": 9973, "startsQuest": 761, "params": [[34, 761]], "takes": 12583, "holds": 12583, "next": 9498 },
+            { "reply": 9972, "startsQuest": 761, "params": [[34, 761]], "takes": 12582, "holds": 12582, "next": 9497 },
+            { "reply": 9976, "startsQuest": 761, "params": [[34, 761]], "takes": 12586, "holds": 12586, "next": 9496 },
+            { "reply": 9974, "startsQuest": 761, "params": [[34, 761]], "takes": 12584, "holds": 12584, "next": 9501 }
+          ]
+        }, {"message": 9496, "choices": []}, {"message": 9497, "choices": []}, {"message": 9498, "choices": []}, {"message": 9499, "choices": []}, {"message": 9500, "choices": []}, {"message": 9501, "choices": []}], "why": "Avotte on her islet also hands over the offering quest «Divine Divinity» (761, Dofus pour les noobs «Divine divinité»), as her tree for every map does: this map's tree replaces that one here, so it carries both. DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards. Avotte's stone offering precedes the bowl at 358."},
     {"npc": 1470, "map": 76283906, "opening": 9552, "lines": [{"message": 9552, "choices": [{"reply": 10043, "next": 9553, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829}]}, {"message": 9553, "choices": [{"reply": 10042, "next": 9554, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829}]}, {"message": 9554, "choices": [{"reply": 10040, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829, "completes": 4829, "params": [[30, 4829]]}, {"reply": 10041, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829}]}], "why": "DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards. The noncombat exit gives credit when the player flees."},
     {"npc": 1459, "map": 76285963, "opening": 11740, "lines": [{"message": 11740, "choices": [{"reply": 13120, "next": 11741, "beforeQuest": 758, "criterion": "Sc=979&Qf=756"}, {"reply": 13128, "next": 11748, "quest": 758}, {"reply": 13135, "next": 11753, "quest": 758, "beforeObjective": 5697, "afterObjectives": [5690, 5691, 5692, 5693, 5694, 5695, 5696]}, {"reply": 13121, "next": 11744, "quest": 936, "criterion": "Qa=936&Qf!758&PO!13236"}]}, {"message": 11741, "choices": [{"reply": 13119, "next": 11742}]}, {"message": 11742, "choices": [{"reply": 13118, "next": 11743, "startsQuest": 758, "params": [[34, 758]], "criterion": "Sc=979&Qf=756"}, {"reply": 13116}]}, {"message": 11743, "choices": [{"reply": 13117}]}, {"message": 11744, "choices": [{"reply": 13284}]}, {"message": 11748, "choices": [{"reply": 13127, "next": 11749, "quest": 758}]}, {"message": 11749, "choices": [{"reply": 13133, "next": 11750}]}, {"message": 11750, "choices": [{"reply": 13132, "next": 11751}]}, {"message": 11751, "choices": [{"reply": 13131, "next": 11752}, {"reply": 13129}]}, {"message": 11752, "choices": [{"reply": 13130}]}, {"message": 11753, "choices": [{"reply": 13146, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13246}, {"reply": 13148, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13247}, {"reply": 13150, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13248}, {"reply": 13152, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13249}, {"reply": 13154, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13250}, {"reply": 13156, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13251}, {"reply": 13158, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13255}]}, {"message": 11760, "choices": [{"reply": 13160, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13246}, {"reply": 13162, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13247}, {"reply": 13164, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13248}, {"reply": 13166, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13249}, {"reply": 13169, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13250}, {"reply": 13171, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13251}, {"reply": 13173, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13255}]}, {"message": 11761, "choices": [{"reply": 13160, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13246}, {"reply": 13162, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13247}, {"reply": 13164, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13248}, {"reply": 13166, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13249}, {"reply": 13169, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13250}, {"reply": 13171, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13251}, {"reply": 13173, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13255}]}, {"message": 11767, "choices": [{"reply": 13143, "next": 11758, "quest": 758, "beforeObjective": 5697}, {"reply": 13145, "next": 11757, "quest": 758, "beforeObjective": 5697}]}, {"message": 11757, "choices": [{"reply": 13202, "next": 11789, "quest": 758, "beforeObjective": 5697}]}, {"message": 11789, "choices": [{"reply": 13203, "next": 11753, "quest": 758, "beforeObjective": 5697}]}, {"message": 11758, "choices": [{"reply": 13144, "quest": 758, "beforeObjective": 5697, "completes": 5697, "params": [[30, 5697]], "gives": 13236, "criterion": "PO!13236"}, {"reply": 13144, "quest": 758, "beforeObjective": 5697, "completes": 5697, "params": [[30, 5697]], "criterion": "PO=13236"}]}], "why": "DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines. Choose three distinct friends. All six permutations of a valid set total 215. The cards are cleared on retry or settlement."},
     {"npc": 1457, "map": 76808706, "opening": 9503, "lines": [{"message": 9503, "choices": [{"reply": 13213, "next": 11794, "quest": 758, "beforeObjective": 5690, "criterion": "Sv=970,1"}, {"reply": 13215, "next": 11795, "quest": 758, "beforeObjective": 5690, "criterion": "Sv=970,2"}, {"reply": 13216, "next": 11796, "quest": 758, "beforeObjective": 5690, "criterion": "Sv=970,3"}]}, {"message": 11794, "choices": [{"reply": 13212, "quest": 758, "beforeObjective": 5690, "completes": 5690, "params": [[30, 5690]]}]}, {"message": 11795, "choices": [{"reply": 13214, "quest": 758, "beforeObjective": 5690, "completes": 5690, "params": [[30, 5690]]}]}, {"message": 11796, "choices": [{"reply": 13217, "quest": 758, "beforeObjective": 5690, "completes": 5690, "params": [[30, 5690]]}]}], "why": "DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines."},
@@ -20323,6 +20349,8 @@
         {
           "message": 98,
           "choices": [
+            { "reply": 3836, "next": 4392, "quest": 263, "beforeObjective": 1065, "completes": 1065, "params": [[30, 1065]] },
+            { "reply": 3837, "next": 4394, "quest": 263, "afterObjective": 2790, "beforeObjective": 2792, "criterion": "PO>10007,9&PO=10008", "completesAll": [2791, 2792], "params": [[30, 2791], [30, 2792]] },
             { "reply": 153, "next": 185, "quest": 208, "beforeObjective": 826 },
             { "reply": 10141, "quest": 773, "afterObjective": 4888, "completes": 4889, "params": [[30, 4889]], "next": 9662 },
             { "reply": 52956, "quest": 2194, "beforeObjective": 16292, "criterion": "PG=4", "next": 40655 },
@@ -20378,7 +20406,9 @@
         {
           "message": 30096,
           "choices": []
-        }
+        },
+        {"message": 4392, "choices": []},
+        {"message": 4394, "choices": []}
       ],
       "why": "Rigal Mano Ganchuda, a sram of the rogues' brotherhood in the Sram temple [-4,0]: respected by all (98). «Le Guide du Roublard»: the vilest of beings, the brotherhood (185), its lair surrounded by water in a dangerous place, only the cruellest get in (191: 826). And the class temple's devotion: «Faire preuve de son dévouement» (quest 773, objective 4889), then the line about the book. «Protección divina» (2194), for the class-4 temple's own: «Estoy de camino al Bosque Maléfico» (52956), madness to go without protection, train against a dopeul and pray to the statue (40655); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40656); then Trimpize at the forest's edge (40657), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52953) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36199), the towers' lair (30094), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36195) starts the quest and sends the character to pray before the class statue (30095, «Encontrar la estatua»); under level 50 he is told to wait (30096) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
     },
@@ -21050,6 +21080,10 @@
         {
           "message": 1245,
           "choices": [
+            { "reply": 24861, "next": 20754, "quest": 88, "beforeObjective": 1528, "completes": 1528, "params": [[30, 1528]], "afterObjective": 1531, "criterion": "Ue!-80001" },
+            { "reply": 24861, "next": 20754, "quest": 88, "afterObjective": 1528, "beforeObjective": 9759, "criterion": "Ue!-80001" },
+            { "reply": 1178, "next": 1543, "quest": 88, "beforeObjective": 1528, "completes": 1528, "params": [[30, 1528]], "afterObjective": 1531, "criterion": "Ue=-80001" },
+            { "reply": 1178, "next": 1543, "quest": 88, "afterObjective": 1528, "beforeObjective": 9759, "criterion": "Ue=-80001" },
             { "reply": 29742, "quest": 1772, "completes": 11361, "params": [[30, 11361]], "next": 24788, "takes": 18187 },
             { "reply": 29750, "quest": 1772, "completes": 11370, "params": [[30, 11370]], "next": 24790, "holds": 18197 },
             { "reply": 1177, "next": 1542 },
@@ -21196,9 +21230,13 @@
         {
           "message": 20694,
           "choices": []
-        }
+        },
+        {"message": 1543, "choices": [{"reply": 1182, "next": 1550, "quest": 88, "afterObjective": 9761, "beforeObjective": 9759, "criterion": "Ue=-80001&PO=2355&PO=16373", "takes": 2355, "buyPrice": 200, "completesAll": [1529, 9759], "params": [[30, 1529], [30, 9759]], "gives": 2362}]},
+        {"message": 1550, "choices": []},
+        {"message": 20754, "choices": [{"reply": 24862, "next": 20755, "quest": 88, "afterObjective": 9761, "beforeObjective": 9759, "criterion": "Ue!-80001&PO=2355&PO=16373", "takes": 2355, "buyPrice": 200, "completesAll": [1529, 9759], "params": [[30, 1529], [30, 9759]], "gives": 2362}]},
+        {"message": 20755, "choices": []}
       ],
-      "why": "Pako Rábano, Bonta's tailor [-33,-54]. «Info pour un vrai traître» of Dofus pour les noobs: even the king orders from her (3931, «Dire qu'elle est aussi fameuse pour ses prédictions...»), what she was asked, for three silk threads (3932: 853), the threads (3933), Allisteria's wedding dress (3934: 854); an affront (4054). «Suite Woyale»: a valet's livery for a wabbit prince, a purple fabric like the eztrambworks' and three silk threads (4016), «here they are», the livery (4017: item 8603). «Un mawiage pwincier»: the bride's dress is ready but not the opaque veil the intendant asked for, four wabbit fabrics (4038); a moment, her masterpiece done (4039: 910 on a hello, the dress 8606 handed over). «Le champ de la mer» (1772) of Dofus pour les noobs: the big larva pelt shown and left (11361, 24788: a cord made for it is needed, 24789: the grocery has them); the Bill & Kall cord handed over (11370, 24790: 10 000 kamas), and as soon as Manala comes up (24792/24796) the girl's story (24793/24797) and the cape for nothing (24794/24798)."
+      "why": "Pako Rábano, Bonta's tailor [-33,-54]. «Info pour un vrai traître» of Dofus pour les noobs: even the king orders from her (3931, «Dire qu'elle est aussi fameuse pour ses prédictions...»), what she was asked, for three silk threads (3932: 853), the threads (3933), Allisteria's wedding dress (3934: 854); an affront (4054). «Suite Woyale»: a valet's livery for a wabbit prince, a purple fabric like the eztrambworks' and three silk threads (4016), «here they are», the livery (4017: item 8603). «Un mawiage pwincier»: the bride's dress is ready but not the opaque veil the intendant asked for, four wabbit fabrics (4038); a moment, her masterpiece done (4039: 910 on a hello, the dress 8606 handed over). «Le champ de la mer» (1772) of Dofus pour les noobs: the big larva pelt shown and left (11361, 24788: a cord made for it is needed, 24789: the grocery has them); the Bill & Kall cord handed over (11370, 24790: 10 000 kamas), and as soon as Manala comes up (24792/24796) the girl's story (24793/24797) and the cape for nothing (24794/24798). DPLN La lettre anonyme. Reply 64254 in quest 80 selects Danathor. Larry otherwise. Client 939013 and Paro's lines 1543/20754 require the dust and 200 kamas. INFERRED reply links."
     },
   {
       "npc": 134,
@@ -30091,63 +30129,7 @@
             { "reply": 69931, "quest": 2479, "next": 52143, "afterObjective": 18906, "beforeObjective": 18907, "afterObjectives": [18902, 18903, 18904, 18905, 18906], "afterElement": -24790042, "holds": 27796, "criterion": "Ps=2" }
           ]
         },
-        {
-          "message": 47058,
-          "choices": [
-            { "reply": 62399, "next": 47066, "quest": 1424, "afterObjective": 7906, "beforeObjective": 7908 },
-            { "reply": 62414, "next": 47075, "beforeQuest": 55, "criterion": "Ps=1" },
-            { "reply": 62416, "next": 47077, "quest": 55, "completes": 9602, "params": [[30, 9602]] },
-            { "reply": 62417, "next": 47078, "beforeQuest": 56, "criterion": "Qf=55" },
-            { "reply": 62419, "next": 47079, "quest": 56, "completes": 1482, "params": [[30, 1482]] },
-            { "reply": 62423, "next": 47080, "beforeQuest": 57, "criterion": "Qf=56" },
-            { "reply": 62425, "next": 47081, "quest": 57, "completes": 1483, "params": [[30, 1483]] },
-            { "reply": 62428, "next": 47082, "beforeQuest": 58, "criterion": "Qf=57" },
-            { "reply": 62435, "next": 47086, "beforeQuest": 59, "criterion": "Qf=58" },
-            { "reply": 62437, "next": 47088, "quest": 59, "completes": 9603, "params": [[30, 9603]] },
-            { "reply": 62439, "next": 47089, "beforeQuest": 60, "criterion": "Qf=59" },
-            { "reply": 62440, "next": 47090, "quest": 60, "afterObjective": 1486, "beforeObjective": 1487, "criterion": "PO=1878&PO!1895" },
-            { "reply": 62441, "next": 47091, "quest": 60, "completes": 1487, "params": [[30, 1487]], "takesAll": [1878, 1895], "criterion": "PO=1878&PO=1895" },
-            { "reply": 62393, "next": 47063, "criterion": "Ps=0" },
-            { "reply": 62396, "next": 47064, "beforeQuest": 710, "criterion": "Ps=1" },
-            { "reply": 62402, "next": 47071, "quest": 710, "afterObjective": 4582, "beforeObjective": 4583, "completes": 4583, "params": [[30, 4583]] },
-            { "reply": 62411, "next": 47071, "beforeQuest": 1317 },
-            { "reply": 62445, "next": 47103, "beforeQuest": 61, "criterion": "Qf=60" },
-            { "reply": 62447, "next": 47093, "quest": 61, "afterObjective": 1488, "beforeObjective": 9604, "completes": 9604, "params": [[30, 9604]], "criterion": "PO=1871" },
-            { "reply": 62449, "next": 47094, "quest": 61, "afterObjective": 9605, "beforeObjective": 9606, "completes": 9606, "params": [[30, 9606]], "criterion": "PO=1883" },
-            { "reply": 63319, "next": 47664, "beforeQuest": 318, "criterion": "Qf=333" },
-            { "reply": 62759, "next": 47665, "afterObjective": 2941, "beforeObjective": 1197, "quest": 318, "completes": 1197, "params": [[30, 1197]] },
-            { "reply": 69888, "quest": 2479, "next": 52106, "afterObjective": 18894, "beforeObjective": 18895, "criterion": "Ps!2" },
-            { "reply": 69936, "quest": 2479, "next": 52147, "afterObjective": 18906, "beforeObjective": 18907, "afterObjectives": [18902, 18903, 18904, 18905, 18906], "afterElement": -24790042, "holds": 27796, "criterion": "Ps!2" },
-            { "reply": 62562, "next": 20610, "beforeQuest": 64, "criterion": "Qf=63" },
-            { "reply": 62567, "next": 47166, "beforeQuest": 65, "criterion": "Qf=64" },
-            { "reply": 62571, "next": 47168, "quest": 65, "afterObjective": 9627, "beforeObjective": 9628, "completes": 9628, "params": [[30, 9628]] },
-            { "reply": 62567, "next": 47169, "beforeQuest": 66, "criterion": "Qf=65" },
-            { "reply": 62577, "next": 47171, "quest": 66, "afterObjective": 9630, "beforeObjective": 9631, "completes": 9631, "params": [[30, 9631]] },
-            { "reply": 62579, "next": 47172, "beforeQuest": 67, "criterion": "Qf=66" },
-            { "reply": 62581, "next": 47173, "quest": 67, "afterObjective": 9632, "beforeObjective": 9633, "completes": 9633, "params": [[30, 9633]] },
-            { "reply": 62583, "next": 47174, "beforeQuest": 68, "criterion": "Qf=67" },
-            { "reply": 62585, "next": 47175, "quest": 68, "afterObjective": 9635, "beforeObjective": 9636, "completes": 9636, "params": [[30, 9636]] },
-            { "reply": 62587, "next": 47176, "beforeQuest": 69, "criterion": "Qf=68" },
-            { "reply": 62589, "next": 47177, "quest": 69, "afterObjective": 9861, "beforeObjective": 9862, "completes": 9862, "params": [[30, 9862]] },
-            { "reply": 62595, "next": 47178, "beforeQuest": 70, "criterion": "Qf=69" },
-            { "reply": 62598, "next": 47182, "quest": 70, "afterObjective": 9939, "beforeObjective": 9940, "completes": 9940, "params": [[30, 9940]], "takes": 6602, "criterion": "PO=6602" },
-            { "reply": 62604, "next": 47185, "beforeQuest": 71, "criterion": "Qf=70" },
-            { "reply": 62602, "next": 47186, "quest": 71, "afterObjective": 0, "beforeObjective": 1500, "completes": 1500, "params": [[30, 1500]] },
-            { "reply": 62604, "next": 47187, "beforeQuest": 72, "criterion": "Qf=71" },
-            { "reply": 62606, "next": 47188, "quest": 72, "afterObjective": 1502, "beforeObjective": 1503, "completes": 1503, "params": [[30, 1503]] },
-            { "reply": 62609, "next": 47190, "beforeQuest": 73, "criterion": "Qf=72" },
-            { "reply": 62615, "next": 47192, "beforeQuest": 74, "criterion": "Qf=73" },
-            { "reply": 62620, "next": 47195, "beforeQuest": 75, "criterion": "Qf=74" },
-            { "reply": 62629, "next": 47199, "beforeQuest": 76, "criterion": "Qf=75" },
-            { "reply": 62635, "next": 47202, "beforeQuest": 77, "criterion": "Qf=76" },
-            { "reply": 62646, "next": 47211, "beforeQuest": 78, "criterion": "Qf=77" },
-            { "reply": 62649, "next": 47212, "beforeQuest": 79, "criterion": "Qf=78" },
-            { "reply": 62655, "next": 47214, "beforeQuest": 80, "criterion": "Qf=79" },
-            { "reply": 62655, "next": 47216, "beforeQuest": 81, "criterion": "Qf=80" },
-            { "reply": 62660, "next": 47218, "quest": 81, "afterObjective": 0, "beforeObjective": 1518, "criterion": "PO>2144,0", "completes": 1518, "params": [[30, 1518]] },
-            { "reply": 62662, "next": 47219, "quest": 81, "afterObjective": 9727, "beforeObjective": 9728, "criterion": "PO>16370,0", "completes": 9728, "params": [[30, 9728]] }
-          ]
-        },
+        {"message": 47058, "choices": [{"reply": 62985, "next": 47451, "beforeQuest": 263, "criterion": "Qf=262"}, {"reply": 62987, "next": 47453, "quest": 263, "beforeObjective": 2793, "completes": 2793, "params": [[30, 2793]], "afterObjective": 2792}, {"reply": 62980, "next": 47448, "beforeQuest": 262, "criterion": "Qf=261"}, {"reply": 62982, "next": 47450, "quest": 262, "beforeObjective": 2786, "completes": 2786, "params": [[30, 2786]], "afterObjective": 2785, "criterion": "PO=10006"}, {"reply": 62956, "next": 47432, "beforeQuest": 261, "criterion": "Qf=260"}, {"reply": 62963, "next": 47435, "quest": 261, "afterObjective": 2774, "beforeObjective": 2945, "criterion": "PO=9997"}, {"reply": 62977, "next": 47446, "quest": 261, "beforeObjective": 2778, "completes": 2778, "params": [[30, 2778]], "afterObjective": 2777, "criterion": "PO=10005"}, {"reply": 62929, "next": 47414, "beforeQuest": 260, "criterion": "Qf=259"}, {"reply": 62935, "next": 47421, "quest": 260, "afterObjective": 2762, "beforeObjective": 1062}, {"reply": 62939, "next": 47424, "quest": 260, "afterObjective": 1058, "beforeObjective": 1059, "criterion": "PO=9074", "params": [[30, 1059]], "takesAll": [9074, 9075], "marks": -26002, "completes": 1059}, {"reply": 62938, "next": 47424, "quest": 260, "beforeObjective": 1060, "afterObjective": 1059, "criterion": "PO=9076", "takesAll": [9076, 9075], "marks": -26002}, {"reply": 62939, "next": 47425, "quest": 260, "beforeObjective": 1060, "afterObjective": 1059, "criterion": "PO=9074", "takesAll": [9074, 9075], "givesKamas": 5000, "marks": -26002}, {"reply": 62943, "next": 47426, "quest": 260, "beforeObjective": 1060, "completes": 1060, "params": [[30, 1060]], "afterObjective": 1059, "criterion": "Ue=-26002"}, {"reply": 62946, "next": 47427, "quest": 260, "beforeObjective": 1061, "completes": 1061, "params": [[30, 1061]], "afterObjective": 2767}, {"reply": 62771, "next": 47271, "beforeQuest": 259, "criterion": "Qf=258"}, {"reply": 62774, "next": 47273, "quest": 259, "beforeObjective": 2755, "completes": 2755, "params": [[30, 2755]], "afterObjective": 2754, "criterion": "Ue=-25901"}, {"reply": 62778, "next": 47275, "quest": 259, "beforeObjective": 2755, "completes": 2755, "params": [[30, 2755]], "afterObjective": 2754, "criterion": "Ue!-25901"}, {"reply": 62757, "next": 47263, "beforeQuest": 257, "criterion": "Qf=94"}, {"reply": 62759, "next": 47264, "quest": 257, "beforeObjective": 2751, "completes": 2751, "params": [[30, 2751]], "afterObjective": 10129}, {"reply": 62761, "next": 47265, "beforeQuest": 258, "criterion": "Qf=257"}, {"reply": 62766, "next": 47266, "quest": 258, "afterObjective": 2752, "beforeObjective": 1053}, {"reply": 62768, "next": 47270, "quest": 258, "beforeObjective": 10254, "completes": 10254, "params": [[30, 10254]], "afterObjective": 10253, "criterion": "PO=17418"}, {"reply": 62454, "next": 47102, "beforeQuest": 62, "criterion": "Qf=61"}, {"reply": 62483, "next": 47114, "quest": 62, "beforeObjective": 1489, "completes": 1489, "params": [[30, 1489]], "criterion": "PO=2053&PO=2054&PO=2055", "takesAll": [2053, 2054, 2055]}, {"reply": 62483, "next": 47119, "quest": 62, "beforeObjective": 1489, "criterion": "PO!2053|PO!2054|PO!2055"}, {"reply": 62489, "next": 47117, "beforeQuest": 63, "criterion": "Qf=62"}, {"reply": 62480, "next": 47113, "quest": 63, "beforeObjective": 9610, "completes": 9610, "params": [[30, 9610]], "afterObjective": 9609}, {"reply": 62736, "next": 47247, "beforeQuest": 93, "criterion": "Qf=92"}, {"reply": 62737, "next": 47248, "quest": 93, "beforeObjective": 9928, "completes": 9928, "params": [[30, 9928]], "afterObjective": 9927, "criterion": "PO=2132", "takes": 2132}, {"reply": 62740, "next": 47249, "beforeQuest": 94, "criterion": "Qf=93"}, {"reply": 62742, "next": 47251, "quest": 94, "beforeObjective": 9930, "completes": 9930, "params": [[30, 9930]], "afterObjective": 9929}, {"reply": 62683, "next": 47695, "quest": 94, "beforeObjective": 9935, "completes": 9935, "params": [[30, 9935]], "afterObjective": 9934}, {"reply": 62703, "next": 47240, "beforeQuest": 90, "criterion": "Qf=89"}, {"reply": 62705, "next": 47243, "quest": 90, "beforeObjective": 9781, "completes": 9781, "params": [[30, 9781]], "afterObjective": 9780, "criterion": "PO>2308,7"}, {"reply": 62707, "next": 47244, "beforeQuest": 91, "criterion": "Qf=90"}, {"reply": 62716, "next": 47245, "beforeQuest": 92, "criterion": "Qf=91"}, {"reply": 62734, "next": 47246, "quest": 92, "beforeObjective": 9782, "completes": 9782, "params": [[30, 9782]], "afterObjective": 1538, "criterion": "PO=1877"}, {"reply": 62696, "next": 47237, "beforeQuest": 88, "criterion": "Qf=87"}, {"reply": 62687, "next": 47231, "beforeQuest": 86, "criterion": "Qf=85"}, {"reply": 62689, "next": 47234, "quest": 86, "beforeObjective": 9755, "completes": 9755, "params": [[30, 9755]], "afterObjective": 9754, "criterion": "PO=2347"}, {"reply": 62691, "next": 47235, "beforeQuest": 87, "criterion": "Qf=86"}, {"reply": 62693, "next": 47236, "quest": 87, "beforeObjective": 9758, "completes": 9758, "params": [[30, 9758]], "afterObjective": 9757}, {"reply": 62681, "next": 47229, "beforeQuest": 85, "criterion": "Qf=84"}, {"reply": 62683, "next": 47230, "quest": 85, "beforeObjective": 9752, "completes": 9752, "params": [[30, 9752]], "afterObjective": 9751, "criterion": "PO=2360", "takes": 2360}, {"reply": 62683, "next": 47230, "quest": 85, "beforeObjective": 9752, "completes": 9752, "params": [[30, 9752]], "afterObjective": 9751, "criterion": "PO!2360"}, {"reply": 62675, "next": 47226, "beforeQuest": 83, "criterion": "Qf=82"}, {"reply": 62679, "next": 47227, "beforeQuest": 84, "criterion": "Qf=83"}, {"reply": 62655, "next": 47220, "beforeQuest": 82, "criterion": "Qf=81"}, {"reply": 62668, "next": 47222, "quest": 82, "beforeObjective": 9729, "completes": 9729, "params": [[30, 9729]], "afterObjective": 10125, "criterion": "Ue=-80001&PO!2190&PO=2146&PO=2147&PO=2149", "takesAll": [2146, 2147, 2149]}, {"reply": 62670, "next": 47225, "quest": 82, "beforeObjective": 9729, "completes": 9729, "params": [[30, 9729]], "afterObjective": 10125, "criterion": "Ue!-80001&PO=2148&PO=2178", "takesAll": [2148, 2178]}, {"reply": 62399, "next": 47066, "quest": 1424, "afterObjective": 7906, "beforeObjective": 7908}, {"reply": 62414, "next": 47075, "beforeQuest": 55, "criterion": "Ps=1"}, {"reply": 62416, "next": 47077, "quest": 55, "completes": 9602, "params": [[30, 9602]]}, {"reply": 62417, "next": 47078, "beforeQuest": 56, "criterion": "Qf=55"}, {"reply": 62419, "next": 47079, "quest": 56, "completes": 1482, "params": [[30, 1482]]}, {"reply": 62423, "next": 47080, "beforeQuest": 57, "criterion": "Qf=56"}, {"reply": 62425, "next": 47081, "quest": 57, "completes": 1483, "params": [[30, 1483]]}, {"reply": 62428, "next": 47082, "beforeQuest": 58, "criterion": "Qf=57"}, {"reply": 62435, "next": 47086, "beforeQuest": 59, "criterion": "Qf=58"}, {"reply": 62437, "next": 47088, "quest": 59, "completes": 9603, "params": [[30, 9603]]}, {"reply": 62439, "next": 47089, "beforeQuest": 60, "criterion": "Qf=59"}, {"reply": 62440, "next": 47090, "quest": 60, "afterObjective": 1486, "beforeObjective": 1487, "criterion": "PO=1878&PO!1895"}, {"reply": 62441, "next": 47091, "quest": 60, "completes": 1487, "params": [[30, 1487]], "takesAll": [1878, 1895], "criterion": "PO=1878&PO=1895"}, {"reply": 62393, "next": 47063, "criterion": "Ps=0"}, {"reply": 62396, "next": 47064, "beforeQuest": 710, "criterion": "Ps=1"}, {"reply": 62402, "next": 47071, "quest": 710, "afterObjective": 4582, "beforeObjective": 4583, "completes": 4583, "params": [[30, 4583]]}, {"reply": 62411, "next": 47071, "beforeQuest": 1317}, {"reply": 62445, "next": 47103, "beforeQuest": 61, "criterion": "Qf=60"}, {"reply": 62447, "next": 47093, "quest": 61, "afterObjective": 1488, "beforeObjective": 9604, "completes": 9604, "params": [[30, 9604]], "criterion": "PO=1871"}, {"reply": 62449, "next": 47094, "quest": 61, "afterObjective": 9605, "beforeObjective": 9606, "completes": 9606, "params": [[30, 9606]], "criterion": "PO=1883"}, {"reply": 63319, "next": 47664, "beforeQuest": 318, "criterion": "Qf=333"}, {"reply": 62759, "next": 47665, "afterObjective": 2941, "beforeObjective": 1197, "quest": 318, "completes": 1197, "params": [[30, 1197]]}, {"reply": 69888, "quest": 2479, "next": 52106, "afterObjective": 18894, "beforeObjective": 18895, "criterion": "Ps!2"}, {"reply": 69936, "quest": 2479, "next": 52147, "afterObjective": 18906, "beforeObjective": 18907, "afterObjectives": [18902, 18903, 18904, 18905, 18906], "afterElement": -24790042, "holds": 27796, "criterion": "Ps!2"}, {"reply": 62562, "next": 20610, "beforeQuest": 64, "criterion": "Qf=63"}, {"reply": 62567, "next": 47166, "beforeQuest": 65, "criterion": "Qf=64"}, {"reply": 62571, "next": 47168, "quest": 65, "afterObjective": 9627, "beforeObjective": 9628, "completes": 9628, "params": [[30, 9628]]}, {"reply": 62567, "next": 47169, "beforeQuest": 66, "criterion": "Qf=65"}, {"reply": 62577, "next": 47171, "quest": 66, "afterObjective": 9630, "beforeObjective": 9631, "completes": 9631, "params": [[30, 9631]]}, {"reply": 62579, "next": 47172, "beforeQuest": 67, "criterion": "Qf=66"}, {"reply": 62581, "next": 47173, "quest": 67, "afterObjective": 9632, "beforeObjective": 9633, "completes": 9633, "params": [[30, 9633]]}, {"reply": 62583, "next": 47174, "beforeQuest": 68, "criterion": "Qf=67"}, {"reply": 62585, "next": 47175, "quest": 68, "afterObjective": 9635, "beforeObjective": 9636, "completes": 9636, "params": [[30, 9636]]}, {"reply": 62587, "next": 47176, "beforeQuest": 69, "criterion": "Qf=68"}, {"reply": 62589, "next": 47177, "quest": 69, "afterObjective": 9861, "beforeObjective": 9862, "completes": 9862, "params": [[30, 9862]]}, {"reply": 62595, "next": 47178, "beforeQuest": 70, "criterion": "Qf=69"}, {"reply": 62598, "next": 47182, "quest": 70, "afterObjective": 9939, "beforeObjective": 9940, "completes": 9940, "params": [[30, 9940]], "takes": 6602, "criterion": "PO=6602"}, {"reply": 62604, "next": 47185, "beforeQuest": 71, "criterion": "Qf=70"}, {"reply": 62602, "next": 47186, "quest": 71, "afterObjective": 0, "beforeObjective": 1500, "completes": 1500, "params": [[30, 1500]]}, {"reply": 62604, "next": 47187, "beforeQuest": 72, "criterion": "Qf=71"}, {"reply": 62606, "next": 47188, "quest": 72, "afterObjective": 1502, "beforeObjective": 1503, "completes": 1503, "params": [[30, 1503]]}, {"reply": 62609, "next": 47190, "beforeQuest": 73, "criterion": "Qf=72"}, {"reply": 62615, "next": 47192, "beforeQuest": 74, "criterion": "Qf=73"}, {"reply": 62620, "next": 47195, "beforeQuest": 75, "criterion": "Qf=74"}, {"reply": 62629, "next": 47199, "beforeQuest": 76, "criterion": "Qf=75"}, {"reply": 62635, "next": 47202, "beforeQuest": 77, "criterion": "Qf=76"}, {"reply": 62646, "next": 47211, "beforeQuest": 78, "criterion": "Qf=77"}, {"reply": 62649, "next": 47212, "beforeQuest": 79, "criterion": "Qf=78"}, {"reply": 62655, "next": 47214, "beforeQuest": 80, "criterion": "Qf=79"}, {"reply": 62655, "next": 47216, "beforeQuest": 81, "criterion": "Qf=80"}, {"reply": 62660, "next": 47218, "quest": 81, "afterObjective": 0, "beforeObjective": 1518, "criterion": "PO>2144,0", "completes": 1518, "gives": 2144, "params": [[30, 1518]]}, {"reply": 62662, "next": 47219, "quest": 81, "afterObjective": 9727, "beforeObjective": 9728, "criterion": "PO>16370,0", "completes": 9728, "params": [[30, 9728]]}]},
         {
           "message": 47063,
           "choices": [
@@ -30735,9 +30717,82 @@
           "choices": [
             { "reply": 62661 }
           ]
-        }
+        },
+        {"message": 47220, "choices": [{"reply": 62665, "next": 47221}, {"reply": 62664, "startsQuest": 82, "params": [[34, 82]], "criterion": "Ue=-80001"}, {"reply": 62663, "startsQuest": 82, "params": [[34, 82]], "criterion": "Ue!-80001"}]},
+        {"message": 47221, "choices": [{"reply": 62664, "startsQuest": 82, "params": [[34, 82]], "criterion": "Ue=-80001"}, {"reply": 62663, "startsQuest": 82, "params": [[34, 82]], "criterion": "Ue!-80001"}]},
+        {"message": 47222, "choices": [{"reply": 62667}]},
+        {"message": 47225, "choices": [{"reply": 62673}]},
+        {"message": 47226, "choices": [{"reply": 62674, "startsQuest": 83, "params": [[34, 83]]}]},
+        {"message": 47227, "choices": [{"reply": 62676, "startsQuest": 84, "params": [[34, 84]]}, {"reply": 62678, "next": 47228}]},
+        {"message": 47228, "choices": [{"reply": 62677, "startsQuest": 84, "params": [[34, 84]]}]},
+        {"message": 47229, "choices": [{"reply": 62680, "startsQuest": 85, "params": [[34, 85]]}]},
+        {"message": 47230, "choices": [{"reply": 62682}]},
+        {"message": 47231, "choices": [{"reply": 62686, "next": 47232}]},
+        {"message": 47232, "choices": [{"reply": 62685, "next": 47233}]},
+        {"message": 47233, "choices": [{"reply": 62684, "startsQuest": 86, "params": [[34, 86]]}]},
+        {"message": 47234, "choices": [{"reply": 62688}]},
+        {"message": 47235, "choices": [{"reply": 62690, "startsQuest": 87, "params": [[34, 87]]}]},
+        {"message": 47236, "choices": [{"reply": 62692}]},
+        {"message": 47237, "choices": [{"reply": 62694, "startsQuest": 88, "params": [[34, 88]], "criterion": "Ue=-80001"}, {"reply": 62695, "startsQuest": 88, "params": [[34, 88]], "criterion": "Ue!-80001"}]},
+        {"message": 47240, "choices": [{"reply": 62701, "next": 47241}]},
+        {"message": 47241, "choices": [{"reply": 62702, "next": 47242}]},
+        {"message": 47242, "choices": [{"reply": 62700, "startsQuest": 90, "params": [[34, 90]]}]},
+        {"message": 47243, "choices": [{"reply": 62704}]},
+        {"message": 47244, "choices": [{"reply": 62706, "startsQuest": 91, "params": [[34, 91]]}]},
+        {"message": 47245, "choices": [{"reply": 62715, "startsQuest": 92, "params": [[34, 92]]}]},
+        {"message": 47246, "choices": [{"reply": 62733}]},
+        {"message": 47247, "choices": [{"reply": 62735, "startsQuest": 93, "params": [[34, 93]]}]},
+        {"message": 47248, "choices": [{"reply": 62738}]},
+        {"message": 47249, "choices": [{"reply": 62739, "startsQuest": 94, "params": [[34, 94]]}]},
+        {"message": 47251, "choices": [{"reply": 62741}]},
+        {"message": 47695, "choices": []},
+        {"message": 47102, "choices": [{"reply": 62463, "startsQuest": 62, "params": [[34, 62]]}]},
+        {"message": 47114, "choices": [{"reply": 62482}]},
+        {"message": 47119, "choices": [{"reply": 62491}]},
+        {"message": 47117, "choices": [{"reply": 62488, "next": 47118}]},
+        {"message": 47118, "choices": [{"reply": 62487, "startsQuest": 63, "params": [[34, 63]]}]},
+        {"message": 47113, "choices": [{"reply": 62479}]},
+        {"message": 47263, "choices": [{"reply": 62756, "startsQuest": 257, "params": [[34, 257]]}]},
+        {"message": 47264, "choices": [{"reply": 62758}]},
+        {"message": 47265, "choices": [{"reply": 62760, "startsQuest": 258, "params": [[34, 258]]}]},
+        {"message": 47266, "choices": [{"reply": 62765, "next": 47267}]},
+        {"message": 47267, "choices": [{"reply": 62764, "next": 47268}]},
+        {"message": 47268, "choices": [{"reply": 62763, "next": 47269}]},
+        {"message": 47269, "choices": [{"reply": 62762, "quest": 258, "beforeObjective": 1053, "completes": 1053, "params": [[30, 1053]], "afterObjective": 2752}]},
+        {"message": 47270, "choices": [{"reply": 62767}]},
+        {"message": 47271, "choices": [{"reply": 62770, "next": 47272}]},
+        {"message": 47272, "choices": [{"reply": 62769, "startsQuest": 259, "params": [[34, 259]]}]},
+        {"message": 47273, "choices": [{"reply": 62773, "next": 47274}]},
+        {"message": 47274, "choices": [{"reply": 62772}]},
+        {"message": 47275, "choices": [{"reply": 62777, "next": 47276}]},
+        {"message": 47276, "choices": [{"reply": 62776, "next": 47277}]},
+        {"message": 47277, "choices": [{"reply": 62775}]},
+        {"message": 47414, "choices": [{"reply": 62928, "next": 47415}]},
+        {"message": 47415, "choices": [{"reply": 62927, "next": 47416}]},
+        {"message": 47416, "choices": [{"reply": 62926, "next": 47417}]},
+        {"message": 47421, "choices": [{"reply": 62934, "next": 47422}]},
+        {"message": 47422, "choices": [{"reply": 62933, "next": 47423}]},
+        {"message": 47427, "choices": [{"reply": 62945, "next": 47428}]},
+        {"message": 47417, "choices": [{"reply": 62925, "startsQuest": 260, "params": [[34, 260]]}]},
+        {"message": 47423, "choices": [{"reply": 62937, "quest": 260, "beforeObjective": 1062, "completes": 1062, "params": [[30, 1062]], "afterObjective": 2762}]},
+        {"message": 47424, "choices": [{"reply": 62940}]},
+        {"message": 47425, "choices": [{"reply": 62941}]},
+        {"message": 47426, "choices": [{"reply": 62942}]},
+        {"message": 47428, "choices": [{"reply": 62944}]},
+        {"message": 47432, "choices": [{"reply": 62955, "next": 47433}]},
+        {"message": 47433, "choices": [{"reply": 62954, "next": 47434}]},
+        {"message": 47434, "choices": [{"reply": 62953, "startsQuest": 261, "params": [[34, 261]]}]},
+        {"message": 47435, "choices": [{"reply": 62961, "quest": 261, "beforeObjective": 2945, "completes": 2945, "params": [[30, 2945]], "afterObjective": 2774}]},
+        {"message": 47446, "choices": [{"reply": 62976, "next": 47447}]},
+        {"message": 47447, "choices": [{"reply": 62975}]},
+        {"message": 47448, "choices": [{"reply": 62979, "next": 47449}]},
+        {"message": 47449, "choices": [{"reply": 62978, "startsQuest": 262, "params": [[34, 262]]}]},
+        {"message": 47450, "choices": [{"reply": 62981}]},
+        {"message": 47451, "choices": [{"reply": 62984, "next": 47452}]},
+        {"message": 47452, "choices": [{"reply": 62983, "startsQuest": 263, "params": [[34, 263]]}]},
+        {"message": 47453, "choices": [{"reply": 62986}]}
       ],
-      "why": "Amayiro, chief of Bonta's militia [-32,-57]. His template's greetings: «Watch out! A demon has entered the city of Bonta! What's the militia doing?... Darn it, I'm the militia.» for a Brakmarian, with «Take advantage of the confusion to run away.», and «When it comes to defending Bonta's values, all you need is a mind as sharp as a blade and a hardened body.» for the rest. Seeing him is the neutral's last step of 2429 (18445, a hello). His militia quests (55 onwards) are not written yet. «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (62399) gets his signature under Danathor's pressure and the headache (47066) -- also to a Brakmarian, before fleeing the alert (47057): the guide sets no alignment on it --, «Keep listening.» (62398) the law for the citizens (47067) and «Leave.» (62397) is 7908. Quest 55 «Training with Tarche» (client data only (no Dofus pour les noobs page for «Training with Tarche»)): «Ask for your first real mission.» (62414) -> 47075 (show me your worth in a fight) -> «Alright!» (62413) -> 47076 (go train with Tarche; his reminder while the fight is pending) -> «Set off to confront Tarche.» (62412) starts it; «Show the hair of Tarche.» (62416) hands the tuft (item 1726, the engine's bring objective 9602) -> 47077 -> «Savour your victory.» (62415). INFERRED: the reply order (ids are consecutive 62412-62416). Quest 56 «Lady Marmalade, Waitress» (client data only (no Dofus pour les noobs page for «Lady Marmalade, Waitress»)): «Ask for work.» (62417, after quest 55) -> 47078 (a drunk harasses Doña Claudia of the Bagruta inn) -> «Agree to go and take a look.» (62418) starts it; the same line is the reminder while it is open; «Hand over the paper.» (62419) hands the letter (item 1727, the engine's bring objective 1482) -> 47079 -> «Leave.» (62421). INFERRED: the reply order (ids consecutive 62417-62419) and the farewell reply 62421. Quest 56 fix: no pending-1482 opening, so the hand-in reply 62419 on the default line 47058 is reachable once the letter is carried. Quest 57 «Bread for the Brave» (DPLN du-pain-pour-les-braves: 20 fougasses to Amayiro, 2000 kamas back): «Ask if you can help.» (62423, after quest 56) -> 47080 (bring 20 fougasses from the peasants' workshop) -> «Go and get the fougasses.» (62422) starts it; «Hand over 20 Wholewheat Bread.» (62425) is the hand-in (engine bring objective 1483, item 524 x20) -> 47081 (2000 kamas) -> «Take the kamas.» (62424). INFERRED: reply order (consecutive ids). Quest 58 «Ned the Dentist» (Dofus pour les noobs («Ned le dentiste»)): «Ask for a more exciting mission.» (62428, after quest 57) -> 47082 (Ned needs teeth for a full denture) -> «Accept the mission.» (62427) starts it and shows 47083 (go to the Amakna cemetery, bring exactly a dozen-and-more teeth) -> «Set off to pull out some jaws.» (62426); while open, 47085 is the reminder with «Ask again for the mission details.» (62432 -> 47083) and «Set off again to pull out some jaws.» (62431). INFERRED: reply order (ids consecutive 62426-62432). Quest 59 «Training with Torche» (client data only (no Dofus pour les noobs page for «Training with Torche»)): «Ask if there's anything you can do to help.» (62435, after quest 58) -> 47086 (a training with militiaman Torcha) -> «Alright!» (62438) starts it and shows 47087 (he is in the north-east of the lower city; also the reminder while pending) -> «Leave meekly as only a young scaraleaf can.» (62436); «Show the hair of Torche.» (62437) hands the tuft (item 1744, bring objective 9603) -> 47088. INFERRED: the reply-to-line assignment (62433 left unused). Quest 60 «Amayiro's Special Cards» (client data only (no Dofus pour les noobs page for «Amayiro's Special Cards»)): «Get his attention with a scaraleaf sound.» (62439, after quest 59) -> 47089 (go to the tavern keeper west of the city centre, fetch his card) -> «Rush off to get it.» (62442) starts it and 47089 is the reminder while he has not met Feubuk; «Hand over the special card.» (62440, carrying the card but no beer) -> 47090 (you forgot the beer); «Hand over the special card and a beer.» (62441, both carried) completes objective 1487, takes both (1878, 1895) -> 47091 -> «Note this bubble of wisdom.» (62443). INFERRED: which reply starts the quest and the reply-to-line assignment (62439/62442/62443), and the criteria gating 62440/62441. Review fix (bonta-pandala): 57 has its pending opening 47080 (start 62422 plus the hand-in 62425, so the bring objective stays reachable); 59's 47086 also offers 62434 (ask where Han Torcha is) -> 47087. Quest 710 (El destino): Dofus pour les noobs («La destinée»): «Demander s'il a du travail» (62396) -> the Frigost mission (47064), «Leave for Frigost Island.» (63494) starts it (47065); «Hand over the archives to Amayiro.» (62402) hands the book over (47071). INFERRED: reply-to-line pairing follows the message order of the client texts. Quest 1317 («Malédiction !», Dofus pour les noobs): after the archives (47071), «Go and see Finn Leizar.» (62409) -> the order to take the sealed message to Fin Raciel (47074) and starts the quest. INFERRED: reply-to-line pairing follows the message order of the client texts. 1317 re-entry: «Ask about the contents of the Frigost archives.» (62411) reopens 47071 when 710 is finished and 1317 not yet started (the first pass reaches it straight from 62402). Quest 61 «Bird's Flight» (Dofus pour les noobs («À vol d'oiseau»)): «Ask for work.» (62445, after quest 60) -> 47103 (a crobak stole the mayor's daughter's necklace near the Tower) -> «Go and give the crow a good thrashing» (62464) starts it, 47103 is also the reminder while the crobak lives; «Mostrar el collar» (62447, carrying 1871) -> 47093 (deformed, go to the jewellers) ticks 9604 -> «Head to the jewellers' workshop» (62446); «Mostrar el collar reparado» (62449, carrying 1883) takes it, ticks 9606 -> 47094 -> «Disculparse por el retraso» (62448). INFERRED: which reply goes with which line and the criteria gating 62447/62449. Quest 318 «A Perfect Culprit» (Dofus pour les noobs («Un coupable idéal»)): «Preguntar por el caso de Kit» (63319, after quest 333) -> 47664 (Kit Dingaround is in jail, go and see him) -> «Ask what must be done to prove his innocence» (63323) starts it, 47664 is also the reminder before Kit is seen; «Sum up your investigation» (62759, after Ture Inge) ticks the report objective 1197 -> 47665. INFERRED: which of 63319/63323 starts it and which line each reply goes to. Quest 64 (official en.bin «The Aggressive Boar», Dofus pour les noobs («Un sanglier un peu trop agressif...», Alignement 10)): «Demander du travail» (62562, after quest 63) -> 20610 (an aggressive boar tramples the crops south of the city) -> «Accepter» (62563) starts it, «S'en aller» (62564) leaves; «Donner la défense de sanglier» (62565) hands the boar's tusk (1928) over, ticks 9611. INFERRED: reply-to-line pairing (reply ids from the client's own list for the NPC). Quest 64 fix: the hand-in «Donner la défense de sanglier» (62565) sits on 20610, the pending opening of the step (the way 63's report sits on its opening 47117), not on 47058. Quest 65 (official en.bin «A Rest, but not for Too Long», Dofus pour les noobs («Du repos mais pas trop...», Alignement 11)): «Ask what else to do.» (62567, after quest 64) -> 47166 (ten twiggy staffs to train his men) -> «Alright!» (62566) starts it; «Hand over 10 Twiggy Staves.» (62569) hands them over (engine bring objective 1492) -> 47167 (the speech) -> «Set off to find Plumalia.» (62568); «Reassure Amayiro about the speech.» (62571, after Plumalia) ticks 9628 -> 47168 -> «Sonrojarte...» (62570). INFERRED: reply-to-line pairing (client reply ids for the NPC). Quest 66 «Debt collection at the Brawl» (official en.bin «Debt Collection at the Kikim Inn»): «Ask for a new task.» (62567, after quest 65) -> 47169 (the innkeeper's debt, use force if needed) -> «Accept.» (62572) starts it; «Hand over the cheque for 100,000 kamas.» (62575, carrying the cheque 1935) ticks 1493 and hands the nicked katana (1931) -> 47170 (go to the smiths' workshop and ask Kosuke), «Do it.» (62574); «Hand over the repaired blade.» (62577, carrying 1932) -> 47171 -> «Await your new assignment.» (62573). INFERRED: the reply-to-line pairing (consecutive client reply ids 62572-62577) and the katana handed with 62575. Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). Quest 67 «Pot the Double Agent» (official en.bin «Pot the Double Agent»): «Ask for a new mission in Brakmar.» (62579, after quest 66) -> 47172 (Bishom Pot, the password «Brakmar is a putrid city at this time of year») -> «Accept.» (62578) starts it, 47172 is the reminder while the Brakmarians are not caught up; «Hand over the letter from Bishom Pot.» (62581, the spy report 1937, engine bring objective 9633) -> 47173 -> «Show relief.» (62580). INFERRED: the reply-to-line pairing (consecutive client reply ids 62578-62583). Dofus pour les noobs («Pot l'agent double», Alignement 13). Quest 68 «A Smokescreen from Brakmar» (official en.bin; Dofus pour les noobs «De la poudre aux yeux de Brâkmar»): «Ask for something to do.» (62583, after quest 67) -> 47174 (a dozen cannons' worth of powder from Moob Tsinhcetoryp, at the player's expense) -> «Accept.» (62582) starts it, 47174 is the reminder until the potion is handed to Moob; «Hand over the Gunpowder.» (62585, ten Gunpowder 1872, engine bring objective 9636) -> 47175 -> «Laugh sarcastically.» (62584). INFERRED: the reply-to-line pairing (consecutive client reply ids 62582-62585). Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14). Quest 69 «A Breach in Bonta» (official en.bin; Dofus pour les noobs «Une brèche à Bonta»): «Show how motivated you are.» (62587, after quest 68) -> 47176 (nothing left to do, ask the guards at the entrance) -> «Go to the guards at the South Gate.» (62586) starts it, 47176 is the reminder while 1498-9861 are pending; «Explain what the guards need.» (62589) ticks the go-and-see objective 9862 -> 47177 -> «Puff out your chest.» (62588). INFERRED: the reply-to-line pairing (client reply ids 62586-62589 in the usual accept, ask, close, hand-over order). Dofus pour les noobs («Une brèche à Bonta», Alignement 15). Quest 70 «Sewer Time» (official en.bin; Dofus pour les noobs «D'égouts temps»): «Talk about the next step.» (62595, after quest 69) -> 47178 (a strange illness near the sewer entrances) -> «Learn more.» (62597) -> 47179 (the experimental vaccine, go to the Wabbit Islands) -> «Set off for the Wabbit Islands.» (62590) starts it, 47179 is the reminder until the vaccine; back after the shot, 47180 (search the sewers) -> «Ask where the sewer entrances are.» (62594) -> 47181 -> «Set off for the sewers.» (62593); «Give a report and hand over the contaminated rat blood.» (62598, Contaminated Rat Blood 6602) -> 47182 -> «Start to imagine all sorts of things as you leave.» (62596). INFERRED: the reply-to-line pairing (client ids 62590-62598). Dofus pour les noobs («D'égouts temps», Alignement 16). Quest 71 «The Skeleton Elite» (official en.bin; Dofus pour les noobs «L'élite squelettique»): «Ask if your help is needed for anything.» (62604, after quest 70) -> 47185 (kill elite soldiers, bring 15 Elite Chafer helmets) -> «Wait for your next mission.» (62600) starts it, 47185 is the reminder; «Hand over the Chafer helmets.» (62602, 15 x 2065, engine bring objective 1500) -> 47186 -> «Give a satisfied smile.» (62601). INFERRED: the reply-to-line pairing, above all the ask (62604) and start (62600) replies. Dofus pour les noobs («L'élite squelettique», Alignement 17). Quest 72 «Trool Fair Suspected» (official en.bin; Dofus pour les noobs «La foire du Trool suspectée»): «Ask if your help is needed for anything.» (62604, after quest 71) -> 47187 (check the fair in the plains, talk to Ture Inge) -> «Head for the Trool Fair.» (62603) starts it; «Hand over the completed form.» (62606) -> 47188 (no souvenir for the nephew, go back) -> «Head for the Trool Fair.» (62610), 47188 is the reminder; «Hand over the Trool Burger.» (62607, 6669) -> 47189 -> «Say bon appétit.» (62611). INFERRED: the reply-to-line pairing and the shared ask 62604 (also quest 71's ask, told apart by Qf). Dofus pour les noobs («La foire du Trool suspectée», Alignement 18). Quest 72 reminder openings 9896-9898 wait for 1503 done (objective), so the hand-over of the form (1503) stays on the default line. Quest 73 «Amayiro's Tabi» (official en.bin; Dofus pour les noobs «Le Tabi d'Amayiro»): «Ask what's wrong.» (62609, after quest 72) -> 47190 (the tabi is ill; a dish of four crushed blop flowers and Royal Blop Oil) -> «Go out blop hunting.» (62608) starts it, 47190 is the reminder; «Hand over the flower pulp and oil.» (62612, Blop Flower Pulp 1882 and Royal Blop Oil 16356, engine bring objectives 1504 and 9650) -> 47191 -> «Say you hope that Tabi feels better soon.» (62613). INFERRED: the reply-to-line pairing. Dofus pour les noobs («Le Tabi d'Amayiro», Alignement 19). Quest 73: the hand-over 62612 ticks 1504, 9649 (the oil's own objective, which no drop ticks) and 9650 together. Quest 74 «The Tsog Ghost» (official en.bin; Dofus pour les noobs «Le fantôme de Tsog»): «Is there any work for me?» (62615, after quest 73) -> 47192 (a fortune-teller says Captain Tsog had information; speak with his ghost in the cemetery east of Bonta, ask Alrok for the tomb) -> «Go and see Captain Alrok.» (62614) starts it, 47192 is the reminder; «Give him the chest.» (62618, Tsog's Hidden Chest 2040, engine bring objective 9654) -> 47193 -> «Make a mental note of the proposal.» (62616) -> 47194 (the orders' tower). INFERRED: the reply-to-line pairing of 62616. Dofus pour les noobs («Le fantôme de Tsog», Alignement 20). Quest 75 «As Rings on Fingers» (official en.bin; Dofus pour les noobs «Des anneaux sur le bout des doigts»): «Ask for a new task.» (62620, after quest 74) -> 47195 (the Orders' hint and the 20 agility rings favour) -> «Refrain from commenting and head out to look for the rings.» (62619) starts it. «Hand over 20 agility rings.» (62623, engine bring objective 1506, item 121 x20) -> 47197 (he sends you to Oggius) -> «Go and see Oggius.» (62621). After the fodder and the dragoturkey deal, «Give a report.» (62625) -> 47198 ticks 9674. INFERRED: the reply-to-line pairing of 62619/62621/62625 (the client ships no pairing). Dofus pour les noobs («Des anneaux sur le bout des doigts», Alignement 21). Quest 75 openings ordered so the ring hand-over (1506) is matched before the later objectives. Quest 76 «The Fury of the Holbaid» (official en.bin; Dofus pour les noobs «La fureur du Holbaïd»): «Ask for news.» (62629, after quest 75) -> 47199 (the defeat against Brakmar and the strange shipment) -> «Hold back a judgemental comment.» (62628) -> 47200 (ask Zeurg about the creature) -> «Leave for the Osamodas class temple.» (62627) starts it. «Hand over the letter.» (62630, bring objective 9679, Zeurg's letter 2127) -> 47201. INFERRED: the reply-to-line pairing. Dofus pour les noobs («La fureur du Holbaïd», Alignement 22). Quest 77 «Bontarian Cloaks» (official en.bin; Dofus pour les noobs «Des capes Bontariennes»): «Ask how he's feeling.» (62635, after quest 76) -> 47202 -> 62634 -> 47203 (ten colleagues, a ceremony) -> 62637 -> 47205 (fetch them clean cloaks) -> 62638 -> 47206 (the invitation letter 2122, the Key Master's article) -> 62639 -> 47207 (the Trool Fair wrapping paper) -> 62640 -> 47208 (what cloaks) -> «Offer to throw in 100 kamas and a bag of Sram sweets while you're at it, and leave.» (62636) starts it and hands over the invitation 2122. «Hand over the packaging and the item.» (62643, bring objectives 9683 wrapping paper 12904 and 9684 article 16361) -> 47209. INFERRED: the whole reply-to-line chain (the client ships no pairing). Dofus pour les noobs («Des capes Bontariennes», Alignement 23). Quest 78 «Potato Chores» (official en.bin; Dofus pour les noobs «Corvée de patate»): «Ask for your next chore.» (62646, after quest 77) -> 47211 (spud-bashing duty: 250 pods of peeled potatoes for the cook) -> «Set off for the kitchens.» (62654) starts it. INFERRED: the reply-to-line pairing. Dofus pour les noobs («Corvée de patate», Alignement 24). Quest 79 «Lyeno, Abraknyde Despite Himself»: Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25). «Ask for a real mission this time.» (62649) -> 47212 (a colonel turned into a Treechnid, held in the east of the forest, bring him to the Magi Tower) -> «Set off for the Treechnid Forest.» (62648) starts it; «Introduce Colonel Lyeno.» (62651) hands over the human form (2152) -> 47213. INFERRED: the reply-to-line pairing, read off the reply texts. Quest 80: Dofus pour les noobs («Au service de Danathor», Alignement 26). «Ask for another mission.» (62655) -> 47214 (Danathor wants to meet you) -> «Head out to meet Danathor.» (62653) starts it; after Danathor's refusal branch 47215 («Back already?... talk to the cook») and «Wait for your next task.» (62656) ticks 1515. INFERRED: reply-to-line pairing."
+      "why": "Amayiro, chief of Bonta's militia [-32,-57]. His template's greetings: «Watch out! A demon has entered the city of Bonta! What's the militia doing?... Darn it, I'm the militia.» for a Brakmarian, with «Take advantage of the confusion to run away.», and «When it comes to defending Bonta's values, all you need is a mind as sharp as a blade and a hardened body.» for the rest. Seeing him is the neutral's last step of 2429 (18445, a hello). His militia quests (55 onwards) are not written yet. «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (62399) gets his signature under Danathor's pressure and the headache (47066) -- also to a Brakmarian, before fleeing the alert (47057): the guide sets no alignment on it --, «Keep listening.» (62398) the law for the citizens (47067) and «Leave.» (62397) is 7908. Quest 55 «Training with Tarche» (client data only (no Dofus pour les noobs page for «Training with Tarche»)): «Ask for your first real mission.» (62414) -> 47075 (show me your worth in a fight) -> «Alright!» (62413) -> 47076 (go train with Tarche; his reminder while the fight is pending) -> «Set off to confront Tarche.» (62412) starts it; «Show the hair of Tarche.» (62416) hands the tuft (item 1726, the engine's bring objective 9602) -> 47077 -> «Savour your victory.» (62415). INFERRED: the reply order (ids are consecutive 62412-62416). Quest 56 «Lady Marmalade, Waitress» (client data only (no Dofus pour les noobs page for «Lady Marmalade, Waitress»)): «Ask for work.» (62417, after quest 55) -> 47078 (a drunk harasses Doña Claudia of the Bagruta inn) -> «Agree to go and take a look.» (62418) starts it; the same line is the reminder while it is open; «Hand over the paper.» (62419) hands the letter (item 1727, the engine's bring objective 1482) -> 47079 -> «Leave.» (62421). INFERRED: the reply order (ids consecutive 62417-62419) and the farewell reply 62421. Quest 56 fix: no pending-1482 opening, so the hand-in reply 62419 on the default line 47058 is reachable once the letter is carried. Quest 57 «Bread for the Brave» (DPLN du-pain-pour-les-braves: 20 fougasses to Amayiro, 2000 kamas back): «Ask if you can help.» (62423, after quest 56) -> 47080 (bring 20 fougasses from the peasants' workshop) -> «Go and get the fougasses.» (62422) starts it; «Hand over 20 Wholewheat Bread.» (62425) is the hand-in (engine bring objective 1483, item 524 x20) -> 47081 (2000 kamas) -> «Take the kamas.» (62424). INFERRED: reply order (consecutive ids). Quest 58 «Ned the Dentist» (Dofus pour les noobs («Ned le dentiste»)): «Ask for a more exciting mission.» (62428, after quest 57) -> 47082 (Ned needs teeth for a full denture) -> «Accept the mission.» (62427) starts it and shows 47083 (go to the Amakna cemetery, bring exactly a dozen-and-more teeth) -> «Set off to pull out some jaws.» (62426); while open, 47085 is the reminder with «Ask again for the mission details.» (62432 -> 47083) and «Set off again to pull out some jaws.» (62431). INFERRED: reply order (ids consecutive 62426-62432). Quest 59 «Training with Torche» (client data only (no Dofus pour les noobs page for «Training with Torche»)): «Ask if there's anything you can do to help.» (62435, after quest 58) -> 47086 (a training with militiaman Torcha) -> «Alright!» (62438) starts it and shows 47087 (he is in the north-east of the lower city; also the reminder while pending) -> «Leave meekly as only a young scaraleaf can.» (62436); «Show the hair of Torche.» (62437) hands the tuft (item 1744, bring objective 9603) -> 47088. INFERRED: the reply-to-line assignment (62433 left unused). Quest 60 «Amayiro's Special Cards» (client data only (no Dofus pour les noobs page for «Amayiro's Special Cards»)): «Get his attention with a scaraleaf sound.» (62439, after quest 59) -> 47089 (go to the tavern keeper west of the city centre, fetch his card) -> «Rush off to get it.» (62442) starts it and 47089 is the reminder while he has not met Feubuk; «Hand over the special card.» (62440, carrying the card but no beer) -> 47090 (you forgot the beer); «Hand over the special card and a beer.» (62441, both carried) completes objective 1487, takes both (1878, 1895) -> 47091 -> «Note this bubble of wisdom.» (62443). INFERRED: which reply starts the quest and the reply-to-line assignment (62439/62442/62443), and the criteria gating 62440/62441. Review fix (bonta-pandala): 57 has its pending opening 47080 (start 62422 plus the hand-in 62425, so the bring objective stays reachable); 59's 47086 also offers 62434 (ask where Han Torcha is) -> 47087. Quest 710 (El destino): Dofus pour les noobs («La destinée»): «Demander s'il a du travail» (62396) -> the Frigost mission (47064), «Leave for Frigost Island.» (63494) starts it (47065); «Hand over the archives to Amayiro.» (62402) hands the book over (47071). INFERRED: reply-to-line pairing follows the message order of the client texts. Quest 1317 («Malédiction !», Dofus pour les noobs): after the archives (47071), «Go and see Finn Leizar.» (62409) -> the order to take the sealed message to Fin Raciel (47074) and starts the quest. INFERRED: reply-to-line pairing follows the message order of the client texts. 1317 re-entry: «Ask about the contents of the Frigost archives.» (62411) reopens 47071 when 710 is finished and 1317 not yet started (the first pass reaches it straight from 62402). Quest 61 «Bird's Flight» (Dofus pour les noobs («À vol d'oiseau»)): «Ask for work.» (62445, after quest 60) -> 47103 (a crobak stole the mayor's daughter's necklace near the Tower) -> «Go and give the crow a good thrashing» (62464) starts it, 47103 is also the reminder while the crobak lives; «Mostrar el collar» (62447, carrying 1871) -> 47093 (deformed, go to the jewellers) ticks 9604 -> «Head to the jewellers' workshop» (62446); «Mostrar el collar reparado» (62449, carrying 1883) takes it, ticks 9606 -> 47094 -> «Disculparse por el retraso» (62448). INFERRED: which reply goes with which line and the criteria gating 62447/62449. Quest 318 «A Perfect Culprit» (Dofus pour les noobs («Un coupable idéal»)): «Preguntar por el caso de Kit» (63319, after quest 333) -> 47664 (Kit Dingaround is in jail, go and see him) -> «Ask what must be done to prove his innocence» (63323) starts it, 47664 is also the reminder before Kit is seen; «Sum up your investigation» (62759, after Ture Inge) ticks the report objective 1197 -> 47665. INFERRED: which of 63319/63323 starts it and which line each reply goes to. Quest 64 (official en.bin «The Aggressive Boar», Dofus pour les noobs («Un sanglier un peu trop agressif...», Alignement 10)): «Demander du travail» (62562, after quest 63) -> 20610 (an aggressive boar tramples the crops south of the city) -> «Accepter» (62563) starts it, «S'en aller» (62564) leaves; «Donner la défense de sanglier» (62565) hands the boar's tusk (1928) over, ticks 9611. INFERRED: reply-to-line pairing (reply ids from the client's own list for the NPC). Quest 64 fix: the hand-in «Donner la défense de sanglier» (62565) sits on 20610, the pending opening of the step (the way 63's report sits on its opening 47117), not on 47058. Quest 65 (official en.bin «A Rest, but not for Too Long», Dofus pour les noobs («Du repos mais pas trop...», Alignement 11)): «Ask what else to do.» (62567, after quest 64) -> 47166 (ten twiggy staffs to train his men) -> «Alright!» (62566) starts it; «Hand over 10 Twiggy Staves.» (62569) hands them over (engine bring objective 1492) -> 47167 (the speech) -> «Set off to find Plumalia.» (62568); «Reassure Amayiro about the speech.» (62571, after Plumalia) ticks 9628 -> 47168 -> «Sonrojarte...» (62570). INFERRED: reply-to-line pairing (client reply ids for the NPC). Quest 66 «Debt collection at the Brawl» (official en.bin «Debt Collection at the Kikim Inn»): «Ask for a new task.» (62567, after quest 65) -> 47169 (the innkeeper's debt, use force if needed) -> «Accept.» (62572) starts it; «Hand over the cheque for 100,000 kamas.» (62575, carrying the cheque 1935) ticks 1493 and hands the nicked katana (1931) -> 47170 (go to the smiths' workshop and ask Kosuke), «Do it.» (62574); «Hand over the repaired blade.» (62577, carrying 1932) -> 47171 -> «Await your new assignment.» (62573). INFERRED: the reply-to-line pairing (consecutive client reply ids 62572-62577) and the katana handed with 62575. Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). Quest 67 «Pot the Double Agent» (official en.bin «Pot the Double Agent»): «Ask for a new mission in Brakmar.» (62579, after quest 66) -> 47172 (Bishom Pot, the password «Brakmar is a putrid city at this time of year») -> «Accept.» (62578) starts it, 47172 is the reminder while the Brakmarians are not caught up; «Hand over the letter from Bishom Pot.» (62581, the spy report 1937, engine bring objective 9633) -> 47173 -> «Show relief.» (62580). INFERRED: the reply-to-line pairing (consecutive client reply ids 62578-62583). Dofus pour les noobs («Pot l'agent double», Alignement 13). Quest 68 «A Smokescreen from Brakmar» (official en.bin; Dofus pour les noobs «De la poudre aux yeux de Brâkmar»): «Ask for something to do.» (62583, after quest 67) -> 47174 (a dozen cannons' worth of powder from Moob Tsinhcetoryp, at the player's expense) -> «Accept.» (62582) starts it, 47174 is the reminder until the potion is handed to Moob; «Hand over the Gunpowder.» (62585, ten Gunpowder 1872, engine bring objective 9636) -> 47175 -> «Laugh sarcastically.» (62584). INFERRED: the reply-to-line pairing (consecutive client reply ids 62582-62585). Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14). Quest 69 «A Breach in Bonta» (official en.bin; Dofus pour les noobs «Une brèche à Bonta»): «Show how motivated you are.» (62587, after quest 68) -> 47176 (nothing left to do, ask the guards at the entrance) -> «Go to the guards at the South Gate.» (62586) starts it, 47176 is the reminder while 1498-9861 are pending; «Explain what the guards need.» (62589) ticks the go-and-see objective 9862 -> 47177 -> «Puff out your chest.» (62588). INFERRED: the reply-to-line pairing (client reply ids 62586-62589 in the usual accept, ask, close, hand-over order). Dofus pour les noobs («Une brèche à Bonta», Alignement 15). Quest 70 «Sewer Time» (official en.bin; Dofus pour les noobs «D'égouts temps»): «Talk about the next step.» (62595, after quest 69) -> 47178 (a strange illness near the sewer entrances) -> «Learn more.» (62597) -> 47179 (the experimental vaccine, go to the Wabbit Islands) -> «Set off for the Wabbit Islands.» (62590) starts it, 47179 is the reminder until the vaccine; back after the shot, 47180 (search the sewers) -> «Ask where the sewer entrances are.» (62594) -> 47181 -> «Set off for the sewers.» (62593); «Give a report and hand over the contaminated rat blood.» (62598, Contaminated Rat Blood 6602) -> 47182 -> «Start to imagine all sorts of things as you leave.» (62596). INFERRED: the reply-to-line pairing (client ids 62590-62598). Dofus pour les noobs («D'égouts temps», Alignement 16). Quest 71 «The Skeleton Elite» (official en.bin; Dofus pour les noobs «L'élite squelettique»): «Ask if your help is needed for anything.» (62604, after quest 70) -> 47185 (kill elite soldiers, bring 15 Elite Chafer helmets) -> «Wait for your next mission.» (62600) starts it, 47185 is the reminder; «Hand over the Chafer helmets.» (62602, 15 x 2065, engine bring objective 1500) -> 47186 -> «Give a satisfied smile.» (62601). INFERRED: the reply-to-line pairing, above all the ask (62604) and start (62600) replies. Dofus pour les noobs («L'élite squelettique», Alignement 17). Quest 72 «Trool Fair Suspected» (official en.bin; Dofus pour les noobs «La foire du Trool suspectée»): «Ask if your help is needed for anything.» (62604, after quest 71) -> 47187 (check the fair in the plains, talk to Ture Inge) -> «Head for the Trool Fair.» (62603) starts it; «Hand over the completed form.» (62606) -> 47188 (no souvenir for the nephew, go back) -> «Head for the Trool Fair.» (62610), 47188 is the reminder; «Hand over the Trool Burger.» (62607, 6669) -> 47189 -> «Say bon appétit.» (62611). INFERRED: the reply-to-line pairing and the shared ask 62604 (also quest 71's ask, told apart by Qf). Dofus pour les noobs («La foire du Trool suspectée», Alignement 18). Quest 72 reminder openings 9896-9898 wait for 1503 done (objective), so the hand-over of the form (1503) stays on the default line. Quest 73 «Amayiro's Tabi» (official en.bin; Dofus pour les noobs «Le Tabi d'Amayiro»): «Ask what's wrong.» (62609, after quest 72) -> 47190 (the tabi is ill; a dish of four crushed blop flowers and Royal Blop Oil) -> «Go out blop hunting.» (62608) starts it, 47190 is the reminder; «Hand over the flower pulp and oil.» (62612, Blop Flower Pulp 1882 and Royal Blop Oil 16356, engine bring objectives 1504 and 9650) -> 47191 -> «Say you hope that Tabi feels better soon.» (62613). INFERRED: the reply-to-line pairing. Dofus pour les noobs («Le Tabi d'Amayiro», Alignement 19). Quest 73: the hand-over 62612 ticks 1504, 9649 (the oil's own objective, which no drop ticks) and 9650 together. Quest 74 «The Tsog Ghost» (official en.bin; Dofus pour les noobs «Le fantôme de Tsog»): «Is there any work for me?» (62615, after quest 73) -> 47192 (a fortune-teller says Captain Tsog had information; speak with his ghost in the cemetery east of Bonta, ask Alrok for the tomb) -> «Go and see Captain Alrok.» (62614) starts it, 47192 is the reminder; «Give him the chest.» (62618, Tsog's Hidden Chest 2040, engine bring objective 9654) -> 47193 -> «Make a mental note of the proposal.» (62616) -> 47194 (the orders' tower). INFERRED: the reply-to-line pairing of 62616. Dofus pour les noobs («Le fantôme de Tsog», Alignement 20). Quest 75 «As Rings on Fingers» (official en.bin; Dofus pour les noobs «Des anneaux sur le bout des doigts»): «Ask for a new task.» (62620, after quest 74) -> 47195 (the Orders' hint and the 20 agility rings favour) -> «Refrain from commenting and head out to look for the rings.» (62619) starts it. «Hand over 20 agility rings.» (62623, engine bring objective 1506, item 121 x20) -> 47197 (he sends you to Oggius) -> «Go and see Oggius.» (62621). After the fodder and the dragoturkey deal, «Give a report.» (62625) -> 47198 ticks 9674. INFERRED: the reply-to-line pairing of 62619/62621/62625 (the client ships no pairing). Dofus pour les noobs («Des anneaux sur le bout des doigts», Alignement 21). Quest 75 openings ordered so the ring hand-over (1506) is matched before the later objectives. Quest 76 «The Fury of the Holbaid» (official en.bin; Dofus pour les noobs «La fureur du Holbaïd»): «Ask for news.» (62629, after quest 75) -> 47199 (the defeat against Brakmar and the strange shipment) -> «Hold back a judgemental comment.» (62628) -> 47200 (ask Zeurg about the creature) -> «Leave for the Osamodas class temple.» (62627) starts it. «Hand over the letter.» (62630, bring objective 9679, Zeurg's letter 2127) -> 47201. INFERRED: the reply-to-line pairing. Dofus pour les noobs («La fureur du Holbaïd», Alignement 22). Quest 77 «Bontarian Cloaks» (official en.bin; Dofus pour les noobs «Des capes Bontariennes»): «Ask how he's feeling.» (62635, after quest 76) -> 47202 -> 62634 -> 47203 (ten colleagues, a ceremony) -> 62637 -> 47205 (fetch them clean cloaks) -> 62638 -> 47206 (the invitation letter 2122, the Key Master's article) -> 62639 -> 47207 (the Trool Fair wrapping paper) -> 62640 -> 47208 (what cloaks) -> «Offer to throw in 100 kamas and a bag of Sram sweets while you're at it, and leave.» (62636) starts it and hands over the invitation 2122. «Hand over the packaging and the item.» (62643, bring objectives 9683 wrapping paper 12904 and 9684 article 16361) -> 47209. INFERRED: the whole reply-to-line chain (the client ships no pairing). Dofus pour les noobs («Des capes Bontariennes», Alignement 23). Quest 78 «Potato Chores» (official en.bin; Dofus pour les noobs «Corvée de patate»): «Ask for your next chore.» (62646, after quest 77) -> 47211 (spud-bashing duty: 250 pods of peeled potatoes for the cook) -> «Set off for the kitchens.» (62654) starts it. INFERRED: the reply-to-line pairing. Dofus pour les noobs («Corvée de patate», Alignement 24). Quest 79 «Lyeno, Abraknyde Despite Himself»: Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25). «Ask for a real mission this time.» (62649) -> 47212 (a colonel turned into a Treechnid, held in the east of the forest, bring him to the Magi Tower) -> «Set off for the Treechnid Forest.» (62648) starts it; «Introduce Colonel Lyeno.» (62651) hands over the human form (2152) -> 47213. INFERRED: the reply-to-line pairing, read off the reply texts. Quest 80: Dofus pour les noobs («Au service de Danathor», Alignement 26). «Ask for another mission.» (62655) -> 47214 (Danathor wants to meet you) -> «Head out to meet Danathor.» (62653) starts it; after Danathor's refusal branch 47215 («Back already?... talk to the cook») and «Wait for your next task.» (62656) ticks 1515. INFERRED: reply-to-line pairing. DPLN Amayiro à l'ombre du Champo, line 47218 returns the same torn hat for Paro. DPLN Le décès de Rimaraf (poison branch), quest 82 objectives 10123–10125 and client lines 21447–21449 (refusal). INFERRED split from the decision in 80 and lines 47220–47225. DPLN Poison de scorbute pour la prison and client objectives 1521, 9735–9737. Visit Essacarf, beat Nelween and fill the vial before leaving the laboratory. DPLN Dike Tarak, la menace and lines 47227–47228, 48738, 50344. Lose to Dike in his training room. INFERRED link to the indoor rematch. DPLN Des combats pas très légaux. Garret at [-35,-55] reveals the address, then passage 522683 leads to Ufot. INFERRED rival endings from lines 1565–1569 and 47230, only the raid produces the deed. DPLN Mission de reconnaissance au cimetière, client lines 47231–47234 and 1513. The second offer replaces a lost quest item. Papycha lists a group of eight. INFERRED grade and cell. DPLN Vengeance par procuration. Lyeno waits at the tavern, sends the player to the Ancestral Treechnid and asks for its acorn. DPLN La lettre anonyme. Reply 64254 in quest 80 selects Danathor. Larry otherwise. Client 939013 and Paro's lines 1543/20754 require the dust and 200 kamas. INFERRED reply links. DPLN Des badges pour la bonne cause. The eight 4122s are objective 9780. Drop 1607 gives the badges individually. INFERRED grades and cell on the quay. DPLN Leçon de cuisine, lines 48912 and 48913. The turtle brain lasts five minutes. All four ingredients must reach Rei together. DPLN Ras le bol de Lenglad. Three opponents, party allowed, William's own drop awards the evidence. INFERRED allies from the level 98 alignment roster. DPLN Dapyus n'est pas doué and Dofuserie. The catalogue asks for eight guards in 9927. INFERRED 30-second lever window and guard cell. Release after victory, then escort 2132 to Amayiro. DPLN C'est stupéfiant and client lines 21168–21181. Thelma identifies Wid in the forest. Interview him twice, before and after the dungeon. INFERRED links. DPLN Pas de fainéants dans les rangs, Amayiro and the three taverns. INFERRED pairing of 783–785 and 1092–1094 using the corresponding badge names. DPLN Première visite à Brâkmar. Talk to Brank, find Fulsura on the next map, talk to the diverted guard, examine the lever, report to Amayiro. INFERRED lever element from the only non-placeholder on the gate map. DPLN Vin Diou, catalogue 257 and native drop for Hersa's bell on the White Rat. INFERRED pairing of the witnesses' replies with their lines. DPLN Les Ecas ne flippent pas. Both taverns, then the south gate, report and Bowisse. INFERRED interview marks from Nek and Garret's replies, either order."
     },
   {
       "npc": 6401,
@@ -31635,6 +31690,11 @@
         {
           "message": 48041,
           "choices": [
+            { "reply": 64237, "next": 48257, "quest": 88, "beforeObjective": 1527, "completes": 1527, "params": [[30, 1527]], "criterion": "Ue=-80001" },
+            { "reply": 64240, "next": 48259, "quest": 88, "beforeObjective": 1530, "completes": 1530, "params": [[30, 1530]], "afterObjective": 9759, "criterion": "Ue=-80001&PO=2362" },
+            { "reply": 64235, "next": 48256, "beforeQuest": 89, "criterion": "Qf=88&Ue=-80001" },
+            { "reply": 64233, "next": 48253, "quest": 82, "beforeObjective": 9731, "criterion": "Ue=-80001" },
+            { "reply": 64233, "next": 48262, "quest": 82, "beforeObjective": 9733, "completes": 9733, "params": [[30, 9733]], "afterObjective": 9732, "criterion": "Ue=-80001", "gives": 2146 },
             { "reply": 67111, "next": 50311, "quest": 2433, "afterObjective": 18449, "beforeObjective": 18450 },
             { "reply": 67116, "next": 50316, "quest": 2433, "afterObjective": 18454, "beforeObjective": 18455 },
             { "reply": 63957, "next": 48043, "quest": 1424, "afterObjective": 7906, "beforeObjective": 7907 },
@@ -31765,9 +31825,15 @@
             { "reply": 64253, "quest": 80, "criterion": "Ue!-80002", "marks": -80002, "gives": 2147, "alsoGives": [2177, 2150] },
             { "reply": 64253, "quest": 80, "criterion": "Ue=-80002" }
           ]
-        }
+        },
+        {"message": 48253, "choices": [{"reply": 64230, "next": 48254, "quest": 82, "beforeObjective": 9731, "completes": 9731, "params": [[30, 9731]], "criterion": "Ue=-80001", "gives": 2147}]},
+        {"message": 48254, "choices": []},
+        {"message": 48262, "choices": []},
+        {"message": 48257, "choices": [{"reply": 64236}]},
+        {"message": 48259, "choices": []},
+        {"message": 48256, "choices": [{"reply": 64234, "startsQuest": 89, "params": [[34, 89]], "criterion": "Ue=-80001"}]}
       ],
-      "why": "Danathor, Bonta's intendant, in the palace room right of the throne room [-36,-60]: Dofus pour les noobs, «[!] Le pacte des profondeurs (2433)», he signed the pact of the depths and sends you to Captain Tymo for presents (18450); after Tymo's ambush, «Mention the ambush.» and he blames Tymo alone (18455). «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (63957) gets why he signed, pushed by Amayiro (48043), «Keep listening.» (63956) the law calling to arms against a Brakmarian invasion (48044) and «Leave.» (63955) is 7907. «Not So Tough Now, Are You?» (1477), for whoever refused Lalat's kamas: «Explain that slave traffickers are targeting the citizens of Bonta.» -- he will have judge Satirev Novini look into it, and a reward for the trouble (48045) --, «Take the reward.» does 8279 (Dofus pour les noobs, «Niera bien qui niera le dernier»). Quest 80: Danathor in the palace's right-hand room (client 48214 'summoned you', 48263 'come back with all the items on this list', 48264 the Rimaraf deal, 48272 'are you really sure', 48273 'I'll find someone else'; replies 64228, 64245, 64262 'Show ingredients.', 64260 'Refuse.', 64258 'Confirm this decision.'). Dofus pour les noobs («Au service de Danathor», Alignement 26). Only the refusal branch is authored. INFERRED: pairing; the five blop reineta chunks, the 3 cherries and the bowl are only shown («Show ingredients.»), since the guide's shopping list counts them once and the poisoned cake is baked with the same ones."
+      "why": "Danathor, Bonta's intendant, in the palace room right of the throne room [-36,-60]: Dofus pour les noobs, «[!] Le pacte des profondeurs (2433)», he signed the pact of the depths and sends you to Captain Tymo for presents (18450); after Tymo's ambush, «Mention the ambush.» and he blames Tymo alone (18455). «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (63957) gets why he signed, pushed by Amayiro (48043), «Keep listening.» (63956) the law calling to arms against a Brakmarian invasion (48044) and «Leave.» (63955) is 7907. «Not So Tough Now, Are You?» (1477), for whoever refused Lalat's kamas: «Explain that slave traffickers are targeting the citizens of Bonta.» -- he will have judge Satirev Novini look into it, and a reward for the trouble (48045) --, «Take the reward.» does 8279 (Dofus pour les noobs, «Niera bien qui niera le dernier»). Quest 80: Danathor in the palace's right-hand room (client 48214 'summoned you', 48263 'come back with all the items on this list', 48264 the Rimaraf deal, 48272 'are you really sure', 48273 'I'll find someone else'; replies 64228, 64245, 64262 'Show ingredients.', 64260 'Refuse.', 64258 'Confirm this decision.'). Dofus pour les noobs («Au service de Danathor», Alignement 26). Only the refusal branch is authored. INFERRED: pairing; the five blop reineta chunks, the 3 cherries and the bowl are only shown («Show ingredients.»), since the guide's shopping list counts them once and the poisoned cake is baked with the same ones. DPLN Le décès de Rimaraf (poison branch), quest 82 objectives 10123–10125 and client lines 21447–21449 (refusal). INFERRED split from the decision in 80 and lines 47220–47225. DPLN La lettre anonyme. Reply 64254 in quest 80 selects Danathor. Larry otherwise. Client 939013 and Paro's lines 1543/20754 require the dust and 200 kamas. INFERRED reply links. DPLN Tabi t'a fleuri and lines 47851–47853, 49051 and 1584–1585. The giver depends on the earlier decision. INFERRED reply links."
     },
   {
       "npc": 6640,
@@ -41049,6 +41115,7 @@
         {
           "message": 29,
           "choices": [
+            { "reply": 26567, "next": 22063, "quest": 258, "afterObjective": 1053, "beforeObjective": 10254, "criterion": "PO=14946&PO=17417&PO!17418", "completesAll": [10252, 10253], "params": [[30, 10252], [30, 10253]], "gives": 17418 },
             { "reply": 19969, "next": 16764, "criterion": "Qf=1463&(Pj>2,49|Pj>11,49|Pj>13,49|Pj>15,49|Pj>16,49|Pj>24,49|Pj>26,49|Pj>27,49|Pj>28,49|Pj>36,49|Pj>41,49|Pj>44,49|Pj>48,49|Pj>60,49|Pj>62,49|Pj>63,49|Pj>64,49|Pj>65,49|Pj>74,49|Pj>75,49|Pj>78,49|Pj>79,49)", "beforeQuest": 1464 },
             { "reply": 19969, "next": 16765, "criterion": "Qf=1463&Pj<2,50&Pj<11,50&Pj<13,50&Pj<15,50&Pj<16,50&Pj<24,50&Pj<26,50&Pj<27,50&Pj<28,50&Pj<36,50&Pj<41,50&Pj<44,50&Pj<48,50&Pj<60,50&Pj<62,50&Pj<63,50&Pj<64,50&Pj<65,50&Pj<74,50&Pj<75,50&Pj<78,50&Pj<79,50", "beforeQuest": 1464 },
             { "reply": 19971, "next": 16766, "quest": 1464, "beforeObjective": 8123, "criterion": "Qo=8124", "holds": 14960, "holdsCount": 10, "completes": 8123 },
@@ -41203,9 +41270,10 @@
             { "reply": 636, "next": 693 }
           ]
         },
-        { "message": 693, "choices": [] }
+        { "message": 693, "choices": [] },
+        {"message": 22063, "choices": []}
       ],
-      "why": "Bowis, the cobbler of Amakna village. «Ejército de las sombras» (L'armée des ombres, Dofus pour les noobs): «Annoncez alors à Bowisse avec son super chapeau venir de la part du Captain Amakna». «Vengo de parte de Capitán Amakna.» (19686), once the Captain has sent the hero (8084), gets «eres uno de sus asistentes» (16527), «¿Qué puedes contarme sobre la leyenda de los multimen?» (19685) the old book in the castle (16528), «Seguir escuchando.» (19684) the six multimen, the dofus and Kontatrás' ice gallery (16529), «¿Quién es el sexto hermano?» (19683) Sombra and Reltux Richards' search in the Justiciers' base (16530), and «Voy a la base para hablar con Reltux Richards.» (19682) is 8085. His greeting (29) also tells of his order («Informarte sobre la Orden del Culo Pateado.» 81, 85), his craft («Informarte sobre el oficio de zapatero.» 326, 408) and that his workshop is no shop («Comprar unas botas.» 82, 86). For «Volver a ver a Dark Vlad, y seguir sin morirse» (Dofus pour les noobs, «Retourner voir le Dark Vlad, toujours sans mourir»): asked whether he saw Dark Vlad, then told about Meriana's compass, he owns up to the visit, and the quest ends on its reason, the dragon-leather boots the Order of the Kicked Butt once stole from him («La quête se termine en apprenant que le Dark Vlad est passé voir Bowisse dans l'intention de récupérer une paire de bottes»). For «¿Quién patea el culo de los Culo Pateado?» (Dofus pour les noobs, «Qui botte les fesses des Bottes Fesses ?»): he makes an honorary member of the Order only of a competent craftsman, a job at level 50 («Debes tener un mínimo de competencia. Progresa en el arte de un oficio»; «il faut avoir un métier niveau 50 pour accéder à la quête»), the mushrooms and the dark shoemaker's secret in either order (16766, 16767), then the soles made at his workshop; shown Dark Vlad's boots, Meriana's compass picks up their trace and points elsewhere (14978 becomes 14981)."
+      "why": "Bowis, the cobbler of Amakna village. «Ejército de las sombras» (L'armée des ombres, Dofus pour les noobs): «Annoncez alors à Bowisse avec son super chapeau venir de la part du Captain Amakna». «Vengo de parte de Capitán Amakna.» (19686), once the Captain has sent the hero (8084), gets «eres uno de sus asistentes» (16527), «¿Qué puedes contarme sobre la leyenda de los multimen?» (19685) the old book in the castle (16528), «Seguir escuchando.» (19684) the six multimen, the dofus and Kontatrás' ice gallery (16529), «¿Quién es el sexto hermano?» (19683) Sombra and Reltux Richards' search in the Justiciers' base (16530), and «Voy a la base para hablar con Reltux Richards.» (19682) is 8085. His greeting (29) also tells of his order («Informarte sobre la Orden del Culo Pateado.» 81, 85), his craft («Informarte sobre el oficio de zapatero.» 326, 408) and that his workshop is no shop («Comprar unas botas.» 82, 86). For «Volver a ver a Dark Vlad, y seguir sin morirse» (Dofus pour les noobs, «Retourner voir le Dark Vlad, toujours sans mourir»): asked whether he saw Dark Vlad, then told about Meriana's compass, he owns up to the visit, and the quest ends on its reason, the dragon-leather boots the Order of the Kicked Butt once stole from him («La quête se termine en apprenant que le Dark Vlad est passé voir Bowisse dans l'intention de récupérer une paire de bottes»). For «¿Quién patea el culo de los Culo Pateado?» (Dofus pour les noobs, «Qui botte les fesses des Bottes Fesses ?»): he makes an honorary member of the Order only of a competent craftsman, a job at level 50 («Debes tener un mínimo de competencia. Progresa en el arte de un oficio»; «il faut avoir un métier niveau 50 pour accéder à la quête»), the mushrooms and the dark shoemaker's secret in either order (16766, 16767), then the soles made at his workshop; shown Dark Vlad's boots, Meriana's compass picks up their trace and points elsewhere (14978 becomes 14981). DPLN Les Ecas ne flippent pas. Both taverns, then the south gate, report and Bowisse. INFERRED interview marks from Nek and Garret's replies, either order."
     },
   {
       "npc": 2214,
@@ -42962,6 +43030,7 @@
         {
           "message": 6492,
           "choices": [
+            { "reply": 5785, "next": 6493, "quest": 260, "beforeObjective": 1056, "completes": 1056, "params": [[30, 1056]] },
             { "reply": 29759, "next": 24800, "quest": 1772, "afterObjectives": [11363], "beforeObjective": 11364 },
             { "reply": 29761, "quest": 1772, "completes": 11369, "params": [[30, 11369]], "next": 24804, "gives": 18197, "afterObjectives": [11365, 11366, 11367, 11368] },
             { "reply": 29760 }
@@ -42990,7 +43059,8 @@
           "choices": [
             { "reply": 29760 }
           ]
-        }
+        },
+        {"message": 6493, "choices": []}
       ],
       "why": "Guerl, who supervises the convoys between Bonta and Astrub (6492). «Le champ de la mer» (1772) of Dofus pour les noobs: «stop the convoy that just left» (24800: no, you are a bandit), what the cord is for (24801: she bought one to resell), «I can help» (24802: thin out the fields' fauna), going (11364). Five each of the four beasts beaten, «the field animals will not bother for a while» hands the cord over (11369, 24804)."
     },
@@ -56887,7 +56957,13 @@
       ],
       "why": "Marina Anclanaje (Marine Ancrenage in Dofus pour les noobs («Nos chairs voisines»)), submerged city [22,28]. Her opening 24027 (shared with the previous chain, quest 1734, whose replies are not written here) offers «Hablemos de ocupaciones» (29182): the Sea Council and the regulation of the species (24287, 24288), «Suponer que es la afortunada ganadora» (29180), 24289 asks for a volunteer, «Acepto» (29179, PL>179) starts the quest; 24290 asks for the aquatic meat (18076 x40); «Aquí tienes las carnes acuáticas» (29183) hands it over, line 24291. INFERRED: the opening line 24027 for 29182. The hand-over is the engine's own «bring» objective (the reply is offered only with the items carried, and takes them). «Corrientes acuaticas» (1733, Dofus pour les noobs): Prosper sends the player (28907, 24028 to 24030, 28904 closes the first talk), the patrol is on the four maps around, then 28910 «Ya he terminado mi ronda» (24033), 28909 shows the crystal (24032: go to Pink Tada), and after Deks 28914 carries his message (24034); 24035 once the quest is done. Openings: \"objective\" is the latest one done (the patrol talk 24030 from 11006 on). The «objective» openings are listed latest stage first: the first one whose objective is done wins. «Topo, el pequeño robot» (1734) is handed over by her: 28915 right after 28914, or 28911 on 24035 later (28916 / 28912 refuse); Dofus pour les noobs: Marine Ancrenage asks to see Prosper. Marina Anclanaje (3252), Memorias de un amnesico (1749): at the camp she hears of Markaris (24210, 29115, 11165); the camp's own tree outranks the anywhere tree. Los siete mercenarinos (1748), Dofus pour les noobs «Les sept Mercemers». Marina: the risks (24140, 24141), then the contract (24162, 24163; 29073 hands over 18063)."
     },
-  {"npc": 3246, "map": 170133512, "opening": 24536, "openings": [{"criterion": "Qa=1759&Qo>11262&Qo<11259", "message": 24536}, {"quest": 1760, "message": 24537}, {"canStart": 1756, "message": 24249}, {"quest": 1742, "objective": 11090, "message": 24331}, {"quest": 1737, "message": 24240}, {"canStart": 1738, "message": 24309}], "lines": [{"message": 24536, "names": true, "choices": [{"reply": 29477, "startsQuest": 1760, "params": [[34, 1760]], "next": 24538}, {"reply": 29430, "quest": 1756, "next": 24501, "afterObjective": 11237, "beforeObjective": 11238}, {"reply": 29458, "criterion": "Qf=1758&Qa!1759&Qf!1759", "next": 24524}, {"reply": 29475, "quest": 1759, "afterObjective": 11262, "beforeObjective": 11259, "next": 24534}]}, {"message": 24537, "choices": []}, {"message": 24538, "choices": []}, {"message": 24240, "choices": [{"reply": 29514, "next": 24573}, {"reply": 29202, "quest": 1737, "next": 24309, "afterObjective": 11045, "beforeObjective": 11046, "completes": 11046, "params": [[30, 11046]]}]}, {"message": 24573, "choices": [{"reply": 29513, "next": 24574}]}, {"message": 24574, "choices": [{"reply": 29512, "next": 24575}]}, {"message": 24575, "choices": [{"reply": 29511}]}, {"message": 24309, "choices": [{"reply": 29204, "next": 24310}]}, {"message": 24310, "choices": [{"reply": 29203, "startsQuest": 1738, "params": [[34, 1738]]}]}, {"message": 24331, "choices": [{"reply": 29238, "quest": 1742, "next": 24333, "afterObjective": 11090, "beforeObjective": 11091, "completes": 11091, "params": [[30, 11091]]}]}, {"message": 24333, "names": true, "choices": []}, {"message": 24249, "choices": [{"reply": 29457, "next": 24250}]}, {"message": 24250, "choices": [{"reply": 29458, "startsQuest": 1756, "params": [[34, 1756]]}]}, {"message": 24501, "choices": [{"reply": 29429, "quest": 1756, "next": 24502}]}, {"message": 24502, "choices": [{"reply": 29428, "quest": 1756, "afterObjective": 11237, "beforeObjective": 11238, "completes": 11238, "params": [[30, 11238]]}]}, {"message": 24524, "choices": [{"reply": 29457, "next": 24525}]}, {"message": 24525, "choices": [{"reply": 29456, "startsQuest": 1759, "params": [[34, 1759]]}]}, {"message": 24534, "choices": [{"reply": 29476, "quest": 1759, "completes": 11259, "params": [[30, 11259]]}]}], "why": "Queen Victoria in the throne room [23,24], Dofus pour les noobs («Le héros de Sufokia»): «Demander si elle a encore besoin de vos services» (29477, «¿Me necesitas para algo más?») after the thanks of 24536 starts the quest and 24538 (the step's text) sends the character to King Talas; 24537 is her reminder while it is open. INFERRED: the opening 24536 (her thanks) for the reply. Queen Victoria, «Reina de la belleza» (1737): while it is open her opening is 24240; 29202 relays Dientinea's demands (11046), 24309 and 24310 are her answer. 1738 «Rançon nage» (Dofus pour les noobs): once the demands are relayed she sends the character to the treasurer; 29203 «Obedecer» on her declared line 24310 starts the quest; she greets a character who may start it with 24309. Queen Victoria (3246), «En la boca del infierno» (1742): the player gives her the eye of Ansoh (29238, 11091). Queen Victoria (3246), «Quand les astres seront propices» (1756, Dofus pour les noobs): the start line is 24250 (the stars and Mage Llanes), reached from 24249; the report of the brain (29430, 24501-24502, 29428) closes 11238. Queen Victoria (3246), «De mal en impie» (1759, Dofus pour les noobs): ready to face Kutulu (29458, 24524) and the order to go to the temple (24525, 29456); the order of the replies is inferred. Queen Victoria (3246), «De mal en impie» (1759, Dofus pour les noobs): the end is the reply 29475 «I announce proudly that I beat the priest in yellow», her thanks 24534 and 29476 (bow and leave to the king); the greeting alone must not close 11259."},
+  {"npc": 3246, "map": 170133512, "opening": 24536, "openings": [{"criterion": "Qa=1759&Qo>11262&Qo<11259", "message": 24536}, {"quest": 1760, "message": 24537}, {"canStart": 1756, "message": 24249}, {"quest": 1742, "objective": 11090, "message": 24331}, {"quest": 1737, "message": 24240}, {"canStart": 1738, "message": 24309}], "lines": [{"message": 24536, "names": true, "choices": [{"reply": 29477, "startsQuest": 1760, "params": [[34, 1760]], "next": 24538}, {"reply": 29430, "quest": 1756, "next": 24501, "afterObjective": 11237, "beforeObjective": 11238}, {"reply": 29458, "criterion": "Qf=1758&Qa!1759&Qf!1759", "next": 24524}, {"reply": 29475, "quest": 1759, "afterObjective": 11262, "beforeObjective": 11259, "next": 24534}]}, {"message": 24537, "choices": []}, {"message": 24538, "choices": []}, {
+          "message": 24240,
+          "choices": [
+            { "reply": 29514, "next": 24573 },
+            { "reply": 29202, "quest": 1737, "next": 24309, "afterObjective": 11045, "beforeObjective": 11046, "completes": 11046, "params": [[30, 11046]] }
+          ]
+        }, {"message": 24573, "choices": [{"reply": 29513, "next": 24574}]}, {"message": 24574, "choices": [{"reply": 29512, "next": 24575}]}, {"message": 24575, "choices": [{"reply": 29511}]}, {"message": 24309, "choices": [{"reply": 29204, "next": 24310}]}, {"message": 24310, "choices": [{"reply": 29203, "startsQuest": 1738, "params": [[34, 1738]]}]}, {"message": 24331, "choices": [{"reply": 29238, "quest": 1742, "next": 24333, "afterObjective": 11090, "beforeObjective": 11091, "completes": 11091, "params": [[30, 11091]]}]}, {"message": 24333, "names": true, "choices": []}, {"message": 24249, "choices": [{"reply": 29457, "next": 24250}]}, {"message": 24250, "choices": [{"reply": 29458, "startsQuest": 1756, "params": [[34, 1756]]}]}, {"message": 24501, "choices": [{"reply": 29429, "quest": 1756, "next": 24502}]}, {"message": 24502, "choices": [{"reply": 29428, "quest": 1756, "afterObjective": 11237, "beforeObjective": 11238, "completes": 11238, "params": [[30, 11238]]}]}, {"message": 24524, "choices": [{"reply": 29457, "next": 24525}]}, {"message": 24525, "choices": [{"reply": 29456, "startsQuest": 1759, "params": [[34, 1759]]}]}, {"message": 24534, "choices": [{"reply": 29476, "quest": 1759, "completes": 11259, "params": [[30, 11259]]}]}], "why": "Queen Victoria in the throne room [23,24], Dofus pour les noobs («Le héros de Sufokia»): «Demander si elle a encore besoin de vos services» (29477, «¿Me necesitas para algo más?») after the thanks of 24536 starts the quest and 24538 (the step's text) sends the character to King Talas; 24537 is her reminder while it is open. INFERRED: the opening 24536 (her thanks) for the reply. Queen Victoria, «Reina de la belleza» (1737): while it is open her opening is 24240; 29202 relays Dientinea's demands (11046), 24309 and 24310 are her answer. 1738 «Rançon nage» (Dofus pour les noobs): once the demands are relayed she sends the character to the treasurer; 29203 «Obedecer» on her declared line 24310 starts the quest; she greets a character who may start it with 24309. Queen Victoria (3246), «En la boca del infierno» (1742): the player gives her the eye of Ansoh (29238, 11091). Queen Victoria (3246), «Quand les astres seront propices» (1756, Dofus pour les noobs): the start line is 24250 (the stars and Mage Llanes), reached from 24249; the report of the brain (29430, 24501-24502, 29428) closes 11238. Queen Victoria (3246), «De mal en impie» (1759, Dofus pour les noobs): ready to face Kutulu (29458, 24524) and the order to go to the temple (24525, 29456); the order of the replies is inferred. Queen Victoria (3246), «De mal en impie» (1759, Dofus pour les noobs): the end is the reply 29475 «I announce proudly that I beat the priest in yellow», her thanks 24534 and 29476 (bow and leave to the king); the greeting alone must not close 11259."},
   {
       "npc": 3245,
       "map": 170133512,
@@ -61233,6 +61309,7 @@
         {
           "message": 932,
           "choices": [
+            { "reply": 5704, "next": 4358, "quest": 258, "beforeObjective": 1052, "criterion": "Ue!-25801" },
             { "reply": 7690, "next": 1035, "quest": 60, "beforeObjective": 1486 },
             { "reply": 33866, "next": 28215, "quest": 60, "afterObjective": 1486, "beforeObjective": 1487 }
           ]
@@ -61258,9 +61335,11 @@
         {
           "message": 28217,
           "choices": []
-        }
+        },
+        {"message": 4358, "choices": [{"reply": 5705, "next": 6426, "quest": 258, "beforeObjective": 1052, "criterion": "Ue!-25802", "marks": -25801}, {"reply": 5705, "next": 6426, "quest": 258, "beforeObjective": 1052, "completes": 1052, "params": [[30, 1052]], "criterion": "Ue=-25802", "marks": -25801}]},
+        {"message": 6426, "choices": [{"reply": 5706}]}
       ],
-      "why": "Nek Feubuk, keeper of the Feubuk tavern (client data only (no Dofus pour les noobs page for «Cartas especiales de Amayiro»)): «Hablarle de la carta de Amayiro» (7690) while quest 60 awaits him -> 1035 (come for the card) -> «Tomar la carta» (734) completes objective 1486 and hands the special card (1878). «Dos cervezas frías, por favor» (33866) -> 28215 (100 kamas) -> «Ten, 100 kamas» (33863) charges 100 and gives the Cerveza del Feubuk (1895) -> 28217; haggling (33865) or lacking the kamas -> 28216; begging (33864) leaves. The shop (shops.json) also sells the beer. INFERRED: which reply leads to which line, the choice of 7690 over 730/33904 for the card, and that the beer is bought here."
+      "why": "Nek Feubuk, keeper of the Feubuk tavern (client data only (no Dofus pour les noobs page for «Cartas especiales de Amayiro»)): «Hablarle de la carta de Amayiro» (7690) while quest 60 awaits him -> 1035 (come for the card) -> «Tomar la carta» (734) completes objective 1486 and hands the special card (1878). «Dos cervezas frías, por favor» (33866) -> 28215 (100 kamas) -> «Ten, 100 kamas» (33863) charges 100 and gives the Cerveza del Feubuk (1895) -> 28217; haggling (33865) or lacking the kamas -> 28216; begging (33864) leaves. The shop (shops.json) also sells the beer. INFERRED: which reply leads to which line, the choice of 7690 over 730/33904 for the card, and that the beer is bought here. DPLN Les Ecas ne flippent pas. Both taverns, then the south gate, report and Bowisse. INFERRED interview marks from Nek and Garret's replies, either order."
     },
   {
       "npc": 1385,
@@ -66852,6 +66931,7 @@
         {
           "message": 49026,
           "choices": [
+            { "reply": 65448, "next": 49051, "quest": 89, "beforeObjective": 1534, "completes": 1534, "params": [[30, 1534]], "afterObjective": 1533 },
             { "reply": 65437, "next": 49030, "quest": 2035, "afterObjective": 14582, "beforeObjective": 14583, "completes": 14583, "params": [[30, 14583]] },
             { "reply": 65442, "next": 49043, "quest": 2035, "afterObjectives": [14585, 14587, 14588, 14589], "beforeObjective": 14590, "completes": 14586, "completesAll": [14586, 14590], "params": [[30, 14586]] },
             { "reply": 65452, "next": 49052, "quest": 68, "afterObjective": 1497, "beforeObjective": 9634 }
@@ -66980,9 +67060,10 @@
         {
           "message": 49055,
           "choices": []
-        }
+        },
+        {"message": 49051, "choices": [{"reply": 65481}]}
       ],
-      "why": "Mirleen el Encadenador in Bonta's alchemists' workshop, his usual greeting (49026, the template's dialogData). His other quests (68, 89, 109, 314, 331, 421, 423, 456) have no written lines yet: their «ve a ver» tick on the hello and their items are handed over on it, as before this tree. «Sword from the Stone» (2035): shown the drawing of the rune (65437, «Find the magician called Merlinmagus» 14583), he owns his signature, denies, breaks down: the black dragon fooled him into binding Cocobur to the rock; to undo it he needs a shattered time fragment and three broken crystals of the glass crackers (49030-49042). «Hand over the fragments of glass and time.» (65442) hands them over (14586, 14590); he jumps on them and his blood mixes with them: place them around the rock (49043-49046). Dofus pour les noobs («L'épée du rocher»): «Merlan l'Enchaîneur... Il vous donnera la liste des ressources... retournez voir Merlan afin de lui donner les ingrédients et qu'il vous explique la procédure». Fix: the hand-over reply (65442) names the first of its two bring objectives (14586, the shattered time) as the one it completes, 14590 (the three broken crystals) follows through completesAll. Quest 68: Merlinmagus Ambrosius (Mirleen the Chainer in the guide), alchemists' workshop [-29,-54]: «Explain the problem Moob Tsinhcetoryp is facing.» (65452) -> 49052 -> «Wait for the rest.» (65451) -> 49053 -> «Steer the conversation back to the powder problem.» (65449) -> 49054 -> «Ask whether there's a solution.» (65450) -> 49055 (the Geegee potion, 16353, dissolved in boiling water) ticks 9634. INFERRED: the reply-to-line chain (the client's lines 49052-49055). Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14)."
+      "why": "Mirleen el Encadenador in Bonta's alchemists' workshop, his usual greeting (49026, the template's dialogData). His other quests (68, 89, 109, 314, 331, 421, 423, 456) have no written lines yet: their «ve a ver» tick on the hello and their items are handed over on it, as before this tree. «Sword from the Stone» (2035): shown the drawing of the rune (65437, «Find the magician called Merlinmagus» 14583), he owns his signature, denies, breaks down: the black dragon fooled him into binding Cocobur to the rock; to undo it he needs a shattered time fragment and three broken crystals of the glass crackers (49030-49042). «Hand over the fragments of glass and time.» (65442) hands them over (14586, 14590); he jumps on them and his blood mixes with them: place them around the rock (49043-49046). Dofus pour les noobs («L'épée du rocher»): «Merlan l'Enchaîneur... Il vous donnera la liste des ressources... retournez voir Merlan afin de lui donner les ingrédients et qu'il vous explique la procédure». Fix: the hand-over reply (65442) names the first of its two bring objectives (14586, the shattered time) as the one it completes, 14590 (the three broken crystals) follows through completesAll. Quest 68: Merlinmagus Ambrosius (Mirleen the Chainer in the guide), alchemists' workshop [-29,-54]: «Explain the problem Moob Tsinhcetoryp is facing.» (65452) -> 49052 -> «Wait for the rest.» (65451) -> 49053 -> «Steer the conversation back to the powder problem.» (65449) -> 49054 -> «Ask whether there's a solution.» (65450) -> 49055 (the Geegee potion, 16353, dissolved in boiling water) ticks 9634. INFERRED: the reply-to-line chain (the client's lines 49052-49055). Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14). DPLN Tabi t'a fleuri and lines 47851–47853, 49051 and 1584–1585. The giver depends on the earlier decision. INFERRED reply links."
     },
   {
       "npc": 4648,
@@ -75246,6 +75327,7 @@
         {
           "message": 945,
           "choices": [
+            { "reply": 5696, "next": 4341, "quest": 257, "beforeObjective": 1051, "completes": 1051, "params": [[30, 1051]], "afterObjective": 1050, "criterion": "PO=9070", "gives": 9070 },
             { "reply": 6069, "next": 4712, "quest": 318, "afterObjective": 1192, "beforeObjective": 1194 },
             { "reply": 778, "next": 1086, "quest": 66, "afterObjective": 1493, "beforeObjective": 1494, "completes": 1494, "params": [[30, 1494]], "takesAll": [1931, 1935], "criterion": "PO=1931&PO=1935" },
             { "reply": 24688, "next": 20621, "quest": 66, "afterObjective": 9629, "beforeObjective": 9630, "completes": 9630, "params": [[30, 9630]], "gives": 1932 }
@@ -75268,9 +75350,10 @@
         {
           "message": 20621,
           "choices": []
-        }
+        },
+        {"message": 4341, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 318 (Dofus pour les noobs («Un coupable idéal»)): «Ask whether he has seen Kit Dingaround lately» (6069) -> 4712 -> «Ask whether he noticed anything strange» (4038) ticks 1194 -> 4713 (nothing unusual). INFERRED wiring. Quest 66: «Hand over the damaged blade and the cheque.» (778) -> 1086 (as good as new, but it needs the liquid the Dark Smiths keep); «Hand over the Smiths' liquid.» (24688, the Forge Liquid 16352) -> 20621 and the Repaired Katana (1932). Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12)."
+      "why": "As the official server says it, with no quest under way. Quest 318 (Dofus pour les noobs («Un coupable idéal»)): «Ask whether he has seen Kit Dingaround lately» (6069) -> 4712 -> «Ask whether he noticed anything strange» (4038) ticks 1194 -> 4713 (nothing unusual). INFERRED wiring. Quest 66: «Hand over the damaged blade and the cheque.» (778) -> 1086 (as good as new, but it needs the liquid the Dark Smiths keep); «Hand over the Smiths' liquid.» (24688, the Forge Liquid 16352) -> 20621 and the Repaired Katana (1932). Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). DPLN Vin Diou, catalogue 257 and native drop for Hersa's bell on the White Rat. INFERRED pairing of the witnesses' replies with their lines."
     },
   {
       "npc": 215,
@@ -75281,6 +75364,8 @@
         {
           "message": 970,
           "choices": [
+            { "reply": 5753, "next": 6457, "quest": 261, "beforeObjective": 2772, "completes": 2772, "params": [[30, 2772]], "afterObjective": 2771 },
+            { "reply": 25744, "next": 21449, "quest": 82, "beforeObjective": 10125, "completes": 10125, "params": [[30, 10125]], "afterObjective": 10124, "criterion": "Ue!-80001&PO>2178,0", "gives": 2148 },
             { "reply": 787, "next": 1096, "quest": 74, "beforeObjective": 1505 }
           ]
         },
@@ -75295,9 +75380,11 @@
           "choices": [
             { "reply": 65413, "quest": 74, "beforeObjective": 1505, "completes": 1505 }
           ]
-        }
+        },
+        {"message": 21449, "choices": []},
+        {"message": 6457, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 74: «Talk about Tsog.» (787) -> 1096 (Tsog died a hero, rests in Bonta's cemetery) -> «Where is the tomb?» (864) -> 1193 (the tomb is at the spot marked on your map; chafers have stripped its cover) -> «Go and look for that tomb.» (65413) ticks 1505. INFERRED: the reply-to-line pairing. Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
+      "why": "As the official server says it, with no quest under way. Quest 74: «Talk about Tsog.» (787) -> 1096 (Tsog died a hero, rests in Bonta's cemetery) -> «Where is the tomb?» (864) -> 1193 (the tomb is at the spot marked on your map; chafers have stripped its cover) -> «Go and look for that tomb.» (65413) ticks 1505. INFERRED: the reply-to-line pairing. Dofus pour les noobs («Le fantôme de Tsog», Alignement 20). DPLN Le décès de Rimaraf (poison branch), quest 82 objectives 10123–10125 and client lines 21447–21449 (refusal). INFERRED split from the decision in 80 and lines 47220–47225."
     },
   {
       "npc": 6394,
@@ -75414,9 +75501,10 @@
       "map": 0,
       "opening": 4344,
       "lines": [
-        { "message": 4344, "choices": [] }
+        {"message": 4344, "choices": [{"reply": 3812, "next": 4348, "quest": 257, "afterObjective": 1049, "beforeObjective": 1050}]},
+        {"message": 4348, "choices": [{"reply": 65607, "quest": 257, "beforeObjective": 1050, "completes": 1050, "params": [[30, 1050]], "afterObjective": 1049, "gives": 9070}]}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Vin Diou, catalogue 257 and native drop for Hersa's bell on the White Rat. INFERRED pairing of the witnesses' replies with their lines.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -75446,7 +75534,9 @@
       "map": 0,
       "opening": 6443,
       "lines": [
-        { "message": 6443, "choices": [] }
+        {"message": 6443, "choices": [{"reply": 5752, "next": 6456, "quest": 261, "afterObjective": 2770, "beforeObjective": 2771}]},
+        {"message": 6456, "choices": [{"reply": 65409, "next": 49023, "quest": 261, "beforeObjective": 2771, "completes": 2771, "params": [[30, 2771]], "afterObjective": 2770}]},
+        {"message": 49023, "choices": [{"reply": 65408}]}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -75466,9 +75556,10 @@
       "map": 0,
       "opening": 49821,
       "lines": [
-        { "message": 49821, "choices": [] }
+        {"message": 49821, "choices": [{"reply": 66462, "next": 49822, "quest": 257, "beforeObjective": 1049, "completes": 1049, "params": [[30, 1049]]}]},
+        {"message": 49822, "choices": [{"reply": 66488}]}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Vin Diou, catalogue 257 and native drop for Hersa's bell on the White Rat. INFERRED pairing of the witnesses' replies with their lines.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -75832,6 +75923,8 @@
         {
           "message": 48555,
           "choices": [
+            { "reply": 64637, "next": 48571, "quest": 262, "beforeObjective": 1064, "completes": 1064, "params": [[30, 1064]], "criterion": "PO>17187,2" },
+            { "reply": 64632, "next": 48568, "quest": 258, "afterObjective": 1052, "beforeObjective": 2752 },
             { "reply": 64613, "next": 48557, "quest": 69, "beforeObjective": 9860 },
             { "reply": 64612, "next": 48556, "quest": 69, "afterObjective": 9860, "beforeObjective": 9861, "completes": 9861, "params": [[30, 9861]] }
           ]
@@ -75854,9 +75947,12 @@
           "choices": [
             { "reply": 64629 }
           ]
-        }
+        },
+        {"message": 48568, "choices": [{"reply": 64631, "next": 48569, "quest": 258, "beforeObjective": 2752, "completes": 2752, "params": [[30, 2752]], "afterObjective": 1052}]},
+        {"message": 48569, "choices": [{"reply": 64629}]},
+        {"message": 48571, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 69: Shere Hacanon, South Gate guard [-29,-53]: «Ask what the problem is.» (64613) -> 48557 (a troop of Bworks breached the fortifications) -> «Offer to give a hand.» (64634) -> 48572 (take the militiaman's pickaxe and collect Plain Crackler bones in the Cania Peaks) -> «Set out to find a pickaxe.» (64639); «Hand over the stone blocks.» (64612, engine bring objective 9861) -> 48556 -> «Say thank you.» (64629). INFERRED: the reply-to-line pairing. Dofus pour les noobs («Une brèche à Bonta», Alignement 15)."
+      "why": "As the official server says it, with no quest under way. Quest 69: Shere Hacanon, South Gate guard [-29,-53]: «Ask what the problem is.» (64613) -> 48557 (a troop of Bworks breached the fortifications) -> «Offer to give a hand.» (64634) -> 48572 (take the militiaman's pickaxe and collect Plain Crackler bones in the Cania Peaks) -> «Set out to find a pickaxe.» (64639); «Hand over the stone blocks.» (64612, engine bring objective 9861) -> 48556 -> «Say thank you.» (64629). INFERRED: the reply-to-line pairing. Dofus pour les noobs («Une brèche à Bonta», Alignement 15). DPLN Les Ecas ne flippent pas. Both taverns, then the south gate, report and Bowisse. INFERRED interview marks from Nek and Garret's replies, either order."
     },
   {
       "npc": 6416,
@@ -75873,9 +75969,18 @@
       "map": 0,
       "opening": 6420,
       "lines": [
-        { "message": 6420, "choices": [] }
+        {"message": 6420, "choices": [{"reply": 65310, "next": 48979, "quest": 261, "beforeObjective": 2769}, {"reply": 65401, "next": 49018, "quest": 259, "afterObjective": 2904, "beforeObjective": 1055}, {"reply": 5699, "next": 6422, "quest": 257, "afterObjective": 1051, "beforeObjective": 2750, "criterion": "PO=9070"}, {"reply": 25778, "next": 21476, "quest": 257, "beforeObjective": 10129, "completes": 10129, "params": [[30, 10129]], "afterObjective": 10128, "criterion": "PO=17061&PO=9070", "takes": 9070}]},
+        {"message": 6422, "choices": [{"reply": 25776, "next": 21474, "quest": 257, "beforeObjective": 2750, "completes": 2750, "params": [[30, 2750]], "afterObjective": 1051}]},
+        {"message": 21474, "choices": []},
+        {"message": 21476, "choices": []},
+        {"message": 49018, "choices": [{"reply": 65400, "next": 49019}]},
+        {"message": 49019, "choices": [{"reply": 65399, "next": 49020}]},
+        {"message": 49020, "choices": [{"reply": 65397, "next": 49021, "quest": 259, "beforeObjective": 1055, "completes": 1055, "params": [[30, 1055]], "afterObjective": 2904}]},
+        {"message": 49021, "choices": []},
+        {"message": 48979, "choices": [{"reply": 65308, "next": 48980, "quest": 261, "beforeObjective": 2769, "completes": 2769, "params": [[30, 2769]], "buyPrice": 2000}, {"reply": 65309}]},
+        {"message": 48980, "choices": [{"reply": 65307}]}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Vin Diou, catalogue 257 and native drop for Hersa's bell on the White Rat. INFERRED pairing of the witnesses' replies with their lines.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -75883,7 +75988,9 @@
       "map": 0,
       "opening": 48599,
       "lines": [
-        { "message": 48599, "choices": [] }
+        {"message": 48599, "choices": [{"reply": 64685, "next": 48600, "quest": 262, "beforeObjective": 2780, "completes": 2780, "params": [[30, 2780]], "criterion": "PO>17187,2"}]},
+        {"message": 48600, "choices": [{"reply": 64684, "next": 48601}]},
+        {"message": 48601, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -76102,9 +76209,11 @@
       "map": 0,
       "opening": 978,
       "lines": [
-        { "message": 978, "choices": [] }
+        {"message": 978, "choices": [{"reply": 1151, "next": 1513, "quest": 86, "beforeObjective": 9754, "criterion": "PO!2341"}, {"reply": 1084, "next": 1441, "quest": 82, "afterObjective": 9731, "beforeObjective": 9732, "criterion": "Ue=-80001"}]},
+        {"message": 1441, "choices": [{"reply": 1086, "quest": 82, "beforeObjective": 9732, "completes": 9732, "params": [[30, 9732]], "afterObjective": 9731, "buyPrice": 1000, "gives": 2149}]},
+        {"message": 1513, "choices": [{"reply": 1203, "quest": 86, "beforeObjective": 1525, "completes": 1525, "params": [[30, 1525]], "criterion": "PO!2341", "buyPrice": 1000, "gives": 2341}, {"reply": 24851, "quest": 86, "afterObjective": 1525, "beforeObjective": 9754, "criterion": "PO!2341", "buyPrice": 1000, "gives": 2341}]}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. 82, line 1441 and reply 1086 price the badge at 1000 kamas. DPLN Mission de reconnaissance au cimetière, client lines 47231–47234 and 1513. The second offer replaces a lost quest item. Papycha lists a group of eight. INFERRED grade and cell.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76112,7 +76221,9 @@
       "map": 0,
       "opening": 3150,
       "lines": [
-        { "message": 3150, "choices": [] }
+        {"message": 3150, "choices": [{"reply": 5762, "next": 6464, "quest": 261, "beforeObjective": 2775, "completes": 2775, "params": [[30, 2775]], "afterObjective": 2945}, {"reply": 5763, "next": 6465, "quest": 261, "beforeObjective": 2776, "completes": 2776, "params": [[30, 2776]], "afterObjective": 2775, "criterion": "PO>16495,4", "gives": 10003, "givesCount": 14, "alsoGives": [10004]}]},
+        {"message": 6464, "choices": [{"reply": 5763, "next": 6465, "quest": 261, "beforeObjective": 2776, "completes": 2776, "params": [[30, 2776]], "afterObjective": 2775, "criterion": "PO>16495,4", "gives": 10003, "givesCount": 14, "alsoGives": [10004]}]},
+        {"message": 6465, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -76178,6 +76289,7 @@
         {
           "message": 935,
           "choices": [
+            { "reply": 3832, "next": 4384, "quest": 260, "beforeObjective": 1058, "completes": 1058, "params": [[30, 1058]], "afterObjective": 1062, "gives": 9074, "alsoGives": [9075] },
             { "reply": 742, "next": 1043, "quest": 61, "afterObjective": 9604, "beforeObjective": 9605 }
           ]
         },
@@ -76190,7 +76302,8 @@
         {
           "message": 1044,
           "choices": []
-        }
+        },
+        {"message": 4384, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way. Quest 61 (Dofus pour les noobs («À vol d'oiseau»)): «Mostrar el collar estropeado» (742) -> 1043 (1,000 kamas to fix it) -> «Entregar el collar y 1000 kamas» (743) takes the necklace (1871) and 1,000 kamas, gives the repaired one (1883) -> 1044. INFERRED: the reply wiring."
     },
@@ -76370,6 +76483,8 @@
         {
           "message": 937,
           "choices": [
+            { "reply": 66899, "next": 50136, "quest": 258, "beforeObjective": 1052, "criterion": "Ue!-25802" },
+            { "reply": 66285, "next": 49660, "quest": 85, "beforeObjective": 1524 },
             { "reply": 32448, "quest": 1846, "beforeObjective": 12259, "next": 27013 },
             { "reply": 749, "next": 1050, "quest": 66, "afterObjective": 0, "beforeObjective": 1493, "criterion": "PO!1935" }
           ]
@@ -76393,9 +76508,15 @@
             { "reply": 816 },
             { "reply": 931 }
           ]
-        }
+        },
+        {"message": 49660, "choices": [{"reply": 66284, "next": 49661, "quest": 85, "beforeObjective": 1524}]},
+        {"message": 49661, "choices": [{"reply": 66281, "next": 49662, "quest": 85, "beforeObjective": 1524, "completes": 1524, "params": [[30, 1524]]}, {"reply": 66283, "next": 49663, "quest": 85, "beforeObjective": 1524, "completes": 1524, "params": [[30, 1524]], "buyPrice": 100}]},
+        {"message": 49662, "choices": [{"reply": 66280}]},
+        {"message": 49663, "choices": [{"reply": 66282}]},
+        {"message": 50136, "choices": [{"reply": 66898, "next": 50137, "quest": 258, "beforeObjective": 1052, "criterion": "Ue!-25801", "marks": -25802}, {"reply": 66898, "next": 50137, "quest": 258, "beforeObjective": 1052, "completes": 1052, "params": [[30, 1052]], "criterion": "Ue=-25801", "marks": -25802}]},
+        {"message": 50137, "choices": [{"reply": 66897}]}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 66: «Claim Amayiro's debt.» (749) -> 1050 (what debt?) -> «Insist.» (752) -> 1053 (are you looking for trouble?) -> «Attack the Innkeeper.» (816) starts the solo fight (npc_fights.json). Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12)."
+      "why": "As the official server says it, with no quest under way. Quest 66: «Claim Amayiro's debt.» (749) -> 1050 (what debt?) -> «Insist.» (752) -> 1053 (are you looking for trouble?) -> «Attack the Innkeeper.» (816) starts the solo fight (npc_fights.json). Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). DPLN Des combats pas très légaux. Garret at [-35,-55] reveals the address, then passage 522683 leads to Ufot. INFERRED rival endings from lines 1565–1569 and 47230, only the raid produces the deed. DPLN Les Ecas ne flippent pas. Both taverns, then the south gate, report and Bowisse. INFERRED interview marks from Nek and Garret's replies, either order."
     },
   {
       "npc": 308,
@@ -76424,9 +76545,11 @@
       "map": 0,
       "opening": 946,
       "lines": [
-        { "message": 946, "choices": [] }
+        {"message": 946, "choices": [{"reply": 785, "next": 1094, "quest": 62, "beforeObjective": 1489, "criterion": "PO!2053", "gives": 2053}, {"reply": 25743, "next": 21448, "quest": 82, "beforeObjective": 10124, "completes": 10124, "params": [[30, 10124]], "afterObjective": 10123, "criterion": "Ue!-80001&PO>2178,0", "takes": 2178}]},
+        {"message": 21448, "choices": []},
+        {"message": 1094, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Le décès de Rimaraf (poison branch), quest 82 objectives 10123–10125 and client lines 21447–21449 (refusal). INFERRED split from the decision in 80 and lines 47220–47225. DPLN Pas de fainéants dans les rangs, Amayiro and the three taverns. INFERRED pairing of 783–785 and 1092–1094 using the corresponding badge names.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76444,9 +76567,14 @@
       "map": 0,
       "opening": 1529,
       "lines": [
-        { "message": 1529, "choices": [] }
+        {"message": 1529, "choices": [{"reply": 1188, "next": 1565, "quest": 85, "afterObjective": 9750, "beforeObjective": 9751}]},
+        {"message": 1565, "choices": [{"reply": 1192, "next": 1568}, {"reply": 1189, "next": 1566}]},
+        {"message": 1568, "choices": [{"reply": 1194, "next": 1569, "quest": 85, "beforeObjective": 9751, "completes": 9751, "params": [[30, 9751]], "afterObjective": 9750, "gives": 2360}, {"reply": 1193, "next": 1566}]},
+        {"message": 1566, "choices": [{"reply": 1190, "next": 1567, "quest": 85, "beforeObjective": 9751, "completes": 9751, "params": [[30, 9751]], "afterObjective": 9750, "givesKamas": 2520}, {"reply": 1191, "next": 1568}]},
+        {"message": 1567, "choices": []},
+        {"message": 1569, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Des combats pas très légaux. Garret at [-35,-55] reveals the address, then passage 522683 leads to Ufot. INFERRED rival endings from lines 1565–1569 and 47230, only the raid produces the deed.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76484,9 +76612,11 @@
       "map": 0,
       "opening": 48737,
       "lines": [
-        { "message": 48737, "choices": [] }
+        {"message": 48737, "choices": [{"reply": 64918, "next": 48738, "quest": 84, "beforeObjective": 1522}, {"reply": 67140, "next": 50344, "quest": 84, "afterObjective": 1522, "beforeObjective": 1523}]},
+        {"message": 48738, "choices": [{"reply": 64917, "quest": 84, "beforeObjective": 1522, "completes": 1522, "params": [[30, 1522]], "teleport": 217059338}]},
+        {"message": 50344, "choices": [{"reply": 67138, "quest": 84, "afterObjective": 1522, "beforeObjective": 1523, "teleport": 217059338}]}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Dike Tarak, la menace and lines 47227–47228, 48738, 50344. Lose to Dike in his training room. INFERRED link to the indoor rematch.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76494,9 +76624,10 @@
       "map": 0,
       "opening": 944,
       "lines": [
-        { "message": 944, "choices": [] }
+        {"message": 944, "choices": [{"reply": 784, "next": 1093, "quest": 62, "beforeObjective": 1489, "criterion": "PO!2055", "gives": 2055}]},
+        {"message": 1093, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Pas de fainéants dans les rangs, Amayiro and the three taverns. INFERRED pairing of 783–785 and 1092–1094 using the corresponding badge names.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76527,11 +76658,12 @@
         {
           "message": 49135,
           "choices": [
+            { "reply": 65609, "quest": 92, "beforeObjective": 1538 },
             { "reply": 65608 }
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Ras le bol de Lenglad. Three opponents, party allowed, William's own drop awards the evidence. INFERRED allies from the level 98 alignment roster.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76581,9 +76713,10 @@
       "map": 0,
       "opening": 943,
       "lines": [
-        { "message": 943, "choices": [] }
+        {"message": 943, "choices": [{"reply": 783, "next": 1092, "quest": 62, "beforeObjective": 1489, "criterion": "PO!2054", "gives": 2054}]},
+        {"message": 1092, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Pas de fainéants dans les rangs, Amayiro and the three taverns. INFERRED pairing of 783–785 and 1092–1094 using the corresponding badge names.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76831,6 +76964,10 @@
         {
           "message": 1241,
           "choices": [
+            { "reply": 5780, "next": 6487, "quest": 262, "beforeObjective": 2785, "completes": 2785, "params": [[30, 2785]], "afterObjective": 2784 },
+            { "reply": 63710, "next": 47909, "quest": 88, "beforeObjective": 1531, "completes": 1531, "params": [[30, 1531]], "criterion": "Ue!-80001" },
+            { "reply": 24863, "next": 20756, "quest": 88, "beforeObjective": 1532, "completes": 1532, "params": [[30, 1532]], "afterObjective": 9759, "criterion": "Ue!-80001&PO=2362" },
+            { "reply": 63714, "next": 47914, "beforeQuest": 89, "criterion": "Qf=88&Ue!-80001" },
             { "reply": 5670, "next": 6397, "quest": 313, "completes": 2740, "params": [[30, 2740]], "criterion": "Qa=313&Qo>1165&Qo<2740" },
             { "reply": 66272, "next": 49653, "quest": 79, "afterObjective": 9722, "beforeObjective": 9723, "completes": 9723, "params": [[30, 9723]], "gives": 2152 }
           ]
@@ -76844,9 +76981,13 @@
           "choices": [
             { "reply": 66271, "quest": 79, "afterObjective": 9723, "beforeObjective": 9724 }
           ]
-        }
+        },
+        {"message": 47909, "choices": [{"reply": 63707}]},
+        {"message": 20756, "choices": []},
+        {"message": 47914, "choices": [{"reply": 63713, "startsQuest": 89, "params": [[34, 89]], "criterion": "Ue!-80001"}]},
+        {"message": 6487, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 313 objective 2740: 5670 'Write and give false documents' -> 6397 (Larry Poller thanks him). Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 79: Larry Poller breaks the bewitchment (66272 -> 49653 «unbewitchment potion... completely back to normal», 66271 pleasure at seeing him again)."
+      "why": "As the official server says it, with no quest under way. Quest 313 objective 2740: 5670 'Write and give false documents' -> 6397 (Larry Poller thanks him). Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 79: Larry Poller breaks the bewitchment (66272 -> 49653 «unbewitchment potion... completely back to normal», 66271 pleasure at seeing him again). DPLN La lettre anonyme. Reply 64254 in quest 80 selects Danathor. Larry otherwise. Client 939013 and Paro's lines 1543/20754 require the dust and 200 kamas. INFERRED reply links. DPLN Tabi t'a fleuri and lines 47851–47853, 49051 and 1584–1585. The giver depends on the earlier decision. INFERRED reply links."
     },
   {
       "npc": 2015,
@@ -77037,10 +77178,12 @@
         {
           "message": 6483,
           "choices": [
+            { "reply": 5778, "next": 6485, "quest": 262, "afterObjective": 2782, "beforeObjective": 2783, "otherPlayerCell": 400, "marks": -26201 },
             { "reply": 5777, "next": 6484 }
           ]
         },
-        { "message": 6484, "choices": [] }
+        { "message": 6484, "choices": [] },
+        {"message": 6485, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -77289,10 +77432,12 @@
         {
           "message": 48535,
           "choices": [
+            { "reply": 64580, "next": 48537, "quest": 262, "beforeObjective": 2779, "completes": 2779, "params": [[30, 2779]], "criterion": "PO>17187,2" },
             { "reply": 64611, "next": 48554 }
           ]
         },
-        { "message": 48554, "choices": [] }
+        { "message": 48554, "choices": [] },
+        {"message": 48537, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -77437,6 +77582,11 @@
         {
           "message": 918,
           "choices": [
+            { "reply": 5775, "next": 6481, "quest": 262, "afterObjectives": [1064, 2779, 2780], "beforeObjective": 2781, "criterion": "PO!734" },
+            { "reply": 5776, "next": 6482, "quest": 262, "beforeObjective": 2781, "completes": 2781, "params": [[30, 2781]], "afterObjectives": [1064, 2779, 2780], "criterion": "PO=734" },
+            { "reply": 5779, "next": 6486, "quest": 262, "beforeObjective": 2784, "completes": 2784, "params": [[30, 2784]], "afterObjective": 2783, "criterion": "PO=10006" },
+            { "reply": 1087, "next": 1443, "quest": 82, "afterObjective": 9733, "beforeObjective": 1519, "criterion": "Ue=-80001&PO!2190" },
+            { "reply": 1080, "next": 1438, "quest": 82, "afterObjective": 9733, "beforeObjective": 1519, "criterion": "Ue!-80001" },
             { "reply": 6071, "next": 6700, "afterObjective": 2940, "beforeObjective": 2941, "quest": 318, "completes": 2941, "params": [[30, 2941]] },
             { "reply": 724, "next": 1027, "quest": 72, "beforeObjective": 1502 }
           ]
@@ -77448,9 +77598,17 @@
         {
           "message": 1027,
           "choices": []
-        }
+        },
+        {"message": 1443, "choices": [{"reply": 1088, "quest": 82, "afterObjective": 9733, "beforeObjective": 1519, "criterion": "Ue=-80001&PO!2190&PO=2149", "takes": 2149, "buyPrice": 700, "gives": 2190, "completes": 1519, "params": [[30, 1519]]}]},
+        {"message": 1438, "choices": [{"reply": 1081, "quest": 82, "beforeObjective": 1519, "completes": 1519, "params": [[30, 1519]], "afterObjective": 9733, "criterion": "Ue!-80001", "buyPrice": 1500, "gives": 2178, "givesCount": 3}]},
+        {"message": 6481, "choices": [{"reply": 63903}]},
+        {"message": 6482, "choices": [{"reply": 63901, "next": 48014}]},
+        {"message": 48014, "choices": [{"reply": 63902, "next": 48015}]},
+        {"message": 48015, "choices": [{"reply": 63900}]},
+        {"message": 6486, "choices": [{"reply": 63899, "next": 48013}]},
+        {"message": 48013, "choices": [{"reply": 63898}]}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 318 (Dofus pour les noobs («Un coupable idéal»)): «Pedir ver la bolsa de Kit Dingaround» (6071), once Kit has been shown the strap, ticks 2941 -> 6700 (the strap tip matches, go back to Amayiro). INFERRED wiring. Quest 72: Ture Inge in the militia's upper room: «Ask for form N°243.» (724) -> 1027 (form 243 is a test for Brakmarians; no item exists, the form is the fair owner's reply). Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
+      "why": "As the official server says it, with no quest under way. Quest 318 (Dofus pour les noobs («Un coupable idéal»)): «Pedir ver la bolsa de Kit Dingaround» (6071), once Kit has been shown the strap, ticks 2941 -> 6700 (the strap tip matches, go back to Amayiro). INFERRED wiring. Quest 72: Ture Inge in the militia's upper room: «Ask for form N°243.» (724) -> 1027 (form 243 is a test for Brakmarians; no item exists, the form is the fair owner's reply). Dofus pour les noobs («La foire du Trool suspectée», Alignement 18). 82. Lines 1438 and 1443 price each form at 500 or 700. INFERRED bundle of three no. 36 forms for the three interviews. The badge goes into form 33 (its own effect 193 returns it)."
     },
   {
       "npc": 6396,
@@ -77467,9 +77625,12 @@
       "map": 0,
       "opening": 48197,
       "lines": [
-        { "message": 48197, "choices": [] }
+        {"message": 48197, "choices": [{"reply": 64154, "next": 48204, "quest": 83, "beforeObjective": 1521}, {"reply": 64155, "next": 48206, "quest": 83, "beforeObjective": 9737, "completes": 9737, "params": [[30, 9737]], "afterObjective": 9736, "criterion": "PO=1874"}]},
+        {"message": 48204, "choices": [{"reply": 64838, "next": 48205, "quest": 83, "beforeObjective": 1521}]},
+        {"message": 48205, "choices": [{"reply": 64831, "quest": 83, "beforeObjective": 1521, "completes": 1521, "params": [[30, 1521]]}]},
+        {"message": 48206, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Poison de scorbute pour la prison and client objectives 1521, 9735–9737. Visit Essacarf, beat Nelween and fill the vial before leaving the laboratory.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77491,6 +77652,8 @@
         {
           "message": 48909,
           "choices": [
+            { "reply": 65190, "next": 48912, "quest": 91, "beforeObjective": 1536 },
+            { "reply": 65192, "next": 48915, "quest": 91, "afterObjective": 1536, "beforeObjective": 1537, "criterion": "PO=2354&PO>16376,2" },
             { "reply": 65205, "next": 48921, "quest": 78, "afterObjective": 0, "beforeObjective": 1510 },
             { "reply": 65207, "next": 48922, "quest": 78, "afterObjective": 1510, "beforeObjective": 9904, "completes": 9904, "completesAll": [9902, 9903, 9904], "params": [[30, 9904]] },
             { "reply": 67146, "next": 50349, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516 },
@@ -77516,16 +77679,24 @@
         {
           "message": 48919,
           "choices": []
-        }
+        },
+        {"message": 48912, "choices": [{"reply": 65191, "next": 48913}]},
+        {"message": 48913, "choices": [{"reply": 65189, "quest": 91, "beforeObjective": 1536, "completes": 1536, "params": [[30, 1536]]}]},
+        {"message": 48915, "choices": [{"reply": 65198}]}
       ],
-      "why": "As the official server says it, with no quest under way. Quest 78: Kooc Fehc, the militia's cook (client name; Rei Nisuc in the guide). «Ask what's needed.» (65205) -> 48921 (take potatoes from the pile, peel them at the table at the back: 250 pods, plus 4 Almond and 4 Ginger Dragoturkey wings) -> «Note down the ingredients.» (65204) ticks 1510. «Hand over the potatoes and the dragoturkey wings.» (65207, bring objectives 9902 Peeled Potatoes 538 x25, 9903 wing 2588 x4, 9904 Wild Ginger wing 2586 x4) -> 48922 (he is not happy with the peeling; the guide says so). INFERRED: the pairing. Dofus pour les noobs («Corvée de patate», Alignement 24). Quest 80, for whoever refused Danathor: offer to help (67146) -> 50349, he needs rancid meat for tonight -> agree (67147) is 1516; back with the five meats (65201, objective 9725) -> 48919, where he names the 5,000 kamas he pays. INFERRED: the pairing, from the texts (67146, 67147 and 50349 were written together); his turtle brains (65191, 48912 to 48915) are another errand."
+      "why": "As the official server says it, with no quest under way. Quest 78: Kooc Fehc, the militia's cook (client name; Rei Nisuc in the guide). «Ask what's needed.» (65205) -> 48921 (take potatoes from the pile, peel them at the table at the back: 250 pods, plus 4 Almond and 4 Ginger Dragoturkey wings) -> «Note down the ingredients.» (65204) ticks 1510. «Hand over the potatoes and the dragoturkey wings.» (65207, bring objectives 9902 Peeled Potatoes 538 x25, 9903 wing 2588 x4, 9904 Wild Ginger wing 2586 x4) -> 48922 (he is not happy with the peeling; the guide says so). INFERRED: the pairing. Dofus pour les noobs («Corvée de patate», Alignement 24). Quest 80, for whoever refused Danathor: offer to help (67146) -> 50349, he needs rancid meat for tonight -> agree (67147) is 1516; back with the five meats (65201, objective 9725) -> 48919, where he names the 5,000 kamas he pays. INFERRED: the pairing, from the texts (67146, 67147 and 50349 were written together); his turtle brains (65191, 48912 to 48915) are another errand. DPLN Leçon de cuisine, lines 48912 and 48913. The turtle brain lasts five minutes. All four ingredients must reach Rei together."
     },
   {
       "npc": 1110,
       "map": 0,
       "opening": 6458,
       "lines": [
-        { "message": 6458, "choices": [] }
+        {"message": 6458, "choices": [{"reply": 5754, "next": 6459, "quest": 261, "afterObjective": 2773, "beforeObjective": 2774, "criterion": "Ue!-26101"}, {"reply": 5761, "next": 6463, "quest": 261, "afterObjective": 2773, "beforeObjective": 2774, "criterion": "Ue=-26101"}]},
+        {"message": 6459, "choices": [{"reply": 5755, "next": 6460}]},
+        {"message": 6460, "choices": [{"reply": 5756, "next": 6461}]},
+        {"message": 6461, "choices": [{"reply": 5757, "next": 6462, "quest": 261, "beforeObjective": 2774, "completes": 2774, "params": [[30, 2774]], "afterObjective": 2773, "buyPrice": 10000, "gives": 9997}, {"reply": 5759, "quest": 261, "afterObjective": 2773, "beforeObjective": 2774}, {"reply": 5758}]},
+        {"message": 6462, "choices": []},
+        {"message": 6463, "choices": [{"reply": 5760, "quest": 261, "beforeObjective": 2774, "completes": 2774, "params": [[30, 2774]], "afterObjective": 2773, "gives": 9997, "criterion": "Ue=-26101"}]}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -77545,9 +77716,10 @@
       "map": 0,
       "opening": 1558,
       "lines": [
-        { "message": 1558, "choices": [] }
+        {"message": 1558, "choices": [{"reply": 1187, "next": 1559, "quest": 89, "beforeObjective": 9779, "completes": 9779, "params": [[30, 9779]], "afterObjective": 9778, "criterion": "PO=2356"}]},
+        {"message": 1559, "choices": [{"reply": 63620}]}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Tabi t'a fleuri and lines 47851–47853, 49051 and 1584–1585. The giver depends on the earlier decision. INFERRED reply links.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77555,9 +77727,12 @@
       "map": 0,
       "opening": 47850,
       "lines": [
-        { "message": 47850, "choices": [] }
+        {"message": 47850, "choices": [{"reply": 63606, "next": 47851, "quest": 89, "beforeObjective": 1533}]},
+        {"message": 47851, "choices": [{"reply": 63605, "next": 47852}]},
+        {"message": 47852, "choices": [{"reply": 63604, "next": 47853}]},
+        {"message": 47853, "choices": [{"reply": 63603, "quest": 89, "beforeObjective": 1533, "completes": 1533, "params": [[30, 1533]]}]}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Tabi t'a fleuri and lines 47851–47853, 49051 and 1584–1585. The giver depends on the earlier decision. INFERRED reply links.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -77821,11 +77996,15 @@
         {
           "message": 1123,
           "choices": [
+            { "reply": 5783, "next": 6490, "quest": 263, "beforeObjective": 2787, "completes": 2787, "params": [[30, 2787]], "afterObjective": 1067 },
+            { "reply": 5784, "next": 6491, "quest": 263, "beforeObjective": 2788, "completes": 2788, "params": [[30, 2788]], "afterObjective": 2787, "criterion": "PO=466" },
             { "reply": 805, "next": 1140, "buyPrice": 5 },
             { "reply": 809 }
           ]
         },
-        { "message": 1140, "choices": [] }
+        { "message": 1140, "choices": [] },
+        {"message": 6490, "choices": []},
+        {"message": 6491, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -77963,6 +78142,7 @@
         {
           "message": 1080,
           "choices": [
+            { "reply": 5782, "next": 6489, "quest": 263, "beforeObjective": 1067, "completes": 1067, "params": [[30, 1067]], "afterObjective": 1065 },
             { "reply": 3842, "next": 4402, "quest": 67, "beforeObjective": 1495 }
           ]
         },
@@ -77981,7 +78161,8 @@
         {
           "message": 4403,
           "choices": []
-        }
+        },
+        {"message": 6489, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way. Quest 67: Warrior Bishom Pot of Brakmar's Anvil district [-28,32]: «Ask for a spy report.» (3842) -> 4402 (Password?) -> «Brakmar is a putrid city at this time of year.» (3844) -> 1095 (Amayiro's report, handed over; the special shipment at the port) ticks 1495 and gives the spy report (1937); «Brakmar's a lovely place to be this time of year.» (3843) is the wrong word (4403). INFERRED: the 3843/3844 pairing and the wrong word's line. Dofus pour les noobs («Pot l'agent double», Alignement 13)."
     },
@@ -78005,9 +78186,10 @@
       "map": 0,
       "opening": 1110,
       "lines": [
-        { "message": 1110, "choices": [] }
+        {"message": 1110, "choices": [{"reply": 24665, "next": 20609, "quest": 63, "beforeObjective": 9607, "completes": 9607, "params": [[30, 9607]], "afterObjective": 1490}]},
+        {"message": 20609, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Première visite à Brâkmar. Talk to Brank, find Fulsura on the next map, talk to the diverted guard, examine the lever, report to Amayiro. INFERRED lever element from the only non-placeholder on the gate map.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -78015,9 +78197,10 @@
       "map": 0,
       "opening": 1070,
       "lines": [
-        { "message": 1070, "choices": [] }
+        {"message": 1070, "choices": [{"reply": 24664, "next": 20608, "quest": 63, "beforeObjective": 1490, "completes": 1490, "params": [[30, 1490]]}]},
+        {"message": 20608, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way. DPLN Première visite à Brâkmar. Talk to Brank, find Fulsura on the next map, talk to the diverted guard, examine the lever, report to Amayiro. INFERRED lever element from the only non-placeholder on the gate map.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -172695,6 +172878,7 @@
         {
           "message": 11495,
           "choices": [
+            { "reply": 25460, "next": 21168, "quest": 94, "beforeObjective": 1540 },
             {
               "reply": 12787,
               "quest": 907,
@@ -172907,7 +173091,9 @@
         {
           "message": 16362,
           "choices": []
-        }
+        },
+        {"message": 21168, "choices": [{"reply": 25459, "next": 21169, "quest": 94, "beforeObjective": 1540, "completes": 1540, "params": [[30, 1540]]}]},
+        {"message": 21169, "choices": []}
       ],
       "openings": [
         {
