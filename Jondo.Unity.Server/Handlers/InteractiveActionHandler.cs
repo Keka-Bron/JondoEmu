@@ -81,6 +81,11 @@ namespace Jondo.Unity.Server.Handlers
             }
             session.State.CloseDocument();
 
+            // The Maimane pedestal also teaches an emote. Before its book is unlocked
+            // keep the normal pedestal interaction, including the first quest click.
+            if (said is { Emote: > 0 } && lectura is { Criterion.Length: > 0 }
+                && !ItemCriteria.Holds(lectura.Criterion)) lectura = null;
+
             if (lectura is { Criterion.Length: > 0 } && !ItemCriteria.Holds(lectura.Criterion))
             {
                 await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,
