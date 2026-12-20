@@ -88,6 +88,7 @@ namespace Jondo.Unity.Server.Managers
 
             // SkillNamesDataRoot label, separate from the action's Skills ID.
             public int SkillName { get; init; }
+            public int AfterElement { get; init; }
             internal int OfferingItem { get; init; }
             internal int TimerItem { get; init; }
             internal Dictionary<int, int[]> Offerings { get; init; } = new();
@@ -216,6 +217,7 @@ namespace Jondo.Unity.Server.Managers
                         ShowsNpc = (int)Number(row, "showsNpc"),
                         RevealMark = (int)Number(row, "revealMark"),
                         SkillName = (int)Number(row, "skillName"),
+                        AfterElement = (int)Number(row, "afterElement"),
                         OfferingItem = (int)Number(row, "offeringItem"),
                         TimerItem = (int)Number(row, "timerItem"),
                         Offerings = ReadOfferings(row),

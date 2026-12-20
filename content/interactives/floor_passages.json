@@ -48,6 +48,15 @@
     }
   ],
   "passages": [
+    {"map": 185861637, "cell": 366, "toMap": 97255957, "toCell": 469, "criterion": "Qa=936&Qo>5671", "why": "INFERRED from the mine's return (505278 to 366 behind the cliff), DPLN Des Kœurs du tonnerre ! [-3,-4]. The landing is next to exit 483."},
+    {"map": 74974727, "cell": 160, "toMap": 74975751, "toCell": 300, "criterion": "Sc=979&Qf=741&PL<51", "why": "INFERRED: Tourists room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
+    {"map": 74974727, "cell": 175, "toMap": 74975751, "toCell": 300, "criterion": "Sc=979&Qf=741&PL<51", "why": "INFERRED: Tourists room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
+    {"map": 74974725, "cell": 160, "toMap": 74975749, "toCell": 300, "criterion": "Sc=979&Qf=741&PL>50&PL<101", "why": "INFERRED: Amateurs room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
+    {"map": 74974725, "cell": 175, "toMap": 74975749, "toCell": 300, "criterion": "Sc=979&Qf=741&PL>50&PL<101", "why": "INFERRED: Amateurs room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
+    {"map": 74974721, "cell": 160, "toMap": 74975747, "toCell": 300, "criterion": "Sc=979&Qf=741&PL>100&PL<151", "why": "INFERRED: Specialists room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
+    {"map": 74974721, "cell": 175, "toMap": 74975747, "toCell": 300, "criterion": "Sc=979&Qf=741&PL>100&PL<151", "why": "INFERRED: Specialists room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
+    {"map": 74974723, "cell": 160, "toMap": 74975745, "toCell": 300, "criterion": "Sc=979&Qf=741&PL>150", "why": "INFERRED: Experts room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
+    {"map": 74974723, "cell": 175, "toMap": 74975745, "toCell": 300, "criterion": "Sc=979&Qf=741&PL>150", "why": "INFERRED: Experts room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
     {
       "map": 183767054,
       "cell": 487,

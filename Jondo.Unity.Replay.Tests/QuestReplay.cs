@@ -75,12 +75,25 @@ namespace Jondo.Unity.Replay.Tests
         }
 
         /// <summary>The draws of the quests started until it is given back, all from this seed (QuestLog.SeedSource).</summary>
-        public static IDisposable Drawing(int seed)
+        public static IDisposable Drawing(int seed, int turn = 0)
         {
             var before = QuestLog.SeedSource;
             QuestLog.SeedSource = () => seed;
-            return new Undo(() => QuestLog.SeedSource = before);
+            Turn = turn;
+            return new Undo(() => { QuestLog.SeedSource = before; Turn = 0; });
         }
+
+        /// <summary>
+        /// Which try this is, counted from nought. A quest some carry one way and some another is
+        /// taken the next way on each try: Régisse opens «A Torturous Enquiry - Resolution» (750) to whoever
+        /// holds one of five analyses, and the analysis picks the one interview of the run
+        /// (QuestRun.IncludesObjective); «Thunderheart» (936) goes to Matt or to Régisse as the
+        /// Broken Heart was kept or not.
+        /// </summary>
+        public static int Turn { get; private set; }
+
+        private static IReadOnlyList<T> InTurn<T>(IReadOnlyList<T> all)
+            => all.Count < 2 ? all : all.Skip(Turn % all.Count).Concat(all.Take(Turn % all.Count)).ToList();
 
         private sealed class Undo : IDisposable
         {
@@ -123,6 +136,7 @@ namespace Jondo.Unity.Replay.Tests
         private int _playing;
         private bool _owed;   // past the quest's own start condition: no other quest is owed from here on
         private readonly HashSet<string> _leans = new();
+        private readonly HashSet<(int Objective, int Npc, long Map)> _guessed = new();
         private Dictionary<(string Code, long Key), long>? _pretended;   // with no character: what he is only taken to carry or be under
 
         private QuestReplay(GameSession session, long character)
@@ -226,8 +240,13 @@ namespace Jondo.Unity.Replay.Tests
         {
             var done = new Dictionary<int, How>();
             _playing = quest.Id;
+            _handed = false;
             bool taken = await TakeAsync(quest);
             if (!taken) Trouble("not taken: " + await WhyNotTakenAsync(quest));
+            // What the hand-over itself does: «A Torturous Enquiry - Identification» (748) is handed over in Tony
+            // Bleurgh's Barnacabin, which is objective 4729, reaching it, done at once.
+            if (taken && Log.Run(quest.Id) is { } begun)
+                foreach (int id in begun.Done.ToList()) Note(done, id, _handed ? How.WithItems : How.Played);
             if (!taken && Log.Run(quest.Id) is null && !await QuestEngine.StartAsync(_session, quest.Id, ignoreCriteria: true))
             {
                 Trouble("cannot be started at all");
@@ -240,7 +259,8 @@ namespace Jondo.Unity.Replay.Tests
                 if (run == null || run.Finished) break;
                 var step = Book.Step(run.StepId);
                 if (step == null) break;
-                var pending = step.Objectives.Where(o => !run.Done.Contains(o.Id)).ToList();
+                // Not those the run's draw leaves out: they belong to another run, played on another try (Turn).
+                var pending = step.Objectives.Where(o => !run.Done.Contains(o.Id) && run.IncludesObjective(o.Id)).ToList();
                 if (pending.Count == 0) break;
 
                 bool moved = false;
@@ -300,21 +320,25 @@ namespace Jondo.Unity.Replay.Tests
             Func<bool> has = () => Log.Run(quest.Id) != null;
 
             for (int opened = 0; opened < 2; opened++)
-                foreach (var (npc, map, choice) in Said.Value.Gives[quest.Id].Take(6))
+                foreach (var (npc, map, choice) in InTurn(Said.Value.Gives[quest.Id].Take(6).ToList()))
                 {
+                    // What the reply that hands it over asks for is no quest it leans on: whoever lacks
+                    // it is not handed the quest, so he is never stuck in it. Malikila sends to the den
+                    // («Heroes Never Get Tired», 732) only whoever has done «Admission Crater» (741).
+                    var asked = _leans.ToHashSet();
                     if (opened == 1) await OpenTheWayAsync(npc, map, choice);
                     else
                     {
                         if (choice.AfterQuest && choice.Quest != 0) Finish(choice.Quest);
                         else if (choice.Quest != 0 && choice.Quest != quest.Id && Log.Run(choice.Quest) == null) UpTo(choice.Quest, choice.Completes, included: false);
                         foreach (int objective in choice.AfterObjectives.Append(choice.AfterObjective)) if (objective != 0) UpTo(objective);
-                        foreach (var one in Ways(choice.Criterion)[0]) Grant(one, quest.Id);
+                        foreach (var one in InTurn(Ways(choice.Criterion))[0]) Grant(one, quest.Id);
                     }
                     // One drawn among several: until the draw is this one.
                     for (int draw = 0; draw < 60; draw++)
                     {
                         if (await TalkAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, quest.Givers.FirstOrDefault(g => g.NpcId == npc).MapId),
-                                            c => c.QuestsItStarts().Contains(quest.Id), has)) return true;
+                                            c => c.QuestsItStarts().Contains(quest.Id), has)) { _leans.IntersectWith(asked); return true; }
                         if (choice.StartsQuestOneOf.Count(other => Log.Forget(other)) == 0) break;
                     }
                 }
@@ -416,10 +440,21 @@ namespace Jondo.Unity.Replay.Tests
         {
             int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(item);
             // An item some monster drops is fought for, which is playing; only the others are handed.
-            if (missing > 0 && await Equipment.GiveAsync(_session, item, missing) && !Dropped.Value.Contains(item)) _handed = true;
+            if (missing > 0 && await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
         }
 
-        private static bool Fought(int item) => item == 0 || Dropped.Value.Contains(item);
+        private static bool Fought(int item) => item == 0 || Dropped.Value.Contains(item) || Sold.Value.Contains(item);
+
+        /// <summary>
+        /// The items an NPC who stands somewhere sells for kamas: bought, which is playing too. The
+        /// people of «Friends You Can Count On» (758) each want a souvenir from Ivan Hartvigg's stall.
+        /// </summary>
+        private static readonly Lazy<HashSet<int>> Sold = new(() =>
+        {
+            if (NpcShops.Count == 0) NpcShops.Initialize();
+            return MapsOfNpc.Value.Keys.Where(npc => NpcShops.Sells(npc) && NpcShops.AuthoredPricingOf(npc) == null)
+                .SelectMany(NpcShops.CatalogueOf).ToHashSet();
+        });
 
         /// <summary>The items a monster drops in a fight, from the monsters' own drop tables.</summary>
         private static readonly Lazy<HashSet<int>> Dropped = new(() =>
@@ -1013,6 +1048,9 @@ namespace Jondo.Unity.Replay.Tests
             foreach (var (npc, map) in sayers.Distinct())
                 if (await TalkAsync(npc, map != 0 && MapsFor(npc, 0).Contains(map) ? new[] { map } : MapsFor(npc, where),
                                     (at, c) => Helps(npc, at, c), quest.Id, closed)) return true;
+            foreach (var (npc, map) in sayers.Distinct())
+                foreach (long at in (map != 0 && MapsFor(npc, 0).Contains(map) ? new[] { map } : MapsFor(npc, where)).Take(2))
+                    if (_guessed.Add((objective.Id, npc, at)) && await GuessAsync(npc, at, c => Helps(npc, at, c), quest.Id, closed)) return true;
 
             // Whoever passes him the word, when he only speaks in a scene of two.
             foreach (var (npc, map) in RepliesFor(objective.Id).SelectMany(one => PassesTo.Value[one.Npc]).Distinct().Except(sayers).Take(6))
@@ -1111,6 +1149,55 @@ namespace Jondo.Unity.Replay.Tests
                 }
             }
             return closed();
+        }
+
+        /// <summary>
+        /// The things to take from an NPC when only the right ones open the reply wanted: Bo Pye's
+        /// wager in «Friends You Can Count On» (758) is won with three cards of seven whose weights on
+        /// the week's sheet add up (VulkaniaWager), and nothing on the way says which. Each choice
+        /// of the quest's replies is tried in turn, from the start of the talk again, where some line
+        /// of his offers several gifts to choose from.
+        /// </summary>
+        private async Task<bool> GuessAsync(int npc, long map, Func<DialogueChoice, bool> goal, int quest, Func<bool> closed)
+        {
+            if (quest == 0 || NpcDialogues.For(npc, map) is not { } tree) return false;
+            if (!tree.Lines.Any(line => line.Choices.Count(c => c.Quest == quest && (c.Gives != 0 || c.AlsoGives.Count > 0)) > 1)) return false;
+            if (Npcs.OnMap(map).FirstOrDefault(n => n.NpcId == npc) is not { } spawn) return false;
+            int talks = 0;
+            return await TryAsync(new List<long>());
+
+            async Task<bool> TryAsync(List<long> said)
+            {
+                if (++talks > 600 || said.Count > 6) return false;
+                if (State.MapId != map) await GoAsync(map);
+                State.CellId = _stand != 0 ? _stand : spawn.Cell;
+                await NpcHandler.InteractAsync(_session, new NpcGenericActionRequest(Npcs.Talk, map, checked((int)spawn.ContextualId)));
+                foreach (long reply in said)
+                {
+                    if (State.OpenDialogueNpcId != npc || !State.LastNpcReplies.Contains(reply)) { await NpcHandler.CloseAsync(_session); return false; }
+                    await NpcHandler.ReplyAsync(_session, new NpcDialogReplyRequest(checked((int)reply)));
+                    await WinFightsAsync(false);
+                    if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
+                }
+                // Then the way to the reply wanted, if these choices opened it.
+                var visited = new HashSet<(long, long)>();
+                for (int step = 0; step < 8 && State.OpenDialogueNpcId == npc; step++)
+                {
+                    long question = State.LastNpcQuestion;
+                    long towards = Towards(tree, question, State.LastNpcReplies, goal, visited);
+                    if (towards == 0 || !visited.Add((question, towards))) break;
+                    await NpcHandler.ReplyAsync(_session, new NpcDialogReplyRequest(checked((int)towards)));
+                    await WinFightsAsync(false);
+                    if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
+                }
+                var line = State.OpenDialogueNpcId == npc && visited.Count == 0 ? tree.Line(State.LastNpcQuestion) : null;
+                var offered = State.LastNpcReplies.ToList();
+                await NpcHandler.CloseAsync(_session);
+                if (line == null) return false;
+                foreach (long next in line.Choices.Where(c => c.Quest == quest && offered.Contains(c.Reply)).Select(c => c.Reply).Distinct().ToList())
+                    if (await TryAsync(said.Append(next).ToList())) return true;
+                return false;
+            }
         }
 
         private long Towards(NpcDialogue tree, long question, IReadOnlyList<long> offered, Func<DialogueChoice, bool> goal,

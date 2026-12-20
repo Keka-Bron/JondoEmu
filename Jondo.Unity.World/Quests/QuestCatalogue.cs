@@ -722,7 +722,9 @@ namespace Jondo.Unity.World.Quests
                     Party = Long(row, "party") != 0,
                     Event = Long(row, "event") != 0,
                     Repeatable = Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
-                                 || AlmanaxActivities.RepeatsDuringEvent(id),
+                                 || AlmanaxActivities.RepeatsDuringEvent(id)
+                                 // Both clan leaders offer another crater, forest or crystal task immediately.
+                                 || id is >= 926 and <= 933 or 937,
                     RepeatType = (int)Long(row, "repeatType"),
                     Criterion = criterion,
                     CatalogueCriterion = catalogueCriterion,

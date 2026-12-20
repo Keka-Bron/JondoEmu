@@ -216,7 +216,7 @@ namespace Jondo.Unity.Replay.Tests
                 // And each with a draw of its own, in turn: «To Follow One's Instinct» draws one prey of nine
                 // from its run's seed (OsavoraSeasons.HuntApplies), and left to chance three tries
                 // missed one of its three crafts (19382-19384) more often than not.
-                using var draw = QuestReplay.Drawing(5 + 4 * again);
+                using var draw = QuestReplay.Drawing(5 + 4 * again, turn: again + 1);
                 var other = await TryAsync();
                 best = new QuestReplay.Outcome(quest, best.Taken || other.Taken, Better(best.Objectives, other.Objectives), other.Trouble,
                                                best.Leans.Intersect(other.Leans).ToHashSet());

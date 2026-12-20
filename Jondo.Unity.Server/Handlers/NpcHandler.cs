@@ -1180,6 +1180,9 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            if (!VulkaniaWager.Available(choice)) return "Vulkania wager";
+            if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(choice))
+                return "shell collection unavailable";
             if (!HasTradeCurrency(choice)) return "trade (currency unavailable)";
             if (choice.QualityTrade != null && choice.ResolveTrade(Managers.Equipment.HowMany) == null) return "trade (nothing to trade)";
             var state = session.State;
@@ -2193,6 +2196,16 @@ namespace Jondo.Unity.Server.Handlers
                     elegidaAhora.Compass.Count > 2 && elegidaAhora.Compass[2] == 4 ? Game.CompassType.Quest : Game.CompassType.Simple));
             // A pact of Pandala points it at the next resource of its region (NpcHarvests).
             if (elegidaAhora != null && !sinPagar) await NpcHarvests.PointAsync(session, talkedOn, SessionContext.State.OpenDialogueNpcId, reply);
+
+            if (elegidaAhora != null && !sinPagar && questNpcId == VulkaniaShells.Thomas && reply is 12683 or 12684 or 9129)
+                await VulkaniaShells.SettleAsync(session, elegidaAhora.Quest, (int)reply);
+
+            if (elegidaAhora?.Quest == VulkaniaWager.Quest && !sinPagar && questNpcId == VulkaniaWager.Bo)
+            {
+                if (reply == 13127) await Managers.Quests.RenewWagerAsync(session);
+                if (reply is 13135 or 13202) await VulkaniaWager.ClearAsync(session, false);
+                if (reply == 13144) await VulkaniaWager.ClearAsync(session, true);
+            }
 
             // A wrong reply the NPC sulks at: Gorco's cauldron.
             if (elegidaAhora != null && elegidaAhora.Sulks > 0)
