@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using Jondo.Dofus2.Protocol;
+using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Dofus2;
 
@@ -58,9 +59,9 @@ internal static class Dofus2Auth
             await FailAsync(connection, IdentificationFailureReasonEnum.TIME_OUT);
             return;
         }
-        if (message.UseLoginToken || message.UseCertificate)
+        if (message.UseCertificate)
         {
-            // Tickets from a launcher and Ankama certificates are not used by this server.
+            // Ankama certificates are not used by this server.
             await FailAsync(connection, IdentificationFailureReasonEnum.WRONG_CREDENTIALS);
             return;
         }
@@ -82,8 +83,22 @@ internal static class Dofus2Auth
             return;
         }
 
-        if (!DatabaseManager.ValidateAccountCredentials(message.Login, password, connection.RemoteIp,
-                                                        out var account, out var error) || account is null)
+        DatabaseManager.DbAccount? account;
+        if (message.UseLoginToken)
+        {
+            // The client started with -ticket=...: the launcher's token (or the harness's), never a password.
+            long accountId = ClientLaunchRegistry.ResolveToken(password);
+            account = accountId > 0 ? DatabaseManager.GetAccountById(accountId) : null;
+            if (account is null)
+            {
+                Dofus2Log.Info(Tag, "login refused: unknown ticket");
+                await FailAsync(connection, IdentificationFailureReasonEnum.WRONG_CREDENTIALS);
+                return;
+            }
+            account.Role = DatabaseManager.GetAccountRole(account.Id);
+        }
+        else if (!DatabaseManager.ValidateAccountCredentials(message.Login, password, connection.RemoteIp,
+                                                             out account, out var error) || account is null)
         {
             Dofus2Log.Info(Tag, $"login refused: {error}");
             await FailAsync(connection, IdentificationFailureReasonEnum.WRONG_CREDENTIALS);

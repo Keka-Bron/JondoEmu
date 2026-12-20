@@ -178,13 +178,16 @@ namespace Jondo.Unity.Launcher.Setup
         }
 
         /// <summary>Starts the client from its folder.</summary>
-        public static Process? Start(string executable)
+        /// <param name="ticket">The launcher's session token: the client logs in with it (its own -ticket=), no password typed.</param>
+        public static Process? Start(string executable, string? ticket = null)
         {
-            var client = Process.Start(new ProcessStartInfo(executable)
+            var start = new ProcessStartInfo(executable)
             {
                 WorkingDirectory = Path.GetDirectoryName(executable)!,
                 UseShellExecute = false,
-            });
+            };
+            if (!string.IsNullOrWhiteSpace(ticket)) start.ArgumentList.Add("-ticket=" + ticket);
+            var client = Process.Start(start);
             if (client != null) FitWhenReady(client);
             return client;
         }

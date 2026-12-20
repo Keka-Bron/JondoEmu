@@ -357,7 +357,7 @@ namespace Jondo.Unity.Launcher
                     };
                 }
                 var game = UI.LauncherPreferences.GameVersion;
-                if (game.IsFlash) return LaunchFlash(clientPath);
+                if (game.IsFlash) return LaunchFlash(clientPath, token);
                 var installation = new ClientInstallation(clientPath);
                 // Without mods to send it here, the client's own settings do.
                 if (!game.UsesClientMods && installation.Setting("ConfigUrl") != ClientInstallation.ConfigUrl) installation.Configure();
@@ -604,7 +604,7 @@ namespace Jondo.Unity.Launcher
         /// The 2.07 Flash client: its folder made ready with the server and the language, and started. It asks for the
         /// account and password itself, so it takes no launch from the server.
         /// </summary>
-        private static Result LaunchFlash(string clientPath)
+        private static Result LaunchFlash(string clientPath, string? token)
         {
             if (!Setup.FlashClient.RunsHere)
                 return new Result { Success = false, Message = UI.VersionTexts.FlashRunsOnlyOnWindows(UI.LauncherPreferences.Language) };
@@ -615,7 +615,7 @@ namespace Jondo.Unity.Launcher
             string language = UI.GameLanguages.ForLaunch(UI.LauncherPreferences.Language, UI.LauncherPreferences.GameLanguage, clientPath);
             string host = UI.LauncherPreferences.ServerIsLocal ? "127.0.0.1" : UI.LauncherPreferences.ServerHost;
             string executable = Setup.FlashClient.Prepare(clientPath, language, host);
-            var client = Setup.FlashClient.Start(executable);
+            var client = Setup.FlashClient.Start(executable, token);
             if (client == null) return new Result { Success = false, Message = UI.LauncherPreferences.Textos.ClientStartFailed };
             Console.WriteLine($"[Launcher] 2.07 client started ({language}, {host}).");
             return new Result { Success = true };
