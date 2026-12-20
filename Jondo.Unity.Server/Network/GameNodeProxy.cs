@@ -174,7 +174,7 @@ namespace Jondo.Unity.Server.Network
 
             // Only requests without a typed handler (or without a decodable request frame)
             // reach compatibility routing. Called under the owning session's packet turn.
-            async Task DispatchLegacyAsync()
+            async Task DispatchLegacyAsync(Game.GameFrame? decodedFrame, string? decodeFailure)
             {
                 // Keep the client's own alias and UID: compatibility routing below rewrites
                 // payload into the canonical legacy profile before trying its raw handlers.
@@ -630,7 +630,7 @@ namespace Jondo.Unity.Server.Network
                     }
                     else
                     {
-                        RecordUnmatchedCompatibilityRequest(session, originalRequest);
+                        RecordUnmatchedCompatibilityRequest(session, originalRequest, decodedFrame, decodeFailure);
                         UnknownPackets.RecordFrame(payload, UnknownPackets.Kind.Unhandled);
 
                         Console.ForegroundColor = ConsoleColor.Cyan;
@@ -661,16 +661,31 @@ namespace Jondo.Unity.Server.Network
         {
             try
             {
-                var frame = DecodeRequest(session, originalRequest, out _);
-                var rejection = RequestDiagnostics.Describe(session, originalRequest, frame, "missing_handler");
+                var frame = DecodeRequest(session, originalRequest, out string? failure);
+                RecordUnmatchedCompatibilityRequest(session, originalRequest, frame, failure, diagnostic);
+            }
+            catch { /* Observability must not disconnect the owning client. */ }
+        }
+
+        private static void RecordUnmatchedCompatibilityRequest(GameSession session, byte[] originalRequest,
+            Game.GameFrame? frame, string? decodeFailure, Action<RejectedRequest>? diagnostic = null)
+        {
+            try
+            {
+                var rejection = RequestDiagnostics.Describe(session, originalRequest, frame, decodeFailure ?? "missing_handler");
                 if (diagnostic != null) diagnostic(rejection);
                 else RequestDiagnostics.Record(rejection, originalRequest);
             }
             catch { /* Observability must not disconnect the owning client. */ }
         }
 
-        internal static async Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
+        internal static Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
             GameEntryService entryService, Func<Task> dispatchLegacy, Action<RejectedRequest>? diagnostic = null)
+            => DispatchPacketAsync(session, payload, entryService, (_, _) => dispatchLegacy(), diagnostic);
+
+        private static async Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
+            GameEntryService entryService, Func<Game.GameFrame?, string?, Task> dispatchLegacy,
+            Action<RejectedRequest>? diagnostic = null)
         {
             if (await BakNativePacket.TryHandleAsync(session, payload))
                 return GameEntryResult.Handled;
@@ -698,7 +713,9 @@ namespace Jondo.Unity.Server.Network
                     Program.LogDebug($"[Game Node][ERROR] Unhandled typed request: {request.GetType().Name} (UID: {frame.Uid})");
                 return result;
             }
-            await dispatchLegacy();
+            // Reuse the semantic decode for diagnostics; malformed packets must not be
+            // decoded and reported a second time after compatibility routing rejects them.
+            await dispatchLegacy(frame, decodeFailure);
             return GameEntryResult.Handled;
         }
 
