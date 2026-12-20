@@ -67,6 +67,18 @@ namespace Jondo.Unity.Server.Handlers
 
             var lectura = Readables.Of(mapId, elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
+            // A quest interior can share an owned house's street door (1730).
+            // Only Enter can inspect the lock or return to the quest map.
+            // Let the usual instance and owner checks handle all other uses.
+            if (resolved && action.Kind == InteractiveActionKind.HouseDoor && said is { ToMap: > 0 })
+            {
+                if (action.SkillId != Houses.EnterSkill)
+                {
+                    await HouseHandler.UseDoorAsync(session, interactive, action, specificInstanceId ?? 0);
+                    return;
+                }
+                if (said.Criterion.Length == 0 || !ItemCriteria.Holds(said.Criterion)) said = null;
+            }
             session.State.CloseDocument();
 
             if (lectura is { Criterion.Length: > 0 } && !ItemCriteria.Holds(lectura.Criterion))

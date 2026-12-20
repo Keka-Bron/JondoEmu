@@ -222,6 +222,7 @@ namespace Jondo.Unity.Replay.Tests
                 {
                     1721 => new[] { 1715, 1717, 1719 },
                     1728 => new[] { 1988, 1962 },
+                    1730 => new[] { 1729 }, // fragments carried from the Gisgoul guards
                     _ => Array.Empty<int>()
                 };
                 if (!last)

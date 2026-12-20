@@ -16,6 +16,17 @@ namespace Jondo.Unity.Tests.World
     public sealed class InteractiveMessagesTests
     {
         [Fact]
+        public void The_hideout_is_a_return_route_only_after_picking_the_lock()
+        {
+            Load();
+            var door = InteractiveMessages.Of(88083715, 473032);
+            Assert.NotNull(door);
+            Assert.Equal(Houses.EnterSkill, door.Skill);
+            Assert.Equal(99090949L, door.ToMap);
+            Assert.Equal("Qa=1730&Qo>10958&Qo<10962", door.Criterion);
+        }
+
+        [Fact]
         public void Forest_prison_pedestals_use_distinct_personal_deposits()
         {
             Load();
