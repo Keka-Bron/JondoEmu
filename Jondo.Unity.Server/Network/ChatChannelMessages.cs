@@ -5,15 +5,18 @@ namespace Jondo.Unity.Server.Network;
 /// <summary>Session-owned chat display/subscription policy, independent of entry reference rows.</summary>
 internal static class ChatChannelMessages
 {
-    // Server defaults: conversational, private, system and combat channels start on.
-    // Public advertising/help/community feeds start off. These are policy choices,
+    // Server defaults: conversational, private, system, combat, trade, recruitment and community
+    // channels start on; the beginners' and promotional feeds start off. A channel that starts off
+    // cannot be written to either: the client sends its lines to the team channel instead, so trade
+    // and recruitment off made «/b» and «/r» useless until switched on. These are policy choices,
     // not the captured account's choices (which, for example, disabled fight output).
     // Reviewed numeric slots with unknown meanings remain supported opaque values;
     // they start disabled but a client's explicit subscription can retain them.
     private static readonly ChatChannel[] Channels = Enum.GetValues<ChatChannel>();
     private static readonly ChatChannel[] Defaults = [ChatChannel.General, ChatChannel.Team, ChatChannel.Guild,
         ChatChannel.Alliance, ChatChannel.Group, ChatChannel.Admin, ChatChannel.Private,
-        ChatChannel.Information, ChatChannel.Fight, ChatChannel.Arena];
+        ChatChannel.Information, ChatChannel.Fight, ChatChannel.Arena, ChatChannel.Trade, ChatChannel.Recruitment,
+        ChatChannel.Community];
 
     internal static ChatChannelsEnabledEvent Snapshot(SessionState state)
     {
