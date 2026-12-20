@@ -38,6 +38,9 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The saved start of a timed attempt, in Unix seconds.</summary>
         public long AttemptStartedAt { get; set; }
 
+        /// <summary>A previous win to retain if a repeatable assignment is returned unfinished.</summary>
+        public long PreviousCompletion { get; set; }
+
         /// <summary>
         /// The objectives ticked off on the step in hand.
         /// </summary>
@@ -495,7 +498,11 @@ namespace Jondo.Unity.World.Quests
             }
 
             if (run.Seed != 0 || run.AttemptStartedAt > 0) text.Append('|').Append(run.Seed);
-            if (run.AttemptStartedAt > 0) text.Append('|').Append(run.AttemptStartedAt);
+            if (run.AttemptStartedAt > 0)
+            {
+                text.Append('|').Append(run.AttemptStartedAt);
+                if (!run.Finished && run.PreviousCompletion > 0) text.Append('|').Append(run.PreviousCompletion);
+            }
 
             return text.ToString();
         }
@@ -524,6 +531,10 @@ namespace Jondo.Unity.World.Quests
 
             if (halves.Length >= 4 && long.TryParse(halves[3], out long started) && started > 0)
                 into.AttemptStartedAt = started;
+
+            if (into.AttemptStartedAt > 0 && halves.Length >= 5 && long.TryParse(halves[4], out long previous)
+                && previous > 0 && previous <= DateTimeOffset.MaxValue.ToUnixTimeSeconds())
+                into.PreviousCompletion = previous;
 
             foreach (string piece in halves[1].Split(','))
             {

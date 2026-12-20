@@ -220,6 +220,11 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     beside.DrivenBy = alliesPlayedBy;
                     beside.IsPlayedAlly = true;
+                    // In G.O. pardi ! the client controls Mel Chiow. A zero
+                    // capacity greys out Arrivée de Balt Azaw even when its
+                    // three-turn cooldown is over. He summons one Wa Mage.
+                    if (beside.MonsterId == 3222)
+                        beside.Otras[CaracteristicaDeInvocaciones] = 1;
                     beside.HechizosDeInvocado = beside.SpellIds
                         .Select(spell => (spell, Math.Max(1, beside.SpellGrades.TryGetValue(spell, out int grade) ? grade : 1)))
                         .ToList();

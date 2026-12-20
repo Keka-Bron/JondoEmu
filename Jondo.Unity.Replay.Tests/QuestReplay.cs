@@ -804,6 +804,25 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
+            // The Was Mages' star now waits for the conversation after G.O. Vans.
+            // Replay the linked quest through its fight and last reply. Never tick a
+            // missing objective by hand to certify the parent.
+            if (quest.Id == 872 && binding?.Kind == QuestBindingKind.Quests
+                && binding.Quests.Count == 1 && Book.Of(binding.Quests[0]) is { } child)
+            {
+                if (!Log.Active(child.Id) && !await QuestEngine.StartAsync(_session, child.Id, ignoreCriteria: true))
+                    return null;
+                var result = How.Played;
+                foreach (var next in child.Steps)
+                foreach (var goal in next.Objectives)
+                {
+                    if (Done(child.Id, next.Id, goal.Id)) continue;
+                    if (await DoAsync(child, next, goal) is not { } how) return null;
+                    if (how < result) result = how;
+                }
+                return Closed() ? result : null;
+            }
+
             // First with what the quest has given; then with what it asks for put in the bag.
             // And then with the way to each of its replies opened, whatever it looks for.
             var replies = RepliesFor(objective.Id).Take(4).ToList();
@@ -849,6 +868,41 @@ namespace Jondo.Unity.Replay.Tests
             }
         }
 
+        private async Task<bool> FetchQuestDropAsync(Quest quest, QuestObjective objective)
+        {
+            int item = objective.ItemId;
+            if (item <= 0 || Equipment.HowMany(item) >= objective.ItemCount) return false;
+
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id=$item";
+            command.Parameters.AddWithValue("$item", item);
+            if (command.ExecuteScalar() is not string data) return false;
+            using var doc = System.Text.Json.JsonDocument.Parse(data);
+            if (!doc.RootElement.TryGetProperty("dropMonsterIds", out var ids)
+                || !ids.TryGetProperty("Array", out var monsters)) return false;
+
+            foreach (var monster in monsters.EnumerateArray())
+            {
+                int id = monster.GetInt32();
+                var row = DatabaseManager.GetMonsterDrops(id, 0).FirstOrDefault(d => d.ObjectId == item
+                    && d.PercentDrop >= 100 && d.ReceiverCriterion?.Contains($"Qa={quest.Id}") == true);
+                if (row == null) continue;
+                var fight = new FightInstance(8_908_000_000 + objective.Id, State.MapId);
+                fight.AddPlayer(new Fighter { Id = _character, TeamId = 0, MaxHP = 500, CurrentHP = 500 });
+                fight.AddMonster(new Fighter { Id = -1, TeamId = 1, IsMonster = true, MonsterId = id,
+                    MaxHP = 100, CurrentHP = 0 });
+                for (int i = Equipment.HowMany(item); i < Math.Min(30, objective.ItemCount); i++)
+                {
+                    if (!FightHandler.SeLoLleva(fight, row.ReceiverCriterion, Equipment.HowMany, id)
+                        || !await Equipment.GiveAsync(_session, item, 1)) break;
+                }
+                if (Equipment.HowMany(item) >= objective.ItemCount) return true;
+            }
+            return false;
+        }
+
         /// <summary>The replies that hand an item over, by the item.</summary>
         private static readonly Lazy<ILookup<int, (int Npc, long Map, DialogueChoice Choice)>> Handing = new(() =>
             Written.Value.SelectMany(row => row.Tree.Lines.SelectMany(line => line.Choices)
@@ -873,7 +927,10 @@ namespace Jondo.Unity.Replay.Tests
                 foreach (var one in Ways(choice.Criterion).FirstOrDefault() ?? new List<Condition>())
                     if (one.Code == "PO" && one.Operator == '=' && one.Args.Count <= 1) wanted.Add((int)one.Value);
             }
-            bool fetched = false;
+            // The quest itself supplies certain hand-ins via guaranteed, quest-gated
+            // loot. Use the actual monster table and the fight's receiver predicate.
+            // A missing drop or an unmet condition still falls back to WithItems.
+            bool fetched = quest.CategoryId == 26 && await FetchQuestDropAsync(quest, objective);
             foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(item) == 0).Take(6).ToList())
                 foreach (var (npc, map, _) in Handing.Value[item].Where(one => one.Choice.Quest == quest.Id).Distinct().Take(3))
                 {

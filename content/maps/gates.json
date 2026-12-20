@@ -6,6 +6,7 @@
     "unless he meets «stays». Each character on a plate counts only if he meets «criterion»."
   ],
   "gates": [
+    {"map": 67633152, "elements": [458848], "plates": [394, 423, 452, 325, 340, 354, 339, 353, 368, 352, 367, 381, 383, 398, 412, 397, 411, 426, 410, 425, 439, 284, 313, 342, 371, 400, 257, 286, 315, 344, 373, 230, 259, 288, 317, 346, 274, 275, 247, 277], "openSeconds": 1800, "criterion": "POE8333&POE8334&PO=27734&PE=56", "why": "INFERRED from the client 3.6 map and DPLN Esprit de Nowel, 40 simultaneous participants, 30 minutes. Special plates in KwismasPrison. The gift and the emote are required on all plates."},
     {"map": 97256989, "elements": [474347, 517224], "obstacles": [356], "plates": [382, 424, 440, 453], "openSeconds": 30, "drawsState": false, "why": "Four distinct characters on the mine plates open the sanctuary route; companions need not be on the quest.", "inside": [217, 231, 232, 233, 244, 245, 246, 247, 258, 259, 260, 261, 272, 273, 274, 276, 287, 288, 289, 290, 300, 301, 302, 303, 304, 315, 316, 317, 318, 328, 329, 343], "outside": 370},
     {
       "map": 106694162,

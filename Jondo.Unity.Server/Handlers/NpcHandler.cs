@@ -1911,6 +1911,11 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 1527 && reply is 14855 or 11836)
+                await KwismasRace.StopAsync(session);
+            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 1232 && reply == 7608)
+                await KwismasOrders.IssueAsync(session, exchange: true);
+
             // Crocuzko's native sacrificial dance charges energy only after this
             // exact reply has been selected and accepted by the dialogue tree.
             if (elegidaAhora != null && !await CrocuzkoSacrifice.PayForAnswerAsync(session, elegidaAhora))

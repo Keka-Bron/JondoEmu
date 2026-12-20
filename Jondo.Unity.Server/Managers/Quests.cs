@@ -873,7 +873,9 @@ namespace Jondo.Unity.Server.Managers
             Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} consequence: item={outcome.Item}, monster={outcome.Monster}, map={outcome.ToMap}.");
             if (outcome.Item > 0)
             {
-                if (Equipment.HowMany(outcome.Item) == 0)
+                // The frozen present awards a shop consumable on each eligible
+                // completion, even if a previous day's reward is still in the bag.
+                if (binding.QuestId == KwismasPrison.Quest || Equipment.HowMany(outcome.Item) == 0)
                     await QuestFollowers.GiveAsync(session.Stream, outcome.Item, 1);
             }
             else if (outcome.Monster > 0)
@@ -2194,6 +2196,10 @@ namespace Jondo.Unity.Server.Managers
             using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null) return;
+            if (finishedQuestId == KwismasRace.Quest)
+                await KwismasRace.ClearAsync(session);
+            if (KwismasOrders.IsOrder(finishedQuestId))
+                await KwismasOrders.DeliveredAsync(session, finishedQuestId);
             foreach (var binding in Bindings.ClosedByQuest(finishedQuestId))
             {
                 if (binding.QuestId == finishedQuestId) continue;
@@ -2431,10 +2437,15 @@ namespace Jondo.Unity.Server.Managers
             }
 
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
+            var previous = log.Run(questId);
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
-            if (questId == SnowmanContestQuest)
+            if (questId is SnowmanContestQuest or KwismasRace.Quest || KwismasOrders.IsOrder(questId))
+            {
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+                if (previous is { Finished: true } && previous.FinishedAt != default)
+                    run.PreviousCompletion = new DateTimeOffset(previous.FinishedAt).ToUnixTimeSeconds();
+            }
             // 2528's only pick is the recipe. Keep the actual choice, including an
             // operator's season override. Zero is reserved for old saves. The season is read on
             // the server's clock, the one the season's world event of its start condition (WE=228,
@@ -2474,6 +2485,11 @@ namespace Jondo.Unity.Server.Managers
             // (SendStepAsync writes nothing without a stream): «Consejo de clase» started for a
             // companion by his master's talk asks his own class's master only.
             await SendStepAsync(session, questId, progressUpdate: true);
+
+            if (questId == KwismasRace.Quest)
+                await KwismasRace.StartAsync(session);
+            if (questId == KwismasOrders.Daily)
+                await KwismasOrders.IssueAsync(session, exchange: false);
 
             // Companion quests that launch automatically alongside this one
             // (content/quests/objectives.json, kind "quests" with "starts"): each obeys its own
@@ -3108,6 +3124,10 @@ namespace Jondo.Unity.Server.Managers
 
             await AfterMoveAsync(session, questId, move);
 
+            if (move.TickedObjective == objectiveId && KwismasOrders.IsOrder(questId)
+                && Book?.Objective(objectiveId)?.MonsterId > 0)
+                await KwismasOrders.WonAsync(session);
+
             // What an «order» row says comes of the objective once done: Escualo El Rojo's
             // boot-licking potion, brewed from the ingredients handed over on a hello. And what a
             // fight wins: the burnt book saved from the forge's fire, the sniffing tofu's feather.
@@ -3303,6 +3323,21 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (levelled) await Achievements.AfterLevelAsync(session);
+        }
+
+        internal static async Task AbandonAttemptAsync(GameSession session, int questId)
+        {
+            if (Log is not { } log || log.Run(questId) is not { Finished: false } run) return;
+            await QuestAdmin.DropFromTheBoxAsync(session.Stream, questId);
+            if (run.PreviousCompletion > 0)
+            {
+                // All exchangeable assignments have a single step. Restore only the old
+                // completion, with no reward or completion callbacks for this attempt.
+                var previous = DateTimeOffset.FromUnixTimeSeconds(run.PreviousCompletion).UtcDateTime;
+                Save(questId, log.Restore(questId, run.StepId, null, true, previous));
+            }
+            else Forget(questId);
+            await SendJournalAsync(session);
         }
 
         /// <summary>A finished quest taken out of the character's log, so that it is offered again.</summary>
