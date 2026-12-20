@@ -540,7 +540,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task DamagedAsync(NetworkStream stream, FightInstance fight,
                                               Fighter quien, int cuanto, Fighter quienPega, int elemento,
-                                              bool direct = false, int shieldLoss = 0)
+                                              int shieldLoss = 0)
         {
             if (!Alguno(fight)) return;
 
@@ -566,6 +566,7 @@ namespace Jondo.Unity.Server.Handlers
             await BossDamageAsync(stream, fight, quien, quienPega, elemento);
             await EarlySpecialBossDamagedAsync(stream, fight, quien, cuanto);
 
+            // Ally fighter took damage: Untouchable failed
             if (quien.TeamId == 0)
             {
                 if (Vivo(fight, Intocable))
@@ -573,8 +574,11 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // From this point on, only check challenges affecting ally team
+            if (quienPega == null || quienPega.TeamId != 0) return;
+
             // Elemental: the first element hit with rules for the rest of the fight.
-            if (Vivo(fight, Elemental) && quienPega.TeamId == 0 && elemento != 0)
+            if (Vivo(fight, Elemental) && !quien.EsInvocado && elemento > 0)
             {
                 if (fight.DamageElement == 0) fight.DamageElement = elemento;
                 else if (fight.DamageElement != elemento)
@@ -584,13 +588,6 @@ namespace Jondo.Unity.Server.Handlers
                                      $"with {fight.DamageElement}");
                 }
             }
-
-            if (quienPega == null || quienPega.TeamId != 0) return;
-
-            // Clean hands: «sin causarles daños directos». Traps, glyphs, poisons, pushes, reflected
-            // damage and summons are allowed; an ally's own spell or weapon is not.
-            if (direct && !quienPega.EsInvocado && Vivo(fight, ManosLimpias))
-                await BreakAsync(stream, fight, ManosLimpias, $"{quienPega.Name} hits {quien.Name} directly");
 
             // Each his own monster: «Cuando un luchador aliado ataca a un enemigo, ningún otro luchador
             // aliado debe atacar a dicho enemigo». A summon's blows are its master's.
@@ -841,7 +838,7 @@ namespace Jondo.Unity.Server.Handlers
                                      $"{quien.Name} falls in round {fight.RoundNumber}, before round 6");
             }
 
-            if (Vivo(fight, Superviviente))
+            if (Vivo(fight, Superviviente) && !quien.EsInvocado)
                 await BreakAsync(stream, fight, Superviviente, $"{quien.Name} has fallen");
         }
 
@@ -925,7 +922,7 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>An enemy falls: order of levels, with a weapon, and next to an obstacle.</summary>
         public static async Task DiedAsync(NetworkStream stream, FightInstance fight, Fighter victima,
-                                           bool conArma, Fighter? quienRemata = null)
+                                           bool conArma, Fighter? quienRemata = null, bool direct = false)
         {
             if (!Alguno(fight) || victima.TeamId == 0) return;
 
@@ -940,7 +937,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.KilledOnRound[victima.Id] = fight.RoundNumber;
             if (quienRemata != null && quienRemata.TeamId == 0)
             {
-                fight.Killers.Add(quienRemata.Id);
+                fight.Killers.Add(OwnerOf(quienRemata)); // a summon's kill counts for its owner
                 fight.KillCells.Add(victima.CellId);
 
                 var notes = Notes(fight);
@@ -1044,6 +1041,11 @@ namespace Jondo.Unity.Server.Handlers
             // Pinned: every enemy has to fall next to an obstacle.
             if (Vivo(fight, MerecidoPin) && !JuntoAObstaculo(fight, victima.CellId))
                 await BreakAsync(stream, fight, MerecidoPin, $"{victima.Name} falls in the open");
+
+            // Clean hands: «sin causarles daños directos». Traps, glyphs, poisons, pushes, reflected
+            // damage and summons are allowed; an ally's own spell or weapon is not.
+            if (Vivo(fight, ManosLimpias) && direct && quienRemata != null && !quienRemata.EsInvocado)
+                await BreakAsync(stream, fight, ManosLimpias, $"{quienRemata.Name} hits {victima.Name} directly");
         }
 
         /// <summary>
@@ -1197,12 +1199,13 @@ namespace Jondo.Unity.Server.Handlers
 
             // These two can only be judged at the end, because until it is over it cannot be known.
 
-            // Distribution: every ally has to have finished somebody off.
+            // Distribution: every ally has to have finished somebody off. 
+            // A summon's kills count for its owner, and a summon itself is not asked for one.
             if (won && Vivo(fight, Reparto))
             {
                 foreach (var aliado in fight.Azul)
                 {
-                    if (fight.Killers.Contains(aliado.Id)) continue;
+                    if (aliado.EsInvocado || fight.Killers.Contains(aliado.Id)) continue;
                     await BreakAsync(stream, fight, Reparto, $"{aliado.Name} has not finished anybody off", record: end.Frames);
                     break;
                 }
@@ -1428,7 +1431,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (id, percent) in fight.ChallengesFixed)
             {
                 if (fight.ChallengesBroken.Contains(id) && !fight.ChallengesMet.Contains(id)) continue;
-                if (id == Reparto && fight.Azul.Any(a => !fight.Killers.Contains(a.Id))) continue;
+                if (id == Reparto && fight.Azul.Any(a => !a.EsInvocado && !fight.Killers.Contains(a.Id))) continue;
                 if (id == CadaUnoConSuMonstruo && fight.Azul.Any(a => !a.EsInvocado && !Notes(fight).KillOwners.Contains(a.Id))) continue;
                 if (id == DosPorUno && Notes(fight).TurnKills == 1) continue;
                 if (id == Dum && fight.KilledOnRound.Values.Distinct().Count() > 1) continue;
