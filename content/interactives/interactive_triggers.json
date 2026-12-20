@@ -15,6 +15,7 @@
     "Prefer defining gate cells once in interactive_gates.json, independently from these actions."
   ],
   "triggers": [
+    {"map": 217317376, "element": 521785, "targets": [{"element": 523242, "targetMap": 217317380, "state": 1, "timeoutSeconds": 30}], "why": "DPLN À la rescousse d'un incapable. Eight guards on 217317376. Lever 521785, gate 523242. INFERRED 30-second lever window, analogous to 93. Trof is follower 2134."},
     {
       "map": 34340864,
       "element": 442635,

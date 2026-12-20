@@ -59,6 +59,18 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void Gate_requirement_survives_saving_the_dialogue()
+        {
+            NpcDialogueContent.Save(_path, new[]
+            {
+                Tree(320, 1535, Line(1535, new DialogueChoice { Reply = 25439, RequiresOpenElement = 523242 })),
+            });
+            var tree = NpcDialogueContent.For(NpcDialogueContent.Load(_path), 320, 0);
+            Assert.Equal(523242, tree!.Line(1535)!.Choice(25439)!.RequiresOpenElement);
+            Assert.Equal(0, Choice(1199).RequiresOpenElement);
+        }
+
+        [Fact]
         public void A_passage_reference_survives_saving_the_dialogue()
         {
             NpcDialogueContent.Save(_path, new[]

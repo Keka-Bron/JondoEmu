@@ -14523,6 +14523,15 @@ namespace Jondo.Unity.Server.Handlers
             // «Has perdido la alteración» for each spent -- the larva race's order, before the kub.
             await AlterationHandler.AfterFightAsync(SessionContext.Current, gane);
 
+            // Mulic's loan (Brakmar 32) lasts one fight, including a defeat.
+            // Only the equipped copy breaks. A spare in the bag must survive.
+            if (Managers.Equipment.InSlot(session, 1) is { Template: 2361 } bow &&
+                DatabaseManager.DestroyCharacterItem(session.CharacterId, bow.Uid, 1))
+            {
+                Managers.Equipment.Remove(session, bow.Uid, 1);
+                await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)bow.Uid)));
+            }
+
             Program.LogDebug($"[Fight] Share: {xpGained} experience (total {GameState.Experience}, " +
                              $"level {GameState.CharacterLevel}), {kamas} kamas and {loot.Count} kind(s) of item.");
 

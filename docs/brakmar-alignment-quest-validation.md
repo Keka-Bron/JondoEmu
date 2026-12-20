@@ -32,3 +32,10 @@ The mission links point to Dofus pour les Noobs. Additional reference for early 
 | 22 | 396 | [Taxe gratuite](https://www.dofuspourlesnoobs.com/taxe-gratuite.html) | 1,113,220 | 0 | Visited the five taverns out of order. Fought both holdouts and the Legendary Crackler. Checked the five checks and the gold tooth. |
 | 23 | 397 | [Par la force ou par la finesse ?](https://www.dofuspourlesnoobs.com/par-la-force-ou-par-la-finesse.html) | 569,586 | 0 | Fought Azra and Nogard alone. Returned the necklace. |
 | 24 | 398 | [Le dur travail d'éplucheur de patates](https://www.dofuspourlesnoobs.com/le-dur-travail-deacuteplucheur-de-patates.html) | 593,561 | 0 | Delivered a complete meal from supplied ingredients. |
+| 25 | 399 | [Cruel, mais à quel point ?](https://www.dofuspourlesnoobs.com/cruel-mais-agrave-quel-point.html) | 607,090 | 0 | Accepted Sbab’s offer. Followed the brooch route and reported to Oto. |
+| 26 | 400 | [Activités volcaniques](https://www.dofuspourlesnoobs.com/activiteacutes-volcaniques.html) | 632,084 | 0 | Recovered the four samples, escorted Raaga, defended him and delivered his report. |
+| 27 | 401 | [Chasse à l'espion](https://www.dofuspourlesnoobs.com/chasse-agrave-lespion.html) | 323,087 | 0 | Obtained the pass, entered the hall and named the whiny suspect. Returned to Oto without the pass. |
+| 28 | 402 | [Un petit oubli](https://www.dofuspourlesnoobs.com/un-petit-oubli.html) | 336,102 | 0 | Recovered the documents as a random drop after eleven fights. Oto took the documents. |
+| 29 | 403 | [Du venin sinon rien](https://www.dofuspourlesnoobs.com/du-venin-sinon-rien.html) | 1,373,748 | 0 | Beat Nelween, filled the vial in the exit room and handed it back to Penih. |
+| 30 | 404 | [Le défi du maître guerrier](https://www.dofuspourlesnoobs.com/le-deacutefi-du-maicirctre-guerrier.html) | 178,491 | 0 | Accepted Puja's duel and surrendered. Checked the defeat screen and immediate report. The alternative 13-hour penalty was not played. |
+| 31 | 405 | [Joie de courte durée](https://www.dofuspourlesnoobs.com/joie-de-courte-dureacutee.html) | 241,685 | 0 | Interviewed Boulor and Iakos and reported the agreement to Oto. |
