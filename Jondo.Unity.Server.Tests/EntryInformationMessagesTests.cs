@@ -72,10 +72,10 @@ public sealed class EntryInformationMessagesTests
     }
 
     [Theory]
-    [InlineData(false, false, 32)]
-    [InlineData(false, true, 33)]
-    [InlineData(true, false, 33)]
-    [InlineData(true, true, 34)]
+    [InlineData(false, false, 29)]
+    [InlineData(false, true, 30)]
+    [InlineData(true, false, 30)]
+    [InlineData(true, true, 31)]
     public async Task Empty_reference_sequence_sends_the_owned_notices_and_counts_both_optional_sources(bool returning, bool calendar, int expected)
     {
         var own = new Recipient();
@@ -128,7 +128,7 @@ public sealed class EntryInformationMessagesTests
             sequence.Skip(index).Take(returning ? 5 : 4));
         Assert.Equal(1, reads);
         Assert.Equal(own.Packets.Count, sent);
-        Assert.Equal(returning ? 34 : 33, own.Codec.Frames.Count);
+        Assert.Equal(returning ? 31 : 30, own.Codec.Frames.Count);
         var notices = own.Codec.Frames.Select(frame => frame.Content).OfType<TextInformationEvent>().ToArray();
         Assert.Equal(returning ? new[] { 89, 193 } : [89], notices.Select(notice => notice.MessageId));
     }

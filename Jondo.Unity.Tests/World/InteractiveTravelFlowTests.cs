@@ -83,7 +83,6 @@ public sealed class InteractiveTravelFlowTests
             await pipe.NextEvent<MapChangeOrientationEvent>();
             Assert.Equal(new MapCurrentEvent(target), await pipe.NextEvent<MapCurrentEvent>());
             await pipe.NextEvent<TimeEvent>();
-            await pipe.NextEvent<ZaapKnownListEvent>();
         }
 
         await Take(entrance, [361, 339, 184], workshop);
@@ -165,7 +164,6 @@ public sealed class InteractiveTravelFlowTests
             await pipe.NextEvent<MapChangeOrientationEvent>();
             Assert.Equal(new MapCurrentEvent(destination), await pipe.NextEvent<MapCurrentEvent>());
             await pipe.NextEvent<TimeEvent>();
-            await pipe.NextEvent<ZaapKnownListEvent>();
             Assert.Equal(destination, session.MapId);
         }
 

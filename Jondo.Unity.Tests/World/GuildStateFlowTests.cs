@@ -51,18 +51,18 @@ public sealed class GuildStateFlowTests : IDisposable
         using var turn = await session.EnterTurnAsync();
         await GuildHandler.SendMembershipAtEntryAsync(session).WaitAsync(TimeSpan.FromSeconds(5));
         if (!guilded) { Assert.Empty(packets); return; }
-        Assert.Equal(4, packets.Count);
-        Assert.IsType<GuildRanksEvent>(Codec.Decode(packets[0]).Content);
-        var membership = Assert.IsType<GuildMembershipEvent>(Codec.Decode(packets[1]).Content);
+        // The ranks went in the initial state; the membership does not repeat them.
+        Assert.Equal(3, packets.Count);
+        var membership = Assert.IsType<GuildMembershipEvent>(Codec.Decode(packets[0]).Content);
         Assert.Equal(new GuildMembershipEvent(new GuildInformation(checked((int)guild.Id), "BeforeGuild", 1,
             new GuildSocialInformation(new SocialEmblem(101, 202, 0x123456, 0xabcdef))), custom.Id, 20, 0), membership);
-        var header = Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(packets[2]).Content);
+        var header = Assert.IsType<GuildGeneralInformationEvent>(Codec.Decode(packets[1]).Content);
         Assert.Equal(83_003, header.HallId);
         Assert.Equal(20, header.GuildKamas);
         Assert.Equal(2, header.MembersCount);
         Assert.Equal(guild.FoundedUtc, header.CreationDate);
         Assert.Equal(0, header.Score);
-        Assert.IsType<GuildMembersEvent>(Codec.Decode(packets[3]).Content);
+        Assert.IsType<GuildMembersEvent>(Codec.Decode(packets[2]).Content);
         Assert.All(packets, packet => Assert.Null(Codec.ReadEnvelope(packet).Uid));
     }
 

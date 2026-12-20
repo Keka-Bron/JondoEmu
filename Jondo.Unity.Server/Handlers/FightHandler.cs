@@ -1122,8 +1122,8 @@ namespace Jondo.Unity.Server.Handlers
             // The client stops roleplay regeneration on receipt without reading the payload.
             // See docs/populated-unmapped-fields.md#fight-entry-updatelifepointsevent--kuq-tags-14.
             await session.SendAsync(new Game.UpdateLifePointsEvent());
-
-            await EntryEnvironmentMessages.Live.SendKnownAsync(session);
+            // No known-zaap list here: no captured fight start sends one (hjk goes at world
+            // entry and when a zaap is memorised).
 
             Program.LogDebug($"[Fight] Fight #{fight.FightId} on map {fight.MapId}. " +
                              "Waiting for the client to ask for the actors.");

@@ -66,7 +66,6 @@ public sealed class DungeonSessionTests
         player.Next<MapChangeOrientationEvent>();
         Assert.Equal(_dungeon.FirstRoom, player.Next<MapCurrentEvent>().MapId);
         player.Next<TimeEvent>();
-        player.Next<ZaapKnownListEvent>();
         Assert.Equal(uid, player.Next<ObjectDeletedEvent>().ObjectUid);
         player.Next<InventoryWeightEvent>();
         Assert.Equal(_dungeon.FirstRoom, DungeonProgress.SavedRoom(player.Id, _dungeon));

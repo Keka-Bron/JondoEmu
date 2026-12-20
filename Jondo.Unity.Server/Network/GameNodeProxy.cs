@@ -719,6 +719,12 @@ namespace Jondo.Unity.Server.Network
                 case Game.BakApiTokenRequest:
                     await ShopApiKeyHandler.ReplyAsync(session);
                     break;
+                case Game.TokenValidationRequest:
+                    // The launcher token the client sends behind kvc on every login. The session
+                    // was already authenticated by its identification; Jondo has no token service
+                    // to check it against. Handled here so the token never reaches the raw
+                    // routing, whose unhandled-packet dump would print it on the console.
+                    return GameEntryResult.Handled;
                 case Game.CharacterRenameRequest rename:
                     if (GameEntryDispatch.IsAllowed(session, rename)) await RemodelHandler.RenameAsync(session, rename, frame.Uid.Value);
                     break;

@@ -365,7 +365,11 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(ConnectionProtocol.Push(Op.Jjf, GuildProtocol.BuildBulletin(bulletin)));
         }
 
-        /// <summary>Entry repeats ranks before silent membership, never the joined popup.</summary>
+        /// <summary>
+        /// Entry's silent membership, never the joined popup. The ranks are not repeated: the
+        /// initial state already carried them (jco after the artisan settings), and every
+        /// captured entry sends that list once, before the membership (jhe).
+        /// </summary>
         internal static async Task SendMembershipAtEntryAsync(GameSession session)
         {
             long characterId = session.CharacterId;
@@ -373,7 +377,6 @@ namespace Jondo.Unity.Server.Handlers
             if (guild == null) return;
             int rank = GuildStore.RankOf(characterId);
             var members = GuildStore.Members(guild.Id);
-            await GuildRankService.Live.SendAsync(session, guild.Id);
             await session.SendAsync(GuildStateService.Live.Membership(guild, rank, characterId));
             await session.SendAsync(GuildStateService.Live.Header(guild, members.Count));
             await session.SendAsync(GuildRosterMessages.Live.Snapshot(members));

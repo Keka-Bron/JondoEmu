@@ -55,12 +55,11 @@ public sealed class GuildRosterFlowTests : IDisposable
         using var turn = await pipe.Session.EnterTurnAsync();
         await GuildHandler.SendMembershipAtEntryAsync(pipe.Session).WaitAsync(TimeSpan.FromSeconds(5));
         Assert.Collection(codec.Frames,
-            frame => Assert.IsType<GuildRanksEvent>(frame.Content),
             frame => Assert.IsType<GuildMembershipEvent>(frame.Content),
             frame => Assert.IsType<GuildGeneralInformationEvent>(frame.Content),
             frame => Assert.IsType<GuildMembersEvent>(frame.Content));
-        for (int i = 1; i <= 4; i++) Assert.Equal(RecordingCodec.Token(i), await Packet(pipe));
-        var roster = Assert.IsType<GuildMembersEvent>(codec.Frames[3].Content);
+        for (int i = 1; i <= 3; i++) Assert.Equal(RecordingCodec.Token(i), await Packet(pipe));
+        var roster = Assert.IsType<GuildMembersEvent>(codec.Frames[2].Content);
         var member = Assert.Single(roster.Members);
         var social = Social(member);
         Assert.Equal(Account, social.AccountId);
@@ -74,11 +73,11 @@ public sealed class GuildRosterFlowTests : IDisposable
         Assert.Equal(new PlayerNote("stored note", 8_000_000_003), social.GuildMember.Note);
         GuildStore.SetNote(_character, "new note", 8_000_000_004);
         await GuildHandler.MembersAsync(pipe.Session, ConnectionProtocol.Push(Op.Jml, Pb.New().Var(1, 1).Build()));
-        Assert.Equal(RecordingCodec.Token(5), await Packet(pipe));
+        Assert.Equal(RecordingCodec.Token(4), await Packet(pipe));
         Assert.Equal("stored note", social.GuildMember.Note!.Content);
-        Assert.Equal("new note", Social(Assert.Single(Assert.IsType<GuildMembersEvent>(codec.Frames[4].Content).Members)).GuildMember!.Note!.Content);
+        Assert.Equal("new note", Social(Assert.Single(Assert.IsType<GuildMembersEvent>(codec.Frames[3].Content).Members)).GuildMember!.Note!.Content);
         await GuildHandler.MembersAsync(pipe.Session, ConnectionProtocol.Push(Op.Jml, []));
-        Assert.Equal(5, codec.Frames.Count);
+        Assert.Equal(4, codec.Frames.Count);
         Assert.Same(ambient, SessionContext.Actual);
         Assert.Equal(0, pipe.Session.UnoCadaVez.CurrentCount);
         Assert.All(codec.Frames, frame => Assert.Null(frame.Uid));

@@ -300,7 +300,6 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(character, (await actor.NextEvent<Game.MapChangeOrientationEvent>()).ActorId);
                 Assert.Equal(actor.Session.MapId, (await actor.NextEvent<Game.MapCurrentEvent>()).MapId);
                 await actor.NextEvent<Game.TimeEvent>();
-                await actor.NextEvent<Game.ZaapKnownListEvent>();
                 Assert.Equal(uid, (await actor.NextEvent<Game.ObjectDeletedEvent>()).ObjectUid);
             }
             finally { DatabaseManager.DeleteCharacter(character, account); }

@@ -243,7 +243,6 @@ namespace Jondo.Unity.Tests.World
             await guest.NextEvent<Game.ContextCreationEvent>();
             Assert.Equal(street, (await guest.NextEvent<Game.MapCurrentEvent>()).MapId);
             await guest.NextEvent<Game.TimeEvent>();
-            await guest.NextEvent<Game.ZaapKnownListEvent>();
             Assert.Equal(627, (await guest.NextEvent<Game.TextInformationEvent>()).MessageId);
         }
 

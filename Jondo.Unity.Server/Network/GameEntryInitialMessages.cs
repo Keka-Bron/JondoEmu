@@ -93,7 +93,8 @@ internal sealed class GameEntryInitialMessages(
         // The capture had eight themes and rooms in themes 32, 4, 1 and 1.
         // Jondo supplies every supported theme and this character's own rooms.
         await SendAsync(new HavenBagPackListEvent(packs.ToArray()));
-        // Preserve both initial room dispatches while migrating the sequence.
+        // The second room dispatch is the official server's too: every captured entry sends
+        // this same jbf twice, once after selection and once here, after the pack list.
         await SendAsync(roomDispatch);
         await SendAsync(afterSelection.Storage(session.AccountId));
 #if !JONDO_MODERN_PROTOCOL
@@ -105,12 +106,9 @@ internal sealed class GameEntryInitialMessages(
         // the end of world/map initialization. Its position is server-owned too.
         await SendAsync(new CharacterLoadingCompleteEvent());
         await SendAsync(presentation.Colors());
-        await SendAsync(presentation.Aura());
-        await SendAsync(InitialPresentationMessages.Ornament());
-        // OutfitLookUpdated tag 3 is unused under the same omission policy. The
-        // typed look contains current data, with no opaque capture extras.
-        // See docs/populated-unmapped-fields.md#after-selection-omission-policy.
-        await SendAsync(presentation.Look());
+        // The aura (lym), ornament (hif) and look (lxc) go once per entry, as in every capture.
+        // The wardrobe sends them after the cosmetics (lwt) and outfits (lyt), the official
+        // relative order, so they are not repeated here.
         return sent;
 
         async Task SendAsync(GameEvent message)

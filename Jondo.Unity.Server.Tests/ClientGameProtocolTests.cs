@@ -154,6 +154,20 @@ public sealed class ClientGameProtocolTests
     }
 
     [Fact]
+    public async Task Login_requests_are_consumed_by_the_typed_path_and_never_reach_the_unhandled_raw_log()
+    {
+        // krv (the launcher token), lrd (the shop key), kpb and koc (two Options toggles) come on
+        // every login. The raw fallback is where the "UNHANDLED CLIENT PACKET" dump is printed.
+        var session = new GameSession(Codec, _ => throw new InvalidOperationException("Unexpected delivery"));
+        GameRequest[] requests = [new TokenValidationRequest("token"), new BakApiTokenRequest(),
+            new ContactWarnOnAchievementCompleteSetRequest(true), new ContactWarnOnPermanentDeathSetRequest(false)];
+        foreach (var request in requests)
+            Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(session,
+                Codec.Encode(new(request, -1)), new GameEntryService(session, new GameEntryBackend()),
+                () => throw new InvalidOperationException($"Unexpected raw fallback for {request.GetType().Name}")));
+    }
+
+    [Fact]
     public async Task Guild_requests_are_consumed_even_before_selection()
     {
         var session = new GameSession(Codec, _ => throw new InvalidOperationException("Unexpected delivery"));
