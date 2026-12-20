@@ -21,6 +21,9 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {"quest": 1715, "objective": 10719, "kind": "order", "afterObjectives": [10718], "why": "INFERRED links, cells and enemy distribution. DPLN Les gardiens de la galerie, JOL 61–100, Miel 80–90 (eight Cybworks), catalogue 2351. The breeder and Musa exchange one trap. Keep the first stone."},
+    {"quest": 1715, "objective": 10721, "kind": "order", "afterObjectives": [10720], "why": "INFERRED links, cells and enemy distribution. DPLN Les gardiens de la galerie, JOL 61–100, Miel 80–90 (eight Cybworks), catalogue 2351. The breeder and Musa exchange one trap. Keep the first stone."},
+    {"quest": 1715, "objective": 10725, "kind": "order", "afterObjectives": [10724], "why": "INFERRED links, cells and enemy distribution. DPLN Les gardiens de la galerie, JOL 61–100, Miel 80–90 (eight Cybworks), catalogue 2351. The breeder and Musa exchange one trap. Keep the first stone."},
     {"quest": 343, "objective": 1323, "kind": "order", "afterObjectives": [1322, 10701], "anyOrder": true, "why": "INFERRED links from DPLN Petites faveurs entre amis and 3.6 objective pairs. Rimaraf determines the speaker throughout. Interviews and errands can be interleaved. The lumberjack's defeat is mandatory."},
     {"quest": 343, "objective": 1324, "kind": "order", "afterObjectives": [1322, 10701], "anyOrder": true, "why": "INFERRED links from DPLN Petites faveurs entre amis and 3.6 objective pairs. Rimaraf determines the speaker throughout. Interviews and errands can be interleaved. The lumberjack's defeat is mandatory."},
     {"quest": 343, "objective": 3187, "kind": "order", "afterObjectives": [1324], "anyOrder": true, "why": "INFERRED links from DPLN Petites faveurs entre amis and 3.6 objective pairs. Rimaraf determines the speaker throughout. Interviews and errands can be interleaved. The lumberjack's defeat is mandatory."},
