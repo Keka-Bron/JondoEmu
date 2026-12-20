@@ -72,5 +72,5 @@ friends' requests and events.
 
 `kpa` adds a player to the ignored-player list. Native client analysis confirms
 this meaning through the context menu and party-invitation UI; see the
-[`kpa` evidence](opcodes.md#2131-ignore-player-kpa). It has no reviewed semantic
-binding, and its tag-2 enum remains unresolved.
+[`kpa` evidence](opcodes.md#2131-ignore-player-kpa). `IgnoreRequest.PlayerSearch`
+binds tag 1; the tag-2 enum remains unresolved.

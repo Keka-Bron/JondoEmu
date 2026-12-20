@@ -232,7 +232,16 @@ public sealed record ChatPrivateMessageRequestCaseNone : ChatPrivateMessageReque
 public sealed record ChatPrivateMessageRequestCaseName(string Value) : ChatPrivateMessageRequestCase;
 public sealed record ChatPrivateMessageRequestCaseTag(AccountTag Value) : ChatPrivateMessageRequestCase;
 public sealed record ChatPrivateCopyMessageEvent(string Date, ChatLinks? Links, long TargetCharacterId, string TargetName, string Content) : GameEvent;
-public sealed record ChatErrorEvent : GameEvent;
+public enum ChatErrorReason
+{
+    Unknown, ReceiverNotFound, InteriorMonologue, NoGuild, NoParty, Alliance, InvalidMap,
+    NoPartyArena, NoTeam, MalformedContent, NoExchange, Unknown11,
+#if JONDO_MODERN_PROTOCOL
+    Unknown12,
+#endif
+}
+
+public sealed record ChatErrorEvent(ChatErrorReason Error) : GameEvent;
 public sealed record PlayerStatusUpdateRequest(CharacterStatus? Status) : GameRequest;
 public sealed record PlayerStatusUpdatedEvent(long PlayerId, CharacterStatus? Status) : GameEvent;
 public sealed record PlayerStatusUpdateErrorEvent : GameEvent;

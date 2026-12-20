@@ -224,9 +224,20 @@ carries a list of lots in 3.8.2.5, each with its listing ID, quantity and new pr
 All three profiles bind channel links (items with effects and monster groups), whisper targets
 (name or account tag), the whisper sender copy, and player status requests, changes and errors.
 Channel chat and status updates use the owning session. Absent and present-empty links remain
-distinct; shared monster groups are resolved on the speaker's map. `ChatErrorEvent` and
-`CommunityChannelEvent` are type-only. There is no reviewed recipient-side whisper event;
-the new bindings do not enable a new private-message route.
+distinct; shared monster groups are resolved on the speaker's map. `ChatErrorEvent.Error` distinguishes
+`ReceiverNotFound` from `InteriorMonologue`. `CommunityChannelEvent` is type-only. There is no
+reviewed recipient-side whisper event.
+
+### Social and staff
+
+All three profiles now bind the 20 requests in the [social and staff audit](legacy-protobuf-audit.md#social-and-staff).
+The audit tracks the remaining live dispatch work. The reviewed player-card and tab payloads are
+responses; background changes are events. The card's alliance carries UID, name and emblem.
+The console prints `ConsoleMessage.Content` as an event and completes the request with `ConsoleEnd.Success`.
+Only the latter carries the signed command UID. The command flag, echoed line and print kind remain unmapped.
+
+The import policy preserves Jondo's August stack-move request and December lineage, bulk-price and
+Haven Bag bindings across report refreshes. The December raw dictionary is maintained separately.
 
 The modern paddock response and choice selection/cancel bindings now come directly from the
 reports. `DelayedActionFinishedEvent` carries only the character ID on every profile; the

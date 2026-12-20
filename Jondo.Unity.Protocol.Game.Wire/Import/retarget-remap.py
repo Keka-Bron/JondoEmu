@@ -52,8 +52,9 @@ def retarget(local, donor, target, schema, policy=None):
     policy = policy or {}
     game.check_keys(policy, ('supplement', 'absentTypes', 'endpoints', 'absentFields', 'addedFields',
                              'scalarMembers', 'ignoreMembers', 'absentValues', 'addedValues', 'addedMessages', 'addedRequests',
-                             'corrections', 'typeOnly', 'correlatedResponses'))
+                             'corrections', 'typeOnly', 'correlatedResponses', 'localBindings'))
     output = copy.deepcopy(local)
+    type_only = {}
     for section in ('messages', 'enums'):
         old = index(donor[section], lambda alias, _: game.wire_name(alias))
         new = index(target[section], lambda _, entry: entry['name'])
@@ -97,8 +98,9 @@ def retarget(local, donor, target, schema, policy=None):
                 ):
                     raise ValueError(f'Unreviewed local endpoint kind for {name}')
                 if name in policy.get('typeOnly', []):
-                    if after['fields']:
+                    if after['fields'] or after.get('oneofs'):
                         raise ValueError(f'Review newly resolved fields of {name}')
+                    type_only[dest] = expected_kind
                     continue
                 roles = before['fields']
                 fields = invert(after['fields'])
@@ -160,6 +162,19 @@ def retarget(local, donor, target, schema, policy=None):
                 raise ValueError(f'Review added common message {name}')
             output['messages'][wire] = {'name': name, 'fields': {f: ''.join(word.title() for word in role.split('_'))
                                                                  for f, role in entry['fields'].items()}}
+        # Target-only contracts have no donor. Only an explicitly skipped, fieldless
+        # endpoint of the same kind may share an alias with the published report.
+        additions = policy.get('localBindings', {})
+        game.check_keys(additions, ('messages', 'enums'))
+        for section, entries in additions.items():
+            published = {game.wire_name(alias) for alias in target[section]}
+            names = {entry['name'] for table in (output, target) for entry in table[section].values()}
+            for alias, entry in entries.items():
+                replacement = section == 'messages' and alias in type_only and type_only[alias] == entry.get('kind')
+                if alias in output[section] or entry['name'] in names or (alias in published and not replacement):
+                    raise ValueError(f'Review local binding for {alias}: {entry["name"]}')
+                output[section][alias] = entry
+                names.add(entry['name'])
         output['gameEnvelope'] = {
             entry['name']: {'alias': game.wire_name(alias), 'fields': entry['fields']}
             for alias, entry in target['messages'].items() if entry.get('kind') == 'envelope'

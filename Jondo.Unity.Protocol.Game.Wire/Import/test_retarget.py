@@ -35,6 +35,23 @@ class RetargetTests(unittest.TestCase):
         result = api['retarget'](local, donor, target, schema)
         self.assertEqual({'b': 'LocalTitle'}, result['messages']['dest']['fields'])
 
+    def test_local_endpoint_cannot_shadow_a_newly_published_binding(self):
+        published = {'name': 'Notice', 'kind': 'event', 'fields': {}}
+        donor = {'messages': {'old': published}, 'enums': {}}
+        local = {**donor, 'gameEnvelope': {}}
+        target = {'messages': {'dest': published}, 'enums': {}}
+        schema = api['game'].Schema('syntax = "proto3"; message dest { string text = 1; }')
+        replacement = {'name': 'LocalNotice', 'kind': 'event', 'fields': {'text': 'Content'}}
+        policy = {'typeOnly': ['Notice'], 'localBindings': {'messages': {'dest': replacement}}}
+        for change in ({'fields': {'text': 'content'}}, {'kind': 'response'}):
+            target['messages']['dest'] = published | change
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                api['retarget'](local, donor, target, schema, policy)
+        target['messages']['dest'] = published
+        target['messages']['other'] = {'name': 'LocalNotice', 'kind': 'event', 'fields': {}}
+        with self.assertRaisesRegex(ValueError, 'Review local binding for dest'):
+            api['retarget'](local, donor, target, schema, policy)
+
     @unittest.skipUnless(os.environ.get('JONDO_REMAP_CHECKOUT'), 'requires published Remap profiles')
     def test_normal_cli_reconstructs_both_profiles_from_default_bindings(self):
         repo = IMPORT.parents[1]
@@ -59,7 +76,10 @@ class RetargetTests(unittest.TestCase):
                                 '--build', build], check=True)
                 for project in projects:
                     folder = Path(project, 'Profiles', version)
+                    # The separately maintained raw dictionary is not an output of retargeting.
                     for expected in (repo / folder).iterdir():
+                        if expected.name == 'raw.json':
+                            continue
                         actual = root / folder / expected.name
                         with self.subTest(version=version, file=expected.name):
                             if expected.suffix == '.proto':

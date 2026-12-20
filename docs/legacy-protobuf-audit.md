@@ -21,20 +21,20 @@ Check that neither success nor refusal falls through to the raw router.
 
 ## Legacy requests
 
-**Bold request aliases** have semantic request bindings on all three profiles (27 of 154). They still
+**Bold request aliases** have semantic request bindings on all three profiles (42 of 154). They still
 need typed dispatch, and some bindings lack fields. Other request aliases need identification and binding.
 Output aliases describe current server behavior where the client contract is still in question.
 
 ### Social and staff
 
-- [ ] [Contacts](../Jondo.Unity.Server/Handlers/FriendsHandler.cs): blocked list `kny`, add **`koq`**, remove `kog`, block/unblock `kok kqd`, ignore/unignore `kpa kpl`, connection warnings **`koe`**. Preserve account tags, success/refusal cases and login notices only to opted-in mutual friends. Replace the `kny` fallback fixture in [GameNodeDispatchTests](../Jondo.Unity.Tests/Sessions/GameNodeDispatchTests.cs#L21-L44) when migrating it.
-- [ ] [Whispers](../Jondo.Unity.Server/Handlers/PrivateMessageHandler.cs): **`ktb`** binds name and account-tag targets plus links; the raw reader uses only text and name. Verify recipient traffic independently: the server reuses the sender's `kth` copy with reversed identity. Bind `ktl` reason tag 1 (client use at `0x5dffc70`); `ChatErrorEvent` is type-only. Test mute, self, offline, block/ignore and private mode.
-- [ ] [Player cards](../Jondo.Unity.Server/Handlers/PlayerCardHandler.cs): `kxh lag kxs kye`. Resolve why `lad` is a response only for positive UIDs and a push otherwise. Check both card entry points, `kzl` tab cases, displayed jobs and private `kxr` background updates.
-- [ ] [Whois](../Jondo.Unity.Server/Handlers/WhoisHandler.cs) `lqw`: keep date `lqq` before identity `lqe`.
-- [ ] [Entity ping](../Jondo.Unity.Server/Handlers/EntityPingHandler.cs) `ijg`: send `ijq` then `ijf` to the sender and same-map party members only.
+- [ ] [Contacts](../Jondo.Unity.Server/Handlers/FriendsHandler.cs): blocked list **`kny`**, add **`koq`**, remove **`kog`**, block/unblock **`kok kqd`**, ignore/unignore **`kpa kpl`**, connection warnings **`koe`**. Preserve account tags, success/refusal cases and login notices only to opted-in mutual friends. Replace the `kny` fallback fixture in [GameNodeDispatchTests](../Jondo.Unity.Tests/Sessions/GameNodeDispatchTests.cs#L21-L44) when migrating it.
+- [ ] [Whispers](../Jondo.Unity.Server/Handlers/PrivateMessageHandler.cs): **`ktb`** binds name and account-tag targets plus links; the raw reader uses only text and name. Verify recipient traffic independently: the server reuses the sender's `kth` copy with reversed identity. Use `ChatErrorEvent.Error` (`ktl` tag 1) and test mute, self, offline, block/ignore and private mode.
+- [ ] [Player cards](../Jondo.Unity.Server/Handlers/PlayerCardHandler.cs): **`kxh lag kxs kye`**. The binding treats `lad` as a response; check both entry points and signed UIDs against the legacy positive-only branch. Check `kzl` tab cases, alliance UID and name, displayed jobs and private `kxr` background updates.
+- [ ] [Whois](../Jondo.Unity.Server/Handlers/WhoisHandler.cs) **`lqw`**: check `Verbose`, keep date `lqq` before identity `lqe` and set `DisplayInChat` for the visible result.
+- [ ] [Entity ping](../Jondo.Unity.Server/Handlers/EntityPingHandler.cs) **`ijg`**: send `ijq` then `ijf` to the sender and same-map party members only.
 - [ ] [Alignment](../Jondo.Unity.Server/Handlers/AlignmentHandler.cs) **`hnu`**: route the typed PvP toggle, including empty input for off. Test denied changes and the sheet refresh. Rank, kamas and notices already use typed sends.
-- [ ] [Emotes](../Jondo.Unity.Server/Handlers/EmoteHandler.cs) **`khl`**, `hov hor`: preserve automatic play, throttling and empty mood clears. Replace [raw sends](../Jondo.Unity.Server/Managers/Emotes.cs#L105-L142) for map play `khh`, map/fight smiley `hoc` and private mood `hns`.
-- [ ] [Staff console](../Jondo.Unity.Server/Handlers/StaffConsoleHandler.cs) `mfb`: verify the line and flag, role checks and private output. The server answers twice with the same UID. Check the envelope for printed text `mez` (`0x4b56900`) separately from completion `mew` (`0x4b584f0`, request context). December `mio` translates text and kind only, dropping the echoed line. Test denial, help, unknown command and success without timeout.
+- [ ] [Emotes](../Jondo.Unity.Server/Handlers/EmoteHandler.cs) **`khl hov hor`**: preserve automatic play, throttling and empty mood clears. Replace [raw sends](../Jondo.Unity.Server/Managers/Emotes.cs#L105-L142) for map play `khh`, map/fight smiley `hoc` and private mood `hns`.
+- [ ] [Staff console](../Jondo.Unity.Server/Handlers/StaffConsoleHandler.cs) **`mfb`**: preserve role checks and private output. Replace the two legacy answers with `ConsoleMessage` (`mez`, UID-less event) followed by `ConsoleEnd` (`mew`, correlated response). Test denial, help, unknown command and success without timeout.
 
 ### Guilds and halls
 

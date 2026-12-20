@@ -244,7 +244,7 @@ def normalize_mapping(schema, mapping):
     return {**mapping, 'messages': messages, 'enums': enums, 'wireAliases': aliases}
 
 
-# Reviewed identities whose public C# names predate the export.
+# Reviewed identities with different public C# names, including flattened nested types.
 LOCAL_NAMES = {
     'HouseToSell': 'HouseForSale',
     'HavenBagInvitationEvent': 'HavenBagInvitationAnswerEvent',
@@ -267,6 +267,26 @@ LOCAL_NAMES = {
     'LockableShowCodeDialogEvent.Action': 'LockableCodeDialogAction',
     'SocialFightInformation.Type': 'SocialFightType',
     'FightPhaseInfo.FightPhase': 'FightPhase',
+    'BlockEvent.Error': 'BlockError',
+    'BlockEvent.Success': 'BlockSuccess',
+    'UnBlockEvent.Error': 'UnBlockError',
+    'UnBlockEvent.Success': 'UnBlockSuccess',
+    'IgnoreEvent.Error': 'IgnoreError',
+    'IgnoreEvent.Success': 'IgnoreSuccess',
+    'UnIgnoreEvent.Error': 'UnIgnoreError',
+    'UnIgnoreEvent.Success': 'UnIgnoreSuccess',
+    'ChatErrorEvent.Error': 'ChatErrorReason',
+    'SetMoodEvent.Result': 'SetMoodResult',
+    'ConsoleMessage.Type': 'ConsoleMessageType',
+    'PlayerCardResponse.Success': 'PlayerCardSuccess',
+    'PlayerCardResponse.Error': 'PlayerCardError',
+    'PlayerCardResponse.Error.Reason': 'PlayerCardErrorReason',
+    'PlayerCardTabResponse.Success': 'PlayerCardTabSuccess',
+    'PlayerCardTabResponse.Error': 'PlayerCardTabError',
+    'PlayerCardTabResponse.Error.Reason': 'PlayerCardTabErrorReason',
+    'PlayerCardBackgroundUpdateEvent.Success': 'PlayerCardBackgroundSuccess',
+    'PlayerCardBackgroundUpdateEvent.Error': 'PlayerCardBackgroundError',
+    'PlayerCardBackgroundUpdateEvent.Error.Reason': 'PlayerCardBackgroundErrorReason',
 }
 # These three replies carry the request UID (docs/game-protocol.md).
 CORRELATED_RESPONSES = {
@@ -350,13 +370,13 @@ def adapt(schema, reviewed, previous):
                 member = source.get('oneofs', {}).get(group)
                 if member is None:
                     raise ValueError(f'Missing reviewed oneof name: {wire}.{group}')
-                case = source['name'] + 'Case'
+                case = name + 'Case'
                 union = {'member': pascal(member), 'noneType': case + 'None', 'cases': {}}
                 binding['oneofs'][group] = union
             if alias not in union['cases']:
                 if wire in previous['messages'] and group in previous['messages'][wire].get('oneofs', {}):
                     raise ValueError(f'New branch in maintained oneof: {wire}.{group}; add its C# case explicitly')
-                union['cases'][alias] = {'type': source['name'] + 'Case' + pascal(semantic), 'member': 'Value'}
+                union['cases'][alias] = {'type': name + 'Case' + pascal(semantic), 'member': 'Value'}
 
     for alias, source in reviewed['enums'].items():
         check_keys(source, ('name', 'values'))
