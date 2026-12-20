@@ -143,6 +143,13 @@ namespace Jondo.Unity.Server.Handlers
             if (position != Bag)
             {
                 var loSuyo = Managers.Equipment.ByUid(session, uid);
+                // An item the character does not hold goes nowhere, and what that slot holds stays on:
+                // the slot was emptied into the bag before the item was ever looked for.
+                if (loSuyo == null)
+                {
+                    Console.WriteLine($"[Equipment] Item {uid} is not the character's. Nothing is moved.");
+                    return false;
+                }
 
                 // A tax collector's piece is not the character's, though its slots share their
                 // numbers: it goes back where it was.
