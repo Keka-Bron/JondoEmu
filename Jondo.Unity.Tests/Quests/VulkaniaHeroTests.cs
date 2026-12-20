@@ -172,6 +172,101 @@ public sealed class VulkaniaHeroTests
         }
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Tarad_allows_flight_or_a_complete_crew_victory(bool flee)
+    {
+        const long beach = 76283906;
+        long character = 8_900_757_000L + (flee ? 1 : 0);
+        DatabaseManager.EnsureProgressionTables();
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        Npcs.Initialize();
+        Clean(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, beach);
+            var session = pipe.Session;
+            using var scope = SessionContext.Push(session);
+            QuestEngine.LoadFrom(character);
+            var run = QuestEngine.Log!.Start(757, ignoreCriteria: true)!;
+            run.Done.UnionWith(Enumerable.Range(4819, 9));
+            Assert.Null(NpcFights.For(1470, beach, 10041));
+            run.Done.Add(4828);
+            var crew = NpcFights.For(1470, beach, 10041);
+            Assert.NotNull(crew);
+            Assert.Equal(new[] { 3170, 3169, 3171 }, crew.Monsters.Select(m => m.Monster));
+            Assert.DoesNotContain(4829, run.Done);
+            if (flee)
+            {
+                session.State.OpenDialogueNpcId = 1470;
+                session.State.OpenDialogueMapId = beach;
+                session.State.OpenDialogueMessage = session.State.LastNpcQuestion = 9554;
+                session.State.LastNpcReplies = [10040, 10041];
+                await NpcHandler.ReplyAsync(session, new Game.NpcDialogReplyRequest(10040));
+            }
+            else
+            {
+                async Task Fight(bool won, int count)
+                {
+                    var fight = new FightInstance(9_757_001, beach);
+                    fight.AddPlayer(new Fighter { Id = character, TeamId = 0, MaxHP = 100, CurrentHP = won ? 100 : 0 });
+                    long id = -1;
+                    foreach (var m in crew.Monsters.Take(count))
+                        fight.AddMonster(new Fighter { Id = id--, TeamId = 1, MonsterId = m.Monster,
+                            IsMonster = true, MaxHP = 1, CurrentHP = won ? 0 : 1 });
+                    await QuestWatcher.FightEndedAsync(session, fight, won);
+                }
+                await Fight(false, 3);
+                await Fight(true, 2);
+                Assert.DoesNotContain(4829, run.Done);
+                await Fight(true, 3);
+            }
+            Assert.Contains(4829, run.Done);
+            Assert.DoesNotContain(4830, run.Done);
+            Assert.Null(NpcFights.For(1470, beach, 10041));
+        }
+        finally { Clean(character); }
+    }
+
+    [Theory]
+    [InlineData(1451, 5676)]
+    [InlineData(1453, 5675)]
+    public async Task Parcel_uses_the_central_table_once_and_stays_in_the_cellar(int employer, int report)
+    {
+        const long cellar = 192677888;
+        long character = 8_900_936_000L + employer;
+        DatabaseManager.EnsureProgressionTables();
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        Clean(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, cellar);
+            var session = pipe.Session;
+            using var scope = SessionContext.Push(session);
+            QuestEngine.LoadFrom(character);
+            var run = QuestEngine.Log!.Start(936, ignoreCriteria: true)!;
+            run.Seed = employer;
+            run.Done.UnionWith(Enumerable.Range(5663, 12).Where(run.IncludesObjective));
+            run.Done.Add(report);
+            run.Done.Add(5681);
+            Assert.True(await Equipment.GiveAsync(session, 13238, 1));
+            Assert.False(await QuestEngine.OnInteractiveUsedAsync(session, cellar, 515320));
+            Assert.Equal(1, Equipment.HowMany(13238));
+            bool stayed = false;
+            Assert.True(await QuestEngine.OnInteractiveUsedAsync(session, cellar, 515316,
+                completedInspection: binding => stayed = binding.StayOnMap));
+            Assert.True(stayed);
+            Assert.Contains(5682, run.Done);
+            Assert.Equal(0, Equipment.HowMany(13238));
+            Assert.False(await QuestEngine.OnInteractiveUsedAsync(session, cellar, 515316));
+            Assert.DoesNotContain(5683, run.Done);
+        }
+        finally { Clean(character); }
+    }
+
     private static void Clean(long character)
     {
         foreach (int quest in FollowedQuests.Of(character)) FollowedQuests.Unfollow(character, quest);

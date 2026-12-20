@@ -2440,9 +2440,18 @@ namespace Jondo.Unity.Server.Managers
 
             // Do not replace a previous, completed hunt if the new ticket cannot be issued.
             if (QuestLog.IsShellHunt(questId) && !await VulkaniaShells.IssueTicketAsync(session)) return false;
+            var wagerTime = questId == VulkaniaWager.Quest ? QuestLog.Clock() : default;
+            if (questId == VulkaniaWager.Quest && !await VulkaniaWager.PrepareAsync(session, wagerTime)) return false;
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
             if (interview != 0) run.Seed = interview;
+            // Catalogue 936: a retained Broken Heart selects Matt, otherwise Régisse.
+            if (questId == 936) run.Seed = Equipment.HowMany(12524) > 0 ? 1453 : 1451;
+            if (questId == VulkaniaWager.Quest)
+            {
+                run.Seed = VulkaniaWager.Sheet(wagerTime);
+                run.AttemptStartedAt = new DateTimeOffset(wagerTime).ToUnixTimeSeconds();
+            }
             if (questId == SnowmanContestQuest)
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
             // 2528's only pick is the recipe. Keep the actual choice, including an
@@ -3373,6 +3382,21 @@ namespace Jondo.Unity.Server.Managers
             if (run == null || run.Finished || !run.Done.Remove(objectiveId)) return false;
             Save(questId, run);
             return true;
+        }
+
+        internal static async Task RenewWagerAsync(GameSession session)
+        {
+            var run = Log?.Run(VulkaniaWager.Quest);
+            var now = QuestLog.Clock();
+            if (run == null || run.Finished || VulkaniaWager.Current(run, now)) return;
+            if (!await VulkaniaWager.PrepareAsync(session, now)) return;
+            run.Done.Clear();
+            run.DoneAt.Clear();
+            run.Counted.Clear();
+            run.Seed = VulkaniaWager.Sheet(now);
+            run.AttemptStartedAt = new DateTimeOffset(now).ToUnixTimeSeconds();
+            Save(run.QuestId, run);
+            await SendStepAsync(session, run.QuestId, progressUpdate: true);
         }
 
         private const int SnowmanContestQuest = 642;

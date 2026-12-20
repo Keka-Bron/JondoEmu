@@ -26,7 +26,15 @@ namespace Jondo.Unity.World.Quests
         // Resolution has five mutually exclusive interviews in a single step.
         // Store the selected objective in the existing persisted choice, as for other branches.
         public bool IncludesObjective(int id)
-            => QuestId != 750 || id is < 4811 or > 4815 || Seed is < 4811 or > 4815 || Seed == id;
+            => QuestId switch
+            {
+                750 => id is < 4811 or > 4815 || Seed is < 4811 or > 4815 || Seed == id,
+                // The two employers in 936 ask to see the same supplies. The prior
+                // choice in Tarad Bay determines which half of each pair is listed.
+                936 when id is 5665 or 5675 or 5677 or 5679 or 5684 => Seed != 1451,
+                936 when id is 5666 or 5676 or 5678 or 5680 or 5685 => Seed != 1453,
+                _ => true
+            };
 
 
         /// <summary>The step being worked on. Zero once the quest is over.</summary>

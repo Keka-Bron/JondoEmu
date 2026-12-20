@@ -63,6 +63,17 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 1611, "map": 76809732, "opening": 11694, "lines": [{"message": 11694, "choices": [{"reply": 13052, "next": 11697, "quest": 936, "beforeObjective": 5663, "completes": 5663, "params": [[30, 5663]], "holds": 13241}, {"reply": 13052, "next": 11695, "quest": 936, "beforeObjective": 5663, "criterion": "PO!13241"}, {"reply": 13057, "quest": 936, "beforeObjective": 5664, "completes": 5664, "params": [[30, 5664]], "afterObjective": 5663, "gives": 13226, "criterion": "PO!13226"}]}, {"message": 11695, "choices": [{"reply": 13051, "next": 11696, "quest": 936, "beforeObjective": 5663}]}, {"message": 11696, "choices": [{"reply": 13053, "next": 11697, "quest": 936, "beforeObjective": 5663, "completes": 5663, "params": [[30, 5663]], "criterion": "PO!12524"}, {"reply": 13055, "next": 11698, "quest": 936, "beforeObjective": 5663, "criterion": "PO=12524"}, {"reply": 13056, "quest": 936, "beforeObjective": 5663, "criterion": "PO=12524"}]}, {"message": 11697, "choices": [{"reply": 13057, "quest": 936, "beforeObjective": 5664, "completes": 5664, "params": [[30, 5664]], "afterObjective": 5663, "gives": 13226}]}, {"message": 11698, "choices": [{"reply": 13060, "next": 11699, "quest": 936, "beforeObjective": 5663, "takes": 12611}]}, {"message": 11699, "choices": [{"reply": 13059, "next": 11700, "quest": 936, "beforeObjective": 5663, "completes": 5663, "params": [[30, 5663]]}]}, {"message": 11700, "choices": [{"reply": 13058, "quest": 936, "beforeObjective": 5664, "completes": 5664, "params": [[30, 5664]], "afterObjective": 5663, "gives": 13226}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
+    {"npc": 1612, "map": 68420097, "opening": 11701, "lines": [{"message": 11701, "choices": [{"reply": 13062, "next": 11702, "quest": 936, "beforeObjective": 5668, "afterObjective": 5666, "holds": 13226}, {"reply": 13063, "next": 11703, "quest": 936, "beforeObjective": 5668, "afterObjective": 5665, "holds": 12524}]}, {"message": 11702, "choices": [{"reply": 13061, "quest": 936, "beforeObjective": 5667, "completes": 5667, "params": [[30, 5667]]}, {"reply": 13061, "quest": 936, "beforeObjective": 5668, "afterObjective": 5667}]}, {"message": 11703, "choices": [{"reply": 13064, "next": 11704, "quest": 936, "beforeObjective": 5668, "holds": 13226}]}, {"message": 11704, "choices": [{"reply": 13065, "quest": 936, "beforeObjective": 5667, "completes": 5667, "params": [[30, 5667]]}, {"reply": 13065, "quest": 936, "beforeObjective": 5668, "afterObjective": 5667}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
+    {"npc": 101, "map": 88081158, "opening": 11705, "lines": [{"message": 11705, "choices": [{"reply": 13073, "next": 11706, "quest": 936, "beforeObjective": 5670, "holds": 13227}]}, {"message": 11706, "choices": [{"reply": 13071, "next": 11707, "quest": 936, "beforeObjective": 5670}]}, {"message": 11707, "choices": [{"reply": 13070, "next": 11708, "quest": 936, "beforeObjective": 5670}]}, {"message": 11708, "choices": [{"reply": 13069, "next": 11709, "quest": 936, "beforeObjective": 5670, "criterion": "PO!12524"}, {"reply": 13078, "next": 11714, "quest": 936, "beforeObjective": 5670, "criterion": "PO=12524"}]}, {"message": 11709, "choices": [{"reply": 13068, "next": 11710, "quest": 936, "beforeObjective": 5670}]}, {"message": 11710, "choices": [{"reply": 13074, "quest": 936, "beforeObjective": 5670, "completes": 5670, "params": [[30, 5670]], "afterObjective": 5669}]}, {"message": 11714, "choices": [{"reply": 13077, "next": 11715, "quest": 936, "beforeObjective": 5670}]}, {"message": 11715, "choices": [{"reply": 13076, "quest": 936, "beforeObjective": 5670, "completes": 5670, "params": [[30, 5670]], "afterObjective": 5669}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
+    {"npc": 1613, "map": 93849600, "opening": 11716, "lines": [{"message": 11716, "choices": [{"reply": 13088, "next": 11721, "quest": 936, "beforeObjective": 5671, "criterion": "PO!12524"}, {"reply": 13086, "next": 11717, "quest": 936, "beforeObjective": 5671, "criterion": "PO=12524"}]}, {"message": 11717, "choices": [{"reply": 13085, "next": 11718, "quest": 936, "beforeObjective": 5671}]}, {"message": 11718, "choices": [{"reply": 13084, "next": 11719, "quest": 936, "beforeObjective": 5671}]}, {"message": 11719, "choices": [{"reply": 13083, "quest": 936, "beforeObjective": 5671, "completes": 5671, "params": [[30, 5671]], "afterObjective": 5670}]}, {"message": 11721, "choices": [{"reply": 13089, "next": 11722, "quest": 936, "beforeObjective": 5671, "takes": 12609}, {"reply": 13087}]}, {"message": 11722, "choices": [{"reply": 13092, "next": 11723, "quest": 936, "beforeObjective": 5671}]}, {"message": 11723, "choices": [{"reply": 13091, "next": 11724, "quest": 936, "beforeObjective": 5671}]}, {"message": 11724, "choices": [{"reply": 13090, "quest": 936, "beforeObjective": 5671, "completes": 5671, "params": [[30, 5671]], "afterObjective": 5670}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
+    {"npc": 1614, "map": 97255957, "opening": 11726, "lines": [{"message": 11726, "choices": [{"reply": 13096, "next": 11727, "quest": 936, "beforeObjective": 5674, "criterion": "PO!12524"}, {"reply": 13098, "next": 11728, "quest": 936, "beforeObjective": 5674, "criterion": "PO=12524"}]}, {"message": 11727, "choices": [{"reply": 13095, "quest": 936, "beforeObjective": 5673, "completes": 5673, "params": [[30, 5673]], "afterObjective": 5672}, {"reply": 13095, "quest": 936, "beforeObjective": 5674, "afterObjective": 5673}]}, {"message": 11728, "choices": [{"reply": 13097, "quest": 936, "beforeObjective": 5673, "completes": 5673, "params": [[30, 5673]], "afterObjective": 5672}, {"reply": 13097, "quest": 936, "beforeObjective": 5674, "afterObjective": 5673}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
+    {"npc": 58, "map": 76809730, "opening": 11736, "lines": [{"message": 11736, "choices": [{"reply": 13112, "next": 11737, "quest": 936, "beforeObjective": 5687, "afterObjective": 5686}]}, {"message": 11737, "choices": [{"reply": 13115, "next": 11738, "quest": 936, "beforeObjective": 5687, "completes": 5687, "params": [[30, 5687]], "afterObjective": 5686, "takesAll": [13229, 13236, 13237, 13235, 13235, 13235, 13235, 13235, 13235, 13235, 13235, 13235, 13235], "criterion": "PO=13229&PO=13236&PO=13237&PO>13235,9"}]}, {"message": 11738, "choices": [{"reply": 13114, "next": 11739}]}, {"message": 11739, "choices": [{"reply": 13113}]}], "why": "DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."},
+    {"npc": 1462, "map": 76416012, "opening": 9494, "lines": [{"message": 9494, "choices": [{"reply": 9971, "next": 9495, "quest": 757, "afterObjective": 4823, "beforeObjective": 4824}]}, {"message": 9495, "choices": [{"reply": 9972, "next": 9496, "quest": 757, "afterObjective": 4823, "beforeObjective": 4824, "takes": 12582, "marks": -7574824, "beforeElement": -7574824}]}, {"message": 9496, "choices": []}], "why": "DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards. Avotte's stone offering precedes the bowl at 358."},
+    {"npc": 1470, "map": 76283906, "opening": 9552, "lines": [{"message": 9552, "choices": [{"reply": 10043, "next": 9553, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829}]}, {"message": 9553, "choices": [{"reply": 10042, "next": 9554, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829}]}, {"message": 9554, "choices": [{"reply": 10040, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829, "completes": 4829, "params": [[30, 4829]]}, {"reply": 10041, "quest": 757, "afterObjective": 4828, "beforeObjective": 4829}]}], "why": "DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards. The noncombat exit gives credit when the player flees."},
+    {"npc": 1459, "map": 76285963, "opening": 11740, "lines": [{"message": 11740, "choices": [{"reply": 13120, "next": 11741, "beforeQuest": 758, "criterion": "Sc=979&Qf=756"}, {"reply": 13128, "next": 11748, "quest": 758}, {"reply": 13135, "next": 11753, "quest": 758, "beforeObjective": 5697, "afterObjectives": [5690, 5691, 5692, 5693, 5694, 5695, 5696]}, {"reply": 13121, "next": 11744, "quest": 936, "criterion": "Qa=936&Qf!758&PO!13236"}]}, {"message": 11741, "choices": [{"reply": 13119, "next": 11742}]}, {"message": 11742, "choices": [{"reply": 13118, "next": 11743, "startsQuest": 758, "params": [[34, 758]], "criterion": "Sc=979&Qf=756"}, {"reply": 13116}]}, {"message": 11743, "choices": [{"reply": 13117}]}, {"message": 11744, "choices": [{"reply": 13284}]}, {"message": 11748, "choices": [{"reply": 13127, "next": 11749, "quest": 758}]}, {"message": 11749, "choices": [{"reply": 13133, "next": 11750}]}, {"message": 11750, "choices": [{"reply": 13132, "next": 11751}]}, {"message": 11751, "choices": [{"reply": 13131, "next": 11752}, {"reply": 13129}]}, {"message": 11752, "choices": [{"reply": 13130}]}, {"message": 11753, "choices": [{"reply": 13146, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13246}, {"reply": 13148, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13247}, {"reply": 13150, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13248}, {"reply": 13152, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13249}, {"reply": 13154, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13250}, {"reply": 13156, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13251}, {"reply": 13158, "next": 11760, "quest": 758, "beforeObjective": 5697, "gives": 13255}]}, {"message": 11760, "choices": [{"reply": 13160, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13246}, {"reply": 13162, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13247}, {"reply": 13164, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13248}, {"reply": 13166, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13249}, {"reply": 13169, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13250}, {"reply": 13171, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13251}, {"reply": 13173, "next": 11761, "quest": 758, "beforeObjective": 5697, "gives": 13255}]}, {"message": 11761, "choices": [{"reply": 13160, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13246}, {"reply": 13162, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13247}, {"reply": 13164, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13248}, {"reply": 13166, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13249}, {"reply": 13169, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13250}, {"reply": 13171, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13251}, {"reply": 13173, "next": 11767, "quest": 758, "beforeObjective": 5697, "gives": 13255}]}, {"message": 11767, "choices": [{"reply": 13143, "next": 11758, "quest": 758, "beforeObjective": 5697}, {"reply": 13145, "next": 11757, "quest": 758, "beforeObjective": 5697}]}, {"message": 11757, "choices": [{"reply": 13202, "next": 11789, "quest": 758, "beforeObjective": 5697}]}, {"message": 11789, "choices": [{"reply": 13203, "next": 11753, "quest": 758, "beforeObjective": 5697}]}, {"message": 11758, "choices": [{"reply": 13144, "quest": 758, "beforeObjective": 5697, "completes": 5697, "params": [[30, 5697]], "gives": 13236, "criterion": "PO!13236"}, {"reply": 13144, "quest": 758, "beforeObjective": 5697, "completes": 5697, "params": [[30, 5697]], "criterion": "PO=13236"}]}], "why": "DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines. Choose three distinct friends. All six permutations of a valid set total 215. The cards are cleared on retry or settlement."},
+    {"npc": 1457, "map": 76808706, "opening": 9503, "lines": [{"message": 9503, "choices": [{"reply": 13213, "next": 11794, "quest": 758, "beforeObjective": 5690, "criterion": "Sv=970,1"}, {"reply": 13215, "next": 11795, "quest": 758, "beforeObjective": 5690, "criterion": "Sv=970,2"}, {"reply": 13216, "next": 11796, "quest": 758, "beforeObjective": 5690, "criterion": "Sv=970,3"}]}, {"message": 11794, "choices": [{"reply": 13212, "quest": 758, "beforeObjective": 5690, "completes": 5690, "params": [[30, 5690]]}]}, {"message": 11795, "choices": [{"reply": 13214, "quest": 758, "beforeObjective": 5690, "completes": 5690, "params": [[30, 5690]]}]}, {"message": 11796, "choices": [{"reply": 13217, "quest": 758, "beforeObjective": 5690, "completes": 5690, "params": [[30, 5690]]}]}], "why": "DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines."},
+    {"npc": 1464, "map": 76285443, "opening": 9568, "lines": [{"message": 9568, "choices": [{"reply": 13227, "next": 11802, "quest": 758, "beforeObjective": 5693}]}, {"message": 11802, "choices": [{"reply": 13233, "next": 11804, "quest": 758, "beforeObjective": 5693}, {"reply": 13229, "next": 11803, "quest": 758, "beforeObjective": 5693}]}, {"message": 11803, "choices": [{"reply": 13228}]}, {"message": 11804, "choices": [{"reply": 13231, "next": 11805, "quest": 758, "beforeObjective": 5693, "holds": 12582, "criterion": "Sv!970,3"}, {"reply": 13234, "next": 11806, "quest": 758, "beforeObjective": 5693, "holds": 12582, "criterion": "Sv=970,3"}, {"reply": 13232}]}, {"message": 11805, "choices": [{"reply": 13230, "quest": 758, "beforeObjective": 5693, "completes": 5693, "params": [[30, 5693]], "takes": 12582}]}, {"message": 11806, "choices": [{"reply": 13235, "quest": 758, "beforeObjective": 5693, "completes": 5693, "params": [[30, 5693]], "takes": 12582}]}], "why": "DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines."},
     {
       "npc": 1474,
       "map": 76289546,
@@ -541,14 +552,7 @@
         {"message": 9128}
       ],
       "lines": [
-        {
-          "message": 9128,
-          "choices": [
-            {"reply": 9572, "next": 9315, "quest": 749, "beforeObjective": 4803, "criterion": "PO=12539"},
-            {"reply": 9629, "next": 9371, "quest": 750, "afterObjective": 4810, "beforeObjective": 4815, "criterion": "PO=12534"},
-            {"reply": 9298, "next": 9129, "criterion": "Qa=747&Qf!752"}
-          ]
-        },
+        {"message": 9128, "choices": [{"reply": 13256, "next": 11818, "quest": 758, "beforeObjective": 5696}, {"reply": 9572, "next": 9315, "quest": 749, "beforeObjective": 4803, "criterion": "PO=12539"}, {"reply": 9629, "next": 9371, "quest": 750, "afterObjective": 4810, "beforeObjective": 4815, "criterion": "PO=12534"}, {"reply": 9298, "next": 9129, "criterion": "Qa=747&Qf!752"}]},
         {
           "message": 9129,
           "choices": [
@@ -767,9 +771,16 @@
           "choices": [
             {"reply": 9630, "quest": 750, "beforeObjective": 4815, "completes": 4815, "criterion": "PO=12534", "afterObjective": 4810}
           ]
-        }
+        },
+        {"message": 11818, "choices": [{"reply": 13260, "next": 11821, "quest": 758, "beforeObjective": 5696}, {"reply": 13258, "next": 11819, "quest": 758, "beforeObjective": 5696}, {"reply": 13259, "next": 11820, "quest": 758, "beforeObjective": 5696}]},
+        {"message": 11819, "choices": [{"reply": 13257}]},
+        {"message": 11820, "choices": [{"reply": 13261}]},
+        {"message": 11821, "choices": [{"reply": 13263, "next": 11822, "quest": 758, "beforeObjective": 5696}]},
+        {"message": 11822, "choices": [{"reply": 13262, "next": 11823, "quest": 758, "beforeObjective": 5696, "holds": 12584, "criterion": "Sv!970,2"}, {"reply": 13265, "next": 11824, "quest": 758, "beforeObjective": 5696, "holds": 12584, "criterion": "Sv=970,2"}, {"reply": 13271}]},
+        {"message": 11823, "choices": [{"reply": 13264, "quest": 758, "beforeObjective": 5696, "completes": 5696, "params": [[30, 5696]], "takes": 12584}]},
+        {"message": 11824, "choices": [{"reply": 13267, "quest": 758, "beforeObjective": 5696, "completes": 5696, "params": [[30, 5696]], "takes": 12584}]}
       ],
-      "why": "La Technique des plaques. After six inscriptions, match the six epitaphs to the names in order. A mistake lets the player retry without rereading the graves. DPLN, la-technique-des-plaques.html."
+      "why": "La Technique des plaques. After six inscriptions, match the six epitaphs to the names in order. A mistake lets the player retry without rereading the graves. DPLN, la-technique-des-plaques.html. DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines."
     },
     {
       "npc": 1451,
@@ -781,21 +792,14 @@
         {"quest": 750, "message": 9332},
         {"quest": 749, "message": 9326},
         {"canStart": 756, "message": 9048},
-        {"canStart": 750, "message": 9327},
+        {"canStart": 750, "message": 9328},
         {"canStart": 749, "message": 9068},
         {"canStart": 748, "message": 9060},
         {"quest": 747, "message": 9058},
         {"message": 9048}
       ],
       "lines": [
-        {
-          "message": 9048,
-          "choices": [
-            {"reply": 9646, "next": 9388, "startsQuest": 756, "params": [[34, 756]]},
-            {"reply": 9192, "next": 9050, "criterion": "Sc=979&Qf!747&(Qf=720|Qf=721|Qf=722|Qf=723)&Qf=724&Qf=725&Qf=726&Qf=741&Qf=742"},
-            {"reply": 9181, "next": 9049}
-          ]
-        },
+        {"message": 9048, "choices": [{"reply": 12989, "next": 11653, "beforeQuest": 936, "criterion": "Qf=757&PO!12524&Sc=979"}, {"reply": 12996, "next": 11657, "quest": 936, "beforeObjective": 5666, "completes": 5666, "params": [[30, 5666]], "afterObjective": 5664, "criterion": "PO!12524", "holds": 13226}, {"reply": 13044, "next": 11690, "quest": 936, "beforeObjective": 5676, "completes": 5676, "params": [[30, 5676]], "afterObjective": 5674, "criterion": "PO!12524", "holds": 13229}, {"reply": 13049, "next": 11693, "quest": 936, "beforeObjective": 5678, "completes": 5678, "params": [[30, 5678]], "afterObjective": 5683, "completesAll": [5678, 5680, 5685], "criterion": "PO!12524&PO>13235,9&PO=13236&PO=13237"}, {"reply": 10026, "next": 9539, "quest": 757, "afterObjective": 4821, "beforeObjective": 4822}, {"reply": 10034, "next": 9541, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830}, {"reply": 9646, "next": 9388, "startsQuest": 756, "params": [[34, 756]]}, {"reply": 9192, "next": 9050, "criterion": "Sc=979&Qf!747&(Qf=720|Qf=721|Qf=722|Qf=723)&Qf=724&Qf=725&Qf=726&Qf=741&Qf=742"}, {"reply": 9181, "next": 9049}]},
         {
           "message": 9049,
           "choices": [
@@ -1010,9 +1014,25 @@
           ]
         },
         {"message": 9389, "choices": []},
-        {"message": 9061, "choices": []}
+        {"message": 9061, "choices": []},
+        {"message": 9539, "choices": [{"reply": 10028, "next": 9540, "quest": 757, "afterObjective": 4821, "beforeObjective": 4822}]},
+        {"message": 9540, "choices": [{"reply": 10027, "quest": 757, "afterObjective": 4821, "beforeObjective": 4822, "completes": 4822, "params": [[30, 4822]]}]},
+        {"message": 9541, "choices": [{"reply": 10029, "next": 9542, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL<51", "takes": 12524, "givesKamas": 10000}, {"reply": 10030, "next": 9543, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>50&PL<101", "takes": 12524, "givesKamas": 25000}, {"reply": 10031, "next": 9544, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>100&PL<151", "takes": 12524, "givesKamas": 50000}, {"reply": 10032, "next": 9545, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>150", "takes": 12524, "givesKamas": 75000}, {"reply": 10033, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830}]},
+        {"message": 9542, "choices": []},
+        {"message": 9543, "choices": []},
+        {"message": 9544, "choices": []},
+        {"message": 9545, "choices": []},
+        {"message": 11653, "choices": [{"reply": 12992, "next": 11654}]},
+        {"message": 11654, "choices": [{"reply": 12990, "next": 11655, "startsQuest": 936, "params": [[34, 936]], "criterion": "PO!12524&Qf=757&Sc=979"}, {"reply": 12991}]},
+        {"message": 11655, "choices": [{"reply": 12994, "next": 11656}]},
+        {"message": 11656, "choices": [{"reply": 12993}]},
+        {"message": 11657, "choices": [{"reply": 12995}]},
+        {"message": 11690, "choices": [{"reply": 13047, "next": 11691}]},
+        {"message": 11691, "choices": [{"reply": 13046, "next": 11692}]},
+        {"message": 11692, "choices": [{"reply": 13045}]},
+        {"message": 11693, "choices": [{"reply": 13048}]}
       ],
-      "why": "Investigation. Dofus pour les Noobs, Une enquête alambiquée, plus the 3.6.10.10 prerequisites. Régisse checks the five vials but leaves them for the analyser. The ADC result determines which alibi and subsequent confession to seek. DPLN, Confrontation and Résolution. The medal is the catalogue reward for 756."
+      "why": "Investigation. Dofus pour les Noobs, Une enquête alambiquée, plus the 3.6.10.10 prerequisites. Régisse checks the five vials but leaves them for the analyser. The ADC result determines which alibi and subsequent confession to seek. DPLN, Confrontation and Résolution. The medal is the catalogue reward for 756. DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards. DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."
     },
     {
       "npc": 1447,
@@ -1223,12 +1243,7 @@
         {"message": 9119}
       ],
       "lines": [
-        {
-          "message": 9119,
-          "choices": [
-            {"reply": 9287, "next": 9120, "quest": 755, "beforeObjective": 4745}
-          ]
-        },
+        {"message": 9119, "choices": [{"reply": 10038, "next": 9546, "quest": 757, "afterObjective": 4820, "beforeObjective": 4821}, {"reply": 13250, "next": 11815, "quest": 758, "beforeObjective": 5695}, {"reply": 9287, "next": 9120, "quest": 755, "beforeObjective": 4745}]},
         {
           "message": 9120,
           "choices": [
@@ -1240,9 +1255,14 @@
           "choices": [
             {"reply": 9285}
           ]
-        }
+        },
+        {"message": 11815, "choices": [{"reply": 13251, "quest": 758, "beforeObjective": 5695, "completes": 5695, "params": [[30, 5695]]}, {"reply": 13253, "next": 11816, "quest": 758, "beforeObjective": 5695}]},
+        {"message": 11816, "choices": [{"reply": 13252, "quest": 758, "beforeObjective": 5695, "completes": 5695, "params": [[30, 5695]]}]},
+        {"message": 9546, "choices": [{"reply": 10037, "next": 9547, "quest": 757, "afterObjective": 4820, "beforeObjective": 4821}]},
+        {"message": 9547, "choices": [{"reply": 10036, "next": 9548, "quest": 757, "afterObjective": 4820, "beforeObjective": 4821}]},
+        {"message": 9548, "choices": [{"reply": 10035, "quest": 757, "afterObjective": 4820, "beforeObjective": 4821, "completes": 4821, "params": [[30, 4821]]}]}
       ],
-      "why": "Dina supplies the year of the first Krokilles in Amakna. Souvenirs perdus, clue 3."
+      "why": "Dina supplies the year of the first Krokilles in Amakna. Souvenirs perdus, clue 3. DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines. DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards."
     },
     {
       "npc": 1449,
@@ -37229,13 +37249,7 @@
       "map": 192414728,
       "opening": 11423,
       "lines": [
-        {
-          "message": 11423,
-          "choices": [
-            { "reply": 12643, "next": 11424, "quest": 894, "afterObjective": 5513, "beforeObjective": 5514 },
-            { "reply": 22250 }
-          ]
-        },
+        {"message": 11423, "choices": [{"reply": 13104, "next": 11729, "quest": 936, "beforeObjective": 5681, "afterObjective": 5675}, {"reply": 13106, "next": 11732, "quest": 936, "beforeObjective": 5681, "afterObjective": 5676}, {"reply": 13111, "next": 11735, "quest": 936, "beforeObjective": 5683, "completes": 5683, "params": [[30, 5683]], "afterObjective": 5682, "gives": 13237}, {"reply": 12643, "next": 11424, "quest": 894, "afterObjective": 5513, "beforeObjective": 5514}, {"reply": 22250}]},
         {
           "message": 11424,
           "choices": [
@@ -37253,9 +37267,16 @@
         {
           "message": 11426,
           "choices": []
-        }
+        },
+        {"message": 11729, "choices": [{"reply": 13103, "next": 11730, "quest": 936, "beforeObjective": 5681}]},
+        {"message": 11730, "choices": [{"reply": 13102, "next": 11731, "quest": 936, "beforeObjective": 5681}]},
+        {"message": 11731, "choices": [{"reply": 13100, "quest": 936, "beforeObjective": 5681, "completes": 5681, "params": [[30, 5681]], "afterObjective": 5675, "gives": 13238}, {"reply": 13101}]},
+        {"message": 11732, "choices": [{"reply": 13105, "next": 11733, "quest": 936, "beforeObjective": 5681}]},
+        {"message": 11733, "choices": [{"reply": 13109, "next": 11734, "quest": 936, "beforeObjective": 5681}]},
+        {"message": 11734, "choices": [{"reply": 13107, "quest": 936, "beforeObjective": 5681, "completes": 5681, "params": [[30, 5681]], "afterObjective": 5676, "gives": 13238}, {"reply": 13108}]},
+        {"message": 11735, "choices": [{"reply": 13110}]}
       ],
-      "why": "Tehenté Boom inside the old chapel [5,-15] (the mercenary's 50-kamas card lets one in), by «Las primeras impresiones son engañosas»: «Thélène Teh pour lui présenter des excuses de la part de Cirle Drawde» (12643, 11424: he is on her black list), «Proposer de lui rendre un service» (11425: a word to the Mancos bandits of the forest), «Accepter le marché» is 5514 (11426)."
+      "why": "Tehenté Boom inside the old chapel [5,-15] (the mercenary's 50-kamas card lets one in), by «Las primeras impresiones son engañosas»: «Thélène Teh pour lui présenter des excuses de la part de Cirle Drawde» (12643, 11424: he is on her black list), «Proposer de lui rendre un service» (11425: a word to the Mancos bandits of the forest), «Accepter le marché» is 5514 (11426). DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."
     },
   {
       "npc": 4377,
@@ -58061,21 +58082,17 @@
       "map": 0,
       "opening": 9264,
       "lines": [
-        {
-          "message": 9264,
-          "choices": [
-            {"reply": 9506, "next": 9265, "quest": 754, "beforeObjective": 4785, "completes": 4785, "afterObjective": 4777, "gives": 12559},
-            { "reply": 9513, "quest": 759, "next": 9273, "completes": 4805, "params": [[30, 4805]] },
-            { "reply": 9505 }
-          ]
-        },
+        {"message": 9264, "choices": [{"reply": 13205, "next": 11790, "quest": 758, "beforeObjective": 5691, "criterion": "Sv=970,1"}, {"reply": 13207, "next": 11791, "quest": 758, "beforeObjective": 5691, "criterion": "Sv=970,2"}, {"reply": 13208, "next": 11792, "quest": 758, "beforeObjective": 5691, "criterion": "Sv=970,3"}, {"reply": 9506, "next": 9265, "quest": 754, "beforeObjective": 4785, "completes": 4785, "afterObjective": 4777, "gives": 12559}, {"reply": 9513, "quest": 759, "next": 9273, "completes": 4805, "params": [[30, 4805]]}, {"reply": 9505}]},
         {"message": 9265, "choices": [{"reply": 9505}]},
         {
           "message": 9273,
           "choices": []
-        }
+        },
+        {"message": 11790, "choices": [{"reply": 13204, "quest": 758, "beforeObjective": 5691, "completes": 5691, "params": [[30, 5691]]}]},
+        {"message": 11791, "choices": [{"reply": 13206, "quest": 758, "beforeObjective": 5691, "completes": 5691, "params": [[30, 5691]]}]},
+        {"message": 11792, "choices": [{"reply": 13209, "quest": 758, "beforeObjective": 5691, "completes": 5691, "params": [[30, 5691]]}]}
       ],
-      "why": "Mar Bella, the barmaid of the Bar Akouda islet ([-44,44]), «Casktel gratis» (759): «Darle el vale para el casktel gratis.» (9513) hands in the voucher (12580, objective 4805) and she serves the welcome cocktail (9273); Dofus pour les noobs «Coquetel gratuit»: «Montrez votre bon pour un coquetel gratuit à Juju». The weighing and Stak lines (13207.., 9506) belong to other quests. The hand-over is the engine's own «bring» objective (the reply is offered only with the items carried, and takes them)."
+      "why": "Mar Bella, the barmaid of the Bar Akouda islet ([-44,44]), «Casktel gratis» (759): «Darle el vale para el casktel gratis.» (9513) hands in the voucher (12580, objective 4805) and she serves the welcome cocktail (9273); Dofus pour les noobs «Coquetel gratuit»: «Montrez votre bon pour un coquetel gratuit à Juju». The weighing and Stak lines (13207.., 9506) belong to other quests. The hand-over is the engine's own «bring» objective (the reply is offered only with the items carried, and takes them). DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines."
     },
   {
       "npc": 1418,
@@ -92014,13 +92031,7 @@
       ],
       "lines": [
         {"message": 9092, "choices": [{"reply": 9235}]},
-        {
-          "message": 9036,
-          "choices": [
-            {"reply": 9236, "next": 9092, "quest": 751, "beforeObjective": 4740, "completes": 4740},
-            { "reply": 9166, "next": 9037 }
-          ]
-        },
+        {"message": 9036, "choices": [{"reply": 13238, "next": 11808, "quest": 758, "beforeObjective": 5694}, {"reply": 9236, "next": 9092, "quest": 751, "beforeObjective": 4740, "completes": 4740}, {"reply": 9166, "next": 9037}]},
         {
           "message": 9037,
           "choices": [
@@ -92192,9 +92203,14 @@
           "choices": [
             { "reply": 32974 }
           ]
-        }
+        },
+        {"message": 11808, "choices": [{"reply": 13247, "next": 11809, "quest": 758, "beforeObjective": 5694}]},
+        {"message": 11809, "choices": [{"reply": 13246, "next": 11811, "quest": 758, "beforeObjective": 5694}]},
+        {"message": 11811, "choices": [{"reply": 13243, "next": 11812, "quest": 758, "beforeObjective": 5694, "holds": 12587, "criterion": "Sv!970,2"}, {"reply": 13245, "next": 11813, "quest": 758, "beforeObjective": 5694, "holds": 12587, "criterion": "Sv=970,2"}, {"reply": 13266}]},
+        {"message": 11812, "choices": [{"reply": 13242, "quest": 758, "beforeObjective": 5694, "completes": 5694, "params": [[30, 5694]], "takes": 12587}]},
+        {"message": 11813, "choices": [{"reply": 13244, "quest": 758, "beforeObjective": 5694, "completes": 5694, "params": [[30, 5694]], "takes": 12587}]}
       ],
-      "why": "«Caza de cascasaurios» (742) and its four repeatable tiers (743-746, by level; Dofus pour les noobs («Chasse aux Krokilles»)): Nevark's warning (9036) and «Averiguar más cosas» (9166) lead to his offer (9037, the step's own line); «Asentir» (9167-9170, one per tier, INFERRED) starts 742 and shows the tier's task (9038-9044 even): «Ir a cazar cascasaurios» (9171-9174, INFERRED) starts the tier's hunt, which runs alongside 742 («Cette quête se lance en même temps que la quête répétable»). Back with the 30 tongues, «Darle las lenguas de cascasaurio» (9179/9180) hands them over (the engine's bring objective) and he seals the passport (9047); 742 ends on that same reply (objectives.json). «El safari de las almas» (737-740; Dofus pour les noobs («Le Safari des âmes»)): after the tongues, «Perdirle una actividad digna de un verdadero cazador» (9500, INFERRED id) leads to his safari (9260, 9267) and «Irte a cazar cascasaurios raros» (82804) starts 737 (9261: the young rare ones). The five full soul stones are handed over by «Darle las almas de los cascasaurios jóvenes especiales» (9508, partial, the engine's soul hand-over); 9262 and «Ir a cazar cascasaurios» (9175, INFERRED) start 738, and so on (9509/9176, 9510/9177, 9268-9270). «El safari de las almas» 740 (Dofus pour les noobs («Le Safari des âmes»)): the last tier. 9511 accepts partial deliveries and closes the optional objectives after the fifth soul, including saved games with all five already delivered. 10064 requires every outstanding soul and all twenty shards (12560-12579). The bonus is five giant stones and one of each rune (DPLN, 2022 and later). Lines 9270/9271/9572 INFERRED ids. «A la rescousse des magypus» (1853, Dofus pour les noobs («A la rescousse des magypus»)): with the register page (12323) «Ponerle delante de sus narices la página firmada de su puño y letra.» (32978) is 12325 and 27174 (he laughs: the page is a forgery), 32977 -> 27176 (he asks for it), 32976 -> 27177 (it looks like his signature), «¿Quién es el culpable?» (32975) is 12326 and 27178 sends the character to Madrestam. INFERRED order and tier of the replies (the three copies of the lines 27173..27188 are the same text). Safari 737/738: the lines after a handed-over tier (9262, 9263) are also offered as the opening while the next tier is not started, as 9266 already is after 739, so a hunter who left the talk after the hand-over is not stuck (content_738a)."
+      "why": "«Caza de cascasaurios» (742) and its four repeatable tiers (743-746, by level; Dofus pour les noobs («Chasse aux Krokilles»)): Nevark's warning (9036) and «Averiguar más cosas» (9166) lead to his offer (9037, the step's own line); «Asentir» (9167-9170, one per tier, INFERRED) starts 742 and shows the tier's task (9038-9044 even): «Ir a cazar cascasaurios» (9171-9174, INFERRED) starts the tier's hunt, which runs alongside 742 («Cette quête se lance en même temps que la quête répétable»). Back with the 30 tongues, «Darle las lenguas de cascasaurio» (9179/9180) hands them over (the engine's bring objective) and he seals the passport (9047); 742 ends on that same reply (objectives.json). «El safari de las almas» (737-740; Dofus pour les noobs («Le Safari des âmes»)): after the tongues, «Perdirle una actividad digna de un verdadero cazador» (9500, INFERRED id) leads to his safari (9260, 9267) and «Irte a cazar cascasaurios raros» (82804) starts 737 (9261: the young rare ones). The five full soul stones are handed over by «Darle las almas de los cascasaurios jóvenes especiales» (9508, partial, the engine's soul hand-over); 9262 and «Ir a cazar cascasaurios» (9175, INFERRED) start 738, and so on (9509/9176, 9510/9177, 9268-9270). «El safari de las almas» 740 (Dofus pour les noobs («Le Safari des âmes»)): the last tier. 9511 accepts partial deliveries and closes the optional objectives after the fifth soul, including saved games with all five already delivered. 10064 requires every outstanding soul and all twenty shards (12560-12579). The bonus is five giant stones and one of each rune (DPLN, 2022 and later). Lines 9270/9271/9572 INFERRED ids. «A la rescousse des magypus» (1853, Dofus pour les noobs («A la rescousse des magypus»)): with the register page (12323) «Ponerle delante de sus narices la página firmada de su puño y letra.» (32978) is 12325 and 27174 (he laughs: the page is a forgery), 32977 -> 27176 (he asks for it), 32976 -> 27177 (it looks like his signature), «¿Quién es el culpable?» (32975) is 12326 and 27178 sends the character to Madrestam. INFERRED order and tier of the replies (the three copies of the lines 27173..27188 are the same text). Safari 737/738: the lines after a handed-over tier (9262, 9263) are also offered as the opening while the next tier is not started, as 9266 already is after 739, so a hunter who left the talk after the hand-over is not stuck (content_738a). DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines."
     },
   {
       "npc": 1442,
@@ -141399,17 +141415,7 @@
         {"message": 9116, "choices": [{"reply": 9284, "next": 9117}]},
         {"message": 9117, "choices": [{"reply": 9283, "next": 9118, "quest": 755, "beforeObjective": 4743, "completes": 4743}]},
         {"message": 9118, "choices": [{"reply": 9282}]},
-        {
-          "message": 9006,
-          "choices": [
-            {"reply": 9281, "next": 9116, "quest": 755, "beforeObjective": 4743},
-            { "reply": 9134, "next": 9010, "beforeQuest": 741 },
-            { "reply": 9137, "next": 9007 },
-            { "reply": 9982, "next": 9505, "beforeQuest": 757 },
-            { "reply": 12974, "next": 11642, "beforeQuest": 936 },
-            { "reply": 9138 }
-          ]
-        },
+        {"message": 9006, "choices": [{"reply": 12981, "next": 11646, "quest": 936, "beforeObjective": 5665, "completes": 5665, "params": [[30, 5665]], "afterObjective": 5664, "criterion": "PO=12524", "holds": 13226}, {"reply": 12982, "next": 11647, "quest": 936, "beforeObjective": 5675, "completes": 5675, "params": [[30, 5675]], "afterObjective": 5674, "criterion": "PO=12524", "holds": 13229}, {"reply": 12988, "next": 11652, "quest": 936, "beforeObjective": 5677, "completes": 5677, "params": [[30, 5677]], "afterObjective": 5683, "completesAll": [5677, 5679, 5684], "criterion": "PO=12524&PO>13235,9&PO=13236&PO=13237"}, {"reply": 9991, "next": 9512, "quest": 757, "afterObjective": 4819, "beforeObjective": 4820, "holds": 12524}, {"reply": 9994, "next": 9514, "quest": 757, "afterObjective": 4822, "beforeObjective": 4823}, {"reply": 10002, "next": 9516, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825, "holds": 12525}, {"reply": 10025, "next": 9529, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830}, {"reply": 9281, "next": 9116, "quest": 755, "beforeObjective": 4743}, {"reply": 9134, "next": 9010, "beforeQuest": 741}, {"reply": 9137, "next": 9007}, {"reply": 9982, "next": 9505, "beforeQuest": 757}, {"reply": 12974, "next": 11642, "beforeQuest": 936, "criterion": "Qf=757&PO=12524&Sc=979"}, {"reply": 9138}]},
         {
           "message": 9007,
           "choices": [
@@ -141519,13 +141525,7 @@
             { "reply": 12976, "next": 11643 }
           ]
         },
-        {
-          "message": 11643,
-          "choices": [
-            { "reply": 12977, "next": 11644, "startsQuest": 936, "params": [[34, 936]] },
-            { "reply": 12978 }
-          ]
-        },
+        {"message": 11643, "choices": [{"reply": 12977, "next": 11644, "startsQuest": 936, "params": [[34, 936]], "criterion": "Qf=757&PO=12524&Sc=979"}, {"reply": 12978}]},
         {
           "message": 11644,
           "choices": [
@@ -141537,21 +141537,49 @@
           "choices": [
             { "reply": 12975 }
           ]
-        }
+        },
+        {"message": 9512, "choices": [{"reply": 9990, "next": 9513, "quest": 757, "afterObjective": 4819, "beforeObjective": 4820}]},
+        {"message": 9513, "choices": [{"reply": 9989, "quest": 757, "afterObjective": 4819, "beforeObjective": 4820, "completes": 4820, "params": [[30, 4820]]}]},
+        {"message": 9514, "choices": [{"reply": 9993, "next": 9515, "quest": 757, "afterObjective": 4822, "beforeObjective": 4823}]},
+        {"message": 9515, "choices": [{"reply": 9992, "quest": 757, "afterObjective": 4822, "beforeObjective": 4823, "completes": 4823, "params": [[30, 4823]]}]},
+        {"message": 9516, "choices": [{"reply": 10001, "next": 9517, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9517, "choices": [{"reply": 10000, "next": 9518, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9518, "choices": [{"reply": 9996, "next": 9519, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}, {"reply": 9997, "next": 9520, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}, {"reply": 9998, "next": 9521, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}, {"reply": 9999, "next": 9523, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9519, "choices": [{"reply": 9995, "next": 9518, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9520, "choices": [{"reply": 10003, "next": 9518, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9523, "choices": [{"reply": 10006, "next": 9518, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9521, "choices": [{"reply": 10005, "next": 9522, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9522, "choices": [{"reply": 10004, "next": 9524, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}, {"reply": 10008, "next": 9525, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}, {"reply": 10009, "next": 9526, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}, {"reply": 10007, "next": 9527, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9524, "choices": [{"reply": 10010, "next": 9522, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9525, "choices": [{"reply": 10011, "next": 9522, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9526, "choices": [{"reply": 10012, "next": 9522, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825}]},
+        {"message": 9527, "choices": [{"reply": 10014, "next": 9528, "quest": 757, "afterObjective": 4824, "beforeObjective": 4825, "completes": 4825, "params": [[30, 4825]]}]},
+        {"message": 9528, "choices": [{"reply": 10013}]},
+        {"message": 9529, "choices": [{"reply": 10024, "next": 9530, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830}]},
+        {"message": 9530, "choices": [{"reply": 10015, "next": 9531, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL<51", "gives": 802, "givesCount": 1}, {"reply": 10016, "next": 9532, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL<51", "gives": 806, "givesCount": 1}, {"reply": 10017, "next": 9533, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>50&PL<101", "gives": 803, "givesCount": 1}, {"reply": 10018, "next": 9534, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>50&PL<101", "gives": 807, "givesCount": 1}, {"reply": 10019, "next": 9535, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>100&PL<151", "gives": 804, "givesCount": 1}, {"reply": 10020, "next": 9536, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>100&PL<151", "gives": 808, "givesCount": 1}, {"reply": 10021, "next": 9537, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>150", "gives": 804, "givesCount": 2}, {"reply": 10022, "next": 9538, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830, "completes": 4830, "params": [[30, 4830]], "criterion": "PL>150", "gives": 808, "givesCount": 2}, {"reply": 10023, "quest": 757, "afterObjective": 4829, "beforeObjective": 4830}]},
+        {"message": 9531, "choices": []},
+        {"message": 9532, "choices": []},
+        {"message": 9533, "choices": []},
+        {"message": 9534, "choices": []},
+        {"message": 9535, "choices": []},
+        {"message": 9536, "choices": []},
+        {"message": 9537, "choices": []},
+        {"message": 9538, "choices": []},
+        {"message": 11646, "choices": [{"reply": 12980}]},
+        {"message": 11647, "choices": [{"reply": 12985, "next": 11648}]},
+        {"message": 11648, "choices": [{"reply": 12984, "next": 11649}]},
+        {"message": 11649, "choices": [{"reply": 12983, "next": 11650}]},
+        {"message": 11650, "choices": [{"reply": 12986}]},
+        {"message": 11652, "choices": [{"reply": 12987}]}
       ],
-      "why": "Matt Hematik at Vulkania's village [-50,44] (Dofus pour les noobs («Cratère d'admission»)): «Question him about access to the Pinki Crater» (9134, only for whoever has done «Primer contacto») -> 9010 -> «Find out more» (9133) -> 9011 (six pieces of the Totem Erarious are hidden across the archipelago) -> «Get the clues on where to search» (9132) starts 741 -> 9012/9013/9014 (head and body, arms, legs). While it is under way he opens with 9020 («how's the Totem hunt going?»): «Hand over the six pieces of the Totem» (9146, once the six parts are found) ticks 4711, gives the Totem Erarious (12497) -> 9021; «Listen to the clues again» (9145) -> 9016..9019; «Say that you're working on it» (9144) leaves. INFERRED: the reply-to-line wiring of 9130-9148 (the client carries the sentences and answers but not which go together); the introductory chain 9137/9136/9135 -> 9007/9008/9009 is the opening of his chaos talk. The quests he gives after 741 (731, 924, 757, 936) are not authored here. Follow-ups of 741 kept offered: «El secreto del golfo Petardo» (757, after 756): «Ask what his work involves» (9982) -> 9505 (Tarada Bay) -> 9506 -> 9507 -> 9508 (a nose around?) -> «Accept and leave for Tarada Bay» (9983) starts it, 9984 refuses. «¡Corazones trueno!» (936, after 756 and 757): «Ask if he's had any news about the illicit goings-on» (12974) -> 11642 -> «Ask for more information» (12976) -> 11643 -> «Accept his offer of work» (12977) starts it -> 11644 -> 11645 (Anonimoy Island), 12978 refuses. Wiring INFERRED: the client carries the sentences and answers but not which go together."
+      "why": "Matt Hematik at Vulkania's village [-50,44] (Dofus pour les noobs («Cratère d'admission»)): «Question him about access to the Pinki Crater» (9134, only for whoever has done «Primer contacto») -> 9010 -> «Find out more» (9133) -> 9011 (six pieces of the Totem Erarious are hidden across the archipelago) -> «Get the clues on where to search» (9132) starts 741 -> 9012/9013/9014 (head and body, arms, legs). While it is under way he opens with 9020 («how's the Totem hunt going?»): «Hand over the six pieces of the Totem» (9146, once the six parts are found) ticks 4711, gives the Totem Erarious (12497) -> 9021; «Listen to the clues again» (9145) -> 9016..9019; «Say that you're working on it» (9144) leaves. INFERRED: the reply-to-line wiring of 9130-9148 (the client carries the sentences and answers but not which go together); the introductory chain 9137/9136/9135 -> 9007/9008/9009 is the opening of his chaos talk. The quests he gives after 741 (731, 924, 757, 936) are not authored here. Follow-ups of 741 kept offered: «El secreto del golfo Petardo» (757, after 756): «Ask what his work involves» (9982) -> 9505 (Tarada Bay) -> 9506 -> 9507 -> 9508 (a nose around?) -> «Accept and leave for Tarada Bay» (9983) starts it, 9984 refuses. «¡Corazones trueno!» (936, after 756 and 757): «Ask if he's had any news about the illicit goings-on» (12974) -> 11642 -> «Ask for more information» (12976) -> 11643 -> «Accept his offer of work» (12977) starts it -> 11644 -> 11645 (Anonimoy Island), 12978 refuses. Wiring INFERRED: the client carries the sentences and answers but not which go together. DPLN Le Secret de la baie Tarad (757). Client dialogues 9504–9554 and the 3.6 map elements. INFERRED links, cells and level brackets for the two alternate rewards. DPLN and Dofuserie, Des Kœurs du tonnerre ! (936). Client catalogue 1552 and NPC lines 11642–11739. INFERRED reply links."
     },
     {
       "npc": 1467,
       "map": 0,
       "opening": 9030,
       "lines": [
-        {
-          "message": 9030,
-          "choices": [
-            { "reply": 9156, "next": 9031 }
-          ]
-        },
+        {"message": 9030, "choices": [{"reply": 13222, "next": 11798, "quest": 758, "beforeObjective": 5692}, {"reply": 9156, "next": 9031}]},
         {
           "message": 9031,
           "choices": [
@@ -141582,9 +141610,11 @@
         {
           "message": 9035,
           "choices": []
-        }
+        },
+        {"message": 11798, "choices": [{"reply": 13221, "next": 11799, "quest": 758, "beforeObjective": 5692}]},
+        {"message": 11799, "choices": [{"reply": 13220, "quest": 758, "beforeObjective": 5692, "completes": 5692, "params": [[30, 5692]]}]}
       ],
-      "why": "The guardian of the Pinki Crater [-51,40] (Dofus pour les noobs («Cratère d'admission»), where he is G.O. Cortek): his goblin (9030) -> «Try to understand what he's on about» (9156) -> 9031 -> «Find out more about the Pinki Crater» (9157) -> 9032 (give the Totem or show the stamp) -> «Hand over the Totem Erarious» (9161) hands the Totem (12497) over and ends the quest: 9033 -> «Go down into the crater» (9159); «Ask where you can find the Totem» (9163) -> 9034; «Ask what is in the crater» (9165) -> 9035. INFERRED wiring. The stamped passport (9162) admits returning visitors after 741, while Vulkania is open. «Ask what is in the crater» (9165) -> 9035 (Grozilla and Grasmera) is the step line of «¿Ser un héroe? ¿Es cuestión de actitud!» (731) and then «¿Cómo se hace uno héroe?» (924), both Qf=741; both share the same step dialogue and prerequisite, so offer each available quest independently (INFERRED simultaneous start). Wiring INFERRED: the client carries the sentences and answers but not which go together."
+      "why": "The guardian of the Pinki Crater [-51,40] (Dofus pour les noobs («Cratère d'admission»), where he is G.O. Cortek): his goblin (9030) -> «Try to understand what he's on about» (9156) -> 9031 -> «Find out more about the Pinki Crater» (9157) -> 9032 (give the Totem or show the stamp) -> «Hand over the Totem Erarious» (9161) hands the Totem (12497) over and ends the quest: 9033 -> «Go down into the crater» (9159); «Ask where you can find the Totem» (9163) -> 9034; «Ask what is in the crater» (9165) -> 9035. INFERRED wiring. The stamped passport (9162) admits returning visitors after 741, while Vulkania is open. «Ask what is in the crater» (9165) -> 9035 (Grozilla and Grasmera) is the step line of «¿Ser un héroe? ¿Es cuestión de actitud!» (731) and then «¿Cómo se hace uno héroe?» (924), both Qf=741; both share the same step dialogue and prerequisite, so offer each available quest independently (INFERRED simultaneous start). Wiring INFERRED: the client carries the sentences and answers but not which go together. DPLN Les Bons Comptes font les bons amis (758). Client note sheets 375693, 375697 and 375701, gifts and reply IDs. INFERRED links between the client's lines."
     },
     {
       "npc": 3134,

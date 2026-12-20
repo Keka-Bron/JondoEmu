@@ -346,10 +346,11 @@ namespace Jondo.Unity.Server.Managers
                     Answer objectiveState = facts.State.Achievements.ObjectiveState((int)value);
                     return objectiveState == Answer.Unknown ? Answer.Unknown : Truth(objectiveState == Answer.True, op);
 
-                // Sv is the server-wide, week-long world quest where players gather items to open
-                // the Grozilla and Grasmera door. Its event ID and state are not mapped yet, so keep
-                // it Unknown until both are authoritative.
-                case "Sv": return Answer.Unknown;
+                // Only 970 is identified, by quest 758 and its three note sheets.
+                case "Sv":
+                    if (condition.Args.Count != 2 || condition.Args[0] != "970" || value is < 1 or > 3)
+                        return Answer.Unknown;
+                    return Compare(VulkaniaWager.Sheet(QuestLog.Clock()), op, value);
 
                 // A yearly event or a content switch, the client's StaticCriterion, which only the
                 // real server judges: answered only where its meaning is known (SeasonalEvents.IsKnown),
@@ -490,7 +491,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 var step = facts.Book.Step(run.StepId);
                 if (step == null) continue;
-                pending.AddRange(step.Objectives.Select(o => o.Id).Where(id => !run.Done.Contains(id)));
+                pending.AddRange(step.Objectives.Select(o => o.Id).Where(id => run.IncludesObjective(id) && !run.Done.Contains(id)));
             }
             return op switch
             {
