@@ -43,8 +43,16 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The level a profession reaches.</summary>
         public const int MaxLevel = 200;
 
-        /// <summary>What one harvest gives. Measured three times with different quantities.</summary>
+        /// <summary>What one harvest gives at the lowest resource level. Measured three times with different quantities.</summary>
         public const int PerGather = 10;
+
+        /// <summary>
+        /// What one harvest of a resource of this level gives: ten, plus one for every five levels of the
+        /// resource. The client's own job window lists exactly that per resource (ash 10, chestnut at
+        /// level 20 14, 60 22, 70 24): it computes the column itself, the server sends no experience in
+        /// the job description. The three measured harvests were all low-level wood, hence the flat ten.
+        /// </summary>
+        public static int ForGathering(int resourceLevel) => PerGather + Math.Max(0, resourceLevel) / 5;
 
         /// <summary>Default XP ratio is 100% of a level</summary>
         public const int DefaultCraftXpRatio = 100;

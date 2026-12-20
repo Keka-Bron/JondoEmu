@@ -172,7 +172,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         private static long ExperienceFor(Resources.Resource r) => ServerSettings.WithBonus(
-            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.PerGather,
+            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.ForGathering(r.LevelMin),
                 Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent);
 
         private static async Task ShowStateAsync(GameSession session, Resources.Resource r, int instance, ResourceState state)
@@ -337,7 +337,7 @@ namespace Jondo.Unity.Server.Handlers
                 await ResourceProtectors.MayComeOutAsync(session.Stream, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
-                                  $"+{(teaches ? JobExperience.PerGather : 0)} exp, level {nivel}" +
+                                  $"+{(teaches ? ExperienceFor(resource) : 0)} exp, level {nivel}" +
                                   (subeNivel ? " (level up!)" : "") + $", map {resource.MapId}.");
             }
             catch (Exception ex)

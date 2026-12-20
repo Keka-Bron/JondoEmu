@@ -254,5 +254,19 @@ namespace Jondo.Unity.Tests.Economy
             command.Parameters.AddWithValue("$id", character);
             command.ExecuteNonQuery();
         }
+
+        /// <summary>
+        /// A harvest is worth ten plus one for every five levels of the resource: the job window's own
+        /// resource list (ash 10, chestnut 14, level 60 22, level 70 24), which the client computes.
+        /// </summary>
+        [Theory]
+        [InlineData(1, 10)]
+        [InlineData(20, 14)]
+        [InlineData(40, 18)]
+        [InlineData(60, 22)]
+        [InlineData(70, 24)]
+        [InlineData(200, 50)]
+        public void A_harvest_is_worth_ten_plus_a_fifth_of_the_resource_level(int resourceLevel, int expected)
+            => Assert.Equal(expected, Server.Managers.JobExperience.ForGathering(resourceLevel));
     }
 }
