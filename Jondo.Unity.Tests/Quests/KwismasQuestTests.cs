@@ -34,6 +34,42 @@ public sealed class KwismasQuestTests
         Assert.Equal((875, 5317, 12895, 7), (star.Quest, star.Completes, star.Takes, star.TakesCount));
     }
 
+    [Fact]
+    public void The_stars_start_with_Leo_and_never_by_landing()
+    {
+        Assert.Null(Book.Value.Of(-878));
+        var leo = NpcDialogueContent.For(Dialogues.Value, 1545, 66062340)!;
+        Assert.Contains(leo.Line(10711)!.Choices, c => c.Reply == 11827 && c.BeforeQuest == 878);
+        var starts = leo.Lines.SelectMany(l => l.Choices.Select(c => (l.Message, Choice: c)))
+            .Where(x => x.Choice.StartsQuest == 878).ToList();
+        Assert.Equal((10713, 11823L), Assert.Single(starts.Select(x => (x.Message, (long)x.Choice.Reply))));
+    }
+
+    [Fact]
+    public void The_chestnuts_start_only_with_the_promise_to_fetch_them()
+    {
+        var starts = Workshop(1522).Lines.SelectMany(l => l.Choices)
+            .Where(c => c.StartsQuest == 848 || c.AlsoStartsQuests.Contains(848)).ToList();
+        Assert.NotEmpty(starts);
+        Assert.All(starts, c => Assert.Equal(11452L, (long)c.Reply));
+        // Asking about the star starts the star's own quest, not the chestnuts'.
+        Assert.All(Workshop(1522).Lines.SelectMany(l => l.Choices).Where(c => c.Reply == 11455 && c.StartsQuest != 0),
+            c => Assert.Equal(875, c.StartsQuest));
+    }
+
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(5, false)]
+    [InlineData(60, true)]
+    [InlineData(421, false)]
+    public void Giving_the_race_up_is_not_the_answer_to_its_starting_signal(int seconds, bool offered)
+    {
+        var rules = NpcDialogueContent.For(Dialogues.Value, 1527, 66062850)!.Line(10691)!;
+        var giveUp = Assert.Single(rules.Choices, c => c.Reply == 14857);
+        Assert.Equal(offered, Criterion.Met(giveUp.Criterion, c =>
+            (c.Operator == '<' ? seconds < c.Value : seconds > c.Value) ? Answer.True : Answer.False));
+    }
+
     [Theory]
     [InlineData(12, 23, 22, false)]
     [InlineData(12, 23, 23, true)]

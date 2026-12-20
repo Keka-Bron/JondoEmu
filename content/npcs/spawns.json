@@ -75,6 +75,8 @@
     {"npc": 4765, "map": 195299340, "cell": 343, "orientation": 3, "criterion": "Qa=2055&Qo>14778", "why": "INFERRED walkable party positions. DPLN Groocse vous souhaite un Joyeux Nowel, decorated interior at [-31,-85]."},
     {"npc": 4766, "map": 195299340, "cell": 354, "orientation": 3, "criterion": "Qa=2055&Qo>14778", "why": "INFERRED walkable party positions. DPLN Groocse vous souhaite un Joyeux Nowel, decorated interior at [-31,-85]."},
     {"npc": 4767, "map": 195299340, "cell": 360, "orientation": 3, "criterion": "Qa=2055&Qo>14778", "why": "INFERRED walkable party positions. DPLN Groocse vous souhaite un Joyeux Nowel, decorated interior at [-31,-85]."},
+    {"npc": 1416, "map": 66061314, "cell": 272, "remove": true, "why": "Suppress the generated placement behind the workshop and its sign."},
+    {"npc": 1416, "map": 66061314, "cell": 397, "orientation": 1, "why": "Scooger outdoors in front of his workshop: the generated cell (272) is behind the building and its sign, where nobody sees him. Inferred clear cell."},
     {"npc": 4733, "map": 66061314, "cell": 325, "orientation": 3, "criterion": "Sc=90001&Qf=877&Qf!2055", "why": "INFERRED clear cell with Groocse on the native Larmey map. DPLN Groocse se fait sonner les cloches."},
     {"npc": 1233, "map": 88082199, "cell": 315, "orientation": 3, "criterion": "Sc=90001", "why": "INFERRED clear cell near Félix. Native giver location and DPLN Groocse se fait sonner les cloches."},
     {"npc": 1419, "map": 66192898, "cell": 305, "orientation": 3, "criterion": "Sc=90001", "why": "INFERRED walkable cell on Balt Azaw's native objective map [-37,-86]. DPLN Bien lubrifier pour mieux tirer."},
@@ -7275,11 +7277,11 @@
       "why": "Hector Kwismas's boat to Kwismas Island, at the Madrestam port [8,-6] beside the moored boat: he stands there only while the server's Kwismas event runs (Sc=90001, the Events page), and his line 3254 offers the crossing."
     },
     {
-      "map": 66060293,
+      "map": 66062340,
       "npc": 795,
-      "cell": 118,
+      "cell": 332,
       "orientation": 3,
-      "why": "Hector Kwismas on Kwismas Island's shore [-34,-83], where his boat lands: always there, so a player left on the island when the event closes can still sail back to Madrestam (his line 3255)."
+      "why": "Hector Kwismas at Kwismas Island's port [-30,-84], on the wooden bridge beside the moored ship: always there, so a player left on the island when the event closes can still sail back to Madrestam (his line 3255)."
     },
     {
       "map": 118229250,
