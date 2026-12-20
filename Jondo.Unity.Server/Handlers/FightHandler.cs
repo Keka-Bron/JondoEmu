@@ -6022,7 +6022,7 @@ namespace Jondo.Unity.Server.Handlers
             int cierre = fight.SiguienteAccion();
             await ATodosAsync(fight, new Game.SequenceEndEvent(cierre, caster.Id));
 
-            Program.LogDebug($"[Fight] Casts spell {spell} (grade {spellLevel}) at cell " +
+            Program.LogDebug($"[Fight] Casts spell {spell} (grade {grade}, level row {spellLevel}) at cell " +
                              $"{cell} for {cost} AP; {caster.CurrentAP} left.");
 
             if (await EffectEndedTheFightAsync(stream, fight)) return;

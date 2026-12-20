@@ -397,6 +397,9 @@ namespace Jondo.Unity.World.Combat
                 PrisonGlyph, PreviewMark, DispelPreviewMarks, DispelGlyphsOnCell, CasterFollowsTarget,
                 TeleportFacing, EnableCell, DisableCell, SpellImmunity,
                 CreateHitbox, RemoveHitbox,
+                // No characteristic of their own, but the engine reads them back from the buff row
+                // (Fighter.ControlTaken, the behaviour and turn-length lookups): not panel-only.
+                TakesControl, MonsterBehaviour, EntityTurnDuration,
             };
 
             for (int damage = FirstDamage; damage <= LastDamage; damage++) known.Add(damage);
