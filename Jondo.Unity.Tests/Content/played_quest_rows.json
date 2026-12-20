@@ -1,6 +1,66 @@
 {
  "_": ["The content rows each played quest stands on (written by quest_rows.py lock).", "A test checks each is still there: an edit that drops another quest's row fails the suite.", "Remove a row here only when the quest was replayed without it. The proposed Frigost review migration is separately recorded in docs/frigost-targeted-revalidation.json; it retains the historical rows and names the focused server/protocol replay tests (not new full native-client playthroughs)."],
  "quests": {
+  "927": [
+    {"file":"npcs/dialogues.json","npc":1607,"map":0,"line":11679,"reply":13036},
+    {"file":"npcs/dialogues.json","npc":1607,"map":0,"line":11680,"reply":13028},
+    {"file":"npcs/dialogues.json","npc":1606,"map":0,"line":11664,"reply":13013},
+    {"file":"npcs/dialogues.json","npc":1606,"map":0,"line":11665,"reply":13005},
+    {"file":"quests/criteria.json","objective":5655,"_list":"objectives"},
+    {"file":"quests/criteria.json","objective":5656,"_list":"objectives"}
+  ],
+  "738": [
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9262},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9268},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9263},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"line":9262,"reply":9175},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"line":9268,"reply":9509},
+    {"file":"quests/objectives.json","objective":4783,"quest":738,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4784,"quest":738,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4786,"quest":738,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4787,"quest":738,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4788,"quest":738,"kind":"order","_list":"bindings"}
+  ],
+  "739": [
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9263},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9269},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9266},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"line":9263,"reply":9176},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"line":9269,"reply":9510},
+    {"file":"quests/objectives.json","objective":4789,"quest":739,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4790,"quest":739,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4791,"quest":739,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4792,"quest":739,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4793,"quest":739,"kind":"order","_list":"bindings"}
+  ],
+  "740": [
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9266},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"opening":9270},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"line":9266,"reply":9177},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"line":9270,"reply":9511},
+    {"file":"npcs/dialogues.json","npc":1458,"map":0,"line":9270,"reply":10064},
+    {"file":"quests/objectives.json","objective":4794,"quest":740,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4795,"quest":740,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4796,"quest":740,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4797,"quest":740,"kind":"order","_list":"bindings"},
+    {"file":"quests/objectives.json","objective":4798,"quest":740,"kind":"order","_list":"bindings"}
+  ],
+  "929": [
+    {"file":"npcs/dialogues.json","npc":1607,"map":0,"line":11679,"reply":13036},
+    {"file":"npcs/dialogues.json","npc":1607,"map":0,"line":11680,"reply":13028},
+    {"file":"npcs/dialogues.json","npc":1606,"map":0,"line":11664,"reply":13013},
+    {"file":"npcs/dialogues.json","npc":1606,"map":0,"line":11665,"reply":13005},
+    {"file":"quests/criteria.json","objective":5657,"_list":"objectives"},
+    {"file":"quests/criteria.json","objective":5658,"_list":"objectives"}
+  ],
+  "933": [
+    {"file":"npcs/dialogues.json","npc":1607,"map":0,"line":11679,"reply":13037},
+    {"file":"npcs/dialogues.json","npc":1607,"map":0,"line":11681,"reply":13030},
+    {"file":"npcs/dialogues.json","npc":1606,"map":0,"line":11664,"reply":13014},
+    {"file":"npcs/dialogues.json","npc":1606,"map":0,"line":11666,"reply":13008},
+    {"file":"quests/criteria.json","objective":8625,"_list":"objectives"},
+    {"file":"quests/criteria.json","objective":8626,"_list":"objectives"}
+  ],
   "2449": [
     {"file":"quests/objectives.json","quest":2449,"objective":18523,"kind":"enter","_list":"bindings"},
     {"file":"quests/objectives.json","quest":2449,"objective":18524,"kind":"order","_list":"bindings"},

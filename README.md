@@ -654,7 +654,7 @@ played through.
 | Ohwymi | `██████████` **100%** | 36/36 |
 | Krosmoz | `██████████` **100%** | 18/18 |
 | Towers of the Brotherhood of the Forgotten | `██████████` **100%** | 18/18 |
-| Archipelago of Vulkania | `█████░░░░░` **48%** | 29/60 |
+| Archipelago of Vulkania | `██████░░░░` **58%** | 35/60 |
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
 | Bonta Alignment | `███░░░░░░░` **26%** | 30/115 |
@@ -675,11 +675,13 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **74.8%** | **1478/1976** |
+| **All quests** | **75.1%** | **1484/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
 World Quests is complete at 145/145. See the [native runs, rewards and count reconciliation](docs/world-quests-native-validation.md).
+
+[Vulkania client runs and rewards](docs/vulkania-quest-validation.md) document the clan and Safari quests.
 
 [Ecaflipus client replays and reward checks](docs/ecaflipus-quest-validation.md) document the 24th entry and the corrected routes.
 
