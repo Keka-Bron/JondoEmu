@@ -48,6 +48,7 @@
     }
   ],
   "passages": [
+    {"map": 88080663, "cell": 94, "toMap": 99090947, "toCell": 275, "why": "DPLN Pour vivre heureux. INFERRED plate cells, lever and gate timings, hidden floor tile and landing cells. The four miners hold two rooms while the fifth pulls the cart lever in the next room."},
     {"map": 185861637, "cell": 366, "toMap": 97255957, "toCell": 469, "criterion": "Qa=936&Qo>5671", "why": "INFERRED from the mine's return (505278 to 366 behind the cliff), DPLN Des Kœurs du tonnerre ! [-3,-4]. The landing is next to exit 483."},
     {"map": 74974727, "cell": 160, "toMap": 74975751, "toCell": 300, "criterion": "Sc=979&Qf=741&PL<51", "why": "INFERRED: Tourists room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},
     {"map": 74974727, "cell": 175, "toMap": 74975751, "toCell": 300, "criterion": "Sc=979&Qf=741&PL<51", "why": "INFERRED: Tourists room. Client stair at 161 has no walkable cell. Use the two adjacent walkable cells on the landing. DPLN Grozilla et Grasmera III, first Krokille room."},

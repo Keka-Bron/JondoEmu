@@ -1,5 +1,6 @@
 {
   "circuits": [
+    {"id": "porco-mine-cart", "activation": "anyLever", "openSeconds": 60, "banks": [{"map": 30672646, "plates": [285, 274]}, {"map": 30672643, "plates": [297, 288]}], "remoteLever": {"map": 30672384, "lever": 496931, "skill": 179, "type": -1}, "faces": [{"map": 30672384, "elements": [462778, 505738], "drawn": [462778], "obstacles": [409], "closedState": 0, "openState": 1}], "why": "DPLN Pour vivre heureux. INFERRED plate cells, lever and gate timings, hidden floor tile and landing cells. The four miners hold two rooms while the fifth pulls the cart lever in the next room."},
     {
       "id": "saharach-elemental-doors",
       "activation": "allLeversWhileOccupied",

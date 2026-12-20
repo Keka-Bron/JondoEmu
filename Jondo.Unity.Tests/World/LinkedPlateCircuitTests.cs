@@ -44,6 +44,18 @@ public sealed class LinkedPlateCircuitTests
     }
 
     [Fact]
+    public void Remote_lever_requires_both_occupied_rooms_and_the_correct_control()
+    {
+        var c = Small(C.Activation.AnyLever) with { RemoteLever = new(103, 13, 179, -1, []) };
+        var w = new C.Window();
+        var four = Four(c);
+        Assert.Null(w.Pull(c, 101, 11, four, Epoch));
+        Assert.Null(w.Pull(c, 103, 13, four.Take(3).ToArray(), Epoch));
+        Assert.NotNull(w.Pull(c, 103, 13, four, Epoch));
+        Assert.False(w.IsOpen(Epoch.AddSeconds(11)));
+    }
+
+    [Fact]
     public void A_puller_on_one_of_the_four_plates_does_not_require_a_fifth_character()
     {
         var c = Small(); var w = new C.Window(); var people = Four(c);

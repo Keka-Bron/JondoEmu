@@ -12,6 +12,7 @@
     "Levers and their target states are defined separately in interactive_triggers.json."
   ],
   "gates": [
+    {"map": 30672658, "element": 496928, "cells": [272, 273], "why": "DPLN Pour vivre heureux. INFERRED plate cells, lever and gate timings, hidden floor tile and landing cells. The four miners hold two rooms while the fifth pulls the cart lever in the next room."},
     {
       "map": 34340864,
       "element": 442571,

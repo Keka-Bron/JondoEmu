@@ -15,6 +15,7 @@
     "Prefer defining gate cells once in interactive_gates.json, independently from these actions."
   ],
   "triggers": [
+    {"map": 30672658, "element": 496932, "targets": [{"element": 496928, "state": 1, "timeoutSeconds": 45}], "why": "DPLN Pour vivre heureux. INFERRED plate cells, lever and gate timings, hidden floor tile and landing cells. The four miners hold two rooms while the fifth pulls the cart lever in the next room."},
     {"map": 216531204, "element": 522418, "targets": [{"element": 523273, "targetMap": 216531208, "state": 1, "timeoutSeconds": 30}], "why": "DPLN Dapyus n'est pas doué and Dofuserie. The catalogue asks for eight guards in 9927. INFERRED 30-second lever window and guard cell. Release after victory, then escort 2132 to Amayiro."},
     {
       "map": 34340864,

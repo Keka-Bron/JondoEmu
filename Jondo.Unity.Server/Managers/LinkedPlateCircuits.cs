@@ -21,7 +21,11 @@ internal static class LinkedPlateCircuits
     internal enum Activation { AnyLever, AllLeversWhileOccupied }
     internal sealed record Bank(long Map, int Lever, int Skill, int Type, int[] Plates);
     internal sealed record Face(long Map, int[] Elements, int[] Drawn, int[] Obstacles, int ClosedState, int OpenState);
-    internal sealed record Circuit(string Id, Activation Policy, TimeSpan OpenFor, Bank[] Banks, Face[] Faces);
+    internal sealed record Circuit(string Id, Activation Policy, TimeSpan OpenFor, Bank[] Banks, Face[] Faces, Bank? RemoteLever = null)
+    {
+        // The Porco mine has two rooms of plates but only one lever, in a third room.
+        public Bank[] Controls => RemoteLever is { } lever ? [lever] : Banks;
+    }
     internal readonly record struct Presence(Guid Session, long Character, long Map, int Cell, long Revision);
 
     /// <summary>One shared window and one set of pending controls for all faces.</summary>
@@ -41,7 +45,7 @@ internal static class LinkedPlateCircuits
             lock (_sync)
             {
                 if (_until > now) return null;
-                if (!circuit.Banks.Any(bank => bank.Map == map && bank.Lever == lever)) return null;
+                if (!circuit.Controls.Any(bank => bank.Map == map && bank.Lever == lever)) return null;
                 var slots = circuit.Banks.SelectMany(bank => bank.Plates.Select(cell => (bank.Map, Cell: cell))).ToArray();
                 // A single character, even present in a duplicate connection, cannot fill two plates.
                 var unique = current.GroupBy(p => p.Character).Where(g => g.Key > 0 && g.Count() == 1).Select(g => g.Single()).ToArray();
@@ -56,7 +60,7 @@ internal static class LinkedPlateCircuits
                 if (!_occupants.SequenceEqual(snapshot)) _controls.Clear();
                 _occupants = snapshot;
                 _controls.Add((map, lever));
-                if (circuit.Policy == Activation.AllLeversWhileOccupied && _controls.Count != circuit.Banks.Length) return null;
+                if (circuit.Policy == Activation.AllLeversWhileOccupied && _controls.Count != circuit.Controls.Length) return null;
                 _controls.Clear();
                 _occupants = [];
                 _until = now + circuit.OpenFor;
@@ -129,7 +133,7 @@ internal static class LinkedPlateCircuits
         }
     }
     private static bool Current(Entry entry) => Load().Contains(entry);
-    internal static IEnumerable<Bank> LeversOn(long map) => Load().SelectMany(e => e.Circuit.Banks).Where(b => b.Map == map);
+    internal static IEnumerable<Bank> LeversOn(long map) => Load().SelectMany(e => e.Circuit.Controls).Where(b => b.Map == map);
     internal static IEnumerable<Face> FacesOn(long map) => Load().SelectMany(e => e.Circuit.Faces).Where(f => f.Map == map);
     private static Entry? ForFace(long map, int element)
         => Load().SingleOrDefault(e => e.Circuit.Faces.Any(f => f.Map == map && f.Elements.Contains(element)));
@@ -152,7 +156,7 @@ internal static class LinkedPlateCircuits
 
     internal static Presence[] ReadOccupants(Circuit circuit, IEnumerable<GameSession> sessions)
     {
-        var maps = circuit.Banks.Select(b => b.Map).ToHashSet();
+        var maps = circuit.Banks.Concat(circuit.Controls).Select(b => b.Map).ToHashSet();
         var result = new List<Presence>();
         foreach (var session in sessions)
         {
@@ -173,9 +177,9 @@ internal static class LinkedPlateCircuits
     internal static async Task<bool> TryUseAsync(GameSession puller, long map, int element)
     {
         await ReloadSettled;
-        var entry = Load().SingleOrDefault(e => e.Circuit.Banks.Any(b => b.Map == map && b.Lever == element));
+        var entry = Load().SingleOrDefault(e => e.Circuit.Controls.Any(b => b.Map == map && b.Lever == element));
         if (entry == null) return false;
-        var bank = entry.Circuit.Banks.Single(b => b.Map == map && b.Lever == element);
+        var bank = entry.Circuit.Controls.Single(b => b.Map == map && b.Lever == element);
         // The caller has already resolved the real map/element/skill instance.
         await puller.SendAsync(InteractiveUseMessages.Started(puller, element, bank.Skill));
         try
@@ -286,15 +290,21 @@ internal static class LinkedPlateCircuits
                 _ => throw new InvalidDataException("An explicit reviewed lever policy is required")
             };
             int seconds = row.GetProperty("openSeconds").GetInt32();
-            var banks = row.GetProperty("banks").EnumerateArray().Select(b => new Bank(
-                b.GetProperty("map").GetInt64(), b.GetProperty("lever").GetInt32(), b.GetProperty("skill").GetInt32(),
-                b.GetProperty("type").GetInt32(), Ints(b, "plates"))).ToArray();
+            Bank Control(JsonElement b, int[] plates) => new(b.GetProperty("map").GetInt64(),
+                b.GetProperty("lever").GetInt32(), b.GetProperty("skill").GetInt32(), b.GetProperty("type").GetInt32(), plates);
+            Bank? remote = row.TryGetProperty("remoteLever", out var control) ? Control(control, []) : null;
+            var banks = row.GetProperty("banks").EnumerateArray().Select(b => remote == null
+                ? Control(b, Ints(b, "plates"))
+                : new Bank(b.GetProperty("map").GetInt64(), 0, 0, 0, Ints(b, "plates"))).ToArray();
             var targets = row.GetProperty("faces").EnumerateArray().Select(f => new Face(f.GetProperty("map").GetInt64(),
                 Ints(f, "elements"), Ints(f, "drawn"), Ints(f, "obstacles"),
                 f.GetProperty("closedState").GetInt32(), f.GetProperty("openState").GetInt32())).ToArray();
+            var declared = new Circuit(id, policy, TimeSpan.FromSeconds(seconds), banks, targets, remote);
             if (id.Length == 0 || result.Any(c => c.Id == id) || seconds <= 0 || seconds > 86400
                 || banks.Length != 2 || banks.Select(b => b.Map).Distinct().Count() != 2
-                || banks.Any(b => b.Map <= 0 || b.Lever <= 0 || b.Skill <= 0 || b.Plates.Length != 2
+                || declared.Controls.Any(b => b.Map <= 0 || b.Lever <= 0 || b.Skill <= 0)
+                || (remote != null && (policy != Activation.AnyLever || banks.Any(b => b.Map == remote.Map)))
+                || banks.Any(b => b.Map <= 0 || b.Plates.Length != 2
                     || b.Plates.Distinct().Count() != 2 || b.Plates.Any(c => c is < 0 or >= 560))
                 || targets.Length == 0 || targets.Any(f => f.Map <= 0 || f.Elements.Length == 0
                     || f.Elements.Any(e => e <= 0) || f.Elements.Distinct().Count() != f.Elements.Length
@@ -302,11 +312,11 @@ internal static class LinkedPlateCircuits
                     || f.Obstacles.Any(c => c is < 0 or >= 560) || f.ClosedState < 0 || f.OpenState < 0
                     || (f.Drawn.Length > 0 && f.ClosedState == f.OpenState)))
                 throw new InvalidDataException("Invalid or incomplete linked circuit " + id);
-            if (banks.Any(b => !controls.Add((b.Map, b.Lever)))
+            if (declared.Controls.Any(b => !controls.Add((b.Map, b.Lever)))
                 || targets.SelectMany(f => f.Elements.Select(e => (f.Map, e))).Any(key => !faces.Add(key))
                 || targets.SelectMany(f => f.Obstacles.Select(cell => (f.Map, cell))).Any(key => !obstacles.Add(key)))
                 throw new InvalidDataException("A control, face or obstacle is declared more than once");
-            result.Add(new(id, policy, TimeSpan.FromSeconds(seconds), banks, targets));
+            result.Add(declared);
         }
         if (controls.Overlaps(faces)) throw new InvalidDataException("A lever cannot also be a guarded gate face");
         return result.ToArray();
@@ -337,9 +347,9 @@ internal static class LinkedPlateCircuits
                 }
                 foreach (var circuit in circuits)
                 {
-                    if (circuit.Banks.Any(b => localMaps.Contains(b.Map)) || circuit.Faces.Any(f => localMaps.Contains(f.Map)))
+                    if (circuit.Banks.Concat(circuit.Controls).Any(b => localMaps.Contains(b.Map)) || circuit.Faces.Any(f => localMaps.Contains(f.Map)))
                         throw new InvalidDataException("Linked circuits cannot replace any legacy gate map");
-                    foreach (var bank in circuit.Banks)
+                    foreach (var bank in circuit.Controls)
                         if (Interactives.ByElementId(bank.Map, bank.Lever).Id == 0 || InteractiveRegistry.HasActionsAt(bank.Map, bank.Lever))
                             throw new InvalidDataException("A linked control must be a real unassigned local lever");
                     foreach (var face in circuit.Faces)
