@@ -165,9 +165,6 @@ namespace Jondo.Unity.Tests.Social
         [Fact]
         public async Task The_options_contact_warnings_are_kept_per_account()
         {
-            // «desde eleccion servidor a eleccion personaje y carga en world»: kpb and koc, empty, id -1.
-            static byte[] Captured(string op) => Convert.FromHexString(
-                "12220a150a13" + Convert.ToHexString(System.Text.Encoding.ASCII.GetBytes("type.ankama.com/" + op)) + "10ffffffffffffffffff01");
             static byte[] Typed(GameRequest request) => new GameCodec().Encode(new(request, -1));
             static async Task Dispatch(GameSession owner, byte[] frame)
                 => Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(owner, frame,
@@ -183,8 +180,10 @@ namespace Jondo.Unity.Tests.Social
                 Assert.False(Contacts.WarnsOnConnection(AccountB));   // three settings, apart
                 await b.Quiet();
 
-                await Dispatch(b.Session, Captured("kpb"));
-                await Dispatch(b.Session, Captured("koc"));
+                // The login capture («desde eleccion servidor a eleccion personaje y carga en world») sends both
+                // empty, id -1: what a false setting encodes to, under every protocol profile.
+                await Dispatch(b.Session, Typed(new ContactWarnOnAchievementCompleteSetRequest(false)));
+                await Dispatch(b.Session, Typed(new ContactWarnOnPermanentDeathSetRequest(false)));
                 Assert.False(Contacts.WarnsOnAchievement(AccountB));
                 Assert.False(Contacts.WarnsOnPermanentDeath(AccountB));
                 await b.Quiet();
