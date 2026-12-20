@@ -14,8 +14,11 @@ namespace JondoOpenWorld
     /// shown with the animator's first animation, whichever it was: for a field of wheat the passage from growing
     /// to cut, so every field stood cut on the maps around and grew the moment the player stepped onto its map.
     /// The server now tells the state of a neighbour's things when the mod asks for the map, and each change of it
-    /// while the map is watched, in a StatedMapUpdateEvent (OpenWorldView), a message it sends for nothing else:
-    /// the mod takes every one (the client's own handler never sees it) and plays the told state; a thing it was
+    /// while the map is watched, in a StatedMapUpdateEvent (OpenWorldView) that begins with a map header (an
+    /// entry with no element): the mod takes those (the client's own handler never sees them) and plays the told
+    /// state. The client also builds that message itself from every map's complementary information, with no
+    /// header: that one is the current map's own and must reach the game, or its things stay hidden and cannot
+    /// be clicked (12/12 to 20/12 no field, tree or chest could be used by a click). A thing it was
     /// told nothing of is shown full (state 0). The ones the player left in another state are the game's own
     /// sprites and keep it (Elements.cs) until the server tells another. Each message begins with the map its things
     /// are of: maps made from one model share their elements' ids (Incarnam's fields side by side carry the same
@@ -91,10 +94,11 @@ namespace JondoOpenWorld
         /// </summary>
         public static bool NeighbourStatesPrefix(Il2Cpp.iwj __0)
         {
+            bool header = false;
             try
             {
                 var list = __0?.frry;
-                if (list == null) return false;
+                if (list == null) return true;
                 long map = 0;
                 for (int i = 0; i < list.Count; i++)
                 {
@@ -102,7 +106,8 @@ namespace JondoOpenWorld
                     if (e == null) continue;
                     int element = e.gafs, state = e.gaft;
                     // The first names the map: no element, the map's id where the cell goes.
-                    if (element < 0) { map = (uint)e.gafr; continue; }
+                    if (element < 0) { map = (uint)e.gafr; header = true; continue; }
+                    if (!header) return true;   // the client's own, from the map's jss: the game's to play
                     if (map == 0) continue;
                     if (ToldStates.Count > 50000) ToldStates.Clear();
                     ToldStates[(map, element)] = state;
@@ -115,7 +120,7 @@ namespace JondoOpenWorld
                     StatesShownAtOnce++;
                 }
             }
-            catch { ElementStateErrors++; }
+            catch { ElementStateErrors++; return !header; }
             return false;
         }
 
