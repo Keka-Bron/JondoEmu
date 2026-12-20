@@ -867,7 +867,7 @@ namespace Jondo.Unity.Server.Network
                         await HouseHandler.KickAsync(session, kick.PlayerId);
                     break;
                 case Game.HouseSellRequest sell:
-                    if (GameEntryDispatch.IsAllowed(session, sell)) await HouseHandler.SetSaleAsync(session, sell.Amount, sell.ForSale, sell.InstanceId);
+                    if (GameEntryDispatch.IsAllowed(session, sell)) await HouseHandler.SetSaleAsync(session, sell.Amount, sell.ForSale, sell.InstanceId, sell.IsInside);
                     break;
                 case Game.LockableChangeCodeRequest change:
                     if (GameEntryDispatch.IsAllowed(session, change))
