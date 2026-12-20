@@ -54,7 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
-    {"npc": 4057, "map": 184685313, "cell": 343, "orientation": 3, "why": "The exit dialogue must be available to every winner of dungeon 107. Only the quest-specific replies need the story conditions."},
+    {"npc": 4057, "map": 184685313, "cell": 343, "orientation": 3, "criterion": "", "why": "The exit dialogue must be available to every winner of dungeon 107. Only the quest-specific replies need the story conditions."},
     {"npc": 1052, "map": 182193153, "cell": 314, "orientation": 3, "criterion": "Qa=423&Qo>1690&Qo<1691&PO=17486", "why": "DPLN Maître des Parchemins, client objectives and map drawings. INFERRED links, cells, gate duration and return routes. Two people above, four with ropes below. The left spring completes the potion. Collect the statue in Ougah’s exit room."},
     {"npc": 6443, "map": 217317380, "cell": 259, "orientation": 3, "criterion": "Qa=121&(Qo<1659|(Qo>10174&Qo<1662))", "why": "DPLN Adepte des Écrits, eight answers in order. INFERRED links, cells and wrong-answer exits. Find Hoube in room four, defeat Soft Oak, hear Elya’s refusal then return to the prisoner twice."},
     {"npc": 1045, "map": 149426176, "cell": 301, "orientation": 3, "criterion": "Qa=121&Qo>2955&Qo<10173", "why": "DPLN Adepte des Écrits, eight answers in order. INFERRED links, cells and wrong-answer exits. Find Hoube in room four, defeat Soft Oak, hear Elya’s refusal then return to the prisoner twice."},
