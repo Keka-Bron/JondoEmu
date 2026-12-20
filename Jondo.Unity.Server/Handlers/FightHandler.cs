@@ -11926,7 +11926,6 @@ namespace Jondo.Unity.Server.Handlers
             // This is where Untouchable breaks -- if the one losing life is an ally -- and Elemental.
             // A hit of one's own cast, not a glyph's, a trap's nor a poison's, is direct (Clean hands).
             await ChallengeWatcher.DamagedAsync(stream, fight, target, aplicado, caster, elemento,
-                direct: !fromTurnTrigger && fight.CurrentDamageSource == Jondo.Unity.World.Fights.DamageSource.Direct,
                 shieldLoss: escudoPerdido);
             if (aplicado > 0 || escudoPerdido > 0)
                 await ChallengeWatcher.MidSpecialGuerrilleroDamageAsync(stream, fight, target, caster, spell);
@@ -12081,8 +12080,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Level order, finishing with a weapon and falling next to an obstacle: all three are
                 // judged here. The weapon is spell zero, which is how melee travels.
                 await ChallengeWatcher.DiedAsync(stream, fight, target,
-                                                 spell == Network.FightProtocol.HechizoCuerpoACuerpo,
-                                                 caster);
+                                                 spell == Network.FightProtocol.HechizoCuerpoACuerpo, caster,
+                                                 direct: !fromTurnTrigger && fight.CurrentDamageSource == Jondo.Unity.World.Fights.DamageSource.Direct);
                 await ChallengeWatcher.AllyDiedAsync(stream, fight, target, caster);
 
                 // A 141 on its own caster (21990) puts its boosts on the others at the same cast:

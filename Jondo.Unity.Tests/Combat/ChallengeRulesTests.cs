@@ -116,9 +116,9 @@ namespace Jondo.Unity.Tests.Combat
             await using var pipe = await ClientPipe.OpenAsync(8_960_100_001, 8_960_100_001, 191105026, "Uno");
             var (fight, a, _, enemy) = Fight(ChallengeWatcher.ManosLimpias, 8_960_100_000);
 
-            await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, a, 1, direct: false);   // a trap, a poison
+            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, enemy, false, a, direct: false);   // a trap, a poison
             Assert.DoesNotContain(ChallengeWatcher.ManosLimpias, fight.ChallengesBroken);
-            await ChallengeWatcher.DamagedAsync(pipe.ToClient, fight, enemy, 10, a, 1, direct: true);
+            await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, enemy, false, a, direct: true);
             Assert.Contains(ChallengeWatcher.ManosLimpias, fight.ChallengesBroken);
         }
 
