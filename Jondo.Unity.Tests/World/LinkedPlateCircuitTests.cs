@@ -29,6 +29,29 @@ public sealed class LinkedPlateCircuitTests
             [new(101, 11, 114, -1, [20, 21]), new(102, 12, 114, -1, [30, 31])],
             [new(201, [41], [41], [40], 0, 1), new(202, [42], [42], [41], 0, 1),
              new(203, [43], [43], [42], 0, 1), new(204, [44], [44], [43], 0, 1)]);
+    [Fact]
+    public void Three_order_levers_require_fresh_signals_from_distinct_present_characters()
+    {
+        var c = new C.Circuit("wells", C.Activation.SynchronizedLevers, TimeSpan.FromMinutes(1),
+            [new(101, 11, 179, -1, [], "Qf=1916"), new(102, 12, 179, -1, [], "Qf=1917"),
+             new(103, 13, 179, -1, [], "Qf=1918")], Small().Faces, SyncSeconds: 10);
+        var w = new C.Window();
+        var people = c.Banks.Select((b, i) => new C.Presence(Guid.NewGuid(), i + 1, b.Map, 30, 0)).ToArray();
+        object? Use(int i, int time) => w.Pull(c, 101 + i, 11 + i, people, Epoch.AddSeconds(time), people[i].Session);
+        Assert.Null(Use(0, 0));
+        Assert.Null(Use(1, 1));
+        Assert.Null(Use(2, 10)); // first expired
+        people[1] = people[1] with { Revision = 1 };
+        Assert.Null(Use(0, 10)); // second moved
+        people[1] = people[1] with { Character = 1 };
+        Assert.Null(Use(1, 10)); // duplicate character
+        people[1] = people[1] with { Character = 2 };
+        Assert.NotNull(Use(1, 11));
+        Assert.True(w.IsOpen(Epoch.AddSeconds(12)));
+        Assert.False(w.IsOpen(Epoch.AddSeconds(71)));
+        Assert.Null(Use(1, 72));
+    }
+
     private static C.Presence[] Four(C.Circuit circuit)
         => circuit.Banks.SelectMany(b => b.Plates.Select(cell => (b.Map, Cell: cell)))
             .Select((p, index) => new C.Presence(Guid.NewGuid(), index + 1, p.Map, p.Cell, 0)).ToArray();

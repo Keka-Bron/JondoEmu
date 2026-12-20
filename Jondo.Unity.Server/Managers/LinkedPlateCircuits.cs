@@ -18,10 +18,10 @@ namespace Jondo.Unity.Server.Managers;
 internal static class LinkedPlateCircuits
 {
     internal const string AuthoredFile = "maps/linked_plate_circuits.json";
-    internal enum Activation { AnyLever, AllLeversWhileOccupied }
-    internal sealed record Bank(long Map, int Lever, int Skill, int Type, int[] Plates);
+    internal enum Activation { AnyLever, AllLeversWhileOccupied, SynchronizedLevers }
+    internal sealed record Bank(long Map, int Lever, int Skill, int Type, int[] Plates, string Criterion = "");
     internal sealed record Face(long Map, int[] Elements, int[] Drawn, int[] Obstacles, int ClosedState, int OpenState);
-    internal sealed record Circuit(string Id, Activation Policy, TimeSpan OpenFor, Bank[] Banks, Face[] Faces, Bank? RemoteLever = null)
+    internal sealed record Circuit(string Id, Activation Policy, TimeSpan OpenFor, Bank[] Banks, Face[] Faces, Bank? RemoteLever = null, int SyncSeconds = 0)
     {
         // The Porco mine has two rooms of plates but only one lever, in a third room.
         public Bank[] Controls => RemoteLever is { } lever ? [lever] : Banks;
@@ -40,12 +40,35 @@ internal static class LinkedPlateCircuits
         internal DateTime Until { get { lock (_sync) return _until; } }
         internal bool Owns(object token) { lock (_sync) return ReferenceEquals(_token, token); }
 
-        internal object? Pull(Circuit circuit, long map, int lever, Presence[] current, DateTime now)
+        private readonly Dictionary<long, (Presence Puller, DateTime Until)> _signals = new();
+
+        private bool Synchronized(Circuit circuit, long map, Presence[] current, Guid session, DateTime now)
+        {
+            // Moving away, disconnecting or changing rooms invalidates the earlier signal.
+            foreach (var (room, signal) in _signals.ToArray())
+                if (now >= signal.Until || !current.Contains(signal.Puller))
+                    _signals.Remove(room);
+            var here = current.FirstOrDefault(p => p.Session == session && p.Map == map);
+            if (here.Character <= 0 || current.Count(p => p.Character == here.Character) != 1) return false;
+            _signals[map] = (here, now.AddSeconds(circuit.SyncSeconds));
+            if (_signals.Values.Select(s => s.Puller.Character).Distinct().Count() != circuit.Banks.Length)
+                return false;
+            _signals.Clear();
+            return true;
+        }
+
+        internal object? Pull(Circuit circuit, long map, int lever, Presence[] current, DateTime now, Guid session = default)
         {
             lock (_sync)
             {
                 if (_until > now) return null;
                 if (!circuit.Controls.Any(bank => bank.Map == map && bank.Lever == lever)) return null;
+                if (circuit.Policy == Activation.SynchronizedLevers)
+                {
+                    if (!Synchronized(circuit, map, current, session, now)) return null;
+                    _until = now + circuit.OpenFor;
+                    return _token = new object();
+                }
                 var slots = circuit.Banks.SelectMany(bank => bank.Plates.Select(cell => (bank.Map, Cell: cell))).ToArray();
                 // A single character, even present in a duplicate connection, cannot fill two plates.
                 var unique = current.GroupBy(p => p.Character).Where(g => g.Key > 0 && g.Count() == 1).Select(g => g.Single()).ToArray();
@@ -84,6 +107,7 @@ internal static class LinkedPlateCircuits
             lock (_sync)
             {
                 _controls.Clear();
+                _signals.Clear();
                 _occupants = [];
                 _token = null;
                 _until = default;
@@ -196,7 +220,8 @@ internal static class LinkedPlateCircuits
                 // or leaving and returning invalidates a saved first-control signal.
                 var again = ReadOccupants(entry.Circuit, sessions);
                 if (!present.OrderBy(p => p.Session).SequenceEqual(again.OrderBy(p => p.Session))) return true;
-                var token = entry.Window.Pull(entry.Circuit, map, element, again, DateTime.UtcNow);
+                if (bank.Criterion.Length > 0 && !PlayerCriteria.Met(bank.Criterion, map)) return true;
+                var token = entry.Window.Pull(entry.Circuit, map, element, again, DateTime.UtcNow, puller.Id);
                 if (token != null)
                 {
                     // Own the expiration before sending anything. Normal map fan-out isolates
@@ -285,13 +310,18 @@ internal static class LinkedPlateCircuits
             string id = row.GetProperty("id").GetString() ?? "";
             var policy = row.GetProperty("activation").GetString() switch
             {
+                "synchronizedLevers" => Activation.SynchronizedLevers,
                 "anyLever" => Activation.AnyLever,
                 "allLeversWhileOccupied" => Activation.AllLeversWhileOccupied,
                 _ => throw new InvalidDataException("An explicit reviewed lever policy is required")
             };
             int seconds = row.GetProperty("openSeconds").GetInt32();
+            bool synchronized = policy == Activation.SynchronizedLevers;
+            int sync = synchronized ? row.GetProperty("syncSeconds").GetInt32() : 0;
+            int expected = synchronized ? 3 : 2;
             Bank Control(JsonElement b, int[] plates) => new(b.GetProperty("map").GetInt64(),
-                b.GetProperty("lever").GetInt32(), b.GetProperty("skill").GetInt32(), b.GetProperty("type").GetInt32(), plates);
+                b.GetProperty("lever").GetInt32(), b.GetProperty("skill").GetInt32(), b.GetProperty("type").GetInt32(), plates,
+                synchronized ? b.GetProperty("criterion").GetString() ?? "" : "");
             Bank? remote = row.TryGetProperty("remoteLever", out var control) ? Control(control, []) : null;
             var banks = row.GetProperty("banks").EnumerateArray().Select(b => remote == null
                 ? Control(b, Ints(b, "plates"))
@@ -299,13 +329,14 @@ internal static class LinkedPlateCircuits
             var targets = row.GetProperty("faces").EnumerateArray().Select(f => new Face(f.GetProperty("map").GetInt64(),
                 Ints(f, "elements"), Ints(f, "drawn"), Ints(f, "obstacles"),
                 f.GetProperty("closedState").GetInt32(), f.GetProperty("openState").GetInt32())).ToArray();
-            var declared = new Circuit(id, policy, TimeSpan.FromSeconds(seconds), banks, targets, remote);
+            var declared = new Circuit(id, policy, TimeSpan.FromSeconds(seconds), banks, targets, remote, sync);
             if (id.Length == 0 || result.Any(c => c.Id == id) || seconds <= 0 || seconds > 86400
-                || banks.Length != 2 || banks.Select(b => b.Map).Distinct().Count() != 2
+                || banks.Length != expected || banks.Select(b => b.Map).Distinct().Count() != expected
+                || (synchronized && (sync <= 0 || sync > seconds || banks.Any(b => string.IsNullOrWhiteSpace(b.Criterion))))
                 || declared.Controls.Any(b => b.Map <= 0 || b.Lever <= 0 || b.Skill <= 0)
                 || (remote != null && (policy != Activation.AnyLever || banks.Any(b => b.Map == remote.Map)))
-                || banks.Any(b => b.Map <= 0 || b.Plates.Length != 2
-                    || b.Plates.Distinct().Count() != 2 || b.Plates.Any(c => c is < 0 or >= 560))
+                || banks.Any(b => b.Map <= 0 || b.Plates.Length != (synchronized ? 0 : 2)
+                    || b.Plates.Distinct().Count() != b.Plates.Length || b.Plates.Any(c => c is < 0 or >= 560))
                 || targets.Length == 0 || targets.Any(f => f.Map <= 0 || f.Elements.Length == 0
                     || f.Elements.Any(e => e <= 0) || f.Elements.Distinct().Count() != f.Elements.Length
                     || f.Drawn.Any(e => !f.Elements.Contains(e)) || f.Drawn.Distinct().Count() != f.Drawn.Length
