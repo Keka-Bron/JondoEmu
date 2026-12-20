@@ -319,6 +319,7 @@ namespace Jondo.Unity.Tests.World
         {
             if (!World()) return;
             const long AstrubCity = 191104000;  // 4,-19: its Pious stood in the walls, on 312 and 350
+            const long KwismasShore = 66060293; // -34,-83: one roomy cell for three groups, the others stood in the sea
 
             // MapMobs was seeded before the maps were read, every group on the six fallback cells of
             // GetInnerWalkableCells. Moved once, there is nothing left to move.
@@ -330,6 +331,11 @@ namespace Jondo.Unity.Tests.World
             Assert.NotEmpty(groups);
             Assert.All(groups, g => Assert.Contains(g.CellId, walkable));
             Assert.Equal(groups.Count, groups.Select(g => g.CellId).Distinct().Count());
+
+            var shore = MobSpawnManager.GetMobsForMap(KwismasShore);
+            Assert.NotEmpty(shore);
+            Assert.All(shore, g => Assert.Contains(g.CellId, MapManager.WalkableCells[KwismasShore]));
+            Assert.Empty(MobSpawnManager.MapsWithGroupsOffTheFloor());
         }
     }
 }

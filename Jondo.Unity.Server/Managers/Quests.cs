@@ -703,8 +703,17 @@ namespace Jondo.Unity.Server.Managers
                     if (binding.DepleteOnGather)
                     {
                         if (!InHand(binding)) continue;
-                        if (!await QuestHarvests.UseAsync(session, binding, mapId, elementId,
-                                () => GiveEachAsync(session, binding, mapId, elementId))) return true;
+                        Task<bool> Give() => GiveEachAsync(session, binding, mapId, elementId);
+                        // A bag that already holds all it may is told so at once, without the gesture.
+                        if (WouldGiveEach(session, binding, mapId, elementId))
+                            await QuestHarvests.GatherAsync(session, binding, mapId, elementId, async () =>
+                            {
+                                if (!await Give()) return false;
+                                await AfterGivingEachAsync(session, binding, mapId, elementId);
+                                return true;
+                            });
+                        else await QuestHarvests.UseAsync(session, binding, mapId, elementId, Give);
+                        return true;
                     }
                     else
                     {
@@ -722,12 +731,7 @@ namespace Jondo.Unity.Server.Managers
                         if (binding.RepeatGives) await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
                         else SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
                     }
-                    // What guards the element: the dostrogo a dodoune egg wakes up, now and then.
-                    if (binding.SpawnAt(mapId, elementId) is { } wakes
-                        && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
-                        await SpawnAsync(session, binding, wakes);
-                    if (!binding.OnlyGives && CarriesEveryOne(binding))
-                        await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+                    await AfterGivingEachAsync(session, binding, mapId, elementId);
                     moved = true;
                     break;
                 }
@@ -988,6 +992,23 @@ namespace Jondo.Unity.Server.Managers
                 && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
                 await SpawnAsync(session, binding, wakes);
             return true;
+        }
+
+        /// <summary>Whether a press on a «givesEach» row's element has something left to hand over.</summary>
+        private static bool WouldGiveEach(GameSession session, QuestBinding binding, long mapId, int elementId)
+            => binding.Requires.All(r => Equipment.HowMany(session, r.Item) >= r.Count)
+               && (binding.ElementItems.TryGetValue((mapId, elementId), out int own)
+                   ? Equipment.HowMany(session, own) < 1
+                   : binding.Gives.Any(g => Equipment.HowMany(session, g.Item) < g.Count));
+
+        private static async Task AfterGivingEachAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
+        {
+            // What guards the element: the dostrogo a dodoune egg wakes up, now and then.
+            if (binding.SpawnAt(mapId, elementId) is { } wakes
+                && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
+                await SpawnAsync(session, binding, wakes);
+            if (!binding.OnlyGives && CarriesEveryOne(binding))
+                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
         }
 
         private static bool CarriesEveryOne(QuestBinding binding)

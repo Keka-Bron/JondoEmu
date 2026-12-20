@@ -2957,7 +2957,6 @@
     {"file":"npcs/dialogues.json","npc":1545,"map":66062340,"line":10713,"reply":11823},
     {"file":"npcs/dialogues.json","npc":1545,"map":66062340,"line":10714,"reply":11822},
     {"file":"npcs/dialogues.json","npc":1545,"map":66062340,"line":10714,"reply":11825},
-    {"file":"quests/objectives.json","objective":-878,"quest":878,"kind":"enter","_list":"bindings"},
     {"file":"quests/objectives.json","objective":5318,"quest":878,"kind":"objectives","_list":"bindings"},
     {"file":"quests/objectives.json","objective":5319,"quest":878,"kind":"objectives","_list":"bindings"},
     {"file":"quests/objectives.json","objective":5320,"quest":878,"kind":"objectives","_list":"bindings"},
