@@ -260,6 +260,10 @@ namespace Jondo.Unity.Server
         public int JobLevel(int jobId)
             => Jobs.TryGetValue(jobId, out var progress) ? progress.Level : 1;
 
+        /// <summary>The experience a profession holds in all, or zero if it was never trained.</summary>
+        public long JobExperienceOf(int jobId)
+            => Jobs.TryGetValue(jobId, out var progress) ? progress.Experience : 0;
+
         /// <summary>Adds experience to a profession and says whether it went up.</summary>
         public bool AddJobExperience(int jobId, long amount, out long total, out int level)
         {

@@ -149,6 +149,10 @@ namespace Jondo.Unity.Server.Handlers
         {
             var walked = new List<int> { path[0] };
             if (path.Count < 2) return walked;
+            // Nobody walks across a prison's border (Managers.FightPrisons): a monster's plan made
+            // before the prison closed stops short of it.
+            path = Managers.FightPrisons.CutAtTheBars(fight, path);
+            if (path.Count < 2) return walked;
             // A walk ends on the first portal of it that takes him on (FightPortals.cs), and on
             // the first trap that catches him.
             path = StopAtThePortal(fight, mover, path);

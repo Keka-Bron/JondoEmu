@@ -30,25 +30,56 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The hand-written catalogues, relative to the content root.</summary>
         public const string AuthoredFile = "npcs/shops.json";
 
-        private static readonly Dictionary<int, int[]> _byNpc = new();
-        private static readonly Dictionary<int, long> _prices = new();
         private sealed record PurchaseRule(string Criterion, int MinimumSubscriptionDays, bool Single);
-        private static readonly Dictionary<int, Dictionary<int, PurchaseRule>> _rules = new();
-        private static readonly Dictionary<int, TokenShops.Shop> _pricedCatalogues = new();
-        private static readonly Dictionary<int, List<(int Id, int DiceNum, int DiceSide, int Value, int Category)>> _effects = new();
+
+        /// <summary>
+        /// The shops as one set: <see cref="Initialize"/> fills a new one and publishes it whole, so
+        /// whoever reads meanwhile -- a player opening a shop during a content reload, or a test
+        /// running beside -- sees the old catalogues or the new ones. They used to be emptied and
+        /// filled again in place, and a reader in between found a seller with nothing to sell.
+        /// </summary>
+        private sealed class Tables
+        {
+            public readonly Dictionary<int, int[]> ByNpc = new();
+            public readonly Dictionary<int, long> Prices = new();
+            public readonly Dictionary<int, Dictionary<int, PurchaseRule>> Rules = new();
+            public readonly Dictionary<int, TokenShops.Shop> PricedCatalogues = new();
+            public readonly Dictionary<int, List<(int Id, int DiceNum, int DiceSide, int Value, int Category)>> Effects = new();
+            public int Items;
+        }
+
+        private static volatile Tables _published = new();
+        [ThreadStatic] private static Tables? _building;
+        private static Tables Current => _building ?? _published;
+
+        private static Dictionary<int, int[]> _byNpc => Current.ByNpc;
+        private static Dictionary<int, long> _prices => Current.Prices;
+        private static Dictionary<int, Dictionary<int, PurchaseRule>> _rules => Current.Rules;
+        private static Dictionary<int, TokenShops.Shop> _pricedCatalogues => Current.PricedCatalogues;
+        private static Dictionary<int, List<(int Id, int DiceNum, int DiceSide, int Value, int Category)>> _effects => Current.Effects;
 
         public static int Count => _byNpc.Count;
 
-        public static int Items { get; private set; }
+        public static int Items => Current.Items;
 
         public static void Initialize()
         {
-            _byNpc.Clear();
-            _prices.Clear();
-            _rules.Clear();
-            _pricedCatalogues.Clear();
-            Items = 0;
+            var fresh = new Tables();
+            _building = fresh;
+            try
+            {
+                Fill();
+            }
+            finally
+            {
+                _building = null;
+            }
+            _published = fresh;
+        }
 
+        /// <summary>The reading proper, into the set being built (<see cref="Tables"/>).</summary>
+        private static void Fill()
+        {
             string path = Paths.NpcShopsJson;
             if (!File.Exists(path))
             {
@@ -94,7 +125,7 @@ namespace Jondo.Unity.Server.Managers
 
                 var distinct = new HashSet<int>();
                 foreach (var gids in _byNpc.Values) distinct.UnionWith(gids);
-                Items = distinct.Count;
+                Current.Items = distinct.Count;
 
                 LoadEffects(distinct);
 
@@ -336,14 +367,7 @@ namespace Jondo.Unity.Server.Managers
             return known;
         }
 
-        internal static void Forget()
-        {
-            _byNpc.Clear();
-            _prices.Clear();
-            _rules.Clear();
-            _pricedCatalogues.Clear();
-            _effects.Clear();
-        }
+        internal static void Forget() => _published = new Tables();
 
         /// <summary>The factory effects of an item sold now, or "[]" if it has none.</summary>
         public static string EffectsOf(int gid)

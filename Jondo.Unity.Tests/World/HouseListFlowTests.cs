@@ -53,7 +53,7 @@ public sealed class HouseListFlowTests : IDisposable
         }
         GuildStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
 
     [Fact]

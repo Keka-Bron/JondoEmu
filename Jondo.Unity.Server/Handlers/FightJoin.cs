@@ -138,10 +138,13 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether a monster group is being fought. It went off the map with a kmu when the fight
         /// opened: it is not drawn for whoever arrives, and nobody else can attack it.
         /// </summary>
-        public static bool IsGroupFighting(long groupId)
-            => groupId != 0 && _activeFights.Values.Any(f => f.State != FightState.Ended
-                                                             && f.Reglas.EnfrenteHayMonstruos
-                                                             && f.DefenderLeaderId == groupId);
+        public static bool IsGroupFighting(long groupId) => FightOfGroup(groupId) != null;
+
+        /// <summary>The fight a monster group is in, or null.</summary>
+        internal static FightInstance? FightOfGroup(long groupId)
+            => groupId == 0 ? null : _activeFights.Values.FirstOrDefault(f => f.State != FightState.Ended
+                                                                              && f.Reglas.EnfrenteHayMonstruos
+                                                                              && f.DefenderLeaderId == groupId);
 
         /// <summary>The jqz a map's jss is followed by when it has fights; nothing otherwise.</summary>
         /// <remarks>
@@ -210,7 +213,10 @@ namespace Jondo.Unity.Server.Handlers
         {
             var side = fight.Bando(team).ToArray();
             bool collector = team == FightInstance.Rojos && fight.TaxCollectorUuid != null;
-            bool monsters = side.Any(f => f.IsMonster && !f.EsInvocado)
+            // A side with people is the players', even with a monster fighting beside them (Joris
+            // against Zuhul): its leader is its first character, and the party can join it.
+            bool people = side.Any(f => !f.IsMonster && !f.EsInvocado);
+            bool monsters = !people && side.Any(f => f.IsMonster && !f.EsInvocado)
                 || team == FightInstance.Rojos && fight.Reglas.EnfrenteHayMonstruos;
             long leader = collector || monsters ? fight.DefenderLeaderId
                 : side.FirstOrDefault(f => !f.IsMonster && !f.EsInvocado)?.Id
@@ -451,14 +457,22 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// The client asks to come into a fight (kay): the swords clicked on the map, or the
-        /// party window. Only the party restriction has a measured refusal notification.
+        /// party window. A refusal is answered with the reason the client has a chat text for
+        /// (<see cref="WhyNotJoin(FightInstance?, long, SessionState, out int, out Game.FighterRefusedReason?)"/>);
+        /// the party restriction's is the measured one.
         /// </summary>
         internal static async Task JoinRequestAsync(GameSession me, Game.FightJoinRequest request)
         {
             if (!me.IsAuthenticated || !me.HasCharacter || !me.IsInWorld) return;
             var (named, fightId) = request;
             var fight = FightById(fightId);
-            if (fight == null) return;
+            if (fight == null)
+            {
+                // Swords clicked as their fight ended, or a second party's swords drawn before it
+                // left placement: it is too late, which the client says (ui.fight.tooLate).
+                if (named != 0) await RefuseAsync(me, fightId, named, Game.FighterRefusedReason.TooLate, "no such fight");
+                return;
+            }
             long character = me.CharacterId;
             using var context = SessionContext.Push(me);
 
@@ -466,7 +480,12 @@ namespace Jondo.Unity.Server.Handlers
             // once both found it free.
             await InTurnAsync(fight, async () =>
             {
-                if (FightById(fightId) != fight || !me.IsInWorld || me.CharacterId != character || me.State.SpectatingFightId != 0) return;
+                if (!me.IsInWorld || me.CharacterId != character || me.State.SpectatingFightId != 0) return;
+                if (FightById(fightId) != fight)
+                {
+                    if (named != 0) await RefuseAsync(me, fightId, named, Game.FighterRefusedReason.TooLate, "the fight is over");
+                    return;
+                }
                 if (named == 0) await WatchAsync(me, fight, fromTheMap: true);
                 else if (!await PlayerPolicies.BlocksActivityAsync(me, PlayerActivity.Fight, notify: me.Stream != null))
                     await JoinCheckedAsync(me, fight, named);
@@ -475,18 +494,17 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task JoinCheckedAsync(GameSession me, FightInstance fight, long named)
         {
-            string? why = WhyNotJoin(fight, named, me.State, out int team);
+            string? why = WhyNotJoin(fight, named, me.State, out int team, out var shown);
             if (why == null && !MayJoinSide(fight, team, me.CharacterId))
             {
                 // The one refusal with a measured answer: jxs { f1: whom he asked for, f2: 16 },
                 // at J 856, the side restricted to its party.
-                await me.SendAsync(new Game.FightChallengeJoinRefuseEvent(Game.FighterRefusedReason.TeamLimitedByMainCharacter));
+                shown = Game.FighterRefusedReason.TeamLimitedByMainCharacter;
                 why = "the side is restricted to its party";
             }
             if (why != null)
             {
-                Program.LogDebug($"[Fight] {me.State.CharacterName} does not join fight #{fight.FightId} " +
-                                 $"(asked for the side of {named}): {why}.");
+                await RefuseAsync(me, fight.FightId, named, shown, why);
                 return;
             }
 
@@ -494,19 +512,59 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// Tells the client why he does not come in, when it has a text for the reason (jxs/jyj),
+        /// and writes it down either way.
+        /// </summary>
+        private static async Task RefuseAsync(GameSession me, long fightId, long named,
+                                              Game.FighterRefusedReason? shown, string why)
+        {
+            if (shown is { } reason) await me.SendAsync(new Game.FightChallengeJoinRefuseEvent(reason));
+            Program.LogDebug($"[Fight] {me.State.CharacterName} does not join fight #{fightId} " +
+                             $"(asked for the side of {named}): {why}" + (shown is { } told ? $", told {told}." : "."));
+        }
+
+        /// <summary>
         /// Why this character cannot come into that fight on the side of <paramref name="named"/>,
         /// or null when he can; <paramref name="team"/> is the side.
         /// </summary>
         internal static string? WhyNotJoin(FightInstance? fight, long named, SessionState who, out int team)
+            => WhyNotJoin(fight, named, who, out team, out _);
+
+        /// <summary>
+        /// <see cref="WhyNotJoin(FightInstance?, long, SessionState, out int)"/>, with the reason the
+        /// client is told in <paramref name="shown"/>: null where it has no text for the case.
+        /// </summary>
+        /// <remarks>
+        /// Client 3.8.2.5 answers the refusal (jyj, fev.bdkz) with a chat text for reasons 2-11, 13-18,
+        /// 20 and 23 of FighterRefusedReason and with nothing for the others. A refusal it was never
+        /// told left a click on a second party's swords doing nothing: placement over (TooLate),
+        /// the side full (TeamFull), the side closed (ChallengeFull), the map left (WrongMap), already
+        /// fighting (ImOccupied). The monsters' own side, a fighter no longer there and an alliance's
+        /// defence have no text of their own, and stay silent.
+        /// </remarks>
+        internal static string? WhyNotJoin(FightInstance? fight, long named, SessionState who, out int team,
+                                           out Game.FighterRefusedReason? shown)
         {
             team = -1;
+            shown = null;
             if (who == null || who.CharacterId <= 0) return "no character";
-            if (fight == null) return "no such fight";
+            if (fight == null)
+            {
+                shown = Game.FighterRefusedReason.TooLate;
+                return "no such fight";
+            }
             if (fight.Reglas.PagaElKoliseo) return "a koliseo fight is not joined from the map";
             if (who.IsInFight || who.FightId != 0 || fight.EquipoDe(who.CharacterId) >= 0
                 || FightOf(who.CharacterId) != null)
+            {
+                shown = Game.FighterRefusedReason.ImOccupied;
                 return "already in a fight";
-            if (who.MapId != fight.RoleplayMapId) return "not on the map of the fight";
+            }
+            if (who.MapId != fight.RoleplayMapId)
+            {
+                shown = Game.FighterRefusedReason.WrongMap;
+                return "not on the map of the fight";
+            }
 
             team = named == fight.DefenderLeaderId && fight.Reglas.EnfrenteHayMonstruos
                 ? FightInstance.Rojos
@@ -522,7 +580,28 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var refusal = fight.CanJoin(team, CapOf(fight));
+            shown = Shown(refusal);
             return refusal == FightInstance.JoinRefusal.None ? null : refusal.ToString();
+        }
+
+        /// <summary>The text the client shows for a side that does not take him, or null for none.</summary>
+        internal static Game.FighterRefusedReason? Shown(FightInstance.JoinRefusal refusal) => refusal switch
+        {
+            FightInstance.JoinRefusal.NotInPlacement => Game.FighterRefusedReason.TooLate,
+            FightInstance.JoinRefusal.TeamFull => Game.FighterRefusedReason.TeamFull,
+            FightInstance.JoinRefusal.Closed => Game.FighterRefusedReason.ChallengeFull,
+            _ => null,
+        };
+
+        /// <summary>
+        /// What a person who clicks a group already being fought is told: why its attackers' side
+        /// would not take him, or null when it would (its swords are on the map then).
+        /// </summary>
+        internal static Game.FighterRefusedReason? WhyNotWithTheAttackers(FightInstance fight, long characterId)
+        {
+            var refusal = fight.CanJoin(FightInstance.Azules, CapOf(fight));
+            if (refusal != FightInstance.JoinRefusal.None) return Shown(refusal);
+            return MayJoinSide(fight, FightInstance.Azules, characterId) ? null : Game.FighterRefusedReason.TeamLimitedByMainCharacter;
         }
 
         /// <summary>
@@ -543,6 +622,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             Fighter fighter;
             Fighter? companion = null;
+            List<Fighter> heroes;
             using (SessionContext.Push(who))
             {
                 long me = GameState.CharacterId;
@@ -562,6 +642,11 @@ namespace Jondo.Unity.Server.Handlers
                 // And the companion he wears, against monsters, beside him (FightCompanions.cs).
                 if (fight.Reglas.EnfrenteHayMonstruos)
                     lock (fight) companion = AddCompanion(fight, fighter, fight.SiguienteIdDeInvocado());
+
+                // And the characters he plays from his client -- his heroes --, behind him as at
+                // an opening (FightControlledParticipants): in before his entry, so the board his
+                // client asks for has them.
+                heroes = AdmitJoiningParticipants(fight, who, team);
 
                 var suyo = SessionContext.State;
                 suyo.MapId = fight.MapId;
@@ -600,6 +685,13 @@ namespace Jondo.Unity.Server.Handlers
                 await ATodosAsync(fight, PlacementAppearance(fight, companion));
             }
 
+            // And each of his heroes, placed facing the other side and drawn as he was.
+            foreach (var hero in heroes)
+            {
+                await ATodosAsync(fight, PlacedFacing(fight, hero));
+                await ATodosAsync(fight, PlacementAppearance(fight, hero));
+            }
+
             // The carousel behind him -- unless a dungeon's monsters are rebuilt, which send one
             // behind each new monster: the dungeon capture goes from his jxg (139) straight to
             // the first kar (140), the follow capture from his jxg (156) to the jzu (157).
@@ -614,7 +706,9 @@ namespace Jondo.Unity.Server.Handlers
             await RegrowthOnTheMapAsync(fight, regrown);
 
             Program.LogDebug($"[Fight] {fighter.Name} joins fight #{fight.FightId}, side " +
-                             $"{team}, cell {fighter.CellId}: {fight.PeopleIn(team)} on that side.");
+                             $"{team}, cell {fighter.CellId}" +
+                             (heroes.Count > 0 ? $", with {heroes.Count} of his heroes" : "") +
+                             $": {fight.PeopleIn(team)} on that side.");
 
             // An automatic entry, including the leader's, must not recruit a second wave.
             if (!autoJoining) await PartyAfterEntryAsync(fight, fighter, opening: false);

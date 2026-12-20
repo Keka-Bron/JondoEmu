@@ -399,6 +399,15 @@ namespace Jondo.Unity.World.Fights
             /// time, the class spells' way.
             /// </summary>
             public HashSet<int> Filas { get; set; }
+
+            /// <summary>
+            /// Whether a monster's behaviour armed it -- its starting spell or what that spell's
+            /// hooks cast --, even for a few rounds only, as a row counting its own trigger rounds
+            /// is: Zuhul V's 33184 arms 33185 «TE, trigger duration 1» at each of his turn starts.
+            /// What it casts when it goes off leaves its waits to the behaviour
+            /// (FightInstance.BehaviourWaitsOf).
+            /// </summary>
+            public bool OfTheBehaviour { get; set; }
         }
 
         /// <summary>
@@ -413,9 +422,10 @@ namespace Jondo.Unity.World.Fights
         /// Nimpatience was no longer found, and he never got it.
         /// </remarks>
         /// <param name="fallsAtItsCastersTurn">See <see cref="ActiveSpell.FallsAtItsCastersTurn"/>.</param>
+        /// <param name="ofTheBehaviour">See <see cref="ActiveSpell.OfTheBehaviour"/>.</param>
         public void ArmarFilas(int hechizo, int grado, int caducaEnRonda, long lanzador, int puestoEnRonda,
                                IEnumerable<int> filas, bool critico = false, bool fallsAtItsCastersTurn = false,
-                               bool heldThroughItsCastersTurn = false)
+                               bool heldThroughItsCastersTurn = false, bool ofTheBehaviour = false)
         {
             heldThroughItsCastersTurn &= fallsAtItsCastersTurn && caducaEnRonda >= 0;
             var ya = ActiveSpells.FirstOrDefault(e => e.Filas != null && e.Hechizo == hechizo && e.Grado == grado
@@ -423,6 +433,7 @@ namespace Jondo.Unity.World.Fights
             if (ya != null)
             {
                 foreach (int fila in filas) ya.Filas.Add(fila);
+                ya.OfTheBehaviour |= ofTheBehaviour;
                 if (ya.CaducaEnRonda >= 0)
                 {
                     if (caducaEnRonda < 0) ya.CaducaEnRonda = -1;
@@ -448,6 +459,7 @@ namespace Jondo.Unity.World.Fights
                 PuestoEnRonda = puestoEnRonda, Critico = critico, Filas = new HashSet<int>(filas),
                 FallsAtItsCastersTurn = fallsAtItsCastersTurn && caducaEnRonda >= 0,
                 HeldThroughItsCastersTurn = heldThroughItsCastersTurn,
+                OfTheBehaviour = ofTheBehaviour,
             });
         }
 

@@ -9697,6 +9697,7 @@
         "fowk": "DestinationType",
         "fowl": "MapId"
       },
+      "ignoredStableMembers": ["SourceType"],
       "kind": "request"
     },
     "hkl": {

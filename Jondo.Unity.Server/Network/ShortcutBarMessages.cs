@@ -50,6 +50,9 @@ internal sealed class ShortcutBarMessages(IShortcutBarBackend backend)
             => SpellChoices.RememberBar(slots.Select(entry => (entry.Slot, entry.Spell)));
 
         public IReadOnlyList<Shortcut> GeneralBar(long characterId)
-            => ItemShortcuts.Of(characterId).Values.ToArray();
+        {
+            ItemShortcuts.Reconcile(characterId);
+            return ItemShortcuts.Of(characterId).Values.ToArray();
+        }
     }
 }

@@ -9825,6 +9825,7 @@
     "hjc": {
       "name": "TeleportRequest",
       "fields": {
+        "fmei": "SourceType",
         "fmej": "DestinationType",
         "fmek": "MapId"
       },

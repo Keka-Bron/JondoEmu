@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -30,7 +31,8 @@ namespace Jondo.Unity.Server.Managers
     /// After the wisdom, the client's other factors:
     ///   - the map's reward rate, which no message of this client sets: 1;
     ///   - the character's experience bonus, <see cref="WithCharacterBonus"/>: f1 − 100 of the hox,
-    ///     5 in every capture, so 5 here too (<see cref="CharacterBonusPercent"/>);
+    ///     5 in every capture, so 5 here too (<see cref="CharacterBonusPercent"/>), and what his
+    ///     worn items add to it (<see cref="BonusPercent"/>);
     ///   - the alliance prism's 25, for fighting where one's own alliance has its prism, which
     ///     the client divides by a hundred in whole numbers: 1 + 25/100 is 1;
     ///   - last, the limit the player sets on what he earns (<see cref="ExperienceLimit"/>).
@@ -68,15 +70,34 @@ namespace Jondo.Unity.Server.Managers
         public const int ExperienceMultiplierEffect = 2967;
 
         /// <summary>
-        /// What the character's worn items add to a fight's experience, in percent: each
+        /// What the character's worn items add to his experience bonus, in percent: each
         /// <see cref="ExperienceMultiplierEffect"/> over a hundred, so the Dofus de la Fuente's
         /// 105 is five more. Read in the character's session.
         /// </summary>
-        public static int ItemBonusPercent()
-            => (int)Equipment.All.Where(i => Equipment.IsWorn(i.Position))
+        public static int ItemBonusPercent() => ItemBonusPercent(SessionContext.State);
+
+        /// <inheritdoc cref="ItemBonusPercent()"/>
+        public static int ItemBonusPercent(SessionState state)
+            => (int)state.EquipmentItems.Values.Where(i => Equipment.IsWorn(i.Position))
                 .SelectMany(i => i.Effects)
                 .Where(e => e.Effect == ExperienceMultiplierEffect)
                 .Sum(e => Math.Max(0, Math.Max(e.Value, e.DiceNum) - 100));
+
+        /// <summary>
+        /// The character's whole experience bonus, in percent: his own <see cref="CharacterBonusPercent"/>
+        /// and his worn items' <see cref="ItemBonusPercent(SessionState)"/>, ADDED, never one after the other.
+        /// </summary>
+        /// <remarks>
+        /// The client keeps one figure for it, f3 − 100 of the hox (ExperiencePercentage; client
+        /// 3.8.2.5 eud.zqo into eue+556), and multiplies by it once: the monster group tooltip
+        /// (WorldRpMonstersGroupTooltipBuilder.SetupViewWithContent hands it to the formula beside
+        /// the wisdom), the sheet's «ui.banner.xpBonus», the quest and achievement windows. Effect
+        /// 2967 has no characteristic of its own (Effects: characteristic 0), so the client cannot
+        /// reckon it: the server puts it into that one figure. With the Dofus de la Fuente the hox
+        /// says 110 and a fight pays × 1.10, not × 1.05 × 1.05. A capture's level 200 character
+        /// had 110 where every other had 105 (RewardFormula): the figure is the character's.
+        /// </remarks>
+        public static int BonusPercent(SessionState state) => CharacterBonusPercent + ItemBonusPercent(state);
 
         /// <summary>Whether a character's alliance holds the prism of the subarea of a map.</summary>
         public static bool FightsUnderOwnPrism(long characterId, long mapId)

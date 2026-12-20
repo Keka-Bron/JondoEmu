@@ -30,7 +30,7 @@ public sealed class GuildRankFlowTests : IDisposable
     {
         GuildStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
 
     private static GuildStore.Guild CreateGuild() => GuildStore.Create(Leader, "Rank snapshots", 165, 8, 16744448, 9476018);

@@ -640,6 +640,21 @@ namespace Jondo.Unity.Server
         }
 
         /// <summary>
+        /// The ground of a fight in progress: its board's fight cells plus the ones the fight added
+        /// to it (4075 on cells the board lacks, <see cref="Jondo.Unity.World.Fights.FightInstance.EnabledCells"/>).
+        /// The board's own set when the fight added none -- the live one, never to be changed --,
+        /// null when the board has no data (anything goes, as for the map id).
+        /// </summary>
+        public static HashSet<int> GetFightWalkable(Jondo.Unity.World.Fights.FightInstance fight)
+        {
+            var board = GetFightWalkable(fight.ArenaMapId);
+            if (board == null || fight.EnabledCells.Count == 0) return board;
+            var ground = new HashSet<int>(board);
+            ground.UnionWith(fight.EnabledCells);
+            return ground;
+        }
+
+        /// <summary>
         /// Every cell a character can stand on outside fights, borders included; null when the
         /// map's border cells were never extracted.
         /// </summary>

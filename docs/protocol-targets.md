@@ -506,9 +506,13 @@ the planning table does not migrate the separate requests to start, flag, dig or
 | PartyLeaderPositionEvent | `ikv` | `imz` | Extended map coordinates and cell; leader ID deliberately omitted |
 | PartyFollowLeaderEnabledEvent | `imk` | `ima` | Enabled; zaap travel switches followers off before departure |
 
-Beta zaap pricing is client-side: `ZaapPriceRequest`, `ZaapPriceEvent` and the destination's
-wire `Cost` are default-only by design. Both profiles validate the selection against the
-session's open offer and debit its server-side fare. These are not missing beta mappings.
+Zaap pricing is gone in 3.8: `ZaapPriceRequest`, `ZaapPriceEvent` and the destination's wire
+`Cost` are default-only by design, and the 3.8.2.5 client has no price anywhere (its destination
+model lost the cost slot and its autopilot the price cache). `GameVersion.FreeTravel` makes every
+trip from a travel window free on both 3.8 builds. On 3.8.2.5 the autopilot's zaap shortcut and the
+world map send `TeleportRequest { Zaap, source Unknown5, map }` with no window open;
+`GameVersion.ZaapsFromAnywhere` accepts it for a known zaap. The source is `SourceType`, tag 1 on
+3.6.10.10 and tag 2 on 3.8.2.5; 3.8.1.2 ignores it. These are not missing beta mappings.
 
 Remaining producer work is distinct from those bindings:
 

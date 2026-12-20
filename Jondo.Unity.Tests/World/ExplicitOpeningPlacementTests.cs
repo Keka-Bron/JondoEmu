@@ -13,7 +13,7 @@ namespace Jondo.Unity.Tests.World;
 /// An explicitly animated opening needs a closed placement before its first
 /// update. Ordinary passive passages retain their map drawing.
 /// </summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class ExplicitOpeningPlacementTests
 {
     private const long Mine = 173670915;

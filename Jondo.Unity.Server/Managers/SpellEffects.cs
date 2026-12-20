@@ -366,7 +366,98 @@ namespace Jondo.Unity.Server.Managers
                     _criticos.Remove(key);
                 }
                 _written.Clear();
+                _writtenThroughPrisons.Clear();
             }
+        }
+
+        /// <summary>The grades a test wrote as going through the prisons, beside the database's.</summary>
+        private static readonly HashSet<(int, int)> _writtenThroughPrisons = new();
+
+        /// <summary>The database's answer, per grade, once asked.</summary>
+        private static readonly Dictionary<(int, int), bool> _throughPrisons = new();
+
+        /// <summary>The world database last asked whether it has the column, and its answer.</summary>
+        private static (string Database, bool Has)? _prisonColumn;
+
+        /// <summary>Writes a spell grade as one that goes through the prisons, as its client level would say.</summary>
+        public static void WriteGoesThroughPrisons(int spell, int grade)
+        {
+            lock (_candado) _writtenThroughPrisons.Add((spell, Math.Max(1, grade)));
+        }
+
+        /// <summary>
+        /// Whether this world can tell the spells that go through a prison's walls: its SpellLevels
+        /// has the client's ignorePrisonGlyph (client 3.8 on, AssetImport/catalogue.py), or a test
+        /// wrote some. Without it no spell can be told, and the prisons' spell rule is not applied
+        /// (FightPrisons.MayCast): the Titan's own machinery, which goes through them, would be stopped.
+        /// </summary>
+        public static bool KnowsWhoGoesThroughPrisons()
+        {
+            lock (_candado) if (_writtenThroughPrisons.Count > 0) return true;
+            return HasPrisonColumn();
+        }
+
+        /// <summary>
+        /// The client level's ignorePrisonGlyph: the spell is cast into and out of a prison, and its
+        /// area reaches across its walls. 179 levels of client 3.8.2.5 carry it, none of them a
+        /// class spell: the Titans' (Zuhul's square and its kill, 33376-33384, 33604), the Reina's.
+        /// </summary>
+        public static bool GoesThroughPrisons(int spell, int grade)
+        {
+            var key = (spell, Math.Max(1, grade));
+            lock (_candado)
+            {
+                if (_writtenThroughPrisons.Contains(key)) return true;
+                if (_throughPrisons.TryGetValue(key, out bool known)) return known;
+            }
+            bool goes = false;
+            if (HasPrisonColumn())
+            {
+                try
+                {
+                    using var conexion = new SqliteConnection(DatabaseManager.WorldConnectionString);
+                    conexion.Open();
+                    var orden = conexion.CreateCommand();
+                    orden.CommandText = "SELECT IgnorePrisonGlyph FROM SpellLevels WHERE SpellId = $id AND Grade = $g LIMIT 1;";
+                    orden.Parameters.AddWithValue("$id", key.Item1);
+                    orden.Parameters.AddWithValue("$g", key.Item2);
+                    goes = orden.ExecuteScalar() is long value && value != 0;
+                }
+                catch (Exception ex)
+                {
+                    Program.LogDebug($"[Effects] Could not read whether spell {spell} grade {grade} goes through prisons: {ex.Message}");
+                }
+            }
+            lock (_candado) _throughPrisons[key] = goes;
+            return goes;
+        }
+
+        private static bool HasPrisonColumn()
+        {
+            string database = DatabaseManager.WorldConnectionString;
+            lock (_candado)
+                if (_prisonColumn is { } known && known.Database == database) return known.Has;
+            bool has = false;
+            try
+            {
+                using var conexion = new SqliteConnection(database);
+                conexion.Open();
+                var orden = conexion.CreateCommand();
+                orden.CommandText = "PRAGMA table_info(SpellLevels);";
+                using var lector = orden.ExecuteReader();
+                while (lector.Read())
+                    if (string.Equals(lector.GetString(1), "IgnorePrisonGlyph", StringComparison.OrdinalIgnoreCase)) has = true;
+            }
+            catch (Exception ex)
+            {
+                Program.LogDebug($"[Effects] Could not read the SpellLevels columns: {ex.Message}");
+            }
+            lock (_candado)
+            {
+                if (_prisonColumn is not { } before || before.Database != database) _throughPrisons.Clear();
+                _prisonColumn = (database, has);
+            }
+            return has;
         }
 
         public static IReadOnlyList<SpellEffect> De(int hechizo, int grado)

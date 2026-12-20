@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
@@ -67,6 +68,17 @@ namespace Jondo.Unity.Server.Handlers
             => level < FrigostLevel && Interactives.AreaOfSubArea(subAreaId) == FrigostArea;
 
         /// <summary>
+        /// The source teleporter type of a choice made with no teleporter open. The 3.8.2.5 client sends it from
+        /// its autopilot's zaap shortcut (fdc ResolveZaapShortcut), from the world map's context menu and when a
+        /// party follows its leader: TeleportRequest { destination Zaap, source 5, the zaap's map }, while its zaap
+        /// window sends its own type as the source.
+        /// </summary>
+        internal const Game.TeleporterType NoTeleporter = Game.TeleporterType.Unknown5;
+
+        /// <summary>What a trip charges: its offer's price, or nothing where the version makes travel free.</summary>
+        internal static long FareOf(long cost, GameVersion version) => version.FreeTravel ? 0 : cost;
+
+        /// <summary>
         /// hip: the zaap window's «Guardar», the position saved at the zaap whose window is open,
         /// «Posición guardada.» and the list again with it as the saved one (SavedPositions).
         /// </summary>
@@ -124,14 +136,33 @@ namespace Jondo.Unity.Server.Handlers
             return session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogTeleporter));
         }
 
-        /// <summary>The client has chosen a destination. He is charged and taken.</summary>
+        /// <summary>
+        /// The client has chosen a destination. He is charged and taken. The choice is one of the open window's
+        /// offers, or, where the version lets a known zaap be reached from anywhere, a zaap asked with no
+        /// teleporter open (<see cref="NoTeleporter"/>).
+        /// </summary>
         public static async Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange)
         {
             using var context = SessionContext.Push(session);
             int kind = (int)request.DestinationType;
             long chosen = request.MapId;
-            if (chosen <= 0 || session.State.TravelWindow is not { } window || window.Find(kind, chosen) is not { } offer) return;
-            long from = window.Map;
+            if (chosen <= 0) return;
+            bool fromAfar = GameVersion.Compiled.ZaapsFromAnywhere && request.SourceType == NoTeleporter;
+            bool windowOpen = session.State.TravelWindow != null;
+            TravelOption offer;
+            long from;
+            if (fromAfar)
+            {
+                if (FarZaapOffer(session, request) is not { } far)
+                {
+                    Console.WriteLine($"[Zaap] {chosen} is not a known zaap {session.State.CharacterName} can travel to from afar.");
+                    return;
+                }
+                (offer, from) = (far, session.MapId);
+            }
+            else if (session.State.TravelWindow is { } window && window.Find(kind, chosen) is { } offered)
+                (offer, from) = (offered, window.Map);
+            else return;
             // Before any kamas are paid for the trip.
             if (Jail.HoldNotice(session) is { } hold)
             {
@@ -141,7 +172,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await ConquestHandler.HoldsInAsync(session, ConquestHandler.NoTeleportInAWar)) return;
 
             long target;
-            long cost = offer.Cost;
+            long cost = FareOf(offer.Cost, GameVersion.Compiled);
             string what;
             int anomalyArrival = -1;
 
@@ -249,11 +280,22 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
 
             // And close his window, which does not close by itself. In the capture the kld goes out
-            // here, between the kamas and the new map's jss.
-            await CloseAsync(session);
+            // here, between the kamas and the new map's jss. A trip asked from afar opened none.
+            if (windowOpen) await CloseAsync(session);
             await CrocuzkoSacrifice.OnSuccessfulZaapTravelAsync(session, kind, from, target);
-            Console.WriteLine($"[Zaap] Travel to {target} ({what}), cell " +
+            Console.WriteLine($"[Zaap] Travel to {target} ({what}{(fromAfar ? ", from afar" : "")}), cell " +
                                $"{Jondo.Unity.Server.Network.SessionContext.State.CellId}, {cost} kamas. Waiting for the jrh.");
+        }
+
+        /// <summary>
+        /// The offer for a zaap asked with no teleporter open: one of the zaaps the zaap window would list from
+        /// here (active, known, open to the level), never the map one stands on, and never in a fight.
+        /// </summary>
+        private static TravelOption? FarZaapOffer(GameSession session, Game.TeleportRequest request)
+        {
+            if (request.DestinationType != Game.TeleporterType.Zaap || session.State.IsInFight) return null;
+            long here = session.MapId;
+            return Destinations(here).FirstOrDefault(d => d.Kind == 0 && d.MapId == request.MapId && d.MapId != here);
         }
 
         /// <summary>

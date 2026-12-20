@@ -15,7 +15,7 @@ using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 namespace Jondo.Unity.Tests.Quests;
 
 /// <summary>Real selectors and FightEndedAsync, against a separate QA database and fixture character.</summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class ValoniaNascheriteGuardTests
 {
     private const long Character = 8_906_247_101, Training = 225968645, House = 225968899;

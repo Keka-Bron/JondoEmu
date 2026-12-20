@@ -1,6 +1,6 @@
 # Admin window (F10)
 
-The administration panel inside the game, opened with **F10** by an administrator's character.
+The administration panel inside the game, opened with **F10** by an administrator's character; F10 again or **Escape** closes it.
 
 ## What it needs
 

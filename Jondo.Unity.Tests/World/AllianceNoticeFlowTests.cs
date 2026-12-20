@@ -26,7 +26,7 @@ public sealed class AllianceNoticeFlowTests : IDisposable
     {
         AllianceStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
     private static AllianceStore.Alliance Create()
     {

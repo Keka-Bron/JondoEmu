@@ -14,9 +14,31 @@ public sealed record GameVersion(string Key, string Protocol, IReadOnlyList<stri
     public static GameVersion Stable { get; } = new("stable", "3.6.10.10", ["3.6.10.11", "3.6.10.10"], UsesClientMods: true);
 
     /// <summary>The newer client, still being tried. Its client is pointed at the emulator by its own settings, with no mods.</summary>
-    public static GameVersion Experimental { get; } = new("experimental", "3.8.2.5", ["3.8.2.5"], UsesClientMods: false);
+    public static GameVersion Experimental { get; } = new("experimental", "3.8.2.5", ["3.8.2.5"], UsesClientMods: false)
+    {
+        FreeTravel = true,
+        ZaapsFromAnywhere = true,
+    };
 
-    private static GameVersion November { get; } = new("november", "3.8.1.2", ["3.8.1.2"], UsesClientMods: false);
+    // Its TeleportRequest carries three teleporter types and which one is the source is not known (no client to
+    // read), so a trip with no window open stays refused there.
+    private static GameVersion November { get; } = new("november", "3.8.1.2", ["3.8.1.2"], UsesClientMods: false)
+    {
+        FreeTravel = true,
+    };
+
+    /// <summary>
+    /// Zaap, zaapi, kart, prism and anomaly trips cost nothing. From 3.8 the client has no price for them anywhere:
+    /// no zaap price request or answer, no cost in the wire destination nor in the client's own destination model,
+    /// and its autopilot dropped the price cache the 3.6 one kept.
+    /// </summary>
+    public bool FreeTravel { get; init; }
+
+    /// <summary>
+    /// A known zaap may be travelled to with no teleporter open: the 3.8.2.5 autopilot and world map send the
+    /// TeleportRequest straight away, with the Unknown5 teleporter type as its source.
+    /// </summary>
+    public bool ZaapsFromAnywhere { get; init; }
 
     /// <summary>The ones the launcher offers, the usual one first.</summary>
     public static IReadOnlyList<GameVersion> Offered { get; } = [Stable, Experimental];

@@ -128,6 +128,26 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public void A_monster_fighting_beside_the_players_leaves_their_side_open()
+        {
+            // Zuhul's fights: the character's side carries Joris, a monster ally, and the party joins it.
+            var fight = new FightInstance(1, 100, 200) { DefenderLeaderId = Group };
+            fight.SetPlacementCells(new[] { 10, 11, 12, 13 }, new[] { 400, 401 });
+            fight.AddPlayer(Person(PartyLeader, "Hero-Leader", 200));
+            fight.AddPlayer(Monster(-2, 8435, 4));
+            fight.AddMonster(Monster(-1, 8427, 4));
+
+            Assert.Equal(FightInstance.JoinRefusal.None,
+                         fight.CanJoin(FightInstance.Azules, FightHandler.MaxPeoplePerTeam));
+            var side = FightHandler.TeamSnapshotOf(fight, FightInstance.Azules, true);
+            Assert.Equal(Game.TeamType.Player, side.TeamType);
+            Assert.Equal(PartyLeader, side.LeaderId);
+            Assert.Equal(Game.TeamType.Monster, FightHandler.TeamSnapshotOf(fight, FightInstance.Rojos, true).TeamType);
+            Assert.Equal(FightInstance.JoinRefusal.MonsterTeam,
+                         fight.CanJoin(FightInstance.Rojos, FightHandler.MaxPeoplePerTeam));
+        }
+
+        [Fact]
         public void The_kay_is_checked_against_who_asks()
         {
             var fight = FollowFight();

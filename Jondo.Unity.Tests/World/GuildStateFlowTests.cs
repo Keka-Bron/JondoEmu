@@ -28,7 +28,7 @@ public sealed class GuildStateFlowTests : IDisposable
     {
         GuildStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
 
     private static GuildStore.Guild Create(long leader = Leader) => GuildStore.Create(leader, "BeforeGuild", 101, 202, 0x123456, 0xabcdef);

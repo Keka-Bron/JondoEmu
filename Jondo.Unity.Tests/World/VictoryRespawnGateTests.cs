@@ -18,7 +18,7 @@ using Face = Jondo.Unity.Server.Managers.LinkedPlateCircuits.Face;
 namespace Jondo.Unity.Tests.World;
 
 /// <summary>QA candidate regressions; these are not native quest/door evidence.</summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class VictoryRespawnGateTests
 {
     private static G.Rule Rule(Face[]? faces = null) => new("tabasma-test", 175641857, -2183300, 4763,

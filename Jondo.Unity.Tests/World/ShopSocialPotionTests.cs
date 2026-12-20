@@ -22,7 +22,7 @@ public sealed class ShopGuildPotionTests : IDisposable
     {
         GuildStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
 
     [Fact]
@@ -68,7 +68,7 @@ public sealed class ShopAlliancePotionTests : IDisposable
     {
         AllianceStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
 
     [Fact]

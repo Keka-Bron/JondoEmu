@@ -3261,9 +3261,9 @@ namespace Jondo.Unity.Server.Managers
                 if (!reward.For(level)) continue;
 
                 // With the character's experience bonus, as the client reckons it (the capture's
-                // 141 for 1629's step 2249 at level 2, 135 without it).
+                // 141 for 1629's step 2249 at level 2, 135 without it), his worn items' included.
                 experience += RewardFormula.Experience(level, step.OptimalLevel, reward.ExperienceRatio,
-                                                       step.Duration, CombatExperience.CharacterBonusPercent);
+                                                       step.Duration, CombatExperience.BonusPercent(SessionContext.State));
                 kamas += RewardFormula.Kamas(reward.KamasScale ? level : step.OptimalLevel,
                                              reward.KamasRatio, step.Duration);
                 items.AddRange(reward.Items);

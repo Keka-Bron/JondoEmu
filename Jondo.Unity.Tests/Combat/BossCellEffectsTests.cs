@@ -332,15 +332,21 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(160, Assert.IsType<FightActionCaseRemoveHitbox>(given.Payload).Value.Cell);
         }
 
-        /// <summary>Zuhul's post on the terraces (INFERRED, npc_fights.json) and the terraces' board.</summary>
-        private const int ZuhulPost = 153;
-        private const long TerraceBoard = 243019270;
+        /// <summary>
+        /// Zuhul's post (npc_fights.json) and his fights' board, «Zuhul's Terrace» (243013122): 166 is
+        /// the one cell that board flags for the monsters' side. It was 153 on the terraces' hidden
+        /// map 243019270 before; 153 is not ground of the real board and 14 of the zone's cells fell
+        /// off it from there.
+        /// </summary>
+        private const int ZuhulPost = 166;
+        private const long TerraceBoard = 243013122;
 
         /// <summary>
         /// Zuhul's red zone: his quest fights' 33182 makes fifteen by three cells in front of him
         /// his body (the relative zone's pairs, dx -7..7 and dy -7..-5 from his post), and a blow
         /// on the farthest of them reaches him, once even when an area takes several. From his
-        /// post every one of them is ground of the terraces' board: the cells a player hits him on.
+        /// post all 45 are on the map (from the old post 153 one fell off it, so it was 44), and
+        /// every one of them is ground of his board: the cells a player hits him on.
         /// </summary>
         [Fact]
         public async Task Zuhul_s_red_zone_is_his_body_in_front_of_him()
@@ -355,6 +361,7 @@ namespace Jondo.Unity.Tests.Combat
             var (x, y) = MapGeometry.CellToPoint(ZuhulPost);
             var band = Enumerable.Range(-7, 15).SelectMany(dx => new[] { -7, -6, -5 }.Select(dy => MapGeometry.PointToCell(x + dx, y + dy)))
                                  .Where(MapGeometry.IsValid).OrderBy(c => c).ToList();
+            Assert.Equal(45, band.Count);
             var body = Assert.Single(Resolve(fight, zuhul, zuhul, 33182, 1, zone, ZuhulPost)).HitboxCells;
             Assert.Equal(band, body.OrderBy(c => c));
             Assert.Equal(band, zuhul.ExtraCells.OrderBy(c => c));

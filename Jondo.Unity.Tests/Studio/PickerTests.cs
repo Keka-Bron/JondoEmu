@@ -52,8 +52,14 @@ public sealed class PickerTests(ITestOutputHelper output)
             Assert.Null(image.Source);
             var picture = new DrawingImage();
             completion.SetResult(picture);
-            await Task.Delay(20);
-            Dispatcher.UIThread.RunJobs();
+            // The load ends on the thread pool and posts the rest to the UI thread: a fixed 20 ms
+            // was not always enough on a machine busy with the rest of the run (Source still null).
+            var arrival = Stopwatch.StartNew();
+            while (image.Source == null && arrival.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(5);
+                Dispatcher.UIThread.RunJobs();
+            }
             Assert.Same(picture, image.Source);
 
             var pending = new TaskCompletionSource<IImage?>(TaskCreationOptions.RunContinuationsAsynchronously);

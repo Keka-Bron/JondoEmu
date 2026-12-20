@@ -310,22 +310,18 @@ namespace Jondo.Unity.Server.Handlers
             return ids;
         }
 
+        // Each challenge is logged with its id: a name says too little. Client 3.8's dungeon rows
+        // reuse the generic names -- the Arena's 2145 is «Estatua» like the generic 2, its 2144
+        // «Primero» like the generic 3 --, and a generic one offered in another dungeon was taken
+        // for the Arena's, which only its own room imposes.
+        internal static string Named(int id, int percent)
+            => $"«{Challenges.Get(id)?.Name ?? "?"}» ({id}) at {percent} %";
+
         private static string Names(IReadOnlyList<Challenges.Challenge> retos)
-        {
-            var trozos = new List<string>();
-            foreach (var reto in retos) trozos.Add($"«{reto.Name}» at {reto.Percent} %");
-            return string.Join(" or ", trozos);
-        }
+            => string.Join(" or ", retos.Select(reto => Named(reto.Id, reto.Percent)));
 
         private static string Fixed(FightInstance fight)
-        {
-            var trozos = new List<string>();
-            foreach (var (id, percent) in fight.ChallengesFixed)
-            {
-                trozos.Add($"«{Challenges.Get(id)?.Name ?? id.ToString()}» at {percent} %");
-            }
-            return string.Join(" and ", trozos);
-        }
+            => string.Join(" and ", fight.ChallengesFixed.Select(c => Named(c.Id, c.Percent)));
 
     }
 }
