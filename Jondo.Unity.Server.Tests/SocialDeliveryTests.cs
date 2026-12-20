@@ -46,6 +46,17 @@ public sealed class SocialDeliveryTests
         Assert.Equal(b.Encoded, b.Delivered);
     }
 
+    [Fact]
+    public async Task The_mood_smiley_is_kept_for_the_friends_list_until_cleared()
+    {
+        using var a = new Listener(99_725_111);
+        await Dispatch(a.Session, new SetMoodRequest(17));
+        Assert.Equal(17, a.Session.State.MoodSmileyId);
+        await Dispatch(a.Session, new SetMoodRequest(-1));
+        Assert.Equal(0, a.Session.State.MoodSmileyId);
+        Assert.Equal(new GameFrame(new SetMoodEvent(SetMoodResult.Ok, 0)), a.Encoded[^1]);
+    }
+
     private sealed class Listener : IGameCodec, IDisposable
     {
         internal List<GameFrame> Encoded { get; } = [];

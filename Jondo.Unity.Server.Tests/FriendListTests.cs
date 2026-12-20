@@ -158,6 +158,32 @@ public sealed class FriendListTests
         Assert.Equal(encode ? 0 : 1, sends);
     }
 
+    [Fact]
+    public void Online_friend_carries_the_player_card_guild_alliance_points_and_mood()
+    {
+        var backend = new Backend();
+        var playing = Recipient(71_002, new());
+        playing.State.CharacterId = 300_000_000_002;
+        playing.State.CharacterName = "Playing";
+        playing.State.CharacterLevel = 200;
+        playing.State.MoodSmileyId = 12;
+        backend.Lists[71_001] = [71_002];
+        backend.Lists[71_002] = [71_001];
+        backend.Sessions[71_002] = playing;
+        var guild = new GuildInformation(5, "Guild", 42, new(new SocialEmblem(1, 2, 3, 4)));
+        var alliance = new AllianceInformation("Alliance", new SocialEmblem(5, 6, 7, 8), "uid", "TAG", null);
+        backend.Guilds[300_000_000_002] = guild;
+        backend.Alliances[300_000_000_002] = alliance;
+        backend.Points[300_000_000_002] = 4321;
+
+        var online = Assert.Single(new FriendListService(backend).Mutual(71_001).Friends).OnlineInformation!;
+
+        Assert.Same(guild, online.Guild);
+        Assert.Same(alliance, online.Alliance);
+        Assert.Equal(4321, online.AchievementPoints);
+        Assert.Equal(12, online.MoodSmileyId);
+    }
+
     internal sealed class RecordingCodec : IGameCodec
     {
         internal readonly List<GameFrame> Frames = [];
@@ -186,5 +212,11 @@ public sealed class FriendListTests
         public AccountTag Tag(long account) => new($"Account{account}", "0042");
         public long HoursOffline(long account) => 8_000_000_003;
         public bool SharesHavenBag(long character) => character == 300_000_000_002;
+        internal readonly Dictionary<long, GuildInformation> Guilds = [];
+        internal readonly Dictionary<long, AllianceInformation> Alliances = [];
+        internal readonly Dictionary<long, int> Points = [];
+        public GuildInformation? Guild(long character) => Guilds.GetValueOrDefault(character);
+        public AllianceInformation? Alliance(long character) => Alliances.GetValueOrDefault(character);
+        public int AchievementPoints(long character) => Points.GetValueOrDefault(character);
     }
 }

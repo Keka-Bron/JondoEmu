@@ -37,7 +37,7 @@ public sealed class GameEntryMapMessagesTests
         Assert.Equal(new LifePointsRegenBeginEvent(rate), sequence[5]);
         Assert.Empty(Assert.IsType<NpcsMapQuestStatusUpdateEvent>(sequence[6]).MapInformation);
         Assert.Equal(new MapCurrentEvent(MapId), sequence[7]);
-        Assert.Equal(new TimeEvent(120, 1_794_456_789_123), sequence[8]);
+        Assert.Equal(new TimeEvent(60, 1_794_456_789_123), sequence[8]);
         Assert.Same(spells, sequence[9]);
         Assert.Equal(ShortcutBar.Spell, Assert.IsType<ShortcutBarContentEvent>(sequence[10]).BarType);
         Assert.Equal(ShortcutBar.General, Assert.IsType<ShortcutBarContentEvent>(sequence[11]).BarType);
@@ -66,7 +66,7 @@ public sealed class GameEntryMapMessagesTests
         {
             hooks++;
             Assert.Equal(new MapCurrentEvent(MapId), own.Codec.Frames[^2].Content);
-            Assert.Equal(new TimeEvent(120, 1_794_456_789_123), own.Codec.Frames[^1].Content);
+            Assert.Equal(new TimeEvent(60, 1_794_456_789_123), own.Codec.Frames[^1].Content);
             return await EntryInformationMessages.SendFightReconnectionAsync(own.Session, "Returning");
         });
 
@@ -126,9 +126,21 @@ public sealed class GameEntryMapMessagesTests
         await service.SendAsync(own.Session,
             MapEntryOpeningMessagesTests.Empty, GameContext.RolePlay, MapId + 1);
 
-        Assert.Equal(new[] { new TimeEvent(120, 1_794_456_789_123), new TimeEvent(120, 1_794_456_912_579) },
+        Assert.Equal(new[] { new TimeEvent(60, 1_794_456_789_123), new TimeEvent(60, 1_794_456_912_579) },
             own.Codec.Frames.Select(frame => frame.Content).OfType<TimeEvent>());
-        Assert.Equal(new TimeEvent(120, 1_794_456_912_579), ServerTimeMessages.Snapshot(clock));
+        Assert.Equal(new TimeEvent(60, 1_794_456_912_579), ServerTimeMessages.Snapshot(clock));
+    }
+
+    [Fact]
+    public void Timezone_follows_the_paris_clock_so_guild_journal_times_are_not_an_hour_ahead_in_winter()
+    {
+        // The client shifts UTC dates (the guild journal's f19) by this offset: CEST in the summer
+        // captures, CET from the last Sunday of October.
+        var summer = new DateTimeOffset(2026, 8, 12, 20, 53, 2, TimeSpan.Zero);
+        var winter = new DateTimeOffset(2026, 12, 20, 18, 0, 0, TimeSpan.Zero);
+        Assert.Equal(120, ServerTimeMessages.Snapshot(new Clock(() => summer)).TimezoneOffset);
+        Assert.Equal(60, ServerTimeMessages.Snapshot(new Clock(() => winter)).TimezoneOffset);
+        Assert.Equal(winter.ToUnixTimeMilliseconds(), ServerTimeMessages.Snapshot(new Clock(() => winter)).Timestamp);
     }
 
     [Theory]

@@ -53,6 +53,7 @@ namespace Jondo.Unity.Server.Managers
             state.Emotes = owned;
             state.LastEmoteUtc = DateTime.MinValue;
             state.LastSmileyUtc = DateTime.MinValue;
+            state.MoodSmileyId = 0;
         }
 
         /// <summary>
@@ -137,7 +138,11 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The mood smiley (hor), set or cleared, confirmed with hns as the capture does.</summary>
         public static Task MoodAsync(GameSession owner, SetMoodRequest request)
-            => owner.SendAsync(new SetMoodEvent(SetMoodResult.Ok, Math.Max(0, request.SmileyId)));
+        {
+            int smileyId = Math.Max(0, request.SmileyId);
+            owner.State.MoodSmileyId = smileyId;
+            return owner.SendAsync(new SetMoodEvent(SetMoodResult.Ok, smileyId));
+        }
 
         /// <summary>
         /// A new emote for this character: kept, and announced with khi. Returns false when it was

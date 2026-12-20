@@ -437,7 +437,8 @@ public sealed class TypedCombatMovementTests
             frame =>
             {
                 var time = Assert.IsType<TimeEvent>(frame.Content);
-                Assert.Equal(120, time.TimezoneOffset);
+                Assert.Equal(ServerTimeMessages.TimezoneOffsetMinutes(
+                    DateTimeOffset.FromUnixTimeMilliseconds(time.Timestamp)), time.TimezoneOffset);
                 Assert.InRange(time.Timestamp, earliest, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             });
         // A map change that memorises no zaap sends no hjk, as in every captured map change.
