@@ -118,6 +118,37 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
+        /// Walking off a map with a marketplace open closes it on the client too: it used to be only
+        /// forgotten on the server, the window stayed up, and every sale made in it was dropped unanswered.
+        /// </summary>
+        [Fact]
+        public async Task Walking_off_a_map_closes_an_open_marketplace_on_the_client()
+        {
+            Maps();
+            const long from = 191104002, target = 191105026;
+            const int arrival = 224;
+            var way = Assert.Single(SimulatedPlayer.WaysOut(from), exit => exit.To == target);
+            var floor = MapManager.GetStandable(from)!;
+            int door = SimulatedPlayer.ReachableBorderCells(from, arrival, way.Cells)[0];
+            var path = MapGeometry.FindShortestPath(arrival, door, floor);
+            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
+            var frames = new List<GameFrame>();
+            await using var pipe = await ClientPipe.OpenAsync(9_900_300_005, 9_900_300_006, from,
+                codec: new CombatRecordingCodec(frames.Add));
+            var session = pipe.Session;
+            session.State.CellId = arrival;
+            using var turn = await session.EnterTurnAsync();
+            await WorldMoveHandler.ConfirmMovementAsync(session, new(from, keys, false));
+            session.State.Marketplace = new() { House = 1262, Selling = true };
+            await WorldMoveHandler.AllowMapExitAsync(session, 1);
+            await WorldMoveHandler.ChangeMapAsync(session, new(checked((int)target), false));
+
+            Assert.Equal(target, session.State.MapId);
+            Assert.Null(session.State.Marketplace);
+            Assert.Contains(new ExchangeLeaveEvent(false, DialogType.DialogExchange), frames.Select(frame => frame.Content));
+        }
+
+        /// <summary>
         /// Every bot's name passes the character naming rule, and none is another's: JondoBot-001
         /// was refused at creation, and no bot entered the world (#203).
         /// </summary>
