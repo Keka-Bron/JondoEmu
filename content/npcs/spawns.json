@@ -54,6 +54,10 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 1468, "map": 74979841, "cell": 302, "orientation": 1, "why": "Exit of 923. Malikila offers to leave on line 11973. Cell inferred from the open floor."},
+    {"npc": 1468, "map": 74979843, "cell": 302, "orientation": 1, "why": "Exit of 732. Malikila offers to leave on line 11973. Cell inferred from the open floor."},
+    {"npc": 1468, "map": 74979845, "cell": 302, "orientation": 1, "why": "Exit of 922. Malikila offers to leave on line 11973. Cell inferred from the open floor."},
+    {"npc": 1468, "map": 74979847, "cell": 302, "orientation": 1, "why": "Exit of 921. Malikila offers to leave on line 11973. Cell inferred from the open floor."},
     { "map": 161483012, "npc": 3170, "cell": 272, "orientation": 1, "criterion": "Qa=1712&Qo>10473&Qo<10475", "why": "The powder reveals Larry Slim. He can be challenged again until victory. Derived cell. https://www.dofuspourlesnoobs.com/il-sen-est-fallu-dun-poil.html" },
     { "map": 161483012, "npc": 3172, "cell": 287, "orientation": 1, "criterion": "Qa=1712&Qo>10475&Qo<10477", "why": "Phuan speaks after helping defeat Charcaroth. Derived cell. https://www.dofuspourlesnoobs.com/il-sen-est-fallu-dun-poil.html" },
     { "map": 161481986, "npc": 3183, "cell": 304, "orientation": 1, "criterion": "Qa=1701&Qo>10656&Qo=10657", "why": "Meet Ecalice outside the court to begin the escort. INFERRED cell. https://www.dofuspourlesnoobs.com/une-parodie-de-jeustice.html" },

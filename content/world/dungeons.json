@@ -1348,5 +1348,109 @@
     "required": [],
     "autoGroup": 0,
     "why": "Use the existing cavern room for the Cire Momore encounter and return to the exterior after victory. Verified in the native client with one player."
+  },
+  "9016": {
+    "name": "Grozilla and Grasmera (normal)",
+    "minLevel": 1,
+    "optimalLevel": 200,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978817
+    ],
+    "bosses": [
+      3142,
+      3143
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978817": [
+        3142,
+        3143
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 923. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
+  },
+  "9017": {
+    "name": "Grozilla and Grasmera (tired)",
+    "minLevel": 1,
+    "optimalLevel": 150,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978819
+    ],
+    "bosses": [
+      3293,
+      3296
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978819": [
+        3293,
+        3296
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 732. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
+  },
+  "9018": {
+    "name": "Grozilla and Grasmera (exhausted)",
+    "minLevel": 1,
+    "optimalLevel": 100,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978821
+    ],
+    "bosses": [
+      3294,
+      3297
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978821": [
+        3294,
+        3297
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 922. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
+  },
+  "9019": {
+    "name": "Grozilla and Grasmera (sleepwalking)",
+    "minLevel": 1,
+    "optimalLevel": 50,
+    "difficulty": 2,
+    "entrance": 74977795,
+    "exit": 74973185,
+    "rooms": [
+      74978823
+    ],
+    "bosses": [
+      3295,
+      3298
+    ],
+    "bossAlone": 1,
+    "alone": {
+      "74978823": [
+        3295,
+        3298
+      ]
+    },
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Vulkania 921. The client names both bosses and the exit. Boss room inferred from its return pad to Malikila and matching exit map order. Dofus pour les noobs, Grozilla et Grasmera."
   }
 }

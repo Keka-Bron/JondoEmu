@@ -270,6 +270,8 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public bool Forget(int questId) => _runs.Remove(questId);
 
+        public static bool IsVulkaniaDen(int questId) => questId is 732 or 921 or 922 or 923;
+
         /// <summary>The quests under way, for the list the client asks for on login.</summary>
         public IEnumerable<QuestRun> Doing()
         {
@@ -297,6 +299,16 @@ namespace Jondo.Unity.World.Quests
 
             var quest = _book.Of(questId);
             if (quest == null || quest.Steps.Count == 0) return false;
+
+            // Malikila offers four versions of the same daily fight. The return pad lets
+            // players change difficulty until one of them has paid out.
+            if (IsVulkaniaDen(questId))
+            {
+                var reset = QuestResets.Daily(Clock());
+                foreach (var other in _runs.Values)
+                    if (IsVulkaniaDen(other.QuestId) && other.Finished && other.FinishedAt >= reset)
+                        return false;
+            }
 
             if (_runs.TryGetValue(questId, out var run))
             {

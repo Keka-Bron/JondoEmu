@@ -63,6 +63,11 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 1468, "map": 74977795, "opening": 9093, "lines": [{"message": 9093, "choices": [{"reply": 9237, "next": 9094}, {"reply": 9240, "teleport": 74973185, "cell": 301}]}, {"message": 9094, "choices": [{"reply": 9238, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 9238, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12961, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12961, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12960, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12960, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12959, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12959, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12958, "next": 11632}, {"reply": 9241, "teleport": 74973185, "cell": 301}]}, {"message": 11632, "choices": [{"reply": 12965, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12965, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12964, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12964, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12963, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12963, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12962, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12962, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12966, "teleport": 74973185, "cell": 301}]}], "why": "Malikila lets any admitted visitor choose one of four difficulties. The return pads lead back here. Lines and reply IDs from NPC 1468, order inferred. Dofus pour les noobs, Grozilla et Grasmera."},
+    {"npc": 1468, "map": 74979841, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the normal pair. Reply 13467 leaves the dungeon."},
+    {"npc": 1468, "map": 74979843, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the tired pair. Reply 13467 leaves the dungeon."},
+    {"npc": 1468, "map": 74979845, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the exhausted pair. Reply 13467 leaves the dungeon."},
+    {"npc": 1468, "map": 74979847, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the sleepwalking pair. Reply 13467 leaves the dungeon."},
     { "npc": 3156, "map": 160957954, "opening": 22500,
       "lines": [
         { "message": 22500, "choices": [
@@ -140107,6 +140112,7 @@
           "message": 9032,
           "choices": [
             { "reply": 9161, "next": 9033, "quest": 741, "afterObjective": 4711, "beforeObjective": 4712, "completes": 4712, "params": [[30, 4712]] },
+            { "reply": 9162, "teleport": 74973185, "cell": 301, "criterion": "Sc=979&Qf=741" },
             { "reply": 9163, "next": 9034 },
             { "reply": 9164 },
             { "reply": 9165, "next": 9035, "startsQuest": 731, "alsoStartsQuests": [924], "params": [[34, 731], [34, 924]], "criterion": "Qf=741" },
@@ -140116,7 +140122,7 @@
         {
           "message": 9033,
           "choices": [
-            { "reply": 9159 }
+            { "reply": 9159, "teleport": 74973185, "cell": 301, "criterion": "Sc=979&Qf=741" }
           ]
         },
         {
@@ -140128,7 +140134,7 @@
           "choices": []
         }
       ],
-      "why": "The guardian of the Pinki Crater [-51,40] (Dofus pour les noobs («Cratère d'admission»), where he is G.O. Cortek): his goblin (9030) -> «Try to understand what he's on about» (9156) -> 9031 -> «Find out more about the Pinki Crater» (9157) -> 9032 (give the Totem or show the stamp) -> «Hand over the Totem Erarious» (9161) hands the Totem (12497) over and ends the quest: 9033 -> «Go down into the crater» (9159); «Ask where you can find the Totem» (9163) -> 9034; «Ask what is in the crater» (9165) -> 9035. INFERRED wiring. The stamped-passport lines (9158, 9162) are not authored. «Ask what is in the crater» (9165) -> 9035 (Grozilla and Grasmera) is the step line of «¿Ser un héroe? ¿Es cuestión de actitud!» (731) and then «¿Cómo se hace uno héroe?» (924), both Qf=741; both share the same step dialogue and prerequisite, so offer each available quest independently (INFERRED simultaneous start). Wiring INFERRED: the client carries the sentences and answers but not which go together."
+      "why": "The guardian of the Pinki Crater [-51,40] (Dofus pour les noobs («Cratère d'admission»), where he is G.O. Cortek): his goblin (9030) -> «Try to understand what he's on about» (9156) -> 9031 -> «Find out more about the Pinki Crater» (9157) -> 9032 (give the Totem or show the stamp) -> «Hand over the Totem Erarious» (9161) hands the Totem (12497) over and ends the quest: 9033 -> «Go down into the crater» (9159); «Ask where you can find the Totem» (9163) -> 9034; «Ask what is in the crater» (9165) -> 9035. INFERRED wiring. The stamped passport (9162) admits returning visitors after 741, while Vulkania is open. «Ask what is in the crater» (9165) -> 9035 (Grozilla and Grasmera) is the step line of «¿Ser un héroe? ¿Es cuestión de actitud!» (731) and then «¿Cómo se hace uno héroe?» (924), both Qf=741; both share the same step dialogue and prerequisite, so offer each available quest independently (INFERRED simultaneous start). Wiring INFERRED: the client carries the sentences and answers but not which go together."
     },
     {
       "npc": 3134,

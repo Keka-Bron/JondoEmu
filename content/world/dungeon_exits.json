@@ -19,6 +19,10 @@
     "  doors     { dungeon, map, cells }: stopping on one of those cells leaves that dungeon"
   ],
   "exits": [
+    {"dungeon": 9016, "bossRoom": 74978817, "room": 74979841, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 923 ends on this map after the normal pair. Exit to the crater, landing cell inferred."},
+    {"dungeon": 9017, "bossRoom": 74978819, "room": 74979843, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 732 ends on this map after the tired pair. Exit to the crater, landing cell inferred."},
+    {"dungeon": 9018, "bossRoom": 74978821, "room": 74979845, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 922 ends on this map after the exhausted pair. Exit to the crater, landing cell inferred."},
+    {"dungeon": 9019, "bossRoom": 74978823, "room": 74979847, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 921 ends on this map after the sleepwalking pair. Exit to the crater, landing cell inferred."},
     {
       "dungeon": 22,
       "bossRoom": 182192129,
