@@ -337,7 +337,14 @@ namespace Jondo.Unity.Tests.Combat
                 await FightHandler.HandleCombatConfirmationAsync(bot.Session, new GameActionAcknowledgementRequest(true, 7));
                 await FightHandler.HandleCombatConfirmationAsync(bot.Session, new FightTurnReadyRequest(true));
                 await FightHandler.HandleLiveRequestAsync(bot.Session, new FightTurnFinishRequest(false), -1);
+                // A Playerbot goes on casting or walking (its AI turn, or its summon's) right after
+                // its killing blow: neither ends the fight under the person's animation.
+                Assert.True(GameEntryDispatch.IsAllowed(bot.Session, new GameActionFightCastRequest(300, 161)));
+                await FightHandler.HandleLiveRequestAsync(bot.Session, new GameActionFightCastRequest(300, 161), -1);
+                await FightHandler.HandleLiveRequestAsync(bot.Session, new GameActionFightCastOnTargetRequest(Player, 161), -1);
+                await FightHandler.HandleMovementAsync(bot.Session, new MapMovementRequest(1, [300, 301], false));
                 Assert.Equal(7, fight.FinPendiente);
+                Assert.DoesNotContain(person.Frames, frame => frame.Content is FightEndEvent);
                 Assert.Equal(FightState.Ongoing, fight.State);
 
                 // With nobody on a real client left in it, the bot's own answer shows it.

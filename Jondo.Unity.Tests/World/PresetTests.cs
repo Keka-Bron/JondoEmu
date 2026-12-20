@@ -184,6 +184,141 @@ public sealed class PresetTests
         }
     }
 
+    /// <summary>
+    /// The client's own order (CharacterPresetUi): «save the player state» (igp, PlayerCopy), the
+    /// gear changed, a second set saved, each set selected (iin), one equipped (iio) and the window
+    /// refreshed after it (UpdateCurrentPreset: iin of the current set and ifg), «save» without an
+    /// edit (ihs). No step writes the worn equipment into a saved set.
+    /// </summary>
+    [Fact]
+    public async Task Saved_sets_keep_their_items_through_the_clients_select_equip_refresh_and_save()
+    {
+        const long account = 8_900_000_047;
+        long character = DatabaseManager.CreateCharacter(account, 1, "Conjunto-Orden", 8, 0, 1,
+            [-1, -1, -1, -1, -1], 191105026, 200, 0, 0, []);
+        Assert.True(character > 0);
+        CharacterPresets.Forget(character);
+        try
+        {
+            var actions = new PresetActions();
+            await using var pipe = await ClientPipe.OpenAsync(account, character, 990_100_047, "Conjunto-Orden", actions);
+            using var context = SessionContext.Push(pipe.Session);
+            pipe.Session.State.CharacterLevel = 200;
+
+            const int amuletTemplate = 70;
+            long one = DatabaseManager.NextItemUid();
+            long two = DatabaseManager.NextItemUid();
+            foreach (var (uid, effects) in new[] { (one, "[[118,30,0,0]]"), (two, "[[118,20,0,0]]") })
+            {
+                Assert.True(DatabaseManager.InsertCharacterItem(uid, character, amuletTemplate, 1, Equipment.Bag, effects));
+                Equipment.Add(uid, amuletTemplate, 1, Equipment.Bag, effects);
+            }
+
+            async Task<string> SavePlayerState(string name, int uid)
+            {
+                var made = await actions.Ask<CharacterPresetCreateResponse>(pipe,
+                    new CharacterPresetCreateRequest(new(new PresetOriginCasePlayer(new())), 1, name), uid);
+                return Assert.IsType<CharacterPresetCreateResultSuccess>(made.ResultCase).Value.PresetInfo!.Uuid;
+            }
+            async Task<int?> Shown(string uuid, int uid)
+            {
+                var card = await actions.Ask<CharacterPresetInfoResponse>(pipe, new CharacterPresetInfoRequest(uuid), uid);
+                Assert.True(card.IsSuccess);
+                return card.Info!.EquipmentByPosition.TryGetValue(0, out var item) ? item.Uid : null;
+            }
+
+            Assert.True(Equipment.Move(one, 0));
+            string first = await SavePlayerState("First", 1);
+            Assert.True(Equipment.Move(one, Equipment.Bag));
+            Assert.True(Equipment.Move(two, 0));
+            string second = await SavePlayerState("Second", 2);
+            Assert.Equal(one, CharacterPresets.Find(character, first)!.Items[0]);
+            Assert.Equal(two, CharacterPresets.Find(character, second)!.Items[0]);
+
+            // Selecting each set while the second one's amulet is worn.
+            Assert.Equal(checked((int)one), await Shown(first, 3));
+            Assert.Equal(checked((int)two), await Shown(second, 4));
+
+            // Equipping the first, and the window's refresh after the items moved.
+            var frames = await actions.Send(pipe, new PresetUseRequest(first), 5);
+            PresetActions.AssertEquipped(frames[^1], 5);
+            Assert.Equal(0, Equipment.ByUid(one)!.Position);
+            Assert.Equal(checked((int)one), await Shown(first, 6));
+            var current = (await actions.Ask<CharacterPresetCurrentStateResponse>(pipe, new CharacterPresetCurrentStateRequest(), 7)).Preset!;
+            Assert.Equal(checked((int)one), current.EquipmentByPosition[0].Uid);
+
+            // «Save» with nothing edited keeps each set as it was.
+            Assert.True((await actions.Ask<PresetSaveResponse>(pipe, new PresetSaveRequest(second), 8)).IsSuccess);
+            Assert.True((await actions.Ask<PresetSaveResponse>(pipe, new PresetSaveRequest(first), 9)).IsSuccess);
+            Assert.Equal(one, CharacterPresets.Find(character, first)!.Items[0]);
+            Assert.Equal(two, CharacterPresets.Find(character, second)!.Items[0]);
+            Assert.Equal(checked((int)two), await Shown(second, 10));
+        }
+        finally
+        {
+            CharacterPresets.Forget(character);
+            DatabaseManager.DeleteCharacter(character, account);
+        }
+    }
+
+    /// <summary>
+    /// The window redraws a build from the iin answer, so that answer is its draft while it is
+    /// edited, and a draft a former connection left unsaved is dropped when the character enters
+    /// the world again: a later edit and save of that build writes only what this window shows.
+    /// </summary>
+    [Fact]
+    public async Task The_info_answer_is_the_windows_draft_and_a_new_connection_drops_old_drafts()
+    {
+        const long account = 8_900_000_048;
+        long character = DatabaseManager.CreateCharacter(account, 1, "Conjunto-Borrador", 8, 0, 1,
+            [-1, -1, -1, -1, -1], 191105026, 200, 0, 0, []);
+        Assert.True(character > 0);
+        CharacterPresets.Forget(character);
+        try
+        {
+            var actions = new PresetActions();
+            await using var pipe = await ClientPipe.OpenAsync(account, character, 990_100_048, "Conjunto-Borrador", actions);
+            using var context = SessionContext.Push(pipe.Session);
+            pipe.Session.State.CharacterLevel = 200;
+
+            const int amuletTemplate = 70;
+            long kept = DatabaseManager.NextItemUid();
+            long stray = DatabaseManager.NextItemUid();
+            foreach (var (uid, effects) in new[] { (kept, "[[118,30,0,0]]"), (stray, "[[118,20,0,0]]") })
+            {
+                Assert.True(DatabaseManager.InsertCharacterItem(uid, character, amuletTemplate, 1, Equipment.Bag, effects));
+                Equipment.Add(uid, amuletTemplate, 1, Equipment.Bag, effects);
+            }
+            var set = CharacterPresets.Create(character, new() { Name = "Kept", Items = new() { [0] = kept } })!;
+
+            // An edit not saved yet: the window's refresh shows it, the saved set does not change.
+            Assert.True((await actions.Ask<PresetEquipmentUpdateResponse>(pipe, new PresetEquipmentUpdateRequest(set.Uuid,
+                new PresetEquipmentActionSetItem(new(0, checked((int)stray)))), 1)).IsSuccess);
+            var card = await actions.Ask<CharacterPresetInfoResponse>(pipe, new CharacterPresetInfoRequest(set.Uuid), 2);
+            Assert.Equal(checked((int)stray), card.Info!.EquipmentByPosition[0].Uid);
+            Assert.Equal(kept, CharacterPresets.Find(character, set.Uuid)!.Items[0]);
+
+            // The client goes away without saving or resetting, and enters the world again.
+            await PresetHandler.SendListAsync(pipe.Session);
+            Assert.False(CharacterPresets.HasDraft(character, set.Uuid));
+            card = await actions.Ask<CharacterPresetInfoResponse>(pipe, new CharacterPresetInfoRequest(set.Uuid), 3);
+            Assert.Equal(checked((int)kept), card.Info!.EquipmentByPosition[0].Uid);
+
+            // A new edit of another part and a save keep the set's own amulet.
+            Assert.True((await actions.Ask<PresetStatUpdateResponse>(pipe, new PresetStatUpdateRequest(set.Uuid,
+                new Dictionary<int, int> { [Stat.Strength] = 10 }), 4)).IsSuccess);
+            Assert.True((await actions.Ask<PresetSaveResponse>(pipe, new PresetSaveRequest(set.Uuid), 5)).IsSuccess);
+            var saved = CharacterPresets.Find(character, set.Uuid)!;
+            Assert.Equal(kept, saved.Items[0]);
+            Assert.Equal(10, saved.Points[Stat.Strength]);
+        }
+        finally
+        {
+            CharacterPresets.Forget(character);
+            DatabaseManager.DeleteCharacter(character, account);
+        }
+    }
+
     [Fact]
     public async Task Create_uses_the_selected_origin_and_requires_a_character_in_world()
     {

@@ -63,6 +63,42 @@ class NovemberAssetsTests(unittest.TestCase):
         self.assertEqual(db.execute('SELECT * FROM ItemEffects ORDER BY Rid').fetchall(), [(2, 101, 5, 0, 0), (7, 138, 10, 20, 0)])
         self.assertEqual(db.execute('SELECT Id, NameId FROM ItemTemplates ORDER BY Id').fetchall(), [(44, 9), (45, 0)])
 
+    @staticmethod
+    def spell_tables(**level):
+        """One spell with one level: the level's fields beside its own, as a client writes them."""
+        row = dict(spellId=7, grade=1, minPlayerLevel=1, apCost=3, minRange=1, range=5, m_flags=0,
+                   maxCastPerTurn=0, maxCastPerTarget=0, effects=[], criticalHitProbability=0, initialCooldown=0,
+                   globalCooldown=0, minCastInterval=0, maxStack=-1, spellBreed=0, statesCriterion='',
+                   criticalEffect=[], **level)
+        return Tables(spells=({7: dict(nameId='1', descriptionId='2', iconId=3, typeId=4)}, {}),
+                      spelllevels=({70: row}, {}), spellvariants=({1: dict(breedId=9, spellIds=[7])}, {}))
+
+    @staticmethod
+    def spell_database():
+        db = sqlite3.connect(':memory:')
+        db.executescript("""CREATE TABLE SpellTemplates (Id INTEGER PRIMARY KEY, NameId, Data);
+            CREATE TABLE Spells (Id INTEGER PRIMARY KEY, NameId, DescriptionId, IconId, TypeId);
+            CREATE TABLE SpellLevels (Id INTEGER PRIMARY KEY, SpellId, Grade, MinPlayerLevel, APCost, MinRange,
+                MaxRange, CastInLine, MaxCastPerTurn, MaxCastPerTarget, EffectsJson, Flags, CastInDiagonal,
+                CastTestLos, NeedFreeCell, NeedTakenCell, HideEffects, CriticalHitProbability, InitialCooldown,
+                GlobalCooldown, MinCastInterval, MaxStack, SpellBreed, StatesCriterion, CriticalEffectsJson);
+            CREATE TABLE SpellVariants (BreedId INTEGER PRIMARY KEY, SpellIdsJson);""")
+        return db
+
+    def test_a_level_that_goes_through_the_prisons_says_so(self):
+        db = self.spell_database()
+        catalogue.spells(db, self.spell_tables(ignorePrisonGlyph=True))
+        self.assertEqual(db.execute('SELECT Id, IgnorePrisonGlyph FROM SpellLevels').fetchall(), [(70, 1)])
+        catalogue.spells(db, self.spell_tables(ignorePrisonGlyph=False))
+        self.assertEqual(db.execute('SELECT Id, IgnorePrisonGlyph FROM SpellLevels').fetchall(), [(70, 0)])
+
+    def test_a_client_without_the_prisons_field_adds_no_column(self):
+        db = self.spell_database()
+        catalogue.spells(db, self.spell_tables())
+        columns = [name for _, name, *_ in db.execute('PRAGMA table_info(SpellLevels)')]
+        self.assertNotIn('IgnorePrisonGlyph', columns)
+        self.assertEqual(db.execute('SELECT Id, APCost FROM SpellLevels').fetchall(), [(70, 3)])
+
     def test_a_set_pays_by_the_pieces_worn(self):
         tables = Tables(itemsets=({9: dict(items=[1, 2], effects=[dict(values=[]), dict(values=[dict(rid=4), dict(rid=5)])])},
                                   {4: dict(effectId=118, diceNum=25, value=0), 5: dict(effectId=125, diceNum=0, value=0)}))

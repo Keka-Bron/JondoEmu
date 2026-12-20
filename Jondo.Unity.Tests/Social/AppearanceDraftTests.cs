@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
+using CharacterColors = Jondo.Unity.Server.CharacterColors;
 using Jondo.Unity.Server;
-using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
@@ -16,9 +16,6 @@ namespace Jondo.Unity.Tests.Social
     {
         private const long Account = 8_900_000_072;
 
-        private static ProtoField Field(byte[] message, int number)
-            => ProtoMessage.Parse(message).Fields.Single(f => f.FieldNumber == number);
-
         [Fact]
         public async Task The_draft_switch_sends_the_preview_and_the_outfit_the_window_shows()
         {
@@ -28,19 +25,26 @@ namespace Jondo.Unity.Tests.Social
             try
             {
                 await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_072, "Borrador-Uno");
-                using (SessionContext.Push(pipe.Session))
+                await using var observer = await ClientPipe.OpenAsync(Account + 100, character + 100, pipe.Session.MapId);
+                using (SessionContext.Push(observer.Session))
                 {
-                    await AppearanceHandler.SendStateAsync(pipe.ToClient, ConnectionProtocol.Push("lyy", Array.Empty<byte>()));
-                    await pipe.Next(Op.Lxc);
-                    byte[] state = Field(await pipe.Next(Op.Lxo), 3).BytesValue;
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    await pipe.DispatchAsync(new OutfitRefreshLookRequest(), entry);
+                    var preview = await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                    Assert.Equal(AppearanceIds.Look(character), preview.OutfitId);
+                    await pipe.DispatchAsync(new OutfitEquipRequest(""), entry, -12);
+                    await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                    var state = (await pipe.NextResponse<OutfitEquipResponse>(-12)).Outfit!;
 
-                    await AppearanceHandler.DraftAsync(pipe.ToClient);
-                    await pipe.Next(Op.Lxc);
-                    byte[] draft = Field(await pipe.Next(Op.Lwq), 1).BytesValue;
-
-                    // The same outfit as the window's state: its draft id and its look.
-                    Assert.Equal(Field(state, 7).BytesValue, Field(draft, 7).BytesValue);
-                    Assert.Equal(Field(state, 12).BytesValue, Field(draft, 12).BytesValue);
+                    await pipe.DispatchAsync(new OutfitDraftRequest(OutfitDraftTarget.Draft), entry, -13);
+                    Assert.Equal(preview.OutfitId, (await pipe.NextEvent<OutfitLookUpdatedEvent>()).OutfitId);
+                    var draft = (await pipe.NextEvent<OutfitDraftResponse>()).Outfit!;
+                    Assert.Equal(AppearanceIds.Draft(character), draft.Uuid);
+                    Assert.Equal(state.Uuid, draft.Uuid);
+                    Assert.Equal(state.EntityLook!.Skins, draft.EntityLook!.Skins);
+                    Assert.Equal(state.EntityLook.Colors, draft.EntityLook.Colors);
+                    Assert.Same(observer.Session, SessionContext.Actual);
+                    await observer.Quiet();
                 }
             }
             finally
@@ -64,16 +68,15 @@ namespace Jondo.Unity.Tests.Social
                 await using var pipe = await ClientPipe.OpenAsync(Account + 4, character, 990_100_076, "Color-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    byte[] Lyl(params long[] colors)
-                        => ConnectionProtocol.Push(Op.Lyl, Pb.New().Msg(1, Pb.New().Packed(2, colors)).Build());
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
 
                     var defaults = CharacterLookBuilder.PlainColors(11, 0, null);
                     var picked = new long[] { 0x112233, -1, 0x445566, -1, 0x778899 }
                         .Concat(Enumerable.Repeat(-1L, Math.Max(0, defaults.Count - 5))).Take(defaults.Count).ToArray();
 
-                    await AppearanceHandler.ColorsAsync(pipe.ToClient, Lyl(picked));
-                    await pipe.Next(Op.Lxc);
-                    Assert.Equal(1, Field(await pipe.Next(Op.Lxd), 1).VarIntValue);
+                    await pipe.DispatchAsync(new OutfitEquipColorsRequest(new(picked.Select(c => (int)c).ToArray())), entry, -1);
+                    await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                    Assert.True((await pipe.NextResponse<OutfitEquipColorsResponse>(-1)).Success);
 
                     var kept = CharacterLookBuilder.PlainColors(11, 0, CharacterLookBuilder.SavedColors(DatabaseManager.GetCharacterById(character)!));
                     Assert.Equal(CharacterColors.FromRgb(picked), DatabaseManager.GetCharacterById(character)!.Colors);
@@ -81,8 +84,8 @@ namespace Jondo.Unity.Tests.Social
                     Assert.Equal(expected, kept);
 
                     // More colours than the breed has slots for: refused, the palette as it was.
-                    await AppearanceHandler.ColorsAsync(pipe.ToClient, Lyl(Enumerable.Repeat(0x010101L, defaults.Count + 1).ToArray()));
-                    Assert.DoesNotContain(ProtoMessage.Parse(await pipe.Next(Op.Lxd)).Fields, f => f.FieldNumber == 1);
+                    await pipe.DispatchAsync(new OutfitEquipColorsRequest(new(Enumerable.Repeat(0x010101, defaults.Count + 1).ToArray())), entry);
+                    Assert.False((await pipe.NextResponse<OutfitEquipColorsResponse>(0)).Success);
                     Assert.Equal(expected, CharacterLookBuilder.PlainColors(11, 0, CharacterLookBuilder.SavedColors(DatabaseManager.GetCharacterById(character)!)));
                 }
             }
@@ -110,23 +113,22 @@ namespace Jondo.Unity.Tests.Social
                 await using var pipe = await ClientPipe.OpenAsync(Account + 3, character, 990_100_075, "Espera-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    byte[] Lwu(int idle) => ConnectionProtocol.Push(Op.Lwu, Pb.New().Var(1, idle).Build());
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
 
                     foreach (int taken in new[] { Retro, IdleTable.Plain })
                     {
-                        await AppearanceHandler.IdleAsync(pipe.ToClient, Lwu(taken));
-                        Assert.Equal(1, Field(await pipe.Next(Op.Lwn), 2).VarIntValue);
+                        await pipe.DispatchAsync(new OutfitEquipIdleRequest(taken), entry);
+                        Assert.True((await pipe.NextResponse<OutfitEquipIdleResponse>(0)).Success);
                         Assert.Equal(taken, Wardrobe.IdleOf(character));
 
                         // Redrawn for the map with it: the idle is the look's f2 (jsn f1 → actor f2 → f3 look).
-                        byte[] actor = Field(await pipe.Next(Op.Jsn), 1).BytesValue;
-                        byte[] look = Field(Field(actor, 2).BytesValue, 3).BytesValue;
-                        Assert.Equal(taken, (int)Field(look, 2).VarIntValue);
+                        var actor = Assert.Single((await pipe.NextEvent<GameRolePlayShowActorsEvent>()).Actors);
+                        Assert.Equal(taken, actor.ActorInformation!.Look.LookType);
                     }
                     foreach (int refused in new[] { NewAge, Feca })
                     {
-                        await AppearanceHandler.IdleAsync(pipe.ToClient, Lwu(refused));
-                        Assert.DoesNotContain(ProtoMessage.Parse(await pipe.Next(Op.Lwn)).Fields, f => f.FieldNumber == 2);
+                        await pipe.DispatchAsync(new OutfitEquipIdleRequest(refused), entry);
+                        Assert.False((await pipe.NextResponse<OutfitEquipIdleResponse>(0)).Success);
                         Assert.Equal(IdleTable.Plain, Wardrobe.IdleOf(character));
                     }
                 }
@@ -154,19 +156,18 @@ namespace Jondo.Unity.Tests.Social
                 await using var pipe = await ClientPipe.OpenAsync(Account + 2, character, 990_100_074, "Cuerpo-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    byte[] Lyo(int body) => ConnectionProtocol.Push(Op.Lyo, Pb.New().Var(2, body).Build());
-
-                    await AppearanceHandler.BodyAsync(pipe.ToClient, Lyo(Retro));
-                    await pipe.Next(Op.Lxc);
-                    Assert.Equal(1, Field(await pipe.Next(Op.Lyz), 1).VarIntValue);
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    await pipe.DispatchAsync(new OutfitEquipBodyRequest(Retro), entry);
+                    await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                    Assert.True((await pipe.NextResponse<OutfitEquipBodyResponse>(0)).Success);
                     Assert.Equal(Retro, Wardrobe.BodyOf(character));
                     string look = CharacterLookBuilder.Drawable(DatabaseManager.GetCharacterById(character)!);
                     Assert.StartsWith(RetroSkin + ",", look.Split('|')[1]);
 
                     foreach (int refused in new[] { Payable, Feca })
                     {
-                        await AppearanceHandler.BodyAsync(pipe.ToClient, Lyo(refused));
-                        Assert.DoesNotContain(ProtoMessage.Parse(await pipe.Next(Op.Lyz)).Fields, f => f.FieldNumber == 1);
+                        await pipe.DispatchAsync(new OutfitEquipBodyRequest(refused), entry);
+                        Assert.False((await pipe.NextResponse<OutfitEquipBodyResponse>(0)).Success);
                         Assert.Equal(Retro, Wardrobe.BodyOf(character));
                     }
                 }
@@ -193,17 +194,16 @@ namespace Jondo.Unity.Tests.Social
                 await using var pipe = await ClientPipe.OpenAsync(Account + 1, character, 990_100_073, "Cara-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    byte[] Lwl(int head) => ConnectionProtocol.Push(Op.Lwl, Pb.New().Var(1, head).Build());
-
-                    await AppearanceHandler.FaceAsync(pipe.ToClient, Lwl(Creation));
-                    await pipe.Next(Op.Lxc);
-                    Assert.Equal(1, Field(await pipe.Next(Op.Lye), 2).VarIntValue);
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    await pipe.DispatchAsync(new OutfitEquipFaceRequest(Creation), entry);
+                    await pipe.NextEvent<OutfitLookUpdatedEvent>();
+                    Assert.True((await pipe.NextResponse<OutfitEquipFaceResponse>(0)).Success);
                     Assert.Equal(Creation, DatabaseManager.GetCharacterById(character)!.HeadId);
 
                     foreach (int refused in new[] { Payable, OtherBreed })
                     {
-                        await AppearanceHandler.FaceAsync(pipe.ToClient, Lwl(refused));
-                        Assert.DoesNotContain(ProtoMessage.Parse(await pipe.Next(Op.Lye)).Fields, f => f.FieldNumber == 2);
+                        await pipe.DispatchAsync(new OutfitEquipFaceRequest(refused), entry);
+                        Assert.False((await pipe.NextResponse<OutfitEquipFaceResponse>(0)).Success);
                         Assert.Equal(Creation, DatabaseManager.GetCharacterById(character)!.HeadId);
                     }
                 }

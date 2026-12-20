@@ -136,6 +136,19 @@ namespace Jondo.Unity.World.Fights
         public int ZoneShape { get; set; } = 'P';
         public int ZoneSize { get; set; }
 
+        /// <summary>
+        /// A prison glyph's (4040) rules, read only when <see cref="Tipo"/> is one: the laying row's
+        /// dice. The 3.8.2.5 client keeps a prison mark's param1 as its walking rule and param2 as
+        /// its spell rule (FightMark's constructor), and fills each cell's CellMarkData from them:
+        /// 0 bars both ways (m_forbiddenEntryPrisonIds and m_forbiddenExitPrisonIds for walking,
+        /// m_forbiddenSpellCastIntoPrisonIds and ...OutOfPrisonIds for spells), 1 and 2 one way
+        /// each (walking: 1 no way out, 2 no way in; spells: 1 none cast in, 2 none cast out --
+        /// gbc.bjct..bjcy). INFERRED: the server hands the row's dice as the mark's params, as it
+        /// does a portal's (only 0, 1 and 2 occur in the data's 4040 rows).
+        /// </summary>
+        public int PrisonWalking { get; set; }
+        public int PrisonSpells { get; set; }
+
         /// <summary>The trap is spent; the glyph stays until it expires.</summary>
         public bool SeGastaAlDispararse => Cuando is Disparo.AlPisar or Disparo.AlActivarse;
 

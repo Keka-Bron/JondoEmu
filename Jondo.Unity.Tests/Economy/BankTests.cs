@@ -29,29 +29,52 @@ namespace Jondo.Unity.Tests.Economy
         // ─── The frames ─────────────────────────────────────────────────────────
 
         [Fact]
-        public void The_banker_s_greeting_is_frame_74()
+        public async Task The_banker_s_greeting_is_frame_74()
         {
+            var capture = new EventCapture();
             var effects = new Dictionary<long, IReadOnlyList<long>> { [63535] = BankHandler.ConsultReplyEffects };
-            Assert.Equal(Hex("08c2f502120908aff0031a0308c401120408b0f0031a0431333937"),
-                         BankProtocol.BuildQuestion(47810, new long[] { 63535, 63536 }, effects, new[] { "1397" }));
+            long[] replies = [63535, 63536];
+            await NpcHandler.SendQuestionAsync(capture.Session, 47810, replies, effects, lineParameters: ["1397"]);
+            var question = capture.Single<Game.NpcDialogQuestionEvent>();
+            Assert.Equal(47810, question.MessageId);
+            Assert.Equal("1397", Assert.Single(question.DialogParams));
+            Assert.Equal(new[] { 63535, 63536 }, question.VisibleReplies.Select(r => r.ReplyId));
+            Assert.Equal(196, Assert.Single(question.VisibleReplies[0].Actions).Id);
+            Assert.Empty(question.VisibleReplies[1].Actions);
+            Assert.Equal(47810, capture.Session.State.LastNpcQuestion);
+            Assert.Equal(replies, capture.Session.State.LastNpcReplies);
         }
 
         [Fact]
-        public void Opening_is_frames_80_to_84()
+        public void Opening_is_frames_81_to_83()
         {
-            Assert.Equal(Hex("0801"), ConnectionProtocol.BuildDialogClosed(ConnectionProtocol.NpcDialogCloseReason));
             Assert.Equal(Hex("1014220431333937"), BankProtocol.BuildFeePaid(1397));
             Assert.Equal(Hex("08a6e1c41f"), ConnectionProtocol.BuildKamas(66138278));
             Assert.Equal(Hex("08ffffffff071810"), BankProtocol.BuildOpened());
+        }
 
-            // The first of the 1,397 stacks of frame 84, and nothing behind it: that bank had no kamas.
-            Assert.Equal(Hex("0a0f083f2a0b08f314180220f794e2fc01"),
-                         BankProtocol.BuildContent(new[] { Stack(2675, 2, 530090615) }, 0));
-            // With kamas, they go behind in f2.
-            Assert.Equal(Hex("0a0f083f2a0b08f314180220f794e2fc01108827"),
-                         BankProtocol.BuildContent(new[] { Stack(2675, 2, 530090615) }, 5000));
+        [Theory]
+        [InlineData(0)]
+        [InlineData(5000)]
+        public void Bank_content_keeps_the_stack_and_balance(long kamas)
+        {
+            var content = InventoryMessages.FromCatalogue.Storage([Stack(2675, 2, 530090615)], kamas);
+            Assert.Equal(kamas, content.Kamas);
+            var stack = Assert.Single(content.Objects);
+            Assert.Equal(Equipment.Bag, stack.Position);
+            Assert.Equal((2675, 2, 530090615), (stack.Item.Gid, stack.Item.Quantity, stack.Item.Uid));
+            Assert.Empty(stack.Item.Effects);
+        }
 
-            Assert.Equal(Hex("180b"), ConnectionProtocol.BuildStorageClosed());
+        [Fact]
+        public async Task Closing_the_bank_ends_the_exchange_and_clears_the_open_map()
+        {
+            var capture = new EventCapture();
+            capture.Session.State.BankMapId = 217059328;
+            await BankHandler.CloseAsync(capture.Session);
+            Assert.Equal(0, capture.Session.State.BankMapId);
+            Assert.Equal(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange),
+                capture.Single<Game.ExchangeLeaveEvent>());
         }
 
         [Fact]
@@ -586,7 +609,7 @@ namespace Jondo.Unity.Tests.Economy
                 viewer.Session.State.BankMapId = stranger.Session.State.BankMapId = map;
                 using var wrong = SessionContext.Push(stranger.Session);
                 await BankHandler.OpenAsync(actor.Session);
-                await actor.NextEvent<Game.DialogLeaveEvent>();
+                Assert.Equal(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog), await actor.NextEvent<Game.DialogLeaveEvent>());
                 Assert.Equal(Game.ExchangeType.Bank, (await actor.NextEvent<Game.ExchangeStartedWithStorageEvent>()).ExchangeType);
                 await actor.NextEvent<Game.StorageInventoryContentEvent>();
                 long uid = Give(character, 17626, 4);

@@ -36,7 +36,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(FourthRoom, den.Rooms[^1]);
             Assert.Empty(den.Bosses);
             Assert.Same(den, DungeonManager.AtEntrance(Entrance));
-            Assert.Equal(Transition, DungeonHandler.AfterAWinIn(FourthRoom).Map);
+            Assert.Equal(Transition, DungeonHandler.AfterAWinIn(0, FourthRoom).Map);
             Assert.False(DungeonManager.IsRoom(Transition));
 
             foreach (var (room, bosses) in new[] { (TenguRoom, new[] { Tengu }), (TenguFujiRoom, new[] { Tengu, Fuji }) })
@@ -44,7 +44,7 @@ namespace Jondo.Unity.Tests.World
                 var dungeon = DungeonManager.OfRoom(room)!;
                 Assert.Equal(bosses, dungeon.Bosses);
                 Assert.Equal(room, dungeon.LastRoom);
-                Assert.Equal(room == TenguRoom ? ForestPath : ExitRoom, DungeonHandler.AfterAWinIn(room).Map);
+                Assert.Equal(room == TenguRoom ? ForestPath : ExitRoom, DungeonHandler.AfterAWinIn(0, room).Map);
             }
         }
 

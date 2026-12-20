@@ -1011,6 +1011,17 @@ public sealed record MapComplementaryInformationEvent(long MapId, IReadOnlyList<
 
 public sealed record MapCoordinates(int X, int Y);
 
+public enum CompassType { Simple, Spouse, Party, PvpSeek, Quest }
+public sealed record CompassPartyMember(long MemberId, bool Active);
+public sealed record CompassUpdateEvent(CompassType Type, MapCoordinates? Coordinates,
+    CompassUpdateEventCase ComplementCase) : GameEvent;
+
+[JsonDerivedType(typeof(CompassUpdateEventCaseNone), "None")]
+[JsonDerivedType(typeof(CompassUpdateEventCasePartyMember), "PartyMember")]
+public abstract record CompassUpdateEventCase;
+public sealed record CompassUpdateEventCaseNone() : CompassUpdateEventCase;
+public sealed record CompassUpdateEventCasePartyMember(CompassPartyMember Value) : CompassUpdateEventCase;
+
 public sealed record MapCurrentEvent(long MapId) : GameEvent;
 
 public sealed record MapExtendedCoordinates(long MapId, int WorldX, int SubAreaId, int WorldY);
@@ -1181,7 +1192,7 @@ public sealed record PartyInvitationMemberInformation(IReadOnlyList<PartyEntity>
 
 public sealed record PartyMemberInformation(CharacterStatus? Status, IReadOnlyList<PartyEntity> Entities, MapExtendedCoordinates? Coordinates, int? Rank, PartyUpdateCommonsInformation? CommonsInformation, int Initiative);
 
-public sealed record PartyUpdateCommonsInformation();
+public sealed record PartyUpdateCommonsInformation(int RegenRate, int Prospecting, int LifePoint, int MaxLifePoints);
 
 public sealed record PingRequest(bool Quiet) : GameRequest;
 

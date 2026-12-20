@@ -19,7 +19,7 @@ namespace Jondo.Unity.Server.Network
         private static TcpListener? _tcpListener;
         private static bool _isRunning;
         // Raw aliases and packet builders belong to this profile only.
-        private static bool UsesLegacyRouting => GameCodec.JondoVersion == "3.6.10.10";
+        internal static bool UsesLegacyRouting => GameCodec.JondoVersion == "3.6.10.10";
 
         static GameNodeProxy() => RawMessages.Missing += what => Program.LogDebug($"[Game Node] Dictionary: {what}.");
 
@@ -187,10 +187,8 @@ namespace Jondo.Unity.Server.Network
                     payload = asked;
                     payloadStr = RoutingTextOf(payload, string.Empty);
                 }
-                // Legacy feature handlers use these per-packet views; the owning session is
-                // the only source of account/authentication state.
+                // The owning session is the only source of authentication state.
                 bool isAuthenticated = session.IsAuthenticated;
-                long sessionAccountId = session.AccountId;
                 // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
                 // an earlier version of the protocol and this client never sends them.
                 // The friends window's in-game lists, and adding to and removing from them. kpa used
@@ -213,11 +211,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The guild window closing. Nothing to answer.
                 }
-                // The party leader's «que me sigan».
-                else if (payloadStr == Op.Uri("ikb")) await Handlers.PartyFollowHandler.LeaderSwitchAsync(stream, payload);
-                // A party invitation withdrawn, and the party window's lock.
-                else if (payloadStr == Op.Uri("inq")) await PartyHandler.CancelInvitationAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ila")) await PartyHandler.PledgeLoyaltyAsync(stream, payload);
                 // A guild's new name or emblem, with its potion.
                 else if (payloadStr == Op.Uri(Op.Jhv)) await GuildHandler.RenameAsync(stream, payload);
                 else if (payloadStr == Op.Uri(Op.Jhz)) await GuildHandler.ReEmblemAsync(stream, payload);
@@ -234,10 +227,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri(Op.Ijg)) await EntityPingHandler.PingAsync(stream, payload);
                 // Its background, picked in the card's own window.
                 else if (payloadStr == Op.Uri("kye")) await PlayerCardHandler.SetBackgroundAsync(stream, payload);
-                // The cosmetics collection: items into it and back out.
-                else if (payloadStr == Op.Uri("lyn")) await CosmeticCollectionHandler.AddAsync(stream, payload);
-                else if (payloadStr == Op.Uri("lxh")) await CosmeticCollectionHandler.RemoveAsync(stream, payload, sessionAccountId);
-                else if (payloadStr == Op.Uri(Op.Hmj)) await MimicryHandler.CreateAsync(stream, payload);
                 else if (payloadStr == Op.Uri("hom"))
                 {
                     // The spouse's information, asked with the contact lists: nobody here is
@@ -246,54 +235,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("kon"))
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
-                }
-                // Parties. One invites by name and accepts by party id, so each one
-                // has its message; see Handlers.PartyHandler.
-                else if (payloadStr.Contains(Op.Uri(Op.Ime)))
-                {
-                    await Handlers.PartyHandler.InviteAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ijx)))
-                {
-                    await Handlers.PartyHandler.AcceptAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iki)))
-                {
-                    await Handlers.PartyHandler.RefuseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Inh)))
-                {
-                    await Handlers.PartyHandler.LeaveAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ili)))
-                {
-                    await Handlers.PartyHandler.KickAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Imd)))
-                {
-                    // The invitation's «Detalles».
-                    await Handlers.PartyHandler.DetailsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ima)))
-                {
-                    await Handlers.PartyHandler.PromoteAsync(stream, payload);
-                }
-                // Following the party leader: see Handlers.PartyFollowHandler.
-                else if (payloadStr.Contains(Op.Uri(Op.Imh)))
-                {
-                    await Handlers.PartyFollowHandler.FollowAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Imo)))
-                {
-                    await Handlers.PartyFollowHandler.UnfollowAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Imr)))
-                {
-                    await Handlers.PartyFollowHandler.FollowMemberAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ikx)))
-                {
-                    await Handlers.PartyFollowHandler.UnfollowMemberAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Ktb)))
                 {
@@ -460,42 +401,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildHandler.RerollMissionAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jej)))
                     await Handlers.GuildHandler.InterestAsync(stream, payload);
-                // The automatic dungeon search (MatchmakingHandler).
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kjx)))
-                    await Handlers.MatchmakingHandler.StateAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kke)))
-                    await Handlers.MatchmakingHandler.SearchAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kkm)))
-                    await Handlers.MatchmakingHandler.StopAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kkl)))
-                    await Handlers.MatchmakingHandler.AcceptAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kij)))
-                    await Handlers.MatchmakingHandler.RefuseAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kjs)))
-                    await Handlers.MatchmakingHandler.SurrenderAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ikn)))
-                    await Handlers.MatchmakingHandler.KickNoAsync(stream, payload);
-                // The party search's board and announcements (LobbyHandler).
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jmu)))
-                    await Handlers.LobbyHandler.BoardAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jop)))
-                    await Handlers.LobbyHandler.CloseAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jpr)))
-                    await Handlers.LobbyHandler.MineAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jnv)))
-                    await Handlers.LobbyHandler.PostAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jov)))
-                    await Handlers.LobbyHandler.EditAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jog)))
-                    await Handlers.LobbyHandler.DeleteAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Joc)))
-                    await Handlers.LobbyHandler.ApplyAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jny)))
-                    await Handlers.LobbyHandler.LeaveAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jom)))
-                    await Handlers.LobbyHandler.AnswerAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Joh)))
-                    await Handlers.LobbyHandler.FreeAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jga)))
                     await Handlers.GuildHandler.WeeklyRewardsAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jfy)))
@@ -567,34 +472,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildRaidHandler.LadderAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ibl)))
                     await Handlers.GuildRaidHandler.StopLadderAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ipz)))
-                    await Handlers.LadderHandler.ExperienceListAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iqa)))
-                    await Handlers.LadderHandler.ExperienceOwnAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iqd)))
-                    await Handlers.LadderHandler.ExperienceSearchAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Irg)))
-                    await Handlers.LadderHandler.AchievementListAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Irj)))
-                    await Handlers.LadderHandler.AchievementOwnAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Irb)))
-                    await Handlers.LadderHandler.AchievementSearchAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iqy)))
-                    await Handlers.LadderHandler.KoliseoListAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iqu)))
-                    await Handlers.LadderHandler.KoliseoOwnAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iqz)))
-                    await Handlers.LadderHandler.KoliseoSearchAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iqq)))
-                    await Handlers.LadderHandler.DreamListAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iql)))
-                    await Handlers.LadderHandler.DreamOwnAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iqk)))
-                    await Handlers.LadderHandler.DreamSearchAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hfz)))
-                    await Handlers.LadderHandler.WorldEventsAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hfv)))
-                    await Handlers.LadderHandler.WorldEventInstancesAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hwg)))
                     await Handlers.GuildRaidHandler.InviteAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iag)))
@@ -715,132 +592,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // Contributing to the guild.
                     await Handlers.GuildHandler.ContributeAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iyc)))
-                {
-                    // The menu's Infinite Dreams button, and the T key: to the Astral Plane.
-                    await DreamHandler.ToAstralPlaneAsync(session);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixf)))
-                {
-                    // Starting a dream, or discarding the one there was.
-                    await DreamHandler.StartOrDiscardAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iym)))
-                {
-                    // Buying at the fountain (inferred).
-                    await DreamHandler.BuyAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixq)))
-                {
-                    // The loot table of the dream's room.
-                    await DreamHandler.DropTableAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Izh)))
-                {
-                    // The astral storm.
-                    await DreamHandler.AstralStormAsync(session);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iyx)))
-                {
-                    // Leaving the dream.
-                    await DreamHandler.LeaveAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iwt)))
-                    await DreamHandler.InviteGroupAsync(session);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixk)))
-                    await DreamHandler.AnswerInvitationAsync(session, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixn)))
-                    await DreamHandler.ChooseRoomAsync(session, payload);
-                else if (payloadStr.Contains("type.ankama.com/lyk"))
-                {
-                    // Opening the appearance window.
-                    await AppearanceHandler.OpenAsync(stream, sessionAccountId);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyy)))
-                {
-                    // Putting on an outfit; the worn one's is the window's state.
-                    await AppearanceHandler.EquipAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwk)))
-                {
-                    // A new outfit from the drafted one.
-                    await AppearanceHandler.CreateOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lzd)))
-                {
-                    // A copy of an outfit.
-                    await AppearanceHandler.DuplicateOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxt)))
-                {
-                    // An outfit's name, icon or favourite mark.
-                    await AppearanceHandler.UpdateOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyr)))
-                {
-                    // Throwing an outfit away.
-                    await AppearanceHandler.DeleteOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lys)))
-                {
-                    // Putting on a garment; the server resolves the slot.
-                    await AppearanceHandler.WearAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyf)))
-                {
-                    // Putting on or taking off at a specific slot.
-                    await AppearanceHandler.AssignAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxg)))
-                {
-                    // Showing or hiding a garment.
-                    await AppearanceHandler.ToggleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxw)))
-                {
-                    // The aura.
-                    await AppearanceHandler.AuraAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyl)))
-                {
-                    // The colours tab.
-                    await AppearanceHandler.ColorsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwu)))
-                {
-                    // An idle animation from the idles tab.
-                    await AppearanceHandler.IdleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyo)))
-                {
-                    // A body from the bodies tab.
-                    await AppearanceHandler.BodyAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwl)))
-                {
-                    // A face from the faces tab.
-                    await AppearanceHandler.FaceAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lww)))
-                {
-                    // The cosmetics window's draft switch.
-                    await AppearanceHandler.DraftAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lze)))
-                {
-                    // Choosing a title in the appearance window. It only touches the draft.
-                    await WardrobeHandler.ChooseTitleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwm)))
-                {
-                    // Choosing an ornament.
-                    await WardrobeHandler.ChooseOrnamentAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxs)))
-                {
-                    // That window's Save button.
-                    await WardrobeHandler.SaveAsync(session, payload);
                 }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri("mfb")))
                 {
@@ -1002,8 +753,13 @@ namespace Jondo.Unity.Server.Network
             if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await BreedingDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await AppearanceDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await LadderHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await LobbyHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await PartyHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await MatchmakingHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
@@ -1306,6 +1062,33 @@ namespace Jondo.Unity.Server.Network
                 case Game.MapMovementRequest or Game.MapMovementCancelRequest
                     or Game.MapMovementConfirmRequest or Game.MapChangeRequest:
                     await MovementDispatch.TryHandleAsync(session, frame, entryService.OnMapChange);
+                    break;
+                case Game.InfiniteDreamTeleportRequest dreamTeleport:
+                    if (GameEntryDispatch.IsAllowed(session, dreamTeleport)) await DreamHandler.ToAstralPlaneAsync(session);
+                    break;
+                case Game.InfiniteDreamEnterRequest dreamEnter:
+                    if (GameEntryDispatch.IsAllowed(session, dreamEnter)) await DreamHandler.EnterAsync(session, dreamEnter, frame.Uid.Value);
+                    break;
+                case Game.InfiniteDreamRewardBuyRequest dreamBuy:
+                    if (GameEntryDispatch.IsAllowed(session, dreamBuy)) await DreamHandler.BuyAsync(session, dreamBuy.RewardId);
+                    break;
+                case Game.InfiniteDreamDropTableRequest dreamDrops:
+                    if (GameEntryDispatch.IsAllowed(session, dreamDrops)) await DreamHandler.DropTableAsync(session, frame.Uid.Value);
+                    break;
+                case Game.InfiniteDreamRerollRequest dreamReroll:
+                    if (GameEntryDispatch.IsAllowed(session, dreamReroll)) await DreamHandler.AstralStormAsync(session);
+                    break;
+                case Game.InfiniteDreamExitRequest dreamExit:
+                    if (GameEntryDispatch.IsAllowed(session, dreamExit)) await DreamHandler.LeaveAsync(session, frame.Uid.Value);
+                    break;
+                case Game.InfiniteDreamInviteGroupRequest dreamInvite:
+                    if (GameEntryDispatch.IsAllowed(session, dreamInvite)) await DreamHandler.InviteGroupAsync(session);
+                    break;
+                case Game.InfiniteDreamInvitationAnswerRequest dreamAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, dreamAnswer)) await DreamHandler.AnswerInvitationAsync(session, dreamAnswer.Accepted);
+                    break;
+                case Game.InfiniteDreamRoomClickRequest dreamRoom:
+                    if (GameEntryDispatch.IsAllowed(session, dreamRoom)) await DreamHandler.ChooseRoomAsync(session, dreamRoom.RoomId);
                     break;
                 case Game.ArenaStateModeRequest:
                     // The public mode table is also available before entering the world.

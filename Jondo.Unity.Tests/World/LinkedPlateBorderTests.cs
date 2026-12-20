@@ -19,7 +19,7 @@ namespace Jondo.Unity.Tests.World;
 /// The real map-change handler must not bypass a closed linked face through MapScrolls.
 /// Loopback transports and in-memory route/scroll fixtures are test evidence, not native play.
 /// </summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class LinkedPlateBorderTests
 {
     private static readonly (long From, int Element, int Cell, long To, int Arrival)[] Routes =

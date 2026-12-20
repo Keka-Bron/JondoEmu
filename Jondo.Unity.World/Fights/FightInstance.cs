@@ -431,6 +431,14 @@ namespace Jondo.Unity.World.Fights
         /// (Managers.OsavoraFights), which its monsters' spells read off the scene.
         /// </summary>
         public HashSet<int> SceneStates { get; } = new HashSet<int>();
+
+        /// <summary>
+        /// The counters the fight's scene keeps (a 4070-4073 on "Sce"), by number. They are the
+        /// scene's and not its stand-in's, so they go over to whoever stands for it next when he dies
+        /// (Managers.EffectEngine.PassTheScene). The Archivos de la Corteza count their monsters'
+        /// forms so (33571, 33574-33576).
+        /// </summary>
+        public HashSet<int> SceneCounters { get; } = new HashSet<int>();
         public long ArenaMapId { get; set; }
 
         /// <summary>
@@ -1018,8 +1026,10 @@ namespace Jondo.Unity.World.Fights
         {
             if (State != FightState.Placement) return JoinRefusal.NotInPlacement;
             if (team != Azules && team != Rojos) return JoinRefusal.NoSuchTeam;
-            // A companion does not make a side the monsters': its master's friends join him.
-            if (DefendingAllianceId == 0 && Bando(team).Exists(f => f.IsMonster && !f.EsInvocado && !f.IsCompanion))
+            // A companion does not make a side the monsters': its master's friends join him. Nor does
+            // a monster fighting beside the players (Joris against Zuhul): a side with people is theirs.
+            if (DefendingAllianceId == 0 && PeopleIn(team) == 0
+                && Bando(team).Exists(f => f.IsMonster && !f.EsInvocado && !f.IsCompanion))
                 return JoinRefusal.MonsterTeam;
             if (OptionOn(team, OptionClosed)) return JoinRefusal.Closed;
             if (CombatSlotsIn(team) >= maxPeoplePerTeam) return JoinRefusal.TeamFull;
@@ -1168,6 +1178,14 @@ namespace Jondo.Unity.World.Fights
         /// 4075 gives them back: nobody walks onto them, nothing is put or sent there.
         /// </summary>
         public HashSet<int> DisabledCells { get; } = new HashSet<int>();
+
+        /// <summary>
+        /// The cells this fight added to its board ("FightEnableCell", 4075, on a cell the board's
+        /// ground lacks) until a 4076 takes them off again: walked on, stood on and put on as ground.
+        /// The Titan Zuhul's Turquoise prison is so: a 3x3 square at the top left of «Zuhul's
+        /// Terrace» that the client's map has mov=0, opened for the two he shuts in it.
+        /// </summary>
+        public HashSet<int> EnabledCells { get; } = new HashSet<int>();
 
         /// <summary>
         /// Who a bomb wall has already caught during the turn in progress.
@@ -1600,7 +1618,9 @@ namespace Jondo.Unity.World.Fights
         /// conditions (E, e) read them as held: Karnhell's «Tu m'attraperas pas !» climbs her from
         /// Chasseur chassé I to V by "state I -> II" rows that last ONE round, so the glyph has to
         /// see the I that falls at this very turn start, or she is back at I every turn and the
-        /// guide's «la monter en état V» is out of reach.
+        /// guide's «la monter en état V» is out of reach. The hooks of the same turn start read the
+        /// states that fell there the same way (FightHandler.TurnStartHooksAsync): Tiama's cycle of
+        /// one-turn states (7312-7315) moves on through them.
         /// </summary>
         public (long Id, HashSet<int> States)? StatesBeforeTheSweep { get; set; }
 
@@ -1609,6 +1629,16 @@ namespace Jondo.Unity.World.Fights
         /// set for as long as a spell cast at a portal is resolved at the other end.
         /// </summary>
         public bool CastThroughPortal { get; set; }
+
+        /// <summary>
+        /// The monster whose behaviour is going on through a hook it re-arms every turn, for as
+        /// long as that hook's cast is resolved (zero: none): what that cast leaves waiting is the
+        /// behaviour's when it comes (Buff.DeConducta), as from a hook for good. Zuhul V's 33184
+        /// arms 33185 at each of his turn starts, for that turn; at its end 33185 casts 33186,
+        /// whose wait is the Ruptura Ébano (33147 then 33148, whose «EK» rows on the Vestigios
+        /// end it).
+        /// </summary>
+        public long BehaviourWaitsOf { get; set; }
 
         /// <summary>
         /// The bonus, in percent, of the damage and the healing of the cast being resolved when it
@@ -1977,11 +2007,8 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public int TurnTackledMp { get; set; }
 
-        /// <summary>Whom to finish off before hitting another (challenges 31 and 32).</summary>
+        /// <summary>Whom to finish off before hitting another (Focus, challenge 31).</summary>
         public long ChallengeFocus { get; set; }
-
-        /// <summary>The level of the last enemy that fell, for the order of deaths.</summary>
-        public int LastKilledLevel { get; set; } = -1;
 
         /// <summary>The spells already used in the WHOLE fight, for the Ahorrador.</summary>
         public HashSet<int> SpellsEverUsed { get; } = new HashSet<int>();

@@ -1,5 +1,6 @@
 using System.Linq;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Xunit;
 
@@ -27,7 +28,7 @@ namespace Jondo.Unity.Tests.Combat
             }, () => ++_uid);
 
         [Fact]
-        public void A_halo_is_on_with_its_shape_and_the_last_row_of_each_kind_counts()
+        public void A_halo_is_on_with_its_shape_and_its_highest_status_counts()
         {
             var beliade = Person(1, 0, 300);
             Row(beliade, Halos.Shape, 13, 1, 0, beliade.Id);
@@ -37,7 +38,7 @@ namespace Jondo.Unity.Tests.Combat
             Row(beliade, Halos.SetShape, 13, 3, 0, beliade.Id, 33268);
             Assert.Equal(3, Assert.Single(Halos.Of(beliade.Buffs, 1)).ShapeIndex);
 
-            // Handed over (Discordia): off on her, and on again when it comes back.
+            // Handed over (Discordia): off on her, and on again with a 408.
             var off = Row(beliade, Halos.Off, 13, 0, 0, beliade.Id, 33268);
             Assert.Empty(Halos.Of(beliade.Buffs, 1));
             Row(beliade, Halos.On, 13, 0, 0, beliade.Id, 33268);
@@ -47,6 +48,82 @@ namespace Jondo.Unity.Tests.Combat
             Row(beliade, Halos.Shape, 13, 0, 0, 2);
             Assert.Equal(2, Halos.Of(beliade.Buffs, 1).Count);
             Assert.NotNull(off);
+        }
+
+        /// <summary>
+        /// The client keeps a halo's highest status (403 = 1, 404 = 2, 408 = 3, 409 = 4), not its last
+        /// row: a 403 after a 404 leaves it off at both ends, and only the 404 going or a 408 brings it
+        /// back. Read as the last row, the server had it on while the client drew nothing.
+        /// </summary>
+        [Fact]
+        public void After_a_404_only_a_408_or_the_404_going_switches_the_halo_back_on()
+        {
+            var beliade = Person(1, 0, 300);
+            Row(beliade, Halos.Shape, 14, 1, 0, beliade.Id, 33264);
+            var off = Row(beliade, Halos.Off, 14, 0, 0, beliade.Id, 33268);
+            Row(beliade, Halos.Shape, 14, 1, 0, beliade.Id, 33264);
+            Assert.Empty(Halos.Of(beliade.Buffs, 1));
+
+            beliade.Buffs.QuitarFila(off);
+            Assert.Equal(new Halos.Halo(14, 1, 1), Assert.Single(Halos.Of(beliade.Buffs, 1)));
+
+            // Held (409) beats on again (408), whichever came first.
+            var held = Row(beliade, Halos.Held, 14, 0, 0, beliade.Id, 33268);
+            Row(beliade, Halos.On, 14, 0, 0, beliade.Id, 33268);
+            Assert.Empty(Halos.Of(beliade.Buffs, 1));
+            beliade.Buffs.QuitarFila(held);
+            Assert.Single(Halos.Of(beliade.Buffs, 1));
+        }
+
+        /// <summary>
+        /// A 403 or a 404 counts only in force (the client's ebs.vkj): one still waiting for its round
+        /// neither draws nor switches off. Each 403 in force draws its own zone, and a 434 sets the
+        /// shape of all of them.
+        /// </summary>
+        [Fact]
+        public void Only_rows_in_force_switch_a_halo_and_each_403_has_its_zone()
+        {
+            var beliade = Person(1, 0, 300);
+            Row(beliade, Halos.Shape, 14, 1, 0, beliade.Id, 33264);
+            var waiting = Row(beliade, Halos.Off, 14, 0, 0, beliade.Id, 33268);
+            waiting.EmpiezaEnRonda = 3;
+            Assert.Single(Halos.Of(beliade.Buffs, 1));
+            Assert.Empty(Halos.Of(beliade.Buffs, 3));
+            beliade.Buffs.QuitarFila(waiting);
+
+            var later = Row(beliade, Halos.Shape, 14, 2, 0, beliade.Id, 33268);
+            later.EmpiezaEnRonda = 3;
+            Assert.Equal(new[] { 1 }, Halos.Of(beliade.Buffs, 1).Select(h => h.ShapeIndex));
+            Assert.Equal(new[] { 1, 2 }, Halos.Of(beliade.Buffs, 3).Select(h => h.ShapeIndex));
+
+            Row(beliade, Halos.SetShape, 14, 0, 0, beliade.Id, 33268);
+            Assert.Equal(new Halos.Halo(14, 1, 0), Assert.Single(Halos.Of(beliade.Buffs, 3)));
+        }
+
+        /// <summary>
+        /// The client draws a belaura and counts a counter only off rows in force; a row of the
+        /// hidden family (7) is one still waiting for its trigger, and it skips it.
+        /// </summary>
+        [Theory]
+        [InlineData(403)]
+        [InlineData(404)]
+        [InlineData(408)]
+        [InlineData(409)]
+        [InlineData(432)]
+        [InlineData(433)]
+        [InlineData(434)]
+        [InlineData(4070)]
+        [InlineData(4071)]
+        [InlineData(4072)]
+        [InlineData(4073)]
+        public void Halo_and_counter_rows_travel_in_force(int effect)
+            => Assert.Equal(0, FightProtocol.FamiliaDelEmbrujo(effect, 0, 0));
+
+        [Fact]
+        public void Other_rows_with_no_boost_keep_the_hidden_family()
+        {
+            Assert.Equal(FightProtocol.HiddenFamily, FightProtocol.FamiliaDelEmbrujo(1160, 0, 0));
+            Assert.Equal(2, FightProtocol.FamiliaDelEmbrujo(950, 0, 0));
         }
 
         [Fact]

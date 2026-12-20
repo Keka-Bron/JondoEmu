@@ -28,7 +28,7 @@ public sealed class AllianceRankFlowTests : IDisposable
     {
         AllianceStore.ConnectionStringOverride = null;
         TestDatabases.ReleasePool(_file);
-        File.Delete(_file);
+        try { File.Delete(_file); } catch (IOException) { }
     }
     private static AllianceStore.Alliance Create() => AllianceStore.Create(Leader, "Rank snapshots", "RKS", 101, 202, 0x123456, 0, 0xabcdef);
 

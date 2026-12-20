@@ -183,6 +183,7 @@ namespace Jondo.Unity.Server.Managers
             public int Gid { get; init; }
             public int Level { get; init; }
             public int Type { get; init; }
+            public int CraftXpRatio { get; init; } = -1;
             public IReadOnlyList<TemplateLine> Lines { get; init; } = Array.Empty<TemplateLine>();
 
             /// <summary>The highest a characteristic can roll, or null when the template has none.</summary>
@@ -216,6 +217,7 @@ namespace Jondo.Unity.Server.Managers
                 int type = reader.GetInt32(0);
                 using var doc = JsonDocument.Parse(reader.GetString(1));
                 int level = doc.RootElement.TryGetProperty("level", out var l) ? l.GetInt32() : 0;
+                int craftXpRatio = doc.RootElement.TryGetProperty("craftXpRatio", out var x) ? x.GetInt32() : -1;
 
                 var lines = new List<TemplateLine>();
                 foreach (var e in DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(gid)))
@@ -234,7 +236,7 @@ namespace Jondo.Unity.Server.Managers
                     if (max < min) (min, max) = (max, min);
                     lines.Add(new TemplateLine(e.EffectId, min, max, e.Value));
                 }
-                return new Template { Gid = gid, Level = level, Type = type, Lines = lines };
+                return new Template { Gid = gid, Level = level, Type = type, CraftXpRatio = craftXpRatio, Lines = lines };
             }
             catch (Exception ex)
             {

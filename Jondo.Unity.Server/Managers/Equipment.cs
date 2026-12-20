@@ -483,10 +483,14 @@ namespace Jondo.Unity.Server.Managers
         /// instance --. If units remain, they are subtracted; if not, it disappears.
         /// </summary>
         public static void Remove(long uid, int quantity)
-        {
-            if (!Items.TryGetValue(uid, out var item)) return;
+            => Remove(SessionContext.Current, uid, quantity);
 
-            if (quantity <= 0 || quantity >= item.Quantity) Items.Remove(uid);
+        internal static void Remove(GameSession session, long uid, int quantity)
+        {
+            var items = session.State.EquipmentItems;
+            if (!items.TryGetValue(uid, out var item)) return;
+
+            if (quantity <= 0 || quantity >= item.Quantity) items.Remove(uid);
             else item.Quantity -= quantity;
         }
 

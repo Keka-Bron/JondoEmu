@@ -31,8 +31,17 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The admin window's key rule from the client mod, which has no Unity in it. -->
+    <Compile Include="..\JondoFix\AdminWindowKeys.cs" Link="JondoFix\AdminWindowKeys.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- The rows each played quest was played with, checked by PlayedQuestContentTests. -->
     <None Include="Content\played_quest_rows.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Client 3.8.2.5 rows of Zuhul V's spells (world.db SpellLevels), written over the test world by ZuhulVTests. -->
+    <None Include="Combat\ZuhulVRows.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Client 3.8.2.5 rows of the Turquoise reinforcement's prison and the ground of Zuhul's board, for ZuhulPrisonTests. -->
+    <None Include="Combat\ZuhulPrisonRows.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>

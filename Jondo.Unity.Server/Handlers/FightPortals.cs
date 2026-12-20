@@ -341,7 +341,7 @@ namespace Jondo.Unity.Server.Handlers
             // Made to walk by another's spell: an Indesplazable one, or one rooted, stays put.
             if (EffectEngine.NoSeDejaMover(follower)) return;
 
-            var walkable = MapManager.GetFightWalkable(fight.ArenaMapId);
+            var walkable = MapManager.GetFightWalkable(fight);
             var occupied = new HashSet<int>(fight.DisabledCells);
             foreach (var other in fight.Todos)
                 if (other != null && other.IsAlive && !other.EstaCargado && other != follower) occupied.Add(other.CellId);
@@ -406,7 +406,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The shortest way from the walker to a free ground cell beside the target, or null.</summary>
         internal static List<int> ApproachPath(FightInstance fight, Fighter walker, Fighter target)
         {
-            var walkable = MapManager.GetFightWalkable(fight.ArenaMapId);
+            var walkable = MapManager.GetFightWalkable(fight);
             var occupied = new HashSet<int>(fight.DisabledCells);
             foreach (var other in fight.Todos)
                 if (other != null && other.IsAlive && !other.EstaCargado && other != walker)

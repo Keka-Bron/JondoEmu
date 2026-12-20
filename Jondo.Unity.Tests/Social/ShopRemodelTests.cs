@@ -105,6 +105,35 @@ public sealed class ShopRemodelTests
         }
     }
 
+    /// <summary>
+    /// The plain class potion (effects 854 and 983, no level criterion) drunk from the inventory at
+    /// any level: spent, popup 63, the class change pending and the client sent back to the
+    /// selection screen, where its own remodel window (CharacterToRemodelWrapper) asks the class.
+    /// </summary>
+    [Fact]
+    public async Task Drinking_the_class_potion_spends_it_and_sends_the_client_to_the_class_choice()
+    {
+        long character = Create(Account + 3, "Shop-Class", 200);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(Account + 3, character, Map);
+            using var actor = SessionContext.Push(pipe.Session);
+            Assert.True(DatabaseManager.LoadCharacter(character));
+            Equipment.LoadFrom(character);
+            long potion = Give(character, ClassPotion, mirror: true);
+            Assert.Equal(0, RemodelHandler.MaximumClassLevel(ClassPotion));
+            await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), new(pipe.Session, new GameEntryBackend()));
+            Assert.Equal(potion, (await pipe.NextEvent<ObjectDeletedEvent>()).ObjectUid);
+            await pipe.NextEvent<InventoryWeightEvent>();
+            var popup = await pipe.NextEvent<TextInformationEvent>();
+            Assert.Equal((TextInformationType.TextInformationPopup, 63), (popup.MessageType, popup.MessageId));
+            Assert.Equal(CharacterRemodel.Change.Class, CharacterRemodel.PendingOf(character));
+            Assert.True((await pipe.NextEvent<ReloginTokenEvent>()).ValidToken);
+            Assert.Equal(0, Count(character, "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Gid=16147;"));
+        }
+        finally { CharacterRemodel.Clear(character); DatabaseManager.DeleteCharacter(character, Account + 3); }
+    }
+
     [Theory]
     [InlineData(40, true)]
     [InlineData(41, false)]

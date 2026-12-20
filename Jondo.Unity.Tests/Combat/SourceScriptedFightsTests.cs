@@ -14,9 +14,11 @@ using Xunit;
 namespace Jondo.Unity.Tests.Combat
 {
     /// <summary>
-    /// The Source's written fights (content/fights/npc_fights.json): Zuhul behind the edge of the
-    /// terraces («offBoard»), Tiama's sisters fought until Utu alone stands («endsWhenOnly»), the
-    /// altar's reinforcements (ZuhulAltar), and the rows a world without the island leaves out.
+    /// The Source's written fights (content/fights/npc_fights.json): a monster standing off the
+    /// board's ground («offBoard», tested on made-up rows: Zuhul's own rows no longer need it on
+    /// their real board, where his and the Dard's cells are ground), Zuhul's board, Tiama's
+    /// sisters fought until Utu alone stands («endsWhenOnly»), the altar's reinforcements
+    /// (ZuhulAltar), and the rows a world without the island leaves out.
     /// </summary>
     [Collection("MapManager")]
     public sealed class SourceScriptedFightsTests
@@ -235,6 +237,41 @@ namespace Jondo.Unity.Tests.Combat
                     Assert.InRange(grade, 0, GradesOf(monster) - 1);
                 if (shape.Incarnates != 0) Assert.InRange(shape.IncarnationGrade, 1, GradesOf(shape.Incarnates));
             }
+        }
+
+        /// <summary>
+        /// Zuhul's fights, the five terraces' and the summit's, are fought on «Zuhul's Terrace»
+        /// (243013122), not on the generic fight board the island would otherwise fall to: the only
+        /// map of the terraces' and the summit's subareas (1164, 1165) with no position and the
+        /// arena flags, named as their maps are, in the summit's subarea. The terraces' and the
+        /// summit's hidden maps used before (243019270, 243015170) are no arenas (flags 67230864)
+        /// and lacked the Dard's posts and body cells: the fight showed a roleplay-looking map with
+        /// the Dard on a red cell off the platform. Where the island is, the board is an arena
+        /// named as the map the fight starts on, and Zuhul's cell (166, the one cell the board
+        /// flags for the monsters) and the Dard's three posts (126, 518, 545) are its ground.
+        /// </summary>
+        [Theory]
+        [InlineData(8035, 243013126L, 94414L)]
+        [InlineData(8035, 243014150L, 83637L)]
+        [InlineData(8035, 243015174L, 83638L)]
+        [InlineData(8035, 243016198L, 83639L)]
+        [InlineData(8035, 243017222L, 94411L)]
+        [InlineData(8035, 243017222L, 94578L)]
+        [InlineData(8093, 243139584L, 94296L)]
+        public void Zuhul_is_fought_on_his_subarea_s_own_board(int npc, long map, long reply)
+        {
+            const long board = 243013122;
+            var shape = NpcFights.Parse(RawRow(npc, map, reply));
+            Assert.Equal(board, shape.ArenaMapId);
+            Assert.Equal(166, shape.MonsterCells[0]);
+            Assert.DoesNotContain(true, shape.MonstersOffBoard);
+            if (!SourceWorld()) return;
+            Assert.Equal(1165, DatabaseManager.SubAreaOfMap(board));
+            if (!MapManager.WalkableCells.ContainsKey(board)) MapManager.Initialize();
+            Assert.True(MapManager.IsArena(board));
+            Assert.Equal(MapManager.GetMapInfo(map)!.Name, MapManager.GetMapInfo(board)!.Name);
+            var ground = MapManager.GetFightWalkable(board) ?? new HashSet<int>();
+            Assert.All(new[] { 166, 126, 518, 545 }, c => Assert.Contains(c, ground));
         }
 
         /// <summary>How many grades the running world gives a monster.</summary>

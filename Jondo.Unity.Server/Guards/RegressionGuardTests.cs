@@ -1,4 +1,5 @@
 ﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Protocol.Game;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -227,124 +228,24 @@ namespace Jondo.Unity.Server
                     "the client does not know how to draw.");
         }
 
-        /// <summary>
-        /// A shop that charges in kamas sends the SAME BYTES as before token shops existed, and a token
-        /// shop differs only in the currency field.
-        ///
-        /// It is the regression that can really slip in: the new field of the kbd is optional, and if
-        /// somebody changes the VarIfNotZero for a Var, the server's 51 normal shops would start sending
-        /// an «f3 = 0». The client would read it as «the currency is item 0», and what shows then is not
-        /// an error but a shop where nobody can buy anything.
-        ///
-        /// Measured over the 305 captures: of the real server's 60 kbd, 58 carry only f1 and f2 and two
-        /// also carry f3, with 13052 «Sebuscalón» and 30529 «Fidelicha».
-        /// </summary>
+        // Check the catalogue players receive: a token shop must display the token price,
+        // not the regular kama price with a different currency icon.
         private static void AssertShopCurrencyIsOptional()
         {
-            int[] catalogo = { 20440 };
+            const int item = 20440;
+            var regular = Handlers.NpcHandler.ShopCatalogue(1234, [item], null, 0);
+            if (regular.TokenId != 0)
+                throw new InvalidOperationException("[RegressionGuard FAILED] A kama shop specifies a token currency.");
 
-            byte[] enKamas = Network.ConnectionProtocol.BuildShop(1234, catalogo);
-            byte[] sinMoneda = Network.ConnectionProtocol.BuildShop(1234, catalogo, null);
-
-            if (!enKamas.AsSpan().SequenceEqual(sinMoneda))
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] Passing a zero currency changes the shop's bytes. " +
-                    "It has to give exactly the same as passing none.");
-
-            // And without a currency field 3 cannot appear anywhere. The raw tag is searched for:
-            // field 3, varint type, which in protobuf is the byte 0x18.
-            foreach (var (campo, _) in CamposDePrimerNivel(enKamas))
-            {
-                if (campo != 3) continue;
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] A shop that charges in kamas is sending the currency " +
-                    "field. In the capture's 58 kama shops that field is not there.");
-            }
-
-            var deFichas = new Managers.TokenShops.Shop
+            var tokens = new Managers.TokenShops.Shop
             {
                 TokenGid = Managers.JondoCoin.TemplateId,
-                Prices = { [20440] = 4242 },
+                Prices = { [item] = 4242 },
             };
-            byte[] enFichas = Network.ConnectionProtocol.BuildShop(1234, catalogo, deFichas);
-            bool llevaMoneda = false;
-            foreach (var (campo, valor) in CamposDePrimerNivel(enFichas))
-            {
-                if (campo != 3) continue;
-                llevaMoneda = true;
-                if (valor != Managers.JondoCoin.TemplateId)
-                    throw new InvalidOperationException(
-                        $"[RegressionGuard FAILED] The token shop says the currency is " +
-                        $"item {valor} and it was asked for {Managers.JondoCoin.TemplateId}.");
-            }
-            if (!llevaMoneda)
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] The token shop does not send the currency field, " +
-                    "so the client would charge in kamas.");
-
-            // And the price that travels in the catalogue has to be the TOKEN one, not the kamas one.
-            //
-            // This came up playing: the first version sent the currency right but kept putting the price
-            // in kamas on every entry, so the shop window said «1 token» and the charge was 150. A price
-            // shown that is not the one charged is one of those things the player finds out by paying.
-            bool precioBueno = false;
-            foreach (var bloque in Network.ProtoMessage.Parse(enFichas).Fields)
-            {
-                if (bloque.FieldNumber != 1 || bloque.WireType != 2) continue;
-                foreach (var dentro in Network.ProtoMessage.Parse(bloque.BytesValue).Fields)
-                {
-                    if (dentro.FieldNumber != 3 || dentro.WireType != 2) continue;
-                    foreach (var precio in Network.ProtoMessage.Parse(dentro.BytesValue).Fields)
-                        if (precio.FieldNumber == 2 && precio.VarIntValue == 4242) precioBueno = true;
-                }
-            }
-            if (!precioBueno)
-                throw new InvalidOperationException(
-                    "[RegressionGuard FAILED] A token shop's catalogue does not carry the " +
-                    "price in tokens. The client would show one price and the server would charge another.");
-        }
-
-        /// <summary>A message's top-level varints, to look at them without fully parsing it.</summary>
-        private static List<(int Campo, long Valor)> CamposDePrimerNivel(byte[] mensaje)
-        {
-            var salida = new List<(int, long)>();
-            int i = 0;
-            while (i < mensaje.Length)
-            {
-                long etiqueta = LeerVarint(mensaje, ref i);
-                if (etiqueta < 0) break;
-                int campo = (int)(etiqueta >> 3);
-                int tipo = (int)(etiqueta & 7);
-
-                if (tipo == 0)
-                {
-                    long valor = LeerVarint(mensaje, ref i);
-                    if (valor < 0) break;
-                    salida.Add((campo, valor));
-                }
-                else if (tipo == 2)
-                {
-                    long largo = LeerVarint(mensaje, ref i);
-                    if (largo < 0 || i + largo > mensaje.Length) break;
-                    i += (int)largo;
-                }
-                else break;
-            }
-            return salida;
-        }
-
-        private static long LeerVarint(byte[] datos, ref int i)
-        {
-            long valor = 0;
-            int desplazamiento = 0;
-            while (i < datos.Length && desplazamiento <= 63)
-            {
-                byte b = datos[i++];
-                valor |= (long)(b & 0x7F) << desplazamiento;
-                if ((b & 0x80) == 0) return valor;
-                desplazamiento += 7;
-            }
-            return -1;
+            var catalogue = Handlers.NpcHandler.ShopCatalogue(1234, [item], tokens, 0);
+            if (catalogue.TokenId != tokens.TokenGid || catalogue.Objects.Single().ComplementCase is not
+                ItemMinimalInformationComplementCaseItemToSellInNpcShop { Value.Price: 4242 })
+                throw new InvalidOperationException("[RegressionGuard FAILED] The token shop has the wrong currency or price.");
         }
 
         /// <summary>

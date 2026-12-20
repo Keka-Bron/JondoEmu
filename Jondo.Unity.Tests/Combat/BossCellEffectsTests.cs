@@ -287,28 +287,141 @@ namespace Jondo.Unity.Tests.Combat
         // ─── 2191 / 2193 ───
 
         /// <summary>
-        /// The Thresholds Manager (31309, Gargandyas's, cast in the 3.6 data too): its 2191 and
-        /// 2193 are left to the panel until the frame that tells the client about a body's cells
-        /// is measured, so the body takes no cell the client would not know about.
+        /// The Thresholds Manager (31309, Gargandyas's, in the 3.6 data too): its 2191, cast on a
+        /// cell through its 2960, makes that cell the caster's body -- he stands on it, a blow
+        /// aimed there reaches him -- and its 2193 gives it back. Taken twice, the cell is not
+        /// told twice.
         /// </summary>
         [Fact]
-        public void A_hitbox_row_leaves_the_body_as_the_client_knows_it()
+        public async Task A_hitbox_row_gives_the_caster_its_cell_and_takes_it_back()
         {
-            Assert.DoesNotContain(EffectSupport.CreateHitbox, EffectSupport.HandledDirectly);
-            Assert.DoesNotContain(EffectSupport.RemoveHitbox, EffectSupport.HandledDirectly);
-            Assert.False(EffectEngine.VaAlSuelo(EffectSupport.CreateHitbox));
+            Assert.Contains(EffectSupport.CreateHitbox, EffectSupport.HandledDirectly);
+            Assert.Contains(EffectSupport.RemoveHitbox, EffectSupport.HandledDirectly);
+            Assert.True(EffectEngine.VaAlSuelo(EffectSupport.CreateHitbox));
+            Assert.True(EffectEngine.VaAlSuelo(EffectSupport.RemoveHitbox));
             var take = Row(31309, 3, EffectSupport.CreateHitbox);
             var give = Row(31309, 4, EffectSupport.RemoveHitbox);
             if (take == null || give == null) return;
             var fight = new FightInstance(1, 1);
             var boss = Fighter(-1, 1, 300, 5000);
-            fight.AddOpponent(boss); fight.AddPlayer(Fighter(1, 0, 555));
+            var player = Fighter(1, 0, 555);
+            fight.AddOpponent(boss); fight.AddPlayer(player);
 
-            Resolve(fight, boss, boss, 31309, 3, take, 316);
+            Assert.Equal(new[] { 316 }, Assert.Single(Resolve(fight, boss, boss, 31309, 3, take, 316)).HitboxCells);
+            Assert.True(boss.Occupies(316));
+            Assert.Empty(Resolve(fight, boss, boss, 31309, 3, take, 316));
+            int before = boss.CurrentHP;
+            await FightHandler.HurtAsync(null, fight, player, 1, 1, null, 316, tirada: new[] { Hundred });
+            Assert.True(boss.CurrentHP < before);
+
+            Assert.Equal(new[] { 316 }, Assert.Single(Resolve(fight, boss, boss, 31309, 4, give, 316)).HitboxCells);
             Assert.Empty(boss.ExtraCells);
             Assert.False(boss.Occupies(316));
-            Resolve(fight, boss, boss, 31309, 4, give, 316);
-            Assert.Empty(boss.ExtraCells);
+        }
+
+        /// <summary>The client is told each cell of a body as the fight action of the same name, and reads it back.</summary>
+        [Fact]
+        public void A_body_s_cell_goes_out_as_its_own_fight_action()
+        {
+            var wire = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+            var taken = Assert.IsType<GameActionFightEvent>(wire.Decode(wire.Encode(new(CombatActions.CreateHitbox(-2, 160)))).Content);
+            Assert.Equal((-2L, EffectSupport.CreateHitbox), (taken.SourceId, taken.ActionType));
+            Assert.Equal(160, Assert.IsType<FightActionCaseCreateHitbox>(taken.Payload).Value.Cell);
+            var given = Assert.IsType<GameActionFightEvent>(wire.Decode(wire.Encode(new(CombatActions.RemoveHitbox(-2, 160)))).Content);
+            Assert.Equal(EffectSupport.RemoveHitbox, given.ActionType);
+            Assert.Equal(160, Assert.IsType<FightActionCaseRemoveHitbox>(given.Payload).Value.Cell);
+        }
+
+        /// <summary>
+        /// Zuhul's post (npc_fights.json) and his fights' board, «Zuhul's Terrace» (243013122): 166 is
+        /// the one cell that board flags for the monsters' side. It was 153 on the terraces' hidden
+        /// map 243019270 before; 153 is not ground of the real board and 14 of the zone's cells fell
+        /// off it from there.
+        /// </summary>
+        private const int ZuhulPost = 166;
+        private const long TerraceBoard = 243013122;
+
+        /// <summary>
+        /// Zuhul's red zone: his quest fights' 33182 makes fifteen by three cells in front of him
+        /// his body (the relative zone's pairs, dx -7..7 and dy -7..-5 from his post), and a blow
+        /// on the farthest of them reaches him, once even when an area takes several. From his
+        /// post all 45 are on the map (from the old post 153 one fell off it, so it was 44), and
+        /// every one of them is ground of his board: the cells a player hits him on.
+        /// </summary>
+        [Fact]
+        public async Task Zuhul_s_red_zone_is_his_body_in_front_of_him()
+        {
+            var zone = Row(33182, 1, EffectSupport.CreateHitbox);
+            if (zone == null) return;
+            var fight = new FightInstance(1, 243014150, TerraceBoard);
+            var zuhul = Fighter(-2, 1, ZuhulPost, 8427);
+            var player = Fighter(1, 0, 555);
+            fight.AddOpponent(zuhul); fight.AddPlayer(player);
+
+            var (x, y) = MapGeometry.CellToPoint(ZuhulPost);
+            var band = Enumerable.Range(-7, 15).SelectMany(dx => new[] { -7, -6, -5 }.Select(dy => MapGeometry.PointToCell(x + dx, y + dy)))
+                                 .Where(MapGeometry.IsValid).OrderBy(c => c).ToList();
+            Assert.Equal(45, band.Count);
+            var body = Assert.Single(Resolve(fight, zuhul, zuhul, 33182, 1, zone, ZuhulPost)).HitboxCells;
+            Assert.Equal(band, body.OrderBy(c => c));
+            Assert.Equal(band, zuhul.ExtraCells.OrderBy(c => c));
+            if (!MapManager.WalkableCells.ContainsKey(TerraceBoard)) MapManager.Initialize();
+            var ground = MapManager.GetFightWalkable(TerraceBoard);
+            if (ground != null) Assert.All(band, c => Assert.Contains(c, ground));
+
+            int far = band.OrderByDescending(c => MapGeometry.Distance(c, ZuhulPost)).First();
+            int single = await HurtOn(fight, player, zuhul, far, Hundred);
+            Assert.True(single > 0);
+            var wide = new SpellEffect
+            {
+                EffectId = 97, EffectUid = 900102, DiceNum = 100, DiceSide = 100, Element = 1, TargetMask = "A",
+                Forma = Zone.Circulo, Tamano = 2, PasoDeCaida = 10, TopeDeCaida = 4,
+            };
+            Assert.Equal(single, await HurtOn(fight, player, zuhul, far, wide));
+
+            // The fight lays it the way it starts: his behaviour spell (33104, grade 2 in his quest
+            // fights) casts 33182 at once.
+            var fresh = new FightInstance(2, 243014150, TerraceBoard);
+            var guardian = Fighter(-2, 1, ZuhulPost, 8427);
+            guardian.Conducta = (33104, 2);
+            fresh.AddOpponent(guardian); fresh.AddPlayer(Fighter(1, 0, 555));
+            await FightHandler.LanzarLaConductaAsync(null, fresh, guardian);
+            Assert.Equal(band, guardian.ExtraCells.OrderBy(c => c));
+        }
+
+        private static async Task<int> HurtOn(FightInstance fight, Fighter caster, Fighter target, int cell, SpellEffect row)
+        {
+            int before = target.CurrentHP;
+            await FightHandler.HurtAsync(null, fight, caster, 1, 1, null, cell, tirada: new[] { row });
+            int taken = before - target.CurrentHP;
+            target.CurrentHP = before;
+            return taken;
+        }
+
+        /// <summary>
+        /// Zuhul's Matriz Turquesa (33090, «Encoquillé») shuts a character in and kills him at
+        /// Zuhul's next turn unless freed; Joris's Precisión de Aguabrial (33333) frees him -- «le
+        /// plus simple» (Dofus pour les noobs, «Un vent de liberté»): its 406 rows take the
+        /// matrix's rows off everybody, the shell's state with them.
+        /// </summary>
+        [Fact]
+        public async Task Joris_s_precision_frees_the_one_zuhul_shut_in()
+        {
+            if (Row(33090, 1, EffectSupport.AddState) == null || Row(33333, 1, EffectSupport.RemoveSpellEffects) == null) return;
+            const int shell = 7226;
+            var fight = new FightInstance(1, 243014150, TerraceBoard);
+            var zuhul = Fighter(-2, 1, ZuhulPost, 8427);
+            var player = Fighter(1, 0, 300);
+            var joris = Fighter(-1, 0, Beside(300, 2, 0), 8435);
+            fight.AddOpponent(zuhul); fight.AddPlayer(player); fight.AddPlayer(joris);
+
+            await FightHandler.CastAtAsync(null, fight, zuhul, 33090, 1, player.CellId);
+            Assert.True(player.Buffs.TieneEstado(shell));
+
+            await FightHandler.CastAtAsync(null, fight, joris, 33333, 1, player.CellId);
+            Assert.False(player.Buffs.TieneEstado(shell));
+            Assert.All(new[] { zuhul, player, joris }, f => Assert.False(f.Buffs.LlevaDelHechizo(33090)));
+            Assert.All(new[] { zuhul, player, joris }, f => Assert.False(f.Buffs.LlevaDelHechizo(33092)));
         }
 
         // ─── 2187 ───

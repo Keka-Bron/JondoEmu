@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -36,11 +35,7 @@ namespace Jondo.Unity.Server.Handlers
                 Uid = item.Uid, Gid = item.Template, Quantity = 1, Effects = Forgemagic.Serialize(item.Effects),
             };
             if (!await ItemUseHandler.SpendOneAsync(session, item.Uid)) return true;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream!, ConnectionProtocol.Push("lyb", Pb.New()
-                .Packed(1, added.ConvertAll(id => (long)id))
-                .Msg(3, CosmeticCollectionHandler.Body(entry))
-                .Var(4, (int)unlock.Kind)
-                .Build()));
+            await session.SendAsync(CosmeticCollectionMessages.Live.Unlocked(entry, unlock.Kind, added));
 
             Console.WriteLine($"[Appearances] {SessionContext.State.CharacterName} unlocks {unlock.Kind} " +
                               $"{string.Join(", ", added)} with {item.Template}.");

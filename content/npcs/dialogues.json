@@ -1089,6 +1089,9 @@
             { "reply": 69020, "next": 51447, "quest": 2467, "beforeObjective": 18614 },
             { "reply": 69024, "next": 51449, "quest": 2467, "afterObjectives": [18615, 18616] },
             { "reply": 69021, "quest": 2467, "afterQuest": true, "passage": 4355020 },
+            { "reply": 94388, "next": 71459, "beforeQuest": 2567, "criterion": "PG=21" },
+            { "reply": 94388, "next": 71459, "quest": 2567, "beforeObjective": 19650, "criterion": "PG=21" },
+            { "reply": 69024, "next": 51449, "quest": 2567, "afterObjectives": [19572, 19573] },
             { "reply": 36743, "completes": 13768, "params": [[30, 13768]] }
           ]
         },
@@ -1210,6 +1213,30 @@
           ]
         },
         {
+          "message": 71459,
+          "choices": [
+            { "reply": 94391, "next": 71460, "startsQuest": 2567, "params": [[34, 2567]], "criterion": "(Qf=2551|(Qa=2551&Qo>19560))" },
+            { "reply": 94391, "next": 71460, "quest": 2567, "beforeObjective": 19650, "criterion": "(Qf=2551|(Qa=2551&Qo>19560))" },
+            { "reply": 94391, "next": 71461, "startsQuest": 2567, "params": [[34, 2567]], "criterion": "(Qf!2551&(Qa!2551|Qo<19561))" },
+            { "reply": 94391, "next": 71461, "quest": 2567, "beforeObjective": 19650, "criterion": "(Qf!2551&(Qa!2551|Qo<19561))" },
+            { "reply": 69015 }
+          ]
+        },
+        {
+          "message": 71460,
+          "choices": [
+            { "reply": 94389, "quest": 2567, "completes": 19650, "params": [[30, 19650]], "passage": 4355021 },
+            { "reply": 69015 }
+          ]
+        },
+        {
+          "message": 71461,
+          "choices": [
+            { "reply": 94390, "quest": 2567, "passage": 4355021 },
+            { "reply": 69015 }
+          ]
+        },
+        {
           "message": 51449,
           "choices": [
             { "reply": 69023, "next": 51450 }
@@ -1218,7 +1245,8 @@
         {
           "message": 51450,
           "choices": [
-            { "reply": 69022, "quest": 2467, "completes": 18617, "params": [[30, 18617]] }
+            { "reply": 69022, "quest": 2467, "completes": 18617, "params": [[30, 18617]] },
+            { "reply": 69022, "quest": 2567, "completes": 19574, "params": [[30, 19574]] }
           ]
         }
       ],
@@ -5139,12 +5167,21 @@
       ],
       "lines": [
         {
+          "message": 60865,
+          "choices": [{ "reply": 83931, "next": 60866, "quest": 2566 }]
+        },
+        {
+          "message": 60866,
+          "choices": [{ "reply": 83930, "quest": 2566, "completes": 19681, "params": [[30, 19681]] }]
+        },
+        {
           "message": 30821,
           "choices": [
             { "reply": 37626, "next": 31150, "beforeQuest": 1973 },
             { "reply": 37698, "next": 31212, "quest": 1973, "beforeObjective": 14056, "afterObjective": 14055 },
             { "reply": 37703, "next": 31218, "quest": 1973, "beforeObjective": 14058, "afterObjective": 14057 },
             { "reply": 37724, "quest": 1973, "completes": 14067, "params": [[30, 14067]], "next": 31232 },
+            { "reply": 83932, "next": 60865, "quest": 2566, "afterObjective": 19680, "beforeObjective": 19681 },
             { "reply": 37223, "next": 30823, "quest": 2009, "beforeObjective": 13890, "completes": 13890, "params": [[30, 13890]] }
           ]
         },
@@ -17153,8 +17190,40 @@
       ],
       "lines": [
         {
+          "message": 60842,
+          "choices": [{ "reply": 83898, "next": 60843, "quest": 2566 }]
+        },
+        {
+          "message": 60843,
+          "choices": [{ "reply": 83901, "next": 60844, "quest": 2566 }]
+        },
+        {
+          "message": 60844,
+          "choices": [{ "reply": 83900, "next": 60845, "quest": 2566 }]
+        },
+        {
+          "message": 60845,
+          "choices": [{ "reply": 83899, "quest": 2566 }]
+        },
+        {
+          "message": 60846,
+          "choices": [{ "reply": 83906, "quest": 2566 }]
+        },
+        {
+          "message": 60847,
+          "choices": [{ "reply": 83904, "quest": 2566 }]
+        },
+        {
+          "message": 60848,
+          "choices": [{ "reply": 83902, "quest": 2566 }]
+        },
+        {
           "message": 2410,
           "choices": [
+            { "reply": 83897, "next": 60842, "quest": 2566, "beforeObjective": 19672 },
+            { "reply": 83903, "next": 60847, "quest": 2566, "afterObjective": 19672, "criterion": "BL=7&PO=34852&PO=34853&PO=34854&PO=34855&PO=34856&DM<10,34852&DM<10,34853&DM<10,34854&DM<10,34855&DM<10,34856" },
+            { "reply": 83905, "next": 60848, "quest": 2566, "afterObjective": 19672, "criterion": "BL=7&PO=34852&PO=34853&PO=34854&PO=34855&PO=34856&(DM>9,34852|DM>9,34853|DM>9,34854|DM>9,34855|DM>9,34856)" },
+            { "reply": 83907, "next": 60846, "quest": 2566, "afterObjective": 19672, "criterion": "(BL<7|BL>7)&PO=34852&PO=34853&PO=34854&PO=34855&PO=34856" },
             { "reply": 37416, "quest": 1972, "completes": 13979, "params": [[30, 13979]], "next": 30980 },
             { "reply": 37418, "quest": 1972, "completes": 13982, "params": [[30, 13982]], "next": 30981 },
             { "reply": 12632, "next": 11415, "quest": 894, "afterObjective": 5512, "beforeObjective": 5513 },
@@ -18958,6 +19027,7 @@
         {
           "message": 3873,
           "choices": [
+            { "reply": 3419 },
             { "reply": 3421, "next": 3874 }
           ]
         },
@@ -26515,7 +26585,7 @@
         {
           "message": 50501,
           "choices": [
-            { "reply": 67699, "next": 50502, "quest": 161, "beforeObjective": 931 },
+            { "reply": 67699, "next": 50502, "quest": 161, "afterObjectives": [665, 666], "beforeObjective": 931 },
             { "reply": 67704, "next": 50504, "quest": 167, "step": 376 },
             { "reply": 67712, "next": 50506, "beforeQuest": 166 },
             { "reply": 67714, "next": 50511, "quest": 166, "step": 324, "completesAll": [676, 677, 678], "params": [[30, 676]] },
@@ -35444,8 +35514,8 @@
       "map": 0,
       "opening": 13464,
       "openings": [
-        { "quest": 1201, "objective": 6770, "pending": 6771, "message": 13485 },
-        { "quest": 1201, "objective": 6771, "pending": 6772, "message": 13489 }
+        { "quest": 1201, "objective": 6770, "pending": 6771, "criterion": "Qo>6769&Pm=192675842", "message": 13485 },
+        { "quest": 1201, "objective": 6771, "pending": 6772, "criterion": "Qo>6769&Pm=192675842", "message": 13489 }
       ],
       "lines": [
         {
@@ -170026,8 +170096,37 @@
     {
       "npc": 197,
       "map": 0,
-      "opening": 1001,
+      "opening": 55345,
+      "openings": [
+        { "quest": 72, "objective": 1501, "pending": 1502, "message": 1001 },
+        { "quest": 72, "objective": 1503, "pending": 9896, "message": 1001 }
+      ],
       "lines": [
+        {
+          "message": 55345,
+          "choices": [
+            { "reply": 74548, "next": 55349 },
+            { "reply": 75200, "teleport": 139990533, "cell": 491 }
+          ]
+        },
+        {
+          "message": 55349,
+          "choices": [
+            { "reply": 74547, "next": 55811 }
+          ]
+        },
+        {
+          "message": 55811,
+          "choices": [
+            { "reply": 75198, "next": 55812 }
+          ]
+        },
+        {
+          "message": 55812,
+          "choices": [
+            { "reply": 75197 }
+          ]
+        },
         {
           "message": 1001,
           "choices": [
@@ -170044,7 +170143,7 @@
           "choices": []
         }
       ],
-      "why": "Quest 72: Leonzi Trool, the fair's owner [-11,-37]: «Make him fill out the form.» (952) -> 1264 (here is your filled-out form) ticks 1502; «Ask for advice on finding a suitable souvenir for Amayiro's nephew.» (25399) -> 21115 (see the seer Yova Etna) ticks 9896. INFERRED: opening 1001. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
+      "why": "Outside quest 72 he opens on 3.6's own 55345, measured in a real-game capture of the fair: the goblin invasion (74548, 55349, 55811, 55812) and «Jeter un œil dans la tente de Leonzi» (75200), which takes the character into his tent at cell 491. Quest 72: Leonzi Trool, the fair's owner [-11,-37]: «Make him fill out the form.» (952) -> 1264 (here is your filled-out form) ticks 1502; «Ask for advice on finding a suitable souvenir for Amayiro's nephew.» (25399) -> 21115 (see the seer Yova Etna) ticks 9896. INFERRED: opening 1001. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
     },
     {
       "npc": 238,
@@ -201996,7 +202095,7 @@
             { "reply": 94333, "criterion": "OA=9104", "door": "key", "dungeon": 216 },
             { "reply": 94334 },
             { "reply": 94394, "criterion": "Qa=2570&Qo>19709&Qo<19710", "teleport": 246157572, "cell": 328 },
-            { "reply": 94508, "criterion": "Qa=2570&Qo>19710&Qo<19745", "teleport": 246157572, "cell": 328 }
+            { "reply": 94508, "criterion": "Qa=2570&Qo>19710&Qo<19747", "teleport": 246157572, "cell": 328 }
           ]
         },
         {
@@ -202044,7 +202143,8 @@
         {
           "message": 71437,
           "choices": [
-            { "reply": 94335, "next": 71438, "criterion": "Qa=2571&Qo<19717" },
+            { "reply": 94335, "next": 71438, "criterion": "Qa=2571&Qo<19716" },
+            { "reply": 94338, "next": 71438, "criterion": "Qa=2571&Qo>19716&Qo<19717" },
             { "reply": 94340, "next": 71439, "door": "resume", "dungeon": 209 },
             { "reply": 94341, "criterion": "Qf=2571|(Qa=2571&Qo>19717)", "door": "key", "dungeon": 209 },
             { "reply": 94343, "next": 71440, "door": "resume", "dungeon": 210 },
@@ -202056,7 +202156,7 @@
         {
           "message": 71438,
           "choices": [
-            { "reply": 94336, "criterion": "Qa=2571&Qo<19717", "door": "key", "dungeon": 209 },
+            { "reply": 94336, "criterion": "Qa=2571&Qo>19716&Qo<19717", "door": "key", "dungeon": 209 },
             { "reply": 94337 }
           ]
         },
@@ -202098,7 +202198,8 @@
         {
           "message": 71441,
           "choices": [
-            { "reply": 94346, "next": 71442, "criterion": "Qa=2572&Qo<19725" },
+            { "reply": 94346, "next": 71442, "criterion": "Qa=2572&Qo<19724" },
+            { "reply": 94349, "next": 71442, "criterion": "Qa=2572&Qo>19724&Qo<19725" },
             { "reply": 94351, "next": 71443, "door": "resume", "dungeon": 217 },
             { "reply": 94352, "criterion": "Qf=2572|(Qa=2572&Qo>19725)", "door": "key", "dungeon": 217 },
             { "reply": 94354, "next": 71444, "door": "resume", "dungeon": 218 },
@@ -202110,7 +202211,7 @@
         {
           "message": 71442,
           "choices": [
-            { "reply": 94347, "criterion": "Qa=2572&Qo<19725", "door": "key", "dungeon": 217 },
+            { "reply": 94347, "criterion": "Qa=2572&Qo>19724&Qo<19725", "door": "key", "dungeon": 217 },
             { "reply": 94348 }
           ]
         },
@@ -202152,7 +202253,8 @@
         {
           "message": 71445,
           "choices": [
-            { "reply": 94357, "next": 71446, "criterion": "Qa=2573&Qo<19739" },
+            { "reply": 94357, "next": 71446, "criterion": "Qa=2573&Qo<19738" },
+            { "reply": 94360, "next": 71446, "criterion": "Qf=2573|(Qa=2573&Qo>19738&Qo<19739)" },
             { "reply": 94362, "next": 71447, "door": "resume", "dungeon": 219 },
             { "reply": 94363, "criterion": "Qf=2573|(Qa=2573&Qo>19739)", "door": "key", "dungeon": 219 },
             { "reply": 94365, "next": 71448, "door": "resume", "dungeon": 220 },
@@ -202164,7 +202266,7 @@
         {
           "message": 71446,
           "choices": [
-            { "reply": 94358, "criterion": "Qa=2573&Qo<19739", "door": "key", "dungeon": 219 },
+            { "reply": 94358, "criterion": "Qf=2573|(Qa=2573&Qo>19738&Qo<19739)", "door": "key", "dungeon": 219 },
             { "reply": 94359 }
           ]
         },
@@ -202191,9 +202293,18 @@
         {
           "message": 71472,
           "choices": [
-            { "reply": 94421 }
+            { "reply": 94421 },
+            { "reply": 94420 }
           ]
-        }
+        },
+        {"message": 71468, "choices": [{"reply": 94416, "next": 71469, "criterion": "Qa=2573&Qo>19739&Qo<19740"}]},
+        {"message": 71469, "choices": [{"reply": 94419, "next": 71470}]},
+        {"message": 71470, "choices": [{"reply": 94418, "next": 71471, "quest": 2573, "completes": 19740, "params": [[30, 19740]]}]},
+        {"message": 71471, "choices": [{"reply": 94417, "criterion": "Qf=2573&Qa!2574&Qf!2574", "startsQuest": 2574, "params": [[34, 2574]]}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2573&Qo>19739&Qo<19740", "message": 71468},
+        {"criterion": "Qf=2573&Qa!2574&Qf!2574", "message": 71471}
       ],
       "why": "Tiama (8102) in the exit room of the Ecos Hieráticos in adventure mode (246946052), after quest «2573» has her beaten in the room before: «*siente un rencor y un odio eternos*» (71472), one of her three openings in the client, with «Abandonar los Ecos» (94421), the exit reply of content/world/dungeon_exits.json. Her quest lines (71468-71471, 94416-94420) belong to the quest's content."
     },
@@ -202255,7 +202366,11 @@
             { "reply": 83641 },
             { "reply": 83586 }
           ]
-        }
+        },
+        { "message": 71590, "choices": [ { "reply": 94558, "teleport": 243139843, "cell": 268 } ] }
+      ],
+      "openings": [
+        { "criterion": "Qa=2570&Qo>19713", "message": 71590 }
       ],
       "why": "Joris (8035) on the third terrace (quest «2570»): «Enfrentarte a Zuhul con la ayuda de Joris» (83638) while objective 19713 is to be done, «Esperar antes de iniciar hostilidades» (83641) and «Teletransportar a los miembros del grupo» (83586), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
     },
@@ -202267,11 +202382,20 @@
         {
           "message": 60628,
           "choices": [
-            { "reply": 83639, "criterion": "Qa=2571&Qo<19721" },
+            { "reply": 83639, "criterion": "Qa=2571&Qo>19720&Qo<19721" },
             { "reply": 83641 },
             { "reply": 83586 }
           ]
-        }
+        },
+        { "message": 71590, "choices": [ { "reply": 94564, "next": 71591 } ] },
+        { "message": 71591, "choices": [ { "reply": 94563, "next": 71592 } ] },
+        { "message": 71592, "choices": [ { "reply": 94562, "next": 71593 } ] },
+        { "message": 71593, "choices": [ { "reply": 94561, "next": 71594 } ] },
+        { "message": 71594, "choices": [ { "reply": 94560, "next": 71595 } ] },
+        { "message": 71595, "choices": [ { "reply": 94559, "quest": 2571, "completes": 19759, "params": [[30, 19759]], "teleport": 243139843, "cell": 411 } ] }
+      ],
+      "openings": [
+        { "criterion": "Qa=2571&Qo>19721&Qo<19759", "message": 71590 }
       ],
       "why": "Joris (8035) on the fourth terrace (quest «2571»): «Enfrentarte a Zuhul con la ayuda de Joris» (83639) while objective 19721 is to be done, «Esperar antes de iniciar hostilidades» (83641) and «Teletransportar a los miembros del grupo» (83586), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
     },
@@ -202283,11 +202407,18 @@
         {
           "message": 71466,
           "choices": [
-            { "reply": 94411, "criterion": "Qa=2572&Qo<19729" },
+            { "reply": 94411, "criterion": "Qa=2572&Qo>19728&Qo<19729" },
             { "reply": 94412 },
             { "reply": 94410 }
           ]
-        }
+        },
+        { "message": 71607, "choices": [ { "reply": 94578, "criterion": "Qa=2572&Qo>19728&Qo<19729" }, { "reply": 94579 }, { "reply": 94577 } ] },
+        { "message": 71609, "choices": [ { "reply": 94582, "next": 71610 } ] },
+        { "message": 71610, "choices": [ { "reply": 94581, "criterion": "Qa=2572&Qo>19729&Qo<19730", "teleport": 243139843, "cell": 411 } ] }
+      ],
+      "openings": [
+        { "criterion": "Qa=2572&Qo>19728&Qo<19729", "message": 71607 },
+        { "criterion": "Qa=2572&Qo>19729&Qo<19730", "message": 71609 }
       ],
       "why": "Joris (8035) on the fifth terrace, where quest «2572» asks to face Zuhul and not to purify him («sino neutralizarlo», 71466): «Enfrentarte a Zuhul con la ayuda de Joris» (94411) while objective 19729 is to be done, «Esperar antes de iniciar hostilidades» (94412) and «Teletransportar a los miembros del grupo» (94410), which brings the party to the terrace. INFERRED from the client's texts and the order of their text keys: 60628 «¿Vas a luchar contra el guardián de la Fuente?» comes with the three replies 83637-83639 and the wait 83641, 71466 with 94410-94412, 71467 with 94413-94415; which reply launches which terrace's fight is not sourced (source38 zuhul.md had 83636-83640 in order as a candidate). The fight itself is the terrace's npc_fights row."
     },
@@ -202305,6 +202436,1063 @@
         }
       ],
       "why": "Zuhul, Guardián de la Fuente (8093), on the Pinnacle of the Temple (243139584, dungeon 208): «*vibra con una energía titánica*» (71424), with «Enfrentarte a Zuhul.» (94296), the final fight of content/fights/npc_fights.json, open with «Le héraut des siècles» (OA=9104) like every normal-mode Source fight (Dofus pour les noobs, page «mise-a-jour-308», the 3.8 update), and «Teletransportar a los miembros del grupo» (94295), which brings the party to the summit. His «*no reacciona*» (71717) with 94707 and «Obtener las revanchas que te faltan» (94708) is left out: nothing says when it shows or what 94708 gives."
+    },
+    {
+      "npc": 8027,
+      "map": 88213273,
+      "opening": 60674,
+      "lines": [
+        {"message": 60674, "choices": [{"reply": 83653, "next": 60675, "startsQuest": 2551, "params": [[34, 2551]]}, {"reply": 83654}]},
+        {"message": 60675, "choices": [{"reply": 83652}]}
+      ],
+      "openings": [
+        {"before": 2551, "message": 60674},
+        {"criterion": "Qa=2551|Qf=2551", "message": 60675}
+      ],
+      "why": "Joris at the Amakna portal [-2,-2] (quest giver of 2551, QJ givers 8027/88213273). Step line 60674 «¿Todo listo para descubrir lo que la Fuente oculta…?»; «Estoy preparado para ir a la Fuente» (83653) starts Open Source, «Tengo algunos asuntos que resolver antes» (83654) does not; after it Joris says 60675 and «Observar a Joris atravesar el portal» (83652) ends it, the portal element 542136 (content/interactives/teleports.json) takes the player across once the quest is under way. Client 3.8.2.5 NPC texts (Joris 8027 messages/replies) and Dofus pour les noobs «Open Source» (agents/results/source38_guides.md 2.1); the pairing of reply to line follows the sense of the client's texts and the template order."
+    },
+    {
+      "npc": 8027,
+      "map": 243140612,
+      "opening": 60726,
+      "lines": [
+        {"message": 60726, "choices": [{"reply": 83660, "next": 60727}]},
+        {"message": 60727, "choices": [{"reply": 83724, "next": 60728}]},
+        {"message": 60728, "choices": [{"reply": 83723, "next": 60729}]},
+        {"message": 60729, "choices": [{"reply": 83722, "next": 60730}]},
+        {"message": 60730, "choices": [{"reply": 83725, "quest": 2551, "completes": 19560, "params": [[30, 19560]]}]}
+      ],
+      "why": "Joris at the zaap of the Source [20,67], objective 19560 «Reúnete con Joris al otro lado del portal» (DPN 2.1 step 1: talk to Joris, who found an ancient musical instrument). Lines 60726-60730 and replies 83660, 83724, 83723, 83722, 83725 in the order the sense of the texts gives. Client 3.8.2.5 NPC texts (Joris 8027 messages/replies) and Dofus pour les noobs «Open Source» (agents/results/source38_guides.md 2.1); the pairing of reply to line follows the sense of the client's texts and the template order."
+    },
+    {
+      "npc": 8027,
+      "map": 243140611,
+      "opening": 60702,
+      "lines": [
+        {"message": 60702, "choices": [{"reply": 83702}]},
+        {"message": 60722, "choices": [{"reply": 83718, "next": 60724}, {"reply": 83717, "next": 60815}]},
+        {"message": 60724, "choices": [{"reply": 83721, "next": 60725}]},
+        {"message": 60725, "choices": [{"reply": 83720, "quest": 2551, "completes": 19561, "params": [[30, 19561]]}]},
+        {"message": 60815, "choices": [{"reply": 83721, "next": 60816}]},
+        {"message": 60816, "choices": [{"reply": 83720, "quest": 2551, "completes": 19561, "params": [[30, 19561]]}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2551&PO=34809", "message": 60722}
+      ],
+      "why": "Joris at the first fresco [20,66], objective 19561 «Reúnete con tu compañero e investiga los alrededores» (DPN 2.1 step 2: Joris examines the mural, the player clicks it, then talks to Joris). 60702 «Fascinante… mira este fresco» sends the player to the fresco (element 542157, whose click hands the client's marker item 34809 «Fresco 1 examinado», interactives/messages.json); with the marker Joris says 60722 and the chain ends on «Ver cómo tu compañero parte hacia las ruinas» (83720). Client 3.8.2.5 NPC texts (Joris 8027 messages/replies) and Dofus pour les noobs «Open Source» (agents/results/source38_guides.md 2.1); the pairing of reply to line follows the sense of the client's texts and the template order."
+    },
+    {
+      "npc": 8027,
+      "map": 243141122,
+      "opening": 60766,
+      "lines": [
+        {"message": 60766, "choices": [{"reply": 83780}]},
+        {"message": 60767, "choices": [{"reply": 83781, "next": 60768}]},
+        {"message": 60768, "choices": [{"reply": 83783, "next": 60769}]},
+        {"message": 60769, "choices": [{"reply": 83782, "next": 60770}]},
+        {"message": 60770, "choices": [{"reply": 83784, "quest": 2551, "completes": 19562, "params": [[30, 19562]]}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2551&PO=34810", "message": 60767}
+      ],
+      "why": "Joris at the second fresco [19,65], objective 19562 «Sigue a Joris hasta el próximo fresco» (DPN 2.1 step 4: birth of a belíade, Joris fears the worst, they split up). 60766 «Mira, ¡otro fresco!» sends the player to element 542433 (marker item 34810 «Fresco 2 examinado»); then 60767-60770 and the last reply «Asentir y girarte hacia el noroeste» (83784). Client 3.8.2.5 NPC texts (Joris 8027 messages/replies) and Dofus pour les noobs «Open Source» (agents/results/source38_guides.md 2.1); the pairing of reply to line follows the sense of the client's texts and the template order."
+    },
+    {
+      "npc": 8027,
+      "map": 243139843,
+      "opening": 60812,
+      "lines": [
+        {"message": 60812, "choices": [{"reply": 83857, "next": 60818}]},
+        {"message": 60818, "choices": [{"reply": 83867, "next": 60819}, {"reply": 83866, "next": 60819}]},
+        {"message": 60819, "choices": [{"reply": 83909, "next": 60851}, {"reply": 83911, "next": 60852}]},
+        {"message": 60851, "choices": [{"reply": 83911, "next": 60852}]},
+        {"message": 60852, "choices": [{"reply": 83910, "next": 60857}]},
+        {"message": 60857, "choices": [{"reply": 83919, "quest": 2551, "completes": 19564, "params": [[30, 19564]]}]},
+        {"message": 71494, "choices": [{"reply": 94447, "next": 71495}]},
+        {"message": 71495, "choices": [{"reply": 94446, "next": 71496}]},
+        {"message": 71496, "choices": [{"reply": 94602, "next": 71497}]},
+        {"message": 71497, "choices": [{"reply": 94599, "next": 71498}]},
+        {"message": 71498, "choices": [{"reply": 94534, "startsQuest": 2568, "params": [[34, 2568]]}]},
+        {"message": 71507, "choices": [{"reply": 94456, "next": 71508}]},
+        {"message": 71508, "choices": [{"reply": 94455, "teleport": 243013126, "cell": 213}]},
+        {"message": 71523, "choices": [{"reply": 94484, "criterion": "Qa=2569", "teleport": 243014150, "cell": 213}, {"reply": 94484, "criterion": "Qa=2571&Qo>19720&Qo<19721", "teleport": 243016198, "cell": 213}]},
+        {"message": 71606, "choices": [{"reply": 94576, "criterion": "Qa=2572&Qo>19728&Qo<19729", "teleport": 243017222, "cell": 213}]},
+        {"message": 71611, "choices": []},
+        {"message": 71631, "choices": [{"reply": 94602, "next": 71632}]},
+        {"message": 71632, "choices": [{"reply": 94601, "next": 71633}]},
+        {"message": 71633, "choices": [{"reply": 94600, "next": 71634}]},
+        {"message": 71634, "choices": [{"reply": 94599, "next": 71635}]},
+        {"message": 71635, "choices": [{"reply": 94597, "quest": 2572, "completes": 19732, "params": [[30, 19732]], "teleport": 240123904, "cell": 521}, {"reply": 94598, "quest": 2572, "completes": 19732, "params": [[30, 19732]]}]},
+        {"message": 71714, "choices": [{"reply": 94705, "next": 71715}]},
+        {"message": 71715, "choices": [{"reply": 94703, "gives": 34695, "alsoGives": [34696, 34697, 34698, 34699, 34700, 34701, 34702, 34703, 35079]}]}
+      ],
+      "openings": [
+        {"criterion": "Qf=2552&Qa!2568&Qf!2568", "message": 71494},
+        {"criterion": "Qa=2568&Qo=19690&PO!35079", "message": 71714},
+        {"criterion": "Qa=2568&Qo=19697", "message": 71507},
+        {"criterion": "Qa=2569&Qo=19705", "message": 71523},
+        {"criterion": "Qa=2571&Qo>19720&Qo<19721", "message": 71523},
+        {"criterion": "Qa=2572&Qo>19728&Qo<19729", "message": 71606},
+        {"criterion": "Qa=2572&Qo>19730&Qo<19731", "message": 71611},
+        {"criterion": "Qa=2572&Qo>19731&Qo<19732", "message": 71631}
+      ],
+      "why": "Joris at the statues' square [21,61]: objective 19564 of Open Source (2551) and the start of «El furor de la protectora» (2568, giver 8027 on 243139843, step dialog 71498 «No te falta razón: a veces peco de exceso de prudencia…»): 71494 «*consulta sus notas*», 71495, 71496, 71497, 71498 and «Respetar la decisión de Joris» (94534) which starts the quest. After Tiama has told the player to speak to Joris (19696), 71507 «Tiama me lo ha explicado todo…» and 71508 «¡Te llevaré allí ahora mismo!» send the player to the first terrace of the temple (243013126, MapReferences 816, cell 213). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La fureur de la protectrice» (agents/results/source38_guides.md 2.3); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8037,
+      "map": 242353412,
+      "opening": 60735,
+      "lines": [
+        {"message": 60735, "choices": [{"reply": 83732, "next": 60739}, {"reply": 83731, "next": 60738}, {"reply": 83733}]},
+        {"message": 60738, "choices": [{"reply": 83845}]},
+        {"message": 60739, "choices": [{"reply": 83754}, {"reply": 83753, "next": 60742, "criterion": "PO=739|PO=34666"}, {"reply": 83842, "next": 60746, "criterion": "PO!739&PO!34666"}]},
+        {"message": 60746, "choices": [{"reply": 83751}, {"reply": 83752}]},
+        {"message": 60742, "choices": [{"reply": 83750, "next": 60743, "criterion": "PO=34666&PO!739"}, {"reply": 83811, "next": 60780, "criterion": "PO=739"}]},
+        {"message": 60743, "choices": [{"reply": 83747, "next": 60745}, {"reply": 83744, "next": 60744}, {"reply": 83749, "next": 60747, "criterion": "PO=34667"}, {"reply": 83748, "next": 60779}]},
+        {"message": 60745, "choices": [{"reply": 83745}, {"reply": 83746}]},
+        {"message": 60744, "choices": [{"reply": 83742}, {"reply": 83743}]},
+        {"message": 60779, "choices": [{"reply": 83796}, {"reply": 83797}]},
+        {"message": 60747, "choices": [{"reply": 83757, "next": 60748}]},
+        {"message": 60748, "choices": [{"reply": 83756, "next": 60749}]},
+        {"message": 60749, "choices": [{"reply": 83755, "next": 60751, "quest": 2551, "completes": 19568, "params": [[30, 19568]]}]},
+        {"message": 60780, "choices": [{"reply": 83800, "next": 60781}, {"reply": 83803, "next": 60782}, {"reply": 83810, "next": 60784, "criterion": "PO=34667"}, {"reply": 83806, "next": 60783}]},
+        {"message": 60781, "choices": [{"reply": 83798}, {"reply": 83799}]},
+        {"message": 60782, "choices": [{"reply": 83801}, {"reply": 83802}]},
+        {"message": 60783, "choices": [{"reply": 83804}, {"reply": 83805}]},
+        {"message": 60784, "choices": [{"reply": 83809, "next": 60785}]},
+        {"message": 60785, "choices": [{"reply": 83808, "next": 60786}]},
+        {"message": 60786, "choices": [{"reply": 83807, "next": 60751, "quest": 2551, "completes": 19568, "params": [[30, 19568]]}]},
+        {"message": 60751, "choices": [{"reply": 83758, "next": 60752}]},
+        {"message": 60752, "choices": [{"reply": 83776, "next": 60762}]},
+        {"message": 60762, "choices": [{"reply": 83775, "next": 60763}]},
+        {"message": 60763, "choices": [{"reply": 83935, "next": 60891}]},
+        {"message": 60891, "choices": [{"reply": 83933, "next": 60894}]},
+        {"message": 60894, "choices": [{"reply": 83962, "next": 60893}]},
+        {"message": 60893, "choices": [{"reply": 83961, "quest": 2551, "completes": 19649, "params": [[30, 19649]]}]},
+        {"message": 60896, "choices": [{"reply": 94647, "next": 71668, "criterion": "Qa=2573&Qo>19734&Qo<19735&Ue!-2573035"}, {"reply": 94640, "next": 71670, "criterion": "Qa=2573&Qo>19734&Qo<19735&Ue!-2573035"}, {"reply": 94638, "next": 71670, "criterion": "Qa=2573&Qo>19734&Qo<19735&Ue!-2573035"}, {"reply": 94648, "next": 71670, "criterion": "Qa=2573&Qo>19734&Qo<19735&Ue!-2573035"}, {"reply": 94649, "criterion": "Qa=2573&Qo>19734&Qo<19735&Ue!-2573035"}]},
+        {"message": 71668, "choices": [{"reply": 94637, "next": 71669}, {"reply": 94645, "next": 71670}, {"reply": 94639, "next": 71670}, {"reply": 94649}]},
+        {"message": 71669, "choices": [{"reply": 94642, "criterion": "Qa=2573&Qo>19734&Qo<19735&Ue!-2573035", "marks": -2573035, "stagings": [3]}, {"reply": 94641, "next": 71670}, {"reply": 94643, "next": 71670}, {"reply": 94646, "next": 71670}, {"reply": 94644, "next": 71670}, {"reply": 94649}]},
+        {"message": 71670, "choices": [{"reply": 94649}]}
+      ],
+      "openings": [
+        {"criterion": "Qf=2551|(Qa=2551&Qo>19649)", "message": 60896},
+        {"criterion": "Qa=2551&Qo>19568", "message": 60751}
+      ],
+      "why": "Temple Guardian (golem, 8037) of the Bellaphone temple. 2573 objective 19735: Aguabrial's advice in three answers (Dofus pour les noobs «La mémoire de l'eau» (https://www.dofuspourlesnoobs.com/la-memoire-de-l-eau.html): «Se racler la gorge et parler avec une voix grondante», «Clamer \"Donne-moi ton cœur !\"», «Prononcer la formule \"Usumgallu tantu, sarrum su !\"»): 94647 (the English «scolding voice» renders «voix grondante»), 94637, then 94642 brings the heart up (staging «Coeur_ON» 3, mark -2573035); every other answer gets «*does not react*» (71670). INFERRED: which wrong answers each menu holds. Earlier, objectives 19568 «Convence al guardián» and 19649 «Habla con la nueva voz» (DPN 2.1 step 7: needs the Turquoise Dofus or the turquoise pebble plus the cerulean conch, to show magic and reproduce the storm song; it malfunctions and a Bellaphone voice speaks, calls the player the chosen one, a wall opens). The reply variants the client keeps per branch (83753/83842 «Conozco a la decana…», 83750/83811 pebble or Dofus, the song replies 83744-83749 and 83800-83810) are told apart here by the item carried (pebble 34666, Dofus 739, conch 34667); the wrong songs lead to 60744/60745/60779 and 60781-60783. The wiring of replies to lines is inferred from the client's texts and template order; the DPN gives the sequence only in words. Not wired: the variants for a Bellaphone-class player (94424-94440, 71480-71492) and for a player holding all six Dofus (83778, 60765). Client 3.8.2.5 NPC texts (Joris 8027 messages/replies) and Dofus pour les noobs «Open Source» (agents/results/source38_guides.md 2.1); the pairing of reply to line follows the sense of the client's texts and the template order."
+    },
+    {
+      "npc": 8039,
+      "map": 242221316,
+      "opening": 60820,
+      "lines": [
+        {"message": 60820, "choices": [{"reply": 83868, "next": 60821, "quest": 2551, "completes": 19569, "params": [[30, 19569]]}]},
+        {"message": 60821, "choices": [{"reply": 83908, "next": 60822}]},
+        {"message": 60822, "choices": [{"reply": 83870, "next": 60825}, {"reply": 83871, "next": 60825}]},
+        {"message": 60825, "choices": [{"reply": 83872, "criterion": "Qf=2551", "teleport": 243531776, "cell": 282, "startsQuest": 2552, "params": [[34, 2552]]}, {"reply": 83873, "next": 60823}]},
+        {"message": 60823, "choices": [{"reply": 83869}]},
+        {"message": 60826, "choices": [{"reply": 83874, "teleport": 243531776, "cell": 282, "criterion": "Qa=2552&Qo<19661"}]},
+        {"message": 60849, "choices": [{"reply": 83871, "next": 60850}]},
+        {"message": 60850, "choices": [{"reply": 94231}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2551", "message": 60820},
+        {"criterion": "Qa=2552&Qo<19661", "message": 60826},
+        {"criterion": "Qa=2552&Qo>19661", "message": 60849},
+        {"criterion": "Qf=2551&Qa!2552&Qf!2552", "message": 60825}
+      ],
+      "why": "Tiama asleep in the temple of the primordial waters [21,60] (8039; objective 19569 «Encuentra a la belíade dormida», its step 60820 hands the 3.8 text «Acércate… Escucha…»; the DPN says a cinematic of her story plays and the quest ends, then the conversation goes on to the next quest). 60825 is the step dialog of 2552 «La belíade dormida», so «Estoy listo» (83872) starts it and sends the player into Guira's memory [map 243531776, 3.8 client MapPositions subarea 1163]; «Volver al recuerdo» (83874) returns after leaving the illusion (60826). Landing cell approximated (see spawns)."
+    },
+    {
+      "npc": 8025,
+      "map": 243531776,
+      "opening": 60652,
+      "lines": [
+        {"message": 60652, "choices": [{"reply": 83619, "next": 71313}]},
+        {"message": 71313, "choices": [{"reply": 83620, "next": 71314}, {"reply": 94150}]},
+        {"message": 71314, "choices": [{"reply": 94151, "quest": 2552, "completes": 19651, "params": [[30, 19651]]}]}
+      ],
+      "why": "Guira's memory (8025), objective 19651 «Afronta las llamas de Guira»: 60652 «te mira fijamente… envuelta en llamas», «¡Para!» (83619), the arm in the flames (83620), the empty grasp (71314) and «Presenciar la desaparición del recuerdo…» (94151) which ends the memory. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8036,
+      "map": 243531776,
+      "opening": 60901,
+      "lines": [
+        {"message": 60901, "choices": [{"reply": 83968, "next": 60902}]},
+        {"message": 60902, "choices": [{"reply": 94232}]}
+      ],
+      "why": "Tiama's voice in Guira's memory (8036): her words on Guira (60901, 60902) with «Continuar escuchando» (83968) and «Observar las llamas que te rodean» (94232). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8024,
+      "map": 243533312,
+      "opening": 71320,
+      "lines": [
+        {"message": 71320, "choices": []},
+        {"message": 71319, "choices": [{"reply": 94158}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2552&Qo>19653", "message": 71319}
+      ],
+      "why": "Elil's memory (8024), objective 19653 «Libera a Elil de sus cadenas»: chained and in pain (71320) until the five objects are broken, then 71319 and «Presenciar la desaparición del recuerdo…» (94158). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8036,
+      "map": 243533312,
+      "opening": 60900,
+      "lines": [
+        {"message": 60900, "choices": [{"reply": 83969, "next": 71380}]},
+        {"message": 71380, "choices": [{"reply": 94235, "next": 71381}]},
+        {"message": 71381, "choices": [{"reply": 94234}]}
+      ],
+      "why": "Tiama's voice in Elil's memory (8036): 60900, 71380, 71381 with «Fijarte en los objetos que rodean a Elil» (94235) and «Decidir liberar a la belíade de sus cadenas» (94234). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8020,
+      "map": 243534848,
+      "opening": 60644,
+      "lines": [
+        {"message": 60644, "choices": [{"reply": 83603, "next": 71315}]},
+        {"message": 71315, "choices": [{"reply": 94155, "next": 71317}, {"reply": 94153, "next": 71316}, {"reply": 94156}]},
+        {"message": 71317, "choices": [{"reply": 94154}]},
+        {"message": 71316, "choices": [{"reply": 94152}]}
+      ],
+      "why": "Ninma's memory at the throne (8020): she speaks to the empty throne (60644) and ignores the player (71315-71317); replies 83603, 94155, 94153, 94152, 94154, 94156. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8036,
+      "map": 243534848,
+      "opening": 60899,
+      "lines": [
+        {"message": 60899, "choices": [{"reply": 94239, "next": 71382}]},
+        {"message": 71382, "choices": [{"reply": 94236, "next": 71383}]},
+        {"message": 71383, "choices": [{"reply": 94238}]}
+      ],
+      "why": "Tiama's voice in Ninma's memory (8036): 60899, 71382, 71383 with «Observar la sala y el trono que hay en el centro» (94238). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8020,
+      "map": 243536384,
+      "opening": 71318,
+      "lines": [
+        {"message": 71318, "choices": [{"reply": 94157, "quest": 2552, "completes": 19656, "params": [[30, 19656]]}]}
+      ],
+      "why": "Ninma at the cradle (8020), objective 19656 «Sal del recuerdo de Ninma»: she glares while guarding the cradle (71318); «Probar la resistencia de la protección…» (94157) ends the memory. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8023,
+      "map": 243537920,
+      "opening": 71372,
+      "lines": [
+        {"message": 71372, "choices": [{"reply": 94216}]},
+        {"message": 71371, "choices": [{"reply": 94220, "next": 71373}]},
+        {"message": 71373, "choices": [{"reply": 94222, "next": 71374}]},
+        {"message": 71374, "choices": [{"reply": 94221}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2552&Qo>19657", "message": 71371}
+      ],
+      "why": "Eresh's memory (8023), objective 19657 «Ilumina las sobras de Eresh»: she speaks to the shadows in the mirror (71372); once the biggest pillar is lit (19657 done) the figure shows (71371, 71373, 71374), replies 94216, 94220, 94222, 94221. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8036,
+      "map": 243537920,
+      "opening": 60898,
+      "lines": [
+        {"message": 60898, "choices": [{"reply": 94241, "next": 71386}]},
+        {"message": 71386, "choices": [{"reply": 94242}]}
+      ],
+      "why": "Tiama's voice in Eresh's memory (8036): 60898, 71386 with «Buscar un modo de iluminar el entorno» (94242). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8036,
+      "map": 243539456,
+      "opening": 60897,
+      "lines": [
+        {"message": 60897, "choices": [{"reply": 94237, "next": 71384}]},
+        {"message": 71384, "choices": [{"reply": 94240}]}
+      ],
+      "why": "Tiama's voice in Utu's room (8036): 60897, 71384 with «Mirar a ver a qué se refiere Tiama» (94237) and «Explorar la habitación» (94240). Her five comments on the objects (71418-71422, replies 94289-94293/94306-94310) are not wired: no data says which element opens which. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8036,
+      "map": 243540992,
+      "opening": 71385,
+      "lines": [
+        {"message": 71385, "choices": [{"reply": 94243, "next": 71387}]},
+        {"message": 71387, "choices": [{"reply": 94264, "next": 71400}]},
+        {"message": 71400, "choices": [{"reply": 94263}]}
+      ],
+      "why": "Tiama before the sisters (8036), objective 19661: 71385, 71387, 71400 («No las vencí…») with «Supongo que ellas se resistieron» (94243), «Me sorprende que pudieras vencerlas tú sola» (94264) and «Observar el combate entre Tiama y sus hermanas» (94263), the reply content/fights/npc_fights.json answers with the fight. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8027,
+      "map": 242221316,
+      "opening": 60853,
+      "lines": [
+        {"message": 60853, "choices": [{"reply": 94445, "next": 71401}]},
+        {"message": 71401, "choices": [{"reply": 94443, "next": 71402}]},
+        {"message": 71402, "choices": [{"reply": 94444, "next": 71493, "quest": 2552, "completes": 19663, "params": [[30, 19663]]}]},
+        {"message": 71493, "choices": []}
+      ],
+      "why": "Joris in the temple of the primordial waters [21,60], objective 19663 «Ponte al día con Joris»: he has seen the same visions (60853), the sisters destroyed their people (71401), the corrupted guardian rests in the lake (71402) and he proposes to leave Tiama to rest and to meet by the statues of the sorority (71493). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La Bellaphone endormie» (agents/results/source38_guides.md 2.2); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8079,
+      "map": 243139843,
+      "opening": 71502,
+      "lines": [
+        {"message": 71502, "choices": [{"reply": 94448, "next": 71512, "criterion": "Qa=2568&Qo<19689"}, {"reply": 94454, "next": 71511, "criterion": "Qa=2568&Qo>19695&Qo<19696"}, {"reply": 94468, "next": 71500, "criterion": "Qa=2568&Qo>19697&Qo<19698"}, {"reply": 94487, "next": 71524, "criterion": "Qa=2569&Qo>19705&Qo<19706", "quest": 2569, "completes": 19706, "params": [[30, 19706]]}, {"reply": 94489, "next": 71527, "criterion": "Qf=2569&Qa!2570&Qf!2570"}, {"reply": 94550, "next": 71582, "criterion": "Qa=2570&Qo>19713&Qo<19714", "quest": 2570, "completes": 19714, "params": [[30, 19714]]}, {"reply": 94552, "next": 71584, "criterion": "Qf=2570&Qa!2571&Qf!2571"}, {"reply": 94566, "next": 71596, "criterion": "Qa=2571&Qo>19759&Qo<19722", "quest": 2571, "completes": 19722, "params": [[30, 19722]]}]},
+        {"message": 71512, "choices": [{"reply": 94473, "next": 71514}]},
+        {"message": 71514, "choices": [{"reply": 94471, "next": 71515}]},
+        {"message": 71515, "choices": [{"reply": 94472, "quest": 2568, "completes": 19689, "params": [[30, 19689]]}]},
+        {"message": 71511, "choices": [{"reply": 94453, "next": 71506, "quest": 2568, "completes": 19696, "params": [[30, 19696]]}]},
+        {"message": 71506, "choices": []},
+        {"message": 71500, "choices": [{"reply": 94486, "next": 71517, "quest": 2568, "completes": 19698, "params": [[30, 19698]]}]},
+        {"message": 71517, "choices": [{"reply": 94475, "next": 71518}]},
+        {"message": 71518, "choices": [{"reply": 94479, "next": 71519}]},
+        {"message": 71519, "choices": [{"reply": 94478, "startsQuest": 2569, "params": [[34, 2569]]}]},
+        {"message": 71524, "choices": []},
+        {"message": 71527, "choices": [{"reply": 94491, "next": 71528}]},
+        {"message": 71528, "choices": [{"reply": 94490, "startsQuest": 2570, "params": [[34, 2570]]}]},
+        {"message": 71582, "choices": [{"reply": 94549, "next": 71583, "criterion": "Qf=2570&Qa!2571&Qf!2571"}]},
+        {"message": 71583, "choices": [{"reply": 94548, "next": 71585}]},
+        {"message": 71584, "choices": [{"reply": 94551, "next": 71585}]},
+        {"message": 71585, "choices": [{"reply": 94554, "next": 71586}]},
+        {"message": 71586, "choices": [{"reply": 94553, "startsQuest": 2571, "params": [[34, 2571]]}]},
+        {"message": 71596, "choices": [{"reply": 94565, "next": 71597}]},
+        {"message": 71597, "choices": [{"reply": 94569, "next": 71598}]},
+        {"message": 71598, "choices": [{"reply": 94568, "next": 71599}]},
+        {"message": 71599, "choices": [{"reply": 94567, "startsQuest": 2572, "params": [[34, 2572]]}]},
+        {"message": 71570, "choices": [{"reply": 94536, "next": 71572}]},
+        {"message": 71572, "choices": [{"reply": 94540, "next": 71573}]},
+        {"message": 71573, "choices": [{"reply": 94539, "next": 71574}]},
+        {"message": 71574, "choices": [{"reply": 94538, "next": 71578}]},
+        {"message": 71578, "choices": [{"reply": 94544, "next": 71575}]},
+        {"message": 71575, "choices": [{"reply": 94543, "next": 71576}]},
+        {"message": 71576, "choices": [{"reply": 94542, "next": 71579}]},
+        {"message": 71579, "choices": [{"reply": 94545, "next": 71577}]},
+        {"message": 71577, "choices": [{"reply": 94541, "next": 71580}]},
+        {"message": 71580, "choices": [{"reply": 94547, "next": 71581}]},
+        {"message": 71581, "choices": [{"reply": 94546, "quest": 2570, "completes": 19749, "params": [[30, 19749]], "teleport": 243015174, "cell": 213}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2568&Qo<19689", "message": 71502},
+        {"criterion": "Qa=2568", "message": 71502},
+        {"criterion": "Qa=2569&Qo>19705&Qo<19706", "message": 71502},
+        {"criterion": "Qf=2552&Qa!2568&Qf!2568", "message": 71502},
+        {"criterion": "Qf=2569&Qa!2570&Qf!2570", "message": 71502},
+        {"criterion": "Qa=2570&Qo>19748&Qo<19749", "message": 71570},
+        {"criterion": "Qa=2570&Qo>19713&Qo<19714", "message": 71502},
+        {"criterion": "Qf=2570&Qa!2571&Qf!2571", "message": 71502},
+        {"criterion": "Qa=2571&Qo>19759&Qo<19722", "message": 71502},
+        {"criterion": "Qf=2571&Qa!2572&Qf!2572", "message": 71596}
+      ],
+      "why": "Tiama (8079) at the statues' square [21,61]: «El furor de la protectora» (2568) objectives 19689 «Conversa con Tiama» (71512, 71514, 71515, «Salir de caza» 94472), 19696 «Habla de nuevo con Tiama y Joris» (94454 «Hemos conseguido destruir la primera barrera», 71511, «Dirigirte a Joris» 94453, 71506) and 19698 «Habla con Tiama» (94468 «La primera purificación de Zuhul ha sido un éxito», 71500, the next barrier 94486, 71517) which hands over «Un viento de libertad» (2569, step dialog 71519, started by «Dirigirte hacia la puerta esmeralda» 94478). Client 3.8.2.5 NPC texts and Dofus pour les noobs «La fureur de la protectrice» (agents/results/source38_guides.md 2.3); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8094,
+      "map": 243140865,
+      "opening": 71473,
+      "lines": [
+        {"message": 71473, "choices": [{"reply": 94451, "next": 71503}]},
+        {"message": 71503, "choices": [{"reply": 94450, "next": 71504}]},
+        {"message": 71504, "choices": [{"reply": 94452, "next": 71505, "quest": 2568, "completes": 19695, "params": [[30, 19695]]}]},
+        {"message": 71505, "choices": []}
+      ],
+      "why": "The spirit of Guira (8094) beside the first dam [19,63], objective 19695 «Comunícate con el espíritu de Guira»: she bursts with anger (71473), stares (71503), projects her thoughts (71504, a cinematic of her past in the DPN) and fades as «Ver cómo vacila la silueta fantasmal» (94452) is chosen, leaving 71505. Client 3.8.2.5 NPC texts and Dofus pour les noobs «La fureur de la protectrice» (agents/results/source38_guides.md 2.3); the pairing of reply to line is inferred from the sense of the texts and the template order."
+    },
+    {
+      "npc": 8095,
+      "map": 243140354,
+      "opening": 71474,
+      "lines": [
+        {"message": 71474, "choices": [{"reply": 94481, "next": 71520}]},
+        {"message": 71520, "choices": [{"reply": 94480, "next": 71521}]},
+        {"message": 71521, "choices": [{"reply": 94482, "next": 71522, "quest": 2569, "completes": 19704, "params": [[30, 19704]]}]},
+        {"message": 71522, "choices": []}
+      ],
+      "why": "The spirit of Elil (8095) beside the second dam [20,62], objective 19704 «Comunícate con el espíritu de Elil»: she tries in vain to break her chains (71474), watches with a look both empty and sad (71520), holds out the shreds of her mind (71521) and fades as «Ver cómo se desvanece el fantasma, como si se lo llevara el viento» (94482) is chosen, sobbing over the barrier's remains (71522). The pairing 94481 / 94480 / 94482 follows Guira's 94451 / 94450 / 94452 (same template order). Client 3.8.2.5 NPC texts and Dofus pour les noobs «Un vent de liberté» (agents/results/source38_guides.md 2.4)."
+    },
+    {
+      "npc": 8044,
+      "map": 245104644,
+      "opening": 60663,
+      "lines": [
+        {"message": 60663, "choices": [{"reply": 83646, "next": 60666, "criterion": "Qa!470&Qf!470"}, {"reply": 83648, "next": 60669, "criterion": "Qa=470|Qf=470", "beforeQuest": 2565}, {"reply": 83648, "next": 60669, "quest": 2565}, {"reply": 83648, "next": 60668, "quest": 470}, {"reply": 83648, "next": 60670, "criterion": "Qf=470"}, {"reply": 83649, "next": 60671}, {"reply": 83651, "next": 60672, "quest": 2194, "afterObjective": 16292, "beforeObjective": 16294, "criterion": "PG=21"}]},
+        {"message": 60666, "choices": [{"reply": 83645, "next": 60667, "startsQuest": 2565, "params": [[34, 2565]]}, {"reply": 83645, "next": 60667, "quest": 2565}, {"reply": 83643}]},
+        {"message": 60667, "choices": [{"reply": 83644, "startsQuest": 470, "params": [[34, 470]]}, {"reply": 83644, "quest": 2565}, {"reply": 83643}]},
+        {"message": 60669, "choices": [{"reply": 83647, "startsQuest": 2565, "params": [[34, 2565]]}, {"reply": 83647, "quest": 2565}, {"reply": 83643}]},
+        {"message": 60668, "choices": [], "untilDaily": true},
+        {"message": 60670, "choices": [], "untilDaily": true},
+        {"message": 60665, "choices": [{"reply": 83651, "next": 60672, "quest": 2194, "afterObjective": 16292, "beforeObjective": 16294, "criterion": "PG=21"}]},
+        {"message": 60671, "choices": []},
+        {"message": 60672, "choices": [{"reply": 83650, "quest": 2194, "completes": 16293, "params": [[30, 16293]], "beforeObjective": 16293}, {"reply": 83650, "quest": 2194, "afterObjective": 16293}]}
+      ],
+      "openings": [
+        {"message": 60665, "criterion": "PL<9"}
+      ],
+      "why": "Mirredo Peul, the dopeul master of the Beliade temple [21,64] (2565 «Caza de dopeul belíade», giver 8044 @245104644, QJ): the same shape as Mikado Peul 6836 (below level 9 60665; «Luchar contra todos los dopeuls» 83646 and «De acuerdo» 83645 start the day's hunt 2565 and, on «Empezar el entrenamiento» 83644, the tour of the nineteen 470 with the fight; once under way or done «Entrenarte con un dopeul» 83648 is the day's hunt, 83647; done, the dopeuls are tired until 7:00 (60668, 60670)). «Protección divina» (2194) once the temple's master has sent the character, PG=21 for the Beliade. Client 3.8.2.5 NPC 8044 texts and Dofus pour les noobs «Chasse au Dopeul Bellaphone» (agents/results/source38_guides.md 2.10); the lines mirror Mikado Peul 6836 one by one (the 8044/6836 table of results/source38/quests-b.md section 2)."
+    },
+    {
+      "npc": 8043,
+      "map": 245104640,
+      "opening": 60804,
+      "lines": [
+        {"message": 60804, "choices": [{"reply": 83846, "next": 60805, "quest": 2567, "afterObjective": 19571, "beforeObjective": 19572, "completes": 19572, "params": [[30, 19572]]}, {"reply": 94387, "next": 71456}, {"reply": 94386}]},
+        {"message": 60805, "choices": [{"reply": 94383}]},
+        {"message": 71456, "choices": [{"reply": 94385, "next": 71457}, {"reply": 94384}]},
+        {"message": 71457, "choices": [{"reply": 94384}]}
+      ],
+      "why": "La Dama del Lago, the Beliade temple's master [21,64] (2567 objective 19572 «Habla con la Dama del Lago», QJ type 1 on 245104640): the class-20 temple master 6837 (51440, reply 69012 «Dar muestras de devoción» completes the talk, 51441 sends to the temple book) is her mirror: 60804 with 83846 completes 19572 and 60805 sends the character to the book on the lectern, answered by 94383 «Darle las gracias y buscar el libro indicado»; 94387 «Informarte sobre los beliades» opens 71456 and 94385 «¿Cuál es tu linaje original?» 71457 (INFERRED pairing: the texts' sense). Her lines for «Protección divina» (60806-60811) belong to another quest and are not wired here. Client 3.8.2.5 NPC texts (4355 and 8043) and Dofus pour les noobs «Dévotion aux dragons primordiaux» (agents/results/source38_guides.md 2.10); the lines mirror the class-20 devotion (2467, Envoy 4355) one by one."
+    },
+    {
+      "npc": 8080,
+      "map": 191105024,
+      "opening": 60827,
+      "lines": [
+        {"message": 60827, "choices": [{"reply": 83877, "next": 60828, "beforeQuest": 2566, "criterion": "PL>19&PG=21&Qf=2009"}, {"reply": 83875, "quest": 2566, "beforeObjective": 19687}, {"reply": 83929, "next": 60864, "quest": 2566, "afterObjective": 19686, "beforeObjective": 19687}]},
+        {"message": 60828, "choices": [{"reply": 83876, "next": 60829, "startsQuest": 2566, "params": [[34, 2566]]}]},
+        {"message": 60829, "choices": [{"reply": 83875}]},
+        {"message": 60864, "choices": [{"reply": 83928, "quest": 2566, "completes": 19687, "params": [[30, 19687]]}]}
+      ],
+      "why": "Kanino, the militia leader of Astrub's guard [5,-19] (2566 giver 8080 @191105024, QJ; objective 19687 type 1 on the same map): «Presentarte» (83877) 60828 «Tengo cuatro misiones en espera», «Todo listo para sumergirme en la acción» (83876) starts the quest with the four assignments 60829; under way «Estoy en ello» (83875); «He completado todos los encargos» (83929) 60864 and «Gracias, ¡hasta luego!» (83928) closes it (reward 7091). Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8081,
+      "map": 189792771,
+      "opening": 60830,
+      "lines": [
+        {"message": 60830, "choices": [{"reply": 83878, "quest": 2566}]}
+      ],
+      "why": "Lisa Midas, north of Astrub's fields [4,-28] (2566 objective 19664 «Encuentra a Lisa Midas en los campos de Astrub», QJ map 189792771): 60830 and «Ocuparte de los bichillos incendiarios antes de que provoquen un incendio» (83878) closes it (bound as a reply). Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8084,
+      "map": 189792771,
+      "opening": 60831,
+      "lines": [
+        {"message": 60831, "choices": [{"reply": 83879, "criterion": "BL<6|BL>6"}, {"reply": 83880, "criterion": "BL=6"}]}
+      ],
+      "why": "The incendiary bichillos [4,-28] (NPC 8084, 2566 objective 19665 «Elige el linaje de Aguabrial y espanta a los bichillos incendiarios»): their cry 60831, «Tomarte unos segundos para conectarte con Aguabrial» (83879) while another lineage is followed (INFERRED: it only reminds the player to change lineage, no text follows it) and «Atacar a los bichillos incendiarios» (83880) with Aguabrial (lineage 6) launches the fight already in npc_fights.json. Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8082,
+      "map": 101715465,
+      "opening": 60832,
+      "lines": [
+        {"message": 60832, "choices": [{"reply": 83884, "next": 60833, "quest": 2566}]},
+        {"message": 60833, "choices": [{"reply": 83883, "next": 60834, "quest": 2566}]},
+        {"message": 60834, "choices": [{"reply": 83886, "quest": 2566, "criterion": "BL=8", "beforeObjective": 19667}, {"reply": 83885, "quest": 2566, "afterObjective": 19667, "beforeObjective": 19669, "gives": 34850}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2566&Qo<19669", "message": 60832}
+      ],
+      "why": "Tim Horato, lost in the Astrub sewers [5,-11] (2566 objectives 19666-19669): 60832 «Ayuda, toda esta oscuridad y estas ratas», «¿Qué haces aquí?» (83884) 60833 his story, «Si quieres, te acompaño fuera» (83883) 60834 «necesitamos luz»; with Dardondakal's lineage (8) «Tomarte unos segundos para conectarte con Dardondakal» (83886) closes 19667, then «Tranquilizarlo y agarrarle la mano para escoltarlo hasta el exterior» (83885) closes 19669 and hands the follower 34850 (type 32, effect 148 = 8082). Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8082,
+      "map": 101715461,
+      "opening": 60835,
+      "lines": [
+        {"message": 60835, "choices": [{"reply": 83887, "next": 60836, "quest": 2566}]},
+        {"message": 60836, "choices": [{"reply": 83888, "quest": 2566}]}
+      ],
+      "why": "Tim Horato halfway through the sewers [4,-13] (2566 objective 19688 «Sigue el camino hacia la salida con Tim Horato»; DPN: «à [4,-13] parlez-lui de nouveau»): 60835 «¿Falta mucho?», «Lo haces muy bien, pero hay que continuar» (83887) 60836, «Reprimir una sonrisa y prometerle que es la recta final» (83888) closes it. Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8082,
+      "map": 191105028,
+      "opening": 60837,
+      "lines": [
+        {"message": 60837, "choices": [{"reply": 83889, "quest": 2566, "completes": 19671, "params": [[30, 19671]], "takes": 34850}]}
+      ],
+      "why": "Tim Horato out of the sewers, at the manhole [5,-17] (2566 objective 19671 type 1): 60837 «Muchas gracias… ¡Hasta pronto!», «Despedirte mientras se aleja a toda prisa de la entrada de las alcantarillas» (83889) closes it; the follower 34850 is taken. Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8083,
+      "map": 190841348,
+      "opening": 60870,
+      "lines": [
+        {"message": 60870, "choices": [{"reply": 83937, "next": 60871, "quest": 2566}]},
+        {"message": 60871, "choices": [{"reply": 83936, "quest": 2566}]},
+        {"message": 60872, "choices": [{"reply": 83938, "next": 60874, "quest": 2566}]},
+        {"message": 60874, "choices": [{"reply": 83941, "next": 60876, "quest": 2566}]},
+        {"message": 60876, "choices": [{"reply": 83942, "quest": 2566}]},
+        {"message": 60880, "choices": [{"reply": 83945, "next": 60881, "quest": 2566, "completes": 19684, "params": [[30, 19684]]}]},
+        {"message": 60881, "choices": [{"reply": 83946}]},
+        {"message": 60877, "choices": [{"reply": 83948, "next": 60883, "quest": 2566, "completes": 19686, "params": [[30, 19686]]}]},
+        {"message": 60883, "choices": [{"reply": 94672}, {"reply": 83949}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2566&Qo>19679&Qo<19680", "message": 60872},
+        {"criterion": "Qa=2566&Qo>19680&Qo<19681", "message": 60874},
+        {"criterion": "Qa=2566&Qo>19683&Qo<19684", "message": 60880},
+        {"criterion": "Qa=2566&Qo>19685&Qo<19686", "message": 60877}
+      ],
+      "why": "Skay, in Astrub's cemetery [-2,-10] (2566 objectives 19678-19686): 60870 and «Saludar y decir que te envía Kanino» (83937) 60871 (Rocky's loss, Kanino and the dragon of ebony), «Acercarte a la tumba de Rocky para intentar comunicarte con él» (83936) sends to the tomb; once Rocky's ghost has appeared 60872 and «Observar la reacción del wauwau» (83938) closes the reunion 19680, 60874 (Rocky asks for Saketsú's supreme meat) and «Yo puedo ir a buscar la carne» (83941) 60876 «Saketsú se niega…», «Guiñarle el ojo y decirle que con el linaje de Aerafal no debería haber problema» (83942); after Rocky has been shown the raw meat 60880 and «Acabo de tener una idea» (83945) closes 19684 (60881); with the caramelized meat 60877, «Ofrecerle la carne suprema caramelizada» (83948) closes 19686 (takes 6827) and 60883 ends with «Ver cómo la alegría ilumina el rostro de Skay» (94672) / 83949. Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8085,
+      "map": 190841348,
+      "opening": 60873,
+      "lines": [
+        {"message": 60873, "choices": [{"reply": 83939, "quest": 2566}]},
+        {"message": 60875, "choices": [{"reply": 83944, "quest": 2566, "completes": 19683, "params": [[30, 19683]]}]},
+        {"message": 60878, "choices": [{"reply": 83947, "quest": 2566}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2566&Qo>19682&Qo<19683&PO=34871", "message": 60875},
+        {"criterion": "Qa=2566&Qo>19685", "message": 60878}
+      ],
+      "why": "Rocky's ghost, a wauwau in the cemetery (NPC 8085, 2566 objectives 19679-19685): «¡Guau!» 60873 with «Mirar a Skay» (83939); once the stolen meat is carried 60875 «Guau…» and «Ofrecerle el trozo de carne de Saketsú» (83944) closes the show objective 19683 (Rocky refuses it raw); with the caramelized meat 60878 «*mueve su cola fantasmagórica*» and «Mirar a Skay» (83947). Client 3.8.2.5 NPC texts and Dofus pour les noobs «Patt patrouille» (agents/results/source38_guides.md 2.10); the pairing of reply to line follows the sense of the client's texts and each NPC's dialogData order (INFERRED)."
+    },
+    {
+      "npc": 8100,
+      "map": 243270407,
+      "opening": 71530,
+      "lines": [
+        {"message": 71530, "choices": [{"reply": 94498, "next": 71531, "criterion": "Qa=2570&Qo<19709"}, {"reply": 94507, "next": 71541, "criterion": "Qa=2570&Qo>19745&Qo<19747"}]},
+        {"message": 71531, "choices": [{"reply": 94499, "next": 71534}]},
+        {"message": 71534, "choices": [{"reply": 94494, "next": 71535}]},
+        {"message": 71535, "choices": [{"reply": 94493, "next": 71536}]},
+        {"message": 71536, "choices": [{"reply": 94492}]},
+        {"message": 71541, "choices": [{"reply": 94506, "next": 71542}]},
+        {"message": 71542, "choices": [{"reply": 94505}]}
+      ],
+      "why": "The nostalgic champion (8100) at the Jardín Ocre [23,57] (2570): he studies an inscription (71530); «Llamar la atención del personaje de la armadura» (94498) turns him (71531); his answers 71534/71535/71536 are the keeper's statue and his family medallion that clears the roots (94494, 94493, 94492). After the dungeon «He descubierto una estela...» (94507) tells him of the stone (71541, 94506, 71542, «Llevarlo hasta la piedra» 94505); the Historiadora's statue then takes the player to the stone. The pairing of replies and lines is INFERRED from the template order. Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8100,
+      "map": 246157572,
+      "opening": 71543,
+      "lines": [
+        {"message": 71543, "choices": [{"reply": 94511, "next": 71544}]},
+        {"message": 71544, "choices": [{"reply": 94510, "next": 71545}]},
+        {"message": 71545, "choices": [{"reply": 94509, "quest": 2570, "completes": 19746, "params": [[30, 19746]]}]}
+      ],
+      "why": "The nostalgic champion (8100) at the great black stone of the Archivos exit room (2570 objective 19746): he feels its warmth (71543, «Observar al campeón...» 94511), recognises the archaic words (71544, «Sentir la energía que emana del corazón del gólem ocre» 94510) and memories come back (71545, «Percibir una presencia» 94509). Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8120,
+      "map": 246157572,
+      "opening": 71546,
+      "lines": [
+        {"message": 71546, "choices": [{"reply": 94518, "next": 71547}]},
+        {"message": 71547, "choices": [{"reply": 94517, "next": 71548}]},
+        {"message": 71548, "choices": [{"reply": 94516, "next": 71549}]},
+        {"message": 71549, "choices": [{"reply": 94515, "next": 71550}]},
+        {"message": 71550, "choices": [{"reply": 94514, "next": 71551}]},
+        {"message": 71551, "choices": [{"reply": 94513, "next": 71552}]},
+        {"message": 71552, "choices": [{"reply": 94512, "quest": 2570, "completes": 19747, "params": [[30, 19747]], "teleport": 243270407, "cell": 327}]}
+      ],
+      "why": "Ninartu (8120), the champion renamed, at the black stone (2570 objective 19747): the voice that says his name (71546), his bond with the dragons and his Beliade lineage (71547), the stele addressed to him (71548), the stone tablet he copies the text with (71549-71551, «Darle las gracias y tomar el objeto» 94513) and his farewell (71552, «Decirle que seguramente volváis a veros y salir de los Archivos» 94512, which leads out of the Archives). Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8120,
+      "map": 243270407,
+      "opening": 71554,
+      "lines": [
+        {"message": 71554, "choices": [{"reply": 94531, "next": 71562, "criterion": "Qa=2570&Qo>19712&Qo<19748"}, {"reply": 94525}]},
+        {"message": 71562, "choices": [{"reply": 94530, "next": 71563}]},
+        {"message": 71563, "choices": [{"reply": 94529, "next": 71564}]},
+        {"message": 71564, "choices": [{"reply": 94528, "quest": 2570, "completes": 19748, "params": [[30, 19748]], "teleport": 243139843, "cell": 268}, {"reply": 94527, "next": 71565}]},
+        {"message": 71565, "choices": [{"reply": 94526, "quest": 2570, "completes": 19748, "params": [[30, 19748]], "teleport": 243139843, "cell": 268}]}
+      ],
+      "why": "Ninartu (8120) back at the Jardín Ocre [23,57] (2570 objective 19748 «Vuelve a ver a Ninartu»): «Tengo algo importante que contarte» (94531), «He conseguido comunicarme con el espíritu de tu antepasada» (94530), his doubt (71563, 94529) and his request «Llévame ante Tiama» (71564), answered with the ocarina (94528 / 94526) that takes both to the sisters' statues [21,61]. Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8096,
+      "map": 243139330,
+      "opening": 71475,
+      "lines": [
+        {"message": 71475, "choices": [{"reply": 94520, "next": 71555}]},
+        {"message": 71555, "choices": [{"reply": 94519, "next": 71556}]},
+        {"message": 71556, "choices": [{"reply": 94524, "next": 71557}]},
+        {"message": 71557, "choices": [{"reply": 94523, "next": 71558}]},
+        {"message": 71558, "choices": [{"reply": 94589, "next": 71620}]},
+        {"message": 71620, "choices": [{"reply": 94522, "next": 71621}]},
+        {"message": 71621, "choices": [{"reply": 94521, "next": 71559}]},
+        {"message": 71559, "choices": [{"reply": 94533, "next": 71560, "quest": 2570, "completes": 19712, "params": [[30, 19712]]}]},
+        {"message": 71560, "choices": []}
+      ],
+      "why": "The spirit of Ninma (8096) at the third dam [22,62] (2570 objective 19712 «Comunícate con el espíritu de Ninma»): she bears her burden (71475), floats like a tree on the current (71555), holds out her hands (71556), says «... Ni... nar... tu...» (71557/71558), shows her past as a mother (71620, 71621, 71559) and fades (71560). The reply order is INFERRED from the template order. Client 3.8.2.5 NPC texts and Dofus pour les noobs «En quête de ses racines» (agents/results/source38_guides.md 2.5)."
+    },
+    {
+      "npc": 8119,
+      "map": 241972244,
+      "opening": 71529,
+      "lines": [
+        {"message": 71529, "choices": [{"reply": 94583, "next": 71612}]},
+        {"message": 71612, "choices": [{"reply": 94586, "next": 71613}]},
+        {"message": 71613, "choices": [{"reply": 94585, "next": 71614}]},
+        {"message": 71614, "choices": [{"reply": 94584, "quest": 2571, "completes": 19751, "params": [[30, 19751]]}]}
+      ],
+      "why": "The Ebony Ghost (8119) before the Well of Souls [34,69] (2571 objective 19751): «Ask how to gain access to the Well of Souls» (94583, the reply DPN quotes), the murmur «Break... Ritual... Ancestors...» (71612), «Ancestors... Help...» (71613) and the stele he points at (71614), closed by «Realise that the spirit is prompting you to read the inscriptions» (94584). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8121,
+      "map": 241970192,
+      "opening": 71615,
+      "lines": [
+        {"message": 71615, "choices": [{"reply": 94627, "next": 71655}]},
+        {"message": 71655, "choices": [{"reply": 94626, "next": 71656}]},
+        {"message": 71656, "choices": [{"reply": 94625, "next": 71657}]},
+        {"message": 71657, "choices": [{"reply": 94621, "next": 71658}, {"reply": 94624, "next": 71659, "criterion": "Qa=2571&(Qo>19756|Qo>19757)"}]},
+        {"message": 71658, "choices": [{"reply": 94620, "quest": 2571, "completes": 19753, "params": [[30, 19753]], "criterion": "Qa=2571&(Qo<19754|Qo<19755|Qo<19756|Qo<19757|Qo<19758)"}, {"reply": 94623, "quest": 2571, "completes": 19753, "params": [[30, 19753]], "criterion": "Qa=2571&Qo>19754&Qo>19755&Qo>19756&Qo>19757&Qo>19758"}]},
+        {"message": 71659, "choices": [{"reply": 94622, "quest": 2571, "completes": 19753, "params": [[30, 19753]], "criterion": "Qa=2571&(Qo<19754|Qo<19755|Qo<19756|Qo<19757|Qo<19758)"}, {"reply": 94623, "quest": 2571, "completes": 19753, "params": [[30, 19753]], "criterion": "Qa=2571&Qo>19754&Qo>19755&Qo>19756&Qo>19757&Qo>19758"}]}
+      ],
+      "why": "The spirit of Buodica (8121), the illustrious Crimson Bellaphone, at the Crimson tomb of [31,65] once the poppy is in its bowl (2571 objective 19753): «Explain the situation» (94627), the sealed well (71655), «Ask for help» (94626), «You're not a tomb raider?» (71656), the elder sent you (94625), her flames alone will not be enough (71657), then «Ask why» (94621, 71658) or, once Lallaru or Nadehuena agreed, «Say that you've already convinced other spirits» (94624, 71659); «Look for other Bellaphone spirits» while another tribute is still to pay, «Go back to the barrier, hoping that this help will be enough» once it is the last one (INFERRED from their words). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html) (tribute at the tomb, then talk to the spirit); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8126,
+      "map": 241970192,
+      "opening": 71699,
+      "lines": [
+        {"message": 71699, "choices": [{"reply": 94689, "next": 71700}]},
+        {"message": 71700, "choices": [{"reply": 94688, "next": 71701}]},
+        {"message": 71701, "choices": [{"reply": 94687, "next": 71702}]},
+        {"message": 71702, "choices": [{"reply": 94686, "quest": 2571, "completes": 19754, "params": [[30, 19754]]}]}
+      ],
+      "why": "The spirit of Aconite (8126), the illustrious Emerald Bellaphone, at the Emerald tomb of [31,65] once the chrysanthemum is in its bowl (2571 objective 19754): «Explain the situation» (94689), «No stomachs to turn?» (71700), «you absolutely must gain access» (94688), «I'm a herbalist, not a psychopomp!» (71701), «Insist» (94687), «*yawns* ... bye!» (71702) and «Hear a mischievous laugh as the Bellaphone disappears» (94686). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8124,
+      "map": 241970190,
+      "opening": 71730,
+      "lines": [
+        {"message": 71730, "choices": [{"reply": 94732, "next": 71731}]},
+        {"message": 71731, "choices": [{"reply": 94731, "next": 71732}]},
+        {"message": 71732, "choices": [{"reply": 94730, "next": 71733}]},
+        {"message": 71733, "choices": [{"reply": 94728, "quest": 2571, "completes": 19755, "params": [[30, 19755]], "criterion": "Qa=2571&(Qo<19753|Qo<19754|Qo<19756|Qo<19757|Qo<19758)"}, {"reply": 94729, "quest": 2571, "completes": 19755, "params": [[30, 19755]], "criterion": "Qa=2571&Qo>19753&Qo>19754&Qo>19756&Qo>19757&Qo>19758"}]}
+      ],
+      "why": "The spirit of Rinabu (8124), the illustrious Ochre Bellaphone, at the Ochre tomb of [32,64] once the cempasúchil is in its bowl (2571 objective 19755): «Explain the situation» (94732), «I see...» (71731), «Ask if she has any idea at all» (94731), the Crimsons force passages (71732), «Make fun of this way of presenting the Crimsons» (94730) and her prayer to the stars (71733); «Look for other Bellaphone spirits» while another tribute is still to pay, «Go back to the barrier, hoping that this help will be enough» once it is the last one (INFERRED from their words). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8122,
+      "map": 241970190,
+      "opening": 71703,
+      "lines": [
+        {"message": 71703, "choices": [{"reply": 94697, "next": 71704}]},
+        {"message": 71704, "choices": [{"reply": 94696, "next": 71705}]},
+        {"message": 71705, "choices": [{"reply": 94695, "next": 71706}]},
+        {"message": 71706, "choices": [{"reply": 94691, "next": 71707}, {"reply": 94694, "next": 71708, "criterion": "Qa=2571&(Qo>19753|Qo>19757)"}]},
+        {"message": 71707, "choices": [{"reply": 94690, "quest": 2571, "completes": 19756, "params": [[30, 19756]], "criterion": "Qa=2571&(Qo<19753|Qo<19754|Qo<19755|Qo<19757|Qo<19758)"}, {"reply": 94693, "quest": 2571, "completes": 19756, "params": [[30, 19756]], "criterion": "Qa=2571&Qo>19753&Qo>19754&Qo>19755&Qo>19757&Qo>19758"}]},
+        {"message": 71708, "choices": [{"reply": 94692, "quest": 2571, "completes": 19756, "params": [[30, 19756]], "criterion": "Qa=2571&(Qo<19753|Qo<19754|Qo<19755|Qo<19757|Qo<19758)"}, {"reply": 94693, "quest": 2571, "completes": 19756, "params": [[30, 19756]], "criterion": "Qa=2571&Qo>19753&Qo>19754&Qo>19755&Qo>19757&Qo>19758"}]}
+      ],
+      "why": "The spirit of Lallaru (8122), the illustrious Ebony Bellaphone, at the Ebony tomb of [32,64] once the tulip is in its bowl (2571 objective 19756): «Explain the situation» (94697), the Well of Souls (71704), the Umbranimas forming (94696), «Eresh would never...» (71705), Eresh's betrayal and Tiama (94695), she can perform the ritual but needs help (71706), then «Ask what sort of help» (94691, 71707) or, once Buodica or Nadehuena agreed, «Say that you've already convinced other spirits» (94694, 71708); «Look for other Bellaphone spirits» while another tribute is still to pay, «Go back to the barrier, hoping that this help will be enough» once it is the last one (INFERRED from their words). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8125,
+      "map": 241970190,
+      "opening": 71695,
+      "lines": [
+        {"message": 71695, "choices": [{"reply": 94685, "next": 71696}]},
+        {"message": 71696, "choices": [{"reply": 94684, "next": 71697}]},
+        {"message": 71697, "choices": [{"reply": 94683, "next": 71698}]},
+        {"message": 71698, "choices": [{"reply": 94681, "quest": 2571, "completes": 19758, "params": [[30, 19758]], "criterion": "Qa=2571&(Qo<19753|Qo<19754|Qo<19755|Qo<19756|Qo<19757)"}, {"reply": 94682, "quest": 2571, "completes": 19758, "params": [[30, 19758]], "criterion": "Qa=2571&Qo>19753&Qo>19754&Qo>19755&Qo>19756&Qo>19757"}]}
+      ],
+      "why": "The spirit of Pitaya (8125), the illustrious Turquoise Bellaphone, at the Turquoise tomb of [32,64] once the forget-me-not is in its bowl (2571 objective 19758): «Explain the situation» (94685), what the lineages' magic wrought (71696), Eresh's betrayal (94684), she cannot help but advises (71697), «Thank the Bellaphone for the advice» (94683), «*bows*» (71698); «Look for other Bellaphone spirits» while another tribute is still to pay, «Go back to the barrier, hoping that this help will be enough» once it is the last one (INFERRED from their words). INFERRED: 71696, authored after the others, is placed between 71695 and 71697 as its words answer «Explain the situation». Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8123,
+      "map": 241971214,
+      "opening": 71689,
+      "lines": [
+        {"message": 71689, "choices": [{"reply": 94680, "next": 71690}]},
+        {"message": 71690, "choices": [{"reply": 94679, "next": 71691}]},
+        {"message": 71691, "choices": [{"reply": 94678, "next": 71692}]},
+        {"message": 71692, "choices": [{"reply": 94674, "next": 71693}, {"reply": 94677, "next": 71694, "criterion": "Qa=2571&(Qo>19753|Qo>19756)"}]},
+        {"message": 71693, "choices": [{"reply": 94673, "quest": 2571, "completes": 19757, "params": [[30, 19757]], "criterion": "Qa=2571&(Qo<19753|Qo<19754|Qo<19755|Qo<19756|Qo<19758)"}, {"reply": 94676, "quest": 2571, "completes": 19757, "params": [[30, 19757]], "criterion": "Qa=2571&Qo>19753&Qo>19754&Qo>19755&Qo>19756&Qo>19758"}]},
+        {"message": 71694, "choices": [{"reply": 94675, "quest": 2571, "completes": 19757, "params": [[30, 19757]], "criterion": "Qa=2571&(Qo<19753|Qo<19754|Qo<19755|Qo<19756|Qo<19758)"}, {"reply": 94676, "quest": 2571, "completes": 19757, "params": [[30, 19757]], "criterion": "Qa=2571&Qo>19753&Qo>19754&Qo>19755&Qo>19756&Qo>19758"}]}
+      ],
+      "why": "The spirit of Nadehuena (8123), the illustrious Ivory Bellaphone, at the Ivory tomb of [33,65] once the asphodelus is in its bowl (2571 objective 19757): «Explain the situation» (94680), «Why would a Tenian wish to enter the sanctuary of souls?» (71690), Eresh's betrayal (94679), the cycle of souls is broken (71691), help to enter the Well (94678), the white fire she lends (71692), then «Ask which fire could be added» (94674, 71693, the Crimsons) or, once Buodica or Lallaru agreed, «Say that you've already convinced other spirits» (94677, 71694); «Look for other Bellaphone spirits» while another tribute is still to pay, «Go back to the barrier, hoping that this help will be enough» once it is the last one (INFERRED from their words). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8122,
+      "map": 241972244,
+      "opening": 71753,
+      "lines": [
+        {"message": 71753, "choices": [{"reply": 94758, "next": 71756}]},
+        {"message": 71756, "choices": [{"reply": 94757, "next": 71757}]},
+        {"message": 71757, "choices": [{"reply": 94764, "next": 71758}]},
+        {"message": 71758, "choices": [{"reply": 94763, "next": 71759}]},
+        {"message": 71759, "choices": [{"reply": 94762, "next": 71760}]},
+        {"message": 71760, "choices": [{"reply": 94761, "next": 71761}]},
+        {"message": 71761, "choices": [{"reply": 94760, "next": 71762}]},
+        {"message": 71762, "choices": [{"reply": 94759, "quest": 2571, "completes": 19716, "params": [[30, 19716]]}]}
+      ],
+      "why": "The spirit of Lallaru (8122) at the barrier of the Well of Souls [34,69] (2571 objective 19716 «Destroy the barrier blocking the Well of Souls», DPN: after the six tributes, back to [34,69] to break it): she studies it (71753), «Ask if they think they can break it» (94758), Eresh's emergency protection (71756), «Ask if granting access poses a serious risk» (94757), «It's hard to say...» (71757), «Pause thoughtfully» (94764), «*sighs*» (71758), «Confirm that you are able to free Eresh from her torments» (94763), «Step back» (71759, 94762), Nadehuena's and Bédicée's fires (71760, «See the other two Bellaphones nod» 94761), «Now?» (71761), «See Bedicee charge at the barrier...» (94760), «we have played our part» (71762) and «See the outlines of the three Bellaphones blur and fade away, leaving you standing in front of the wide-open door» (94759). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits."
+    },
+    {
+      "npc": 8121,
+      "map": 241972244,
+      "opening": 71754,
+      "lines": [
+        {"message": 71754, "choices": []}
+      ],
+      "why": "The spirit of Buodica (8121) waiting at the barrier of the Well of Souls [34,69] with Lallaru and Nadehuena (2571, before objective 19716): «*crosses her arms impatiently*... the other two do not agree with my method» (71754), her only barrier line; Lallaru's conversation breaks it. Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html)."
+    },
+    {
+      "npc": 8123,
+      "map": 241972244,
+      "opening": 71755,
+      "lines": [
+        {"message": 71755, "choices": []}
+      ],
+      "why": "The spirit of Nadehuena (8123) at the barrier of the Well of Souls [34,69] (2571, before objective 19716): «*watches the barrier pulse*... I fear she suffers a thousand torments» (71755), her only barrier line; Lallaru's conversation breaks it. Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html)."
+    },
+    {
+      "npc": 8097,
+      "map": 243007745,
+      "opening": 71587,
+      "lines": [
+        {"message": 71587, "choices": [{"reply": 94556, "next": 71588}]},
+        {"message": 71588, "choices": [{"reply": 94555, "next": 71589}]},
+        {"message": 71589, "choices": [{"reply": 94557, "quest": 2571, "completes": 19720, "params": [[30, 19720]]}]}
+      ],
+      "why": "The spirit of Eresh (8097) at the destroyed Ebony dam [23,63] (2571 objective 19720 «Communicate with the spirit of Eresh»): she watches with an undertaker's cold detachment (71587, «Tolerate this scrutiny without saying a word» 94556), utters words heavy with meaning (71588, «Listen distrustfully» 94555, DPN: she shows one of her memories, a cinematic), recalls failure before the dam's remains (71589) and fades as «Shiver as the spirit passes behind the veil between the dead and the living» (94557) is chosen (DPN: «Reparlez à l'Esprit d'Eresh qui contemple les ruines de son barrage et comprend qu'elle a échoué avant de disparaître»). Dofus pour les noobs «Les fleurs du mal» (https://www.dofuspourlesnoobs.com/les-fleurs-du-mal.html); the pairing of each reply with its line follows the client text-key order (each line authored before the reply answering it, replies in reverse line order), as for the Source spirits. 71476 «*remains silent despite the suffering*» is left out: authored with the other spirits' first lines, nothing ties it to this moment."
+    },
+    {
+      "npc": 8135,
+      "map": 241973515,
+      "opening": 71764,
+      "lines": [
+        {"message": 71764, "choices": [{"reply": 94770, "next": 71765, "criterion": "Qa=2572&Qo<19761"}]},
+        {"message": 71765, "choices": [{"reply": 94769, "next": 71766}]},
+        {"message": 71766, "choices": [{"reply": 94768, "next": 71767}]},
+        {"message": 71767, "choices": [{"reply": 94767, "next": 71768}]},
+        {"message": 71768, "choices": [{"reply": 94766, "next": 71769}]},
+        {"message": 71769, "choices": [{"reply": 94765, "quest": 2572, "completes": 19761, "params": [[30, 19761]]}, {"reply": 94771, "quest": 2572, "completes": 19761, "params": [[30, 19761]]}]}
+      ],
+      "why": "The Ivory Ghost (8135) before the Ordeal [31,51] (2572 objective 19761; DPN: the court is sealed by magic, talk to the ghost in front of the entrance): «Ask how to get to the Ordeal» (94770), «Open up!» (71765), «Understand that you have to play a melody» (94769), «Err, help!» (71766), the Bellaphones will help (94768), «Items» (71767), bring items to the Bellaphones (94767), «Search. Beach» (71768), items washed up on the beach (94766), «Six... Waiting Time» (71769); either closing reply (94765 «Say that you understand...», 94771 «Realise that you don't have anything to play the melody with and look for other ghosts to please») ends it. Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html); line/reply pairing from the client text-key order (replies authored in reverse line order) and their words."
+    },
+    {
+      "npc": 8127,
+      "map": 241973255,
+      "opening": 71561,
+      "lines": [
+        {"message": 71561, "choices": [{"reply": 94780, "next": 71774, "criterion": "Qa=2572&Qo<19762&PO=34669", "takes": 34669}]},
+        {"message": 71774, "choices": [{"reply": 94779, "next": 71775}]},
+        {"message": 71775, "choices": [{"reply": 94778, "quest": 2572, "completes": 19762, "params": [[30, 19762]], "gives": 35096}]}
+      ],
+      "why": "The Preening Ghost [29,56] (2572 objective 19762 «Get a melody from the ...ghost»): give the Ivory Comb (34669, picked up on the beach) and memorise the bit of melody (DPN: «on rapporte les objets aux fantômes contre des accords»). Each ghost's three lines and three replies, line/reply pairing from the client text-key order (replies authored in reverse line order) and their words. The accord item 35096 «Accord relaxant» handed over with the melody is INFERRED from its name (relaxing comb, solemn court clock, studious seal, inspiring sculptor, introspective mirror, strategic game). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html)."
+    },
+    {
+      "npc": 8128,
+      "map": 241974272,
+      "opening": 71567,
+      "lines": [
+        {"message": 71567, "choices": [{"reply": 94777, "next": 71772, "criterion": "Qa=2572&Qo<19763&PO=34668", "takes": 34668}]},
+        {"message": 71772, "choices": [{"reply": 94776, "next": 71773}]},
+        {"message": 71773, "choices": [{"reply": 94775, "quest": 2572, "completes": 19763, "params": [[30, 19763]], "gives": 35095}]}
+      ],
+      "why": "The Exasperated Ghost [31,54] (2572 objective 19763 «Get a melody from the ...ghost»): give the Ancient Water Clock (34668, picked up on the beach) and memorise the bit of melody (DPN: «on rapporte les objets aux fantômes contre des accords»). Each ghost's three lines and three replies, line/reply pairing from the client text-key order (replies authored in reverse line order) and their words. The accord item 35095 «Accord solennel» handed over with the melody is INFERRED from its name (relaxing comb, solemn court clock, studious seal, inspiring sculptor, introspective mirror, strategic game). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html)."
+    },
+    {
+      "npc": 8129,
+      "map": 241972485,
+      "opening": 71763,
+      "lines": [
+        {"message": 71763, "choices": [{"reply": 94774, "next": 71770, "criterion": "Qa=2572&Qo<19764&PO=34670", "takes": 34670}]},
+        {"message": 71770, "choices": [{"reply": 94773, "next": 71771}]},
+        {"message": 71771, "choices": [{"reply": 94772, "quest": 2572, "completes": 19764, "params": [[30, 19764]], "gives": 35094}]}
+      ],
+      "why": "The Meticulous Ghost [31,55] (2572 objective 19764 «Get a melody from the ...ghost»): give the Cylinder Seal (34670, picked up on the beach) and memorise the bit of melody (DPN: «on rapporte les objets aux fantômes contre des accords»). Each ghost's three lines and three replies, line/reply pairing from the client text-key order (replies authored in reverse line order) and their words. The accord item 35094 «Accord studieux» handed over with the melody is INFERRED from its name (relaxing comb, solemn court clock, studious seal, inspiring sculptor, introspective mirror, strategic game). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html)."
+    },
+    {
+      "npc": 8130,
+      "map": 241973250,
+      "opening": 71776,
+      "lines": [
+        {"message": 71776, "choices": [{"reply": 94783, "next": 71777, "criterion": "Qa=2572&Qo<19765&PO=34671", "takes": 34671}]},
+        {"message": 71777, "choices": [{"reply": 94782, "next": 71778}]},
+        {"message": 71778, "choices": [{"reply": 94781, "quest": 2572, "completes": 19765, "params": [[30, 19765]], "gives": 35097}]}
+      ],
+      "why": "The Idle Ghost [30,54] (2572 objective 19765 «Get a melody from the ...ghost»): give the Ancient Statuette (34671, picked up on the beach) and memorise the bit of melody (DPN: «on rapporte les objets aux fantômes contre des accords»). Each ghost's three lines and three replies, line/reply pairing from the client text-key order (replies authored in reverse line order) and their words. The accord item 35097 «Accord inspirant» handed over with the melody is INFERRED from its name (relaxing comb, solemn court clock, studious seal, inspiring sculptor, introspective mirror, strategic game). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html)."
+    },
+    {
+      "npc": 8131,
+      "map": 241969413,
+      "opening": 71779,
+      "lines": [
+        {"message": 71779, "choices": [{"reply": 94786, "next": 71780, "criterion": "Qa=2572&Qo<19766&PO=34672", "takes": 34672}]},
+        {"message": 71780, "choices": [{"reply": 94785, "next": 71781}]},
+        {"message": 71781, "choices": [{"reply": 94784, "quest": 2572, "completes": 19766, "params": [[30, 19766]], "gives": 35098}]}
+      ],
+      "why": "The Narcissistic Ghost [28,54] (2572 objective 19766 «Get a melody from the ...ghost»): give the Ornamental Mirror (34672, picked up on the beach) and memorise the bit of melody (DPN: «on rapporte les objets aux fantômes contre des accords»). Each ghost's three lines and three replies, line/reply pairing from the client text-key order (replies authored in reverse line order) and their words. The accord item 35098 «Accord introspectif» handed over with the melody is INFERRED from its name (relaxing comb, solemn court clock, studious seal, inspiring sculptor, introspective mirror, strategic game). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html)."
+    },
+    {
+      "npc": 8133,
+      "map": 241970434,
+      "opening": 71784,
+      "lines": [
+        {"message": 71784, "choices": [{"reply": 94789, "next": 71785, "criterion": "Qa=2572&Qo<19767&PO=34673", "takes": 34673}]},
+        {"message": 71785, "choices": [{"reply": 94788, "next": 71786}]},
+        {"message": 71786, "choices": [{"reply": 94787, "quest": 2572, "completes": 19767, "params": [[30, 19767]], "gives": 35099}]}
+      ],
+      "why": "The Strategist Ghost [29,58] (2572 objective 19767 «Get a melody from the ...ghost»): give the Decorated Wooden Game (34673, picked up on the beach) and memorise the bit of melody (DPN: «on rapporte les objets aux fantômes contre des accords»). Each ghost's three lines and three replies, line/reply pairing from the client text-key order (replies authored in reverse line order) and their words. The accord item 35099 «Accord stratégique» handed over with the melody is INFERRED from its name (relaxing comb, solemn court clock, studious seal, inspiring sculptor, introspective mirror, strategic game). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html)."
+    },
+    {
+      "npc": 8132,
+      "map": 241970434,
+      "opening": 71783,
+      "lines": [
+        {"message": 71783, "choices": []},
+        {"message": 71782, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Qf=2572|(Qa=2572&Qo>19767)", "message": 71782}
+      ],
+      "why": "The Player Ghost (8132) facing the Strategist Ghost at [29,58] (2572, objective 19767 «Get a melody from the playing ghosts»): «*observes an empty table*» (71783) until the game is laid down, then «*observes the ancient game*» (71782). He has no reply in the client data. Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html)."
+    },
+    {
+      "npc": 8098,
+      "map": 243007745,
+      "opening": 71600,
+      "lines": [
+        {"message": 71600, "choices": [{"reply": 94571, "next": 71601, "criterion": "Qa=2572&Qo>19727&Qo<19728"}]},
+        {"message": 71601, "choices": [{"reply": 94570, "next": 71602}]},
+        {"message": 71602, "choices": [{"reply": 94575, "next": 71603}]},
+        {"message": 71603, "choices": [{"reply": 94574, "next": 71604}]},
+        {"message": 71604, "choices": [{"reply": 94573, "next": 71605}]},
+        {"message": 71605, "choices": [{"reply": 94572, "quest": 2572, "completes": 19728, "params": [[30, 19728]], "teleport": 243017222, "cell": 213}]}
+      ],
+      "why": "The spirit of Utu (8098) at the destroyed Ivory dam [23,63] (2572 objective 19728 «Communicate with the spirit of Utu»): she reproaches you (71600, «Feel plagued by doubt» 94571), opens her blind eyes (71601) and «See a growing light in Utu's blind eyes» (94570) is DPN's vision; then «Ask about Tiama's alleged misconduct» (94575): Aguabrial's death and Tiama's vengeance (71603), «Believe that the voice echoing in your mind holds a grain of truth» (94574), the guardian is an executioner (71604), «Hear a rumbling sound all around you» (94573), «Zuhul... Tiama has regained control!» (71605) and «Prepare for the worst» (94572), which sends the player before Zuhul on the fifth terrace (client MapReference 820 = 243017222 cell 213; DPN: «Vous êtes soudain téléporté devant le gardien de la Source»). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html); line/reply pairing from the client text-key order (replies authored in reverse line order) and their words."
+    },
+    {
+      "npc": 8097,
+      "map": 243139843,
+      "opening": 71622,
+      "lines": [
+        {"message": 71622, "choices": [{"reply": 94590, "next": 71623, "criterion": "Qa=2572&Qo>19730&Qo<19731&Ue!-2572031"}]},
+        {"message": 71623, "choices": [{"reply": 94591, "marks": -2572031}]},
+        {"message": 71624, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Ue=-2572031", "message": 71624}
+      ],
+      "why": "The spirit of Eresh (8097) at the sisters' statues [21,61] (2572 objective 19731 «Communicate with the spirits of the sisters»; DPN: «Parlez à l'Esprit d'Eresh puis aux 5 sœurs», then the memory of Eresh and Utu): she summons her spiritual power (71622, «Feel the chill of the pale flame» 94590), Zuhul was defeated but cannot be destroyed (71623) and «Feel Eresh's pain as a vision from the past takes hold in your mind» (94591, DPN's vision) marks her as heard; then «*shimmers faintly*» (71624). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html); line/reply pairing from the client text-key order (replies authored in reverse line order) and their words."
+    },
+    {
+      "npc": 8098,
+      "map": 243139843,
+      "opening": 71630,
+      "lines": [
+        {"message": 71630, "choices": []},
+        {"message": 71628, "choices": [{"reply": 94596, "next": 71629}]},
+        {"message": 71629, "choices": [{"reply": 94595, "marks": -2572035}]},
+        {"message": 71627, "choices": [{"reply": 94594, "next": 71625}]},
+        {"message": 71625, "choices": [{"reply": 94593, "next": 71626}]},
+        {"message": 71626, "choices": [{"reply": 94592, "quest": 2572, "completes": 19731, "params": [[30, 19731]], "gives": 26075}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2572&Qo>19730&Qo<19731&Ue=-2572031&Ue!-2572035", "message": 71628},
+        {"criterion": "Qa=2572&Qo>19730&Qo<19731&Ue=-2572032&Ue=-2572033&Ue=-2572034", "message": 71627}
+      ],
+      "why": "The spirit of Utu (8098) at the sisters' statues [21,61] (2572 objective 19731): after Eresh, Zuhul lost a fraction of his power (71628), «Ask where Tiama is hiding» (94596), her domain in the depths and the sisters' last reserves (71629), «Realise that Utu's attention is turning towards the other spirits» (94595); once Guira, Elil and Ninma gave their flames: «We should thank my sisters... My turn...» (71627), «See Utu's flame appear» (94594), «We entrust you with our energy... Seal it in the heart of the Turquoise golem» (71625), «Hold out your hand to receive the spirit fire from the sisters» (94593), «Good luck» (71626) and «Thank the sisters and prepare for what comes next» (94592) closes 19731 and hands over the Sisters' Energy (26075, which the Turquoise golem heart 34980 of 2573 asks for: its criterion PO=26075). «*floats in a soft light*» (71630) otherwise. Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html); line/reply pairing from the client text-key order (replies authored in reverse line order) and their words. INFERRED: the order Eresh, Utu, the three others, Utu, from the lines' words (Utu turns to the other spirits; «My turn...» after them)."
+    },
+    {
+      "npc": 8094,
+      "map": 243139843,
+      "opening": 71616,
+      "lines": [
+        {"message": 71616, "choices": [{"reply": 94587, "next": 71617, "criterion": "Qa=2572&Qo>19730&Qo<19731&Ue=-2572035&Ue!-2572032", "marks": -2572032}]},
+        {"message": 71617, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Ue=-2572032", "message": 71617}
+      ],
+      "why": "The spirit of Guira (8094) at the sisters' statues [21,61] (2572 objective 19731): once Utu turns to the other spirits she gives her flame: «*concentrates to summon spiritual energy*» and «Feel warmth coming from the spirit» (94587), then «*glows like embers in a fire*» (71617). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html) («Parlez à l'Esprit d'Eresh puis aux 5 sœurs»); line/reply pairing from the client text-key order (replies authored in reverse line order) and their words."
+    },
+    {
+      "npc": 8095,
+      "map": 243139843,
+      "opening": 71618,
+      "lines": [
+        {"message": 71618, "choices": [{"reply": 94588, "next": 71619, "criterion": "Qa=2572&Qo>19730&Qo<19731&Ue=-2572035&Ue!-2572033", "marks": -2572033}]},
+        {"message": 71619, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Ue=-2572033", "message": 71619}
+      ],
+      "why": "The spirit of Elil (8095) at the sisters' statues [21,61] (2572 objective 19731): once Utu turns to the other spirits she gives her flame: «*concentrates just as Guira did*» and «See a green flame appear in front of Elil» (94588), then «*sways in the gentle breeze*» (71619). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html) («Parlez à l'Esprit d'Eresh puis aux 5 sœurs»); line/reply pairing from the client text-key order (replies authored in reverse line order) and their words."
+    },
+    {
+      "npc": 8096,
+      "map": 243139843,
+      "opening": 71620,
+      "lines": [
+        {"message": 71620, "choices": [{"reply": 94589, "next": 71621, "criterion": "Qa=2572&Qo>19730&Qo<19731&Ue=-2572035&Ue!-2572034", "marks": -2572034}]},
+        {"message": 71621, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Ue=-2572034", "message": 71621}
+      ],
+      "why": "The spirit of Ninma (8096) at the sisters' statues [21,61] (2572 objective 19731): once Utu turns to the other spirits she gives her flame: «*puts hands on stomach and murmurs*» and «Think of Ninartu» (94589), then «*levitates above the ground once walked on*» (71621). Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html) («Parlez à l'Esprit d'Eresh puis aux 5 sœurs»); line/reply pairing from the client text-key order (replies authored in reverse line order) and their words."
+    },
+    {
+      "npc": 8027,
+      "map": 240123904,
+      "opening": 71636,
+      "lines": [
+        {"message": 71636, "choices": [{"reply": 94790, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7909, "thenLine": 71649}]},
+        {"message": 71637, "choices": [{"reply": 94604, "next": 71638}]},
+        {"message": 71638, "choices": [{"reply": 94603, "startsQuest": 2573, "params": [[34, 2573]]}]},
+        {"message": 71639, "choices": [{"reply": 94605}]}
+      ],
+      "openings": [
+        {"criterion": "Qf=2572&Qa!2573&Qf!2573", "message": 71637},
+        {"criterion": "Qa=2573", "message": 71639}
+      ],
+      "why": "Joris (8027) at the dragons' rock. 2574: Dardondakal (7907) «This is the end of a story...» (71679), «Reply that you intend to remain in control of your own destiny» (94660), «I think you'll get a chance to put that resolution to the test...» (71680), «See Grougalorasalar become agitated» (94659); Grougalorasalar (7909) «Pay no attention to Dardondakal's rambling...» (71681) → «Sense a certain unease when the Black Dragon speaks» (94664) → «...your acolyte, though» (71682) → «Ask if he means Joris» (94663) → «Joris made it through, but... no longer remembers the Source» (71683) → «Express your concern» (94662) → «Stop trembling like a leaf...» (71684) → «Hear Aerafal's voice» (94661); Aerafal (7893) «...lived up to their expectations» (71671) → «Feel very proud» (94651) → «the new guardian of the Source» (71672) → «Hear Grougalorasalar grumble» (94652) → «A Dofus will be the symbol of this status...» (71673) → «Thank Aerafal and his primordial brothers» (94650), which closes 19741 (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html); line/reply pairing from the client text-key order (replies authored in reverse line order) and the words). Those lines sit in the dragons' own trees of this map. Start of 2573 (giver 8027 on 240123904, step dialog 71638): «Between the sisters' energy and the power of the pieces of shell...» (71637), «Feel both disappointment and worry, but also a certain sense of pride» (94604), «Aguabrial will make sure all the odds are in your favour... I'm ready» (71638) and «Wish Joris good luck» (94603); 71639/94605 once it is under way (Dofus pour les noobs «La mémoire de l'eau» (https://www.dofuspourlesnoobs.com/la-memoire-de-l-eau.html)). 2572: «*listens to what the dragons have to say*» (71636) and «Hear Grougalorasalar's sinister voice» (94790) open the discussion (2572 objective 19733 «Join the discussion between Joris and Grougalorasalar», Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html): «Puis parlez aux dragons primordiaux»). INFERRED: the order of the speakers, from who answers whom in the lines (Ignemikhal's jab draws Grougalorasalar's «I won't respond to your provocation, Mikhal», «You're exaggerating, Asalar» answers his «misfits», Aerafal calls on Terrakourial...); each reply is the one authored with the line before it, Joris's «Hear Grougalorasalar» (94799) bringing the Black Dragon back for his verdict."
+    },
+    {
+      "npc": 7909,
+      "map": 240123904,
+      "opening": 71649,
+      "lines": [
+        {"message": 71649, "choices": [{"reply": 94614, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7907, "thenLine": 71648}]},
+        {"message": 71650, "choices": [{"reply": 94617, "next": 71651}]},
+        {"message": 71651, "choices": [{"reply": 94616, "next": 71652}]},
+        {"message": 71652, "choices": [{"reply": 94615, "thenNpc": 7896, "thenLine": 71642}]},
+        {"message": 71653, "choices": [{"reply": 94618, "next": 71654}]},
+        {"message": 71654, "choices": [{"reply": 94619, "quest": 2572, "completes": 19733, "params": [[30, 19733]]}]},
+        {"message": 71681, "choices": [{"reply": 94664, "next": 71682, "criterion": "Qa=2574&Qo<19741"}]},
+        {"message": 71682, "choices": [{"reply": 94663, "next": 71683}]},
+        {"message": 71683, "choices": [{"reply": 94662, "next": 71684}]},
+        {"message": 71684, "choices": [{"reply": 94661, "thenNpc": 7893, "thenLine": 71671}]}
+      ],
+      "why": "Grougalorasalar (7909) at the dragons' rock: «Joris and #1... misfits» (71649) and «See Joris scowl just as Dardondakal interrupts» (94614); «I won't respond to your provocation, Mikhal... where did you get the black fire?» (71650), «See no reason to lie and say that it came from Zuhul» (94617), «What is its origin?» (71651), «Stay calm and let Joris explain that Eresh's sceptre...» (94616), he takes the embers (71652) and «Watch for Aguabrial's reaction» (94615); at the end «This isn't a vote!... Joris, you're going to...» (71653), «Listen to Joris's reply» (94618), «I'll let you settle Tiama's fate» (71654) and «Keep your cool when the Black Dragon looks at you» (94619) closes 19733 (2572 objective 19733 «Join the discussion between Joris and Grougalorasalar», Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html): «Puis parlez aux dragons primordiaux»). INFERRED: the order of the speakers, from who answers whom in the lines (Ignemikhal's jab draws Grougalorasalar's «I won't respond to your provocation, Mikhal», «You're exaggerating, Asalar» answers his «misfits», Aerafal calls on Terrakourial...); each reply is the one authored with the line before it, Joris's «Hear Grougalorasalar» (94799) bringing the Black Dragon back for his verdict."
+    },
+    {
+      "npc": 7907,
+      "map": 240123904,
+      "opening": 71648,
+      "lines": [
+        {"message": 71648, "choices": [{"reply": 94613, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7899, "thenLine": 71643}]},
+        {"message": 71647, "choices": [{"reply": 94799, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7909, "thenLine": 71653}]},
+        {"message": 71667, "choices": [{"reply": 94636, "criterion": "Qa=2573&Qo<19734", "thenNpc": 7896, "thenLine": 71663}]},
+        {"message": 71679, "choices": [{"reply": 94660, "next": 71680, "criterion": "Qa=2574&Qo<19741"}]},
+        {"message": 71680, "choices": [{"reply": 94659, "thenNpc": 7909, "thenLine": 71681}]}
+      ],
+      "why": "Dardondakal (7907, the one standing on the rock) at the dragons' rock: «You're exaggerating, Asalar...» (71648), «Notice that Ignemikhal wants to add something» (94613); later «It seems like you and Joris have lost control of the situation... it's never too late» (71647), after which Joris's «Hear Grougalorasalar» (94799) brings the Black Dragon back (2572 objective 19733 «Join the discussion between Joris and Grougalorasalar», Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html): «Puis parlez aux dragons primordiaux»). INFERRED: the order of the speakers, from who answers whom in the lines (Ignemikhal's jab draws Grougalorasalar's «I won't respond to your provocation, Mikhal», «You're exaggerating, Asalar» answers his «misfits», Aerafal calls on Terrakourial...); each reply is the one authored with the line before it, Joris's «Hear Grougalorasalar» (94799) bringing the Black Dragon back for his verdict."
+    },
+    {
+      "npc": 7899,
+      "map": 240123904,
+      "opening": 60144,
+      "lines": [
+        {"message": 60144, "choices": [{"reply": 82742}, {"reply": 82747, "passage": 82747}]},
+        {"message": 71643, "choices": [{"reply": 94610, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7909, "thenLine": 71650}]}
+      ],
+      "why": "Ignemikhal (7899) at the dragons' rock: «What matters is that they took action... What was Grougalorasalar doing in the meantime?» (71643) and «Hear the Black Dragon hiss» (94610) (2572 objective 19733 «Join the discussion between Joris and Grougalorasalar», Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html): «Puis parlez aux dragons primordiaux»). INFERRED: the order of the speakers, from who answers whom in the lines (Ignemikhal's jab draws Grougalorasalar's «I won't respond to your provocation, Mikhal», «You're exaggerating, Asalar» answers his «misfits», Aerafal calls on Terrakourial...); each reply is the one authored with the line before it, Joris's «Hear Grougalorasalar» (94799) bringing the Black Dragon back for his verdict. Its first lines are the official conversation of the any-map tree (official server captures), kept as they are since this map's tree replaces it here."
+    },
+    {
+      "npc": 7896,
+      "map": 240123904,
+      "opening": 60076,
+      "lines": [
+        {"message": 60076, "choices": [{"reply": 82458}, {"reply": 82462, "passage": 82462}]},
+        {"message": 71642, "choices": [{"reply": 94609, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7893, "thenLine": 71640}, {"reply": 94608, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7893, "thenLine": 71640}]},
+        {"message": 71660, "choices": [{"reply": 94630, "next": 71661, "criterion": "Qa=2573&Qo<19734"}]},
+        {"message": 71661, "choices": [{"reply": 94629, "next": 71662}]},
+        {"message": 71662, "choices": [{"reply": 94628, "thenNpc": 7893, "thenLine": 71665}]},
+        {"message": 71663, "choices": [{"reply": 94633, "next": 71664}]},
+        {"message": 71664, "choices": [{"reply": 94631, "quest": 2573, "completes": 19734, "params": [[30, 19734]]}, {"reply": 94632, "quest": 2573, "completes": 19734, "params": [[30, 19734]]}]},
+        {"message": 71674, "choices": [{"reply": 94654, "next": 71675, "criterion": "Qa=2574&Qo<19741"}]},
+        {"message": 71675, "choices": [{"reply": 94653, "thenNpc": 7907, "thenLine": 71679}]}
+      ],
+      "openings": [
+        {"criterion": "Qa=2573&Qo<19734", "message": 71660},
+        {"criterion": "Qa=2574&Qo<19741", "message": 71674}
+      ],
+      "why": "Aguabrial (7896) at the dragons' rock. 2574 objective 19741 «Talk to Aguabrial and the other dragons», in the order of Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html) (Aguabrial, Dardondakal, Grougalorasalar, Aerafal): «Aguabrial can still sense Tiama's presence...» (71674), «Say that the elder seems to have dragged her sisters along with her in her downfall» (94654), «She doomed them...» (71675), «Feel bitter about this situation» (94653) and Dardondakal comes in (71679); line/reply pairing from the client text-key order (replies authored in reverse line order) and the words. 2573 objective 19734 «Talk to Aguabrial»: «Tiama wants to protect the Source» (71660), «Ask the dragon what he remembers about past events» (94630), his death at the Tenians' hands (71661), «Find out if he has any idea of the elder's intentions» (94629), «Aguabrial doesn't know... *looks questioningly at Aerafal*» (71662), «Listen to the Wind Dragon» (94628): Aerafal (71665, «Hear Dardondakal chuckle» 94634), Dardondakal (71667, «Reply that your first obstacle will be the golem guarding the Temple» 94636), then «This animated servant is stronger than the other golems» (71663), «Say that the storm chant might not be enough...» (94633) and the formula (71664) closed by «Memorise the words...» (94631/94632), in the order of Dofus pour les noobs «La mémoire de l'eau» (https://www.dofuspourlesnoobs.com/la-memoire-de-l-eau.html) (Aguabrial, Aerafal, Dardondakal, Aguabrial). 2572: «Grougalorasalar has no say over Tiama!... He alone can choose her destiny» (71642), then «Feel an icy wind blowing in your face» (94609) or «Think of the Norrai» (94608) before Aerafal speaks of destiny (2572 objective 19733 «Join the discussion between Joris and Grougalorasalar», Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html): «Puis parlez aux dragons primordiaux»). INFERRED: the order of the speakers, from who answers whom in the lines (Ignemikhal's jab draws Grougalorasalar's «I won't respond to your provocation, Mikhal», «You're exaggerating, Asalar» answers his «misfits», Aerafal calls on Terrakourial...); each reply is the one authored with the line before it, Joris's «Hear Grougalorasalar» (94799) bringing the Black Dragon back for his verdict. Its first lines are the official conversation of the any-map tree (official server captures), kept as they are since this map's tree replaces it here."
+    },
+    {
+      "npc": 7893,
+      "map": 240123904,
+      "opening": 60050,
+      "lines": [
+        {"message": 60050, "choices": [{"reply": 82504, "next": 60119}, {"reply": 82394}, {"reply": 82505, "passage": 82505}]},
+        {"message": 60119, "choices": [{"reply": 82503, "next": 60121}]},
+        {"message": 60121, "choices": []},
+        {"message": 71640, "choices": [{"reply": 94607, "next": 71641}]},
+        {"message": 71641, "choices": [{"reply": 94606, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7902, "thenLine": 71644}]},
+        {"message": 71665, "choices": [{"reply": 94634, "criterion": "Qa=2573&Qo<19734", "thenNpc": 7907, "thenLine": 71667}]},
+        {"message": 71671, "choices": [{"reply": 94651, "next": 71672, "criterion": "Qa=2574&Qo<19741"}]},
+        {"message": 71672, "choices": [{"reply": 94652, "next": 71673}]},
+        {"message": 71673, "choices": [{"reply": 94650, "quest": 2574, "completes": 19741, "params": [[30, 19741]]}]}
+      ],
+      "why": "Aerafal (7893) at the dragons' rock: «Aguabrial, my brother... You're not the master of destiny» (71640), «Notice a thousand murmurs whispering in your ears» (94607), «Terrakourial, you're quiet...» (71641) and «Hear Terrakourial's gruff voice» (94606) (2572 objective 19733 «Join the discussion between Joris and Grougalorasalar», Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html): «Puis parlez aux dragons primordiaux»). INFERRED: the order of the speakers, from who answers whom in the lines (Ignemikhal's jab draws Grougalorasalar's «I won't respond to your provocation, Mikhal», «You're exaggerating, Asalar» answers his «misfits», Aerafal calls on Terrakourial...); each reply is the one authored with the line before it, Joris's «Hear Grougalorasalar» (94799) bringing the Black Dragon back for his verdict. Its first lines are the official conversation of the any-map tree (official server captures), kept as they are since this map's tree replaces it here."
+    },
+    {
+      "npc": 7902,
+      "map": 240123904,
+      "opening": 60473,
+      "lines": [
+        {"message": 60473, "choices": [{"reply": 83340}, {"reply": 83349, "passage": 83349}]},
+        {"message": 71644, "choices": [{"reply": 94611, "criterion": "Qa=2572&Qo>19732&Qo<19733", "thenNpc": 7907, "thenLine": 71647}]}
+      ],
+      "why": "Terrakourial (7902) at the dragons' rock: «I never leave them, Aerafal... I think about what's been lost» (71644) and «Feel Dardondakal's gaze on you, while Grougalorasalar shows his displeasure» (94611) (2572 objective 19733 «Join the discussion between Joris and Grougalorasalar», Dofus pour les noobs «La justice est aveugle» (https://www.dofuspourlesnoobs.com/la-justice-est-aveugle.html): «Puis parlez aux dragons primordiaux»). INFERRED: the order of the speakers, from who answers whom in the lines (Ignemikhal's jab draws Grougalorasalar's «I won't respond to your provocation, Mikhal», «You're exaggerating, Asalar» answers his «misfits», Aerafal calls on Terrakourial...); each reply is the one authored with the line before it, Joris's «Hear Grougalorasalar» (94799) bringing the Black Dragon back for his verdict. Its first lines are the official conversation of the any-map tree (official server captures), kept as they are since this map's tree replaces it here."
+    },
+    {
+      "npc": 8134,
+      "map": 245367297,
+      "opening": 71710,
+      "lines": [
+        {"message": 71710, "choices": [{"reply": 94699, "criterion": "Qa=2573&Qo>19770&Qo<19771"}, {"reply": 94701, "next": 71711, "criterion": "Qa=2573&Qo>19770&Qo<19771"}, {"reply": 94700}]},
+        {"message": 71711, "choices": [{"reply": 94699, "criterion": "Qa=2573&Qo>19770&Qo<19771"}, {"reply": 94700}]},
+        {"message": 71709, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Qf=2573|(Qa=2573&Qo>19771)", "message": 71709}
+      ],
+      "why": "The Whirlpool (8134) at the first fresco [1,1] (2573 objectives 19770-19771): Tiama's voice, she called the Water Father to protect the Source (71710); «Point out that the Twelvians are not like she thinks they are» (94701) draws her contempt (71711); «Sense movement around you and prepare to fight» (94699) starts the fight of npc_fights.json, «Swim in the opposite direction to escape» (94700) leaves. Dofus pour les noobs «La mémoire de l'eau» (https://www.dofuspourlesnoobs.com/la-memoire-de-l-eau.html) («Sentir du mouvement autour de vous et vous préparer au combat»). «*seems to close up on itself*» (71709) once beaten. line/reply pairing from the client text-key order and the words."
+    },
+    {
+      "npc": 8134,
+      "map": 245498372,
+      "opening": 71712,
+      "lines": [
+        {"message": 71712, "choices": [{"reply": 94803, "quest": 2573, "completes": 19772, "params": [[30, 19772]], "criterion": "Qa=2573&Qo>19771&Qo<19772"}]},
+        {"message": 71709, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Qf=2573|(Qa=2573&Qo>19772)", "message": 71709}
+      ],
+      "why": "The Whirlpool (8134) at the second fresco [-1,4] (2573 objective 19772 «Explore the temple's second level»): Tiama accuses the player of Aguabrial's death, «the most unforgivable of your sins» (71712), and «Anticipate another attack, but see the vortex close and the passage open» (94803) closes it; the passage 542775 opens on Qo>19772 (client world graph). Dofus pour les noobs «La mémoire de l'eau» (https://www.dofuspourlesnoobs.com/la-memoire-de-l-eau.html) («Parlez au Vortex d'eau apparu sur la map, cette fois Tiama vous accuse de la mort d'Aguabrial»)."
+    },
+    {
+      "npc": 8134,
+      "map": 245367302,
+      "opening": 71713,
+      "lines": [
+        {"message": 71713, "choices": [{"reply": 94813, "criterion": "Qa=2573&Qo>19773&Qo<19774"}]},
+        {"message": 71709, "choices": []}
+      ],
+      "openings": [
+        {"criterion": "Qf=2573|(Qa=2573&Qo>19774)", "message": 71709}
+      ],
+      "why": "The Whirlpool (8134) at the third fresco [1,6] (2573 objective 19774 «Survive the hydragon attack»): «*Tiama's tone of voice betrays a pure and violent hatred* You...» (71713) and «Sense the surrounding water vibrate in response to that anger» (94813) start the wave fight of npc_fights.json. Dofus pour les noobs «La mémoire de l'eau» (https://www.dofuspourlesnoobs.com/la-memoire-de-l-eau.html) («Parlez de nouveau au Vortex d'eau... Un combat à vagues se lance»)."
+    },
+    {
+      "npc": 8101,
+      "map": 243140612,
+      "opening": 71449,
+      "lines": [
+        {"message": 71449, "choices": [{"reply": 94369, "teleport": 240123904, "cell": 521}, {"reply": 94370}]}
+      ],
+      "why": "Champion of the Dragons (8101) at the Source zaap [20,67]: «...perhaps you'd like to join the six Primordial Dragons on their rock, north of the Source... I can take you to them» (71449), «Go to the dragons» (94369) to the rock 240123904 (cell 521, the arrival Joris' passage of 2572 uses), «Stay where you are for now» (94370). Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html): «Retournez voir les dragons en allant d'abord parler au Champion des dragons en [20,67] \"Rejoindre les dragons\"»."
+    },
+    {
+      "npc": 8136,
+      "map": 243144450,
+      "opening": 71608,
+      "lines": [
+        {"message": 71608, "choices": [{"reply": 94580, "criterion": "Qa=2574&Qo>19742&Qo<19768", "quest": 2574, "completes": 19768, "params": [[30, 19768]], "gives": 34577}]}
+      ],
+      "why": "Source Dofus (8136) risen from the Water of the Source [21,62], 2574 objective 19768 «Take the Source Dofus»: «*bathes in the power that created life*» (71608), «Take the Dofus» (94580) gives the Source Dofus 34577 (Dofus pour les noobs «Le nouveau gardien» (https://www.dofuspourlesnoobs.com/le-nouveau-gardien.html): «Soudain le Dofus de la Source sort des eaux, parlez-lui afin de le récupérer»)."
     }
   ]
 }

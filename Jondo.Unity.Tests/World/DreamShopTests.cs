@@ -1,4 +1,7 @@
 using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Xunit;
 
@@ -56,7 +59,7 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
-        public void El_ios_lleva_los_parametros_de_la_respuesta()
+        public async Task El_ios_lleva_los_parametros_de_la_respuesta()
         {
             // The capture's exact shape: f2 { f1: 82314, f3 { f1: 4037 }, f3 { f1: 4035 } }.
             var parametros = new System.Collections.Generic.Dictionary<long, System.Collections.Generic.IReadOnlyList<long>>
@@ -64,11 +67,13 @@ namespace Jondo.Unity.Tests.World
                 [82314] = new long[] { 4037, 4035 },
             };
 
-            byte[] ios = Jondo.Unity.Server.Network.ConnectionProtocol.BuildNpcQuestion(
-                59988, new long[] { 82314, 82316 }, parametros);
-
-            Assert.Equal("08d4d403120e088a83051a0308c51f1a0308c31f1204088c8305",
-                         System.Convert.ToHexString(ios).ToLowerInvariant());
+            var capture = new EventCapture();
+            await NpcHandler.SendQuestionAsync(capture.Session, 59988, [82314, 82316], parametros);
+            var question = capture.Single<NpcDialogQuestionEvent>();
+            Assert.Empty(question.DialogParams);
+            Assert.Equal(new[] { 82314, 82316 }, question.VisibleReplies.Select(r => r.ReplyId));
+            Assert.Equal(new[] { 4037, 4035 }, question.VisibleReplies[0].Actions.Select(a => a.Id));
+            Assert.Empty(question.VisibleReplies[1].Actions);
         }
 
         [Fact]

@@ -101,7 +101,9 @@ namespace Jondo.Unity.Tests.World
         public void A_loot_line_is_the_bytes_of_the_capture()
         {
             float percent = BitConverter.ToSingle(Convert.FromHexString("a69bc43b"));
-            byte[] izo = DreamProtocol.BuildDropTable(new[] { ("(Wi>3&Wp>2)", 20658, 1, (double)percent) });
+            var response = DreamProtocol.BuildDropTable(new[] { ("(Wi>3&Wp>2)", 20658, 1, (double)percent) });
+            var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+            byte[] izo = codec.ReadEnvelope(codec.Encode(new(response, 0))).Content.Value.ToByteArray();
             Assert.Equal("12180a0b2857693e332657703e322910b2a10118012da69bc43b", Convert.ToHexString(izo).ToLowerInvariant());
         }
 

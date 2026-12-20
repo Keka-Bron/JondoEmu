@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
@@ -95,11 +94,11 @@ namespace Jondo.Unity.Server.Handlers
         /// keyring in the bag, or this week's free entry is spent. The real game does not offer it
         /// then; offered, it only led to the refusal in the chat.
         /// </summary>
-        public static bool KeyringOfferedForNothing(int npcId, long mapId, long reply)
+        public static bool KeyringOfferedForNothing(GameSession session, int npcId, long mapId, long reply)
         {
             var options = DungeonDoor.For(npcId);
             if (reply == 0 || options.Keyring != reply) return false;
-            return KeyringCannotOpen(mapId, npcId);
+            return KeyringCannotOpen(session, mapId, npcId);
         }
 
         /// <summary>
@@ -107,14 +106,14 @@ namespace Jondo.Unity.Server.Handlers
         /// character of the session: the dungeon is not on it, there is no keyring in the bag, or this
         /// week's free entry is spent. False on a map that is no dungeon's entrance.
         /// </summary>
-        public static bool KeyringCannotOpen(long mapId, int npcId = 0)
+        public static bool KeyringCannotOpen(GameSession session, long mapId, int npcId = 0)
         {
             var dungeon = DungeonManager.AtEntrance(mapId, npcId);
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
 
             return !dungeon.OnKeyring
-                   || FindInBag(Keyring, 1) == 0
-                   || !DungeonKeyring.FreeEntryLeft(SessionContext.State.CharacterId, dungeon.Id, DateTime.Now);
+                   || FindInBag(session, Keyring, 1) == 0
+                   || !DungeonKeyring.FreeEntryLeft(session.CharacterId, dungeon.Id, DateTime.Now);
         }
 
         /// <summary>
@@ -123,19 +122,19 @@ namespace Jondo.Unity.Server.Handlers
         /// «Donner la clef des bouftous» only to whoever carries one. Offered, it only led to
         /// «Vous ne possédez pas l'objet nécessaire» in the chat.
         /// </summary>
-        public static bool KeyOfferedForNothing(int npcId, long mapId, long reply)
+        public static bool KeyOfferedForNothing(GameSession session, int npcId, long mapId, long reply)
         {
             var options = DungeonDoor.For(npcId);
             if (reply == 0 || options.Key != reply) return false;
             var dungeon = DungeonManager.AtEntrance(mapId, npcId);
             if (dungeon == null || dungeon.FirstRoom == 0 || dungeon.Required.Count == 0) return false;
 
-            return dungeon.Required.All(r => FindInBag(r.Item, r.Count) == 0);
+            return dungeon.Required.All(r => FindInBag(session, r.Item, r.Count) == 0);
         }
 
         /// <summary>Those replies without the guardian's key and keyring ones that could not open his door now, on any line of his.</summary>
-        internal static long[] WithoutShutDoors(int npcId, long mapId, long[] replies)
-            => replies.Where(r => !KeyringOfferedForNothing(npcId, mapId, r) && !KeyOfferedForNothing(npcId, mapId, r)).ToArray();
+        internal static long[] WithoutShutDoors(GameSession session, int npcId, long mapId, long[] replies)
+            => replies.Where(r => !KeyringOfferedForNothing(session, npcId, mapId, r) && !KeyOfferedForNothing(session, npcId, mapId, r)).ToArray();
 
         /// <summary>
         /// The player has answered the guardian of a dungeon. Try to let them in.
@@ -153,20 +152,19 @@ namespace Jondo.Unity.Server.Handlers
         /// keepers' adventure-mode dungeon and its normal-mode twin. Without it the door is the one
         /// <see cref="DungeonManager.AtEntrance"/> picks.
         /// </remarks>
-        public static async Task<bool> AtTheDoorAsync(NetworkStream stream, long mapId, long reply = 0, string door = "",
+        public static async Task<bool> AtTheDoorAsync(GameSession session, long mapId, long reply = 0, string door = "",
                                                       int dungeonId = 0)
         {
+            var state = session.State;
             var dungeon = dungeonId != 0
                 ? WrittenDungeon(dungeonId, mapId)
-                : DungeonManager.AtEntrance(mapId, SessionContext.State.OpenDialogueNpcId);
+                : DungeonManager.AtEntrance(mapId, state.OpenDialogueNpcId);
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
             // A written resume reply goes back to where the run stopped, not in by the door.
-            if (door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor) return await ResumeAsync(stream, dungeon);
+            if (door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor) return await ResumeAsync(session, dungeon);
             // Before the key is spent.
-            if (await Managers.Jail.KeepsInAsync(stream)) return false;
-            if (await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon)) return false;
-
-            var state = SessionContext.State;
+            if (await Jail.KeepsInAsync(session)) return false;
+            if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Dungeon)) return false;
 
             var options = DungeonDoor.For(state.OpenDialogueNpcId);
 
@@ -191,43 +189,43 @@ namespace Jondo.Unity.Server.Handlers
             // stand on and start a run there.
             if (written == null && dungeon.FirstRoom == mapId) return false;
             if (written == null && NamesItsDoors(state.OpenDialogueNpcId, mapId)) return false;
-            if ((written ?? Chosen(dungeon, options, reply, freeEntryLeft)) is not EntryMethod method) return false;
+            if ((written ?? Chosen(session, dungeon, options, reply, freeEntryLeft)) is not EntryMethod method) return false;
 
             if (dungeon.MinLevel > 0 && state.CharacterLevel < dungeon.MinLevel)
             {
                 Console.WriteLine($"[Dungeon] {dungeon.Name}: needs level {dungeon.MinLevel} and " +
                                   $"has {state.CharacterLevel}.");
-                await WarnAsync(stream, NotHighEnough);
+                await WarnAsync(session, NotHighEnough);
                 return false;
             }
 
             bool freeEntry = method == EntryMethod.Keyring && freeEntryLeft;
 
-            if (!TryTakeTheKey(dungeon, method, freeEntry, out long uid, out int item))
+            if (!TryTakeTheKey(session, dungeon, method, freeEntry, out long uid, out int item))
             {
                 if (method == EntryMethod.Keyring)
                 {
                     Console.WriteLine($"[Dungeon] {dungeon.Name}: keyring entry unavailable " +
                                       $"(accepted: {dungeon.OnKeyring}, free entry: {freeEntry}, " +
-                                      $"owned: {FindInBag(Keyring, 1) != 0}). No loose key is used.");
+                                      $"owned: {FindInBag(session, Keyring, 1) != 0}). No loose key is used.");
                 }
                 else
                 {
                     Console.WriteLine($"[Dungeon] {dungeon.Name}: the key is missing " +
                                       $"({Wanted(dungeon)}). The keyring is not used.");
                 }
-                await TellAsync(stream, Refusal(dungeon, method, options.Asks, freeEntryLeft, DateTime.Now));
+                await TellAsync(session, Refusal(session, dungeon, method, options.Asks, freeEntryLeft, DateTime.Now));
                 return false;
             }
 
-            var admission = await CommitAdmissionAsync(stream, dungeon, dungeon.FirstRoom, uid,
+            var admission = await CommitAdmissionAsync(session, dungeon, dungeon.FirstRoom, uid,
                 method == EntryMethod.Keyring, guardian: state.OpenDialogueNpcId);
             if (admission == null) return false;
 
             if (uid != 0)
             {
                 Console.WriteLine($"[Dungeon] {dungeon.Name}: one unit of item {item} is spent.");
-                await Quests.OnKeyHandedOverAsync(SessionContext.Current, state.OpenDialogueNpcId, item);
+                await Quests.OnKeyHandedOverAsync(session, state.OpenDialogueNpcId, item);
             }
 
             if (method == EntryMethod.Keyring)
@@ -238,7 +236,7 @@ namespace Jondo.Unity.Server.Handlers
             if (admission.KeyedFollowers.Count > 0 && keyItem != 0)
             {
                 int guardian = state.OpenDialogueNpcId;
-                await QuestSharing.ShareQuestActionAsync(companion => Managers.Quests.OnKeyHandedOverAsync(companion, guardian, keyItem),
+                await QuestSharing.ShareQuestActionAsync(session, companion => Managers.Quests.OnKeyHandedOverAsync(companion, guardian, keyItem),
                     participates: companion => admission.KeyedFollowers.Contains(companion.CharacterId));
             }
 
@@ -247,7 +245,7 @@ namespace Jondo.Unity.Server.Handlers
             // without this it stayed open over the dungeon and not even the cross removed it. Before
             // the teleport and not after, which is the capture's order: the kld goes out ahead of
             // what changes the map.
-            await NpcHandler.CloseAsync(stream);
+            await NpcHandler.CloseAsync(session);
 
             Console.WriteLine($"[Dungeon] Enters {dungeon.Name}, room 1 of {dungeon.Rooms.Count}.");
             // A new run from the door: the rooms around a lobby are all to be won again.
@@ -260,13 +258,12 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (await admission.MoveAsync(room) < 0) return false;
 
-            DungeonProgress.SetRoom(SessionContext.State.CharacterId, dungeon, room);
+            DungeonProgress.SetRoom(admission.Master.CharacterId, dungeon, room);
             foreach (long follower in admission.FollowerIds)
                 DungeonProgress.SetRoom(follower, dungeon, room);
             if (dungeon.AdmissionQuest != 0 && room == dungeon.FirstRoom)
             {
-                var session = SessionContext.Current;
-                await Quests.StartAsync(session, dungeon.AdmissionQuest);
+                await Quests.StartAsync(admission.Master, dungeon.AdmissionQuest);
                 foreach (var follower in admission.Followers ?? [])
                     if (follower.Session is GameSession participant && participant.MapId == room)
                         await Quests.StartAsync(participant, dungeon.AdmissionQuest);
@@ -298,38 +295,43 @@ namespace Jondo.Unity.Server.Handlers
         /// already at the door, held in jail or barred from the territory -- the level Frigost asks,
         /// <see cref="ZaapTravelHandler.ClosedToLevel"/> -- stays where he is.
         /// </remarks>
-        internal static async Task<bool> TryCallPartyAsync(NetworkStream stream, long reply)
+        internal static async Task<bool> TryCallPartyAsync(GameSession session, long reply)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             if (reply == 0 || state.OpenDialogueNpcId == 0) return false;
             if (!DungeonDoor.For(state.OpenDialogueNpcId).PartyCalls.Contains(reply)) return false;
             long door = state.OpenDialogueMapId != 0 ? state.OpenDialogueMapId : state.MapId;
             if (DungeonManager.AtEntrance(door, state.OpenDialogueNpcId) == null) return false;
 
-            await NpcHandler.CloseAsync(stream);
+            await NpcHandler.CloseAsync(session);
             var party = Parties.Of(state.CharacterId);
             int subArea = DatabaseManager.SubAreaOfMap(door);
             int called = 0;
-            foreach (long member in party == null ? Array.Empty<long>() : Parties.MembersOf(party))
+            foreach (long member in party == null || !Parties.IsInParty(session.CharacterId) ? Array.Empty<long>() : Parties.MembersOf(party))
             {
                 if (member == state.CharacterId) continue;
-                var session = SessionRegistry.FindByCharacter(member);
-                if (session?.Stream == null || session.State.IsInFight || session.State.MapId == door) continue;
-                if (ZaapTravelHandler.ClosedToLevel(subArea, session.State.CharacterLevel)) continue;
-                using (SessionContext.Push(session))
-                    if (await TeleportHandler.ToMapAsync(session, door, state.CellId) >= 0) called++;
+                var target = SessionRegistry.FindByCharacter(member);
+                if (target == null || !target.HasTransport) continue;
+                // We hold the caller's turn. Concurrent party calls must never wait on each other.
+                using var turn = await target.TryEnterTurnAsync(TimeSpan.Zero);
+                if (turn == null || !target.IsInWorld || target.CharacterId != member
+                    || SessionRegistry.FindByCharacter(member) != target || Parties.Of(member) != party
+                    || Parties.Of(session.CharacterId) != party || !Parties.IsInParty(member)
+                    || target.State.IsInFight || target.MapId == door) continue;
+                if (ZaapTravelHandler.ClosedToLevel(subArea, target.State.CharacterLevel)) continue;
+                if (await TeleportHandler.ToMapAsync(target, door, state.CellId) >= 0) called++;
             }
             Console.WriteLine($"[Dungeon] Party call at {door}: {called} member(s) brought to the door.");
-            await TellAsync(stream, called > 0
-                ? CommandTexts.Get("dungeon.party_called", (object)called)
-                : CommandTexts.Get("dungeon.party_none"));
+            await TellAsync(session, called > 0
+                ? CommandTexts.Get(state.Language, "dungeon.party_called", called)
+                : CommandTexts.Get(state.Language, "dungeon.party_none"));
             return true;
         }
 
         // A resume reply is handled here even if the checkpoint disappeared after the window opened.
-        internal static async Task<bool> TryResumeAsync(NetworkStream stream, long reply)
+        internal static async Task<bool> TryResumeAsync(GameSession session, long reply)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             if (reply == 0) return false;
             // A written resume reply is the written door's (AtTheDoorAsync): the Source keepers'
             // «Retomar ... donde la dejaste» leads to a line, and their «Regresar a este lugar» goes.
@@ -337,7 +339,7 @@ namespace Jondo.Unity.Server.Handlers
             var dungeon = DungeonManager.AtEntrance(state.OpenDialogueMapId, state.OpenDialogueNpcId);
             if (reply != DungeonDoor.ResumeFor(state.OpenDialogueNpcId, dungeon?.Name)) return false;
             if (dungeon == null) return false;
-            return await ResumeAsync(stream, dungeon);
+            return await ResumeAsync(session, dungeon);
         }
 
         /// <summary>
@@ -345,33 +347,33 @@ namespace Jondo.Unity.Server.Handlers
         /// <paramref name="dungeon"/> where the run stopped. True when the reply was this one,
         /// whether or not anybody moved.
         /// </summary>
-        private static async Task<bool> ResumeAsync(NetworkStream stream, DungeonManager.Dungeon dungeon)
+        private static async Task<bool> ResumeAsync(GameSession session, DungeonManager.Dungeon dungeon)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             if (state.IsInFight || state.OpenDialogueMapId != state.MapId) return true;
 
             long room = ResumeRoom(dungeon, state.CharacterId);
             if (room == 0) return true;
-            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon))
+            if (await Jail.KeepsInAsync(session) || await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Dungeon))
                 return true;
             if (dungeon.MinLevel > state.CharacterLevel)
             {
-                await WarnAsync(stream, NotHighEnough);
+                await WarnAsync(session, NotHighEnough);
                 return true;
             }
 
             // TeleportHandler moves the admitted companions with the controller, so each needs this checkpoint.
             var gameplay = ServerModHooks.Get<IDungeonPartyPolicy>();
-            var followers = gameplay?.DungeonFollowers(SessionContext.Current);
+            var followers = gameplay?.DungeonFollowers(session);
             if (followers != null && !gameplay!.CanResumeDungeon(followers, room,
                 characterId => DungeonProgress.SavedRoom(characterId, dungeon)))
             {
-                await TellAsync(stream, CommandTexts.Get("dungeon.party_resume_room"));
+                await TellAsync(session, CommandTexts.Get(state.Language, "dungeon.party_resume_room"));
                 return true;
             }
 
-            await NpcHandler.CloseAsync(stream);
-            await TeleportHandler.ToMapAsync(SessionContext.Current, room, TeleportHandler.MapCentre, followers);
+            await NpcHandler.CloseAsync(session);
+            await TeleportHandler.ToMapAsync(session, room, TeleportHandler.MapCentre, followers);
             return true;
         }
 
@@ -395,13 +397,13 @@ namespace Jondo.Unity.Server.Handlers
         /// a door that asks nothing would take -- the keyring while this week's free entry is
         /// left, or the dungeon's own key.
         /// </summary>
-        internal static bool CanEnterByMatch(DungeonManager.Dungeon dungeon, int level, long characterId)
+        internal static bool CanEnterByMatch(GameSession session, DungeonManager.Dungeon? dungeon)
         {
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
-            if (dungeon.MinLevel > 0 && level < dungeon.MinLevel) return false;
-            bool freeEntryLeft = dungeon.OnKeyring && DungeonKeyring.FreeEntryLeft(characterId, dungeon.Id, DateTime.Now);
-            var method = Chosen(dungeon, new DungeonDoor.Options(), 0, freeEntryLeft) ?? EntryMethod.Key;
-            return TryTakeTheKey(dungeon, method, method == EntryMethod.Keyring && freeEntryLeft, out _, out _);
+            if (dungeon.MinLevel > 0 && session.State.CharacterLevel < dungeon.MinLevel) return false;
+            bool freeEntryLeft = dungeon.OnKeyring && DungeonKeyring.FreeEntryLeft(session.CharacterId, dungeon.Id, DateTime.Now);
+            var method = Chosen(session, dungeon, new DungeonDoor.Options(), 0, freeEntryLeft) ?? EntryMethod.Key;
+            return TryTakeTheKey(session, dungeon, method, freeEntryLeft, out _, out _);
         }
 
         /// <summary>
@@ -410,19 +412,19 @@ namespace Jondo.Unity.Server.Handlers
         /// <paramref name="room"/>, where the group one comes to complete is. False when the key
         /// is gone by now.
         /// </summary>
-        internal static async Task<bool> EnterByMatchAsync(NetworkStream stream, DungeonManager.Dungeon dungeon, long room = 0)
+        internal static async Task<bool> EnterByMatchAsync(GameSession session, DungeonManager.Dungeon dungeon, long room = 0)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             bool freeEntryLeft = dungeon.OnKeyring && DungeonKeyring.FreeEntryLeft(state.CharacterId, dungeon.Id, DateTime.Now);
-            var method = Chosen(dungeon, new DungeonDoor.Options(), 0, freeEntryLeft) ?? EntryMethod.Key;
+            var method = Chosen(session, dungeon, new DungeonDoor.Options(), 0, freeEntryLeft) ?? EntryMethod.Key;
             bool freeEntry = method == EntryMethod.Keyring && freeEntryLeft;
-            if (!TryTakeTheKey(dungeon, method, freeEntry, out long uid, out int item))
+            if (!TryTakeTheKey(session, dungeon, method, freeEntry, out long uid, out int item))
             {
-                await TellAsync(stream, Refusal(dungeon, method, false, freeEntryLeft, DateTime.Now));
+                await TellAsync(session, Refusal(session, dungeon, method, false, freeEntryLeft, DateTime.Now));
                 return false;
             }
             long to = room != 0 && dungeon.Rooms.Contains(room) ? room : dungeon.FirstRoom;
-            var admission = await CommitAdmissionAsync(stream, dungeon, to, uid, method == EntryMethod.Keyring,
+            var admission = await CommitAdmissionAsync(session, dungeon, to, uid, method == EntryMethod.Keyring,
                 weigh: true, warnOnFailure: false);
             if (admission == null) return false;
             if (uid != 0)
@@ -450,16 +452,15 @@ namespace Jondo.Unity.Server.Handlers
                                                           long itemUid, int cell)
         {
             var state = session.State;
-            if (dungeon.FirstRoom == 0 || session.Stream is not { } stream) return false;
-            using var context = SessionContext.Push(session); // The shared dungeon admission path reads the active character.
+            if (dungeon.FirstRoom == 0) return false;
             if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Dungeon)) return false;
             if (dungeon.MinLevel > 0 && state.CharacterLevel < dungeon.MinLevel)
             {
                 Console.WriteLine($"[Dungeon] {dungeon.Name}: needs level {dungeon.MinLevel} and has {state.CharacterLevel}.");
-                await WarnAsync(stream, NotHighEnough);
+                await WarnAsync(session, NotHighEnough);
                 return false;
             }
-            var admission = await CommitAdmissionAsync(stream, dungeon, dungeon.FirstRoom, itemUid,
+            var admission = await CommitAdmissionAsync(session, dungeon, dungeon.FirstRoom, itemUid,
                 masterKeyring: false, weigh: true, itemCell: cell);
             if (admission == null) return false;
             if (admission.Followers is { Count: > 0 } && await admission.MoveAsync(dungeon.FirstRoom, cell) < 0)
@@ -526,7 +527,7 @@ namespace Jondo.Unity.Server.Handlers
         /// A zero map means "not in a dungeon, or not somewhere this should interfere with", and the
         /// fight goes on doing what it did before.
         /// </remarks>
-        public static (long Map, int Cell) AfterAWinIn(long roomMapId)
+        public static (long Map, int Cell) AfterAWinIn(long characterId, long roomMapId)
         {
             var dungeon = DungeonManager.OfRoom(roomMapId);
             if (dungeon == null) return (0, TeleportHandler.MapCentre);
@@ -538,7 +539,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // A room around a lobby leads back to it, and the last of them on (Kolosso's Caverns).
             // RecordFightProgress has already noted this win; the room is counted either way.
-            if (dungeon.Hub?.AfterAWin(roomMapId, DungeonProgress.HubWins(SessionContext.State.CharacterId, dungeon)) is { } lobby)
+            if (dungeon.Hub?.AfterAWin(roomMapId, DungeonProgress.HubWins(characterId, dungeon)) is { } lobby)
                 return lobby;
 
             long next = DungeonManager.NextRoom(dungeon, roomMapId);
@@ -546,7 +547,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // The last room. Out through the exit, which for most of them is the door they came
             // in by.
-            return (Expeditions.WayOut(dungeon, SessionContext.State.CharacterId), TeleportHandler.MapCentre);
+            return (Expeditions.WayOut(dungeon, characterId), TeleportHandler.MapCentre);
         }
 
         /// <summary>
@@ -641,10 +642,10 @@ namespace Jondo.Unity.Server.Handlers
         /// dungeon it names, or else in the one whose door this guardian keeps on that map. Zero
         /// when there is none.
         /// </summary>
-        internal static long ResumeRoomFor(int dungeonId, long mapId, int npcId)
+        internal static long ResumeRoomFor(GameSession session, int dungeonId, long mapId, int npcId)
         {
             var dungeon = dungeonId != 0 ? DungeonManager.Get(dungeonId) : DungeonManager.AtEntrance(mapId, npcId);
-            return dungeon == null ? 0 : ResumeRoom(dungeon, SessionContext.State.CharacterId);
+            return dungeon == null ? 0 : ResumeRoom(dungeon, session.CharacterId);
         }
 
         /// <summary>
@@ -688,13 +689,13 @@ namespace Jondo.Unity.Server.Handlers
         /// key is a crafted item and the free entry is lost every Tuesday whether used or not; a
         /// door that asks for nothing takes neither.
         /// </remarks>
-        internal static EntryMethod? Chosen(DungeonManager.Dungeon dungeon, DungeonDoor.Options options,
+        internal static EntryMethod? Chosen(GameSession session, DungeonManager.Dungeon dungeon, DungeonDoor.Options options,
                                             long reply, bool freeEntryLeft)
         {
             if (!options.Asks)
             {
                 return dungeon.Required.Count > 0 && dungeon.OnKeyring && freeEntryLeft
-                       && FindInBag(Keyring, 1) != 0
+                       && FindInBag(session, Keyring, 1) != 0
                     ? EntryMethod.Keyring
                     : EntryMethod.Key;
             }
@@ -711,15 +712,15 @@ namespace Jondo.Unity.Server.Handlers
         /// something they already own. That applies when they picked the keyring, or when the
         /// guardian asked nothing and the keyring was the one that could have opened.
         /// </remarks>
-        internal static string Refusal(DungeonManager.Dungeon dungeon, EntryMethod method, bool guardianAsks,
+        internal static string Refusal(GameSession session, DungeonManager.Dungeon dungeon, EntryMethod method, bool guardianAsks,
                                        bool freeEntryLeft, DateTime now)
         {
-            bool keyringUsedUp = dungeon.OnKeyring && !freeEntryLeft && FindInBag(Keyring, 1) != 0
+            bool keyringUsedUp = dungeon.OnKeyring && !freeEntryLeft && FindInBag(session, Keyring, 1) != 0
                                  && (method == EntryMethod.Keyring || !guardianAsks);
 
             return keyringUsedUp
-                ? CommandTexts.Get("dungeon.keyring_used", (object)dungeon.Name, DungeonKeyring.NextReset(now))
-                : CommandTexts.Get("dungeon.missing_item");
+                ? CommandTexts.Get(session.State.Language, "dungeon.keyring_used", dungeon.Name, DungeonKeyring.NextReset(now))
+                : CommandTexts.Get(session.State.Language, "dungeon.missing_item");
         }
 
         /// <summary>
@@ -735,20 +736,20 @@ namespace Jondo.Unity.Server.Handlers
         /// for finishing the tutorial, and is NEVER spent — 107 of the 187 dungeons take it, and
         /// it has to still be there for the next one.
         /// </remarks>
-        internal static bool TryTakeTheKey(DungeonManager.Dungeon dungeon, EntryMethod method, bool freeEntry,
+        internal static bool TryTakeTheKey(GameSession session, DungeonManager.Dungeon dungeon, EntryMethod method, bool freeEntry,
                                           out long uid, out int item)
         {
             uid = 0;
             item = 0;
 
             if (method == EntryMethod.Keyring)
-                return dungeon.OnKeyring && freeEntry && TryTheKeyring(out item);
+                return dungeon.OnKeyring && freeEntry && TryTheKeyring(session, out item);
 
             if (dungeon.Required.Count == 0) return true;
 
             foreach (var (wanted, count) in dungeon.Required)
             {
-                long found = FindInBag(wanted, count);
+                long found = FindInBag(session, wanted, count);
                 if (found != 0)
                 {
                     uid = found;
@@ -761,12 +762,12 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The keyring, if it is in the bag. Never spent, so there is no uid to give back.</summary>
-        private static bool TryTheKeyring(out int item)
+        private static bool TryTheKeyring(GameSession session, out int item)
         {
             item = 0;
 
             {
-                long found = FindInBag(Keyring, 1);
+                long found = FindInBag(session, Keyring, 1);
                 if (found != 0)
                 {
                     // Opens the door and IS NOT SPENT, which is why uid stays zero: it is handed
@@ -789,9 +790,9 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The uid of a stack of that item holding at least that many, or zero.</summary>
-        private static long FindInBag(int template, int count)
+        private static long FindInBag(GameSession session, int template, int count)
         {
-            foreach (var item in Equipment.All)
+            foreach (var item in session.State.EquipmentItems.Values)
             {
                 if (item.Template == template && item.Quantity >= Math.Max(1, count)) return item.Uid;
             }
@@ -814,14 +815,10 @@ namespace Jondo.Unity.Server.Handlers
         /// The free-text template exists at type 0, id 0. Its rich-text tags specify the
         /// requested colour and weight, and the sentence follows the session language.
         /// </remarks>
-        private static Task TellAsync(NetworkStream stream, string text)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildNotice($"<color=#FF0000><b>{text}</b></color>")));
+        private static Task TellAsync(GameSession session, string text)
+            => session.SendAsync(InfoMessages.Notice($"<color=#FF0000><b>{text}</b></color>"));
 
-        internal static Task WarnAsync(NetworkStream stream, int messageId)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, messageId)));
+        internal static Task WarnAsync(GameSession session, int messageId)
+            => session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError, messageId, []));
     }
 }

@@ -95,7 +95,7 @@ namespace Jondo.Unity.Server.Managers
             if (cell < 0) return;
             var flor = await Handlers.FightHandler.SummonAsync(stream, fight, princesa, Flor, 1, cell);
             if (flor == null) return;
-            flor.ExtraCells.AddRange(FlorBodyCells().Where(c => c != flor.CellId));
+            flor.ExtraCells.AddRange(FlorBodyCells().Where(c => c != flor.CellId && !flor.ExtraCells.Contains(c)));
             Program.LogDebug($"[Raids] Fight #{fight.FightId}: the Flor Maldita on {flor.CellId} and {string.Join(", ", flor.ExtraCells)}.");
         }
 

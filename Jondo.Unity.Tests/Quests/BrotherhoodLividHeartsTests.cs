@@ -53,7 +53,7 @@ public sealed class BrotherhoodLividHeartsTests
                 Assert.False(log.ObjectiveDone(t.Win));
                 await QuestWatcher.FightEndedAsync(p.Session,Fight(t.BossMap,t.Boss,false),true);
                 Assert.True(log.ObjectiveDone(t.Win));
-                Assert.Equal(t.Exit,DungeonHandler.AfterAWinIn(t.BossMap).Map);
+                Assert.Equal(t.Exit, DungeonHandler.AfterAWinIn(0, t.BossMap).Map);
                 await Enter(p,t.Exit);
                 Assert.True(log.ObjectiveDone(t.Discover));
                 Assert.False(await QuestEngine.OnInteractiveUsedAsync(p.Session,t.Exit,t.Heart+1));

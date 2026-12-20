@@ -23,6 +23,25 @@ public sealed class CharacteristicRefreshTests
     private const long Map = 990_100_181;
 
     [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task A_reward_announces_the_new_level_before_refreshing_the_sheet(int level)
+    {
+        var codec = new RecordingCodec(false);
+        long character = 8_941_730_010 + level;
+        await using var pipe = await ClientPipe.OpenAsync(character, character, Map, "Level", codec);
+        using var context = SessionContext.Push(pipe.Session);
+        using var turn = await pipe.Session.EnterTurnAsync();
+        pipe.Session.State.CharacterLevel = level - 1;
+        pipe.Session.State.Experience = ExperienceTable.LevelFloor(level) - 1;
+
+        Assert.True(await CharacterRewards.GiveExperienceAsync(pipe.ToClient, 1, serverBonus: false));
+        Assert.Equal(new CharacterLevelUpEvent(level), codec.Frames[0].Content);
+        Assert.IsType<CharacterCharacteristicsEvent>(codec.Frames[^2].Content);
+        Assert.Equal(new CharacterExperienceGainEvent(1), codec.Frames[^1].Content);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task Experience_reward_uses_the_owner_codec_before_the_gain_and_stops_on_encoding_failure(bool fail)
@@ -132,7 +151,8 @@ public sealed class CharacteristicRefreshTests
         public byte[] Encode(GameFrame frame)
         {
             Frames.Add(frame);
-            Assert.True(frame.Content is CharacterCharacteristicsEvent or CharacterExperienceGainEvent);
+            Assert.IsAssignableFrom<GameEvent>(frame.Content);
+            Assert.Null(frame.Uid);
             if (fail) throw Failure;
             return Token;
         }

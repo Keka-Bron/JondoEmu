@@ -82,7 +82,7 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         if (reload) await backend.SendMapInitializationAsync(session, character);
         // His look told as a change of gear tells it: an inventory left open kept drawing the
         // one played before over the new one's bag.
-        await session.SendAsync(ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
+        await session.SendAsync(WardrobeMessages.LookChanged(character));
         // His journal, the quests he follows, the NPCs' marks his quests put on this map and his
         // achievements: the map's block sends them, and with no map loaded again the client kept
         // showing the journal and the achievements of the one played before until the next login.

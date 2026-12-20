@@ -20,7 +20,7 @@ namespace Jondo.Unity.Tests.World;
 /// Candidate regression cases, not native cooperation evidence. The test timing,
 /// scene states and fourth plate cell are deliberate fixtures, not official1832 data.
 /// </summary>
-[Collection("MapManager")]
+[Collection(ReplacedServerTables.Name)]
 public sealed class LinkedPlateCircuitTests
 {
     private static readonly DateTime Epoch = new(2030, 1, 1, 0, 0, 0, DateTimeKind.Utc);

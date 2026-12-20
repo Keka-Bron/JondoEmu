@@ -19,45 +19,92 @@ public static partial class FightHandler
     {
         int places = CapOf(fight) - fight.PeopleIn(FightInstance.Azules);
         foreach (var participant in participants.Take(places))
+            AdmitControlledParticipant(fight, opener, policy, participant, fighter =>
+            {
+                fight.AddPlayer(fighter);
+                return true;
+            });
+    }
+
+    /// <summary>
+    /// The characters a player who joins an open fight plays through his own client -- the
+    /// heroes of the Heroes mod --, put on his side behind him as his opening would have put them:
+    /// as many as the side still has places for, each one his own, each on a free placement cell
+    /// of that side and in the turn order by his initiative (<see cref="FightInstance.JoinTeam"/>).
+    /// </summary>
+    /// <remarks>
+    /// Only the player who opened a fight brought his heroes: a party member who came in by the
+    /// swords or by following his leader came in alone, his heroes left standing on the map.
+    /// Like the opening, it is a fight against monsters only.
+    /// </remarks>
+    /// <returns>The fighters admitted, in the order they were put in.</returns>
+    internal static List<Fighter> AdmitJoiningParticipants(FightInstance fight, GameSession joiner, int team)
+    {
+        var admitted = new List<Fighter>();
+        var policy = FightParticipants.Policy;
+        if (policy == null || !fight.Reglas.EnfrenteHayMonstruos || joiner.CharacterId <= 0) return admitted;
+
+        int places;
+        lock (fight) places = CapOf(fight) - fight.CombatSlotsIn(team);
+        if (places <= 0) return admitted;
+
+        foreach (var participant in policy.SelectOpeningParticipants(joiner.CharacterId, places).Take(places))
         {
-            if (participant.Session is not GameSession session || session.State.IsInFight
-                || session.HasTransport || session.AccountId != opener.AccountId
-                || participant.ControllerId != opener.CharacterId || session.CharacterId <= 0
-                || fight.Buscar(session.CharacterId) != null)
-                continue;
-
-            Fighter fighter;
-            FightSpellLayout.Layout layout;
-            IReadOnlyList<(int Slot, int Spell)> bar;
-            using (SessionContext.Push(session))
+            var fighter = AdmitControlledParticipant(fight, joiner, policy, participant, candidate =>
             {
-                var state = session.State;
-                layout = FightSpellLayout.ForFight(state.Breed, state.CharacterLevel, session.AccountId);
-                SpellChoices.RememberBar(layout.Bar.Where(slot => slot.Spell != FightProtocol.HechizoCuerpoACuerpo));
-                bar = policy.ArrangeControlledBar(FightProtocol.HechizoCuerpoACuerpo,
-                    layout.WithWeapon, layout.Bar, layout.Spells);
-                fighter = BuildPlayerFighter(fight);
-                state.IsInFight = true;
-                state.FightId = fight.FightId;
-            }
-
-            try
-            {
-                if (session.MapId > 0)
-                    MapPresenceService.Live.RemoveAsync(SessionRegistry.OnMap(session.MapId), fighter.Id).GetAwaiter().GetResult();
-            }
-            catch (Exception ex)
-            {
-                Program.LogDebug($"[Fight] Could not remove participant {fighter.Id} from the map: {ex.Message}");
-            }
-
-            fighter.IsReady = true;
-            AssignAllyController(fighter, participant.ControllerId);
-            fighter.HechizosDeInvocado = layout.Spells.ToList();
-            // The controller can disconnect before settlement. The fighter still owns this session.
-            _controlledCharacters.Add(fighter, new(session, layout, bar));
-            fight.AddPlayer(fighter);
+                lock (fight) return fight.JoinTeam(candidate, team, CapOf(fight));
+            });
+            if (fighter != null) admitted.Add(fighter);
         }
+        return admitted;
+    }
+
+    /// <summary>
+    /// One character played by <paramref name="controller"/>'s client, built from his own session
+    /// and handed to <paramref name="place"/>; null when he may not come in or there was no room.
+    /// </summary>
+    private static Fighter? AdmitControlledParticipant(FightInstance fight, GameSession controller,
+        IFightParticipantPolicy policy, ControlledFightParticipant participant, Func<Fighter, bool> place)
+    {
+        if (participant.Session is not GameSession session || session.State.IsInFight
+            || session.HasTransport || session.AccountId != controller.AccountId
+            || participant.ControllerId != controller.CharacterId || session.CharacterId <= 0
+            || fight.Buscar(session.CharacterId) != null)
+            return null;
+
+        Fighter fighter;
+        FightSpellLayout.Layout layout;
+        IReadOnlyList<(int Slot, int Spell)> bar;
+        using (SessionContext.Push(session))
+        {
+            var state = session.State;
+            layout = FightSpellLayout.ForFight(state.Breed, state.CharacterLevel, session.AccountId);
+            SpellChoices.RememberBar(layout.Bar.Where(slot => slot.Spell != FightProtocol.HechizoCuerpoACuerpo));
+            bar = policy.ArrangeControlledBar(FightProtocol.HechizoCuerpoACuerpo,
+                layout.WithWeapon, layout.Bar, layout.Spells);
+            fighter = BuildPlayerFighter(fight);
+        }
+
+        fighter.IsReady = true;
+        AssignAllyController(fighter, participant.ControllerId);
+        fighter.HechizosDeInvocado = layout.Spells.ToList();
+        if (!place(fighter)) return null;
+
+        session.State.IsInFight = true;
+        session.State.FightId = fight.FightId;
+        try
+        {
+            if (session.MapId > 0)
+                MapPresenceService.Live.RemoveAsync(SessionRegistry.OnMap(session.MapId), fighter.Id).GetAwaiter().GetResult();
+        }
+        catch (Exception ex)
+        {
+            Program.LogDebug($"[Fight] Could not remove participant {fighter.Id} from the map: {ex.Message}");
+        }
+
+        // The controller can disconnect before settlement. The fighter still owns this session.
+        _controlledCharacters.AddOrUpdate(fighter, new(session, layout, bar));
+        return fighter;
     }
 
     internal static Fighter SheetOf(GameSession session)

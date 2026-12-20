@@ -126,6 +126,23 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(wrong.Count == 0, string.Join("\n", wrong));
         }
 
+        /// <summary>
+        /// The quests the content names outside the dialogues: those its objectives are bound for
+        /// ("quest": n) and those a criterion asks about (Qa, Qf).
+        /// </summary>
+        private static HashSet<int> NamedOutsideTheDialogues()
+        {
+            var named = new HashSet<int>();
+            var mention = new System.Text.RegularExpressions.Regex(@"""quest"":\s*(\d+)|\bQ[af][=!<>](\d+)");
+            foreach (string file in Directory.EnumerateFiles(Paths.ContentDir, "*.json", SearchOption.AllDirectories))
+            {
+                if (string.Equals(System.IO.Path.GetFullPath(file), System.IO.Path.GetFullPath(Path), System.StringComparison.OrdinalIgnoreCase)) continue;
+                foreach (System.Text.RegularExpressions.Match m in mention.Matches(File.ReadAllText(file)))
+                    named.Add(int.Parse(m.Groups[1].Success ? m.Groups[1].Value : m.Groups[2].Value));
+            }
+            return named;
+        }
+
         [Fact]
         public void Every_quest_a_reply_hands_over_is_a_real_quest_given_by_that_npc()
         {
@@ -144,10 +161,15 @@ namespace Jondo.Unity.Tests.Content
             // is.
             var book = new QuestCatalogue();
             if (!book.Ready) return;
+            var ofALaterClient = NamedOutsideTheDialogues();
 
             var wrong = new List<string>();
             foreach (var tree in Trees())
             {
+                // An NPC this world does not have (the Source's, client 3.8, on the 3.6 base) is
+                // checked by the world that has him: this catalogue knows neither his quests nor
+                // what he gives.
+                if (!KnownHere(tree.NpcId)) continue;
                 foreach (var line in tree.Lines)
                 {
                     foreach (var choice in line.Choices)
@@ -155,6 +177,9 @@ namespace Jondo.Unity.Tests.Content
                         foreach (int started in choice.QuestsItStarts())
                         {
                             var quest = book.Of(started);
+                            // A quest of a later client (the Source's, client 3.8, on the 3.6 base):
+                            // the world that has it checks the reply. A mistyped id is named nowhere else.
+                            if (quest == null && ofALaterClient.Contains(started)) continue;
                             if (quest == null)
                             {
                                 wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} hands over quest " +
@@ -365,6 +390,18 @@ namespace Jondo.Unity.Tests.Content
                 }
             };
             Assert.False(AcknowledgedAfterAcceptance(tree, 1847, 20, new List<long> { 10 }));
+        }
+
+        /// <summary>Whether this world.db has the NPC at all (true without a world.db).</summary>
+        private static bool KnownHere(int npcId)
+        {
+            if (!File.Exists(Paths.WorldDb)) return true;
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={Paths.WorldDb};Mode=ReadOnly");
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT 1 FROM NpcTemplates WHERE Id = $id;";
+            command.Parameters.AddWithValue("$id", npcId);
+            return command.ExecuteScalar() != null;
         }
 
         /// <summary>Whether the NPC's own template, in world.db, declares this line.</summary>

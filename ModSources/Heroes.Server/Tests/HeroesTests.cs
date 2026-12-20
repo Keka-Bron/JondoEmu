@@ -282,29 +282,27 @@ namespace Jondo.Unity.Tests.World
             long master = Character(Account, "Joue-" + tag, 8);
             long hero = Character(Account, "Suit-" + tag, 1);
             long inviter = Character(other, "Invite-" + tag, 2);
-            await using var played = await ClientPipe.OpenAsync(Account, master, Map, "Joue-" + tag);
+            var recording = new Recording();
+            await using var played = await ClientPipe.OpenAsync(Account, master, Map, "Joue-" + tag, recording);
             await using var asking = await ClientPipe.OpenAsync(other, inviter, Map, "Invite-" + tag);
             try
             {
                 Assert.Equal("ok", _package.Groups.Connect(played.Session, hero));
 
                 // The hero, among the others standing there: his master is the one asked (#217).
-                using (SessionContext.Push(asking.Session))
-                    await PartyHandler.InviteAsync(asking.ToClient, ConnectionProtocol.Push(Op.Ime,
-                        Pb.New().Msg(1, Pb.New().Msg(4, Pb.New().Str(1, "Suit-" + tag))).Build()));
+                var invite = new PartyInvitationRequest(new(new PlayerSearchCaseSearchByCharacterName(new("Suit-" + tag))), PartyType.Classical);
+                await asking.DispatchAsync(invite, new(asking.Session, new GameEntryBackend()));
                 var party = Parties.Of(inviter);
                 Assert.NotNull(party);
                 Assert.True(party!.Pending.ContainsKey(master));
                 Assert.False(party.Pending.ContainsKey(hero));
                 // The invitation's popup, on the master's client, after his hero's drawing on the map.
-                string seen;
-                do seen = (await played.NextAny()).Opcode; while (seen != Op.Ijz);
+                var popup = Assert.Single(recording.Frames.Select(f => f.Content).OfType<PartyInvitationEvent>());
+                Assert.Equal((party.Id, inviter), (popup.PartyId, popup.FromPlayerId));
                 Parties.Dissolve(party);
 
                 // One's own hero: whoever plays him is oneself, nobody is asked.
-                using (SessionContext.Push(played.Session))
-                    await PartyHandler.InviteAsync(played.ToClient, ConnectionProtocol.Push(Op.Ime,
-                        Pb.New().Msg(1, Pb.New().Msg(4, Pb.New().Str(1, "Suit-" + tag))).Build()));
+                await played.DispatchAsync(invite, new(played.Session, new GameEntryBackend()));
                 Assert.False(Parties.Of(master)?.Pending.Any() == true);
             }
             finally
@@ -1286,6 +1284,252 @@ namespace Jondo.Unity.Tests.World
                 _package.Groups.DisconnectAll(master);
                 SessionRegistry.Unregister(pipe.Session);
             }
+        }
+
+        [Fact]
+        public async Task A_player_who_joins_an_open_fight_brings_his_own_heroes_within_the_places_left()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long joinerAccount = Account + 1;
+            long leader = Character(Account, "Guia-" + tag, 8);
+            long joiner = Character(joinerAccount, "Socio-" + tag, 9);
+            long squire = Character(joinerAccount, "Paje-" + tag, 1);
+            long spare = Character(joinerAccount, "Reserva-" + tag, 2);
+            await using var leaderPipe = await ClientPipe.OpenAsync(Account, leader, Map, "Guia-" + tag);
+            await using var joinerPipe = await ClientPipe.OpenAsync(joinerAccount, joiner, Map, "Socio-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(joinerPipe.Session, squire));
+                Assert.Equal("ok", _package.Groups.Connect(joinerPipe.Session, spare));
+
+                var fight = await OpenFightAsync(leaderPipe);
+                Assert.Equal(1, fight.PeopleIn(FightInstance.Azules));
+                // Three places: the leader, the one who joins and one of his heroes.
+                fight.PeopleCap = 3;
+
+                Assert.True(await FightHandler.JoinFightAsync(joinerPipe.Session, fight, FightInstance.Azules, autoJoining: true));
+
+                Assert.Equal(3, fight.PeopleIn(FightInstance.Azules));
+                var hero = Assert.Single(fight.Azul, f => f.Id == squire);
+                Assert.Null(fight.Buscar(spare));
+                Assert.False(CompanionSessions.SessionOf(spare)!.State.IsInFight);
+
+                // His, not the leader's: played from his client, his bar sent there.
+                Assert.True(hero.IsPlayedAlly);
+                Assert.True(hero.ControlledBy(joiner));
+                Assert.False(hero.ControlledBy(leader));
+                Assert.True(hero.IsReady);
+                Assert.Equal(FightInstance.Azules, hero.TeamId);
+                Assert.NotEmpty(hero.HechizosDeInvocado);
+                var jyy = ProtoMessage.Parse(FightHandler.PlayedAllyBar(hero, joiner)).Fields;
+                Assert.Equal(squire, jyy.Single(f => f.FieldNumber == 3).VarIntValue);
+                Assert.Equal(joiner, jyy.Single(f => f.FieldNumber == 4).VarIntValue);
+
+                // Placed as the one who joins is: a placement cell of his side nobody else holds,
+                // and in the turn order.
+                Assert.Contains(hero.CellId, fight.BluePlacementCells);
+                Assert.Equal(fight.Azul.Count, fight.Azul.Select(f => f.CellId).Distinct().Count());
+                Assert.Contains(fight.TurnOrder, f => f.Id == squire);
+
+                var squireSession = CompanionSessions.SessionOf(squire)!;
+                Assert.True(squireSession.State.IsInFight);
+                Assert.Equal(fight.FightId, squireSession.State.FightId);
+                Assert.False(_package.Groups.Disconnect(joiner, squire));
+            }
+            finally
+            {
+                await RemoveFightAsync(joinerPipe);
+                await RemoveFightAsync(leaderPipe);
+                _package.Groups.DisconnectAll(joiner);
+                SessionRegistry.Unregister(joinerPipe.Session);
+                SessionRegistry.Unregister(leaderPipe.Session);
+            }
+        }
+
+        /// <summary>Teleportation, the Xelor's spell born with a round of cooldown (InitialCooldown 1).</summary>
+        private const int Teleportation = 13249;
+
+        /// <summary>
+        /// A hero is born waiting for his spells as a player is: a Xelor brought in at the opening
+        /// cannot teleport in round one. His session is no registered one, so the player's own
+        /// burst, which sets the initial cooldowns, never ran for him.
+        /// </summary>
+        [Fact]
+        public async Task A_hero_brought_in_at_the_opening_starts_with_his_initial_cooldowns()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Jefe-" + tag, 8);
+            long hero = Character(Account, "Cronos-" + tag, 5);
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Jefe-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                var fight = await OpenFightAsync(pipe);
+                var xelor = Assert.Single(fight.Azul, f => f.Id == hero);
+                Assert.Contains(xelor.HechizosDeInvocado, s => s.Spell == Teleportation);
+                Assert.Equal(1, FightHandler.LimitesDelQueLanza(xelor, Teleportation).EsperaInicial);
+
+                await StartFightAsync(pipe, fight);
+
+                Assert.Equal(1, fight.RoundNumber);
+                Assert.Equal(1, xelor.Recarga.GetValueOrDefault(Teleportation));
+            }
+            finally
+            {
+                await RemoveFightAsync(pipe);
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+            }
+        }
+
+        /// <summary>
+        /// And a hero who comes in behind a player joining an open fight: born waiting the same.
+        /// </summary>
+        [Fact]
+        public async Task A_hero_brought_in_by_a_player_who_joins_starts_with_his_initial_cooldowns()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long joinerAccount = Account + 3;
+            long leader = Character(Account, "Guia-" + tag, 8);
+            long joiner = Character(joinerAccount, "Socio-" + tag, 9);
+            long hero = Character(joinerAccount, "Cronos-" + tag, 5);
+            await using var leaderPipe = await ClientPipe.OpenAsync(Account, leader, Map, "Guia-" + tag);
+            await using var joinerPipe = await ClientPipe.OpenAsync(joinerAccount, joiner, Map, "Socio-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(joinerPipe.Session, hero));
+                var fight = await OpenFightAsync(leaderPipe);
+                fight.PeopleCap = 3;
+                Assert.True(await FightHandler.JoinFightAsync(joinerPipe.Session, fight, FightInstance.Azules, autoJoining: true));
+                var xelor = Assert.Single(fight.Azul, f => f.Id == hero);
+                Assert.True(xelor.ControlledBy(joiner));
+                Assert.Contains(xelor.HechizosDeInvocado, s => s.Spell == Teleportation);
+
+                await StartFightAsync(leaderPipe, fight);
+
+                Assert.Equal(1, fight.RoundNumber);
+                Assert.Equal(1, xelor.Recarga.GetValueOrDefault(Teleportation));
+            }
+            finally
+            {
+                await RemoveFightAsync(joinerPipe);
+                await RemoveFightAsync(leaderPipe);
+                _package.Groups.DisconnectAll(joiner);
+                SessionRegistry.Unregister(joinerPipe.Session);
+                SessionRegistry.Unregister(leaderPipe.Session);
+            }
+        }
+
+        private static async Task StartFightAsync(ClientPipe pipe, FightInstance fight)
+        {
+            using var context = SessionContext.Push(pipe.Session);
+            await FightHandler.InTurnAsync(fight, () => FightHandler.StartFightAsync(fight));
+        }
+
+        [Fact]
+        public async Task A_player_who_joins_a_full_side_brings_no_hero()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long joinerAccount = Account + 2;
+            long leader = Character(Account, "Guia-" + tag, 8);
+            long joiner = Character(joinerAccount, "Socio-" + tag, 9);
+            long squire = Character(joinerAccount, "Paje-" + tag, 1);
+            await using var leaderPipe = await ClientPipe.OpenAsync(Account, leader, Map, "Guia-" + tag);
+            await using var joinerPipe = await ClientPipe.OpenAsync(joinerAccount, joiner, Map, "Socio-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(joinerPipe.Session, squire));
+                var fight = await OpenFightAsync(leaderPipe);
+                fight.PeopleCap = 2;
+
+                Assert.True(await FightHandler.JoinFightAsync(joinerPipe.Session, fight, FightInstance.Azules, autoJoining: true));
+
+                Assert.Equal(2, fight.PeopleIn(FightInstance.Azules));
+                Assert.Null(fight.Buscar(squire));
+                Assert.False(CompanionSessions.SessionOf(squire)!.State.IsInFight);
+            }
+            finally
+            {
+                await RemoveFightAsync(joinerPipe);
+                await RemoveFightAsync(leaderPipe);
+                _package.Groups.DisconnectAll(joiner);
+                SessionRegistry.Unregister(joinerPipe.Session);
+                SessionRegistry.Unregister(leaderPipe.Session);
+            }
+        }
+
+        [Fact]
+        public async Task A_heros_fight_bar_keeps_the_slots_he_saved()
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Jefe-" + tag, 8);
+            long hero = Character(Account, "Escudero-" + tag, 1);
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Jefe-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                var heroSession = CompanionSessions.SessionOf(hero)!;
+
+                // Every spell he knows, in the reverse order, with gaps, and the weapon on slot 5,
+                // as he would leave them playing him out of a fight.
+                var saved = new System.Collections.Generic.List<(int Slot, int Spell)>();
+                using (SessionContext.Push(heroSession))
+                {
+                    var state = heroSession.State;
+                    var known = FightSpellLayout.Current(state.Breed, state.CharacterLevel, heroSession.AccountId)
+                        .Spells.Select(spell => spell.Spell).ToList();
+                    Assert.True(known.Count >= 2);
+                    foreach (int slot in SpellChoices.Bar.Keys.ToList()) SpellChoices.RemoveFromBar(slot);
+                    saved.Add((5, FightProtocol.HechizoCuerpoACuerpo));
+                    int next = 2;
+                    foreach (int spell in Enumerable.Reverse(known))
+                    {
+                        if (next == 5) next++;
+                        saved.Add((next, spell));
+                        next += 2;
+                    }
+                    foreach (var (slot, spell) in saved) SpellChoices.PutInBar(slot, spell);
+                }
+
+                var fight = await OpenFightAsync(pipe);
+                var fighter = Assert.Single(fight.Azul, f => f.Id == hero);
+                var jyy = ProtoMessage.Parse(FightHandler.PlayedAllyBar(fighter, master)).Fields;
+                var sent = jyy.Where(f => f.FieldNumber == 7).Select(f =>
+                {
+                    var entry = ProtoMessage.Parse(f.BytesValue).Fields;
+                    int slot = (int)(entry.Find(e => e.FieldNumber == 2)?.VarIntValue ?? 0);
+                    var inner = entry.Find(e => e.FieldNumber == 6);
+                    int spell = inner == null ? -1
+                        : (int)(ProtoMessage.Parse(inner.BytesValue).Fields.Find(e => e.FieldNumber == 2)?.VarIntValue ?? 0);
+                    return (Slot: slot, Spell: spell);
+                }).ToList();
+
+                Assert.Equal(saved.OrderBy(entry => entry.Slot).ToList(), sent);
+            }
+            finally
+            {
+                await RemoveFightAsync(pipe);
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+            }
+        }
+
+        [Fact]
+        public void A_heros_bar_adds_what_he_has_on_no_slot_after_his_last_shortcut()
+        {
+            const int weapon = 0;
+            var saved = new (int Slot, int Spell)[] { (13, 300), (2, 100), (5, 200), (7, 999) };
+            var spells = new (int Spell, int Grade)[] { (100, 1), (200, 1), (300, 1), (400, 2) };
+
+            var arranged = Heroes.Server.HeroGroups.KeepSavedSlots(weapon, withWeapon: true, saved, spells);
+
+            // 999 is a spell he no longer has; the weapon and 400 were on no slot.
+            Assert.Equal(new (int, int)[] { (2, 100), (5, 200), (13, 300), (14, weapon), (15, 400) }, arranged);
+            Assert.Equal(new (int, int)[] { (2, 100), (4, weapon), (5, 200) },
+                Heroes.Server.HeroGroups.KeepSavedSlots(weapon, true, [(5, 200), (4, weapon), (2, 100)], [(100, 1), (200, 1)]));
+            // A character fighting as a monster carries no weapon.
+            Assert.Equal(new (int, int)[] { (1, 200), (2, 100) },
+                Heroes.Server.HeroGroups.KeepSavedSlots(weapon, false, [(0, weapon), (1, 200)], [(100, 1), (200, 1)]));
         }
 
         [Theory]

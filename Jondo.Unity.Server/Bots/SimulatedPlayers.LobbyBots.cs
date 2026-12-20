@@ -3,7 +3,7 @@ using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -237,23 +237,25 @@ public static partial class SimulatedPlayers
 
     private static async Task<bool> AdmitLobbyBotAsync(LobbyBotRoom room, SimulatedPlayer bot, GameSession session)
     {
-        var stored = DatabaseManager.GetCharacterById(session.CharacterId);
-        if (stored == null || session.CharacterId == 0) return false;
-        LobbyBreeds[bot.Number] = stored.Breed;
-        if (!PlayerbotPartyComposition.IsHealer(stored.Breed)
+        var player = LobbyHandler.Player(session);
+        if (player.CharacterId == 0) return false;
+        LobbyBreeds[bot.Number] = player.Breed;
+        if (!PlayerbotPartyComposition.IsHealer(player.Breed)
             && !Lobbies.Read(() => room.Lobby.Members.Any(p => PlayerbotPartyComposition.IsHealer(p.Breed))))
             return false;
-        int level = session.State.CharacterLevel;
-        if (level < room.Lobby.MinLevel || level > 200) return false;
-        var player = new Lobbies.Player(session.CharacterId, Lobbies.UidOf(session.CharacterId),
-            stored.Name, stored.Breed, level, stored.Sex, DateTime.UtcNow);
+        if (player.Level < room.Lobby.MinLevel || player.Level > 200) return false;
         var (code, lobby) = Lobbies.Apply(player, room.Lobby.Uid);
-        if (code == Lobbies.ApplyCode.Applied)
+        if (code == LobbyApplyResult.Pending)
         {
-            var (answered, _, _) = Lobbies.Answer(room.Lobby.Owner.CharacterId, player.Uid, true);
-            code = answered == Lobbies.AnswerCode.Accepted ? Lobbies.ApplyCode.Joined : code;
+            var (answered, _, joined) = Lobbies.Answer(room.Lobby.Owner.CharacterId, player.Uid, true);
+            if (answered != LobbyAnswerApplicationResult.Accepted || joined == null)
+            {
+                Lobbies.Leave(player.CharacterId, room.Lobby.Uid);
+                return false;
+            }
+            player = joined;
         }
-        if (code != Lobbies.ApplyCode.Joined) return false;
+        else if (code != LobbyApplyResult.Joined) return false;
 
         // A listing is not a Dofus party. Form its actual native party as well so the bot can
         // follow its human leader, enter the dungeon and join the same combats.
@@ -266,7 +268,7 @@ public static partial class SimulatedPlayers
         try
         {
             await PartyHandler.FormAsync(new[] { room.Lobby.Owner.CharacterId, player.CharacterId });
-            await LobbyHandler.GeneratedMemberJoinedAsync(lobby, player);
+            await LobbyHandler.MemberJoinedAsync(lobby!, player);
             return true;
         }
         catch
@@ -301,8 +303,8 @@ public static partial class SimulatedPlayers
             if (lease.Admitted && lease.Bot.CharacterId != 0)
             {
                 var (code, lobby, player, member) = Lobbies.Leave(lease.Bot.CharacterId, room.Lobby.Uid);
-                if (code == Lobbies.LeaveCode.Ok && member)
-                    await LobbyHandler.GeneratedMemberLeftAsync(lobby, player);
+                if (code == LobbyLeaveResult.Success && member)
+                    await LobbyHandler.MemberLeftAsync(lobby!, player!);
                 var party = Parties.Of(lease.Bot.CharacterId);
                 if (party != null && Parties.IsInParty(lease.Bot.CharacterId))
                     await PartyHandler.PutOutAsync(party, lease.Bot.CharacterId);

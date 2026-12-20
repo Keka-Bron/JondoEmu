@@ -76,7 +76,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await GuildHandler.TryUsePotionAsync(stream, item)) return;
 
             // A mimisymbic: its window opens, to turn a real item into an appearance one.
-            if (await MimicryHandler.TryOpenAsync(stream, item)) return;
+            if (await MimicryHandler.TryOpenAsync(session, item)) return;
 
             // A tax collector potion: one of the alliance's tax collectors where the user stands.
             if (await TaxCollectorHandler.TryPlaceAsync(stream, item)) return;
@@ -243,6 +243,7 @@ namespace Jondo.Unity.Server.Handlers
             if (box is not { } opened)
             {
                 if (objectives.Count > 0 && await TickQuestObjectivesAsync(session, objectives)) return;
+                if (objectives.Count == 0 && await TurnsIntoAnotherForAnObjectiveAsync(session, item, itemEffects)) return;
                 Console.WriteLine($"[Items] Using item {item.Template} (uid {uid}) is not handled yet.");
                 return;
             }
@@ -284,6 +285,8 @@ namespace Jondo.Unity.Server.Handlers
             await InventoryMessages.WeighAsync(session);
 
             await TickQuestObjectivesAsync(session, objectives);
+            // A box can be what a quest asks to use: The Memory of Water's turquoise heart (2573).
+            await Quests.OnItemUsedAsync(session, item.Template);
 
             Console.WriteLine($"[Items] {character} opens a {item.Template} (group {opened.Group.Id}): " +
                               string.Join(", ", given.ConvertAll(g => $"{g.Quantity} x {g.ItemId}")) + ".");
@@ -299,6 +302,38 @@ namespace Jondo.Unity.Server.Handlers
         public const int FightEffect = 905;
 
         /// <summary>The objectives an item's effect 30 validates.</summary>
+        /// <summary>
+        /// A quest item with no effect 30 whose use a «use» binding ties to an objective, and which
+        /// turns into another («Gana x#2 #3»): the Carne suprema of «La patrulla Kanino» (34871), which
+        /// the Ignemikhal lineage caramelizes (objective 19685, its criterion «Qo=19685&amp;BL=5&amp;PO!6827»)
+        /// into 6827, the meat handed to Skay next. Its other effects leave nothing on the character:
+        /// the attitude it shows (2823, 107 «AnimEmoteFire»), 192 and 3003. False when nothing closes,
+        /// and the item stays.
+        /// </summary>
+        private static async Task<bool> TurnsIntoAnotherForAnObjectiveAsync(GameSession session, Equipment.Item item,
+                                                                            IReadOnlyList<DatabaseManager.ItemEffectData> effects)
+        {
+            var gains = effects.Where(e => e.EffectId is BonusItemHandler.GainItem or BonusItemHandler.GainItems)
+                               .Select(e => (Template: e.EffectId == BonusItemHandler.GainItem ? e.DiceNum : e.Value,
+                                             Count: Math.Max(1, e.DiceSide)))
+                               .Where(g => g.Template > 0 && g.Template != item.Template).ToList();
+            if (gains.Count == 0) return false;
+            if (session.State.IsInFight || session.State.FightId != 0) return true;
+            if (!await CriterionHoldsAsync(session, item)) return true;
+            if (!await Quests.ItemUsedAsync(session, item.Template)) return false;
+
+            var stream = session.Stream!;
+            await SpendOneAsync(session, item.Uid);
+            foreach (var (template, count) in gains)
+            {
+                if (!await WorkshopHandler.GiveAsync(stream, template, count)) continue;
+                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
+                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, count.ToString(), template.ToString())));
+            }
+            Console.WriteLine($"[Items] Item {item.Template} used for a quest: turned into {string.Join(", ", gains.Select(g => $"{g.Count} x {g.Template}"))}.");
+            return true;
+        }
+
         internal static List<int> QuestObjectivesOf(int template)
         {
             var found = new List<int>();

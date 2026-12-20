@@ -360,6 +360,44 @@ namespace Jondo.Unity.Server
 
         public static long ResolveArenaMapId(long roleplayMapId) => ResolveArenaMapId(roleplayMapId, Maps);
 
+        /// <summary>
+        /// The board of an adventure room's advanced twin, or zero for any other map.
+        /// </summary>
+        /// <remarks>
+        /// La Source's adventure rooms (client 3.8: the rooms of dungeons 209, 211, 213, 215, 217
+        /// and 219, whose subareas are evolutive) have no board of their own: their id plus four
+        /// is no map, and the client flags no placement on them. Each is drawn cell for cell like
+        /// one room of the advanced dungeon at the same door with the same bosses, at the same
+        /// place of the world, and that room's board the client does flag. The bosses' spells are
+        /// written for those boards: the Cólera de la Protectora's starting spell (32972)
+        /// teleports her to cell 261 and lays her body on the eight cells round it, all of them
+        /// ground on the Arena's board (245628932) and none of them on the fight maps the rule
+        /// took instead (185992198), where she stayed wherever she had been placed and no start
+        /// cell saw her. Which board the adventure fight is fought on is INFERRED (no capture):
+        /// the room's drawing and the boss's own cells say it.
+        /// </remarks>
+        internal static long AdventureTwinBoard(long roomId, IReadOnlyDictionary<long, MapInfo> maps)
+        {
+            if (!maps.TryGetValue(roomId, out var info) || !Managers.AdventureMode.IsEvolutive(info.SubAreaId)) return 0;
+            var dungeon = Managers.DungeonManager.OfRoom(roomId);
+            if (dungeon == null || !WalkableCells.TryGetValue(roomId, out var drawn) || drawn.Count == 0) return 0;
+            var drawing = new HashSet<int>(drawn);
+            foreach (var advanced in Managers.DungeonManager.All.Values.OrderBy(d => d.Id))
+            {
+                if (advanced.Id == dungeon.Id || advanced.EntranceMapId != dungeon.EntranceMapId
+                    || !advanced.Bosses.SequenceEqual(dungeon.Bosses)) continue;
+                foreach (long room in advanced.Rooms)
+                {
+                    if (!maps.TryGetValue(room, out var twin) || Managers.AdventureMode.IsEvolutive(twin.SubAreaId)
+                        || twin.PosX != info.PosX || twin.PosY != info.PosY) continue;
+                    if (!WalkableCells.TryGetValue(room, out var cells) || !drawing.SetEquals(cells)) continue;
+                    long board = Managers.DungeonPlacements.BoardOf(room);
+                    if (board != 0 && maps.ContainsKey(board)) return board;
+                }
+            }
+            return 0;
+        }
+
         /// <summary>The same, over a given set of maps: the tests' own, never the world's swapped under the others.</summary>
         internal static long ResolveArenaMapId(long roleplayMapId, IReadOnlyDictionary<long, MapInfo> maps)
         {
@@ -374,6 +412,10 @@ namespace Jondo.Unity.Server
             // A dungeon room fights on its own twin arena, the one whose placement is the room's
             long dungeonBoard = Managers.DungeonPlacements.BoardOf(roleplayMapId);
             if (dungeonBoard != 0 && maps.ContainsKey(dungeonBoard)) return dungeonBoard;
+
+            // An adventure room, which has none, fights on its advanced twin's (AdventureTwinBoard)
+            long twinBoard = AdventureTwinBoard(roleplayMapId, maps);
+            if (twinBoard != 0) return twinBoard;
 
             // A temporal anomaly's room fights on its place's arena (AnomalyPlaces).
             long anomaly = Managers.AnomalyPlaces.ArenaOf(roleplayMapId);
@@ -595,6 +637,21 @@ namespace Jondo.Unity.Server
             if (FightWalkableCells.TryGetValue(mapId, out var set)) return set;
             if (WalkableCells.TryGetValue(mapId, out var list)) return new HashSet<int>(list);
             return null;
+        }
+
+        /// <summary>
+        /// The ground of a fight in progress: its board's fight cells plus the ones the fight added
+        /// to it (4075 on cells the board lacks, <see cref="Jondo.Unity.World.Fights.FightInstance.EnabledCells"/>).
+        /// The board's own set when the fight added none -- the live one, never to be changed --,
+        /// null when the board has no data (anything goes, as for the map id).
+        /// </summary>
+        public static HashSet<int> GetFightWalkable(Jondo.Unity.World.Fights.FightInstance fight)
+        {
+            var board = GetFightWalkable(fight.ArenaMapId);
+            if (board == null || fight.EnabledCells.Count == 0) return board;
+            var ground = new HashSet<int>(board);
+            ground.UnionWith(fight.EnabledCells);
+            return ground;
         }
 
         /// <summary>

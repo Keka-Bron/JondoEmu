@@ -55,5 +55,16 @@ public sealed class DecemberProtocolTests
         Assert.Equal("lzi", _codec.ReadEnvelope(_codec.Encode(new(new LineageSelectRequest(7), 3))).Alias);
         Assert.Equal("lzo", _codec.ReadEnvelope(_codec.Encode(new(new LineageSelectResponse(LineageSelectResult.Success), 3))).Alias);
     }
+
+    [Fact]
+    public void A_zaap_asked_with_no_teleporter_open_carries_the_source_at_tag_two()
+    {
+        // hkc as the autopilot's zaap shortcut builds it: destination Zaap (tag 1, zero), source 5 (tag 2), the map (tag 3).
+        var request = new TeleportRequest(191105026, TeleporterType.Zaap, TeleporterType.Unknown5);
+        var envelope = _codec.ReadEnvelope(_codec.Encode(new(request, 4)));
+        Assert.Equal("hkc", envelope.Alias);
+        Assert.Equal(Convert.FromHexString("1005188290905B"), envelope.Content.Value.ToByteArray());
+        Assert.Equal(request, Assert.IsType<TeleportRequest>(_codec.Decode(_codec.Encode(new(request, 4))).Content));
+    }
 }
 #endif

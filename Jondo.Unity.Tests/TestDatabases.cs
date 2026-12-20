@@ -33,7 +33,10 @@ namespace Jondo.Unity.Tests
                     pragma.CommandText = "PRAGMA journal_mode=WAL; PRAGMA synchronous=NORMAL;";
                     pragma.ExecuteNonQuery();
                     if (file == Paths.WorldDb)
+                    {
+                        Jondo.Unity.Server.Managers.DungeonKeyring.EnsureTable(db);
                         Jondo.Unity.Server.Managers.DungeonProgress.EnsureTable(db);
+                    }
                 }
                 catch (Exception ex)
                 {

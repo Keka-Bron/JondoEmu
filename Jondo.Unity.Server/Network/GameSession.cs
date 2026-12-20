@@ -69,6 +69,10 @@ namespace Jondo.Unity.Server.Network
             return new TurnHold(UnoCadaVez);
         }
 
+        /// <summary>Returns null if the session is still busy when the timeout expires.</summary>
+        internal async Task<IDisposable?> TryEnterTurnAsync(TimeSpan timeout)
+            => await UnoCadaVez.WaitAsync(timeout) ? new TurnHold(UnoCadaVez) : null;
+
         private sealed class TurnHold : IDisposable
         {
             private SemaphoreSlim? _turn;
@@ -105,6 +109,7 @@ namespace Jondo.Unity.Server.Network
         public bool IsAuthenticated => AccountId > 0;
         public bool HasCharacter => CharacterId > 0;
         public bool IsInWorld { get; private set; }
+        internal bool WatchingLobbyBoard { get; set; }
 
         string ICharacterSession.CharacterName => State.CharacterName ?? "";
         bool ICharacterSession.IsInFight => State.IsInFight;
@@ -136,8 +141,11 @@ namespace Jondo.Unity.Server.Network
         /// <summary>Captures this session's current map instance. Safe to retain across an await or map change.</summary>
         public GameMapAudience Map => new(MapAudienceScope.Capture(State), _codec);
 
-        public Task SendAsync(GameEvent message)
-            => SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)))));
+        public async Task SendAsync(GameEvent message)
+        {
+            await SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)))));
+            await Jondo.Unity.Server.Handlers.ItemBarHandler.FollowNewStacksAsync(this, message);
+        }
 
         public Task SendAsync(GameResponse message, int uid)
             => SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)), uid)));
@@ -175,6 +183,7 @@ namespace Jondo.Unity.Server.Network
 
         public void LeaveWorld()
         {
+            WatchingLobbyBoard = false;
             QuestStateService.ClearProgress(this);
             State.LeaveMap();
             IsInWorld = false;

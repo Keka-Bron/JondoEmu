@@ -4,7 +4,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
@@ -30,6 +29,7 @@ namespace Jondo.Unity.Tests.Network
     /// The decision tests use ids of their own, far from any real character, because the parties
     /// are static state.
     /// </remarks>
+    [Collection("MapManager")]
     public class PartyFollowTests
     {
         private const long Leader = 290000000003;
@@ -63,49 +63,40 @@ namespace Jondo.Unity.Tests.Network
                                                               int cell, string captured)
         {
             Assert.Equal(new GameCodec().Decode(Convert.FromHexString(captured)).Content,
-                PartyFollowProtocol.BuildLeaderPosition(mapId, Map(mapId, x, y, subArea), cell));
+                PartyFollowHandler.Position(View(Leader, "Leader", mapId, cell, x, y, subArea)));
+        }
+
+        private static void Notice(GameFrame frame, int id, string name)
+        {
+            Assert.Null(frame.Uid);
+            var message = Assert.IsType<TextInformationEvent>(frame.Content);
+            Assert.Equal(TextInformationType.TextInformationMessage, message.MessageType);
+            Assert.Equal(id, message.MessageId);
+            Assert.Equal(name, Assert.Single(message.Parameters));
         }
 
         [Fact]
-        public void Following_switched_on_and_off_are_the_two_captured_imk()
+        public async Task Live_follow_actions_keep_notice_order_and_signed_uids()
         {
-            // frame 9 (on, 0801) and frame 245 (off, no payload at all, next to the zaap's kmu)
-            Assert.Equal("0a1b0a190a13747970652e616e6b616d612e636f6d2f696d6b12020801",
-                         Hex(new GameCodec().Encode(new(PartyFollowProtocol.BuildFollowSwitch(true)))));
-            Assert.Equal("0a170a150a13747970652e616e6b616d612e636f6d2f696d6b",
-                         Hex(new GameCodec().Encode(new(PartyFollowProtocol.BuildFollowSwitch(false)))));
-        }
-
-        [Fact]
-        public void The_answers_to_imh_and_imo_carry_the_request_id_on_root_field_three()
-        {
-            // The member's imh of frame 0, and the iln and inb of frames 3 and 250.
-            byte[] imh = Convert.FromHexString(
-                "12220a150a13747970652e616e6b616d612e636f6d2f696d6810ffffffffffffffffff01");
-            long request = ConnectionProtocol.RequestId(imh);
-            Assert.Equal(-1, request);
-            Assert.NotNull(ConnectionProtocol.ReadPayload(imh, Op.Imh));
-
-            Assert.Equal("1a220a150a13747970652e616e6b616d612e636f6d2f696c6e10ffffffffffffffffff01",
-                         Hex(PartyFollowProtocol.BuildFollowAnswer(request)));
-            Assert.Equal("1a220a150a13747970652e616e6b616d612e636f6d2f696e6210ffffffffffffffffff01",
-                         Hex(PartyFollowProtocol.BuildUnfollowAnswer(request)));
-        }
-
-        [Fact]
-        public void The_notices_are_the_captured_lqn_and_ika()
-        {
-            // frame 1 (1662), frame 248 (1661), frame 249 (ika with the member's own id)
-            Assert.Equal("0a240a220a13747970652e616e6b616d612e636f6d2f6c716e120b10fe0c22064c6561646572",
-                         Hex(PartyFollowProtocol.BuildFollowing("Leader")));
-            Assert.Equal("0a240a220a13747970652e616e6b616d612e636f6d2f6c716e120b10fd0c22064c6561646572",
-                         Hex(PartyFollowProtocol.BuildStoppedFollowing("Leader")));
-            Assert.Equal("0a200a1e0a13747970652e616e6b616d612e636f6d2f696b6112070881f092cbdd08",
-                         Hex(PartyFollowProtocol.BuildFollowEnded(Member)));
-
-            // frame 10 of "invitar otro jugador a mi grupo y que acepte invitacion", leader's side
-            Assert.Equal("0a280a260a13747970652e616e6b616d612e636f6d2f6c716e120f10ff0c220a466f6c6c6f7765722d31",
-                         Hex(PartyFollowProtocol.BuildFollowsYou("Follower-1")));
+            const long leader = 8_100_000_000_121, follower = leader + 1, other = leader + 2;
+            using var party = new Party(leader, follower, other);
+            await using var a = await ClientPipe.OpenAsync(leader, leader, 42, "Lead");
+            await using var b = await ClientPipe.OpenAsync(follower, follower, 42, "Follower");
+            await using var c = await ClientPipe.OpenAsync(other, other, 42, "Other");
+            var entry = new GameEntryService(b.Session, new GameEntryBackend());
+            a.Session.State.CellId = 125;
+            await b.DispatchAsync(new PartyFollowLeaderRequest(), entry, int.MinValue);
+            Assert.Equal(1662, (await b.NextEvent<TextInformationEvent>()).MessageId);
+            Assert.Equal(125, (await b.NextEvent<PartyLeaderPositionEvent>()).CellId);
+            await b.NextResponse<PartyFollowResponse>(int.MinValue);
+            Assert.Equal(1663, (await a.NextEvent<TextInformationEvent>()).MessageId);
+            await b.DispatchAsync(new PartyUnfollowLeaderRequest(), entry, 0);
+            Assert.Equal(1661, (await b.NextEvent<TextInformationEvent>()).MessageId);
+            Assert.Equal(follower, (await b.NextEvent<PartyFollowEndedEvent>()).FollowerId);
+            await b.NextResponse<PartyUnfollowResponse>(0);
+            Assert.Equal(1664, (await a.NextEvent<TextInformationEvent>()).MessageId);
+            Assert.Empty(Parties.FollowersOf(leader));
+            await c.Quiet();
         }
 
         [Fact]
@@ -226,17 +217,15 @@ namespace Jondo.Unity.Tests.Network
 
             // frames 11, 12, 13 -- 1662, ikv, iln, in that order -- and then the 1663.
             Assert.Equal(new[] { member, member, member, leader }, plan.Select(d => d.To).ToArray());
-            Assert.Equal("0a240a220a13747970652e616e6b616d612e636f6d2f6c716e120b10fe0c22064c6561646572",
-                         Hex(plan[0].Frame));
-            Assert.Equal(new PartyLeaderPositionEvent(new(120063491, 2, 30, -32), 406), plan[1].Event);
-            Assert.Equal("1a220a150a13747970652e616e6b616d612e636f6d2f696c6e10ffffffffffffffffff01",
-                         Hex(plan[2].Frame));
-            Assert.Equal(Hex(PartyFollowProtocol.BuildFollowsYou("Follower-1")), Hex(plan[3].Frame));
+            Notice(plan[0].Frame, 1662, "Leader");
+            Assert.Equal(new PartyLeaderPositionEvent(new(120063491, 2, 30, -32), 406), plan[1].Frame.Content);
+            Assert.Equal(new GameFrame(new PartyFollowResponse(), -1), plan[2].Frame);
+            Notice(plan[3].Frame, 1663, "Follower-1");
 
             Assert.Equal(new[] { member }, Parties.FollowersOf(leader));
         }
 
-        /// <summary>The leader's «que me sigan» (ikb): on, the members not following get imk 1; off, the followers are cut.</summary>
+        /// <summary>Permission reaches both active and idle clients.</summary>
         [Fact]
         public void The_leader_s_switch_turns_following_on_and_off()
         {
@@ -245,16 +234,17 @@ namespace Jondo.Unity.Tests.Network
             Assert.NotNull(Parties.Follow(follows, out _));
 
             var on = PartyFollowHandler.PlanLeaderSwitch(leader, true);
-            Assert.Equal(new[] { idle }, on.Select(d => d.To).ToArray());
-            Assert.Equal(new PartyFollowLeaderEnabledEvent(true), on[0].Event);
+            Assert.Equal(new[] { leader, follows, idle }, on.Select(d => d.To).ToArray());
+            Assert.Equal(new PartyFollowLeaderEnabledEvent(true), on[0].Frame.Content);
 
             var off = PartyFollowHandler.PlanLeaderSwitch(leader, false);
-            Assert.Equal(new[] { follows }, off.Select(d => d.To).ToArray());
-            Assert.Equal(new PartyFollowLeaderEnabledEvent(false), off[0].Event);
+            Assert.Equal(new[] { leader, follows, idle }, off.Select(d => d.To).ToArray());
+            Assert.Equal(new PartyFollowLeaderEnabledEvent(false), off[0].Frame.Content);
             Assert.Empty(Parties.FollowersOf(leader));
 
             // A member's switch is not heard.
             Assert.Empty(PartyFollowHandler.PlanLeaderSwitch(idle, true));
+            Assert.Null(Parties.Follow(idle, out _));
         }
 
         [Fact]
@@ -285,7 +275,7 @@ namespace Jondo.Unity.Tests.Network
                 var plan = PartyFollowHandler.PlanFollow(who, "x", -1, _ => where);
                 Assert.Single(plan);
                 Assert.Equal(who, plan[0].To);
-                Assert.Equal(Hex(PartyFollowProtocol.BuildFollowAnswer(-1)), Hex(plan[0].Frame));
+                Assert.Equal(new GameFrame(new PartyFollowResponse(), -1), plan[0].Frame);
             }
 
             Assert.Empty(Parties.FollowersOf(leader));
@@ -303,7 +293,7 @@ namespace Jondo.Unity.Tests.Network
 
             Assert.Single(plan);
             Assert.Equal(follower, plan[0].To);
-            Assert.Equal(new PartyLeaderPositionEvent(new(120063490, 2, 30, -33), 538), plan[0].Event);
+            Assert.Equal(new PartyLeaderPositionEvent(new(120063490, 2, 30, -33), 538), plan[0].Frame.Content);
         }
 
         [Fact]
@@ -329,7 +319,7 @@ namespace Jondo.Unity.Tests.Network
             var cut = PartyFollowHandler.PlanLeaderTravelled(leader);
             Assert.Single(cut);
             Assert.Equal(follower, cut[0].To);
-            Assert.Equal(new PartyFollowLeaderEnabledEvent(false), cut[0].Event);
+            Assert.Equal(new PartyFollowLeaderEnabledEvent(false), cut[0].Frame.Content);
 
             // From then on his walks reach nobody...
             Assert.Empty(Parties.FollowersOf(leader));
@@ -340,10 +330,10 @@ namespace Jondo.Unity.Tests.Network
             var plan = PartyFollowHandler.PlanUnfollow(follower, "Follower-1", -1,
                 id => id == leader ? View(leader, "Leader", 191105026, 260, 5, -18, 95) : null);
             Assert.Equal(new[] { follower, follower, follower, leader }, plan.Select(d => d.To).ToArray());
-            Assert.Equal(Hex(PartyFollowProtocol.BuildStoppedFollowing("Leader")), Hex(plan[0].Frame));
-            Assert.Equal(Hex(PartyFollowProtocol.BuildFollowEnded(follower)), Hex(plan[1].Frame));
-            Assert.Equal(Hex(PartyFollowProtocol.BuildUnfollowAnswer(-1)), Hex(plan[2].Frame));
-            Assert.Equal(Hex(PartyFollowProtocol.BuildStoppedFollowingYou("Follower-1")), Hex(plan[3].Frame));
+            Notice(plan[0].Frame, 1661, "Leader");
+            Assert.Equal(new PartyFollowEndedEvent(follower), plan[1].Frame.Content);
+            Assert.Equal(new GameFrame(new PartyUnfollowResponse(), -1), plan[2].Frame);
+            Notice(plan[3].Frame, 1664, "Follower-1");
         }
 
         [Fact]
@@ -357,79 +347,98 @@ namespace Jondo.Unity.Tests.Network
             Assert.Equal(new[] { follower }, Parties.FollowersOf(leader));
         }
 
-        // ─── Following another member (imr / ikx) ───────────────────────────────
+        private static async Task Marker(ClientPipe viewer, long target, int x, int y, bool active = true, bool status = true)
+        {
+            if (status) Assert.Equal(new PartyFollowStatusUpdateEvent(target, true, active),
+                await viewer.NextEvent<PartyFollowStatusUpdateEvent>());
+            Assert.Equal(new CompassUpdateEvent(CompassType.Party, new(x, y), new CompassUpdateEventCasePartyMember(new(target, active))),
+                await viewer.NextEvent<CompassUpdateEvent>());
+        }
 
         [Fact]
-        public void Following_a_member_is_the_leader_s_following_with_him_in_front()
+        public async Task Live_follow_map_markers_are_independent_of_each_other_and_of_walking()
         {
-            const long leader = 8_100_000_000_071, member = 8_100_000_000_072, follower = 8_100_000_000_073;
-            using var party = new Party(leader, member, follower);
-            var where = View(member, "Member-Name", 120063491, 406, 2, -32, 30);
-
-            var plan = PartyFollowHandler.PlanFollow(follower, "Follower-1", -1,
-                id => id == member ? where : null, member);
-
-            Assert.Equal(new[] { follower, follower, follower, member }, plan.Select(d => d.To).ToArray());
-            Assert.Equal(Hex(PartyFollowProtocol.BuildFollowing("Member-Name")), Hex(plan[0].Frame));
-            Assert.Equal(new PartyLeaderPositionEvent(new(120063491, 2, 30, -32), 406), plan[1].Event);
-            Assert.Equal(Hex(PartyFollowProtocol.BuildFollowsYou("Follower-1")), Hex(plan[3].Frame));
-
-            // He is that member's follower, not the leader's: the member's steps reach him.
-            Assert.Equal(new[] { follower }, Parties.FollowersOf(member));
+            MapManager.Initialize();
+            const long leader = 8_100_000_000_071, member = leader + 1, viewer = leader + 2;
+            using var party = new Party(leader, member, viewer);
+            await using var a = await ClientPipe.OpenAsync(leader, leader, 120063491, "Leader");
+            await using var b = await ClientPipe.OpenAsync(member, member, 120062979, "Member");
+            await using var c = await ClientPipe.OpenAsync(viewer, viewer, 42, "Viewer");
+            var entry = new GameEntryService(c.Session, new GameEntryBackend());
+            int id = party.Value.Id;
+            await c.DispatchAsync(new PartyFollowMemberRequest(member, id), entry, -42);
+            await Marker(c, member, 1, -32);
+            await c.DispatchAsync(new PartyFollowMemberRequest(leader, id), entry);
+            await Marker(c, leader, 2, -32);
             Assert.Empty(Parties.FollowersOf(leader));
-            var moved = PartyFollowHandler.PlanLeaderMoved(View(member, "M", 120063490, 538, 2, -33, 30));
-            Assert.Equal(new[] { follower }, moved.Select(d => d.To).ToArray());
+            await PartyFollowHandler.LeaderMovedAsync(b.Session);
+            await c.DispatchAsync(new PartyFollowLeaderRequest(), entry, -9);
+            Assert.Equal(1662, (await c.NextEvent<TextInformationEvent>()).MessageId);
+            await c.NextEvent<PartyLeaderPositionEvent>();
+            await c.NextResponse<PartyFollowResponse>(-9);
+            Assert.Equal(1663, (await a.NextEvent<TextInformationEvent>()).MessageId);
+            await c.DispatchAsync(new PartyStopFollowMemberRequest(member, id), entry);
+            await Marker(c, member, 1, -32, false);
+            Assert.Equal(new[] { viewer }, Parties.FollowersOf(leader));
+            await PartyFollowHandler.LeaderTravelledAsync(a.Session);
+            Assert.False((await c.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            var old = a.Session.Map;
+            a.Session.State.MapId = 191105026;
+            await MapPresenceService.Live.TravelAsync(a.Session, old);
+            await Marker(c, leader, 5, -18, status: false);
+            await PartyHandler.DisconnectedAsync(leader);
+            await Marker(c, leader, 5, -18, false);
+            Assert.Equal(member, (await c.NextEvent<PartyLeaderUpdateEvent>()).PartyLeaderId);
+            await c.NextEvent<PartyJoinEvent>();
+            Assert.True((await c.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            await c.Quiet();
         }
 
         [Fact]
-        public void Nobody_follows_himself_or_somebody_outside_the_party()
+        public async Task Live_follow_permission_is_persisted_and_does_not_gate_map_tracking()
         {
-            const long leader = 8_100_000_000_081, member = 8_100_000_000_082, stranger = 8_100_000_000_083;
-            using var party = new Party(leader, member);
-
-            Assert.Null(Parties.Follow(member, out _, member));
-            Assert.Null(Parties.Follow(member, out _, stranger));
-            // The leader may follow a member: he only cannot follow whoever leads.
-            Assert.NotNull(Parties.Follow(leader, out _, member));
-            Assert.Equal(new[] { leader }, Parties.FollowersOf(member));
-        }
-
-        [Fact]
-        public void Stopping_tells_the_member_he_followed_and_a_new_leader_does_not_cut_him()
-        {
-            const long leader = 8_100_000_000_091, member = 8_100_000_000_092;
-            const long byName = 8_100_000_000_093, byLead = 8_100_000_000_094;
-            using var party = new Party(leader, member, byName, byLead);
-            Assert.NotNull(Parties.Follow(byName, out _, member));
-            Assert.NotNull(Parties.Follow(byLead, out _));
-
-            // The party changes leader: only those following whoever leads are cut.
-            Assert.True(Parties.Promote(party.Value, member));
-            Assert.Equal(new[] { byLead }, Parties.CutFollowers(party.Value));
-            Assert.Equal(new[] { byName }, Parties.FollowersOf(member));
-
-            // ikx: the 1664 goes to the member he followed, not to the leader.
-            var plan = PartyFollowHandler.PlanUnfollow(byName, "Follower-1", -1,
-                id => View(id, id == member ? "Member-Name" : "Other", 120063491, 406, 2, -32, 30));
-            Assert.Equal(new[] { byName, byName, byName, member }, plan.Select(d => d.To).ToArray());
-            Assert.Equal(Hex(PartyFollowProtocol.BuildStoppedFollowing("Member-Name")), Hex(plan[0].Frame));
-            Assert.Empty(Parties.FollowersOf(member));
-        }
-
-        [Fact]
-        public void A_member_leaving_frees_whoever_followed_him_and_a_zaap_cuts_his_followers()
-        {
-            const long leader = 8_100_000_000_101, member = 8_100_000_000_102, follower = 8_100_000_000_103;
-            using var party = new Party(leader, member, follower);
-            Assert.NotNull(Parties.Follow(follower, out _, member));
-
-            var cut = PartyFollowHandler.PlanLeaderTravelled(member);
-            Assert.Equal(new[] { follower }, cut.Select(d => d.To).ToArray());
-            Assert.Empty(Parties.FollowersOf(member));
-
-            Assert.NotNull(Parties.Follow(follower, out _, member));
-            Parties.Leave(party.Value, member);
-            Assert.Empty(party.Value.Followers);
+            MapManager.Initialize();
+            const long leader = 8_100_000_000_081, viewer = leader + 1;
+            using var party = new Party(leader);
+            int id = party.Value.Id;
+            await using var a = await ClientPipe.OpenAsync(leader, leader, 120063491, "Leader");
+            await using var b = await ClientPipe.OpenAsync(viewer, viewer, 42, "Viewer");
+            var host = new GameEntryService(a.Session, new GameEntryBackend());
+            var entry = new GameEntryService(b.Session, new GameEntryBackend());
+            await a.DispatchAsync(new PartyFollowLeaderEnableRequest(false), host);
+            Assert.False((await a.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            Assert.True(Parties.Invite(party.Value, viewer, leader));
+            await b.DispatchAsync(new PartyFollowMemberRequest(leader, id), entry);
+            Assert.False((await b.NextEvent<PartyFollowStatusUpdateEvent>()).Success);
+            await b.DispatchAsync(new PartyInvitationAcceptRequest(id), entry);
+            await b.NextEvent<PartyJoinEvent>();
+            Assert.False((await b.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            await a.NextEvent<PartyNewMemberEvent>();
+            await b.DispatchAsync(new PartyFollowLeaderRequest(), entry, -2);
+            await b.NextResponse<PartyFollowResponse>(-2);
+            Assert.Empty(Parties.FollowersOf(leader));
+            await b.DispatchAsync(new PartyFollowMemberRequest(leader, id), entry);
+            await Marker(b, leader, 2, -32);
+            await a.DispatchAsync(new PartyFollowLeaderEnableRequest(true), host);
+            Assert.True((await a.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            Assert.True((await b.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            await b.DispatchAsync(new PartyFollowLeaderRequest(), entry, -3);
+            await b.NextEvent<TextInformationEvent>();
+            await b.NextEvent<PartyLeaderPositionEvent>();
+            await b.NextResponse<PartyFollowResponse>(-3);
+            await a.NextEvent<TextInformationEvent>();
+            await a.DispatchAsync(new PartyFollowLeaderEnableRequest(false), host);
+            Assert.False((await a.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            Assert.False((await b.NextEvent<PartyFollowLeaderEnabledEvent>()).Enabled);
+            var old = a.Session.Map;
+            a.Session.State.MapId = 120063490;
+            await MapPresenceService.Live.TravelAsync(a.Session, old);
+            await Marker(b, leader, 2, -33, status: false);
+            await a.DispatchAsync(new PartyKickRequest(id, viewer), host);
+            await Marker(b, leader, 2, -33, false);
+            await b.NextEvent<PartyLeaveEvent>();
+            await a.NextEvent<PartyDeletedEvent>();
+            await b.Quiet();
         }
 
         [Fact]
@@ -437,7 +446,7 @@ namespace Jondo.Unity.Tests.Network
         {
             var plan = PartyFollowHandler.PlanUnfollow(8_100_000_000_071, "x", -1, _ => null);
             Assert.Single(plan);
-            Assert.Equal(Hex(PartyFollowProtocol.BuildUnfollowAnswer(-1)), Hex(plan[0].Frame));
+            Assert.Equal(new GameFrame(new PartyUnfollowResponse(), -1), plan[0].Frame);
         }
 
         [Fact]
@@ -448,9 +457,9 @@ namespace Jondo.Unity.Tests.Network
             Assert.NotNull(Parties.Follow(a, out _));
             Assert.NotNull(Parties.Follow(b, out _));
 
-            // b takes over: he is never his own follower, and a stops once the change is told.
+            // b takes over: nobody walks after the new leader until opting in again.
             Assert.True(Parties.Promote(party.Value, b));
-            Assert.Equal(new[] { a }, Parties.FollowersOf(b));
+            Assert.Empty(Parties.FollowersOf(b));
 
             await PartyFollowHandler.LeaderChangedAsync(party.Value);
             Assert.Empty(Parties.FollowersOf(b));
@@ -518,7 +527,7 @@ namespace Jondo.Unity.Tests.Network
             {
                 Assert.True(rows.ContainsKey(mapId), $"map {mapId} is not in MapPositions");
                 Assert.Equal(new GameCodec().Decode(Convert.FromHexString(frame)).Content,
-                    PartyFollowProtocol.BuildLeaderPosition(mapId, rows[mapId], cell));
+                    PartyFollowHandler.Position(new(Leader, "Leader", mapId, cell, rows[mapId])));
             }
         }
     }

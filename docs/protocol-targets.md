@@ -105,6 +105,86 @@ them in, the fields. Where both named dictionaries already speak, theirs is the 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
 to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
 
+### Parties
+
+All three profiles dispatch the 14 party requests through [PartyHandler](../Jondo.Unity.Server/Handlers/PartyHandler.cs).
+Invitations resolve character names, including companions; account searches and missing targets
+are consumed without an invitation. The first invitation sends a roster and then a pending guest.
+On acceptance only the joining player gets a full roster. Lobby and dungeon formation send the
+roster to everyone. Dungeon kicks use matchmaking ballots. [Invitation field omissions](populated-unmapped-fields.md#party-invitations)
+apply to all three profiles.
+
+Leader autofollow starts enabled by default. Joining members receive the leader's current
+permission after the roster, and the client opts in with `PartyFollowLeaderRequest`. Only
+leader follow/unfollow answers carry signed request UIDs. Position updates follow movement
+broadcasts; a zaap interrupts active walks before departure.
+
+Tracking a named member is independent of walking. `PartyFollowStatusUpdateEvent` updates
+the party arrow and `CompassUpdateEvent` with a `Party` complement adds or removes that
+member's marker. Both are events without UIDs. Multiple markers can coexist and update on
+map changes, including zaap travel. Items and NPCs use the same event with no complement.
+
+| Reviewed identity | 3.6.10.10 | 3.8.1.2 | 3.8.2.5 |
+|---|---|---|---|
+| PartyFollowStatusUpdateEvent | `ikf` | `inc` | `imj` |
+| CompassUpdateEvent | `lsd` | `luc` | `lvr` |
+| CompassUpdateEvent.PartyMember | `lsd.lsc.lsa` | `luc.lub.ltz` | `lvr.lvq.lvo` |
+| CompassType | `lrw` | `ltw` | `lvl` |
+
+### Matchmaking, lobby and ladder codec contracts
+
+| Stable contract | 3.6.10.10 | 3.8.1.2 | 3.8.2.5 |
+|---|---|---|---|
+| Search accepted / started `EstimatedWaitSeconds` | Optional, including explicit zero | Omitted; reads as null | Omitted; reads as null |
+| Random search level slices | 1–10 | 1–10 | 1–7 |
+| Lobby creation `AddGroupMembers` | Absent | Boolean | Boolean |
+| Lobby creation response | Result and `LobbyUid` | Result, nullable `Announcement` and `ExcludedMemberIds` | Same as 3.8.1.2 |
+
+The two newer profiles also support `LobbyWriteResult.FullWithPartyMembers` and `Unknown23`.
+Slice numbers identify choices, not level limits. [Dungeon search](../Jondo.Unity.Server/Handlers/MatchmakingHandler.cs)
+keeps the existing inferred 20-level bands. The seven 3.8.2.5 ranges still need client evidence:
+random search cannot currently select an optimum above 140 on that profile. Classic search can.
+An empty or unknown selection never expands to all dungeons.
+
+Only the stop caller gets a `DungeonMatchmakingStopSearchResponse` (`kje` on 3.6.10.10),
+with the signed request UID. The canonical client (`fgr.beqf`) uses the failure branch of
+`DungeonMatchmakingResultEvent` to set its search state from `ContinueSearch`. Refusal and
+timeout therefore send that flag per seeker and resend the active search only to requeued
+players. For a party cancellation before an offer, peers receive a failure with `false`;
+this is server policy, as no separate unsolicited stop event is mapped.
+
+Vote time remaining is in seconds for surrender and milliseconds for kick. Both result
+enums have only three values. A surrender attempt during combat returns `NotFavorable`
+privately without opening a vote. If the kick target leaves, the remaining members receive
+`Expired` without imposing a new kick cooldown. Only a favorable kick triggers expulsion.
+
+The [lobby handler](../Jondo.Unity.Server/Handlers/LobbyHandler.cs) subscribes the session when
+it requests the board. Closing the board or leaving the world ends the subscription. On
+3.6.10.10 `fgk.gkq` sends `jop` and returns; no gameplay consumer was found for the empty
+`jns` used by the legacy writer. No profile maps a close response, so close sends no reply.
+Members and applicants still hear changes to their own listing after closing the board.
+
+**Server policy:** posting with pending applications requires `ClearApplications`. On modern
+profiles, `AddGroupMembers` lets the party leader include current members in join order, after
+the owner. Offline players, players below the minimum level and players already committed to
+another listing or application are reported in `ExcludedMemberIds`. Pending invitations do not
+count. If the eligible party fills the listing, creation fails with `FullWithPartyMembers`
+before any applications are cleared. These eligibility rules are local policy; the canonical
+client predates the party option.
+
+All three profiles use the [typed ladder handler](../Jondo.Unity.Server/Handlers/LadderHandler.cs).
+On 3.6.10.10, the client (`egd.xkq`, `egd.xkr`) substitutes a name search for the list
+and always asks for the player's rank separately. Thus achievements use `irj` → `irc`
+for the list and `irg` → `iri` for the personal rank; Dreams use `iql` → `iqj` and
+`iqq` → `iqr`, respectively. World-event rewards are requester-only events without a UID;
+instance lists are correlated responses.
+
+The client reads `LadderCharacter.CharacterNumber` as a signed 32-bit value (`bo.mop`).
+Only the outgoing entry uses the low 32 bits of the local ID, matching the old varint
+reader. Ranking, filtering and personal-rank lookup use the full character ID.
+
+### Property and exchange requests
+
 All three Game profiles bind the 17 formerly schema-only estate, haven-bag, trade and NPC sale requests,
 including `ExchangeObject` sale lines and the two reviewed `RealEstateOrder` values. Haven-bag sharing
 now dispatches through the actor's session and sends `HavenBagPermissionsUpdateEvent` with the stored
@@ -314,9 +394,13 @@ the planning table does not migrate the separate requests to start, flag, dig or
 | PartyLeaderPositionEvent | `ikv` | `imz` | Extended map coordinates and cell; leader ID deliberately omitted |
 | PartyFollowLeaderEnabledEvent | `imk` | `ima` | Enabled; zaap travel switches followers off before departure |
 
-Beta zaap pricing is client-side: `ZaapPriceRequest`, `ZaapPriceEvent` and the destination's
-wire `Cost` are default-only by design. Both profiles validate the selection against the
-session's open offer and debit its server-side fare. These are not missing beta mappings.
+Zaap pricing is gone in 3.8: `ZaapPriceRequest`, `ZaapPriceEvent` and the destination's wire
+`Cost` are default-only by design, and the 3.8.2.5 client has no price anywhere (its destination
+model lost the cost slot and its autopilot the price cache). `GameVersion.FreeTravel` makes every
+trip from a travel window free on both 3.8 builds. On 3.8.2.5 the autopilot's zaap shortcut and the
+world map send `TeleportRequest { Zaap, source Unknown5, map }` with no window open;
+`GameVersion.ZaapsFromAnywhere` accepts it for a known zaap. The source is `SourceType`, tag 1 on
+3.6.10.10 and tag 2 on 3.8.2.5; 3.8.1.2 ignores it. These are not missing beta mappings.
 
 Remaining producer work is distinct from those bindings:
 

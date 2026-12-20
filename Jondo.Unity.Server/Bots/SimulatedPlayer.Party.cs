@@ -70,11 +70,10 @@ internal sealed partial class SimulatedPlayer
     {
         var session = Session;
         if (session == null || !session.IsInWorld || session.State.IsInFight) return false;
-        using var context = SessionContext.Push(session);
         return MapManager.GetMapInfo(dungeon.FirstRoom) != null
             && Jail.HoldNotice(session) == null
             && GuildRaidManager.ClosedFloorNotice(_characterId, dungeon.FirstRoom, session.State.Language) == null
-            && DungeonHandler.CanEnterByMatch(dungeon, session.State.CharacterLevel, _characterId);
+            && DungeonHandler.CanEnterByMatch(session, dungeon);
     }
 
     internal bool ReserveDungeon(PlayerbotDungeonReserve.Assignment assignment)
@@ -93,37 +92,47 @@ internal sealed partial class SimulatedPlayer
         Interlocked.Exchange(ref _dungeonAssignment, null);
         if (!_closed && !Parties.IsInParty(_characterId)
             && (Matchmaking.SeekerOf(_characterId) != null || Matchmaking.MatchOf(_characterId) != null))
-            await SendAsync(Op.Kkm);
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.DungeonMatchmakingStopSearchRequest(), -1)));
         PartyActivity = "";
         WakePlayerbot();
     }
 
-    internal Task<bool> OnPartyFrameAsync(string op, byte[] payload)
+    private bool OnMatchmakingFrame(string op, byte[] frame)
     {
-        if (!IsPlayerbotManaged) return Task.FromResult(false);
-        switch (op)
+        if (GameBindings.StableName(op) is not (nameof(Game.DungeonMatchmakingReadyCheckEvent)
+            or nameof(Game.DungeonMatchmakingResultEvent) or nameof(Game.DungeonMatchmakingSearchStartedEvent)
+            or nameof(Game.DungeonMatchmakingStopSearchResponse))) return false;
+
+        switch (GameCodec.Decode(frame).Content)
         {
-            case Op.Ijz:
-                QueueInvitationResponse((int)Var(payload, 5), Var(payload, 2));
-                return Task.FromResult(true);
-            case Op.Kif:
+            case Game.DungeonMatchmakingReadyCheckEvent { Accepted: false }:
                 QueueDungeonResponse();
-                return Task.FromResult(true);
-            case Op.Kjl:
-                if (ProtoMessage.Parse(payload).Fields.Any(field => field.FieldNumber == 2))
-                    _dungeonFormingUntil = default;
-                WakePlayerbot();
-                return Task.FromResult(true);
-            case Op.Ing:
-            case Op.Ink:
-            case Op.Imy:
-            case Op.Ilo:
-            case Op.Kkk:
-            case Op.Kje:
-                WakePlayerbot();
-                return Task.FromResult(true);
+                break;
+            case Game.DungeonMatchmakingResultEvent { Result: Game.DungeonMatchmakingResultEventCaseFailure }:
+            case Game.DungeonMatchmakingStopSearchResponse:
+                _dungeonFormingUntil = default;
+                break;
         }
-        return Task.FromResult(false);
+        WakePlayerbot();
+        return true;
+    }
+
+    private bool OnPartyFrame(string op, byte[] frame)
+    {
+        switch (GameBindings.StableName(op))
+        {
+            case nameof(Game.PartyInvitationEvent):
+                var invitation = (Game.PartyInvitationEvent)GameCodec.Decode(frame).Content;
+                QueueInvitationResponse(invitation.PartyId, invitation.FromPlayerId);
+                return true;
+            case nameof(Game.PartyJoinEvent):
+            case nameof(Game.PartyNewMemberEvent):
+            case nameof(Game.PartyDeletedEvent):
+            case nameof(Game.PartyInvitationCancelledForGuestEvent):
+                WakePlayerbot();
+                return true;
+        }
+        return false;
     }
 
     private void QueueInvitationResponse(int partyId, long host)
@@ -157,7 +166,7 @@ internal sealed partial class SimulatedPlayer
             if (inviter == null) return;
             if (!PlayerbotPartyRules.CanAcceptInvitation(session.State.CharacterLevel, inviter.State.CharacterLevel))
             {
-                await SendAsync(Op.Iki, Pb.New().Var(2, partyId).Build());
+                await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyInvitationRefuseRequest(partyId), -1)));
                 PartyActivity = "Invitation refused: at least five levels above the inviter";
                 return;
             }
@@ -168,7 +177,7 @@ internal sealed partial class SimulatedPlayer
             if (DungeonAssignment != null || Matchmaking.SeekerOf(_characterId) != null)
                 await CancelDungeonReservationAsync();
             _leaving = false;
-            await SendAsync(Op.Ijx, Pb.New().Var(1, partyId).Build());
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyInvitationAcceptRequest(partyId), -1)));
             await EnsurePartyFightOptionsAsync();
             WakePlayerbot();
         }
@@ -198,7 +207,7 @@ internal sealed partial class SimulatedPlayer
                     humans.Min(other => other!.State.CharacterLevel), dungeon.MinLevel)
                 || !HasDungeonAdmission(dungeon))
             {
-                await SendAsync(Op.Kij);
+                await WriteFrameAsync(GameCodec.Encode(new(new Game.DungeonMatchmakingRefuseRequest(), -1)));
                 return;
             }
             if (Matchmaking.Read(() => offer.Accepted.Contains(_characterId))) return;
@@ -206,7 +215,7 @@ internal sealed partial class SimulatedPlayer
             // The manager removes a fully accepted offer before its asynchronous FormAsync
             // creates the party. Preserve the commitment through that small gap.
             _dungeonFormingUntil = DateTime.UtcNow.AddSeconds(30);
-            await SendAsync(Op.Kkl);
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.DungeonMatchmakingAcceptRequest(), -1)));
             PartyActivity = $"Ready for dungeon {offer.DungeonId}";
             WakePlayerbot();
         }
@@ -253,7 +262,7 @@ internal sealed partial class SimulatedPlayer
                 // Reclaim orphaned reserve groups after humans leave. Ordinary bot social
                 // parties are not dungeon reservations and are allowed to continue.
                 if (Matchmaking.GroupOf(party.Id) != null)
-                    await SendAsync(Op.Inh, Pb.New().Var(2, party.Id).Build());
+                    await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyLeaveRequest(party.Id), -1)));
                 return true;
             }
 
@@ -261,9 +270,8 @@ internal sealed partial class SimulatedPlayer
             {
                 _knownParty = party.Id;
                 _knownPartyLeader = party.LeaderId;
-                await SendAsync(Op.Ilf);
-                await SendAsync(Op.Ikr);
-                if (party.LeaderId != _characterId) await SendAsync(Op.Imh);
+                await EnsurePartyFightOptionsAsync();
+                _nextPartyRoute = default;
                 foreach (long member in members)
                     if (member != _characterId && SessionRegistry.FindByCharacter(member) is { } companion)
                         await RememberCompanionAsync(companion);
@@ -276,11 +284,12 @@ internal sealed partial class SimulatedPlayer
             if (session.State.IsInFight) return true;
 
             long leaderId;
-            bool following;
+            bool following, allowed;
             lock (party.Gate)
             {
                 leaderId = party.LeaderId;
-                following = party.Followers.ContainsKey(_characterId);
+                allowed = party.AutoFollowEnabled;
+                following = party.AutoFollowers.Contains(_characterId);
             }
             if (leaderId == _characterId)
             {
@@ -291,17 +300,17 @@ internal sealed partial class SimulatedPlayer
                 if (human != null && now >= _nextPartyRoute)
                 {
                     _nextPartyRoute = now.AddSeconds(3);
-                    await SendAsync(Op.Ima, Pb.New().Var(1, human.CharacterId).Var(3, party.Id).Build());
+                    await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyAbdicateThroneRequest(human.CharacterId, party.Id), -1)));
                 }
                 PartyActivity = "Waiting for the party";
                 return true;
             }
             var leader = SessionRegistry.FindByCharacter(leaderId);
             if (leader == null || !leader.IsInWorld) return true;
-            if (!following && now >= _nextPartyRoute)
+            if (allowed && !following && now >= _nextPartyRoute)
             {
                 _nextPartyRoute = now.AddSeconds(3);
-                await SendAsync(Op.Imh);
+                await WriteFrameAsync(GameCodec.Encode(new(new Game.PartyFollowLeaderRequest(), -1)));
             }
 
             // Always check the fight's original map, not the leader's current transport
@@ -317,6 +326,7 @@ internal sealed partial class SimulatedPlayer
                 return true;
             }
 
+            if (!allowed || !following) return true;
             if (leader.State.MapId == session.State.MapId)
             {
                 // Only move the formation in roleplay. Combat admission was
@@ -392,7 +402,8 @@ internal sealed partial class SimulatedPlayer
             if (!ReferenceEquals(DungeonAssignment, assignment)
                 || !PlayerbotDungeonReserve.SearchStillNeeds(assignment)) return true;
             _nextDungeonSearch = DateTime.UtcNow.AddSeconds(15);
-            await SendAsync(Op.Kke, Pb.New().Msg(1, Pb.New().Packed(1, new long[] { dungeon.Id })).Build());
+            var search = new Game.DungeonMatchmakingSearchRequest(new Game.DungeonMatchmakingSearchRequestCaseClassic(new([dungeon.Id])));
+            await WriteFrameAsync(GameCodec.Encode(new(search, -1)));
             PartyActivity = $"Searching dungeon {dungeon.Id}";
             return true;
         }

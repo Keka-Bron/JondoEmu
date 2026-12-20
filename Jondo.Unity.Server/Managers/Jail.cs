@@ -150,6 +150,13 @@ namespace Jondo.Unity.Server.Managers
             return true;
         }
 
+        internal static async Task<bool> KeepsInAsync(GameSession session)
+        {
+            if (HoldNotice(session) is not { } notice) return false;
+            await session.SendAsync(InfoMessages.Notice(notice));
+            return true;
+        }
+
         internal static string? HoldNotice(GameSession session) => !_escorting.Value && IsJailed(session.CharacterId)
             ? CommandTexts.Get(session.State.Language, "jail.held", Minutes(Left(session.CharacterId))) : null;
 

@@ -78,8 +78,9 @@ public sealed class ZaapDiscoveryTests
             await pipe.DispatchAsync(click, entry);
             await pipe.DispatchAsync(travel, entry);
             Assert.Equal(destination, pipe.Session.State.MapId);
-            long balance = 10_000 - ZaapTravelHandler.CostBetween(origin, destination);
-            Assert.InRange(balance, 0, 9_999);
+            long fare = ZaapTravelHandler.CostBetween(origin, destination);
+            Assert.InRange(fare, 1, 10_000);
+            long balance = 10_000 - ZaapTravelHandler.FareOf(fare, Jondo.Unity.Launcher.GameVersion.Compiled);
             Assert.Equal(balance, pipe.Session.State.Kamas);
             await pipe.DispatchAsync(travel, entry); // consumed offer
             Assert.Equal(balance, pipe.Session.State.Kamas);

@@ -108,7 +108,7 @@ namespace Jondo.Unity.Tests.World
                         state.CharacterLevel = 200;
                         state.OpenDialogueNpcId = keeper;
                         state.OpenDialogueMapId = door;
-                        Assert.True(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, door, entry.Reply, entry.Door, entry.Dungeon));
+                        Assert.True(await DungeonHandler.AtTheDoorAsync(pipe.Session, door, entry.Reply, entry.Door, entry.Dungeon));
                         Assert.Equal(dungeon.FirstRoom, state.MapId);
                         Assert.Equal(dungeon.FirstRoom, DungeonProgress.SavedRoom(character, dungeon));
                         Assert.Equal(0, DungeonProgress.SavedRoom(character, twin));
@@ -232,7 +232,7 @@ namespace Jondo.Unity.Tests.World
                 pipe.Session.State.CharacterLevel = 200;
                 pipe.Session.State.OpenDialogueNpcId = npc;
                 pipe.Session.State.OpenDialogueMapId = map;
-                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, map, reply));
+                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.Session, map, reply));
                 Assert.Equal(map, pipe.Session.State.MapId);
             }
         }
@@ -253,7 +253,7 @@ namespace Jondo.Unity.Tests.World
                 pipe.Session.State.CharacterLevel = 200;
                 pipe.Session.State.OpenDialogueNpcId = 8087;
                 pipe.Session.State.OpenDialogueMapId = arena;
-                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.ToClient, arena, 94304, DialogueChoice.KeyDoor, 210));
+                Assert.False(await DungeonHandler.AtTheDoorAsync(pipe.Session, arena, 94304, DialogueChoice.KeyDoor, 210));
                 Assert.Equal(arena, pipe.Session.State.MapId);
             }
         }
@@ -285,8 +285,8 @@ namespace Jondo.Unity.Tests.World
             {
                 pipe.Session.State.OpenDialogueNpcId = 8035;
                 pipe.Session.State.OpenDialogueMapId = terrace;
-                Assert.True(await DungeonHandler.TryCallPartyAsync(pipe.ToClient, 94413));
-                Assert.False(await DungeonHandler.TryCallPartyAsync(pipe.ToClient, 94414));
+                Assert.True(await DungeonHandler.TryCallPartyAsync(pipe.Session, 94413));
+                Assert.False(await DungeonHandler.TryCallPartyAsync(pipe.Session, 94414));
             }
         }
 

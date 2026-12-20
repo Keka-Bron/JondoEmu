@@ -50,14 +50,14 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>The ones with the invitation open: invitee → who invited him.</summary>
             public Dictionary<long, long> Pending { get; } = new();
 
-            /// <summary>
-            /// Who follows whom: follower -> the member he follows, <see cref="TheLeader"/> for
-            /// whoever leads. The leader's followers asked with an imh, a member's with an imr, and
-            /// neither has said imo or ikx since. Right after a change of leader the new one can
-            /// still be in here, until the handler cuts them; <see cref="FollowersOf"/> never
-            /// returns anybody following himself.
-            /// </summary>
-            public Dictionary<long, long> Followers { get; } = new();
+            internal bool AutoFollowEnabled { get; set; } = true;
+            internal HashSet<long> AutoFollowers { get; } = [];
+            // The client acknowledges a server-initiated stop with its own unfollow request.
+            internal HashSet<long> AwaitingStop { get; } = [];
+            internal HashSet<long> TravelStopped { get; } = [];
+
+            // A viewer may track several members independently of walking after the leader.
+            internal Dictionary<(long Viewer, long Target), Marker> Markers { get; } = [];
 
             /// <summary>The members who pledged to stay, the window's lock (ila).</summary>
             public HashSet<long> Loyal { get; } = new();
@@ -145,42 +145,48 @@ namespace Jondo.Unity.Server.Managers
             return host;
         }
 
+        public readonly record struct Marker(long Viewer, long Target, int X, int Y);
+        public sealed record Departure(IReadOnlyList<long> Remaining, bool Dissolved, long NewLeader, Marker[] Removed);
+
         /// <summary>
         /// Leaves the party. Returns who has to be told and whether the party has broken up.
         ///
         /// If the one leaving was the leader, the next one who joined leads: a party without a leader the
         /// client does not understand, and leaving the lead with someone who is no longer there is worse.
         /// </summary>
-        public static (IReadOnlyList<long> Remaining, bool Dissolved, long NewLeader) Leave(
-            Party party, long characterId)
+        public static Departure Leave(Party party, long characterId)
         {
             bool dissolved;
             long newLeader = 0;
             List<long> remaining;
+            Marker[] removed;
 
             lock (party.Gate)
             {
                 party.Members.Remove(characterId);
                 party.Pending.Remove(characterId);
-                party.Followers.Remove(characterId);
-                foreach (long follower in party.Followers.Where(f => f.Value == characterId).Select(f => f.Key).ToList())
-                    party.Followers.Remove(follower);
+                party.AutoFollowers.Remove(characterId);
+                party.AwaitingStop.Remove(characterId);
+                party.TravelStopped.Remove(characterId);
 
                 // Someone's companion leads nobody: he has no client to lead from.
                 if (party.LeaderId == characterId && party.Members.Count > 0)
                 {
                     party.LeaderId = ServerModHooks.Get<IPartyMembershipPolicy>()?.ChoosePartyLeader(party.Members) ?? party.Members[0];
                     newLeader = party.LeaderId;
+                    ResetLeader(party);
                 }
 
                 // Nor is a party of companions alone one: there is nobody left in it to play.
                 dissolved = party.Members.Count <= 1 || ServerModHooks.Get<IPartyMembershipPolicy>()?.HasPartyLeader(party.Members) == false;
                 remaining = new List<long>(party.Members);
+                removed = party.Markers.Values.Where(m => dissolved || m.Viewer == characterId || m.Target == characterId).ToArray();
+                foreach (var marker in removed) party.Markers.Remove((marker.Viewer, marker.Target));
             }
 
             _of.TryRemove(characterId, out _);
             if (dissolved) Dissolve(party);
-            return (remaining, dissolved, newLeader);
+            return new(remaining, dissolved, newLeader, removed);
         }
 
         /// <summary>Hands over the lead. False if the recipient is not inside.</summary>
@@ -188,25 +194,30 @@ namespace Jondo.Unity.Server.Managers
         {
             lock (party.Gate)
             {
-                if (!party.Members.Contains(newLeaderId)) return false;
+                if (party.LeaderId == newLeaderId || !party.Members.Contains(newLeaderId)) return false;
                 party.LeaderId = newLeaderId;
+                ResetLeader(party);
             }
             return true;
         }
 
         /// <summary>Breaks up the party and lets everyone go.</summary>
-        public static void Dissolve(Party party)
+        public static Marker[] Dissolve(Party party)
         {
             long[] todos;
+            Marker[] removed;
             lock (party.Gate)
             {
                 todos = party.Members.Concat(party.Pending.Keys).ToArray();
                 party.Members.Clear();
                 party.Pending.Clear();
-                party.Followers.Clear();
+                ResetLeader(party);
+                removed = party.Markers.Values.ToArray();
+                party.Markers.Clear();
             }
             foreach (long quien in todos) _of.TryRemove(quien, out _);
             _parties.TryRemove(party.Id, out _);
+            return removed;
         }
 
         /// <summary>The members, to send something to all of them.</summary>
@@ -217,69 +228,44 @@ namespace Jondo.Unity.Server.Managers
 
         // ─── Following ──────────────────────────────────────────────────────────
 
-        /// <summary>Whom a follower follows when he follows whoever leads (imh).</summary>
-        public const long TheLeader = 0;
-
-        /// <summary>
-        /// A member starts following the leader's movement (imh), or another member's (imr, with
-        /// <paramref name="memberId"/>). Returns his party, or null when he cannot follow that one.
-        /// </summary>
-        /// <remarks>
-        /// Only somebody already inside and not leading: an invitee has not joined yet, and the
-        /// leader following himself would be sent his own position after every step. The imh
-        /// carries nothing, not even whom to follow, so it always means the leader.
-        /// <paramref name="isNew"/> is false when he was following already: the member's client
-        /// asks again every time the leader switches following on, without an imo in between
-        /// (frames 0 and 10 of "Grupos/con grupo seguir desplazamiento del lider...").
-        /// </remarks>
-        public static Party? Follow(long characterId, out bool isNew, long memberId = TheLeader)
+        private static void ResetLeader(Party party)
         {
-            isNew = false;
+            party.AutoFollowEnabled = true;
+            party.AutoFollowers.Clear();
+            party.AwaitingStop.Clear();
+            party.TravelStopped.Clear();
+        }
+
+        public static Party? Follow(long characterId, out bool isNew) => Follow(characterId, out isNew, out _);
+
+        internal static Party? Follow(long characterId, out bool isNew, out bool resume)
+        {
+            isNew = resume = false;
             var party = Of(characterId);
             if (party == null) return null;
 
             lock (party.Gate)
             {
-                if (!party.Members.Contains(characterId)) return null;
-                if (memberId == TheLeader ? party.LeaderId == characterId
-                                          : memberId == characterId || !party.Members.Contains(memberId))
+                if (!party.AutoFollowEnabled || party.LeaderId == characterId || !party.Members.Contains(characterId))
                     return null;
-                isNew = !party.Followers.TryGetValue(characterId, out long before) || before != memberId;
-                party.Followers[characterId] = memberId;
+                isNew = party.AutoFollowers.Add(characterId);
+                party.AwaitingStop.Remove(characterId);
+                resume = party.TravelStopped.Remove(characterId);
             }
             return party;
         }
 
-        /// <summary>
-        /// A member stops following (imo, ikx). Returns his party, or null when he is in none.
-        /// <paramref name="wasFollowing"/> says whether the server still had him as following, and
-        /// <paramref name="followed"/> whom: the member he followed, or the leader.
-        /// </summary>
-        public static Party? Unfollow(long characterId, out bool wasFollowing, out long followed)
+        public static long Unfollow(long characterId)
         {
-            wasFollowing = false;
-            followed = 0;
             var party = Of(characterId);
-            if (party == null) return null;
-
+            if (party == null) return 0;
             lock (party.Gate)
             {
-                if (!party.Members.Contains(characterId)) return null;
-                wasFollowing = party.Followers.Remove(characterId, out long target);
-                followed = wasFollowing && target != TheLeader ? target : party.LeaderId;
+                if (!party.AutoFollowers.Remove(characterId) && !party.AwaitingStop.Remove(characterId)) return 0;
+                return party.LeaderId;
             }
-            return party;
         }
 
-        /// <summary>A member stops following (imo), whomever he followed.</summary>
-        public static Party? Unfollow(long characterId, out bool wasFollowing)
-            => Unfollow(characterId, out wasFollowing, out _);
-
-        /// <summary>
-        /// Who is following this character: the members who follow him by name, and, if he leads,
-        /// those who follow whoever leads. It is asked on every step anybody takes, so a character
-        /// in no party costs one lookup.
-        /// </summary>
         public static IReadOnlyList<long> FollowersOf(long characterId)
         {
             var party = Of(characterId);
@@ -287,37 +273,36 @@ namespace Jondo.Unity.Server.Managers
 
             lock (party.Gate)
             {
-                if (party.Followers.Count == 0) return Array.Empty<long>();
-                bool leads = party.LeaderId == characterId;
-                return party.Followers
-                    .Where(f => f.Key != characterId && party.Members.Contains(f.Key)
-                                && (f.Value == characterId || (leads && f.Value == TheLeader)))
-                    .Select(f => f.Key).ToList();
+                return party.LeaderId == characterId && party.AutoFollowEnabled
+                    ? party.AutoFollowers.ToArray() : Array.Empty<long>();
             }
         }
 
-        /// <summary>Those who follow whoever leads stop at once. Returns who was.</summary>
-        public static IReadOnlyList<long> CutFollowers(Party party)
+        internal static Marker? Track(Party party, long viewer, long target, MapInfo map)
         {
             lock (party.Gate)
             {
-                var were = party.Followers.Where(f => f.Value == TheLeader).Select(f => f.Key).ToList();
-                foreach (long follower in were) party.Followers.Remove(follower);
-                return were;
+                if (viewer == target || !party.Members.Contains(viewer) || !party.Members.Contains(target)) return null;
+                var marker = new Marker(viewer, target, map.PosX, map.PosY);
+                party.Markers[(viewer, target)] = marker;
+                return marker;
             }
         }
 
-        /// <summary>Whoever follows this character, by name or as the leader, stops. Returns who was.</summary>
-        public static IReadOnlyList<long> CutFollowersOf(long characterId)
+        internal static Marker? Untrack(Party party, long viewer, long target)
         {
-            var party = Of(characterId);
-            if (party == null) return Array.Empty<long>();
-            var were = FollowersOf(characterId);
+            lock (party.Gate) return party.Markers.Remove((viewer, target), out var old) ? old : null;
+        }
+
+        internal static Marker[] UpdateMarkers(Party party, long target, MapInfo map)
+        {
             lock (party.Gate)
             {
-                foreach (long follower in were) party.Followers.Remove(follower);
+                var updates = party.Markers.Values.Where(m => m.Target == target)
+                    .Select(m => m with { X = map.PosX, Y = map.PosY }).ToArray();
+                foreach (var marker in updates) party.Markers[(marker.Viewer, target)] = marker;
+                return updates;
             }
-            return were;
         }
     }
 }

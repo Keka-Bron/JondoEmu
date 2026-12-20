@@ -1,7 +1,6 @@
 using System;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -25,35 +24,19 @@ namespace Jondo.Unity.Server.Handlers
     public static class MimicryHandler
     {
         private const int MimisymbicType = 166;
-        private const int OpensMimicry = 3;
-        private const int Success = 5;
-        private const int Failure = 0;
-
-        private static Task WriteAsync(NetworkStream stream, string op, byte[] body)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(op, body));
 
         /// <summary>The double click on a mimisymbic: its window opens.</summary>
-        public static async Task<bool> TryOpenAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryOpenAsync(GameSession owner, Equipment.Item item)
         {
             if (DatabaseManager.GetItemTemplateType(item.Template) != MimisymbicType) return false;
-            await WriteAsync(stream, "hgg", Pb.New().Var(1, OpensMimicry).Var(2, item.Uid).Build());
+            await owner.SendAsync(new ClientUIOpenedEvent(ClientUIType.ObjectMimicry, checked((int)item.Uid)));
             return true;
         }
 
         /// <summary>hmj: the host goes into the collection, for one mimisymbic.</summary>
-        public static async Task CreateAsync(NetworkStream stream, byte[] payload)
+        public static async Task CreateAsync(GameSession owner, MimicryRequest request)
         {
-            byte[]? hmj = ConnectionProtocol.ReadPayload(payload, Op.Hmj);
-            if (hmj == null) return;
-
-            long mimicryUid = 0, hostUid = 0;
-            foreach (var f in ProtoMessage.Parse(hmj).Fields)
-            {
-                if (f.WireType != 0) continue;
-                if (f.FieldNumber == 1) mimicryUid = f.VarIntValue;
-                else if (f.FieldNumber == 2) hostUid = f.VarIntValue;
-            }
-
+            var (mimicryUid, hostUid) = request;
             var mimicry = Equipment.ByUid(mimicryUid);
             var host = Equipment.ByUid(hostUid);
             if (mimicry == null || host == null || host.Position != Equipment.Bag
@@ -61,26 +44,25 @@ namespace Jondo.Unity.Server.Handlers
                 || Cosmetics.MimicrySlotOf(host.Template) < 0)
             {
                 Console.WriteLine($"[Mimicry] {mimicryUid} cannot take {hostUid} as host.");
-                await WriteAsync(stream, "hmh", Pb.New().Var(2, Failure).Build());
+                await owner.SendAsync(new MimicryResponse(MimicryResult.Error));
                 return;
             }
 
             // Spent before anything is kept, so a failure halfway loses nothing that was not paid for.
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, mimicryUid, weigh: false)
-                || !await ItemUseHandler.SpendOneAsync(SessionContext.Current, hostUid, weigh: false))
+            if (!await ItemUseHandler.SpendOneAsync(owner, mimicryUid, weigh: false)
+                || !await ItemUseHandler.SpendOneAsync(owner, hostUid, weigh: false))
             {
-                await WriteAsync(stream, "hmh", Pb.New().Var(2, Failure).Build());
+                await owner.SendAsync(new MimicryResponse(MimicryResult.Error));
                 return;
             }
 
             // Already in the collection: the duplicate is lost, as the client warns.
-            var entry = CosmeticCollection.Add(SessionContext.Current.AccountId, host.Template, "");
+            var entry = CosmeticCollection.Add(owner.AccountId, host.Template, "");
             if (entry != null)
-                await WriteAsync(stream, "lyb", Pb.New().Packed(1, new long[] { entry.Gid })
-                    .Msg(3, CosmeticCollectionHandler.Body(entry)).Build());
-            await ItemUseHandler.WeighAsync(stream);
-            await WriteAsync(stream, "hmh", Pb.New().Var(2, Success).Build());
-            Console.WriteLine($"[Mimicry] {SessionContext.State.CharacterName} turns {host.Template} into an appearance.");
+                await owner.SendAsync(CosmeticCollectionMessages.Live.Added(entry));
+            await InventoryMessages.WeighAsync(owner);
+            await owner.SendAsync(new MimicryResponse(MimicryResult.Success));
+            Console.WriteLine($"[Mimicry] {owner.State.CharacterName} turns {host.Template} into an appearance.");
         }
     }
 }

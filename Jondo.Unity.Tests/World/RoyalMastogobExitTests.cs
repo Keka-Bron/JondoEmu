@@ -29,7 +29,7 @@ namespace Jondo.Unity.Tests.World
             Load();
             if (DungeonManager.OfRoom(BossRoom) == null) return;   // no data
 
-            var (map, cell) = DungeonHandler.AfterAWinIn(BossRoom);
+            var (map, cell) = DungeonHandler.AfterAWinIn(0, BossRoom);
             Assert.Equal(ExitRoom, map);
             Assert.Equal(440, cell);
             Assert.False(DungeonManager.IsRoom(ExitRoom));

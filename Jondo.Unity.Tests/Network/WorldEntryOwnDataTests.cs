@@ -67,9 +67,8 @@ namespace Jondo.Unity.Tests.Network
         {
             var character = Character();
             var actual = InitialPresentationMessages.Live(character).Look();
-            var expected = Assert.IsType<OutfitLookUpdatedEvent>(Wire.Decode(ConnectionProtocol.Push(
-                Op.Lxc, ConnectionProtocol.BuildLookChanged(character))).Content);
-            Assert.Equal(ConnectionProtocol.LookIdOf(character.Id), actual.OutfitId);
+            var expected = Assert.IsType<OutfitLookUpdatedEvent>(Wire.Decode(Wire.Encode(new(WardrobeMessages.LookChanged(character)))).Content);
+            Assert.Equal(AppearanceIds.Look(character.Id), actual.OutfitId);
             Assert.Equal(expected.OutfitId, actual.OutfitId);
             Assert.NotNull(actual.Look);
             Assert.Equal(expected.Look!.Colors, actual.Look.Colors);

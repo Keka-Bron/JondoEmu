@@ -207,10 +207,9 @@ namespace Jondo.Unity.Server.Handlers
                         int wisdom = session.State.TotalWisdom + session.Combat.GetEquipBonus(Stat.Wisdom);
                         xp = XpShare(xpBase, session.State.CharacterLevel, levels, strongest, monsterLevels, wisdom);
                     }
-                    xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.CharacterBonusPercent);
-                    int fromItems;
-                    using (SessionContext.Push(session)) fromItems = CombatExperience.ItemBonusPercent();
-                    if (fromItems > 0) xp = CombatExperience.WithCharacterBonus(xp, fromItems);
+                    // His bonus and his items' in one factor, as the client's tooltip has them in one
+                    // figure (CombatExperience.BonusPercent): 5 + the Dofus de la Fuente's 5 is × 1.10.
+                    xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.BonusPercent(session.State));
                     if (CombatExperience.FightsUnderOwnPrism(fighter.Id, fight.RoleplayMapId))
                         xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.AlliancePrismBonusPercent);
                     xp = ServerSettings.WithBonus(ConElExtra(xp, extra), ServerSettings.Current.ExperienceBonusPercent);
@@ -227,9 +226,11 @@ namespace Jondo.Unity.Server.Handlers
                 // A dream's fight pays its intensity's experience: the XP percentage the panel shows
                 // under the dream's name (the izg's f22, the client's xpBonus), 50 % in a Rêve I and
                 // 300 % in a Cauchemar III. Its loot already went by the room's bonus; the experience
-                // went as it was, the same in every intensity.
+                // went as it was, the same in every intensity. Then the character's own bonus, his
+                // items' with it: a dream is no arena, and «Experiencia x105% (excepto en arenas)»
+                // left out of it was the Dofus de la Fuente paying nothing in the Infinite Dream.
                 else if (dream != null)
-                    xp = DreamExperience(xp, dream.Difficulty);
+                    xp = DreamExperienceFor(xp, dream.Difficulty, session.State);
                 // And last, as the client cuts its tooltip: the limit he set on what he earns.
                 xp = ExperienceLimit.ApplyFor(fighter.Id, xp);
                 plan[fighter.Id] = new Reward
@@ -367,6 +368,13 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>A dream fight's experience at its intensity's percentage (<see cref="Dreams.BonusOf"/>).</summary>
         internal static long DreamExperience(long xp, int difficulty)
             => xp * Dreams.BonusOf(difficulty) / 100;
+
+        /// <summary>
+        /// What one winner of a dream fight is paid: <see cref="DreamExperience"/>, then his own
+        /// experience bonus, his worn items' included (<see cref="CombatExperience.BonusPercent"/>).
+        /// </summary>
+        internal static long DreamExperienceFor(long xp, int difficulty, SessionState winner)
+            => CombatExperience.WithCharacterBonus(DreamExperience(xp, difficulty), CombatExperience.BonusPercent(winner));
 
         /// <summary>
         /// What a dream's fight drops for one of its winners: the dream's loot at the room's loot

@@ -131,6 +131,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session); // Equipment's cache is still ambient.
             var stream = session.Stream!;
+            int experienceBonus = Managers.CombatExperience.BonusPercent(session.State);
 
             // WHAT CANNOT BE WORN IS NOT PUT ON. The server did not look at the item's level, so a
             // level 1 character equipped a level 110 weapon and kept its bonuses: the client draws it
@@ -255,16 +256,7 @@ namespace Jondo.Unity.Server.Handlers
                 await MovedAsync(session, uid, position);
             }
 
-            // The three that travel with it: the aura worn (lym) -- the 206 every equip capture
-            // carries is the recorded account's --, and two of unknown meaning, each with the
-            // value it carries in every equip and unequip capture there is.
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lym, ConnectionProtocol.BuildAura(
-                    Managers.Wardrobe.AuraOf(session.CharacterId))));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hie, Pb.New().Var(1, 2).Build()));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hii, Pb.New().Var(1, 2).Build()));
+            await WardrobeStateService.RefreshSelectionsAsync(session);
 
             await InventoryMessages.WeighAsync(session);
 
@@ -279,8 +271,7 @@ namespace Jondo.Unity.Server.Handlers
                 // had just taken off until they changed map themselves.
                 await MapPresenceService.Live.RefreshAsync(session, character, includeMap: !session.State.IsInFight);
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
+                await session.SendAsync(WardrobeMessages.LookChanged(character));
             }
 
             // And the sets the item belongs to (iwd): the pieces now worn and the bonus for that
@@ -304,8 +295,12 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int setId in Managers.ItemSets.SetsOf(moved.Template))
                 {
                     var (pieces, bonus) = Managers.ItemSets.Standing(setId, worn);
+                    // A spell a set gives (1175) goes as a dofus's own does, on the die (ItemSets.AsItemEffect).
                     await session.SendAsync(new Game.SetUpdateEvent(bonus.Select(b =>
-                        new Game.ObjectEffect(b.Effect, new Game.ObjectEffectCaseValueInt(checked((int)b.Value)))).ToArray(), setId, pieces.ToArray()));
+                        b.Effect == Managers.SpellEffects.EfectoQueRegalaHechizo
+                            ? Network.ItemEffectMessages.FromCatalogue.Effect(Managers.ItemSets.AsItemEffect(b.Effect, b.Value))
+                            : new Game.ObjectEffect(b.Effect, new Game.ObjectEffectCaseValueInt(checked((int)b.Value))))
+                        .OfType<Game.ObjectEffect>().ToArray(), setId, pieces.ToArray()));
                 }
             }
 
@@ -317,6 +312,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Put on or taken off while placing for a fight, the fight starts with it.
                 await FightHandler.RefreshPlacementSheetAsync(stream);
             }
+            // An experience multiplier (2967) put on or taken off changes the hox's bonus.
+            await ExperienceLimitHandler.BonusChangedAsync(session, experienceBonus);
 
             Console.WriteLine($"[Equipment] Item {uid} -> position {position}"
                               + (position == Bag ? " (taken off)." : ".")

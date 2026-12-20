@@ -4,6 +4,42 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "ikf": {
+      "name": "PartyFollowStatusUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "fpui": "FollowedId",
+        "fpuj": "Success",
+        "fpuk": "IsFollowed"
+      }
+    },
+    "lsd": {
+      "name": "CompassUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "gcwi": "Type",
+        "gcwj": "Coordinates"
+      },
+      "oneofs": {
+        "gcwm": {
+          "member": "ComplementCase",
+          "noneType": "CompassUpdateEventCaseNone",
+          "cases": {
+            "gcwk": {
+              "type": "CompassUpdateEventCasePartyMember",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "lsa": {
+      "name": "CompassPartyMember",
+      "fields": {
+        "gcvv": "MemberId",
+        "gcvx": "Active"
+      }
+    },
     "ket": {
       "name": "ExchangeKamaModifiedEvent",
       "kind": "event",
@@ -5080,7 +5116,12 @@
     },
     "lnk": {
       "name": "PartyUpdateCommonsInformation",
-      "fields": {},
+      "fields": {
+        "gcdl": "RegenRate",
+        "gcdn": "Prospecting",
+        "gcdo": "LifePoint",
+        "gcdr": "MaxLifePoints"
+      },
       "oneofs": {},
       "ignoredStableMembers": [],
       "defaultOnAbsence": [],
@@ -9784,6 +9825,7 @@
     "hjc": {
       "name": "TeleportRequest",
       "fields": {
+        "fmei": "SourceType",
         "fmej": "DestinationType",
         "fmek": "MapId"
       },
@@ -10476,6 +10518,11 @@
       "fields": {},
       "kind": "request"
     },
+    "ixa": {
+      "name": "InfiniteDreamEnterResponse",
+      "fields": {},
+      "kind": "response"
+    },
     "ixf": {
       "name": "InfiniteDreamEnterRequest",
       "fields": {},
@@ -10532,6 +10579,11 @@
       "name": "InfiniteDreamDropTableRequest",
       "fields": {},
       "kind": "request"
+    },
+    "iyb": {
+      "name": "InfiniteDreamExitResponse",
+      "fields": {},
+      "kind": "response"
     },
     "iyc": {
       "name": "InfiniteDreamTeleportRequest",
@@ -11943,9 +11995,1091 @@
       "fields": {
         "fzia": "Status"
       }
+    },
+    "heg": {
+      "name": "LadderWorldEventRewards",
+      "fields": {
+        "fllw": "WorldEventId"
+      }
+    },
+    "hei": {
+      "name": "LadderWorldEventRewardsEvent",
+      "kind": "event",
+      "fields": {
+        "flmm": "Events"
+      }
+    },
+    "hfe": {
+      "name": "LadderWorldEventInstancesResponse",
+      "kind": "response",
+      "fields": {
+        "flqc": "Instances"
+      }
+    },
+    "hfv": {
+      "name": "LadderWorldEventInstancesRequest",
+      "kind": "request"
+    },
+    "hfz": {
+      "name": "LadderWorldEventRewardsRequest",
+      "kind": "request"
+    },
+    "hgc": {
+      "name": "LadderWorldEventInstance",
+      "fields": {
+        "fltu": "LadderUuid",
+        "fltv": "WorldEventId"
+      }
+    },
+    "ike": {
+      "name": "DungeonMatchmakingKickResultEvent",
+      "kind": "event",
+      "fields": {
+        "fpuc": "PlayerId",
+        "fpud": "Result"
+      }
+    },
+    "ikn": {
+      "name": "DungeonMatchmakingKickRefuseRequest",
+      "kind": "request"
+    },
+    "iku": {
+      "name": "DungeonMatchmakingKickCooldownEvent",
+      "kind": "event",
+      "fields": {
+        "fpwa": "SecondsRemaining"
+      }
+    },
+    "ikw": {
+      "name": "DungeonMatchmakingKickVoteEvent",
+      "kind": "event",
+      "fields": {
+        "fpwm": "Votes",
+        "fpwn": "PlayerId",
+        "fpwo": "MillisecondsRemaining"
+      }
+    },
+    "ili": {
+      "name": "PartyKickRequest",
+      "kind": "request",
+      "fields": {
+        "fpzv": "PartyId",
+        "fpzw": "PlayerId"
+      }
+    },
+    "ipx": {
+      "name": "LadderCharacter",
+      "fields": {
+        "fqpw": "ServerId",
+        "fqpx": "BreedId",
+        "fqpy": "Name",
+        "fqpz": "Gender",
+        "fqqa": "Level",
+        "fqqb": "CharacterNumber"
+      }
+    },
+    "ipz": {
+      "name": "LadderExperienceListRequest",
+      "kind": "request",
+      "fields": {
+        "fqqi": "ServerId"
+      }
+    },
+    "iqa": {
+      "name": "LadderExperienceOwnRankRequest",
+      "kind": "request",
+      "fields": {
+        "fqqm": "ServerId"
+      }
+    },
+    "iqb": {
+      "name": "LadderExperienceEntry",
+      "fields": {
+        "fqqq": "Experience",
+        "fqqs": "Character",
+        "fqqt": "Rank"
+      }
+    },
+    "iqc": {
+      "name": "LadderExperienceListResponse",
+      "kind": "response",
+      "fields": {
+        "fqqx": "Entries"
+      }
+    },
+    "iqd": {
+      "name": "LadderExperienceSearchRequest",
+      "kind": "request",
+      "fields": {
+        "fqrc": "Name",
+        "fqrd": "ServerId"
+      }
+    },
+    "iqg": {
+      "name": "LadderExperienceSearchResponse",
+      "kind": "response",
+      "fields": {
+        "fqri": "Entries"
+      }
+    },
+    "iqh": {
+      "name": "LadderExperienceOwnRankResponse",
+      "kind": "response",
+      "fields": {
+        "fqrm": "Entry"
+      }
+    },
+    "iqj": {
+      "name": "LadderInfiniteDreamsListResponse",
+      "kind": "response",
+      "fields": {
+        "fqrr": "Entries"
+      }
+    },
+    "iqk": {
+      "name": "LadderInfiniteDreamsSearchRequest",
+      "kind": "request",
+      "fields": {
+        "fqrv": "ServerId",
+        "fqrw": "Name"
+      }
+    },
+    "iql": {
+      "name": "LadderInfiniteDreamsListRequest",
+      "kind": "request",
+      "fields": {
+        "fqsa": "ServerId"
+      }
+    },
+    "iqm": {
+      "name": "LadderInfiniteDreamsSearchResponse",
+      "kind": "response",
+      "fields": {
+        "fqse": "Entries"
+      }
+    },
+    "iqn": {
+      "name": "LadderInfiniteDreamsEntry",
+      "fields": {
+        "fqsj": "Intensity",
+        "fqsk": "Rank",
+        "fqsl": "Character",
+        "fqsm": "Turn",
+        "fqsn": "CompletionDate",
+        "fqso": "Waves"
+      }
+    },
+    "iqq": {
+      "name": "LadderInfiniteDreamsOwnRankRequest",
+      "kind": "request",
+      "fields": {
+        "fqsu": "ServerId"
+      }
+    },
+    "iqr": {
+      "name": "LadderInfiniteDreamsOwnRankResponse",
+      "kind": "response",
+      "fields": {
+        "fqsz": "Entry"
+      }
+    },
+    "iqt": {
+      "name": "LadderKoliseoListResponse",
+      "kind": "response",
+      "fields": {
+        "fqtf": "Entries"
+      }
+    },
+    "iqu": {
+      "name": "LadderKoliseoOwnRankRequest",
+      "kind": "request",
+      "fields": {
+        "fqtl": "BreedId",
+        "fqtn": "ArenaType",
+        "fqto": "LevelGroup"
+      }
+    },
+    "iqv": {
+      "name": "LadderKoliseoSearchResponse",
+      "kind": "response",
+      "fields": {
+        "fqtt": "Entries"
+      }
+    },
+    "iqw": {
+      "name": "LadderKoliseoOwnRankResponse",
+      "kind": "response",
+      "fields": {
+        "fqtx": "Entry"
+      }
+    },
+    "iqx": {
+      "name": "LadderKoliseoEntry",
+      "fields": {
+        "fqub": "Rank",
+        "fquc": "WinRate",
+        "fqud": "Character",
+        "fque": "LeagueId",
+        "fquf": "Rating"
+      }
+    },
+    "iqy": {
+      "name": "LadderKoliseoListRequest",
+      "kind": "request",
+      "fields": {
+        "fqum": "ArenaType",
+        "fqun": "LevelGroup",
+        "fqup": "BreedId"
+      }
+    },
+    "iqz": {
+      "name": "LadderKoliseoSearchRequest",
+      "kind": "request",
+      "fields": {
+        "fquu": "LevelGroup",
+        "fquw": "ArenaType",
+        "fqux": "BreedId",
+        "fquz": "Name"
+      }
+    },
+    "irb": {
+      "name": "LadderAchievementSearchRequest",
+      "kind": "request",
+      "fields": {
+        "fqve": "ServerId",
+        "fqvf": "Name"
+      }
+    },
+    "irc": {
+      "name": "LadderAchievementListResponse",
+      "kind": "response",
+      "fields": {
+        "fqvj": "Entries"
+      }
+    },
+    "ird": {
+      "name": "LadderAchievementEntry",
+      "fields": {
+        "fqvo": "Rank",
+        "fqvp": "AchievementPoints",
+        "fqvq": "Character"
+      }
+    },
+    "irg": {
+      "name": "LadderAchievementOwnRankRequest",
+      "kind": "request",
+      "fields": {
+        "fqvv": "ServerId"
+      }
+    },
+    "irh": {
+      "name": "LadderAchievementSearchResponse",
+      "kind": "response",
+      "fields": {
+        "fqvz": "Entries"
+      }
+    },
+    "iri": {
+      "name": "LadderAchievementOwnRankResponse",
+      "kind": "response",
+      "fields": {
+        "fqwd": "Entry"
+      }
+    },
+    "irj": {
+      "name": "LadderAchievementListRequest",
+      "kind": "request",
+      "fields": {
+        "fqwh": "ServerId"
+      }
+    },
+    "jmu": {
+      "name": "LobbyBoardRequest",
+      "kind": "request"
+    },
+    "jmv": {
+      "name": "LobbyApplicationAnsweredEvent",
+      "kind": "event",
+      "fields": {
+        "fucy": "LobbyUid",
+        "fucz": "Accepted"
+      }
+    },
+    "jnf": {
+      "name": "LobbyApplication",
+      "fields": {
+        "fuee": "State",
+        "fuef": "LobbyUid"
+      }
+    },
+    "jng": {
+      "name": "LobbyOwnAnnouncementResponse",
+      "kind": "response",
+      "fields": {
+        "fuej": "OwnedLobby"
+      }
+    },
+    "jnk": {
+      "name": "LobbyDeleteResponse",
+      "kind": "response",
+      "fields": {
+        "fues": "Result"
+      }
+    },
+    "jnn": {
+      "name": "LobbyApplyResponse",
+      "kind": "response",
+      "fields": {
+        "fuew": "Result"
+      }
+    },
+    "jnt": {
+      "name": "LobbyEditedEvent",
+      "kind": "event",
+      "fields": {
+        "fufq": "LobbyUid",
+        "fufr": "Description",
+        "fufs": "TagIds"
+      }
+    },
+    "jnu": {
+      "name": "LobbyJoinConfirmedEvent",
+      "kind": "event"
+    },
+    "jnv": {
+      "name": "LobbyCreateRequest",
+      "kind": "request",
+      "fields": {
+        "fufz": "TagIds",
+        "fuga": "ClearApplications",
+        "fugb": "ActivityType",
+        "fugc": "Description",
+        "fugd": "GroupSize",
+        "fuge": "AchievementIds",
+        "fugf": "ActivityId",
+        "fugg": "AutoJoin",
+        "fugh": "MinimumLevel"
+      }
+    },
+    "jny": {
+      "name": "LobbyLeaveRequest",
+      "kind": "request",
+      "fields": {
+        "fugw": "LobbyUid"
+      }
+    },
+    "jnz": {
+      "name": "LobbyRemovedEvent",
+      "kind": "event",
+      "fields": {
+        "fuhb": "LobbyUid"
+      }
+    },
+    "joa": {
+      "name": "LobbyPlayerInfo",
+      "fields": {
+        "fuhf": "CharacterId",
+        "fuhg": "ApplicationDate",
+        "fuhi": "BreedId",
+        "fuhj": "Level",
+        "fuhk": "PlayerUid",
+        "fuhl": "Gender",
+        "fuhm": "Name"
+      }
+    },
+    "joc": {
+      "name": "LobbyApplyRequest",
+      "kind": "request",
+      "fields": {
+        "fuhq": "LobbyUid"
+      }
+    },
+    "jog": {
+      "name": "LobbyDeleteRequest",
+      "kind": "request",
+      "fields": {
+        "fuid": "LobbyUid"
+      }
+    },
+    "joh": {
+      "name": "LobbyClearRejectedApplicantsRequest",
+      "kind": "request",
+      "fields": {
+        "fuii": "PlayerUids"
+      }
+    },
+    "jol": {
+      "name": "LobbyLeaveResponse",
+      "kind": "response",
+      "fields": {
+        "fuis": "Result"
+      }
+    },
+    "jom": {
+      "name": "LobbyAnswerApplicationRequest",
+      "kind": "request",
+      "fields": {
+        "fuiw": "PlayerUid",
+        "fuix": "Accepted"
+      }
+    },
+    "jop": {
+      "name": "LobbyCloseBoardRequest",
+      "kind": "request"
+    },
+    "joq": {
+      "name": "LobbyCreateResponse",
+      "kind": "response",
+      "fields": {
+        "fujm": "Result",
+        "fujn": "LobbyUid"
+      }
+    },
+    "jor": {
+      "name": "LobbyMemberLeftEvent",
+      "kind": "event",
+      "fields": {
+        "fujs": "LobbyUid",
+        "fuju": "PlayerUid"
+      }
+    },
+    "jos": {
+      "name": "LobbyAnnouncement",
+      "fields": {
+        "fujz": "ActivityType",
+        "fuka": "ActivityId",
+        "fukc": "GroupSize",
+        "fukd": "AutoJoin",
+        "fuke": "LobbyUid",
+        "fukf": "AchievementIds",
+        "fukg": "TagIds",
+        "fukh": "CreationDate",
+        "fuki": "MinimumLevel",
+        "fukj": "Owner",
+        "fukk": "Members",
+        "fukl": "Description"
+      }
+    },
+    "jov": {
+      "name": "LobbyEditRequest",
+      "kind": "request",
+      "fields": {
+        "fuks": "TagIds",
+        "fukt": "Description"
+      }
+    },
+    "jpb": {
+      "name": "LobbyClearRejectedApplicantsResponse",
+      "kind": "response",
+      "oneofs": {
+        "fuln": {
+          "member": "Result",
+          "noneType": "LobbyClearRejectedApplicantsResponseCaseNone",
+          "cases": {
+            "fulk": {
+              "type": "LobbyClearRejectedApplicantsResponseCaseError",
+              "member": "Value"
+            },
+            "fulm": {
+              "type": "LobbyClearRejectedApplicantsResponseCaseCleared",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "joy": {
+      "name": "LobbyClearedApplicants",
+      "fields": {
+        "fukz": "Results"
+      }
+    },
+    "joz": {
+      "name": "LobbyClearApplicantResult",
+      "fields": {
+        "fulf": "Cleared",
+        "fulg": "PlayerUid"
+      }
+    },
+    "jpe": {
+      "name": "LobbyAnswerApplicationResponse",
+      "kind": "response",
+      "fields": {
+        "fulr": "Result"
+      }
+    },
+    "jpj": {
+      "name": "LobbyApplicationWithdrawnEvent",
+      "kind": "event",
+      "fields": {
+        "fume": "Applicant"
+      }
+    },
+    "jpk": {
+      "name": "LobbyMemberJoinedEvent",
+      "kind": "event",
+      "fields": {
+        "fumi": "Member",
+        "fumj": "LobbyUid"
+      }
+    },
+    "jpn": {
+      "name": "LobbyOwnedAnnouncement",
+      "fields": {
+        "fumn": "Applicants",
+        "fumr": "Announcement",
+        "fums": "RejectedPlayers"
+      }
+    },
+    "jpq": {
+      "name": "LobbyApplicationReceivedEvent",
+      "kind": "event",
+      "fields": {
+        "fumw": "Applicant"
+      }
+    },
+    "jpr": {
+      "name": "LobbyOwnAnnouncementRequest",
+      "kind": "request"
+    },
+    "jps": {
+      "name": "LobbyEditResponse",
+      "kind": "response",
+      "fields": {
+        "fung": "Result"
+      }
+    },
+    "jpx": {
+      "name": "LobbyBoardResponse",
+      "kind": "response",
+      "oneofs": {
+        "funs": {
+          "member": "Result",
+          "noneType": "LobbyBoardResponseCaseNone",
+          "cases": {
+            "funp": {
+              "type": "LobbyBoardResponseCaseBoard",
+              "member": "Value"
+            },
+            "funq": {
+              "type": "LobbyBoardResponseCaseError",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "jpv": {
+      "name": "LobbyBoard",
+      "fields": {
+        "funk": "Announcements",
+        "funl": "Applications"
+      }
+    },
+    "kif": {
+      "name": "DungeonMatchmakingReadyCheckEvent",
+      "kind": "event",
+      "fields": {
+        "fxrd": "Participants",
+        "fxre": "SecondsRemaining",
+        "fxrf": "Accepted",
+        "fxrg": "DungeonId"
+      }
+    },
+    "kid": {
+      "name": "DungeonMatchmakingParticipant",
+      "fields": {
+        "fxqw": "Status",
+        "fxqx": "Gender",
+        "fxqy": "BreedId"
+      }
+    },
+    "kig": {
+      "name": "DungeonMatchmakingSurrenderVoteEvent",
+      "kind": "event",
+      "fields": {
+        "fxrl": "Votes",
+        "fxrm": "SecondsRemaining"
+      }
+    },
+    "kij": {
+      "name": "DungeonMatchmakingRefuseRequest",
+      "kind": "request"
+    },
+    "kis": {
+      "name": "DungeonMatchmakingAvailableDungeonsResponse",
+      "kind": "response",
+      "fields": {
+        "fxtp": "BanSeconds",
+        "fxtr": "Dungeons"
+      }
+    },
+    "kiq": {
+      "name": "DungeonMatchmakingAvailableDungeon",
+      "fields": {
+        "fxtf": "AnomalyPercentage",
+        "fxtj": "DungeonId"
+      }
+    },
+    "kjb": {
+      "name": "DungeonMatchmakingSearchResponse",
+      "kind": "response",
+      "oneofs": {
+        "fxvb": {
+          "member": "Result",
+          "noneType": "DungeonMatchmakingSearchResponseCaseNone",
+          "cases": {
+            "fxuy": {
+              "type": "DungeonMatchmakingSearchResponseCaseRefused",
+              "member": "Value"
+            },
+            "fxuz": {
+              "type": "DungeonMatchmakingSearchResponseCaseAccepted",
+              "member": "Value"
+            },
+            "fxva": {
+              "type": "DungeonMatchmakingSearchResponseCaseBanned",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kiv": {
+      "name": "DungeonMatchmakingSearchAccepted",
+      "fields": {
+        "fxtw": "EstimatedWaitSeconds"
+      }
+    },
+    "kiy": {
+      "name": "DungeonMatchmakingSearchRefused",
+      "fields": {
+        "fxuo": "Reason"
+      }
+    },
+    "kiz": {
+      "name": "DungeonMatchmakingSearchBanned",
+      "fields": {
+        "fxuu": "SecondsRemaining"
+      }
+    },
+    "kje": {
+      "name": "DungeonMatchmakingStopSearchResponse",
+      "kind": "response",
+      "fields": {
+        "fxvf": "Reason"
+      }
+    },
+    "kjl": {
+      "name": "DungeonMatchmakingResultEvent",
+      "kind": "event",
+      "oneofs": {
+        "fxwe": {
+          "member": "Result",
+          "noneType": "DungeonMatchmakingResultEventCaseNone",
+          "cases": {
+            "fxwc": {
+              "type": "DungeonMatchmakingResultEventCaseSuccess",
+              "member": "Value"
+            },
+            "fxwd": {
+              "type": "DungeonMatchmakingResultEventCaseFailure",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kji": {
+      "name": "DungeonMatchmakingSuccess",
+      "fields": {
+        "fxvq": "DungeonId"
+      }
+    },
+    "kjj": {
+      "name": "DungeonMatchmakingFailure",
+      "fields": {
+        "fxvw": "ContinueSearch"
+      }
+    },
+    "kjo": {
+      "name": "DungeonMatchmakingLeavePenaltyEvent",
+      "kind": "event",
+      "fields": {
+        "fxwj": "SecondsRemaining"
+      }
+    },
+    "kjr": {
+      "name": "DungeonMatchmakingSurrenderCooldownEvent",
+      "kind": "event",
+      "fields": {
+        "fxwo": "SecondsRemaining"
+      }
+    },
+    "kjs": {
+      "name": "DungeonMatchmakingSurrenderRequest",
+      "kind": "request",
+      "fields": {
+        "fxws": "Accepted"
+      }
+    },
+    "kjv": {
+      "name": "DungeonMatchmakingAcceptResponse",
+      "kind": "response",
+      "fields": {
+        "fxww": "Result"
+      }
+    },
+    "kjx": {
+      "name": "DungeonMatchmakingAvailableDungeonsRequest",
+      "kind": "request"
+    },
+    "kke": {
+      "name": "DungeonMatchmakingSearchRequest",
+      "kind": "request",
+      "oneofs": {
+        "fxxx": {
+          "member": "Search",
+          "noneType": "DungeonMatchmakingSearchRequestCaseNone",
+          "cases": {
+            "fxxu": {
+              "type": "DungeonMatchmakingSearchRequestCaseClassic",
+              "member": "Value"
+            },
+            "fxxv": {
+              "type": "DungeonMatchmakingSearchRequestCaseRandom",
+              "member": "Value"
+            },
+            "fxxw": {
+              "type": "DungeonMatchmakingSearchRequestCasePartyCompletion",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kka": {
+      "name": "DungeonMatchmakingClassicSearch",
+      "fields": {
+        "fxxh": "DungeonIds"
+      }
+    },
+    "kkb": {
+      "name": "DungeonMatchmakingRandomSearch",
+      "fields": {
+        "fxxm": "LevelSlices"
+      }
+    },
+    "kkc": {
+      "name": "DungeonMatchmakingPartyCompletion"
+    },
+    "kkk": {
+      "name": "DungeonMatchmakingSearchStartedEvent",
+      "kind": "event",
+      "fields": {
+        "fxyp": "EstimatedWaitSeconds"
+      },
+      "oneofs": {
+        "fxyu": {
+          "member": "Search",
+          "noneType": "DungeonMatchmakingSearchStartedEventCaseNone",
+          "cases": {
+            "fxyr": {
+              "type": "DungeonMatchmakingSearchStartedEventCaseActive",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kkg": {
+      "name": "DungeonMatchmakingActiveSearch",
+      "fields": {
+        "fxyd": "DungeonIds"
+      }
+    },
+    "kkl": {
+      "name": "DungeonMatchmakingAcceptRequest",
+      "kind": "request"
+    },
+    "kkm": {
+      "name": "DungeonMatchmakingStopSearchRequest",
+      "kind": "request"
+    },
+    "kkq": {
+      "name": "DungeonMatchmakingSurrenderResultEvent",
+      "kind": "event",
+      "fields": {
+        "fxzl": "Result"
+      }
+    },
+    "ijx": {
+      "name": "PartyInvitationAcceptRequest",
+      "kind": "request",
+      "fields": {
+        "fptb": "PartyId"
+      }
+    },
+    "ijz": {
+      "name": "PartyInvitationEvent",
+      "kind": "event",
+      "fields": {
+        "fptk": "FromPlayerId",
+        "fptn": "PartyId",
+        "fpto": "PartyType",
+        "fptp": "FromPlayerName"
+      }
+    },
+    "ika": {
+      "name": "PartyFollowEndedEvent",
+      "kind": "event",
+      "fields": {
+        "fptt": "FollowerId"
+      }
+    },
+    "ikb": {
+      "name": "PartyFollowLeaderEnableRequest",
+      "kind": "request",
+      "fields": {
+        "fpty": "Enabled"
+      }
+    },
+    "iki": {
+      "name": "PartyInvitationRefuseRequest",
+      "kind": "request",
+      "fields": {
+        "fpup": "PartyId"
+      }
+    },
+    "iko": {
+      "name": "PartyInvitationRefusedEvent",
+      "kind": "event",
+      "fields": {
+        "fpvg": "GuestId",
+        "fpvh": "PartyId"
+      }
+    },
+    "ikx": {
+      "name": "PartyStopFollowMemberRequest",
+      "kind": "request",
+      "fields": {
+        "fpwt": "PlayerId",
+        "fpwu": "PartyId"
+      }
+    },
+    "ila": {
+      "name": "PartyPledgeLoyaltyRequest",
+      "kind": "request",
+      "fields": {
+        "fpxm": "PartyId",
+        "fpxo": "Loyal"
+      }
+    },
+    "ilb": {
+      "name": "PartyInvitationDetailsEvent",
+      "kind": "event",
+      "fields": {
+        "fpxs": "PartyType",
+        "fpxu": "Members",
+        "fpxw": "PartyId",
+        "fpxx": "Guests",
+        "fpxy": "LeaderId",
+        "fpya": "FromPlayerName"
+      }
+    },
+    "ilg": {
+      "name": "PartyGuest",
+      "fields": {
+        "fpyz": "Look",
+        "fpza": "Name",
+        "fpzb": "PlayerId",
+        "fpzd": "HostId",
+        "fpze": "Status",
+        "fpzf": "Entities",
+        "fpzg": "Breed"
+      }
+    },
+    "ilj": {
+      "name": "PartyLoyaltyStatusEvent",
+      "kind": "event",
+      "fields": {
+        "fqaa": "Loyal",
+        "fqab": "PartyId"
+      }
+    },
+    "iln": {
+      "name": "PartyFollowResponse",
+      "kind": "response"
+    },
+    "ilo": {
+      "name": "PartyInvitationCancelledForGuestEvent",
+      "kind": "event",
+      "fields": {
+        "fqak": "PartyId"
+      }
+    },
+    "ils": {
+      "name": "PartyLeaveEvent",
+      "kind": "event",
+      "fields": {
+        "fqat": "PartyId"
+      }
+    },
+    "ilx": {
+      "name": "PartyLeaderUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "fqbg": "PartyLeaderId",
+        "fqbh": "PartyId"
+      }
+    },
+    "ima": {
+      "name": "PartyAbdicateThroneRequest",
+      "kind": "request",
+      "fields": {
+        "fqbl": "PlayerId",
+        "fqbn": "PartyId"
+      }
+    },
+    "imd": {
+      "name": "PartyInvitationDetailsRequest",
+      "kind": "request",
+      "fields": {
+        "fqbs": "PartyId"
+      }
+    },
+    "ime": {
+      "name": "PartyInvitationRequest",
+      "kind": "request",
+      "fields": {
+        "fqbw": "Target",
+        "fqbz": "PartyType"
+      }
+    },
+    "imf": {
+      "name": "PartyNewGuestEvent",
+      "kind": "event",
+      "fields": {
+        "fqce": "PartyId",
+        "fqcf": "Guest"
+      }
+    },
+    "imh": {
+      "name": "PartyFollowLeaderRequest",
+      "kind": "request"
+    },
+    "imo": {
+      "name": "PartyUnfollowLeaderRequest",
+      "kind": "request"
+    },
+    "imr": {
+      "name": "PartyFollowMemberRequest",
+      "kind": "request",
+      "fields": {
+        "fqdu": "PlayerId",
+        "fqdv": "PartyId"
+      }
+    },
+    "imy": {
+      "name": "PartyDeletedEvent",
+      "kind": "event",
+      "fields": {
+        "fqen": "PartyId"
+      }
+    },
+    "inb": {
+      "name": "PartyUnfollowResponse",
+      "kind": "response"
+    },
+    "ind": {
+      "name": "PartyInvitationCancelledEvent",
+      "kind": "event",
+      "fields": {
+        "fqfe": "PartyId",
+        "fqff": "GuestId",
+        "fqfg": "CancellerId"
+      }
+    },
+    "ing": {
+      "name": "PartyJoinEvent",
+      "kind": "event",
+      "fields": {
+        "fqfq": "Members",
+        "fqfr": "Guests",
+        "fqft": "LeaderId",
+        "fqfu": "PartyType",
+        "fqfv": "Restricted",
+        "fqfw": "PartyId",
+        "fqfz": "MaxParticipants"
+      }
+    },
+    "inh": {
+      "name": "PartyLeaveRequest",
+      "kind": "request",
+      "fields": {
+        "fqge": "PartyId"
+      }
+    },
+    "ink": {
+      "name": "PartyNewMemberEvent",
+      "kind": "event",
+      "fields": {
+        "fqgi": "PartyId",
+        "fqgj": "Member"
+      }
+    },
+    "inq": {
+      "name": "PartyInvitationCancelRequest",
+      "kind": "request",
+      "fields": {
+        "fqhf": "PartyId",
+        "fqhg": "GuestId"
+      }
+    },
+    "lgf": {
+      "name": "PlayerSearch",
+      "oneofs": {
+        "gauv": {
+          "member": "PlayerSearchCase",
+          "noneType": "PlayerSearchCaseNone",
+          "cases": {
+            "gaut": {
+              "type": "PlayerSearchCaseSearchByAccount",
+              "member": "Value"
+            },
+            "gauu": {
+              "type": "PlayerSearchCaseSearchByCharacterName",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "lgc": {
+      "name": "SearchByCharacterName",
+      "fields": {
+        "gauh": "Name"
+      }
+    },
+    "lgd": {
+      "name": "SearchByAccount",
+      "fields": {
+        "gaul": "Name",
+        "gaun": "Tag"
+      }
     }
   },
   "enums": {
+    "lrw": {
+      "name": "CompassType",
+      "values": {
+        "fcwu": "Simple",
+        "fcwv": "Spouse",
+        "fcww": "Party",
+        "fcwx": "PvpSeek",
+        "fcwy": "Quest"
+      }
+    },
     "ihk": {
       "name": "PresetUseResultEnum",
       "values": {
@@ -13256,6 +14390,208 @@
         "feel": "InvalidState",
         "feem": "Unknown3",
         "feen": "Unknown4"
+      }
+    },
+    "ikc": {
+      "name": "DungeonMatchmakingKickResult",
+      "values": {
+        "eicl": "Favorable",
+        "eicm": "NotFavorable",
+        "eicn": "Expired"
+      }
+    },
+    "jmr": {
+      "name": "LobbyWriteResult",
+      "values": {
+        "eoqu": "Success",
+        "eoqv": "Success1",
+        "eoqw": "InvalidAuthor",
+        "eoqx": "InvalidTags",
+        "eoqy": "InvalidDescription",
+        "eoqz": "NotOwned",
+        "eora": "AlreadyOwned",
+        "eorb": "InvalidGroupSize",
+        "eorc": "InvalidActivityType",
+        "eord": "Disabled",
+        "eore": "AlreadyMember",
+        "eorf": "PlayerDelayed",
+        "eorg": "MutedAuthor",
+        "eorh": "AlreadyApplying",
+        "eori": "NotDungeonId",
+        "eorj": "MonsterNotFound",
+        "eork": "MonsterNoBountyQuest",
+        "eorl": "InvalidLevel",
+        "eorm": "InvalidQuest",
+        "eorn": "NotRaidCaptain",
+        "eoro": "InvalidRaid",
+        "eorp": "DungeonUnavailable"
+      }
+    },
+    "jnd": {
+      "name": "LobbyApplicationState",
+      "values": {
+        "eoue": "Rejected",
+        "eouf": "Pending"
+      }
+    },
+    "jni": {
+      "name": "LobbyDeleteResult",
+      "values": {
+        "eouy": "Success",
+        "eouz": "Disabled",
+        "eova": "InvalidPlayer",
+        "eovb": "NotAuthor"
+      }
+    },
+    "jnl": {
+      "name": "LobbyApplyResult",
+      "values": {
+        "eovg": "Pending",
+        "eovh": "Joined",
+        "eovi": "Disabled",
+        "eovj": "InvalidPlayer",
+        "eovk": "InvalidAnnouncement",
+        "eovl": "CriteriaNotMet",
+        "eovm": "ApplicationsFull",
+        "eovn": "MembersFull",
+        "eovo": "Cooldown",
+        "eovp": "Blacklisted",
+        "eovq": "AlreadyApplying",
+        "eovr": "PlayerApplicationsFull",
+        "eovs": "AlreadyMember",
+        "eovt": "AlreadyOwner"
+      }
+    },
+    "joi": {
+      "name": "LobbyLeaveResult",
+      "values": {
+        "epbc": "Success",
+        "epbd": "Disabled",
+        "epbe": "Blacklisted",
+        "epbf": "InvalidPlayer",
+        "epbg": "InvalidAnnouncement",
+        "epbh": "NotInLobby"
+      }
+    },
+    "jox": {
+      "name": "LobbyClearRejectedApplicantsError",
+      "values": {
+        "epfe": "Disabled",
+        "epff": "InvalidPlayer",
+        "epfg": "NotOwned"
+      }
+    },
+    "jpc": {
+      "name": "LobbyAnswerApplicationResult",
+      "values": {
+        "epgc": "Rejected",
+        "epgd": "Accepted",
+        "epge": "Disabled",
+        "epgf": "NotOwned",
+        "epgg": "ApplicantsFull",
+        "epgh": "NoApplicant",
+        "epgi": "InvalidPlayer"
+      }
+    },
+    "jpu": {
+      "name": "LobbyBoardError",
+      "values": {
+        "epje": "Disabled",
+        "epjf": "Unknown1",
+        "epjg": "InvalidPlayer"
+      }
+    },
+    "kic": {
+      "name": "DungeonMatchmakingParticipantStatus",
+      "values": {
+        "eueh": "Accepted",
+        "euei": "Waiting"
+      }
+    },
+    "kiu": {
+      "name": "DungeonMatchmakingSearchRefusalReason",
+      "values": {
+        "eujd": "Unknown0",
+        "euje": "Unknown1",
+        "eujf": "EmptySlice",
+        "eujg": "Unknown3",
+        "eujh": "Unknown4",
+        "euji": "BadRequiredLevel",
+        "eujj": "Unknown6",
+        "eujk": "Unknown7",
+        "eujl": "PayzoneLimit",
+        "eujm": "NoDungeonLeft",
+        "eujn": "InternalError",
+        "eujo": "InvalidRequest",
+        "eujp": "NotLeader",
+        "eujq": "Unknown13",
+        "eujr": "UpcomingShutdown",
+        "eujs": "DungeonCriterion",
+        "eujt": "KeyMissing",
+        "euju": "Unknown17",
+        "eujv": "Unknown18",
+        "eujw": "AlreadyInColosseum",
+        "eujx": "Unknown20",
+        "eujy": "Unknown21"
+      }
+    },
+    "kjc": {
+      "name": "DungeonMatchmakingStopReason",
+      "values": {
+        "eulx": "Stopped",
+        "euly": "GroupChanged",
+        "eulz": "UserDisconnected",
+        "euma": "NotSubscribed",
+        "eumb": "UpcomingShutdown",
+        "eumc": "Unknown6",
+        "eumd": "ColosseumRegistration",
+        "eume": "Unknown8",
+        "eumf": "Unknown9"
+      }
+    },
+    "kjt": {
+      "name": "DungeonMatchmakingAcceptResult",
+      "values": {
+        "euov": "Success",
+        "euow": "PlayerOccupied",
+        "euox": "InternalError",
+        "euoy": "DungeonCriterion",
+        "euoz": "KeyNeeded",
+        "eupa": "NoWaitingInvitation",
+        "eupb": "CannotRemoveCompanion",
+        "eupc": "PlayerCannotTeleport"
+      }
+    },
+    "kjz": {
+      "name": "DungeonMatchmakingLevelSlice",
+      "values": {
+        "eupr": "Unknown0",
+        "eups": "Slice1",
+        "eupt": "Slice2",
+        "eupu": "Slice3",
+        "eupv": "Slice4",
+        "eupw": "Slice5",
+        "eupx": "Slice6",
+        "eupy": "Slice7",
+        "eupz": "Slice8",
+        "euqa": "Slice9",
+        "euqb": "Slice10"
+      }
+    },
+    "kkn": {
+      "name": "DungeonMatchmakingSurrenderResult",
+      "values": {
+        "eusl": "Favorable",
+        "eusm": "NotFavorable",
+        "eusn": "Expired"
+      }
+    },
+    "ijw": {
+      "name": "PartyType",
+      "values": {
+        "eiaz": "Undefined",
+        "eiba": "Classical",
+        "eibb": "Arena"
       }
     }
   },

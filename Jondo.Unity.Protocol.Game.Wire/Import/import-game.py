@@ -255,6 +255,7 @@ LOCAL_NAMES = {
     'FightActionDropCharacter': 'FightActionThrowCharacter',
     'ExchangeRequestedTradeEvent': 'ExchangePlayerRequestedEvent',
     'TeleportDestination.Anomaly': 'TeleportDestinationAnomaly',
+    'CompassUpdateEvent.PartyMember': 'CompassPartyMember',
     'ArenaStateModeEvent.Mode': 'ArenaStateMode',
     'ArenaStateModeEvent.Mode.Configuration': 'ArenaStateModeConfiguration',
     'SurrenderInfoResponse.SurrenderResponse': 'SurrenderAvailability',
@@ -285,6 +286,12 @@ def adapt(schema, reviewed, previous):
     """Merge reviewed identities without replacing existing C# names or construction policies."""
     check_keys(reviewed, ('messages', 'enums'))
     previous = normalize_mapping(schema, copy.deepcopy(previous))
+    # Identify the installed canonical donor by its envelope, even for staged
+    # copies. Never apply August aliases to another profile or a test schema.
+    aliases = {role: entry['alias'] for role, entry in previous['gameEnvelope'].items()}
+    if aliases == {'Message': 'hea', 'Request': 'hdy', 'Response': 'hdw', 'Event': 'hdx'}:
+        policies = read_mapping(Path(__file__).with_name('retarget-policy.json'))
+        reviewed = with_supplement(reviewed, policies['11-08-2026']['game'])
     result = copy.deepcopy(previous)
     source_messages, source_enums, envelopes = {}, {}, {}
     for alias, source in reviewed['messages'].items():
@@ -371,6 +378,22 @@ def adapt(schema, reviewed, previous):
 
 def read_mapping(path):
     return json.loads(path.read_bytes(), object_pairs_hook=unique)
+
+
+def with_supplement(report, policy):
+    messages = dict(report['messages'])
+    # A reviewed client-flow correction can replace only the exact stale entry.
+    for alias, (stale, reviewed) in policy.get('corrections', {}).items():
+        if messages.get(alias) not in (stale, reviewed):
+            raise ValueError(f'Review the local report correction for {alias}')
+        messages[alias] = reviewed
+    for alias, entry in policy.get('supplement', {}).items():
+        # Permit additional reviewed fields; never overwrite a published field or endpoint.
+        if alias in messages and (messages[alias] | {'fields': entry['fields']} != entry or
+                                  not messages[alias]['fields'].items() <= entry['fields'].items()):
+            raise ValueError(f'Review the local report supplement for {alias}')
+        messages[alias] = entry
+    return {**report, 'messages': messages}
 
 
 def refresh_bindings(schema_path, mapping_path, bindings_path):

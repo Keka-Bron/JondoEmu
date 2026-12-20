@@ -68,6 +68,7 @@ namespace Jondo.Unity.Tests.Social
 
             await speaker.SayAsync(channel, "hello");
             var line = speaker.ReadOnlyEvent<ChatChannelMessageEvent>();
+            Assert.Null(line.Links);
             Assert.Equal(line, elsewhere.ReadOnlyEvent<ChatChannelMessageEvent>());
             Assert.Equal(("hello", channel, speaker.Session.State.CharacterName, speaker.Session.CharacterId, speaker.Session.AccountId),
                 (line.Content, line.Channel, line.SenderName, line.SenderCharacterId, line.SenderAccountId));

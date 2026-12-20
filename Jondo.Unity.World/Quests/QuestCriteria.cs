@@ -27,8 +27,7 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The criterion of a quest: the authored one when there is one, else the catalogue's.</summary>
         public static string Of(int questId, string catalogue)
         {
-            Load();
-            return _criteria!.TryGetValue(questId, out string? written) ? written : catalogue;
+            return Load().Criteria.TryGetValue(questId, out string? written) ? written : catalogue;
         }
 
         /// <summary>
@@ -37,8 +36,7 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public static string OfObjective(int objectiveId)
         {
-            Load();
-            return _objectives!.TryGetValue(objectiveId, out string? written) ? written : "";
+            return Load().Objectives.TryGetValue(objectiveId, out string? written) ? written : "";
         }
 
         /// <summary>For the tests: read the file again.</summary>
@@ -47,11 +45,15 @@ namespace Jondo.Unity.World.Quests
             lock (_lock) { _criteria = null; _objectives = null; }
         }
 
-        private static void Load()
+        /// <summary>
+        /// The tables, read if they are not yet. Returned rather than read again from the fields: a
+        /// content reload (<see cref="Forget"/>) may empty them between the two.
+        /// </summary>
+        private static (Dictionary<int, string> Criteria, Dictionary<int, string> Objectives) Load()
         {
             lock (_lock)
             {
-                if (_criteria != null) return;
+                if (_criteria != null) return (_criteria, _objectives!);
                 var criteria = new Dictionary<int, string>();
                 var objectives = new Dictionary<int, string>();
                 try
@@ -83,6 +85,7 @@ namespace Jondo.Unity.World.Quests
                 }
                 _criteria = criteria;
                 _objectives = objectives;
+                return (criteria, objectives);
             }
         }
     }

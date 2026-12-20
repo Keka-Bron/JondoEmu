@@ -10,11 +10,21 @@ namespace Jondo.Unity.World.Fights
     /// draws the zone off the buffs it is told, and the fight works out who stands in it.
     /// </summary>
     /// <remarks>
-    /// Read off the client's own reading of the rows (its EntityHaloInfo): each halo is a number and
-    /// the caster who put it, a 403 gives it one of its shapes and switches it on, a 404 switches it
-    /// off, a 408 on again, a 409 holds it, and a 434 sets its shape whatever the 403 said. The last
-    /// row of each kind counts. The 432 and 433, one shape up or down, only come for the client's
-    /// preview (they are flagged so) and are not read here.
+    /// Read the way the client reads the rows (its EntityHaloInfo, built by ecf.vpy in 3.8.2.5): a
+    /// halo is a number and the caster who put it, and every row of that pair on the bearer gives it
+    /// a status, of which the highest counts -- the order the rows came in does not:
+    /// <code>
+    ///   403 in force   1  on, with one zone of the row's shape
+    ///   404 in force   2  off
+    ///   408            3  on again
+    ///   409            4  held: off
+    ///   434            -  its shape, whatever the 403 said (the last one)
+    /// </code>
+    /// So a halo switched off by a 404 stays off under a later 403; only a 408 switches it back on,
+    /// or the 404 going. It is on at 1 or 3, and has a zone for each 403 in force. The 403 and the 404
+    /// count only in force (begun, not waiting); the 408, 409 and 434 count as they are. The 432 and
+    /// 433, one shape up or down, only come for the client's preview (they are flagged so) and are
+    /// not read here.
     /// </remarks>
     public static class Halos
     {
@@ -31,32 +41,65 @@ namespace Jondo.Unity.World.Fights
         /// <param name="ShapeIndex">Which of its shapes it has.</param>
         public readonly record struct Halo(int Id, long Caster, int ShapeIndex);
 
-        /// <summary>The halos a fighter carries that are on.</summary>
+        /// <summary>The client's status of a halo, the highest of its rows'.</summary>
+        private const int StatusOn = 1, StatusOff = 2, StatusOnAgain = 3, StatusHeld = 4;
+
+        /// <summary>One halo of one caster on the bearer, as its rows add up.</summary>
+        private sealed class Reading(int id, long caster)
+        {
+            public readonly int Id = id;
+            public readonly long Caster = caster;
+            public readonly List<int> Shapes = new();
+            public int Status;
+            public int Forced = -1;
+
+            public void Raise(int status) => Status = Math.Max(Status, status);
+            public bool IsOn => Status is StatusOn or StatusOnAgain;
+        }
+
+        /// <summary>
+        /// The halos a fighter carries that are on, one for each zone the client draws: a halo with
+        /// two 403 in force of two shapes has two.
+        /// </summary>
         public static List<Halo> Of(Buffs buffs, int round)
         {
-            List<(int Id, long Caster, int Shape, int Set, bool On)>? all = null;
+            List<Reading>? all = null;
             foreach (var row in buffs.Puestos)
             {
-                if (!IsRow(row.EffectId) || row.Dado <= 0 || !row.Vivo(round)) continue;
+                if (!IsRow(row.EffectId) || row.Dado <= 0) continue;
                 all ??= new();
-                int at = all.FindIndex(h => h.Id == row.Dado && h.Caster == row.Quien);
-                if (at < 0)
+                var halo = all.Find(h => h.Id == row.Dado && h.Caster == row.Quien);
+                if (halo == null) all.Add(halo = new Reading(row.Dado, row.Quien));
+                bool inForce = row.Vivo(round);
+                switch (row.EffectId)
                 {
-                    at = all.Count;
-                    all.Add((row.Dado, row.Quien, -1, -1, false));
+                    case Shape when inForce && row.Cara >= 0:
+                        halo.Raise(StatusOn);
+                        halo.Shapes.Add(row.Cara);
+                        break;
+                    case Off when inForce:
+                        halo.Raise(StatusOff);
+                        break;
+                    case On:
+                        halo.Raise(StatusOnAgain);
+                        break;
+                    case Held:
+                        halo.Raise(StatusHeld);
+                        break;
+                    case SetShape:
+                        halo.Forced = row.Cara;
+                        break;
                 }
-                var halo = all[at];
-                all[at] = row.EffectId switch
-                {
-                    Shape => halo with { Shape = row.Cara, On = true },
-                    Off or Held => halo with { On = false },
-                    On => halo with { On = true },
-                    _ => halo with { Set = row.Cara },
-                };
             }
             if (all == null) return [];
-            return all.Where(h => h.On && (h.Shape >= 0 || h.Set >= 0))
-                      .Select(h => new Halo(h.Id, h.Caster, h.Set >= 0 ? h.Set : h.Shape)).ToList();
+            var on = new List<Halo>();
+            foreach (var halo in all.Where(h => h.IsOn))
+                foreach (int shape in halo.Shapes)
+                {
+                    var zone = new Halo(halo.Id, halo.Caster, halo.Forced >= 0 ? halo.Forced : shape);
+                    if (!on.Contains(zone)) on.Add(zone);
+                }
+            return on;
         }
     }
 

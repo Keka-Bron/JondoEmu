@@ -183,6 +183,11 @@ along the way. None of them belongs to the walking itself. What matters is that 
 nothing: it works in the emulator for the same reason single map changes do, and it fails on the
 same maps, since every hop goes through the resolution in 1.4.
 
+On 3.6 the autopilot also asks each zaap trip's price while it plans (`hir`, answered `him`). The
+3.8.2.5 one asks no price: it picks the known zaap nearest its destination itself and sends a
+`TeleportRequest` with no window open (source `Unknown5`), then walks on from there. The server takes
+it as a free trip to a known zaap (`GameVersion.ZaapsFromAnywhere`, see protocol-targets.md).
+
 ### 1.7 Limits
 
 * No pathfinding is validated. Whatever cells the `jrw` claims are accepted, so a modified client can

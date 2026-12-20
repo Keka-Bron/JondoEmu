@@ -114,17 +114,28 @@ def spells(db, tables):
     put(db, 'Spells', ((key, int(row['nameId']), int(row['descriptionId']), row['iconId'], row['typeId'])
                        for key, row in tables('spells').items()))
 
+    # Whether a level's spell goes through the prisons' walls (3.8's ignorePrisonGlyph: the Titans' machinery,
+    # the kill of Zuhul's square). Only a client that has the field gets the column: without it the server
+    # cannot tell those spells, and leaves the prisons' spell rule alone.
+    levels = tables('spelllevels')
+    prison = any('ignorePrisonGlyph' in row for row in levels.values())
+    columns = {name for _, name, *_ in db.execute('PRAGMA table_info(SpellLevels)')}
+    if prison and 'IgnorePrisonGlyph' not in columns:
+        db.execute('ALTER TABLE SpellLevels ADD COLUMN IgnorePrisonGlyph INTEGER NOT NULL DEFAULT 0')
+        columns.add('IgnorePrisonGlyph')
+
     def level(key, row):
         flags = row['m_flags']
         return (key, row['spellId'], row['grade'], row['minPlayerLevel'], row['apCost'], row['minRange'], row['range'],
                 flags & 1, row['maxCastPerTurn'], row['maxCastPerTarget'], compact(row['effects']), flags,
                 *(int(bool(flags & bit)) for bit in (2, 4, 8, 16, 32)), row['criticalHitProbability'],
                 row['initialCooldown'], row['globalCooldown'], row['minCastInterval'], row['maxStack'],
-                row['spellBreed'], row['statesCriterion'], compact(row['criticalEffect']))
+                row['spellBreed'], row['statesCriterion'], compact(row['criticalEffect']),
+                *((int(bool(row.get('ignorePrisonGlyph'))),) if 'IgnorePrisonGlyph' in columns else ()))
 
     # A spell's ranks are the client's: one it dropped would still count as a rank to learn.
     db.executemany('DELETE FROM SpellLevels WHERE SpellId = ?', [(key,) for key in tables('spells')])
-    put(db, 'SpellLevels', (level(key, row) for key, row in tables('spelllevels').items()))
+    put(db, 'SpellLevels', (level(key, row) for key, row in levels.items()))
     pairs = defaultdict(list)
     for _, row in sorted(tables('spellvariants').items()):
         pairs[row['breedId']].extend(spell for spell in row['spellIds'] if spell not in pairs[row['breedId']])
@@ -207,7 +218,8 @@ def item_sets(tables, old, text):
 
 def item_types(tables, old, text):
     return dict(old, types=[dict(id=key, name=text.get(int(row['nameId'])), superTypeId=row['superTypeId'],
-                                 categoryId=row['categoryId'], evolutiveTypeId=row['evolutiveTypeId'],
+                                 categoryId=row['categoryId'], craftXpRatio=row.get('craftXpRatio', -1),
+                                 evolutiveTypeId=row['evolutiveTypeId'],
                                  isInEncyclopedia=bool(row['isInEncyclopedia']))
                             for key, row in sorted(tables('itemtypes').items())])
 

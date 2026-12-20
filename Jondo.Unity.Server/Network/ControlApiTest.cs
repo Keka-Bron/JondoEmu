@@ -607,7 +607,8 @@ namespace Jondo.Unity.Server.Network
                             await GameNodeProxy.DispatchTypedAsync(session, GameNodeProxy.DecodeRequest(session, frame),
                                 new GameEntryService(session, new GameEntryBackend()));
                         else if (GameNodeProxy.DecodeRequest(session, frame) is { Content: Game.SpellVariantActivationRequest or Game.ObjectUseRequest or Game.ObjectSetPositionRequest
-                            or Game.ExchangeSetCraftRecipeRequest or Game.ExchangeReadyRequest or Game.ExchangeMoveKamaRequest } itemFrame)
+                            or Game.ExchangeSetCraftRecipeRequest or Game.ExchangeReadyRequest or Game.ExchangeMoveKamaRequest
+                            or Game.CosmeticInventoryAddObjectsRequest or Game.OutfitEquipObjectBestSlotRequest or Game.OutfitSaveRequest } itemFrame)
                             await GameNodeProxy.DispatchTypedAsync(session, itemFrame, new GameEntryService(session, new GameEntryBackend()));
                         // An NPC clicked for one of its actions (Gobiere Trokeur's «Intercambiar»), and a
                         // stack laid on his barter's table.
@@ -631,10 +632,6 @@ namespace Jondo.Unity.Server.Network
                             await QuestHandler.StartFromDocumentAsync(session, start);
                         // The alliance editor's founding, without walking to the Temple's door.
                         else if (op == Op.Mdk) await AllianceHandler.CreateAsync(stream, frame);
-                        // The appearance window: a garment into the collection, put on, and the look saved.
-                        else if (op == "lyn") await CosmeticCollectionHandler.AddAsync(stream, frame);
-                        else if (op == Op.Lys) await AppearanceHandler.WearAsync(stream, frame);
-                        else if (op == Op.Lxs) await WardrobeHandler.SaveAsync(session, frame);
                         else throw new InvalidOperationException($"op {op} is not one the harness sends");
                     }
                     finally
@@ -1169,7 +1166,7 @@ namespace Jondo.Unity.Server.Network
                             f.Todos.ToDictionary(x => x.Id, x => x.Buffs.Puestos.Where(r => r.Estado != 0).Select(r => r.Estado).ToHashSet()),
                             f.Glifos.Select(g => g.Id).ToHashSet(), f.RoundNumber, SpellHalos.Now(f));
             }
-            void OnAfter(FightInstance f, Fighter caster, int spell, int grade, int cell)
+            void OnAfter(FightInstance f, Fighter caster, int spell, int grade, int cell, IReadOnlyList<string> written)
             {
                 if (f != fight) return;
                 lock (gate)
@@ -1184,7 +1181,7 @@ namespace Jondo.Unity.Server.Network
                     try
                     {
                         effects = VerifyEffects(f, caster, spell, Math.Max(1, grade), s.Round, s.Before, s.States, newRows, newGlyphs, RoleOf,
-                                                aimed == null ? null : RoleOf(aimed), castCell: cell, halosBefore: s.Halos);
+                                                aimed == null ? null : RoleOf(aimed), written, cell, s.Halos);
                     }
                     catch (Exception ex) { effects = new List<object> { new { error = ex.Message } }; }
                     var changes = f.Todos.Select(x =>
@@ -1520,6 +1517,11 @@ namespace Jondo.Unity.Server.Network
                    + (counters.Count > 0 ? "; " + string.Join(", ", counters) : "");
         }
 
+        /// <summary>A blow reckoned as a share of a life: the caster's (85-89, 275-279), the target's (1067-1071) or an eroded one (1092-1096, 1118-1122).</summary>
+        internal static bool IsShareOfALife(int effectId)
+            => Managers.EffectEngine.PegaSegunLaVidaDelLanzador(effectId) || Managers.EffectEngine.PegaSegunLoErosionado(effectId)
+               || Managers.EffectEngine.ModoDe(effectId) == Managers.EffectEngine.ModoDeDano.VidaDelObjetivo;
+
         internal static List<object> VerifyEffects(FightInstance fight, Fighter me, int spell, int grade, int round,
             Dictionary<long, (int CurrentHP, int CurrentAP, int CurrentMP, int CellId, int Count, bool IsAlive)> before,
             Dictionary<long, HashSet<int>> statesBefore, List<(Fighter Who, Buff Row)> newRows, List<Glifo> newGlyphs,
@@ -1700,9 +1702,14 @@ namespace Jondo.Unity.Server.Network
                         var zone = Managers.EffectEngine.CasillasDelEfecto(e, pullerAt.CellId, castCell);
                         var board = FightHandler.BoardOf(fight);
                         var (mx, my) = MapGeometry.CellToPoint(castCell);
+                        // Only whom the row names: its mask's side and states, and, for a zone that
+                        // reaches only who is in sight of its middle, not one hidden from it. Tiama's
+                        // 33367 («A», in sight only) found her allies free to move and was read as
+                        // missing on a player adjacent to her or out of her sight.
                         bool couldMove = fight.Todos.Any(f =>
                         {
                             if (!f.IsAlive || f.CellId == castCell || !zone.Contains(f.CellId)) return false;
+                            if (!Managers.EffectEngine.LeNombra(fight, me, f, e, castCell)) return false;
                             var (fx, fy) = MapGeometry.CellToPoint(f.CellId);
                             int toward = MapGeometry.PointToCell(fx + Math.Sign(mx - fx), fy + Math.Sign(my - fy));
                             return toward >= 0 && board.Walkable(toward) && !fight.Todos.Any(o => o.IsAlive && o.CellId == toward);
@@ -1710,7 +1717,7 @@ namespace Jondo.Unity.Server.Network
                         if (!couldMove)
                         {
                             verdict = "blocked";
-                            observed = $"nobody in its zone {(char)e.Forma}{e.Tamano} around cell {castCell} had a free cell toward its middle";
+                            observed = $"nobody its row names in its zone {(char)e.Forma}{e.Tamano} around cell {castCell} had a free cell toward its middle";
                         }
                     }
                     // Teleported to the aimed cell when somebody stands on it: nowhere to land. The
@@ -1869,7 +1876,12 @@ namespace Jondo.Unity.Server.Network
                          || lower.Contains("daños") && !lower.Contains("%") && e.Duration == 0 || lower.Contains("robo") && e.Duration == 0
                          // "-N% PdV" (1048) and "-N PdV" (1047): life that goes at once, whatever
                          // duration the level writes.
-                         || e.EffectId == 1048 || e.EffectId == 1047)
+                         || e.EffectId == 1048 || e.EffectId == 1047
+                         // And the blows reckoned as a share of a life (the caster's, 85-89; the life
+                         // he has lost, 275-279; the target's, 1067-1071; an eroded one, 1092-1096 and
+                         // 1118-1122): the "%" of their texts kept them out of the damage above, and
+                         // spell 33506's two read "no-rule".
+                         || e.Duration == 0 && IsShareOfALife(e.EffectId))
                 {
                     verdict = lostLife.Count > 0 ? "applied" : "missing";
                     observed = lostLife.Count > 0 ? "life lost: " + string.Join(", ", lostLife.Select(f => $"{roleOf(f)} {f.Id} {f.CurrentHP - before[f.Id].CurrentHP}")) + $" (dice {min}-{max})"
@@ -1961,6 +1973,15 @@ namespace Jondo.Unity.Server.Network
                 {
                     verdict = "conditional";
                     observed = $"the caster's condition did not hold (mask {e.TargetMask}); the rows seen are another variant's";
+                }
+                // The same for what it asks of his counters and of the halos he carries (*Ct, *HCH),
+                // as the cast found them: Inspiración's +120 at counter 33276 = 3 was read off the
+                // +80 its Ct = 2 sibling left, and the client, which showed the 80, as not showing the 120.
+                else if (depth == 0 && verdict != "missing" && halosBefore != null && !SpellHalos.CasterMetIn(halosBefore, me, e.TargetMask))
+                {
+                    verdict = "conditional";
+                    observed = $"the caster's condition did not hold (mask {e.TargetMask}; {HalosAndCountersFound(me, e.TargetMask, halosBefore, roleOf)}); "
+                               + "the rows seen are another variant's";
                 }
                 if ((e.Probabilidad > 0 && e.Probabilidad < 100 || gate == "chance") && verdict == "missing") verdict = "chance";
                 // An effect whose mask asks for a state (E, *E: the target's or the caster's) that

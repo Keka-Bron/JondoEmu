@@ -12,6 +12,13 @@ api = runpy.run_path(str(IMPORT / 'retarget-remap.py'))
 
 
 class RetargetTests(unittest.TestCase):
+    def test_supplements_reject_conflicting_published_fields_and_roles(self):
+        entry = {'name': 'Notice', 'kind': 'event', 'fields': {'a': 'title', 'b': 'text'}}
+        policy = {'supplement': {'notice': entry}}
+        for conflict in ({'kind': 'response'}, {'fields': {'b': 'other'}}, {'fields': {'c': 'extra'}}):
+            with self.subTest(conflict=conflict), self.assertRaisesRegex(ValueError, 'supplement for notice'):
+                api['game'].with_supplement({'messages': {'notice': entry | conflict}}, policy)
+
     def test_unexplained_missing_member_fails_and_stale_exception_fails(self):
         local = {'messages': {'old': {'name': 'Notice', 'fields': {'a': 'LocalTitle'}}}, 'enums': {}}
         donor = {'messages': {'old': {'name': 'Notice', 'fields': {'a': 'title'}}}, 'enums': {}}
@@ -39,6 +46,14 @@ class RetargetTests(unittest.TestCase):
             shutil.copytree(IMPORT, script_dir)
             for project in projects:
                 shutil.copytree(repo / project / 'Mappings', root / project / 'Mappings')
+            # Refresh the canonical donor first. Published reports omit locally
+            # maintained messages that must survive this step and both retargets.
+            canonical = Path(projects[0], 'Mappings', 'game-3.6.10.10.json')
+            subprocess.run([sys.executable, str(script_dir / 'import-game.py'), '--bindings-only',
+                            '--schema', str(repo / projects[0] / 'Schemas/game-3.6.10.10.proto'),
+                            '--mapping', str(remap / 'out/11-08-2026/reports/mapping.json'),
+                            '--bindings', str(root / canonical)], check=True)
+            self.assertEqual((repo / canonical).read_bytes(), (root / canonical).read_bytes())
             for build, version in api['PROFILES'].items():
                 subprocess.run([sys.executable, str(script_dir / 'retarget-remap.py'), '--remap', str(remap),
                                 '--build', build], check=True)

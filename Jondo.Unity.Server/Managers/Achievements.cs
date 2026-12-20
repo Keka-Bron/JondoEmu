@@ -765,7 +765,7 @@ namespace Jondo.Unity.Server.Managers
                 // level 1 by leaving the tutorial, shows 115 there and not the 241 of level 2.
                 int earnedAt = log.LevelOf(id);
                 var payout = log.Payout(id, earnedAt > 0 ? earnedAt : state.CharacterLevel,
-                                        CombatExperience.CharacterBonusPercent);
+                                        CombatExperience.BonusPercent(state));
                 bool itemsTaken = ItemsTaken(id);
                 if (!log.MarkClaimed(id)) continue;
                 Titles.Grant(state.CharacterId, payout.Titles);

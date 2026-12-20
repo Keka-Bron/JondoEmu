@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -54,63 +55,6 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>What an announcement asks for, as the creation form (jnv) sends it.</summary>
         public sealed record Spec(int Type, int ActivityId, int GroupSize, bool AutoJoin, IReadOnlyList<int> Tags,
                                   IReadOnlyList<int> Successes, int MinLevel, string Description);
-
-        // ─── The client's codes ─────────────────────────────────────────────
-
-        /// <summary>Creating or editing (jmr, read by fgr.beqw and beqy).</summary>
-        public static class CreateCode
-        {
-            public const int Ok = 0;
-            public const int InvalidTags = 3;
-            public const int InvalidDescription = 4;
-            public const int NotOwned = 5;
-            public const int AlreadyOwned = 6;
-            public const int InvalidGroupSize = 7;
-            public const int InvalidActivityType = 8;
-            public const int AlreadyMember = 10;
-            public const int InvalidLevel = 17;
-        }
-
-        /// <summary>Applying (jnl, read by fgr.bequ).</summary>
-        public static class ApplyCode
-        {
-            public const int Applied = 0;
-            public const int Joined = 1;
-            public const int InvalidAnnounce = 4;
-            public const int CriteriaForPlayer = 5;
-            public const int LobbyFullApply = 6;
-            public const int LobbyFullMember = 7;
-            public const int BlackListed = 9;
-            public const int AlreadyApplying = 10;
-            public const int PlayerFullApply = 11;
-            public const int AlreadyMember = 12;
-            public const int AlreadyOwner = 13;
-        }
-
-        /// <summary>Leaving or taking an application back (joi, read by fgr.beqv).</summary>
-        public static class LeaveCode
-        {
-            public const int Ok = 0;
-            public const int InvalidAnnounce = 4;
-            public const int NotInLobby = 5;
-        }
-
-        /// <summary>The owner's answer to an applicant (jpc, read by fgr.bera).</summary>
-        public static class AnswerCode
-        {
-            public const int Rejected = 0;
-            public const int Accepted = 1;
-            public const int NotOwned = 3;
-            public const int LobbyFull = 4;
-            public const int NoApplier = 5;
-        }
-
-        /// <summary>Deleting (jni, read by fgr.beqx).</summary>
-        public static class DeleteCode
-        {
-            public const int Ok = 0;
-            public const int NotAuthor = 3;
-        }
 
         // ─── Limits ─────────────────────────────────────────────────────────
 
@@ -186,16 +130,18 @@ namespace Jondo.Unity.Server.Managers
         /// A player posts an announcement; he is its owner and first member. One at a time, and not
         /// while he is someone else's member.
         /// </summary>
-        public static (int Code, Lobby Lobby) Create(Player owner, Spec spec)
+        public static (LobbyWriteResult Code, Lobby? Lobby) Create(Player owner, Spec spec, bool clearApplications = true,
+            IReadOnlyList<Player>? party = null)
         {
-            if (spec.Type < FirstType || spec.Type > LastType) return (CreateCode.InvalidActivityType, null);
-            if (spec.GroupSize < MinGroupSize || spec.GroupSize > MaxGroupSize) return (CreateCode.InvalidGroupSize, null);
-            if ((spec.Description ?? "").Length > MaxDescription) return (CreateCode.InvalidDescription, null);
-            if (spec.MinLevel < 0) return (CreateCode.InvalidLevel, null);
+            if (spec.Type < FirstType || spec.Type > LastType) return (LobbyWriteResult.InvalidActivityType, null);
+            if (spec.GroupSize < MinGroupSize || spec.GroupSize > MaxGroupSize) return (LobbyWriteResult.InvalidGroupSize, null);
+            if ((spec.Description ?? "").Length > MaxDescription) return (LobbyWriteResult.InvalidDescription, null);
+            if (spec.MinLevel < 0) return (LobbyWriteResult.InvalidLevel, null);
             lock (_lock)
             {
-                if (_all.Any(l => l.Owner.CharacterId == owner.CharacterId)) return (CreateCode.AlreadyOwned, null);
-                if (_all.Any(l => l.Members.Any(m => m.CharacterId == owner.CharacterId))) return (CreateCode.AlreadyMember, null);
+                if (OwnedBy(owner.CharacterId) != null) return (LobbyWriteResult.AlreadyOwned, null);
+                if (JoinedBy(owner.CharacterId) != null) return (LobbyWriteResult.AlreadyMember, null);
+                if (!clearApplications && AppliedBy(owner.CharacterId).Count != 0) return (LobbyWriteResult.AlreadyApplying, null);
 
                 var lobby = new Lobby
                 {
@@ -210,36 +156,48 @@ namespace Jondo.Unity.Server.Managers
                     Owner = owner,
                 };
                 lobby.Members.Add(owner);
-                // Posting takes back his applications elsewhere: he cannot wait on two sides.
+#if JONDO_MODERN_PROTOCOL
+                // Only the author can consent to clearing their applications. Leave other
+                // players' commitments intact, and keep a seat open for recruitment.
+                foreach (var member in party ?? [])
+                {
+                    long id = member.CharacterId;
+                    if (member.Level < spec.MinLevel || lobby.Members.Any(m => m.CharacterId == id)
+                        || _all.Any(l => l.Members.Any(m => m.CharacterId == id) || l.Applicants.Any(a => a.CharacterId == id)))
+                        continue;
+                    lobby.Members.Add(member);
+                    if (lobby.IsFull) return (LobbyWriteResult.FullWithPartyMembers, null);
+                }
+#endif
                 foreach (var other in _all) other.Applicants.RemoveAll(a => a.CharacterId == owner.CharacterId);
                 _all.Add(lobby);
-                return (CreateCode.Ok, lobby);
+                return (LobbyWriteResult.Success, lobby);
             }
         }
 
         /// <summary>The owner edits his announcement: its tags and its text (jov).</summary>
-        public static (int Code, Lobby Lobby) Edit(long ownerId, IReadOnlyList<int> tags, string description)
+        public static (LobbyWriteResult Code, Lobby? Lobby) Edit(long ownerId, IReadOnlyList<int> tags, string description)
         {
-            if ((description ?? "").Length > MaxDescription) return (CreateCode.InvalidDescription, null);
+            if ((description ?? "").Length > MaxDescription) return (LobbyWriteResult.InvalidDescription, null);
             lock (_lock)
             {
                 var lobby = _all.FirstOrDefault(l => l.Owner.CharacterId == ownerId);
-                if (lobby == null) return (CreateCode.NotOwned, null);
+                if (lobby == null) return (LobbyWriteResult.NotOwned, null);
                 lobby.Tags = (tags ?? Array.Empty<int>()).ToList();
                 lobby.Description = description ?? "";
-                return (CreateCode.Ok, lobby);
+                return (LobbyWriteResult.Success, lobby);
             }
         }
 
         /// <summary>The owner takes his announcement down; whoever was in it or waiting on it is out.</summary>
-        public static (int Code, Lobby Lobby) Delete(long ownerId, string uid)
+        public static (LobbyDeleteResult Code, Lobby? Lobby) Delete(long ownerId, string uid)
         {
             lock (_lock)
             {
                 var lobby = _all.FirstOrDefault(l => l.Uid == uid);
-                if (lobby == null || lobby.Owner.CharacterId != ownerId) return (DeleteCode.NotAuthor, null);
+                if (lobby == null || lobby.Owner.CharacterId != ownerId) return (LobbyDeleteResult.NotAuthor, null);
                 _all.Remove(lobby);
-                return (DeleteCode.Ok, lobby);
+                return (LobbyDeleteResult.Success, lobby);
             }
         }
 
@@ -247,32 +205,31 @@ namespace Jondo.Unity.Server.Managers
         /// A player applies to an announcement: in at once when it takes anyone (AutoJoin), waiting
         /// for the owner's answer otherwise.
         /// </summary>
-        public static (int Code, Lobby Lobby) Apply(Player player, string uid)
+        public static (LobbyApplyResult Code, Lobby? Lobby) Apply(Player player, string uid)
         {
             lock (_lock)
             {
                 var lobby = _all.FirstOrDefault(l => l.Uid == uid);
-                if (lobby == null) return (ApplyCode.InvalidAnnounce, null);
+                if (lobby == null) return (LobbyApplyResult.InvalidAnnouncement, null);
                 long id = player.CharacterId;
-                if (lobby.Owner.CharacterId == id) return (ApplyCode.AlreadyOwner, lobby);
-                if (_all.Any(l => l.Owner.CharacterId == id)) return (ApplyCode.AlreadyOwner, lobby);
-                if (_all.Any(l => l.Members.Any(m => m.CharacterId == id))) return (ApplyCode.AlreadyMember, lobby);
-                if (lobby.Applicants.Any(a => a.CharacterId == id)) return (ApplyCode.AlreadyApplying, lobby);
-                if (lobby.Rejected.Any(r => r.CharacterId == id)) return (ApplyCode.BlackListed, lobby);
-                if (player.Level < lobby.MinLevel) return (ApplyCode.CriteriaForPlayer, lobby);
-                if (lobby.IsFull) return (ApplyCode.LobbyFullMember, lobby);
+                if (_all.Any(l => l.Owner.CharacterId == id)) return (LobbyApplyResult.AlreadyOwner, lobby);
+                if (_all.Any(l => l.Members.Any(m => m.CharacterId == id))) return (LobbyApplyResult.AlreadyMember, lobby);
+                if (lobby.Applicants.Any(a => a.CharacterId == id)) return (LobbyApplyResult.AlreadyApplying, lobby);
+                if (lobby.Rejected.Any(r => r.CharacterId == id)) return (LobbyApplyResult.Blacklisted, lobby);
+                if (player.Level < lobby.MinLevel) return (LobbyApplyResult.CriteriaNotMet, lobby);
+                if (lobby.IsFull) return (LobbyApplyResult.MembersFull, lobby);
 
                 if (lobby.AutoJoin)
                 {
                     foreach (var other in _all) other.Applicants.RemoveAll(a => a.CharacterId == id);
                     lobby.Members.Add(player);
-                    return (ApplyCode.Joined, lobby);
+                    return (LobbyApplyResult.Joined, lobby);
                 }
-                if (lobby.Applicants.Count >= MaxApplicants) return (ApplyCode.LobbyFullApply, lobby);
+                if (lobby.Applicants.Count >= MaxApplicants) return (LobbyApplyResult.ApplicationsFull, lobby);
                 if (_all.Count(l => l.Applicants.Any(a => a.CharacterId == id)) >= MaxApplications)
-                    return (ApplyCode.PlayerFullApply, lobby);
+                    return (LobbyApplyResult.PlayerApplicationsFull, lobby);
                 lobby.Applicants.Add(player);
-                return (ApplyCode.Applied, lobby);
+                return (LobbyApplyResult.Pending, lobby);
             }
         }
 
@@ -280,26 +237,26 @@ namespace Jondo.Unity.Server.Managers
         /// A player leaves an announcement he is a member of, or takes his application back (jny).
         /// What he was in it, for whom to tell.
         /// </summary>
-        public static (int Code, Lobby Lobby, Player Was, bool WasMember) Leave(long characterId, string uid)
+        public static (LobbyLeaveResult Code, Lobby? Lobby, Player? Was, bool WasMember) Leave(long characterId, string uid)
         {
             lock (_lock)
             {
                 var lobby = _all.FirstOrDefault(l => l.Uid == uid);
-                if (lobby == null) return (LeaveCode.InvalidAnnounce, null, null, false);
-                if (lobby.Owner.CharacterId == characterId) return (LeaveCode.NotInLobby, lobby, null, false);
+                if (lobby == null) return (LobbyLeaveResult.InvalidAnnouncement, null, null, false);
+                if (lobby.Owner.CharacterId == characterId) return (LobbyLeaveResult.NotInLobby, lobby, null, false);
                 var member = lobby.Members.FirstOrDefault(m => m.CharacterId == characterId);
                 if (member != null)
                 {
                     lobby.Members.Remove(member);
-                    return (LeaveCode.Ok, lobby, member, true);
+                    return (LobbyLeaveResult.Success, lobby, member, true);
                 }
                 var applicant = lobby.Applicants.FirstOrDefault(a => a.CharacterId == characterId);
                 if (applicant != null)
                 {
                     lobby.Applicants.Remove(applicant);
-                    return (LeaveCode.Ok, lobby, applicant, false);
+                    return (LobbyLeaveResult.Success, lobby, applicant, false);
                 }
-                return (LeaveCode.NotInLobby, lobby, null, false);
+                return (LobbyLeaveResult.NotInLobby, lobby, null, false);
             }
         }
 
@@ -307,39 +264,39 @@ namespace Jondo.Unity.Server.Managers
         /// The owner answers an applicant (jom): in as a member, or out to the rejected, who cannot
         /// apply again until the owner throws them away (<see cref="Free"/>).
         /// </summary>
-        public static (int Code, Lobby Lobby, Player Applicant) Answer(long ownerId, string applicantUid, bool accept)
+        public static (LobbyAnswerApplicationResult Code, Lobby? Lobby, Player? Applicant) Answer(long ownerId, string applicantUid, bool accept)
         {
             lock (_lock)
             {
                 var lobby = _all.FirstOrDefault(l => l.Owner.CharacterId == ownerId);
-                if (lobby == null) return (AnswerCode.NotOwned, null, null);
+                if (lobby == null) return (LobbyAnswerApplicationResult.NotOwned, null, null);
                 var applicant = lobby.Applicants.FirstOrDefault(a => a.Uid == applicantUid);
-                if (applicant == null) return (AnswerCode.NoApplier, lobby, null);
-                if (accept && lobby.IsFull) return (AnswerCode.LobbyFull, lobby, applicant);
+                if (applicant == null) return (LobbyAnswerApplicationResult.NoApplicant, lobby, null);
+                if (accept && lobby.IsFull) return (LobbyAnswerApplicationResult.ApplicantsFull, lobby, applicant);
 
                 lobby.Applicants.Remove(applicant);
                 if (!accept)
                 {
                     lobby.Rejected.Add(applicant);
-                    return (AnswerCode.Rejected, lobby, applicant);
+                    return (LobbyAnswerApplicationResult.Rejected, lobby, applicant);
                 }
                 if (_all.Any(l => l.Owner.CharacterId == applicant.CharacterId || l.Members.Any(m => m.CharacterId == applicant.CharacterId)))
-                    return (AnswerCode.NoApplier, lobby, applicant);
+                    return (LobbyAnswerApplicationResult.NoApplicant, lobby, applicant);
                 foreach (var other in _all) other.Applicants.RemoveAll(a => a.CharacterId == applicant.CharacterId);
                 var joined = applicant with { Since = DateTime.UtcNow };
                 lobby.Members.Add(joined);
-                return (AnswerCode.Accepted, lobby, joined);
+                return (LobbyAnswerApplicationResult.Accepted, lobby, joined);
             }
         }
 
         /// <summary>The owner throws rejected applicants away (joh): they may apply again.</summary>
-        public static List<Player> Free(long ownerId, IEnumerable<string> uids)
+        public static List<Player>? Free(long ownerId, IEnumerable<string> uids)
         {
             var wanted = uids.ToHashSet();
             lock (_lock)
             {
                 var lobby = _all.FirstOrDefault(l => l.Owner.CharacterId == ownerId);
-                if (lobby == null) return new List<Player>();
+                if (lobby == null) return null;
                 var freed = lobby.Rejected.Where(r => wanted.Contains(r.Uid)).ToList();
                 lobby.Rejected.RemoveAll(r => wanted.Contains(r.Uid));
                 return freed;

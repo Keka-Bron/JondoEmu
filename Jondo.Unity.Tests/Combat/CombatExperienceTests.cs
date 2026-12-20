@@ -5,6 +5,7 @@ using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Xunit;
+using ServerExperienceModifierEvent = Jondo.Unity.Protocol.Game.ServerExperienceModifierEvent;
 
 namespace Jondo.Unity.Tests.Combat
 {
@@ -23,7 +24,7 @@ namespace Jondo.Unity.Tests.Combat
         {
             GuildStore.ConnectionStringOverride = null;
             TestDatabases.ReleasePool(file);
-            File.Delete(file);
+            try { File.Delete(file); } catch (IOException) { }
         }
 
         [Theory]
@@ -233,8 +234,146 @@ namespace Jondo.Unity.Tests.Combat
             using var context = SessionContext.Push(session);
 
             Assert.Equal(5, CombatExperience.ItemBonusPercent());
+            // Added to the character's own 5: the hox's one figure says 110.
+            Assert.Equal(10, CombatExperience.BonusPercent(session.State));
             item.Position = Equipment.Bag;
             Assert.Equal(0, CombatExperience.ItemBonusPercent());
+            Assert.Equal(CombatExperience.CharacterBonusPercent, CombatExperience.BonusPercent(session.State));
+        }
+
+        /// <summary>A winner in session, wearing the Dofus de la Fuente («Experiencia x105%») or not.</summary>
+        private static GameSession Winner(long id, bool wearsTheSourceDofus)
+        {
+            var session = GameSession.SinSocket();
+            session.BindAccount(id, 1);
+            session.State.CharacterId = id;
+            session.State.CharacterLevel = 100;
+            session.EnterWorld();
+            if (wearsTheSourceDofus)
+            {
+                var dofus = new Equipment.Item { Uid = 1, Template = 34577, Position = 9 };
+                dofus.Effects.Add(new Equipment.ItemEffect(CombatExperience.ExperienceMultiplierEffect, 105, 0, 0));
+                session.State.EquipmentItems[1] = dofus;
+            }
+            Assert.True(SessionRegistry.Register(session));
+            return session;
+        }
+
+        /// <summary>«Experiencia x105% (excepto en arenas)»: a fight against monsters pays five percent more.</summary>
+        [Fact]
+        public void The_Source_Dofus_pays_five_percent_more_against_monsters()
+        {
+            const long plain = 8_999_041, wearing = 8_999_042;
+            var sessions = new[] { Winner(plain, false), Winner(wearing, true) };
+            try
+            {
+                long Paid(long id)
+                {
+                    var fight = new FightInstance(id, 1);
+                    fight.AddPlayer(new Fighter { Id = id, Level = 100, MaxHP = 100, CurrentHP = 100 });
+                    fight.AddMonster(new Fighter { Id = -1, Level = 100, MaxHP = 100, CurrentHP = 0,
+                        IsMonster = true, XpReward = 10000 });
+                    FightHandler.PlanRewards(fight);
+                    return FightHandler.RewardOf(fight, id).Xp;
+                }
+
+                long without = Paid(plain), with = Paid(wearing);
+                Assert.True(with > without);
+                // One factor, as the client's tooltip has one figure (hox 110): the dofus's 5 is
+                // added to the character's 5, not paid on top of what that 5 already gave.
+                long share = CombatExperience.Share(10000, 100, new[] { 100 }, 100, 100);
+                Assert.Equal(CombatExperience.WithCharacterBonus(share, CombatExperience.CharacterBonusPercent), without);
+                Assert.Equal(CombatExperience.WithCharacterBonus(share, CombatExperience.CharacterBonusPercent + 5), with);
+                Assert.NotEqual(CombatExperience.WithCharacterBonus(without, 5), with);
+            }
+            finally
+            {
+                foreach (var session in sessions) SessionRegistry.Unregister(session);
+            }
+        }
+
+        /// <summary>
+        /// A dream is no arena: its fight pays the intensity's experience and then the winner's
+        /// bonus, the Dofus de la Fuente's 5 added to his own 5.
+        /// </summary>
+        [Theory]
+        [InlineData(1)]
+        [InlineData(6)]
+        public void A_dream_fight_pays_the_winner_s_bonus_and_the_Source_Dofus_s(int difficulty)
+        {
+            const long plain = 8_999_061, wearing = 8_999_062;
+            var sessions = new[] { Winner(plain, false), Winner(wearing, true) };
+            try
+            {
+                long dream = FightHandler.DreamExperience(10000, difficulty);
+                Assert.Equal(CombatExperience.WithCharacterBonus(dream, 5),
+                             FightHandler.DreamExperienceFor(10000, difficulty, sessions[0].State));
+                Assert.Equal(CombatExperience.WithCharacterBonus(dream, 10),
+                             FightHandler.DreamExperienceFor(10000, difficulty, sessions[1].State));
+            }
+            finally
+            {
+                foreach (var session in sessions) SessionRegistry.Unregister(session);
+            }
+        }
+
+        /// <summary>
+        /// The hox carries the whole bonus, which the client's tooltips multiply by: 105 bare, 110
+        /// with the Dofus de la Fuente, at world entry and again when it is put on or taken off.
+        /// </summary>
+        [Fact]
+        public async Task The_hox_carries_the_Source_Dofus_s_bonus_and_is_sent_again_when_it_changes()
+        {
+            const long who = 8_999_071;
+            var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+            var packets = new List<byte[]>();
+            var session = new GameSession(codec, packet => { packets.Add(packet); return System.Threading.Tasks.Task.CompletedTask; });
+            session.BindAccount(who, 1);
+            session.State.CharacterId = who;
+            var dofus = new Equipment.Item { Uid = 1, Template = 34577, Position = Equipment.Bag };
+            dofus.Effects.Add(new Equipment.ItemEffect(CombatExperience.ExperienceMultiplierEffect, 105, 0, 0));
+            session.State.EquipmentItems[1] = dofus;
+
+            Assert.Equal(new ServerExperienceModifierEvent(105, 105, 100), ExperienceLimitHandler.Settings(100, CombatExperience.BonusPercent(session.State)));
+            int before = CombatExperience.BonusPercent(session.State);
+            await ExperienceLimitHandler.BonusChangedAsync(session, before);
+            Assert.Empty(packets);   // nothing changed, nothing sent
+
+            dofus.Position = 9;
+            Assert.Equal(new ServerExperienceModifierEvent(110, 105, 100), ExperienceLimitHandler.Settings(100, CombatExperience.BonusPercent(session.State)));
+            await ExperienceLimitHandler.BonusChangedAsync(session, before);
+            var sent = Assert.Single(packets.Select(packet => codec.Decode(packet).Content).OfType<ServerExperienceModifierEvent>());
+            Assert.Equal(new ServerExperienceModifierEvent(110, 105, ExperienceLimit.Of(who)), sent);
+        }
+
+        /// <summary>
+        /// «Excepto en arenas»: the Koliseo (FightRules.Koliseo, the arena's rules) pays its own
+        /// experience, the same with the dofus as without it.
+        /// </summary>
+        [Fact]
+        public void The_Source_Dofus_pays_nothing_more_in_the_Koliseo()
+        {
+            const long plain = 8_999_051, wearing = 8_999_052;
+            var sessions = new[] { Winner(plain, false), Winner(wearing, true) };
+            try
+            {
+                long Paid(long id)
+                {
+                    var fight = new FightInstance(id, 1) { Reglas = FightRules.Koliseo, KoliseoMode = 1 };
+                    fight.AddPlayer(new Fighter { Id = id, Level = 100, MaxHP = 100, CurrentHP = 100 });
+                    fight.AddOpponent(new Fighter { Id = id + 100, Level = 100, MaxHP = 100, CurrentHP = 0 });
+                    FightHandler.PlanRewards(fight);
+                    return FightHandler.RewardOf(fight, id).Xp;
+                }
+
+                long without = Paid(plain);
+                Assert.True(without > 0);
+                Assert.Equal(without, Paid(wearing));
+            }
+            finally
+            {
+                foreach (var session in sessions) SessionRegistry.Unregister(session);
+            }
         }
     }
 }
