@@ -111,6 +111,61 @@ public sealed class VulkaniaClanTests
         finally { Clean(character); }
     }
 
+    [Theory]
+    [InlineData(50, 926, 5619, 3144)]
+    [InlineData(51, 927, 5620, 3165)]
+    [InlineData(100, 927, 5620, 3165)]
+    [InlineData(101, 928, 5621, 3166)]
+    [InlineData(150, 928, 5621, 3166)]
+    [InlineData(151, 929, 5622, 3167)]
+    public async Task Each_crater_tier_hides_the_report_until_the_last_kill(int level, int quest, int objective, int monster)
+    {
+        const long map = 76286989;
+        long character = 8_900_927_000L + level;
+        DatabaseManager.EnsureProgressionTables();
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        Npcs.Initialize();
+        Clean(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, map);
+            var session = pipe.Session;
+            using var scope = SessionContext.Push(session);
+            session.State.CharacterLevel = level;
+            QuestEngine.LoadFrom(character);
+            var log = QuestEngine.Log!;
+            log.Restore(935, 0, "", true);
+            async Task Reply(int line, int reply)
+            {
+                session.State.OpenDialogueNpcId = 1606;
+                session.State.OpenDialogueMapId = map;
+                session.State.OpenDialogueMessage = session.State.LastNpcQuestion = line;
+                session.State.LastNpcReplies = new long[] { reply };
+                await NpcHandler.ReplyAsync(session, new Game.NpcDialogReplyRequest(reply));
+            }
+
+            await Reply(11665, 13005);
+            Assert.True(log.Active(quest));
+            Assert.Single(log.Doing(), q => q.QuestId is >= 926 and <= 929);
+            int before = Equipment.HowMany(13218);
+            foreach (int total in new[] { 7, 14, 15 })
+            {
+                var fight = new FightInstance(9_927_000 + total, 75762694);
+                fight.AddPlayer(new Fighter { Id = character, TeamId = 0, MaxHP = 100, CurrentHP = 100 });
+                for (int i = 1; i <= (total == 15 ? 1 : 7); i++)
+                    fight.AddMonster(new Fighter { Id = -i, TeamId = 1, IsMonster = true,
+                        MonsterId = monster, MaxHP = 1, CurrentHP = 0 });
+                await QuestWatcher.FightEndedAsync(session, fight, true);
+                Assert.Equal(total == 15, log.ObjectiveDone(objective));
+                await Reply(11664, 13013);
+                Assert.Equal(total == 15, log.Finished(quest));
+                Assert.Equal(before + (total == 15 ? 1 : 0), Equipment.HowMany(13218));
+            }
+        }
+        finally { Clean(character); }
+    }
+
     private static void Clean(long character)
     {
         foreach (int quest in FollowedQuests.Of(character)) FollowedQuests.Unfollow(character, quest);
