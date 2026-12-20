@@ -14529,8 +14529,11 @@ namespace Jondo.Unity.Server.Handlers
             // What losing costs, against monsters (FightDefeat.cs): the energy, half the life, and
             // the saved Zaap to use if there is no more specific destination. Apply the penalties
             // before the kub, which shows the energy and life.
+            // And a win in the same fights keeps the life it ended with (1 for a fallen winner);
+            // the fights that cost nothing to lose -- challenge, koliseo, dream -- give it back whole.
             var defeat = !gane && DefeatCostsIn(fight) ? ApplyDefeat() : null;
-            if (defeat == null) Managers.RestingLife.Clear(GameState.CharacterId);
+            if (gane && DefeatCostsIn(fight)) ApplyVictory(fight);
+            else if (defeat == null) Managers.RestingLife.Clear(GameState.CharacterId);
 
             // The character's sheet again, otherwise the client keeps the FIGHT one on returning
             // to the map: it came out with the action points left at the end -- four -- and with

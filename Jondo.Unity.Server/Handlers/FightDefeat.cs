@@ -81,6 +81,40 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// The life a won fight leaves short, out of <paramref name="maxLife"/>: the fighter goes
+        /// back to the map with the life he ended the fight with, never above his maximum out of
+        /// the fight -- erosion and the fight's vitality buffs move the fighter's own maximum,
+        /// not the character's --, and a winner who fell in the fight comes back with one.
+        /// </summary>
+        internal static int MissingLifeAfterWin(Fighter fighter, int maxLife)
+        {
+            if (fighter == null || maxLife <= 1) return 0;
+            int life = fighter.IsAlive ? Math.Min(fighter.CurrentHP, maxLife) : 1;
+            return maxLife - Math.Max(1, life);
+        }
+
+        /// <summary>
+        /// The victory, applied to the character of the session being served: the life he ended
+        /// the fight with is the life he has from now on, and the regeneration the fight's end
+        /// starts brings back the rest (RestingLife), as after a defeat. An incarnation fought
+        /// with its own life, not his, and leaves his whole.
+        /// </summary>
+        internal static int ApplyVictory(FightInstance fight)
+        {
+            long character = GameState.CharacterId;
+            var fighter = fight?.Buscar(character);
+            if (fighter == null || fighter.IncarnatedMonster != 0)
+            {
+                RestingLife.Clear(character);
+                return 0;
+            }
+            int missing = MissingLifeAfterWin(fighter, SessionContext.Current.Combat.GetPlayerMaxHp());
+            RestingLife.Set(character, missing, DateTime.UtcNow);
+            Program.LogDebug($"[Fight] {character} won: {missing} life missing.");
+            return missing;
+        }
+
+        /// <summary>
         /// Where a character's position is saved: the zaap he saved it at from its window
         /// (SavedPositions), or the one every character starts beside until he does.
         /// </summary>
