@@ -40,6 +40,9 @@ namespace Jondo.Unity.Replay.Tests
 
         private static void LoadTheWorld()
         {
+            // A seasonal event's quests are played while it runs or the operator holds it open; the
+            // replay's clock sits in June, so every event is held open here, as on the Events page.
+            foreach (int season in SeasonalEvents.Events) SeasonalEvents.ForcedOn[season] = true;
             DatabaseManager.Initialize();
             DungeonManager.Initialize();
             MapManager.Initialize();

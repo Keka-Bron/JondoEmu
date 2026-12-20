@@ -15514,7 +15514,9 @@
           "message": 31353,
           "choices": [
             { "reply": 37869, "quest": 2000, "completes": 14091, "params": [[30, 14091]], "next": 31354 },
-            { "reply": 37869, "quest": 2000, "afterObjective": 14091, "beforeObjective": 14092, "next": 31354 }
+            { "reply": 37870, "quest": 2000, "completes": 14091, "params": [[30, 14091]] },
+            { "reply": 37869, "quest": 2000, "afterObjective": 14091, "beforeObjective": 14092, "next": 31354 },
+            { "reply": 37870, "quest": 2000, "afterObjective": 14091, "beforeObjective": 14092 }
           ]
         },
         {
