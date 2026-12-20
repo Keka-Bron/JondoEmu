@@ -382,13 +382,15 @@ namespace Jondo.Unity.Server.Handlers
             if (signatures > 0) owed[Forgemagic.SignatureRune] = signatures;
             foreach (var (uid, _) in bench.Slots.ToList())
             {
+                // Off the bench first: once a stack is used up the client has dropped it, and a bench
+                // removal after that made it mask an item it no longer had («not existing item»).
+                await session.SendAsync(WorkshopMessages.Removed(uid));
                 var item = Equipment.ByUid(uid);
                 if (item != null && owed.TryGetValue(item.Template, out int left) && left > 0)
                 {
                     int take = Math.Min(left, item.Quantity);
                     if (await ConsumeAsync(session, item, take)) owed[item.Template] = left - take;
                 }
-                await session.SendAsync(WorkshopMessages.Removed(uid));
             }
             bench.Slots.Clear();
             foreach (var gid in owed.Keys.ToList())
