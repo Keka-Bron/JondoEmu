@@ -408,7 +408,7 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>The 2.07 client is chosen by its game file, or any file beside it.</summary>
         private static FilePickerFileType[] TiposDeClienteFlash() => new[]
         {
-            new FilePickerFileType(GameVersion.FlashContent) { Patterns = new[] { GameVersion.FlashContent } },
+            new FilePickerFileType(GameVersion.FlashContent + ", " + Setup.FlashClient.ArchiveName) { Patterns = new[] { GameVersion.FlashContent, "*.rar", "*.zip", "*.7z" } },
             FilePickerFileTypes.All,
         };
 

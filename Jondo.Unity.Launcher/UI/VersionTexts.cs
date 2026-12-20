@@ -41,10 +41,24 @@ namespace Jondo.Unity.Launcher.UI
 
         /// <summary>What the card says while the Flash client is not pointed at: Ankama no longer serves it.</summary>
         public static string FlashClientHow(Language i) => T(i,
-            "Ankama ya no sirve este cliente: elige la carpeta de tu copia del cliente 2.07 (la que tiene DofusInvoker.swf). No se modifica.",
-            "Ankama no longer serves this client: choose the folder of your copy of the 2.07 client (the one with DofusInvoker.swf). It is not modified.",
-            "Ankama ne distribue plus ce client : choisis le dossier de ta copie du client 2.07 (celui avec DofusInvoker.swf). Il n'est pas modifié.",
-            "A Ankama não distribui mais este cliente: escolha a pasta da sua cópia do cliente 2.07 (a que tem DofusInvoker.swf). Ela não é modificada.");
+            "Ankama ya no lo sirve. El botón abre en tu navegador la copia de archivo de la comunidad (MediaFire, 2017; no es de Ankama): descarga Release_2.7.6.rar y vuelve a pulsarlo. Cada fichero se comprueba antes de instalarlo. Si ya tienes el cliente o el .rar, elígelo con «Ya lo tengo».",
+            "Ankama no longer serves it. The button opens the community's archived copy in your browser (MediaFire, 2017; not Ankama's): download Release_2.7.6.rar and press it again. Every file is checked before it is installed. If you already have the client or the .rar, choose it with «I have it».",
+            "Ankama ne le distribue plus. Le bouton ouvre dans ton navigateur la copie archivée par la communauté (MediaFire, 2017 ; pas celle d'Ankama) : télécharge Release_2.7.6.rar et appuie de nouveau. Chaque fichier est vérifié avant l'installation. Si tu as déjà le client ou le .rar, choisis-le avec « Je l'ai ».",
+            "A Ankama não o distribui mais. O botão abre no navegador a cópia arquivada pela comunidade (MediaFire, 2017; não é da Ankama): baixe Release_2.7.6.rar e aperte de novo. Cada arquivo é verificado antes de ser instalado. Se você já tem o cliente ou o .rar, escolha com «Já tenho».");
+
+        /// <summary>The card once the archive is in the downloads folder.</summary>
+        public static string FlashArchiveFound(Language i, string size) => T(i,
+            $"Release_2.7.6.rar está en Descargas: pulsa el botón para comprobarlo e instalarlo ({size}).",
+            $"Release_2.7.6.rar is in Downloads: press the button to check and install it ({size}).",
+            $"Release_2.7.6.rar est dans Téléchargements : appuie sur le bouton pour le vérifier et l'installer ({size}).",
+            $"Release_2.7.6.rar está em Downloads: aperte o botão para verificá-lo e instalá-lo ({size}).");
+
+        /// <summary>Said once the page is open in the browser.</summary>
+        public static string FlashDownloadInBrowser(Language i) => T(i,
+            "Descarga Release_2.7.6.rar en el navegador y vuelve a pulsar el botón.",
+            "Download Release_2.7.6.rar in the browser and press the button again.",
+            "Télécharge Release_2.7.6.rar dans le navigateur et appuie de nouveau sur le bouton.",
+            "Baixe Release_2.7.6.rar no navegador e aperte o botão de novo.");
 
         /// <summary>The card's title while the AIR it runs on is missing.</summary>
         public static string FlashRuntimeMissing(Language i) => T(i, "Falta el motor del cliente Flash", "The Flash client's engine is missing",

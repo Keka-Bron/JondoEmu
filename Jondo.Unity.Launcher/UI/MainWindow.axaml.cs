@@ -1103,6 +1103,11 @@ namespace Jondo.Unity.Launcher.UI
             if (string.IsNullOrEmpty(ruta)) return;
             // Linux clients are often pointed at by their start script; the launcher starts what it runs.
             ruta = Setup.ClientCdn.ExecutableChosen(ruta);
+            if (juego.IsFlash && Path.GetExtension(ruta).ToLowerInvariant() is ".rar" or ".zip" or ".7z")
+            {
+                await InstalarFlashDesdeAsync(ruta);
+                return;
+            }
             if (juego.IsFlash)
             {
                 // Any file of its folder will do: the client is the folder with DofusInvoker.swf.

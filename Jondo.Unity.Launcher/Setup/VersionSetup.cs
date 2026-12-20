@@ -150,10 +150,16 @@ namespace Jondo.Unity.Launcher.Setup
         private readonly bool _server;
         private readonly ClientPlan? _client;
         private readonly UI.Language _lang;
+        private readonly string? _flashArchive;
 
-        public VersionInstaller(GameVersion game, bool server, bool startServer, ClientPlan? client, UI.Language language)
+        /// <param name="flashArchive">The archive the player downloaded with the 2.07 client in it, to unpack.</param>
+        public VersionInstaller(GameVersion game, bool server, bool startServer, ClientPlan? client, UI.Language language,
+                                string? flashArchive = null)
         {
             _game = game;
+            _flashArchive = flashArchive;
+            if (game.IsFlash && flashArchive != null)
+                Steps.Add(new("flash-client", UI.SetupTexts.StepClient(language), 20, TimeSpan.FromMinutes(3)));
             _server = server;
             _client = client;
             _lang = language;
@@ -211,6 +217,7 @@ namespace Jondo.Unity.Launcher.Setup
                         "client-download" => await ClientAsync(step, _client!.Value, cancel),
                         "version-mod" => await ModAsync(step, cancel),
                         "flash-runtime" => await FlashRuntimeAsync(step, cancel),
+                        "flash-client" => await FlashClientAsync(step, cancel),
                         _ => await ServerAsync(step, cancel),
                     };
                     step.Finish(done);
@@ -384,6 +391,22 @@ namespace Jondo.Unity.Launcher.Setup
             {
                 if (Directory.Exists(downloads)) Directory.Delete(downloads, recursive: true);
             }
+        }
+
+        /// <summary>Where the 2.07 client goes: beside the emulator, where the other clients are looked for.</summary>
+        public static string FlashClientFolder
+            => Path.Combine(Path.GetDirectoryName(VersionSetup.LayoutOf(GameVersion.Stable).Root.TrimEnd(Path.DirectorySeparatorChar))!,
+                            "Cliente " + GameVersion.Flash.Client);
+
+        private async Task<string> FlashClientAsync(SetupStep step, CancellationToken cancel)
+        {
+            string folder = FlashClientFolder;
+            long needed = FlashClient.ClientSize + (64L << 20);
+            long free = new DriveInfo(Path.GetPathRoot(folder)!).AvailableFreeSpace;
+            if (free < needed) throw new SetupException(UI.SetupTexts.NotEnoughSpace(_lang, Format.Bytes(needed), Format.Bytes(free)));
+            Client = await Task.Run(() => FlashClient.Unpack(_flashArchive!, folder,
+                new Progress<Transfer>(t => step.Report(t.Fraction, $"{Format.Bytes(t.Done)} / {Format.Bytes(t.Total)}")), cancel), cancel);
+            return folder;
         }
 
         private static async Task<string> FlashRuntimeAsync(SetupStep step, CancellationToken cancel)

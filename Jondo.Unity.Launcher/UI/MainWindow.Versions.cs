@@ -187,7 +187,9 @@ namespace Jondo.Unity.Launcher.UI
             else if (!estado.ClientReady)
             {
                 TituloFalta.Text = VersionTexts.NoClient(_idioma, cual);
-                TextoFalta.Text = VersionTexts.FlashClientHow(_idioma);
+                TextoFalta.Text = Setup.FlashClient.DownloadedArchive() != null
+                    ? VersionTexts.FlashArchiveFound(_idioma, Format.Bytes(Setup.FlashClient.ClientSize))
+                    : VersionTexts.FlashClientHow(_idioma);
             }
             else
             {
@@ -337,22 +339,36 @@ namespace Jondo.Unity.Launcher.UI
         }
 
         /// <summary>The Flash client: the player's copy pointed at, then the AIR it runs on, then a server open.</summary>
-        private async Task PrepararFlashAsync(VersionState estado)
+        private async Task PrepararFlashAsync(VersionState estado, string? archivo = null)
         {
             var juego = estado.Game;
             if (!Setup.FlashClient.RunsHere) { Avisar(VersionTexts.FlashRunsOnlyOnWindows(_idioma)); return; }
-            if (!estado.ClientReady) { await ElegirClienteAsync(); return; }
+            if (!estado.ClientReady)
+            {
+                archivo ??= Setup.FlashClient.DownloadedArchive();
+                if (archivo == null)
+                {
+                    // The archive's host lets only a browser download it: the player does, and the launcher takes it from there.
+                    try { Setup.FlashClient.OpenArchivePage(); }
+                    catch (Exception ex) { Console.WriteLine($"[Version] The browser could not be opened: {ex.Message}"); }
+                    Avisar(VersionTexts.FlashDownloadInBrowser(_idioma), Tono.Atencion);
+                    return;
+                }
+            }
+            else archivo = null;
             bool local = LauncherPreferences.ServerIsLocal;
-            var trabajo = new VersionInstaller(juego, server: false, startServer: local && !_servidorEnLinea, client: null, _idioma);
+            var trabajo = new VersionInstaller(juego, server: false, startServer: local && !_servidorEnLinea, client: null, _idioma, archivo);
             EmpezarTrabajo(VersionTexts.Preparing(_idioma, juego.Client), trabajo.Steps, () => trabajo.Fraction, () => trabajo.Remaining);
             _alReintentar = () => _ = PrepararLaVersionAsync();
             var cancelar = _cancelarTrabajo!.Token;
             try { await Task.Run(() => trabajo.RunAsync(cancelar)); }
             catch (Exception ex)
             {
+                if (trabajo.Client.Length > 0) LauncherPreferences.SetClientExecutable(trabajo.Client, juego);
                 FallarTrabajo(ex);
                 return;
             }
+            if (trabajo.Client.Length > 0) LauncherPreferences.SetClientExecutable(trabajo.Client, juego);
             TerminarTrabajo(VersionTexts.Prepared(_idioma, juego.Client), VersionTexts.Note(_idioma, juego), SetupTexts.BackToLauncher(_idioma), () =>
             {
                 MostrarVista(Vista.Normal);
@@ -361,6 +377,14 @@ namespace Jondo.Unity.Launcher.UI
             RefrescarIdiomasDelJuego();
             RefrescarRutaDelCliente();
             MirarElEstado();
+        }
+
+        /// <summary>The 2.07 client from an archive the player chose: checked and unpacked, then the rest it lacks.</summary>
+        private async Task InstalarFlashDesdeAsync(string archivo)
+        {
+            if (_trabajando || _ocupado) return;
+            RefrescarVersion();
+            await PrepararFlashAsync(_estadoVersion with { Client = "" }, archivo);
         }
 
         /// <summary>For the tests: the dropdown and the card as they would be with those versions on the machine.</summary>

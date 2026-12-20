@@ -25,7 +25,7 @@ namespace Jondo.Unity.Launcher.Setup
     /// loose files copied, and its <c>config.xml</c> written anew with the server and the language the launcher has.
     /// </para>
     /// </remarks>
-    internal static class FlashClient
+    internal static partial class FlashClient
     {
         /// <summary>The release of the repository that carries the runtime, kept apart from the emulator's own.</summary>
         public const string RuntimeTag = "dofus-2.07-runtime";
