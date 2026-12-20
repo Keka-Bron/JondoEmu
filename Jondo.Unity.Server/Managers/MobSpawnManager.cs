@@ -240,6 +240,9 @@ namespace Jondo.Unity.Server.Managers
         public class MobGroup
         {
             public long MobId { get; set; }
+
+            /// <summary>A quest supplied the whole group, including the companions.</summary>
+            public bool QuestSpawn { get; set; }
             public int CellId { get; set; }
 
             /// <summary>Which way it faces, 1 to 7. Generated ones face south-east.</summary>
@@ -1897,6 +1900,7 @@ namespace Jondo.Unity.Server.Managers
         private static MobGroup CloneOf(MobGroup group) => new MobGroup
         {
             MobId = group.MobId,
+            QuestSpawn = group.QuestSpawn,
             CellId = group.CellId,
             Orientation = group.Orientation,
             PlayerTurn = group.PlayerTurn,
@@ -2086,6 +2090,7 @@ namespace Jondo.Unity.Server.Managers
                     MobId = PrimerGrupoDeMision - _siguienteDeMision++,
                     CellId = celda,
                     Members = miembros,
+                    QuestSpawn = true,
                 };
 
                 mobs.Add(grupo);

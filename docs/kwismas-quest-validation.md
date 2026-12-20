@@ -1,10 +1,12 @@
 # Kwismas Island quest validation
 
-19 new completions on a separate local client, level 189, on 20 December 2026. Each section uses the live quest log and the persisted completion bit. The guide links describe the route. Objective IDs, items, native reward tables and reply IDs came from the supplied 3.6 client data.
+The first 19 completions used a separate local client at level 189 on 20 December 2026. [Further runs](#additional-client-runs) cover more levels and include individual assignment payouts. Each section uses the live quest log and the persisted completion bit. The guide links describe the route. Objective IDs, items, native reward tables and reply IDs came from the supplied 3.6 client data.
 
-## Test setup and limits
+The 79 IDs in client category 26 are now covered. Ten entries were already recorded on the base branch. The first 19 and the additional 50 bring the total to 79. This count includes the separate, mutually exclusive assignment IDs. It measures completion and payout coverage. Inferred dialogue links, seasonal timing, party behavior and reward distributions still have the limits described below.
 
-- I took Hector’s boat, opened 878 on arrival and spoke with Léo. The daily star advanced 5318. Quest 878 remains **OPEN** and is excluded from the count. The [specific walkthrough](https://www.dofuspourlesnoobs.com/les-eacutetoiles-de-nowel.html) and [Dofuserie](https://www.dofuserie.com/quetes/les-etoiles-de-nowel/) support automatic first arrival. The area overview also contains a contrary note. I did not test a character returning the next year.
+## Test setup and limits for the first 19 completions
+
+- I took Hector’s boat, opened 878 on arrival and spoke with Léo. The daily star advanced 5318. I left quest 878 active during the first 19 completions and finished it in the [six-star run](#stars-and-island-quests). The [specific walkthrough](https://www.dofuspourlesnoobs.com/les-eacutetoiles-de-nowel.html) and [Dofuserie](https://www.dofuserie.com/quetes/les-etoiles-de-nowel/) support automatic first arrival. The area overview also contains a contrary note. I did not test a character returning the next year.
 - The isolated QA character used map travel between stops, including the tavern, dojo and laboratory. I clicked the shop and lair entrances normally. No quest completions, objective flags, quest drops or quest keys were granted by the harness. The four ordinary ingredients of recipe 12873 were supplied separately. The game clock advanced on this server only for the seven deliveries.
 - All fights below used one player. The QA client used boosted combat attributes and positioning assistance, then cast spell 13115 through the client. The run verifies entry, victory, drops and quest transitions. It does not measure fight balance, recommended levels, party credit, defeat or disconnect recovery. The table records the source map, combat board, enemies and last round. Grades are inferred from the recorded level and client catalogue. A slash means the level matches several grades.
 - INFERRED details are labelled in the content. They include missing dialogue edges, exact spawn cells, object associations and fight grades. A sign click directly selects the access quest. Follow-up quests use the closing reply or a return visit, so a prerequisite demanding the previous completion can pass. No packet capture from an official server was available for comparison.
@@ -387,3 +389,98 @@ Observed at `852-fin` — 1080745 XP and 12740 kamas plus 3 gold chocolate kamas
 | Fight | Map | Board | Enemies by ID, level and grade | Rounds | Result |
 |---|---|---|---|---|---|
 | 1028 | 85985794 | 85985798 | 3217 (L150, G1/2/3/4/5) | 1 | victory |
+
+## Additional client runs
+
+This log covers 50 additional quests on 20 December 2026. A separate local client, a private server and a test character were used. A row requires both a completed quest in the saved journal and a local screenshot. Each numbered assignment is a native quest ID. The character can hold only one order at a time.
+
+### Dungeon assignments
+
+[Joyeux Nowel](https://www.dofuspourlesnoobs.com/joyeux-nowel.html) and [Préparatifs de Nowel](https://www.dofuspourlesnoobs.com/preacuteparatifs-de-nowel.html) use the same conversation with Félix on map 88082199. Each row starts with a new assignment or an exchange in the client. The first objective is a dungeon boss victory. Three-objective rows include a separate visit before the hand-in. The last objective is the crate delivery.
+
+I used the local test clock between daily runs and to check the two-hour exchange, set the test level to reach each bracket and used map travel to reach the rooms. I clicked the monster groups and cast spells in the client. Combat used high attributes, assisted positioning and turn advancement. These tests cover quest credit and payouts. They do not measure difficulty or verify every dungeon room or route.
+
+The amounts below are changes at hand-in only. They include simultaneous quest rewards such as 890. Fight loot and XP are excluded. The first delivery was an exchanged order. It and the next assignment originally selected the same boss, so exchanges now exclude the outgoing boss across both pools.
+
+| Quest | Level at fight | Boss | Room / board | Rounds | Objectives in order | XP | Kamas | Added items (ID × quantity) |
+|---|---|---|---|---|---|---|---|---|
+| 495 | 47 | Bouftou Royal (147) | 121374211 / 121374216 | 2 | 3533, 3534 | 157,951 | 2,960 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 496 | 47 | Tournesol Affamé (799) | 190318592 / 190318598 | 2 | 3535, 3536 | 75,675 | 1,560 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 497 | 47 | Mob l'Éponge (928) | 193729536 / 193729543 | 2 | 3537, 3538 | 75,675 | 1,560 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 498 | 47 | Batofu (800) | 96209922 / 96211978 | 2 | 3539, 3540 | 187,920 | 4,760 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 499 | 77 | Shin Larve (457) | 96998917 / 96998927 | 2 | 3541, 3542 | 448,283 | 6,960 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 500 | 47 | Scarabosse Doré (797) | 94115840 / 94115846 | 4 | 3543, 3544 | 187,920 | 4,760 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 501 | 77 | Bworkette (792) | 104596995 / 104597001 | 2 | 3545, 3546 | 448,283 | 6,960 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 502 | 77 | Corailleur Magistral (1027) | 5242886 / 5376005 | 2 | 3547, 3548 | 448,283 | 6,960 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 503 | 77 | Craqueleur Légendaire (669) | 106960896 / 106960908 | 2 | 3549, 3550 | 541,349 | 12,560 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 504 | 105 | Meulou (232) | 155718656 / 155718662 | 2 | 3551, 3552 | 1,127,666 | 23,960 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 505 | 105 | Abraknyde Ancestral (173) | 149688320 / 149688324 | 2 | 3553, 3554 | 1,060,306 | 19,760 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 506 | 105 | Dragon Cochon (113) | 72361984 / 72361988 | 2 | 3555, 3556 | 1,127,666 | 23,960 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 507 | 105 | Koulosse (670) | 107227136 / 107220996 | 1 | 3557, 3558 | 1,127,666 | 23,960 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 508 | 77 | Gourlo le Terrible (1051) | 22284290 / 22284296 | 7 | 3559, 3560 | 541,349 | 12,560 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 509 | 135 | Blop Multicolore Royal (1188) | 166990850 / 166990856 | 2 | 3561, 3562 | 1,974,893 | 33,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 510 | 135 | Crocabulia (854) | 198972416 / 198972422 | 2 | 3563, 3564 | 1,974,893 | 33,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 511 | 135 | Tanukouï San (6218) | 208932864 / 208932870 | 9 | 3565, 3566 | 2,078,011 | 38,960 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 512 | 105 | Maître Corbac (289) | 159125512 / 159125516 | 2 | 3567, 3568 | 1,165,452 | 28,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 513 | 135 | Minotoror (121) | 34473474 / 34346248 | 2 | 3569, 3570 | 1,974,893 | 33,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 514 | 135 | Royalmouth (2854) | 55053312 / 55054342 | 2 | 3571, 3572 | 1,974,893 | 33,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 515 | 135 | Skeunk (780) | 107485184 / 107485188 | 2 | 3573, 3574 | 1,974,893 | 33,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 516 | 105 | Silf le Rasboul Majeur (1071) | 22809602 / 22810630 | 7 | 3575, 3576 | 1,165,452 | 28,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 517 | 166 | Tynril Perfide (1086) | 89392130 / 89394182 | 2 | 3577, 3578 | 3,205,182 | 44,760 | 12151 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 518 | 135 | Tofu Royal (382) | 96209926 / 96211980 | 2 | 3579, 3580 | 1,974,893 | 33,560 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 519 | 189 | Ougah (1159) | 182192129 / 182192135 | 2 | 3581, 3582 | 4,987,690 | 79,760 | 12152 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 520 | 189 | Bworker (478) | 104333827 / 104337927 | 2 | 3583, 3584 | 4,469,344 | 57,560 | 12152 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 521 | 166 | Chêne Mou (257) | 149427200 / 149427204 | 2 | 3585, 3586 | 3,205,182 | 44,760 | 12152 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 522 | 189 | Minotot (827) | 34472450 / 34346246 | 2 | 3587, 3588 | 4,469,344 | 57,560 | 12152 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 523 | 189 | Kimbo (1045) | 21497858 / 21499910 | 4 | 3589, 3590 | 4,469,344 | 57,560 | 12152 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 881 | 47 | Scarabosse Doré (797) | 94115840 / 94115846 | 3 | 5368, 5369, 5370 | 187,920 | 4,760 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 882 | 47 | Coffre des Forgerons (252) | 87296515 / 87298571 | 2 | 5371, 5372 | 187,920 | 4,760 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 883 | 77 | Mantiscore (4621) | 174330368 / 174330372 | 2 | 5373, 5374 | 573,772 | 15,960 | 12150 × 1, 12838 × 4, 13009 × 1, 27736 × 1 |
+| 884 | 166 | Founoroshi (6249) | 208408576 / 208408582 | 7 | 5375, 5376 | 3,205,182 | 44,760 | 12150 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 885 | 166 | Mansot Royal (2848) | 56102912 / 56102916 | 10 | 5377, 5378 | 3,205,182 | 44,760 | 12150 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 886 | 189 | Grolloum (2942) | 57938689 / 57938435 | 9 | 5379, 5380 | 4,987,690 | 79,760 | 12150 × 1, 12840 × 4, 13009 × 1, 27736 × 1 |
+| 887 | 106 | Dragon Cochon (113) | 72361984 / 72361988 | 2 | 5381, 5382, 5383 | 1,146,096 | 23,960 | 12151 × 1, 12839 × 4, 13009 × 1, 27736 × 1 |
+| 888 | 187 | Chêne Mou (257) | 149427200 / 149427204 | 2 | 5384, 5385, 5386 | 4,097,348 | 44,760 | 12152 × 1, 12840 × 4, 12870 × 1, 13009 × 1, 27736 × 1 |
+
+For 516, the first two attempts ended in defeat. The successful run used the Baguette Larvesque. The AP loss attempts triggered Rasage, the boss cast Hololole and the character used Concentration. The fight ended on round 7. See [JeuxOnline](https://dofus.jeuxonline.info/article/13865/goulet-rasboul).
+
+### Daily quest and stars
+
+- **890** · [Un peu de tonus](https://www.dofuspourlesnoobs.com/un-peu-de-tonus.html). Objective 5456 completed with the first hand-in (500). The daily reward included one item 13009. Further deliveries on separate test days also gave one.
+- **876** · [L’Étoile des Donjons](https://www.dofuspourlesnoobs.com/lrsquoeacutetoile-des-donjons.html). Three fixed hand-ins, 881, 887 and 888, advanced objectives 5387 through 5389 one at a time. The star (12870) arrived with 888. The earlier exchanged mission 500 did not count.
+- **857** · [Oranges pressées](https://www.dofuspourlesnoobs.com/oranges-presseacutees.html). The time limit expired once without a point. The client then completed 20 runs of 5451–5453 through the three checkpoints. The first successful lap at level 105 added 185,412 XP, one 12839 and one point (12879). The optional ghost routes and bonuses were not verified.
+- **874** · [L’Étoile des Glutins Farceurs](https://www.dofuspourlesnoobs.com/lrsquoeacutetoile-des-glutins-farceurs.html). Reply 11805 at Glubrik consumed all 20 points for objective 5454. The character gained item 12867, no XP or kamas. Objective 5321 of 878 advanced.
+
+### Additional combat checks
+
+For 515, the Poupée Affamée consumed summons and recovered health. A single Iop could not sustain enough summons for the explosion. On a second attempt the test character used a temporary 3,500 push damage bonus. Intimidation caused a wall collision for 2,200 damage. The normal win, crate and reward checks ran. The bonus exists only in the private test fixture.
+
+For 511 I displaced the Tanukis off their glyphs and checked that state 3505 cleared before dealing damage. For 514 a first push against another monster caused an immediate defeat. The repeat used an empty landing line. See the [Tanukouï San](https://dofus.jeuxonline.info/article/14901/atelier-tanukoui-san) and [Royalmouth](https://www.dofuspourlesnoobs.com/serre-du-royalmouth.html) guides.
+
+For 884, one fire went out on round 5 and relit on round 13 in a failed run. In the successful fight I gave the test character a 12 MP maximum and used assisted positioning before walking onto the water and fire glyphs in the client. All eight fires had states 1902 and 1882 on round 5. The boss lost state 56 on round 6 and the character dealt 6,100 damage. See [Founoroshi](https://lemondedesdouze.fr/quetes/guide.php?slug=fabrique-de-foux-d-artifice).
+
+For 885 I used Cawotte Savouweuse. After a failed attempt to keep the summon alive, I used assisted placement to leave its glyph under the boss. The Mansot swapped positions with the injured character. A heal of 3,216 triggered effect 952 on state 56, and Concentration then dealt 12,200. The interaction matches [JeuxOnline](https://dofus.jeuxonline.info/article/13451/excavation-mansot-royal) and [Lomitall’s solo run](https://www.youtube.com/watch?v=ykuwygpgBSg). For 517 the character used Concentration, Épée Divine, Ferveur and Couperet against the four Tynrils.
+
+For 523, two attempts ended in defeat. On the winning run the character killed the three accompanying monsters, hit the Kimbo with earth, and used assisted placement on opposite cell parities. The Disciple cast 1073. Starting on glyph 1078 applied state 4273 to the boss, and the next earth hit dealt 10,000 damage on turn four. See [Canopée du Kimbo](https://www.dofuspourlesnoobs.com/canopeacutee-du-kimbo.html).
+
+For 886, after moving away from Grolloum I saw Cycle (2403) revive monster 2932, followed by Gelée blanche (2401). Killing the revived monster next to Grolloum applied effect 952 on state 56. The next hit killed Grolloum for 15,000 on round 9. See [La Mine de Sakaï](https://dofus.jeuxonline.info/article/13897/mine-sakai).
+
+### Stars and island quests
+
+The follow-up runs used the same private environment and boosted combat stats. Travel between maps and access to dungeon rooms were assisted. Test materials, temporary skill levels, equipment and the local quest clock were available. NPC choices, interactive objects, fights, objective transitions and payouts ran through the game. The prison run used 39 simulated participants and one client. I did not verify synchronization between 40 independent clients.
+
+**[879](https://www.dofuspourlesnoobs.com/bien-lubrifier-pour-mieux-tirer.html)**. I started both quests with Gas Pawd, gathered ten parts from six Glutin fights, and returned to Glutilitayr. Balt Azaw took the eight munitions collected from eight separate maps. I supplied fifty Poissons Panés as test materials, used the press in the workshop and gave him the oil. The final exchange credited 2,947,271 XP and 39,481 kamas. Items gained by ID and quantity — none.
+
+**[880](https://www.dofuspourlesnoobs.com/go-pardi.html) and [872](https://www.dofuspourlesnoobs.com/lrsquoeacutetoile-des-was-mages.html)**. I abandoned the first two attempts and rejoined through Mel Chiow after reconnecting. On the winning attempt, with assisted positioning, Mel Chiow summoned Balt Azaw on round 4. Balt summoned Gas Pawd on round 7. Gas removed state 56 on round 9 with spell 3107. Both summons played automatically. The next hit killed G.O. Vans for 4,500. Both quests were still active after victory. Speaking with Mel Chiow awarded the star and finished both quests. The final exchange credited 2,947,271 XP and 39,481 kamas. Items gained by ID and quantity — 12865 × 1.
+
+**[878](https://www.dofuspourlesnoobs.com/les-eacutetoiles-de-nowel.html)**. The character accumulated all six stars across the workshop, Grincheux, dungeon orders, Glutin race, Was Mages and Sapik routes. I used a key at Hector's entrance, moved to the final room, killed Sapik, and claimed the last star at the exit. Léo removed one of each item 12865 to 12870 and handed over the caged Hurledent. The final exchange credited 5,894,543 XP and 78,962 kamas. Items gained by ID and quantity — 12971 × 1.
+
+**[2052](https://www.dofuspourlesnoobs.com/groocse-se-fait-sonner-les-cloches.html)**. I retrieved the letter in the first room of Papa Nowel’s dungeon, took the key from the cart, unlocked the house and collected the upstairs bottle. I set the test character’s Handyman job to level 10 and supplied the raw materials and cord. I crafted item 20436 at the workbench, closed the interface, lit it in the cemetery, and handed in 20437 and 11310. I delivered the amulet and followed the six alternating conversations. The final exchange credited 4,322,983 XP and 56,056 kamas. Items gained by ID and quantity — 12839 × 5, 27735 × 2.
+
+**[2053](https://www.dofuspourlesnoobs.com/mon-beau-sapik.html)**. I paid Gomor 1,000 kamas and supplied the five sets of fireworks as test materials. Zézette took the wood and fireworks. The decoration crate remained in the bag after the lower table and the stack of boxes. Clicking the box on the side table consumed it. Groocse then offered the meal quest. The final exchange credited 2,161,491 XP and 25,480 kamas. Items gained by ID and quantity — 12839 × 5, 27735 × 5.
+
+**[2054](https://www.dofuspourlesnoobs.com/petit-repas-de-nowel.html)**. A seasonal mount replaced the Crapeur in the first ambush. I reset the unfinished quest on the test character before its payout, excluded quest groups from seasonal replacements and restarted through Groocse. Five different trees yielded five leaves. I won both fights with the expected groups (2869, 2865, 2866 and 2867, 2868). Groocse took the five ingredient stacks supplied as test materials. The fifth storage location consumed all five leaves. The final exchange credited 2,161,491 XP and 25,480 kamas. Items gained by ID and quantity — 12840 × 5, 27736 × 5.
+
+**[2055](https://www.dofuspourlesnoobs.com/groocse-vous-souhaite-un-joyeux-nowel.html)**. I invited the two workshop NPCs before Gas Pawd, spoke with Groocse and Larmey, and went through the same door to the decorated house. I won the fight against the chief and four troublemakers solo. Each of the nine guests consumed one gift. Chef Gludotek was the last guest and handed over the collective present. I then gave it to Groocse. The final exchange credited 2,161,491 XP and 25,480 kamas. Items gained by ID and quantity — 20699 × 1, 27736 × 1.
+
+**[712](https://www.dofuspourlesnoobs.com/esprit-de-nowel.html)**. I used one game client plus 39 synthetic server sessions on the other plates. With no hat on cell 277 the gate stayed closed. Equipping the hat alongside the cape and stepping off and back opened it. The test account already knew emote 56 through its administrator role and carried a Joli cadeau de Nowel. Entering the inner room started the quest. Clicking the frozen present awarded the candy, key, superb present and a second chocolate package. Clicking again and re-entering gave no additional reward. The random pool is limited to the two examples documented by DPLN. The private test fixture is excluded from the patch. The final exchange credited 906,852 XP and 0 kamas. Items gained by ID and quantity — 12152 × 1, 12205 × 1, 12817 × 1, 27736 × 1.
