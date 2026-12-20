@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
@@ -49,7 +50,7 @@ namespace Jondo.Unity.Server.Managers
             var carried = new Dictionary<int, int>();
             foreach (int gid in Values.Keys)
             {
-                int many = Equipment.HowMany(gid);
+                int many = Equipment.HowMany(SessionContext.Current, gid);
                 if (many > 0) carried[gid] = many;
             }
 

@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -36,7 +34,6 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>A spell scroll read: false when the item is no such thing.</summary>
         public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
-            var stream = session.Stream!;
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             if (!TeachesASpell(effects)) return false;
 
@@ -52,15 +49,14 @@ namespace Jondo.Unity.Server.Handlers
 
             if (LearnedSpells.Holds(LearnedSpells.OfSession(), spell))
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.SpellAlreadyLearned, spell.ToString())));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.SpellAlreadyLearned, spell.ToString()));
                 return true;
             }
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
-            await LearnAsync(stream, spell);
-            await ItemUseHandler.WeighAsync(stream);
+            await LearnAsync(session, spell);
+            await InventoryMessages.WeighAsync(session);
 
             Console.WriteLine($"[Items] {me.CharacterName} learns spell {spell} from scroll {item.Template}.");
             return true;
@@ -70,24 +66,20 @@ namespace Jondo.Unity.Server.Handlers
         /// A spell an NPC teaches for good (a dialogue reply's "teaches"); nothing when it is already
         /// known, so a reply said twice teaches it once.
         /// </summary>
-        public static async Task TeachAsync(NetworkStream stream, int spell)
+        public static async Task TeachAsync(GameSession session, int spell)
         {
             if (LearnedSpells.Holds(LearnedSpells.OfSession(), spell)) return;
-            await LearnAsync(stream, spell);
+            await LearnAsync(session, spell);
             Console.WriteLine($"[Npcs] {SessionContext.State.CharacterName} is taught spell {spell}.");
         }
 
-        private static async Task LearnAsync(NetworkStream stream, int spell)
+        private static async Task LearnAsync(GameSession session, int spell)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             LearnedSpells.Learn(me.CharacterId, spell);
             SpellChoices.PlaceLearned(me.Breed, me.CharacterLevel, spell);
-            await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildSystemMessage(InfoMessages.SpellLearned, spell.ToString())));
+            await SpellHandler.SendSpellsAndBarAsync(session);
+            await session.SendAsync(InfoMessages.Message(InfoMessages.SpellLearned, spell.ToString()));
         }
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

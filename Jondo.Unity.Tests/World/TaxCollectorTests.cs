@@ -436,11 +436,11 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await Economy.ClientPipe.OpenAsync(990000040, character, 1);
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Equipment.Add(piece.Uid, 28204, 1, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, piece.Uid, 28204, 1, Equipment.Bag, null);
                     await EquipmentHandler.MoveAsync(pipe.Session, new(1, checked((int)piece.Uid), 4));
                     Assert.Equal(new Jondo.Unity.Protocol.Game.ObjectMovementEvent(checked((int)piece.Uid), Equipment.Bag),
                         await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectMovementEvent>());
-                    Assert.Equal(Equipment.Bag, Equipment.ByUid(piece.Uid).Position);
+                    Assert.Equal(Equipment.Bag, Equipment.ByUid(pipe.Session, piece.Uid).Position);
                 }
             }
             finally

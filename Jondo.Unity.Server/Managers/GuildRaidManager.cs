@@ -600,7 +600,7 @@ namespace Jondo.Unity.Server.Managers
             if (stream != null)
             {
                 foreach (var (template, count) in RaidTreasures.InTheBag())
-                    await Equipment.TakeAsync(stream, template, count);
+                    await Equipment.TakeAsync(SessionContext.Current, template, count);
             }
             return EntryMapOf(kind);
         }
@@ -636,14 +636,6 @@ namespace Jondo.Unity.Server.Managers
         /// the goals' own words. He is told which goal opens it. Every road off a map asks it, as
         /// the jail does.
         /// </summary>
-        public static async Task<bool> KeepsOutAsync(NetworkStream stream, long characterId, long targetMapId)
-        {
-            if (ClosedFloorNotice(characterId, targetMapId, SessionContext.State.Language) is not { } notice) return false;
-            if (stream != null) await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Lqn, ConnectionProtocol.BuildNotice(notice)));
-            return true;
-        }
-
         internal static string? ClosedFloorNotice(long characterId, long targetMapId, string language)
         {
             var raid = RaidOf(characterId);

@@ -1,9 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -87,11 +86,10 @@ namespace Jondo.Unity.Server.Handlers
 
             bool levelled = await CharacterRewards.GiveExperienceAsync(stream, experience, serverBonus: false);
             if (life > 0)
-                await WriteAsync(stream, ConnectionProtocol.BuildRegenerationStarted(ConnectionProtocol.RegenerationRateNow()));
+                await session.SendAsync(new LifePointsRegenBeginEvent(ConnectionProtocol.RegenerationRateNow()));
             if (gained > 0)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.EnergyRecovered, gained.ToString())));
-            await ItemUseHandler.WeighAsync(stream);
+                await session.SendAsync(InfoMessages.Message(InfoMessages.EnergyRecovered, gained.ToString()));
+            await InventoryMessages.WeighAsync(session);
             CharacterRewards.Save();
             if (levelled) await Achievements.AfterLevelAsync(session);
 
@@ -108,8 +106,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task<bool> TrainAsync(GameSession session, Equipment.Item item,
                                                    IReadOnlyList<(int Job, long Points)> jobs)
         {
-            var stream = session.Stream;
-            var me = SessionContext.State;
+            var me = session.State;
             if (me.IsInFight || me.FightId != 0) return true;
             if (jobs.Any(j => !JobManager.TryGet(j.Job, out _)))
             {
@@ -122,17 +119,13 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (job, points) in jobs)
             {
                 await WorkshopHandler.GiveJobExperienceAsync(session, job, points, bonus: false);
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.JobExperienceGained, points.ToString(), job.ToString())));
+                await session.SendAsync(InfoMessages.Message(InfoMessages.JobExperienceGained, points.ToString(), job.ToString()));
             }
-            await ItemUseHandler.WeighAsync(stream);
+            await InventoryMessages.WeighAsync(session);
 
             Console.WriteLine($"[Items] {me.CharacterName} reads job scroll {item.Template}: " +
                               string.Join(", ", jobs.Select(j => $"+{j.Points} in job {j.Job}")) + ".");
             return true;
         }
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

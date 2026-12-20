@@ -332,8 +332,10 @@ namespace Jondo.Unity.Server.Managers
         /// un Chaferfu qui peut occasionner des dommages Terre aléatoirement aux alliés ou aux
         /// ennemis».
         /// Measured by the player against the real game: the Arakne is his to play, the Chaferfu not.
+        /// In G.O. pardi ! only Mel Chiow is played by the character.
+        /// Balt Azaw and Gas Pawd play on their own (DPLN, G.O. pardi !).
         /// </summary>
-        public static readonly int[] AutonomousSummons = { 262, 1108 };
+        public static readonly int[] AutonomousSummons = { 262, 1108, 3223, 3224 };
 
         /// <summary>Dominio de Invocaciones (18646) and the sub-cast that marks its summons (18648).</summary>
         public const int SummonMastery = 18646, SummonFreedom = 22312, SummonMasteryMark = 18648;

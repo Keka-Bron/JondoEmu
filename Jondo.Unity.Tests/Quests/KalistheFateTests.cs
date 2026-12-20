@@ -42,8 +42,8 @@ public sealed class KalistheFateTests
         }
         await QuestEngine.OnMapEnteredAsync(p.Session, Crypt, 0);
         Assert.True(log.ObjectiveDone(11687));
-        Assert.Equal(0, Equipment.HowMany(Look));
-        Assert.All(Feathers, feather => Assert.Equal(0, Equipment.HowMany(feather)));
+        Assert.Equal(0, Equipment.HowMany(p.Session, Look));
+        Assert.All(Feathers, feather => Assert.Equal(0, Equipment.HowMany(p.Session, feather)));
     });
 
     /// <summary>The wrong crows of the assembly fight the one who wears their shape, once the search has begun.</summary>
@@ -155,7 +155,7 @@ public sealed class KalistheFateTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, 1, position, ""));
-        Equipment.Add(uid, template, 1, position, "");
+        Equipment.Add(SessionContext.Current, uid, template, 1, position, "");
     }
 
     static void Clean()

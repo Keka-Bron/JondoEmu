@@ -37,24 +37,24 @@ namespace Jondo.Unity.Tests.Economy
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
                 pipe.Session.State.CharacterLevel = 200;
-                Equipment.LoadFrom(Character);
-                var previous = Equipment.Create(template, 1, new[] { new Equipment.ItemEffect(111, 50, 0, 0) })!;
-                var spare = Equipment.Create(template, 4, new[] { new Equipment.ItemEffect(111, sparePower, 0, 0) })!;
+                Equipment.LoadFrom(pipe.Session);
+                var previous = Equipment.Create(pipe.Session, template, 1, new[] { new Equipment.ItemEffect(111, 50, 0, 0) })!;
+                var spare = Equipment.Create(pipe.Session, template, 4, new[] { new Equipment.ItemEffect(111, sparePower, 0, 0) })!;
                 int slot = template == OfNoSet ? Ring : RideCapture.ConsumableSlot;
-                Equipment.Move(previous.Uid, slot);
+                Equipment.Move(pipe.Session, previous.Uid, slot);
                 DatabaseManager.SaveItemPosition(previous.Uid, slot, Character);
-                Equipment.RememberWorn(previous.Uid, slot, previous.Effects);
-                var next = replacing ? Equipment.Create(32521, 1, Array.Empty<Equipment.ItemEffect>())! : null;
+                Equipment.RememberWorn(pipe.Session, previous.Uid, slot, previous.Effects);
+                var next = replacing ? Equipment.Create(pipe.Session, 32521, 1, Array.Empty<Equipment.ItemEffect>())! : null;
 
                 Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, next?.Uid ?? previous.Uid,
                     replacing ? slot : Equipment.Bag, sheet: false));
 
                 bool merged = template != OfNoSet && sparePower == 50;
                 Assert.Equal(merged ? 5 : 4, spare.Quantity);
-                Assert.Equal(5, Equipment.HowMany(template));
+                Assert.Equal(5, Equipment.HowMany(pipe.Session, template));
                 if (merged)
                 {
-                    Assert.Null(Equipment.ByUid(previous.Uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, previous.Uid));
                     Assert.Null(GameState.GetInventoryItem(previous.Uid));
                     Assert.Equal(5, GameState.GetInventoryItem(spare.Uid)!.Quantity);
                     Assert.Equal(new ObjectDeletedEvent(checked((int)previous.Uid)), await pipe.NextEvent<ObjectDeletedEvent>());
@@ -73,10 +73,10 @@ namespace Jondo.Unity.Tests.Economy
                 var stored = DatabaseManager.LoadInventory(Character);
                 Assert.Equal(merged ? 5 : 4, Assert.Single(stored, i => i.Uid == spare.Uid).Quantity);
                 Assert.Equal(!merged, stored.Any(i => i.Uid == previous.Uid));
-                Equipment.LoadFrom(Character);
-                Assert.Equal(5, Equipment.HowMany(template));
-                Assert.Equal(merged ? 1 : 2, Equipment.All.Count(i => i.Template == template));
-                Assert.Equal(sparePower, Assert.Single(Equipment.ByUid(spare.Uid)!.Effects).Value);
+                Equipment.LoadFrom(pipe.Session);
+                Assert.Equal(5, Equipment.HowMany(pipe.Session, template));
+                Assert.Equal(merged ? 1 : 2, Equipment.All(pipe.Session).Count(i => i.Template == template));
+                Assert.Equal(sparePower, Assert.Single(Equipment.ByUid(pipe.Session, spare.Uid)!.Effects).Value);
             }
             finally
             {
@@ -95,18 +95,18 @@ namespace Jondo.Unity.Tests.Economy
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
                 pipe.Session.State.CharacterLevel = 200;
-                Equipment.LoadFrom(Character);
-                var previous = Equipment.Create(32521, 1, Array.Empty<Equipment.ItemEffect>())!;
-                var next = Equipment.Create(32521, 1, Array.Empty<Equipment.ItemEffect>())!;
-                var spare = spareCount > 0 ? Equipment.Create(32521, spareCount, Array.Empty<Equipment.ItemEffect>()) : null;
-                Equipment.Move(previous.Uid, RideCapture.ConsumableSlot);
+                Equipment.LoadFrom(pipe.Session);
+                var previous = Equipment.Create(pipe.Session, 32521, 1, Array.Empty<Equipment.ItemEffect>())!;
+                var next = Equipment.Create(pipe.Session, 32521, 1, Array.Empty<Equipment.ItemEffect>())!;
+                var spare = spareCount > 0 ? Equipment.Create(pipe.Session, 32521, spareCount, Array.Empty<Equipment.ItemEffect>()) : null;
+                Equipment.Move(pipe.Session, previous.Uid, RideCapture.ConsumableSlot);
                 DatabaseManager.SaveItemPosition(previous.Uid, RideCapture.ConsumableSlot, Character);
 
                 Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, next.Uid, RideCapture.ConsumableSlot, sheet: false));
 
-                var worn = Assert.Single(Equipment.All, i => i.Position == RideCapture.ConsumableSlot);
+                var worn = Assert.Single(Equipment.All(pipe.Session), i => i.Position == RideCapture.ConsumableSlot);
                 Assert.Equal((next.Uid, 1), (worn.Uid, worn.Quantity));
-                var bag = Assert.Single(Equipment.All, i => i.Position == Equipment.Bag);
+                var bag = Assert.Single(Equipment.All(pipe.Session), i => i.Position == Equipment.Bag);
                 Assert.Equal(spare?.Uid ?? previous.Uid, bag.Uid);
                 Assert.Equal(spareCount + 1, bag.Quantity);
                 var stored = DatabaseManager.LoadInventory(Character);
@@ -127,24 +127,24 @@ namespace Jondo.Unity.Tests.Economy
             {
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
-                Equipment.LoadFrom(Character);
-                var first = Equipment.Create(9690, 1, Array.Empty<Equipment.ItemEffect>())!;
-                var second = Equipment.Create(9690, 1, Array.Empty<Equipment.ItemEffect>())!;
-                var spare = Equipment.Create(9690, 4, Array.Empty<Equipment.ItemEffect>())!;
+                Equipment.LoadFrom(pipe.Session);
+                var first = Equipment.Create(pipe.Session, 9690, 1, Array.Empty<Equipment.ItemEffect>())!;
+                var second = Equipment.Create(pipe.Session, 9690, 1, Array.Empty<Equipment.ItemEffect>())!;
+                var spare = Equipment.Create(pipe.Session, 9690, 4, Array.Empty<Equipment.ItemEffect>())!;
                 DatabaseManager.SaveItemPosition(first.Uid, RideCapture.ConsumableSlot, Character);
                 DatabaseManager.SaveItemPosition(second.Uid, RideCapture.ConsumableSlot, Character);
 
-                Equipment.LoadFrom(Character);
+                Equipment.LoadFrom(pipe.Session);
 
-                Assert.Single(Equipment.All, i => i.Position == RideCapture.ConsumableSlot);
-                Assert.Equal((spare.Uid, 5), (Assert.Single(Equipment.All, i => i.Position == Equipment.Bag).Uid,
-                    Equipment.ByUid(spare.Uid)!.Quantity));
+                Assert.Single(Equipment.All(pipe.Session), i => i.Position == RideCapture.ConsumableSlot);
+                Assert.Equal((spare.Uid, 5), (Assert.Single(Equipment.All(pipe.Session), i => i.Position == Equipment.Bag).Uid,
+                    Equipment.ByUid(pipe.Session, spare.Uid)!.Quantity));
                 var stored = DatabaseManager.LoadInventory(Character);
                 Assert.Equal(2, stored.Count);
                 Assert.Equal(5, Assert.Single(stored, i => i.Uid == spare.Uid).Quantity);
-                Equipment.LoadFrom(Character);
-                Assert.Equal(6, Equipment.HowMany(9690));
-                Assert.Equal(2, Equipment.All.Count());
+                Equipment.LoadFrom(pipe.Session);
+                Assert.Equal(6, Equipment.HowMany(pipe.Session, 9690));
+                Assert.Equal(2, Equipment.All(pipe.Session).Count());
             }
             finally
             {
@@ -160,18 +160,18 @@ namespace Jondo.Unity.Tests.Economy
             {
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using var context = SessionContext.Push(pipe.Session);
-                Equipment.LoadFrom(Character);
-                var previous = Equipment.Create(9690, 1, Array.Empty<Equipment.ItemEffect>())!;
-                var spare = Equipment.Create(9690, 4, Array.Empty<Equipment.ItemEffect>())!;
-                Equipment.Move(previous.Uid, RideCapture.ConsumableSlot);
+                Equipment.LoadFrom(pipe.Session);
+                var previous = Equipment.Create(pipe.Session, 9690, 1, Array.Empty<Equipment.ItemEffect>())!;
+                var spare = Equipment.Create(pipe.Session, 9690, 4, Array.Empty<Equipment.ItemEffect>())!;
+                Equipment.Move(pipe.Session, previous.Uid, RideCapture.ConsumableSlot);
                 DatabaseManager.SaveItemPosition(previous.Uid, RideCapture.ConsumableSlot, Character);
                 Assert.True(DatabaseManager.DestroyCharacterItem(Character, previous.Uid, 1));
 
-                Assert.Throws<InvalidOperationException>(() => Equipment.MergeIntoBag(previous));
+                Assert.Throws<InvalidOperationException>(() => Equipment.MergeIntoBag(pipe.Session, previous));
 
                 Assert.Equal(4, spare.Quantity);
                 Assert.Equal(4, GameState.GetInventoryItem(spare.Uid)!.Quantity);
-                Assert.Same(previous, Equipment.ByUid(previous.Uid));
+                Assert.Same(previous, Equipment.ByUid(pipe.Session, previous.Uid));
                 Assert.Equal(RideCapture.ConsumableSlot, previous.Position);
                 Assert.Equal(4, Assert.Single(DatabaseManager.LoadInventory(Character)).Quantity);
             }
@@ -203,19 +203,19 @@ namespace Jondo.Unity.Tests.Economy
                     var quests = new QuestLog(new QuestCatalogue(), () => 200, () => pipe.Session.MapId);
                     quests.Restore(439, 0, null, finished: false);
                     pipe.Session.State.Quests = quests;
-                    Equipment.LoadFrom(character);
-                    var previous = Equipment.Create(previousTemplate, 1, Array.Empty<Equipment.ItemEffect>())!;
-                    var next = Equipment.Create(nextTemplate, quantity, Array.Empty<Equipment.ItemEffect>())!;
-                    Equipment.Move(previous.Uid, RideCapture.ConsumableSlot);
+                    Equipment.LoadFrom(pipe.Session);
+                    var previous = Equipment.Create(pipe.Session, previousTemplate, 1, Array.Empty<Equipment.ItemEffect>())!;
+                    var next = Equipment.Create(pipe.Session, nextTemplate, quantity, Array.Empty<Equipment.ItemEffect>())!;
+                    Equipment.Move(pipe.Session, previous.Uid, RideCapture.ConsumableSlot);
                     DatabaseManager.SaveItemPosition(previous.Uid, RideCapture.ConsumableSlot, character);
 
                     Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, next.Uid, RideCapture.ConsumableSlot, sheet: false));
 
-                    var equipped = Assert.Single(Equipment.All.Where(i => i.Position == RideCapture.ConsumableSlot));
+                    var equipped = Assert.Single(Equipment.All(pipe.Session).Where(i => i.Position == RideCapture.ConsumableSlot));
                     Assert.Equal((nextTemplate, 1), (equipped.Template, equipped.Quantity));
                     Assert.Equal(Equipment.Bag, previous.Position);
-                    Assert.Equal(1, Equipment.HowMany(previousTemplate));
-                    Assert.Equal(quantity, Equipment.HowMany(nextTemplate));
+                    Assert.Equal(1, Equipment.HowMany(pipe.Session, previousTemplate));
+                    Assert.Equal(quantity, Equipment.HowMany(pipe.Session, nextTemplate));
                     if (quantity > 1)
                     {
                         Assert.Equal((Equipment.Bag, quantity - 1), (next.Position, next.Quantity));
@@ -228,10 +228,10 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(new ObjectMovementEvent(checked((int)equipped.Uid), RideCapture.ConsumableSlot),
                         await pipe.NextEvent<ObjectMovementEvent>());
 
-                    Equipment.LoadFrom(character);
-                    Assert.Equal(Equipment.Bag, Equipment.ByUid(previous.Uid)!.Position);
-                    Assert.Equal(equipped.Uid, Assert.Single(Equipment.All.Where(i => i.Position == RideCapture.ConsumableSlot)).Uid);
-                    Assert.Equal(quantity, Equipment.HowMany(nextTemplate));
+                    Equipment.LoadFrom(pipe.Session);
+                    Assert.Equal(Equipment.Bag, Equipment.ByUid(pipe.Session, previous.Uid)!.Position);
+                    Assert.Equal(equipped.Uid, Assert.Single(Equipment.All(pipe.Session).Where(i => i.Position == RideCapture.ConsumableSlot)).Uid);
+                    Assert.Equal(quantity, Equipment.HowMany(pipe.Session, nextTemplate));
                 }
             }
             finally
@@ -249,19 +249,19 @@ namespace Jondo.Unity.Tests.Economy
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, OwnMap);
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Equipment.LoadFrom(Character);
-                    var first = Equipment.Create(9690, 1, Array.Empty<Equipment.ItemEffect>())!;
-                    var second = Equipment.Create(9718, 1, Array.Empty<Equipment.ItemEffect>())!;
+                    Equipment.LoadFrom(pipe.Session);
+                    var first = Equipment.Create(pipe.Session, 9690, 1, Array.Empty<Equipment.ItemEffect>())!;
+                    var second = Equipment.Create(pipe.Session, 9718, 1, Array.Empty<Equipment.ItemEffect>())!;
                     DatabaseManager.SaveItemPosition(first.Uid, RideCapture.ConsumableSlot, Character);
                     DatabaseManager.SaveItemPosition(second.Uid, RideCapture.ConsumableSlot, Character);
 
-                    Equipment.LoadFrom(Character);
-                    Assert.Single(Equipment.All.Where(i => i.Position == RideCapture.ConsumableSlot));
-                    long recovered = Assert.Single(Equipment.All.Where(i => i.Position == Equipment.Bag)).Uid;
-                    Equipment.LoadFrom(Character);
-                    Assert.Equal(Equipment.Bag, Equipment.ByUid(recovered)!.Position);
-                    Assert.Equal(1, Equipment.HowMany(9690));
-                    Assert.Equal(1, Equipment.HowMany(9718));
+                    Equipment.LoadFrom(pipe.Session);
+                    Assert.Single(Equipment.All(pipe.Session).Where(i => i.Position == RideCapture.ConsumableSlot));
+                    long recovered = Assert.Single(Equipment.All(pipe.Session).Where(i => i.Position == Equipment.Bag)).Uid;
+                    Equipment.LoadFrom(pipe.Session);
+                    Assert.Equal(Equipment.Bag, Equipment.ByUid(pipe.Session, recovered)!.Position);
+                    Assert.Equal(1, Equipment.HowMany(pipe.Session, 9690));
+                    Assert.Equal(1, Equipment.HowMany(pipe.Session, 9718));
                 }
             }
             finally
@@ -277,14 +277,14 @@ namespace Jondo.Unity.Tests.Economy
             await using var other = await ClientPipe.OpenAsync(Account + 1, Character + 1, OwnMap);
             const int uid = 1234, hatSlot = 6;
             using (SessionContext.Push(owner.Session))
-                Equipment.Add(uid, OfNoSet, 1, Equipment.Bag, null);
+                Equipment.Add(owner.Session, uid, OfNoSet, 1, Equipment.Bag, null);
             using (SessionContext.Push(other.Session))
             {
-                Equipment.Add(uid, OfNoSet, 1, Ring, null);
+                Equipment.Add(other.Session, uid, OfNoSet, 1, Ring, null);
                 Assert.False(await EquipmentHandler.MoveItemAsync(owner.Session, uid, hatSlot));
                 Assert.Equal(new ObjectMovementEvent(uid, Equipment.Bag), await owner.NextEvent<ObjectMovementEvent>());
                 Assert.Same(other.Session, SessionContext.Current);
-                Assert.Equal(Ring, Equipment.ByUid(uid)!.Position);
+                Assert.Equal(Ring, Equipment.ByUid(other.Session, uid)!.Position);
                 Assert.Equal(Equipment.Bag, owner.Session.State.EquipmentItems[uid].Position);
             }
         }
@@ -299,16 +299,16 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.CharacterLevel = 200;
-                    Equipment.LoadFrom(Character);
-                    var pair = Equipment.Create(Gelano, 2, Array.Empty<Equipment.ItemEffect>())!;
+                    Equipment.LoadFrom(pipe.Session);
+                    var pair = Equipment.Create(pipe.Session, Gelano, 2, Array.Empty<Equipment.ItemEffect>())!;
 
                     Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, pair.Uid, Ring, sheet: false));
 
-                    var worn = Equipment.InSlot(Ring)!;
+                    var worn = Equipment.InSlot(pipe.Session, Ring)!;
                     Assert.NotEqual(pair.Uid, worn.Uid);
                     Assert.Equal((Gelano, 1), (worn.Template, worn.Quantity));
                     Assert.Equal((Equipment.Bag, 1), (pair.Position, pair.Quantity));
-                    Assert.Equal(2, Equipment.HowMany(Gelano));
+                    Assert.Equal(2, Equipment.HowMany(pipe.Session, Gelano));
 
                     // The stack's new count, the new ring in the bag, then the ring onto the finger.
                     Assert.Equal(new ObjectUidWithQuantity(checked((int)pair.Uid), 1), (await pipe.NextEvent<ObjectQuantityEvent>()).Object);
@@ -319,12 +319,12 @@ namespace Jondo.Unity.Tests.Economy
                     // and the client is told it stays in the bag.
                     if (ItemSets.SetsOf(Gelano).Count == 0) return;   // no set data
                     Assert.False(await EquipmentHandler.MoveItemAsync(pipe.Session, pair.Uid, OtherRing, sheet: false));
-                    Assert.Null(Equipment.InSlot(OtherRing));
+                    Assert.Null(Equipment.InSlot(pipe.Session, OtherRing));
                     Assert.Equal(Equipment.Bag, pair.Position);
 
                     // But moved from one finger to the other, it is the same ring.
                     Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, worn.Uid, OtherRing, sheet: false));
-                    Assert.Equal(worn.Uid, Equipment.InSlot(OtherRing)!.Uid);
+                    Assert.Equal(worn.Uid, Equipment.InSlot(pipe.Session, OtherRing)!.Uid);
                 }
             }
             finally
@@ -344,14 +344,14 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.CharacterLevel = 200;
-                    Equipment.LoadFrom(Character);
+                    Equipment.LoadFrom(pipe.Session);
                     Assert.Empty(ItemSets.SetsOf(OfNoSet));
-                    var pair = Equipment.Create(OfNoSet, 2, Array.Empty<Equipment.ItemEffect>())!;
+                    var pair = Equipment.Create(pipe.Session, OfNoSet, 2, Array.Empty<Equipment.ItemEffect>())!;
 
                     Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, pair.Uid, Ring, sheet: false));
                     Assert.True(await EquipmentHandler.MoveItemAsync(pipe.Session, pair.Uid, OtherRing, sheet: false));
-                    Assert.Equal(OfNoSet, Equipment.InSlot(Ring)!.Template);
-                    Assert.Equal(pair.Uid, Equipment.InSlot(OtherRing)!.Uid);
+                    Assert.Equal(OfNoSet, Equipment.InSlot(pipe.Session, Ring)!.Template);
+                    Assert.Equal(pair.Uid, Equipment.InSlot(pipe.Session, OtherRing)!.Uid);
                 }
             }
             finally

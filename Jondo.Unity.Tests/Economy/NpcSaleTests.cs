@@ -57,7 +57,7 @@ namespace Jondo.Unity.Tests.Economy
                 {
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, Item, 3, Equipment.Bag, ""));
-                    Equipment.Add(uid, Item, 3, Equipment.Bag, "");
+                    Equipment.Add(pipe.Session, uid, Item, 3, Equipment.Bag, "");
                     long kamas = pipe.Session.State.Kamas;
                     var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
                     Task Sell(params Game.ExchangeObject[] lines) => pipe.DispatchAsync(new Game.ExchangeObjectsSellRequest(lines), entry, -12);
@@ -72,7 +72,7 @@ namespace Jondo.Unity.Tests.Economy
 
                     // No vendor open: nothing goes.
                     await Sell(one);
-                    Assert.Equal(3, Equipment.ByUid(uid)!.Quantity);
+                    Assert.Equal(3, Equipment.ByUid(pipe.Session, uid)!.Quantity);
 
                     pipe.Session.State.OpenNpcShopId = vendor.ContextualId;
                     pipe.Session.State.OpenNpcShopNpcId = vendor.NpcId;
@@ -86,7 +86,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(kamas + 3 * 1890, (await pipe.NextEvent<Game.KamasUpdateEvent>()).Quantity);
                     await pipe.NextEvent<Game.InventoryWeightEvent>();
                     await pipe.Quiet();
-                    Assert.Null(Equipment.ByUid(uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, uid));
                     Assert.Equal(kamas + 3 * 1890, pipe.Session.State.Kamas);
                 }
             }

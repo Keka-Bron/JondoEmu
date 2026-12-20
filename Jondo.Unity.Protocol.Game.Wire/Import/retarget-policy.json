@@ -17,6 +17,7 @@
         ]
       },
       "supplement": {
+        "kfv": {"name": "ExchangeObjectsMoveRequest", "kind": "request", "fields": {"fxgy": "objects"}},
         "jxu": {
           "name": "FightResumeEvent",
           "kind": "event",
@@ -39,8 +40,7 @@
     "connection": {
       "absentTypes": ["CharacterBreed"],
       "addedValues": {"SelectServerErrorReason": ["ServerNotAllowed"]},
-      "scalarMembers": {"CharacterSummary": {"breed": ["int32", null]}},
-      "ignoreMembers": {"CharacterSummary": ["Breed"]}
+      "scalarMembers": {"CharacterSummary": {"breed": ["int32", "Breed"]}}
     },
     "game": {
       "supplement": {
@@ -48,6 +48,7 @@
       },
       "endpoints": {"PaddockSelectedEvent": ["event", "PaddockSelectedResponse", "response"], "ChoiceSelectedRequest": ["request", "ChoiceSelectedByIdRequest", "request"]},
       "absentTypes": [
+        "ExchangeObjectsMoveRequest",
         "CharacterSelectionWithRemodelRequest", "CharacterListWithRemodelingEvent",
         "TagStoragesRefreshEvent", "TagStorageData", "TagObjectData", "TagInformation", "ConfigurationEvent",
         "GuildConfiguration", "GuildContributionConfiguration", "GuildActivityConfiguration", "SubEntityBindingPointCategory",
@@ -84,6 +85,7 @@
         "ExchangeType": ["Trashbin", "Unknown13", "Unknown15", "Unknown21", "Unknown23"]
       },
       "addedValues": {
+        "ChatErrorReason": ["Unknown12"], "PlayerCardBackgroundErrorReason": ["Unknown3"],
         "LobbyWriteResult": ["FullWithPartyMembers", "Unknown23"],
         "FightMarkType": ["Preview"], "SpellType": ["Unknown10"], "CharacterCreationResult": ["Fallback9"],
         "FightEffectKind": ["Unknown8", "Unknown9", "Unknown10"], "ExchangeType": ["Unknown14", "Unknown19", "Unknown22"],
@@ -94,8 +96,42 @@
   },
   "08-12-2026": {
     "game": {
+      "corrections": {
+        "jtf": [
+          {"name": "MapComplementaryHavenBagInformation", "fields": {"fzba": "room_id", "fzbb": "owner_information", "fzbc": "theme"}},
+          {"name": "MapComplementaryHavenBagInformation", "fields": {"fzba": "theme", "fzbb": "owner_information", "fzbc": "room_id"}}
+        ]
+      },
       "supplement": {
-        "kbn": {"name": "FightResumeEvent", "kind": "event", "fields": {"galv": "marks", "galq": "effects"}}
+        "kbn": {"name": "FightResumeEvent", "kind": "event", "fields": {"galv": "marks", "galq": "effects"}},
+        "llk": {"name": "CharacterRemodelingInformation", "fields": {
+          "gfoo": "character_to_remodel_information", "gfot": "name", "gfou": "head", "gfow": "colors",
+          "gfox": "gender", "gfoy": "body_id", "gfoz": "breed_id", "gfop": "lineage_id"
+        }},
+        "lmm.lml.lmk.lmj.lmc.lmb.lma.llz.llx": {"name": "FightExperienceData", "fields": {
+          "gfrb": "experience", "gfrc": "experience_next_level_floor", "gfrd": "experience_fight_delta",
+          "gfre": "show_experience", "gfrg": "show_experience_fight_delta", "gfrh": "re_roll_experience_multiplier",
+          "gfri": "experience_level_floor", "gfrj": "lineage"
+        }}
+      },
+      "addedFields": {
+        "CharacterRemodelingInformation": {"lineage_id": "LineageId"},
+        "FightExperienceData": {"lineage": "Lineage"}
+      },
+      "localBindings": {
+        "messages": {
+          "kwe": {"name": "CharacterLineagesEvent", "kind": "event", "fields": {"gdmq": "Lineages", "gdmr": "CurrentLineageId"}},
+          "kwc": {"name": "CharacterLineage", "fields": {"gdmj": "Experience", "gdmk": "ExperienceBonus", "gdmm": "Level"}},
+          "kvz": {"name": "CharacterLineageExperienceEvent", "kind": "event", "fields": {"gdlp": "Experience", "gdlq": "ExperienceBonuses", "gdlr": "Level"}},
+          "lzi": {"name": "LineageSelectRequest", "kind": "request", "fields": {"ghyn": "LineageId"}},
+          "lzo": {"name": "LineageSelectResponse", "kind": "response", "fields": {"ghzc": "Result"}},
+          "llv": {"name": "FightLineageExperienceData", "fields": {"gfqx": "LineageId", "gfqu": "Level", "gfqv": "PreviousExperience", "gfqw": "Experience"}},
+          "keb": {"name": "ExchangeObjectsModifyPricedRequest", "kind": "request", "fields": {"gaxq": "Objects"}},
+          "khf": {"name": "PricedObject", "fields": {"gblp": "ObjectUid", "gblq": "Quantity", "gblr": "Price"}}
+        },
+        "enums": {
+          "lzm": {"name": "LineageSelectResult", "values": {"fgyz": "Success", "fgza": "Unknown1", "fgzb": "Unknown2", "fgzc": "Unknown3", "fgzd": "Unknown4", "fgze": "Unknown5"}}
+        }
       },
       "absentValues": {"DungeonMatchmakingLevelSlice": ["Slice8", "Slice9", "Slice10"]},
       "typeOnly": ["ExchangeObjectModifyPricedRequest"],

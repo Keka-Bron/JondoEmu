@@ -255,6 +255,8 @@ namespace Jondo.Unity.Server
 
         /// <summary>When the last smiley went up, for the same gap.</summary>
         public DateTime LastSmileyUtc { get; set; } = DateTime.MinValue;
+        /// <summary>The mood smiley set with hor (0 when cleared), shown in the friends list.</summary>
+        public int MoodSmileyId { get; set; }
 
         /// <summary>What level a profession is at. Zero experience is level 1, not level zero.</summary>
         public int JobLevel(int jobId)
@@ -442,6 +444,12 @@ namespace Jondo.Unity.Server
 
         /// <summary>The marketplace this character has open, to buy or to sell, if any.</summary>
         public Handlers.MarketplaceWindow? Marketplace { get; set; }
+
+        /// <summary>
+        /// Which <see cref="Managers.MarketplaceListings.SalesVersion"/> the average prices this client
+        /// last got (ivi) were reckoned at; -1 until it gets any.
+        /// </summary>
+        public long AveragePricesVersion { get; set; } = -1;
 
         /// <summary>
         /// This character's settings as an artisan, job by job: the minimum level asked of a

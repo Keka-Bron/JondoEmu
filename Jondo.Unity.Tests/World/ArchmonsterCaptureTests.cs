@@ -70,9 +70,9 @@ public sealed class ArchmonsterCaptureTests
                 using var context = SessionContext.Push(pipe.Session);
                 if (pipe == caster || knowsSpell) Assert.True(LearnedSpells.Learn(pipe.Session.CharacterId, SoulCapture.Spell));
                 int template = stonePower == 50 ? 9686 : stonePower == 100 ? 9687 : 9688;
-                var empty = Equipment.Create(template, 1, [new(SoulCapture.PowerEffect, stonePower, 100, 0)]);
+                var empty = Equipment.Create(pipe.Session, template, 1, [new(SoulCapture.PowerEffect, stonePower, 100, 0)]);
                 Assert.NotNull(empty);
-                Assert.True(Equipment.Move(empty.Uid, SoulCapture.Slot));
+                Assert.True(Equipment.Move(pipe.Session, empty.Uid, SoulCapture.Slot));
             }
             fight.AddMonster(new Fighter { Id = -1, MonsterId = 2342, IsMonster = true,
                 GradeIndex = 0, Level = 15, MaxHP = 100, CurrentHP = 0 });
@@ -92,13 +92,13 @@ public sealed class ArchmonsterCaptureTests
             foreach (var (pipe, captured) in new[] { (observer, observerCaptures), (follower, followerCaptures), (caster, casterCaptures) })
             {
                 using var context = SessionContext.Push(pipe.Session);
-                var stones = Equipment.All.Where(item => item.Effects.Any(SoulCapture.IsSoulEffect)).ToArray();
+                var stones = Equipment.All(pipe.Session).Where(item => item.Effects.Any(SoulCapture.IsSoulEffect)).ToArray();
                 if (captured)
                 {
                     var stone = Assert.Single(stones);
                     Assert.Equal(1, stone.Quantity);
                     Assert.Equal(new[] { 2342L, 2354L }, stone.Effects.Where(SoulCapture.IsSoulEffect).Select(SoulCapture.MonsterOf));
-                    Assert.Null(Equipment.InSlot(SoulCapture.Slot));
+                    Assert.Null(Equipment.InSlot(pipe.Session, SoulCapture.Slot));
                 }
                 else Assert.Empty(stones);
                 var reward = FightHandler.RewardOf(fight, pipe.Session.CharacterId);

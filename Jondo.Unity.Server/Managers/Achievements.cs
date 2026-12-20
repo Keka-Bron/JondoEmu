@@ -779,7 +779,7 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Achievements] The items of {id} were taken by another character of the account: not paid again.");
                 foreach (var (item, count) in itemsTaken ? new List<(int, int)>() : payout.Items)
                 {
-                    if (!await Equipment.GiveAsync(stream, item, Math.Max(1, count)))
+                    if (!await Equipment.GiveAsync(session, item, Math.Max(1, count)))
                     {
                         Console.WriteLine($"[Achievements] Item {item} of achievement {id} could not be given.");
                     }
@@ -897,9 +897,9 @@ namespace Jondo.Unity.Server.Managers
 
             public long? Count(string op, long key, string flag) => op switch
             {
-                "PO" => Equipment.HowMany((int)key),
+                "PO" => Equipment.HowMany(SessionContext.Current, (int)key),
                 // Worn, the client's «POE»: the Kama Baraka's Dados de la Suerte, the rikiki wand.
-                "POE" => Equipment.HowManyWorn((int)key),
+                "POE" => Equipment.HowManyWorn(SessionContext.Current, (int)key),
 
                 // A world event going on (WorldEvents): «WE=230», Osavora's Repos.
                 "WE" => WorldEvents.IsActive((int)key, new DateTimeOffset(Almanax.Clock())) ? 1 : 0,
@@ -912,9 +912,9 @@ namespace Jondo.Unity.Server.Managers
                 "Sc" => SeasonalEvents.IsOn((int)key, Almanax.Clock()) ? 1 : 0,
 
                 // The days since an item held was received (its 805): «DD>7,31582».
-                "DD" => Equipment.DaysSinceReceived((int)key, DateTimeOffset.UtcNow),
-                "DH" => Equipment.HoursSinceReceived((int)key, DateTimeOffset.UtcNow),
-                "DM" => Equipment.MinutesSinceReceived((int)key, DateTimeOffset.UtcNow),
+                "DD" => Equipment.DaysSinceReceived(SessionContext.Current, (int)key, DateTimeOffset.UtcNow),
+                "DH" => Equipment.HoursSinceReceived(SessionContext.Current, (int)key, DateTimeOffset.UtcNow),
+                "DM" => Equipment.MinutesSinceReceived(SessionContext.Current, (int)key, DateTimeOffset.UtcNow),
 
                 // An alteration carried, the client's «HA=88».
                 "HA" => Alterations.Has(S.CharacterId, (int)key) ? 1 : 0,

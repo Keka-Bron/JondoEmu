@@ -110,8 +110,8 @@ namespace Jondo.Unity.Tests.World
             session.State.EquipmentItems[marker.Uid] = marker;
             using (SessionContext.Push(session))
             {
-                Assert.Equal(9, Equipment.DaysSinceReceived(31582, now));
-                Assert.Equal(0, Equipment.DaysSinceReceived(31581, now));
+                Assert.Equal(9, Equipment.DaysSinceReceived(session, 31582, now));
+                Assert.Equal(0, Equipment.DaysSinceReceived(session, 31581, now));
             }
         }
     }

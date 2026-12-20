@@ -80,7 +80,7 @@ public static partial class FightHandler
             fight.SwitchSide(titan, FightInstance.Azules);
             await ReenviarLaListaAsync(stream, fight);
         }
-        await ChallengeWatcher.WaveArrivedAsync(stream, fight, next);
+        await ChallengeWatcher.WaveArrivedAsync(fight, next);
         Program.LogDebug($"[Gargandias] Wave {next}: {count} arrivals.");
     }
 }

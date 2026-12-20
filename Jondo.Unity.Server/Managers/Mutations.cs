@@ -64,18 +64,20 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The mutation of the character in session, from his slot.</summary>
-        public static Mutation? Current()
+        public static Mutation? Current() => Current(SessionContext.Current);
+
+        public static Mutation? Current(GameSession session)
         {
-            var item = Equipment.InSlot(Slot);
+            var item = Equipment.InSlot(session, Slot);
             return item == null ? null : Of(item.Effects);
         }
 
         /// <summary>Any character's mutation: his session's when it is his, else what is known of his slots (SlotLooks).</summary>
-        public static Mutation? OfCharacter(long characterId)
+        public static Mutation? OfCharacter(GameSession? session, long characterId)
         {
             if (characterId == 0) return null;
-            if (characterId == SessionContext.State.CharacterId) return Current();
-            return Of(SlotLooks.Of(characterId).Where(w => w.Position == Slot).SelectMany(w => w.Effects));
+            if (session != null && characterId == session.CharacterId) return Current(session);
+            return Of(SlotLooks.Of(session, characterId).Where(w => w.Position == Slot).SelectMany(w => w.Effects));
         }
 
         /// <summary>The spells a mutation casts, at the grades of its monster's grade: not the ones it has not at that grade.</summary>

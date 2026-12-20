@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -88,7 +89,7 @@ namespace Jondo.Unity.Server.Managers
         /// One roll. Returns the item already written to the database and to the inventory, or null
         /// if it could not be done.
         /// </summary>
-        public static HavenBagStore.StoredItem? Draw(long characterId)
+        public static HavenBagStore.StoredItem? Draw(GameSession session)
         {
             int gid = PickWearable();
             if (gid == 0) return null;
@@ -117,10 +118,10 @@ namespace Jondo.Unity.Server.Managers
             long uid = NextUid();
             string json = Serialise(effects);
 
-            if (!DatabaseManager.InsertCharacterItem(uid, characterId, gid, 1, Equipment.Bag, json))
+            if (!DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, 1, Equipment.Bag, json))
                 return null;
 
-            Equipment.Add(uid, gid, 1, Equipment.Bag, json);
+            Equipment.Add(session, uid, gid, 1, Equipment.Bag, json);
 
             Console.WriteLine($"[Lottery] Item {gid} comes out (uid {uid}) with {effects.Count} effects.");
 

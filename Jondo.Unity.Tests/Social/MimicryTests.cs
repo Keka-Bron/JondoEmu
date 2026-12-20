@@ -38,7 +38,7 @@ namespace Jondo.Unity.Tests.Social
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.SetInventory(DatabaseManager.LoadInventory(me));
-                    Equipment.LoadFrom(me);
+                    Equipment.LoadFrom(pipe.Session);
 
                     // A real hat is worn by nobody before the mimisymbic: it is not in the collection.
                     var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
@@ -54,8 +54,8 @@ namespace Jondo.Unity.Tests.Social
                     await pipe.NextEvent<InventoryWeightEvent>();
                     Assert.Equal(MimicryResult.Success, (await pipe.NextEvent<MimicryResponse>()).Result);
                     Assert.True(CosmeticCollection.Has(Account, RealHat));
-                    Assert.Null(Equipment.ByUid(mimic.Uid));
-                    Assert.Null(Equipment.ByUid(hat.Uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, mimic.Uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, hat.Uid));
 
                     // Now it is worn, in the hat's slot.
                     await pipe.DispatchAsync(wear, entry, -42);

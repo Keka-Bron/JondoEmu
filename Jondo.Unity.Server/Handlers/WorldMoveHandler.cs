@@ -230,7 +230,7 @@ namespace Jondo.Unity.Server.Handlers
             // location rather than remaining at the cell the player left.
             // Avoid an extra snapshot on a map transition (Travel handles it).
             if (session.State.MapId == previousMap && !session.State.IsInFight &&
-                Managers.Equipment.WornOf(session.CharacterId).Any(item =>
+                Managers.Equipment.WornOf(session, session.CharacterId).Any(item =>
                     item.Slot == 8 && Managers.Cosmetics.PetOf(item.Template) is { Bones: > 0 }) &&
                 DatabaseManager.GetCharacterById(session.CharacterId) is { } character)
                 await MapPresenceService.Live.RefreshAsync(session, character);
@@ -408,7 +408,9 @@ namespace Jondo.Unity.Server.Handlers
             // The map changes: whatever was open on the previous one stops being open.
             NpcHandler.Forget();
             WorkshopHandler.Forget();
-            MarketplaceHandler.Forget();
+            // A marketplace left open is closed on the client too: forgetting it here alone left its
+            // window up, and every sale or purchase made in it after the walk was dropped in silence.
+            if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
 
             Jondo.Unity.Server.Network.SessionContext.State.MapId = target;
             Jondo.Unity.Server.Network.SessionContext.State.CellId = arrival;
@@ -439,12 +441,17 @@ namespace Jondo.Unity.Server.Handlers
         /// from the map's walkable-cell data, as close to its centre as possible.
         /// Returns that cell, or null when the map cannot safely receive the character.
         /// </summary>
-        public static async Task<int?> TeleportAsync(NetworkStream stream, long targetMapId, int landing = 0)
+        public static async Task<int?> TeleportAsync(GameSession session, long targetMapId, int landing = 0)
         {
             if (targetMapId <= 0 || MapManager.GetMapInfo(targetMapId) == null) return null;
-            if (await Managers.Jail.KeepsInAsync(stream)) return null;
-            if (await Managers.GuildRaidManager.KeepsOutAsync(stream,
-                    Jondo.Unity.Server.Network.SessionContext.State.CharacterId, targetMapId)) return null;
+            using var context = SessionContext.Push(session);
+            var refusal = Managers.Jail.HoldNotice(session)
+                ?? Managers.GuildRaidManager.ClosedFloorNotice(session.CharacterId, targetMapId, session.State.Language);
+            if (refusal != null)
+            {
+                await session.SendAsync(Managers.InfoMessages.Notice(refusal));
+                return null;
+            }
 
             IReadOnlyCollection<int> walkable;
             if (MapManager.WalkableCells.TryGetValue(targetMapId, out var roleplayCells) &&
@@ -482,28 +489,25 @@ namespace Jondo.Unity.Server.Handlers
             // Where a capture has measured the landing (content/maps/arrivals.json): Ganymed's
             // «Seguir a Ganymed» puts the player on the Dofusarium's cell 127; leaving the Celestial
             // Temple, the foot of its steps in Incarnam.
-            if (Managers.MeasuredArrivals.TryGet(targetMapId, SessionContext.State.MapId, out int measuredCell, out int measuredFacing))
+            if (Managers.MeasuredArrivals.TryGet(targetMapId, session.MapId, out int measuredCell, out int measuredFacing))
             {
                 arrival = measuredCell;
-                if (measuredFacing >= 0) SessionContext.State.Orientation = measuredFacing;
+                if (measuredFacing >= 0) session.State.Orientation = measuredFacing;
             }
 
-            long oldMapId = SessionContext.State.MapId;
-            var previousMap = SessionContext.Current.Map;
-            SessionContext.State.MapId = targetMapId;
-            SessionContext.State.CellId = arrival;
+            long oldMapId = session.MapId;
+            var previousMap = session.Map;
+            session.State.MapId = targetMapId;
+            session.State.CellId = arrival;
             DatabaseManager.SaveCurrentCharacter();
 
             // Same map-change sequence as a normal border crossing. After jru the client answers
             // with jrh, and GameNodeProxy sends the actors and interactive elements of the map.
-            byte[] actorLeft = ConnectionProtocol.BuildActorLeft(SessionContext.State.CharacterId);
-            await SessionContext.Current.SendAsync(actorLeft);
-            await SessionRegistry.AnunciarMudanzaAsync(SessionContext.Current, previousMap);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.BuildLoadMap(targetMapId));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.BuildMapClock());
-            await EntryEnvironmentMessages.SendDiscoveredAsync(SessionContext.Current, targetMapId);
+            await session.SendAsync(new MapChangeOrientationEvent(session.CharacterId, Direction.East));
+            await SessionRegistry.AnunciarMudanzaAsync(session, previousMap);
+            await session.SendAsync(new MapCurrentEvent(targetMapId));
+            await session.SendAsync(ServerTimeMessages.Snapshot());
+            await EntryEnvironmentMessages.SendDiscoveredAsync(session, targetMapId);
 
             Console.WriteLine($"[Move] Teleport: map {oldMapId} -> {targetMapId}, " +
                               $"arrival cell {arrival}. Waiting for jrh.");

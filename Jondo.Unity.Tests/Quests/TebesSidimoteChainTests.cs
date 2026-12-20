@@ -58,7 +58,7 @@ public sealed class TebesSidimoteChainTests
             await Talk(pipe,3935,Test,28000);
             await Choose(pipe,33585);
             Assert.True(log.ObjectiveDone(12507)); Assert.True(log.ObjectiveDone(12508));
-            Assert.Equal(0,Equipment.HowMany(18860)); Assert.Equal(0,Equipment.HowMany(18861));
+            Assert.Equal(0,Equipment.HowMany(pipe.Session, 18860)); Assert.Equal(0,Equipment.HowMany(pipe.Session, 18861));
             await Choose(pipe,33584);
             Assert.DoesNotContain(Npcs.OnMap(Test),n=>n.NpcId==3935);
             await Talk(pipe,3936,Test,28014);
@@ -88,7 +88,7 @@ public sealed class TebesSidimoteChainTests
                 pipe.Session.State.Kamas=4999;
                 await NpcHandler.ReplyAsync(pipe.Session,new(33602));
                 Assert.Equal(4999,pipe.Session.State.Kamas);
-                Assert.False(log.ObjectiveDone(12515)); Assert.Equal(0,Equipment.HowMany(18862));
+                Assert.False(log.ObjectiveDone(12515)); Assert.Equal(0,Equipment.HowMany(pipe.Session, 18862));
                 pipe.Session.State.Kamas=10000;
                 await Talk(pipe,3938,Smuggler,27928); await Choose(pipe,33603); await Choose(pipe,33602);
                 Assert.Equal(5000,pipe.Session.State.Kamas);
@@ -100,15 +100,15 @@ public sealed class TebesSidimoteChainTests
                 Assert.DoesNotContain(33604L,pipe.Session.State.LastNpcReplies);
                 Add(2578,2);
                 await Talk(pipe,3938,Smuggler,27928); await Choose(pipe,33603); await Choose(pipe,33608); await Choose(pipe,33604);
-                Assert.Equal(0,Equipment.HowMany(2578));
+                Assert.Equal(0,Equipment.HowMany(pipe.Session, 2578));
                 Assert.Equal(beforeBarter,pipe.Session.State.Kamas);
             }
-            Assert.True(log.ObjectiveDone(12515)); Assert.Equal(1,Equipment.HowMany(18862));
+            Assert.True(log.ObjectiveDone(12515)); Assert.Equal(1,Equipment.HowMany(pipe.Session, 18862));
             await Talk(pipe,3985,Camp,27682); await Choose(pipe,33567);
-            Assert.True(log.ObjectiveDone(12516)); Assert.Equal(0,Equipment.HowMany(18862));
+            Assert.True(log.ObjectiveDone(12516)); Assert.Equal(0,Equipment.HowMany(pipe.Session, 18862));
             await Talk(pipe,3906,Camp,27983); await Choose(pipe,33558);
             Assert.True(log.Finished(1871)); Assert.True(log.CanStart(1872,out _));
-            Assert.Equal(5,Equipment.HowMany(439));
+            Assert.Equal(5,Equipment.HowMany(pipe.Session, 439));
             QuestEngine.LoadFrom(Character); Assert.True(QuestEngine.Log!.Finished(1871));
         }
         finally { Clean(); }
@@ -151,11 +151,11 @@ public sealed class TebesSidimoteChainTests
             }
             pipe.Session.State.MapId=180618242;
             Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session,180618242,510907));
-            Assert.Equal(1,Equipment.HowMany(18870));
+            Assert.Equal(1,Equipment.HowMany(pipe.Session, 18870));
             Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session,180618242,510907));
             pipe.Session.State.MapId=171706370;
             Assert.True(await QuestEngine.OnInteractiveUsedAsync(pipe.Session,171706370,510906));
-            Assert.Equal(1,Equipment.HowMany(18867));
+            Assert.Equal(1,Equipment.HowMany(pipe.Session, 18867));
             Assert.All(Enumerable.Range(12519,6),o=>Assert.True(log.ObjectiveDone(o),o.ToString()));
             await Talk(pipe,3907,Hyrini,27995);await Choose(pipe,33576);await Choose(pipe,33575);
             Assert.True(log.ObjectiveDone(12525));
@@ -165,11 +165,11 @@ public sealed class TebesSidimoteChainTests
                 Assert.True(log.ObjectiveDone(12526+i));
                 Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session,Hyrini,510908+i));
             }
-            foreach(var item in Enumerable.Range(18865,6))Assert.Equal(0,Equipment.HowMany(item));
+            foreach(var item in Enumerable.Range(18865,6))Assert.Equal(0,Equipment.HowMany(pipe.Session, item));
             await Talk(pipe,3907,Hyrini,27997);await Choose(pipe,33577);
             Assert.True(log.ObjectiveDone(12532));
             await Talk(pipe,3906,Camp,27988);await Choose(pipe,33563);
-            Assert.True(log.Finished(1872));Assert.Equal(3,Equipment.HowMany(440));
+            Assert.True(log.Finished(1872));Assert.Equal(3,Equipment.HowMany(pipe.Session, 440));
             QuestEngine.LoadFrom(Character);Assert.True(QuestEngine.Log!.Finished(1872));
         }
         finally{Clean();}
@@ -201,16 +201,16 @@ public sealed class TebesSidimoteChainTests
                 await Choose(pipe, reply);
             Assert.True(log.ObjectiveDone(12518));
             Assert.False(log.ObjectiveDone(12524));
-            Assert.Equal(0, Equipment.HowMany(18868));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, 18868));
 
             // The Meulou monster (232) is in the sixth dungeon room 155718656.
             // Do not use Add(item) or set quest objective flags: the normal
             // fight-end and monster loot handlers must provide the bone.
             await Win(pipe, 155718656, 232);
             Assert.True(log.ObjectiveDone(12524));
-            Assert.Equal(1, Equipment.HowMany(18868));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 18868));
             await Win(pipe, 155718656, 232);
-            Assert.Equal(1, Equipment.HowMany(18868));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 18868));
             Assert.False(log.Finished(1872));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.ObjectiveDone(12524));
@@ -236,7 +236,7 @@ public sealed class TebesSidimoteChainTests
     {
         long uid=DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,template,quantity,Equipment.Bag,""));
-        Equipment.Add(uid,template,quantity,Equipment.Bag,"");
+        Equipment.Add(SessionContext.Current, uid,template,quantity,Equipment.Bag,"");
     }
 
     private static async Task Win(ClientPipe pipe,long map,int monster)

@@ -359,13 +359,13 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(await KothRoles.BecomeAsync(a.ToClient, KothRoles.Scout, 1_000_000));
                 Assert.Equal(KothRoles.Scout, KothRoles.RoleOfCurrent());
                 Assert.Equal(KothRoles.Scout, KothRoles.HeldRoleOf(CharacterA));
-                Assert.Equal(1, Equipment.HowMany(27659));
+                Assert.Equal(1, Equipment.HowMany(a.Session, 27659));
                 Assert.False(await KothRoles.BecomeAsync(a.ToClient, KothRoles.Seer, 1_000_000 + 60_000));
                 Assert.Equal(KothRoles.Scout, KothRoles.RoleOfCurrent());
                 Assert.True(await KothRoles.BecomeAsync(a.ToClient, KothRoles.Seer, 1_000_000 + KothRoles.ChangeCooldownMs));
                 Assert.Equal(KothRoles.Seer, KothRoles.RoleOfCurrent());
                 Assert.Equal(KothRoles.Seer, KothRoles.HeldRoleOf(CharacterA));
-                Assert.Equal(0, Equipment.HowMany(27659));
+                Assert.Equal(0, Equipment.HowMany(a.Session, 27659));
 
                 // Cannon fodder's certificate is a role the members tab shows too, not «---».
                 Assert.True(await KothRoles.BecomeAsync(a.ToClient, AllianceData.DefaultKothRole, 1_000_000 + 2 * KothRoles.ChangeCooldownMs));
@@ -439,7 +439,7 @@ namespace Jondo.Unity.Tests.World
             await using var a = await Economy.ClientPipe.OpenAsync(AccountA, CharacterA, PrismMap);
             using (SessionContext.Push(a.Session))
             {
-                Equipment.Add(crystal.Uid, 27632, 1, Equipment.Bag, null);
+                Equipment.Add(a.Session, crystal.Uid, 27632, 1, Equipment.Bag, null);
                 await PrismHandler.CrystalWindowAsync(a.ToClient);
                 var view = await a.Next(Op.Ifa);
                 Assert.Equal(PrismHandler.ChangedFor(prism, defence, CharacterA), ConnectionProtocol.Push(Op.Ifa, view));
@@ -735,8 +735,8 @@ namespace Jondo.Unity.Tests.World
             await using var c = await Economy.ClientPipe.OpenAsync(AccountC, CharacterC, PrismMap);
             using (SessionContext.Push(c.Session))
             {
-                Equipment.Add(9_400_001, KothRoles.CertificateOf(KothRoles.Resurrector), 1, Equipment.Bag, null);
-                Equipment.Add(potion.Uid, 14443, 1, Equipment.Bag, null);
+                Equipment.Add(c.Session, 9_400_001, KothRoles.CertificateOf(KothRoles.Resurrector), 1, Equipment.Bag, null);
+                Equipment.Add(c.Session, potion.Uid, 14443, 1, Equipment.Bag, null);
             }
             Assert.True(ConquestHandler.FightsInAWar(CharacterA));
             Assert.True(ConquestHandler.FightsInAWar(CharacterB));
@@ -763,11 +763,11 @@ namespace Jondo.Unity.Tests.World
 
             // His ally the resurrector raises him.
             using (SessionContext.Push(c.Session))
-                Assert.True(await ConquestHandler.UseRolePotionAsync(c.ToClient, Equipment.ByUid(potion.Uid)));
+                Assert.True(await ConquestHandler.UseRolePotionAsync(c.Session, Equipment.ByUid(c.Session, potion.Uid)));
             Assert.Equal(KothProtocol.BuildLifeState(KothProtocol.Alive), await Economy.RecyclingTests.Until(b, Op.Kup));
             Assert.Empty(war.Fallen);
             Assert.True(ConquestHandler.FightsInAWar(CharacterB));
-            using (SessionContext.Push(c.Session)) Assert.Equal(0, Equipment.HowMany(14443));
+            Assert.Equal(0, Equipment.HowMany(c.Session, 14443));
 
             // Fallen again, he frees his soul himself: out of this conquest for good.
             await ConquestHandler.AggressionEndedAsync(Lost(), attackersWon: true);

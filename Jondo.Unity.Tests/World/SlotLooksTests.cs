@@ -99,9 +99,9 @@ namespace Jondo.Unity.Tests.World
                 };
 
                 // The look: the camouflage's invisible bones (its f3).
-                Assert.Equal(761L, Varint(ProtoMessage.Parse(CharacterLookBuilder.MapLook(character)), 3));
+                Assert.Equal(761, CharacterLookBuilder.SemanticMapLook(session, character).Bones);
 
-                var actor = MapActorMessages.Player(character, 300, 1, 1);
+                var actor = MapActorMessages.Player(character, 300, 1, 1, session);
                 Assert.Equal(761, actor.ActorInformation!.Look.Bones);
                 var followers = Assert.Single(MapActorAssertions.Human(actor).Options
                     .Select(option => option.OptionCase).OfType<HumanOptionCaseFollowers>()).Value;
@@ -129,19 +129,14 @@ namespace Jondo.Unity.Tests.World
             session.State.EquipmentItems[max.Uid] = max;
             session.State.EquipmentItems[bread.Uid] = bread;
 
-            using (SessionContext.Push(session))
-            {
-                var walking = Assert.Single(SlotLooks.Current());
-                Assert.Equal(SlotLooks.Follower, walking.Position);
-                var follows = Assert.Single(walking.Effects);
-                Assert.Equal((SlotLooks.Follows, 4675L, (long)SlotLooks.FollowerMonster),
-                             (follows.Effect, follows.Value, follows.DiceNum));
-                Assert.NotNull(SlotLooks.LookOfFollower(SlotLooks.FollowerMonster, 4675));
-                Assert.Single(SlotLooks.FollowerLooks(SlotLooks.Current()));
-            }
+            var walking = Assert.Single(SlotLooks.Current(session));
+            Assert.Equal(SlotLooks.Follower, walking.Position);
+            var follows = Assert.Single(walking.Effects);
+            Assert.Equal((SlotLooks.Follows, 4675L, (long)SlotLooks.FollowerMonster),
+                         (follows.Effect, follows.Value, follows.DiceNum));
+            Assert.NotNull(SlotLooks.LookOfFollower(SlotLooks.FollowerMonster, 4675));
+            Assert.Single(SlotLooks.FollowerLooks(SlotLooks.Current(session)));
         }
 
-        private static long Varint(ProtoMessage message, int field)
-            => message.Fields.First(f => f.FieldNumber == field && f.WireType == 0).VarIntValue;
     }
 }

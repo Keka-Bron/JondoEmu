@@ -36,7 +36,7 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, Blessing, 1));
-                    var held = Equipment.All.Single(i => i.Template == Blessing);
+                    var held = Equipment.All(pipe.Session).Single(i => i.Template == Blessing);
                     Assert.Contains(held.Position, BonusSlots.SlotsFor(BonusSlots.BlessingType));
                 }
             }

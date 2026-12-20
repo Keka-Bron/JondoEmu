@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Game = Jondo.Unity.Protocol.Game;
@@ -248,13 +247,12 @@ namespace Jondo.Unity.Server.Handlers
             var trade = me.State.Trade;
             if (trade == null || !trade.Accepted) return false;
 
-            using var context = SessionContext.Push(me); // Laying on the table uses Equipment.
             await trade.Gate.WaitAsync();
             try
             {
                 if (trade.Ended) return true;
                 var offer = trade.OfferOf(me.CharacterId);
-                var bag = Equipment.All.Where(i => i.Position == Equipment.Bag).ToList();
+                var bag = Equipment.All(me).Where(i => i.Position == Equipment.Bag).ToList();
                 List<(long Uid, long Quantity)> moves;
                 switch (request)
                 {
@@ -263,7 +261,7 @@ namespace Jondo.Unity.Server.Handlers
                         break;
                     case Game.ExchangeObjectTransferExistingFromInventoryRequest:
                     {
-                        var laid = offer.Select(o => Equipment.ByUid(o.Uid)?.Template ?? 0).ToHashSet();
+                        var laid = offer.Select(o => Equipment.ByUid(me, o.Uid)?.Template ?? 0).ToHashSet();
                         moves = bag.Where(i => laid.Contains(i.Template)).Select(i => (i.Uid, (long)i.Quantity)).ToList();
                         break;
                     }
@@ -440,22 +438,21 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>Whether one side still has everything it laid down, and the kamas it put in.</summary>
         private static bool StillThere(Trade trade, GameSession side)
-            => CommissionHandler.As(side, () =>
-                side.State.Kamas >= trade.KamasOf(side.CharacterId)
+            => side.State.Kamas >= trade.KamasOf(side.CharacterId)
                 && trade.OfferOf(side.CharacterId).All(o =>
-                    Equipment.ByUid(o.Uid) is { } item && item.Position == Equipment.Bag && item.Quantity >= o.Quantity
-                    && !ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow)));
+                    Equipment.ByUid(side, o.Uid) is { } item && item.Position == Equipment.Bag && item.Quantity >= o.Quantity
+                    && !ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow));
 
         /// <summary>One side's stacks to the other: gone from the giver's bag, into the receiver's.</summary>
         private static async Task HandOverAsync(Trade trade, GameSession giver, GameSession receiver)
         {
             foreach (var (uid, quantity) in trade.OfferOf(giver.CharacterId))
             {
-                var given = CommissionHandler.As(giver, () => Give(uid, quantity));
+                var given = Give(giver, uid, quantity);
                 if (given == null) continue;
                 await giver.SendAsync(given.Value.Update);
 
-                var received = CommissionHandler.As(receiver, () => Receive(given.Value.Gid, quantity, given.Value.Effects));
+                var received = Receive(receiver, given.Value.Gid, quantity, given.Value.Effects);
                 if (received != null) await receiver.SendAsync(received.Value.Update);
             }
         }
@@ -466,15 +463,15 @@ namespace Jondo.Unity.Server.Handlers
         /// two characters of one account (<paramref name="ownAccount"/>) only the character's own
         /// binding holds it back.
         /// </summary>
-        internal static GivenStack? Give(long uid, int quantity, bool ownAccount = false)
+        internal static GivenStack? Give(GameSession session, long uid, int quantity, bool ownAccount = false)
         {
-            long me = SessionContext.State.CharacterId;
+            long me = session.CharacterId;
             var stored = HavenBagStore.FromInventory(me, uid);
             if (stored == null || stored.Quantity < quantity) return null;
             var effects = Equipment.ParseEffects(stored.Effects);
             if (ownAccount ? ItemBinding.CharacterOnly(effects) : ItemBinding.BlocksTransfer(effects, DateTimeOffset.UtcNow)) return null;
             if (!DatabaseManager.DestroyCharacterItem(me, uid, quantity)) return null;
-            Equipment.Remove(uid, quantity);
+            Equipment.Remove(session, uid, quantity);
 
             int left = stored.Quantity - quantity;
             return new(uid, left, stored.Gid, stored.Effects);
@@ -482,16 +479,11 @@ namespace Jondo.Unity.Server.Handlers
 
         internal readonly record struct GivenStack(long Uid, int Left, int Gid, string Effects)
         {
-            public string Opcode => Left == 0 ? Op.Ium : Op.Ivj;
-            public byte[] Body => Left == 0 ? ConnectionProtocol.BuildItemGone(Uid) : TradeProtocol.BuildQuantity(Uid, Left);
-            public Game.GameEvent Update => Left == 0 ? new Game.ObjectDeletedEvent(checked((int)Uid))
-                : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Left), []);
+            public Game.GameEvent Update => InventoryMessages.StackRemaining(Uid, Left);
         }
 
         internal readonly record struct ReceivedStack(long Uid, int Quantity, HavenBagStore.StoredItem? NewStack)
         {
-            public string Opcode => NewStack == null ? Op.Ivj : Op.Iua;
-            public byte[] Body => NewStack == null ? TradeProtocol.BuildQuantity(Uid, Quantity) : ConnectionProtocol.BuildItemArrived(3, NewStack);
             public Game.GameEvent Update => NewStack == null
                 ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Quantity), [])
                 : new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(NewStack));
@@ -502,11 +494,11 @@ namespace Jondo.Unity.Server.Handlers
         /// there is one (ivj), else as a new stack with a new uid (iua), as the captures show. The
         /// uid is the stack it ended in. A lot bought at a marketplace arrives the same way.
         /// </summary>
-        internal static ReceivedStack? Receive(int gid, int quantity, string effects)
+        internal static ReceivedStack? Receive(GameSession session, int gid, int quantity, string effects)
         {
-            long me = SessionContext.State.CharacterId;
+            long me = session.CharacterId;
             var parsed = Equipment.ParseEffects(effects);
-            var same = Equipment.All.FirstOrDefault(i => i.Template == gid && i.Position == Equipment.Bag
+            var same = Equipment.All(session).FirstOrDefault(i => i.Template == gid && i.Position == Equipment.Bag
                                                          && i.Effects.SequenceEqual(parsed));
             if (same != null)
             {
@@ -514,14 +506,14 @@ namespace Jondo.Unity.Server.Handlers
                 int now = same.Quantity + quantity;
                 if (stored != null && DatabaseManager.UpdateCharacterItem(me, same.Uid, now, stored.Effects))
                 {
-                    Equipment.Add(same.Uid, gid, quantity, Equipment.Bag, null);
+                    Equipment.Add(session, same.Uid, gid, quantity, Equipment.Bag, null);
                     return new(same.Uid, now, null);
                 }
             }
 
             long uid = DatabaseManager.NextItemUid();
             if (!DatabaseManager.InsertCharacterItem(uid, me, gid, quantity, Equipment.Bag, effects)) return null;
-            Equipment.Add(uid, gid, quantity, Equipment.Bag, effects);
+            Equipment.Add(session, uid, gid, quantity, Equipment.Bag, effects);
 
             var legacy = new PlayerItem { Uid = uid, ItemId = gid, Quantity = quantity, Position = Equipment.Bag, RawEffects = effects };
             foreach (var effect in parsed)
@@ -530,7 +522,7 @@ namespace Jondo.Unity.Server.Handlers
                 legacy.Effects.TryGetValue(effect.Effect, out int had);
                 legacy.Effects[effect.Effect] = had + (int)effect.Value;
             }
-            GameState.AddInventoryItem(legacy);
+            session.State.AddInventoryItem(legacy);
 
             var arrived = new HavenBagStore.StoredItem { Uid = uid, Gid = gid, Quantity = quantity, Effects = effects };
             return new(uid, quantity, arrived);

@@ -4,6 +4,101 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "hnu": {
+      "name": "PvpEnableSetRequest",
+      "kind": "request",
+      "fields": {
+        "fmuz": "Enable"
+      }
+    },
+    "jcc": {
+      "name": "GuildRecruitmentUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fsqu": "Recruitment"
+      }
+    },
+    "jet": {
+      "name": "GuildActivityTierSelectRequest",
+      "kind": "request",
+      "fields": {
+        "ftab": "TierId",
+        "ftae": "Preferences"
+      }
+    },
+    "jgs": {
+      "name": "GuildMissionPreferences",
+      "fields": {
+        "ftgm": "SuperCategoryIds",
+        "ftgn": "Ranks"
+      }
+    },
+    "jhn": {
+      "name": "GuildJoinAutomaticallyRequest",
+      "kind": "request",
+      "fields": {
+        "ftju": "GuildId"
+      }
+    },
+    "jiq": {
+      "name": "GuildInvitedEvent",
+      "kind": "event",
+      "fields": {
+        "ftoe": "GuildInformation",
+        "ftof": "RecruiterName"
+      }
+    },
+    "jiz": {
+      "name": "GuildInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "ftpf": "Accepted"
+      }
+    },
+    "jlb": {
+      "name": "GuildContributionRequest",
+      "kind": "request",
+      "fields": {
+        "ftwm": "ContributionCount"
+      }
+    },
+    "kbn": {
+      "name": "ExchangeNpcTradeStartedEvent",
+      "kind": "event",
+      "fields": {
+        "fwon": "NpcId"
+      }
+    },
+    "khl": {
+      "name": "EmotePlayRequest",
+      "kind": "request",
+      "fields": {
+        "fxot": "EmoteId",
+        "fxou": "Automatic"
+      }
+    },
+    "koq": {
+      "name": "FriendAddRequest",
+      "kind": "request",
+      "fields": {
+        "fyln": "Target"
+      }
+    },
+    "kur": {
+      "name": "CharacterRestrictionsEvent",
+      "kind": "event",
+      "fields": {
+        "fzhu": "CharacterId",
+        "fzhv": "Restrictions"
+      }
+    },
+    "lzs": {
+      "name": "AlterationAddedEvent",
+      "kind": "event",
+      "fields": {
+        "geai": "Alteration"
+      }
+    },
     "ikf": {
       "name": "PartyFollowStatusUpdateEvent",
       "kind": "event",
@@ -10759,7 +10854,8 @@
     "jbs": {
       "name": "HavenBagLotteryResultEvent",
       "fields": {
-        "fspj": "PrizeItemUid"
+        "fspj": "PrizeItemUid",
+        "fspl": "Result"
       },
       "kind": "event"
     },
@@ -11968,7 +12064,10 @@
     },
     "ktl": {
       "name": "ChatErrorEvent",
-      "kind": "event"
+      "kind": "event",
+      "fields": {
+        "fzcw": "Error"
+      }
     },
     "ktp": {
       "name": "ChatLinks",
@@ -13067,9 +13166,592 @@
         "gaul": "Name",
         "gaun": "Tag"
       }
+    },
+    "hns": {
+      "name": "SetMoodEvent",
+      "kind": "event",
+      "fields": {
+        "fmuq": "Result",
+        "fmur": "SmileyId"
+      }
+    },
+    "hoc": {
+      "name": "SmileyEvent",
+      "kind": "event",
+      "fields": {
+        "fmwr": "CellId",
+        "fmwt": "EntityId",
+        "fmwu": "AccountId",
+        "fmww": "SmileyId"
+      }
+    },
+    "hor": {
+      "name": "SetMoodRequest",
+      "kind": "request",
+      "fields": {
+        "fmzn": "SmileyId"
+      }
+    },
+    "hov": {
+      "name": "SmileyRequest",
+      "kind": "request",
+      "fields": {
+        "fnah": "SmileyId"
+      }
+    },
+    "ijf": {
+      "name": "EntityPingedEvent",
+      "kind": "event",
+      "fields": {
+        "fprd": "EntityId",
+        "fprf": "PingerCharacterId"
+      }
+    },
+    "ijg": {
+      "name": "EntityPingRequest",
+      "kind": "request",
+      "fields": {
+        "fprj": "PingKind",
+        "fprk": "EntityId"
+      }
+    },
+    "khh": {
+      "name": "EmotePlayEvent",
+      "kind": "event",
+      "fields": {
+        "fxnu": "ActorId",
+        "fxnw": "EmoteId",
+        "fxny": "AccountId",
+        "fxnz": "Animation"
+      }
+    },
+    "knk": {
+      "name": "UnBlockEvent",
+      "kind": "event",
+      "oneofs": {
+        "fyhb": {
+          "member": "ResultCase",
+          "noneType": "UnBlockEventCaseNone",
+          "cases": {
+            "fygz": {
+              "type": "UnBlockEventCaseError",
+              "member": "Value"
+            },
+            "fyha": {
+              "type": "UnBlockEventCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "knf": {
+      "name": "UnBlockError"
+    },
+    "kni": {
+      "name": "UnBlockSuccess",
+      "fields": {
+        "fygt": "Tag"
+      }
+    },
+    "knv": {
+      "name": "BlockEvent",
+      "kind": "event",
+      "oneofs": {
+        "fyil": {
+          "member": "ResultCase",
+          "noneType": "BlockEventCaseNone",
+          "cases": {
+            "fyij": {
+              "type": "BlockEventCaseError",
+              "member": "Value"
+            },
+            "fyik": {
+              "type": "BlockEventCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kns": {
+      "name": "BlockError",
+      "fields": {
+        "fyhz": "Reason"
+      }
+    },
+    "knt": {
+      "name": "BlockSuccess",
+      "fields": {
+        "fyid": "Blocked"
+      }
+    },
+    "kny": {
+      "name": "BlockListRequest",
+      "kind": "request"
+    },
+    "kog": {
+      "name": "FriendDeleteRequest",
+      "kind": "request",
+      "fields": {
+        "fyjx": "AccountId"
+      }
+    },
+    "koh": {
+      "name": "AcquaintanceAddedEvent",
+      "kind": "event",
+      "fields": {
+        "fykb": "Acquaintance"
+      }
+    },
+    "koi": {
+      "name": "BlockListEvent",
+      "kind": "event",
+      "fields": {
+        "fykg": "Blocked"
+      }
+    },
+    "kok": {
+      "name": "BlockRequest",
+      "kind": "request",
+      "fields": {
+        "fykp": "PlayerSearch"
+      }
+    },
+    "kox": {
+      "name": "UnIgnoreEvent",
+      "kind": "event",
+      "oneofs": {
+        "fymd": {
+          "member": "ResultCase",
+          "noneType": "UnIgnoreEventCaseNone",
+          "cases": {
+            "fymb": {
+              "type": "UnIgnoreEventCaseSuccess",
+              "member": "Value"
+            },
+            "fymc": {
+              "type": "UnIgnoreEventCaseError",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kou": {
+      "name": "UnIgnoreError"
+    },
+    "kov": {
+      "name": "UnIgnoreSuccess",
+      "fields": {
+        "fylw": "IgnoredTag"
+      }
+    },
+    "kpa": {
+      "name": "IgnoreRequest",
+      "kind": "request",
+      "fields": {
+        "fymh": "PlayerSearch"
+      }
+    },
+    "kph": {
+      "name": "ContactInformation",
+      "fields": {
+        "fymw": "AccountTag",
+        "fymz": "AccountId"
+      }
+    },
+    "kpi": {
+      "name": "FriendDeletionResultEvent",
+      "kind": "event",
+      "fields": {
+        "fynd": "Success",
+        "fyne": "AccountTag"
+      }
+    },
+    "kpl": {
+      "name": "UnIgnoreRequest",
+      "kind": "request",
+      "fields": {
+        "fynv": "AccountId"
+      }
+    },
+    "kpy": {
+      "name": "IgnoreEvent",
+      "kind": "event",
+      "oneofs": {
+        "fypf": {
+          "member": "ResultCase",
+          "noneType": "IgnoreEventCaseNone",
+          "cases": {
+            "fypd": {
+              "type": "IgnoreEventCaseSuccess",
+              "member": "Value"
+            },
+            "fype": {
+              "type": "IgnoreEventCaseError",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kpv": {
+      "name": "IgnoreError",
+      "fields": {
+        "fyou": "Reason"
+      }
+    },
+    "kpw": {
+      "name": "IgnoreSuccess",
+      "fields": {
+        "fyoz": "Ignored"
+      }
+    },
+    "kqc": {
+      "name": "FriendAddFailureEvent",
+      "kind": "event",
+      "fields": {
+        "fypp": "Reason"
+      }
+    },
+    "kqd": {
+      "name": "UnBlockRequest",
+      "kind": "request",
+      "fields": {
+        "fypt": "AccountId"
+      }
+    },
+    "kxh": {
+      "name": "PlayerCardRequest",
+      "kind": "request",
+      "fields": {
+        "fzpm": "CharacterId"
+      }
+    },
+    "kxr": {
+      "name": "PlayerCardBackgroundUpdateEvent",
+      "kind": "event",
+      "oneofs": {
+        "fzqr": {
+          "member": "ResultCase",
+          "noneType": "PlayerCardBackgroundUpdateEventCaseNone",
+          "cases": {
+            "fzqp": {
+              "type": "PlayerCardBackgroundUpdateEventCaseError",
+              "member": "Value"
+            },
+            "fzqq": {
+              "type": "PlayerCardBackgroundUpdateEventCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kxo": {
+      "name": "PlayerCardBackgroundSuccess",
+      "fields": {
+        "fzqh": "BackgroundId"
+      }
+    },
+    "kxp": {
+      "name": "PlayerCardBackgroundError",
+      "fields": {
+        "fzql": "Reasons"
+      }
+    },
+    "kxs": {
+      "name": "PlayerCardSetJobsRequest",
+      "kind": "request",
+      "fields": {
+        "fzqv": "JobIds"
+      }
+    },
+    "kye": {
+      "name": "PlayerCardSetBackgroundRequest",
+      "kind": "request",
+      "fields": {
+        "fzsb": "BackgroundId"
+      }
+    },
+    "kzl": {
+      "name": "PlayerCardTabResponse",
+      "kind": "response",
+      "oneofs": {
+        "fzxn": {
+          "member": "ResultCase",
+          "noneType": "PlayerCardTabResponseCaseNone",
+          "cases": {
+            "fzxl": {
+              "type": "PlayerCardTabResponseCaseSuccess",
+              "member": "Value"
+            },
+            "fzxm": {
+              "type": "PlayerCardTabResponseCaseError",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kyi": {
+      "name": "PlayerCardTabSuccess",
+      "oneofs": {
+        "fzsp": {
+          "member": "TabCase",
+          "noneType": "PlayerCardTabSuccessCaseNone",
+          "cases": {
+            "fzsl": {
+              "type": "PlayerCardTabSuccessCaseRanking",
+              "member": "Value"
+            },
+            "fzsm": {
+              "type": "PlayerCardTabSuccessCaseEquipment",
+              "member": "Value"
+            },
+            "fzsn": {
+              "type": "PlayerCardTabSuccessCaseGeneral",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kyl": {
+      "name": "PlayerCardTabError",
+      "fields": {
+        "fzst": "Reason"
+      }
+    },
+    "kyr": {
+      "name": "PlayerCardGeneralInformation",
+      "fields": {
+        "fztv": "Alignment",
+        "fztx": "Guild",
+        "fztz": "JobLevels",
+        "fzua": "Spouse",
+        "fzub": "DisplayedJobIds",
+        "fzuc": "House",
+        "fzud": "Alliance",
+        "fzue": "AchievementPoints"
+      }
+    },
+    "kym": {
+      "name": "PlayerCardSpouse",
+      "fields": {
+        "fzsz": "CharacterId",
+        "fzta": "Name"
+      }
+    },
+    "kyn": {
+      "name": "PlayerCardGuild",
+      "fields": {
+        "fzte": "Id",
+        "fztf": "Emblem",
+        "fztg": "Name"
+      }
+    },
+    "kyo": {
+      "name": "PlayerCardAlliance",
+      "fields": {
+        "fztk": "Uid",
+        "fztl": "Name",
+        "fztm": "Emblem"
+      }
+    },
+    "kyp": {
+      "name": "PlayerCardHouse",
+      "fields": {
+        "fztq": "Coordinates"
+      }
+    },
+    "kyu": {
+      "name": "PlayerCardEquipmentInformation",
+      "fields": {
+        "fzun": "EquipmentByPosition",
+        "fzuo": "CosmeticsByPosition",
+        "fzup": "Characteristics"
+      }
+    },
+    "kys": {
+      "name": "PlayerCardCosmeticInformation",
+      "fields": {
+        "fzui": "CosmeticId",
+        "fzuj": "Visibility"
+      }
+    },
+    "kzi": {
+      "name": "PlayerCardRankingInformation",
+      "fields": {
+        "fzxd": "Rankings"
+      }
+    },
+    "kzg": {
+      "name": "PlayerCardRankingEntry",
+      "oneofs": {
+        "fzwy": {
+          "member": "RankingCase",
+          "noneType": "PlayerCardRankingEntryCaseNone",
+          "cases": {
+            "fzwv": {
+              "type": "PlayerCardRankingEntryCaseExperience",
+              "member": "Value"
+            },
+            "fzwx": {
+              "type": "PlayerCardRankingEntryCaseAchievements",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kyw": {
+      "name": "PlayerCardExperienceRanking",
+      "fields": {
+        "fzuu": "Experience",
+        "fzuv": "Rank"
+      }
+    },
+    "kyx": {
+      "name": "PlayerCardAchievementRanking",
+      "fields": {
+        "fzuz": "AchievementPoints",
+        "fzva": "Rank"
+      }
+    },
+    "kzu": {
+      "name": "CharacterCardInformation",
+      "fields": {
+        "fzym": "OrnamentId",
+        "fzyp": "BreedId",
+        "fzyr": "TitleId",
+        "fzyt": "IsOnline",
+        "fzyu": "Level",
+        "fzyv": "Look",
+        "fzyw": "BackgroundId",
+        "fzyx": "Gender",
+        "fzyy": "Name",
+        "fzyz": "AuraId",
+        "fzzc": "LookWithOutfit"
+      }
+    },
+    "lad": {
+      "name": "PlayerCardResponse",
+      "kind": "response",
+      "oneofs": {
+        "fzzw": {
+          "member": "ResultCase",
+          "noneType": "PlayerCardResponseCaseNone",
+          "cases": {
+            "fzzu": {
+              "type": "PlayerCardResponseCaseError",
+              "member": "Value"
+            },
+            "fzzv": {
+              "type": "PlayerCardResponseCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kzy": {
+      "name": "PlayerCardSuccess",
+      "fields": {
+        "fzzg": "AvailableTabs",
+        "fzzj": "LastUpdated",
+        "fzzk": "Character"
+      }
+    },
+    "lab": {
+      "name": "PlayerCardError",
+      "fields": {
+        "fzzp": "Reason"
+      }
+    },
+    "lag": {
+      "name": "PlayerCardTabRequest",
+      "kind": "request",
+      "fields": {
+        "gaab": "Tab",
+        "gaac": "CharacterId"
+      }
+    },
+    "lhp": {
+      "name": "PlayerCardAlignment",
+      "fields": {
+        "gbcj": "Level",
+        "gbck": "Grade",
+        "gbcl": "Side"
+      }
+    },
+    "lqe": {
+      "name": "WhoIsEvent",
+      "kind": "event",
+      "fields": {
+        "gcpp": "AccountName",
+        "gcpq": "AreaId",
+        "gcpr": "State",
+        "gcps": "AccountTag",
+        "gcpu": "DisplayInChat",
+        "gcpv": "CharacterId",
+        "gcpw": "ServerId",
+        "gcpy": "Position",
+        "gcpz": "AllianceInformation",
+        "gcqa": "GuildInformation",
+        "gcqb": "OriginServerId",
+        "gcqc": "CharacterName"
+      }
+    },
+    "lqq": {
+      "name": "DateEvent",
+      "kind": "event",
+      "fields": {
+        "gcrh": "Year",
+        "gcri": "Month",
+        "gcrj": "Day"
+      }
+    },
+    "lqw": {
+      "name": "WhoIsRequest",
+      "kind": "request",
+      "fields": {
+        "gcsm": "Target",
+        "gcsn": "Verbose"
+      }
+    },
+    "mew": {
+      "name": "ConsoleEnd",
+      "kind": "response",
+      "fields": {
+        "geul": "Success"
+      }
+    },
+    "mez": {
+      "name": "ConsoleMessage",
+      "kind": "event",
+      "fields": {
+        "geuq": "Content"
+      }
+    },
+    "mfb": {
+      "name": "ConsoleCommand",
+      "kind": "request",
+      "fields": {
+        "geuz": "Content"
+      }
     }
   },
   "enums": {
+    "jbp": {
+      "name": "DailyLotteryResult",
+      "values": {
+        "emkx": "HavenBagDailyLotteryOk",
+        "emky": "HavenBagDailyLotteryAlreadyUsed",
+        "emkz": "HavenBagDailyLotteryError"
+      }
+    },
     "lrw": {
       "name": "CompassType",
       "values": {
@@ -14592,6 +15274,82 @@
         "eiaz": "Undefined",
         "eiba": "Classical",
         "eibb": "Arena"
+      }
+    },
+    "hnq": {
+      "name": "SetMoodResult",
+      "values": {
+        "edhs": "Ok",
+        "edht": "ErrorUnknown",
+        "edhu": "ErrorFlood"
+      }
+    },
+    "knb": {
+      "name": "AddFailureReason",
+      "values": {
+        "evej": "Unknown",
+        "evek": "OverQuota",
+        "evel": "NotFound",
+        "evem": "Egocentric",
+        "even": "IsDouble",
+        "eveo": "IsConflictingDouble"
+      }
+    },
+    "ktj": {
+      "name": "ChatErrorReason",
+      "values": {
+        "ewmd": "Unknown",
+        "ewme": "ReceiverNotFound",
+        "ewmf": "InteriorMonologue",
+        "ewmg": "NoGuild",
+        "ewmh": "NoParty",
+        "ewmi": "Alliance",
+        "ewmj": "InvalidMap",
+        "ewmk": "NoPartyArena",
+        "ewml": "NoTeam",
+        "ewmm": "MalformedContent",
+        "ewmn": "NoExchange",
+        "ewmo": "Unknown11"
+      }
+    },
+    "kxd": {
+      "name": "PlayerCardBackgroundErrorReason",
+      "values": {
+        "exdz": "Unknown0",
+        "exea": "Unknown1",
+        "exeb": "Unknown2"
+      }
+    },
+    "kxe": {
+      "name": "PlayerCardTab",
+      "values": {
+        "exec": "General",
+        "exed": "Equipment",
+        "exee": "Ranking"
+      }
+    },
+    "kyj": {
+      "name": "PlayerCardTabErrorReason",
+      "values": {
+        "exjn": "Unknown0",
+        "exjo": "Unknown1",
+        "exjp": "Unknown2"
+      }
+    },
+    "kzz": {
+      "name": "PlayerCardErrorReason",
+      "values": {
+        "exuj": "Unknown0",
+        "exuk": "Unknown1",
+        "exul": "Unknown2"
+      }
+    },
+    "mex": {
+      "name": "ConsoleMessageType",
+      "values": {
+        "ffva": "Text",
+        "ffvb": "Info",
+        "ffvc": "Error"
       }
     }
   },

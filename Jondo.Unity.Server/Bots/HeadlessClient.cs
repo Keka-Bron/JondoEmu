@@ -28,9 +28,8 @@ namespace Jondo.Unity.Server.Bots
     /// starting the Dofus client and waiting for Unity; with it, a character is in within a second.
     ///
     /// It is a <see cref="SimulatedPlayer"/> with no wits: it answers what a client must answer for
-    /// the server to go on -- the maps it is put on, «got it» before every turn (jwz), every sequence
-    /// closed (jti), the heartbeat, and «ready» in a placement when asked to -- and nothing else.
-    /// Its turns are played by whoever drives it, through the test routes or <see cref="SendAsync"/>.
+    /// the server to go on: map synchronization, turn and sequence acknowledgements, heartbeat
+    /// and optional placement readiness. The test routes drive its turns.
     ///
     /// Unlike the JondoBots, its socket is not a bot's (<see cref="SimulatedPlayers.IsBotSocket"/>)
     /// and its lines are not quieted: the server logs it as any player, which is the point.
@@ -38,7 +37,7 @@ namespace Jondo.Unity.Server.Bots
     internal sealed class HeadlessClient
     {
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
-        private static readonly GameCodec GameCodec = new();
+        private readonly ClientGameProtocol _game;
 
         /// <summary>How many of the frames the server sent it are kept, the newest.</summary>
         private const int FramesKept = 2000;
@@ -57,17 +56,14 @@ namespace Jondo.Unity.Server.Bots
         private TcpClient? _tcp;
         private NetworkStream? _stream;
         private volatile bool _closed;
-        private bool _fightMapComing;
-
-        private TaskCompletionSource<List<(long Id, string Name)>>? _list;
-        private TaskCompletionSource<bool>? _selected;
 
         /// <summary>A frame the server sent: its order, when, its op and its payload.</summary>
         internal sealed record Frame(long Id, DateTime At, string Op, byte[] Payload);
 
-        private HeadlessClient(int slot, long accountId, string login, string character, bool autoReady)
+        internal HeadlessClient(int slot, long accountId, string login, string character, bool autoReady)
         {
             _slot = slot;
+            _game = new(WriteFrameAsync);
             _accountId = accountId;
             _login = login;
             _wanted = character;
@@ -79,7 +75,7 @@ namespace Jondo.Unity.Server.Bots
 
         public string CharacterName { get; private set; } = "";
 
-        /// <summary>Says «ready» (kaq) on its own when a fight's placement starts.</summary>
+        /// <summary>Says «ready» on its own when a fight's placement starts.</summary>
         public bool AutoReady { get; set; }
 
         public bool Connected => !_closed && _stream != null;
@@ -146,15 +142,11 @@ namespace Jondo.Unity.Server.Bots
             if (ticket == null) return "ticket";
 
             _tcp = await DialAsync();
-            _stream = _tcp.GetStream();
-            _ = Task.Run(ReadAsync);
+            _ = ReadAsync(_tcp.GetStream());
 
-            _list = new TaskCompletionSource<List<(long, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _selected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            await SendAsync(Op.Kqz, Pb.New().Str(2, ticket).Str(3, "es").Build());
-            await WriteFrameAsync(GameCodec.Encode(new(new Game.ModdedClientFlagRequest(), -1)));
+            await _game.BeginAsync(ticket);
 
-            var characters = await WithinAsync(_list.Task);
+            var characters = await WithinAsync(_game.Characters);
             if (characters == null) return "no-character-list";
             var mine = _wanted.Length == 0
                 ? characters.FirstOrDefault()
@@ -163,10 +155,9 @@ namespace Jondo.Unity.Server.Bots
             CharacterId = mine.Id;
             CharacterName = mine.Name;
 
-            // A character still in a fight is not selected: the kvd's «go on» (kwb) put it back already.
-            if (!_selected.Task.IsCompleted) await SendAsync(Op.Kvw, Pb.New().Var(1, CharacterId).Build());
-            if (!await WithinAsync(_selected.Task)) return "not-selected";
-            await SendAsync(Op.Lqc, Pb.New().Var(1, 1).Build());
+            await _game.SelectAsync(CharacterId);
+            if (await WithinAsync(_game.Selected) != CharacterId) return "not-selected";
+            await _game.SendAsync(new Game.SequenceNumberRequest(1));
 
             for (int waited = 0; waited < 300; waited++)
             {
@@ -216,8 +207,8 @@ namespace Jondo.Unity.Server.Bots
 
         // ─── The socket ──────────────────────────────────────────────────────────────────────
 
-        /// <summary>A message of the client's, wrapped as the client wraps it: { f2 { f1 Any, f2 -1 } }.</summary>
-        public Task SendAsync(string op, byte[]? payload = null)
+        /// <summary>Explicit test-route injection only. Automated messages go through the selected codec.</summary>
+        public Task SendRawAsync(string op, byte[]? payload = null)
         {
             var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + op);
             if (payload != null && payload.Length > 0) any.Bytes(2, payload);
@@ -236,21 +227,22 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>The frames received after <paramref name="since"/>, oldest first.</summary>
         public List<Frame> FramesSince(long since) => _frames.Where(f => f.Id > since).ToList();
 
-        private async Task ReadAsync()
+        internal async Task ReadAsync(NetworkStream stream)
         {
+            _stream = stream;
             try
             {
-                while (!_closed && _stream != null)
+                while (!_closed)
                 {
-                    byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(_stream);
+                    byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(stream);
                     if (frame == null) break;
-                    string? op = ConnectionProtocol.ReadOpcode(frame);
-                    if (op == null) continue;
-                    byte[] payload = ConnectionProtocol.ReadPayload(frame, op) ?? Array.Empty<byte>();
-                    _frames.Enqueue(new Frame(Interlocked.Increment(ref _sequence), DateTime.UtcNow, op, payload));
-                    while (_frames.Count > FramesKept) _frames.TryDequeue(out _);
-                    try { await OnFrameAsync(op, payload); }
-                    catch (Exception ex) { Program.LogDebug($"[Headless] Slot {_slot} on {op}: {ex.Message}"); }
+                    try
+                    {
+                        if (ClientGameProtocol.Read(frame, Capture) is not { } content) continue;
+                        if (content is Game.FightStartingEvent && AutoReady) _ = ReadyAsync();
+                        else await _game.HandleAsync(content);
+                    }
+                    catch (Exception ex) { Program.LogDebug($"[Headless] Slot {_slot} frame: {ex.GetType().Name}"); }
                 }
             }
             catch (Exception) { }
@@ -258,60 +250,25 @@ namespace Jondo.Unity.Server.Bots
             {
                 if (!_closed) Console.WriteLine($"[Headless] Slot {_slot}: the server closed the connection.");
                 _closed = true;
-                _list?.TrySetResult(new List<(long, string)>());
-                _selected?.TrySetResult(false);
+                _game.Close();
             }
         }
 
-        /// <summary>Only what a client must answer for the server to go on.</summary>
-        private async Task OnFrameAsync(string op, byte[] payload)
+        private void Capture(GameWireEnvelope envelope)
         {
-            switch (op)
+            _frames.Enqueue(new Frame(Interlocked.Increment(ref _sequence), DateTime.UtcNow,
+                envelope.Alias, envelope.Content.Value.ToByteArray()));
+            while (_frames.Count > FramesKept) _frames.TryDequeue(out _);
+        }
+
+        private async Task ReadyAsync()
+        {
+            try
             {
-                case Op.Kvi:
-                    _list?.TrySetResult(ReadCharacters(payload));
-                    break;
-                case Op.Kvd:
-                    // Its character is still in a fight: it goes on with it.
-                    await SendAsync(Op.Kwb);
-                    break;
-                case Op.Kva:
-                    _selected?.TrySetResult(true);
-                    break;
-                case Op.Kmp:
-                    // The next map is a fight's: it is asked for with ijm and kmv, not with jrh.
-                    _fightMapComing = Var(payload, 1) != 0;
-                    break;
-                case Op.Jru:
-                    long map = Var(payload, 2);
-                    if (_fightMapComing)
-                    {
-                        await SendAsync(Op.Ijm);
-                        await SendAsync(Op.Kmv, Pb.New().Var(1, map).Build());
-                    }
-                    else
-                    {
-                        await SendAsync(Op.Kmv, Pb.New().Var(1, map).Build());
-                        await SendAsync("jrh", Pb.New().Var(1, map).Build());
-                    }
-                    _fightMapComing = false;
-                    break;
-                case Op.Jxh:
-                    // "Got it": until a client says so the turn does not start.
-                    await SendAsync("jwz", Pb.New().Var(1, 1).Build());
-                    break;
-                case Op.Jwi:
-                    // Every sequence closed is acknowledged; the end of a fight waits for it.
-                    await SendAsync(Op.Jti, Pb.New().Var(1, 1).Var(2, Var(payload, 1)).Build());
-                    break;
-                case Op.Kam:
-                    if (AutoReady) _ = Task.Run(async () =>
-                    {
-                        await Task.Delay(500);
-                        await SendAsync(Op.Kaq, Pb.New().Var(1, 1).Build());
-                    });
-                    break;
+                await Task.Delay(500, _stop.Token);
+                if (!_closed && AutoReady) await _game.SendAsync(new Game.FightReadyRequest(true));
             }
+            catch (Exception ex) when (_closed || ex is System.IO.IOException or SocketException) { }
         }
 
         private async Task HeartbeatAsync()
@@ -321,38 +278,10 @@ namespace Jondo.Unity.Server.Bots
                 while (!_closed)
                 {
                     await Task.Delay(TimeSpan.FromSeconds(5), _stop.Token);
-                    await SendAsync(Op.Kqo, Pb.New().Var(2, 1).Build());
+                    await _game.SendAsync(new Game.PingRequest(Quiet: true));
                 }
             }
             catch (Exception) { }
-        }
-
-        /// <summary>The kvi's characters: { f1 { f1 { f2 name … }, f2 id } } each.</summary>
-        private static List<(long Id, string Name)> ReadCharacters(byte[] kvi)
-        {
-            var list = new List<(long, string)>();
-            foreach (var entry in ProtoMessage.Parse(kvi).Fields.Where(f => f.FieldNumber == 1 && f.WireType == 2))
-            {
-                var fields = ProtoMessage.Parse(entry.BytesValue).Fields;
-                long id = fields.FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 0)?.VarIntValue ?? 0;
-                var details = fields.FirstOrDefault(f => f.FieldNumber == 1 && f.WireType == 2);
-                string name = details == null ? "" : ProtoMessage.Parse(details.BytesValue).Fields
-                    .Where(f => f.FieldNumber == 2 && f.WireType == 2)
-                    .Select(f => System.Text.Encoding.UTF8.GetString(f.BytesValue)).FirstOrDefault() ?? "";
-                list.Add((id, name));
-            }
-            return list;
-        }
-
-        private static long Var(byte[] payload, int field)
-        {
-            if (payload.Length == 0) return 0;
-            try
-            {
-                return ProtoMessage.Parse(payload).Fields
-                    .FirstOrDefault(f => f.FieldNumber == field && f.WireType == 0)?.VarIntValue ?? 0;
-            }
-            catch { return 0; }
         }
 
         private async Task<T?> WithinAsync<T>(Task<T> task)

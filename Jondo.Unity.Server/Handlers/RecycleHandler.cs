@@ -197,7 +197,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(SessionContext.Current, uid);
             if (delta > 0 && (item == null || !Recycling.Recyclable(item.Template))) return;
             if (index < 0 && bench.Slots.Count >= Recycling.MaxItems) return;
             int now = item == null || item.Position != Equipment.Bag ? 0 : Math.Clamp(had + delta, 0, item.Quantity);
@@ -238,7 +238,7 @@ namespace Jondo.Unity.Server.Handlers
                     stacks++;
                     continue;
                 }
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(me, uid);
                 if (item == null || item.Position != Equipment.Bag) continue;
                 int units = Math.Min(quantity, item.Quantity);
                 if (!await WorkshopHandler.ConsumeAsync(me, item, units, inWorkshop: false)) continue;
@@ -256,11 +256,10 @@ namespace Jondo.Unity.Server.Handlers
             await ItemUseHandler.WeighAsync(stream);
 
             await Write(stream, "kgh", Pb.New().VarIfNotZero(1, toAlliance).VarIfNotZero(2, toPlayer).Build());
-            await Write(stream, Op.Lqn, session.ToAlliance > 0
-                ? ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, RecycledWithPot,
+            await me.SendAsync(session.ToAlliance > 0
+                ? InfoMessages.Message(RecycledWithPot,
                     toPlayer.ToString(), Recycling.Nugget.ToString(), toAlliance.ToString())
-                : ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, Recycled,
-                    toPlayer.ToString(), Recycling.Nugget.ToString()));
+                : InfoMessages.Message(Recycled, toPlayer.ToString(), Recycling.Nugget.ToString()));
             Console.WriteLine($"[Recycling] {me.State.CharacterName} recycles {stacks} stack(s): {toPlayer} nugget(s), " +
                               $"{toAlliance} to the pot of alliance {session.AllianceId}.");
         }
@@ -295,8 +294,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task KeepAsync(NetworkStream stream, int gid, int quantity)
         {
             if (quantity <= 0 || !await WorkshopHandler.GiveAsync(stream, gid, quantity)) return;
-            await Write(stream, Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                InfoMessages.ItemGained, quantity.ToString(), gid.ToString()));
+            await SessionContext.Current.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, quantity, gid));
             await ItemUseHandler.WeighAsync(stream);
         }
 
@@ -357,9 +355,8 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 var receiver = SessionRegistry.FindByCharacter(character);
                 if (receiver == null) continue;
-                await receiver.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Info, SharedInBank, receiver.State.CharacterName, amount.ToString(),
-                    me.CharacterName, alliance.Name)));
+                await receiver.SendAsync(InfoMessages.Message(SharedInBank, receiver.State.CharacterName,
+                    amount.ToString(), me.CharacterName, alliance.Name));
             }
 
             await Write(stream, "mec", BuildPot(AllianceNuggets.PotOf(alliance.Id)));

@@ -39,38 +39,43 @@ public static class CharacterLookBuilder
         _ => throw new ArgumentOutOfRangeException(nameof(purpose)),
     };
 
-    /// <summary>Builds an appearance independently of its eventual wire or portrait format.</summary>
+    /// <summary>Builds a stored appearance, without a selected character.</summary>
     public static EntityLook Build(DbCharacter character,
         CharacterLookPurpose purpose = CharacterLookPurpose.Normal, CharacterLookOverrides? overrides = null)
+        => Build(null, character, purpose, overrides);
+
+    /// <summary>Only a matching character session supplies live gear. Null resolves from storage.</summary>
+    public static EntityLook Build(GameSession? session, DbCharacter character,
+        CharacterLookPurpose purpose = CharacterLookPurpose.Normal, CharacterLookOverrides? overrides = null)
     {
-        var resolved = Resolve(character, purpose, overrides ?? new());
+        var resolved = Resolve(session, character, purpose, overrides ?? new());
         return Compose(resolved.Body, resolved.Mount, resolved.Attachments);
     }
 
     /// <summary>Rebuilds the map appearance, including phantom, mutation and disguise precedence.</summary>
-    public static byte[] MapLook(DbCharacter character)
-        => WriteLook(Build(character, CharacterLookPurpose.Map)).Build();
+    public static byte[] MapLook(DbCharacter character, GameSession? session = null)
+        => WriteLook(SemanticMapLook(session, character)).Build();
 
-    public static EntityLook SemanticMapLook(DbCharacter character)
-        => Build(character, CharacterLookPurpose.Map);
+    public static EntityLook SemanticMapLook(GameSession? session, DbCharacter character)
+        => Build(session, character, CharacterLookPurpose.Map);
 
     public static byte[] BuildLook(DbCharacter character,
-        bool paraLaVentana = false, bool onFoot = false)
-        => WriteLook(SemanticLook(character, paraLaVentana, onFoot)).Build();
+        bool paraLaVentana = false, bool onFoot = false, GameSession? session = null)
+        => WriteLook(SemanticLook(session, character, paraLaVentana, onFoot)).Build();
 
-    public static EntityLook SemanticLook(DbCharacter character,
+    public static EntityLook SemanticLook(GameSession? session, DbCharacter character,
         bool paraLaVentana = false, bool onFoot = false)
-        => Build(character, paraLaVentana ? CharacterLookPurpose.AppearancePreview : CharacterLookPurpose.Normal,
+        => Build(session, character, paraLaVentana ? CharacterLookPurpose.AppearancePreview : CharacterLookPurpose.Normal,
             new() { OnFoot = onFoot });
 
     /// <summary>A saved outfit's body and garments over the character's current equipment, on foot.</summary>
     public static byte[] OutfitLook(DbCharacter character, int headId, int bodyId,
-        IReadOnlyList<long> colors, IReadOnlyList<Wardrobe.Worn> garments)
-        => WriteLook(SemanticOutfitLook(character, headId, bodyId, colors, garments)).Build();
+        IReadOnlyList<long> colors, IReadOnlyList<Wardrobe.Worn> garments, GameSession? session = null)
+        => WriteLook(SemanticOutfitLook(session, character, headId, bodyId, colors, garments)).Build();
 
-    internal static EntityLook SemanticOutfitLook(DbCharacter character, int headId, int bodyId,
+    internal static EntityLook SemanticOutfitLook(GameSession? session, DbCharacter character, int headId, int bodyId,
         IReadOnlyList<long> colors, IReadOnlyList<Wardrobe.Worn> garments)
-        => Build(character, CharacterLookPurpose.SavedOutfit, new()
+        => Build(session, character, CharacterLookPurpose.SavedOutfit, new()
         {
             HeadId = headId, BodyId = bodyId, Garments = garments,
             Colors = colors.Count > 0 ? colors : IndexColors(BreedLookCatalog.Get(character.Breed, character.Sex)?.Colors),
@@ -99,18 +104,19 @@ public static class CharacterLookBuilder
             Build(character, CharacterLookPurpose.PresetAppearance, overrides));
     }
 
-    private static ResolvedLook Resolve(DbCharacter character, CharacterLookPurpose purpose,
+    private static ResolvedLook Resolve(GameSession? session, DbCharacter character, CharacterLookPurpose purpose,
         CharacterLookOverrides overrides)
     {
         var policy = PolicyFor(purpose);
-        if (ReplacementFor(character, purpose) is { } replacement) return new(replacement, null, []);
+        if (ReplacementFor(session, character, purpose) is { } replacement) return new(replacement, null, []);
 
         // Preserve the legacy selected-session fallback for unowned normal/preview looks.
-        long owner = policy.Mount && character.Id == 0 ? SessionContext.State.CharacterId : character.Id;
+        var fallback = policy.Mount && character.Id == 0 ? session : null;
+        long owner = fallback?.CharacterId ?? character.Id;
         var breed = BreedLookCatalog.Get(character.Breed, character.Sex);
         var colors = Ints(overrides.Colors ?? character.Colors.ToIndexed(breed?.Colors));
         var scales = breed != null ? Ints(CharacterSize.Applied(breed.Scales, owner)) : [];
-        var equipment = policy.Equipment ? overrides.Equipment ?? Equipment.WornOf(owner) : [];
+        var equipment = policy.Equipment ? overrides.Equipment ?? Equipment.WornOf(session, owner) : [];
         var garments = policy.Garments ? overrides.Garments ?? Wardrobe.AppearanceOf(owner) : [];
         int bodyId = overrides.BodyId ?? (owner > 0 ? Wardrobe.BodyOf(owner) : 0);
         var body = BuildBodyLook(breed, BodyTable.SkinFor(bodyId, character.Breed, character.Sex),
@@ -131,14 +137,14 @@ public static class CharacterLookBuilder
         EntityLook? mount = null;
         if (policy.Mount && !overrides.OnFoot)
         {
-            var ridden = character.Id != 0 ? Mounts.RiddenBy(character.Id) : Mounts.Ridden();
+            var ridden = fallback != null ? Mounts.Ridden(fallback) : Mounts.RiddenBy(character.Id);
             var appearance = AppearanceMountFor(garments);
             // A player needs an actual ridden mount and usable bones. A cosmetic alone does not mount them.
             if (ridden != null && (appearance is { Bones: not 0 } ? appearance.Bones : ridden.Bones) != 0)
                 mount = BuildMountLook(ridden, appearance);
         }
 
-        int auraLevel = owner == character.Id ? character.Level : SessionContext.State.CharacterLevel;
+        int auraLevel = fallback?.State.CharacterLevel ?? character.Level;
         int auraBones = policy.Aura ? Cosmetics.AuraBones(Wardrobe.ShownBy(owner), auraLevel) : 0;
         bool includePets = policy.Pets && (mount == null || policy.MountedPets);
         var attachments = AttachmentsFor(includePets ? EffectivePetGarments(equipment, garments) : [], colors, auraBones);
@@ -163,16 +169,16 @@ public static class CharacterLookBuilder
         => new(look, 0, HookOf(hook) ?? SubEntityBindingPointCategory.HookPointCategoryUnused);
 #endif
 
-    private static EntityLook? ReplacementFor(DbCharacter character, CharacterLookPurpose purpose)
+    private static EntityLook? ReplacementFor(GameSession? session, DbCharacter character, CharacterLookPurpose purpose)
     {
         if (purpose == CharacterLookPurpose.Map && Phantoms.Is(character.Id))
             return MonsterMessages.Look(Phantoms.LookOf(character.Sex), false);
         if (purpose is not (CharacterLookPurpose.Normal or CharacterLookPurpose.Map)) return null;
-        if (Mutations.OfCharacter(character.Id) is { } mutation)
+        if (Mutations.OfCharacter(session, character.Id) is { } mutation)
             return MonsterMessages.Look(mutation.Look, false);
         if (purpose == CharacterLookPurpose.Map)
         {
-            string? disguise = SlotLooks.DisguiseLook(SlotLooks.Of(character.Id));
+            string? disguise = SlotLooks.DisguiseLook(SlotLooks.Of(session, character.Id));
             if (disguise != null) return MonsterMessages.Look(disguise, false);
         }
         return null;

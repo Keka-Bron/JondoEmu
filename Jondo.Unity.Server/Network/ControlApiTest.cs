@@ -383,18 +383,26 @@ namespace Jondo.Unity.Server.Network
                 System.Threading.Thread.Sleep(100);
         }
 
+        /// <summary>
+        /// How long bringing a fighter's turn round may take, all turns together. The test API answers one
+        /// request at a time, so a wait with no ceiling (40 turns of up to 100 s each) froze every slot's
+        /// harness for an hour behind one «refresh» or «try_class».
+        /// </summary>
+        private static readonly TimeSpan TurnToCeiling = TimeSpan.FromSeconds(60);
+
         private static bool TurnTo(GameSession session, FightInstance fight, Fighter fighter, int most = 40)
         {
+            var deadline = DateTime.UtcNow + TurnToCeiling;
             for (int turns = 0; turns <= most; turns++)
             {
-                if (fight.State != FightState.Ongoing || !fighter.IsAlive) return false;
+                if (fight.State != FightState.Ongoing || !fighter.IsAlive || DateTime.UtcNow >= deadline) return false;
                 var current = fight.CurrentFighter;
                 if (current == fighter) { WaitTillItBegins(fight, fighter); return true; }
                 var mark = (fight.RoundNumber, fight.CurrentTurnIndex, current);
                 var driver = current == null ? null : HandsOnFor(session, current);
                 WaitTillItBegins(fight, current);
                 if (driver != null && fight.CurrentFighter == current) RunTypedRequest(driver, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
-                var until = DateTime.UtcNow.AddSeconds(90);
+                var until = DateTime.UtcNow.AddSeconds(90) < deadline ? DateTime.UtcNow.AddSeconds(90) : deadline;
                 while (DateTime.UtcNow < until && fight.State == FightState.Ongoing
                        && (fight.RoundNumber, fight.CurrentTurnIndex, fight.CurrentFighter) == mark)
                     System.Threading.Thread.Sleep(150);

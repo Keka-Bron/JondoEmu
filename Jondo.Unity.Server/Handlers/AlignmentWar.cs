@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
@@ -90,8 +89,7 @@ namespace Jondo.Unity.Server.Handlers
                     using (SessionContext.Push(session))
                     {
                         if (s.Change.Message != 0)
-                            await session.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                                ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, s.Change.Message, s.Change.Amount.ToString())));
+                            await session.SendAsync(InfoMessages.Message(s.Change.Message, s.Change.Amount.ToString()));
                         await CharacteristicsMessages.Live.SendAsync(session);
                         if (Alignments.Of(id).HonourGrade != s.GradeBefore && session.IsInWorld)
                             await SlotLookHandler.RedrawAsync(session);

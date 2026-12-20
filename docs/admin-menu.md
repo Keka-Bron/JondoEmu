@@ -4,7 +4,8 @@ Dofus 3 ships an administration menu of its own (`Core.UILogic.Admin.AdminMenu`)
 it is the first entry of the context menu of a character -- right click on one's own character or on
 another player's -- and its entries run the **staff console's** commands (F11): the line travels in an
 `mfb`, the server runs it as the chat's command without its dot (`StaffConsoleHandler` ->
-`CommandHandler`) and answers with `mez` and `mew`. The menu is data, not code: a XML file, which
+`CommandHandler`) and sends a private `ConsoleMessage` event (`mez`) followed by a `ConsoleEnd`
+response (`mew`) carrying the command UID. The menu is data, not code: an XML file, which
 JondoFix writes for the client.
 
 ```

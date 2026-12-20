@@ -43,14 +43,15 @@ internal static class PartyMessages
     {
         var character = DatabaseManager.GetCharacterById(id);
         if (character == null) return null;
-        var status = SocialStatusMessages.Status(SessionRegistry.FindByCharacter(id)?.State, online: true);
-        return new(CharacterLookBuilder.SemanticLook(character), character.Name, id, host, status, [], character.Breed);
+        var session = SessionRegistry.FindByCharacter(id);
+        var status = SocialStatusMessages.Status(session?.State, online: true);
+        return new(CharacterLookBuilder.SemanticLook(session, character), character.Name, id, host, status, [], character.Breed);
     }
 
     internal static Character Member(long id)
     {
         var character = DatabaseManager.GetCharacterById(id);
-        var session = SessionRegistry.FindByCharacter(id) ?? CompanionSessions.SessionOf(id);
+        var session = SessionRegistry.PlayerOrCompanion(id);
         if (character == null)
             return new(id, new CharacterComplementCaseCharacterBasicInformation(new(
                 session?.State.CharacterName ?? "", session?.State.CharacterLevel, new CharacterBasicInformationComplementCaseNone())));
@@ -60,7 +61,7 @@ internal static class PartyMessages
             : new CharacterBaseInformationComplementCasePartyMemberInformation(Information(session));
         var traits = new CharacterBaseInformation(SocialStatusMessages.Gender(character.Sex), complement);
         // A roster without the portrait can leave the client's party window hidden.
-        var portrait = new CharacterLook(CharacterLookBuilder.SemanticLook(character), character.Breed, "", "",
+        var portrait = new CharacterLook(CharacterLookBuilder.SemanticLook(session, character), character.Breed, "", "",
             new CharacterLookComplementCaseBaseInformation(traits));
         return new(id, new CharacterComplementCaseCharacterBasicInformation(new(character.Name,
             session?.State.CharacterLevel ?? character.Level, new CharacterBasicInformationComplementCaseCharacterLook(portrait))));
@@ -68,8 +69,6 @@ internal static class PartyMessages
 
     private static PartyMemberInformation Information(GameSession session)
     {
-        // Equipment and combat calculations must run as the depicted member, not the viewer.
-        using var member = SessionContext.Push(session);
         var state = session.State;
         var stats = session.Combat;
         var map = MapManager.GetMapInfo(state.MapId);
@@ -77,7 +76,7 @@ internal static class PartyMessages
         int maxLife = Math.Max(1, fighter?.MaxHP ?? stats.GetPlayerMaxHp());
         int life = fighter == null ? RestingLife.LifeAt(session.CharacterId, maxLife, DateTime.UtcNow)
             : Math.Clamp(fighter.CurrentHP, 0, maxLife);
-        Equipment.Bonuses().TryGetValue(Stat.Prospecting, out long bonus);
+        Equipment.Bonuses(session).TryGetValue(Stat.Prospecting, out long bonus);
         int prospecting = 100 + state.TotalChance / 10 + (int)bonus;
         return new(SocialStatusMessages.Status(state), [], map == null ? null : Coordinates(state.MapId, map), null,
             new PartyUpdateCommonsInformation(ConnectionProtocol.RegenerationRate, prospecting, life, maxLife), stats.GetPlayerInitiative());

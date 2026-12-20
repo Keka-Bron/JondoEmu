@@ -77,7 +77,7 @@ public sealed class AfterSelectionFlowTests
             // Initial selection precedes world entry, so neither socket receives world broadcasts.
             await using var own = await ClientPipe.OpenAsync(account, character, 191105026, codec: ownCodec, enterWorld: false);
             await using var other = await ClientPipe.OpenAsync(otherAccount, otherCharacter, 191105026, codec: otherCodec, enterWorld: false);
-            using (SessionContext.Push(own.Session)) Equipment.LoadFrom(character);
+            Equipment.LoadFrom(own.Session);
             own.Session.State.Kamas = 123;
             own.Session.State.StatStrength = 17;
             own.Session.State.ScrolledStrength = 3;
@@ -111,9 +111,10 @@ public sealed class AfterSelectionFlowTests
             var configuration = Assert.Single(first.OfType<ConfigurationEvent>()).GuildConfiguration!;
             Assert.Equal(new GuildActivityConfiguration(32441, 12, 3, 2, 32442, 100), configuration.Activity);
             Assert.Equal(new GuildContributionConfiguration(10000, 10, 100, 10), configuration.Contribution);
-            var firstLook = Assert.Single(first.OfType<OutfitLookUpdatedEvent>());
-            Assert.Equal(AppearanceIds.Look(character), firstLook.OutfitId);
-            Assert.NotNull(firstLook.Look);
+            // The aura, ornament and look go once per entry, with the wardrobe after the outfits.
+            Assert.Empty(first.OfType<OutfitLookUpdatedEvent>());
+            Assert.Empty(first.OfType<OutfitAuraChangedEvent>());
+            Assert.Empty(first.OfType<OrnamentSelectedEvent>());
 
             // A later entry observes current state and storage, never a cached initial snapshot.
             own.Session.State.EquipmentItems.Clear();
@@ -124,7 +125,7 @@ public sealed class AfterSelectionFlowTests
             Assert.Equal(new InventoryWeightEvent(0, 1100), Assert.Single(second.OfType<InventoryWeightEvent>()));
             Assert.Equal(new StorageKamasUpdateEvent(9_000_000_014), Assert.Single(second.OfType<StorageKamasUpdateEvent>()));
             Assert.Equal(0, otherCodec.Encodes);
-            Assert.Equal(65, ownCodec.Encodes);
+            Assert.Equal(59, ownCodec.Encodes);
             Assert.Equal(0, ownCodec.Decodes);
             using (SessionContext.Push(own.Session))
             using (await other.Session.EnterTurnAsync())
@@ -134,12 +135,11 @@ public sealed class AfterSelectionFlowTests
                 Assert.Equal(456, Assert.Single(others.OfType<InventoryContentEvent>()).Kamas);
                 Assert.Equal(new InventoryWeightEvent(0, 1000), Assert.Single(others.OfType<InventoryWeightEvent>()));
                 Assert.Empty(others.OfType<SetUpdateEvent>());
-                Assert.Equal(AppearanceIds.Look(otherCharacter), Assert.Single(others.OfType<OutfitLookUpdatedEvent>()).OutfitId);
-                Assert.NotEqual(firstLook.OutfitId, Assert.Single(others.OfType<OutfitLookUpdatedEvent>()).OutfitId);
+                Assert.Empty(others.OfType<OutfitLookUpdatedEvent>());
             }
-            Assert.Equal(32, otherCodec.Encodes);
+            Assert.Equal(29, otherCodec.Encodes);
             Assert.Equal(0, otherCodec.Decodes);
-            Assert.Equal(65, ownCodec.Encodes);
+            Assert.Equal(59, ownCodec.Encodes);
             Assert.Same(other.Session, SessionContext.Actual);
             await own.Quiet();
             await other.Quiet();
@@ -178,9 +178,9 @@ public sealed class AfterSelectionFlowTests
             Assert.Null(frame.Uid);
             result.Add(frame.Content);
         }
-        Assert.IsType<BonusesEvent>(result[^6]);
-        Assert.IsType<CharacterLoadingCompleteEvent>(result[^5]);
-        Assert.IsType<OutfitLookUpdatedEvent>(result[^1]);
+        Assert.IsType<BonusesEvent>(result[^3]);
+        Assert.IsType<CharacterLoadingCompleteEvent>(result[^2]);
+        Assert.IsType<CharacterAppearanceCollectionEvent>(result[^1]);
         return result.ToArray();
     }
 

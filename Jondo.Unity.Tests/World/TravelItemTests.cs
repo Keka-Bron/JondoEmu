@@ -267,7 +267,7 @@ namespace Jondo.Unity.Tests.World
                 long uid = DatabaseManager.NextItemUid();
                 other.State.ItemChoice = (uid + 1, 28);
                 using var scope = SessionContext.Push(other);
-                Equipment.Add(uid, template, 4, Equipment.Bag, "");
+                Equipment.Add(other, uid, template, 4, Equipment.Bag, "");
 
                 async Task Choose(int place)
                 {
@@ -284,13 +284,13 @@ namespace Jondo.Unity.Tests.World
 #endif
                     Assert.Null(actor.Session.State.ItemChoice);
                     Assert.Equal((uid + 1, 28), other.State.ItemChoice!.Value);
-                    Assert.Equal(4, Equipment.ByUid(uid)!.Quantity);
+                    Assert.Equal(4, Equipment.ByUid(other, uid)!.Quantity);
                 }
 
                 await Choose(2); // Only the other session has that UID.
                 Assert.Equal(BontaSquare, actor.Session.MapId);
                 Assert.True(DatabaseManager.InsertCharacterItem(uid, character, template, 1, Equipment.Bag, ""));
-                using (SessionContext.Push(actor.Session)) Equipment.Add(uid, template, 1, Equipment.Bag, "");
+                Equipment.Add(actor.Session, uid, template, 1, Equipment.Bag, "");
                 await Choose(3); // Keep the ankla.
                 Assert.True(actor.Session.State.EquipmentItems.ContainsKey(uid));
                 Assert.Equal(BontaSquare, actor.Session.MapId);
@@ -300,7 +300,6 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(character, (await actor.NextEvent<Game.MapChangeOrientationEvent>()).ActorId);
                 Assert.Equal(actor.Session.MapId, (await actor.NextEvent<Game.MapCurrentEvent>()).MapId);
                 await actor.NextEvent<Game.TimeEvent>();
-                await actor.NextEvent<Game.ZaapKnownListEvent>();
                 Assert.Equal(uid, (await actor.NextEvent<Game.ObjectDeletedEvent>()).ObjectUid);
             }
             finally { DatabaseManager.DeleteCharacter(character, account); }

@@ -47,7 +47,7 @@ public sealed class ValoniaSawdustFightGateTests
     {
         var uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, Broom, 1, 1, ""));
-        Equipment.Add(uid, Broom, 1, 1, "");
+        Equipment.Add(SessionContext.Current, uid, Broom, 1, 1, "");
     }
 
     [Fact]
@@ -102,9 +102,9 @@ public sealed class ValoniaSawdustFightGateTests
             var log = Journal(pipe.Session);
             var uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, Broom, 1, 63, ""));
-            Equipment.Add(uid, Broom, 1, 63, "");
-            Assert.Equal(1, Equipment.HowMany(Broom));
-            Assert.Equal(0, Equipment.HowManyWorn(Broom));
+            Equipment.Add(pipe.Session, uid, Broom, 1, 63, "");
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, Broom));
+            Assert.Equal(0, Equipment.HowManyWorn(pipe.Session, Broom));
             Assert.Null(NpcFights.ForElement(Map, GuardedPile, pipe.Session.State.ElementsUsed.Contains));
             await InteractiveActionHandler.UseAsync(pipe.Session,
                 new InteractiveUseRequest(Interactives.SkillInstanceOf(GuardedPile), GuardedPile, null));
@@ -159,7 +159,7 @@ public sealed class ValoniaSawdustFightGateTests
             QuestEngine.LoadFrom(Character); log = QuestEngine.Log!;
             await ScriptedFightHandler.OnMapLoadedAsync(pipe.Session);
             Assert.Equal(finished, log.Run(Quest)!.Done.Count);
-            Assert.Equal(1, Equipment.HowMany(Broom));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, Broom));
             Assert.False(log.Finished(Quest));
         }
         finally { Clean(); }

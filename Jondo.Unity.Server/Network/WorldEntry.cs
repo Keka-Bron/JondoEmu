@@ -27,19 +27,19 @@ namespace Jondo.Unity.Server.Network
                 () => AlterationMessages.FromCatalogue.Snapshot(Managers.Alterations.Of(character.Id), DateTime.UtcNow),
                 () => ArenaPlayerInformationService.Live.Snapshot(character.Id, character.Level),
                 () => GuildRankService.Live.Initial(character.Id),
-                () => CharacterSelectionMessages.Success(character),
+                () => CharacterSelectionMessages.Selected(session, character),
                 () => InventoryMessages.FromCatalogue.Snapshot(session.State),
                 () => EntryEnvironmentMessages.Live.Zaaps(character.Id), EntryEnvironmentMessages.Live.Calendar,
                 () => EntryInformationMessages.PreviousConnection(session.State.PreviousVisit), AfterSelectionMessages.Live,
-                InitialPresentationMessages.Live(character));
+                InitialPresentationMessages.Live(character, owner: session));
             int sent = await initial.SendAsync(session);
 
             // The jobs this character keeps in the public artisans' list, so that the window's
             // box says so after a relog and the next toggle takes them off rather than on.
             await ProfessionMessages.SendSubscriptionsAsync(session);
 
-            // Ranks precede guild membership, header and member list so custom member
-            // rank ids are available when the client receives its own guild.
+            // The initial state's ranks precede guild membership, header and member list so custom
+            // member rank ids are available when the client receives its own guild.
             await Handlers.GuildHandler.SendMembershipAtEntryAsync(session);
 
             // The alliance, if he has one: its ranks and belonging (mbz).
@@ -82,7 +82,7 @@ namespace Jondo.Unity.Server.Network
             return sent + tail;
         }
 
-        /// <summary>Sends map-entry state, then fresh characteristics and known zaaps.</summary>
+        /// <summary>Sends map-entry state, then fresh characteristics, and the known zaaps only when this map taught one.</summary>
         /// <param name="fightToRejoin">
         /// Set when the character is going straight back into a fight. The opening uses
         /// the fight context and arena, followed by the reconnection notice and actors.
@@ -97,19 +97,20 @@ namespace Jondo.Unity.Server.Network
                     ? Jondo.Unity.Protocol.Game.GameContext.RolePlay : Jondo.Unity.Protocol.Game.GameContext.Fight,
                 mapId, fightToRejoin == null ? null : SendReconnectionAsync);
 
-            // Snapshot after the map sequence commits the roleplay regeneration timestamp.
+            // Snapshot after the map sequence commits the roleplay regeneration timestamp. The
+            // official entry sends this second characteristics sheet too, after the map's time.
             await session.SendAsync(CharacteristicsMessages.Live.Snapshot(session));
+            sent++;
+            // The known zaaps already went in the initial state; every captured entry, fight
+            // reconnections included, sends that list once. Here it goes again only when
+            // arriving on this map memorised its zaap.
             if (fightToRejoin == null)
                 await EntryEnvironmentMessages.SendDiscoveredAsync(session, mapId);
-            else
-                await EntryEnvironmentMessages.Live.SendKnownAsync(session);
-            sent += 2;
 
             Task<int> SendReconnectionAsync()
                 => EntryInformationMessages.SendFightReconnectionAsync(session, character.Name);
 
-            Console.WriteLine($"[World] Block 3 sent: {sent} messages, map {mapId}, characteristics " +
-                              $"and known zaaps resent.");
+            Console.WriteLine($"[World] Block 3 sent: {sent} messages, map {mapId}, characteristics resent.");
             return sent;
         }
     }

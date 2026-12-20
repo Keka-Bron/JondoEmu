@@ -10,7 +10,7 @@ internal interface IWardrobeStateBackend
     DbCharacter? Character(long characterId);
     IReadOnlyList<Outfits.Outfit> Outfits(long characterId);
     Task RefreshAsync(GameSession owner, DbCharacter character, bool includeMap);
-    OutfitLookUpdatedEvent Look(DbCharacter character);
+    OutfitLookUpdatedEvent Look(GameSession owner, DbCharacter character);
 }
 
 internal sealed class WardrobeStateService(IWardrobeStateBackend backend, WardrobeMessages messages)
@@ -51,7 +51,7 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
         var character = backend.Character(owner.CharacterId);
         if (character == null) return;
         await backend.RefreshAsync(owner, character, includeMap: !owner.State.IsInFight);
-        await owner.SendAsync(backend.Look(character));
+        await owner.SendAsync(backend.Look(owner, character));
     }
 
     private sealed class LiveBackend : IWardrobeStateBackend
@@ -62,6 +62,6 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
         public IReadOnlyList<Outfits.Outfit> Outfits(long characterId) => Managers.Outfits.Of(characterId);
         public Task RefreshAsync(GameSession owner, DbCharacter character, bool includeMap)
             => MapPresenceService.Live.RefreshAsync(owner, character, includeMap);
-        public OutfitLookUpdatedEvent Look(DbCharacter character) => WardrobeMessages.LookChanged(character);
+        public OutfitLookUpdatedEvent Look(GameSession owner, DbCharacter character) => WardrobeMessages.LookChanged(owner, character);
     }
 }

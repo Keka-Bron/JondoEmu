@@ -40,9 +40,10 @@ namespace Jondo.Unity.Server.Handlers
             // A hero cannot bypass a paid remodel by being loaded through its controller.
             if (Managers.CharacterRemodel.NeedsSelection(characterId)) return false;
             if (!DatabaseManager.LoadCharacter(characterId)) return false;
-            SessionContext.State.SetInventory(DatabaseManager.LoadInventory(characterId));
-            RestoreEquippedItems();
-            Managers.Equipment.LoadFrom(characterId);
+            var session = SessionContext.Current;
+            session.State.SetInventory(DatabaseManager.LoadInventory(characterId));
+            RestoreEquippedItems(session);
+            Managers.Equipment.LoadFrom(session);
             Managers.SpellChoices.LoadFrom(characterId);
             // His achievements and his own tallies: his fights count for him (Achievements.ForCompanionAsync).
             Managers.Achievements.LoadFrom(characterId);
@@ -141,16 +142,16 @@ namespace Jondo.Unity.Server.Handlers
                 SessionContext.State.SetInventory(dbInventory);
             }
 
-            RestoreEquippedItems();
+            RestoreEquippedItems(SessionContext.Current);
             return true;
         }
 
-        private static void RestoreEquippedItems()
+        private static void RestoreEquippedItems(GameSession session)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             state.ClearEquippedItems();
             foreach (var item in state.GetInventoryCopy())
-                Managers.Equipment.RememberWorn(item.Uid, item.Position, item.RawEffects);
+                Managers.Equipment.RememberWorn(session, item.Uid, item.Position, item.RawEffects);
         }
 
         internal static bool SelectCharacterOnServer(long characterId, GameSession session)

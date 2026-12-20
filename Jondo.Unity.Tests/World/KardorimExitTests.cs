@@ -81,7 +81,7 @@ namespace Jondo.Unity.Tests.World
                 resumed.Session.State.CharacterLevel = 5;
                 using (SessionContext.Push(resumed.Session))
                 {
-                    Assert.Empty(Equipment.All);
+                    Assert.Empty(Equipment.All(resumed.Session));
                     await NpcHandler.InteractAsync(resumed.Session, new(Npcs.Talk, Outside, checked((int)guardian.ContextualId)));
                     await resumed.Next(Op.Ioc);
                     var options = ProtoMessage.Parse(await resumed.Next(Op.Ios)).Fields;
@@ -92,7 +92,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.Equal(BossRoom, Number(await LoadMapAsync(resumed), 2));
                     Assert.Equal(BossRoom, resumed.Session.State.MapId);
                     Assert.False(NpcHandler.IsDialogueOpen);
-                    Assert.Empty(Equipment.All);
+                    Assert.Empty(Equipment.All(resumed.Session));
                 }
 
                 await FinishFightAsync(resumed, character, won: true);

@@ -164,7 +164,7 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
             // A zone that takes a quest's alterations away as it is entered goes first: the quest
             // then sees the character as he arrives.
             using (SessionContext.Push(session))
-                await Managers.FightWinAlterations.OnSubAreaEnteredAsync(StreamOf(session), subAreaId);
+                await Managers.FightWinAlterations.OnSubAreaEnteredAsync(session, subAreaId);
             await Managers.Quests.OnMapEnteredAsync(session, enteredMap, subAreaId);
             if (!conditional || session.MapId != enteredMap || session.State.IsInFight)
                 return false;

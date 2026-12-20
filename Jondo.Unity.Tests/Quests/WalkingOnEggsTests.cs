@@ -50,13 +50,13 @@ namespace Jondo.Unity.Tests.Quests
 
                 await TalkAsync(pipe, NowaMap, Nowa, GivesUp);
                 await ChooseAsync(pipe, Escort);
-                Assert.Equal(1, Equipment.HowMany(Follower));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, Follower));
                 Assert.False(Npcs.VisibleNow(spot));
 
                 await TalkAsync(pipe, MilitiaMap, Bajofrente, MilitiaWelcome);
                 await ChooseAsync(pipe, Deliver);
                 Assert.True(log.ObjectiveDone(HandedOver));
-                Assert.Equal(0, Equipment.HowMany(Follower));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, Follower));
                 Assert.False(Npcs.VisibleNow(spot));
                 Assert.True(Npcs.VisibleNow(cell));
             }
@@ -86,12 +86,12 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.False(Npcs.VisibleNow(spot));
 
                 Assert.True(await QuestFollowers.TakeAsync(pipe.ToClient, Follower, 1));
-                Assert.Equal(0, Equipment.HowMany(Follower));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, Follower));
                 Assert.True(Npcs.VisibleNow(spot));
 
                 await TalkAsync(pipe, NowaMap, Nowa, GivesUp);
                 await ChooseAsync(pipe, Escort);
-                Assert.Equal(1, Equipment.HowMany(Follower));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, Follower));
             }
             finally
             {
@@ -119,7 +119,7 @@ namespace Jondo.Unity.Tests.Quests
             var log = QuestEngine.Log!;
             log.Restore(Quest, StepId, null, false).Done.UnionWith(new[] { 13851, 13852, 13853 });
             Assert.False(log.ObjectiveDone(Beaten));
-            Assert.Equal(0, Equipment.HowMany(Follower));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, Follower));
 
             var encounter = Assert.IsType<NpcFights.Fight>(NpcFights.For(Nowa, NowaMap, Attack));
             var fight = new FightInstance(Character, NowaMap, encounter.ArenaMapId);

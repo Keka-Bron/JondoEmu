@@ -224,9 +224,28 @@ carries a list of lots in 3.8.2.5, each with its listing ID, quantity and new pr
 All three profiles bind channel links (items with effects and monster groups), whisper targets
 (name or account tag), the whisper sender copy, and player status requests, changes and errors.
 Channel chat and status updates use the owning session. Absent and present-empty links remain
-distinct; shared monster groups are resolved on the speaker's map. `ChatErrorEvent` and
-`CommunityChannelEvent` are type-only. There is no reviewed recipient-side whisper event;
-the new bindings do not enable a new private-message route.
+distinct; shared monster groups are resolved on the speaker's map. `ChatErrorEvent.Error` distinguishes
+`ReceiverNotFound` from `InteriorMonologue`. `CommunityChannelEvent` is type-only. There is no
+reviewed recipient-side whisper event.
+
+### Social and staff
+
+[SocialDispatch](../Jondo.Unity.Server/Network/SocialDispatch.cs) handles 20 requests on all three
+profiles, including refusals and empty inputs. The friend login-warning setting is accepted after
+authentication; the other actions require a character in the world.
+
+- Contacts, Whois and whispers share player lookup. Whois sends the game date before the identity
+  and uses `Verbose` for `DisplayInChat`. Whisper refusals hide whether a target blocked the sender.
+  The [recipient copy](legacy-protobuf-audit.md#social-and-staff) still needs independent verification.
+- Player cards and tabs echo the signed request UID. Background updates are private events. The
+  card's alliance carries UID, name and emblem. See [field omissions](populated-unmapped-fields.md#social-and-staff).
+- Entity marks precede ping notifications for the sender and same-map party members. PvP changes
+  refresh the sheet. Emotes go to the map, smileys respect fights, and mood clears are private.
+- The console prints `ConsoleMessage.Content` as an event, then sends `ConsoleEnd.Success` with
+  the signed command UID, including on refusal. The command flag, echoed line and print kind remain unmapped.
+
+The import policy preserves Jondo's August stack-move request and December lineage, bulk-price and
+Haven Bag bindings across report refreshes. The December raw dictionary is maintained separately.
 
 The modern paddock response and choice selection/cancel bindings now come directly from the
 reports. `DelayedActionFinishedEvent` carries only the character ID on every profile; the

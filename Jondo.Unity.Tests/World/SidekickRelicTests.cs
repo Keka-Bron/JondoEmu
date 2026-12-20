@@ -56,15 +56,15 @@ namespace Jondo.Unity.Tests.World
                 {
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, DarknessRelic, 1, Equipment.Bag, ""));
-                    Equipment.Add(uid, DarknessRelic, 1, Equipment.Bag, "");
+                    Equipment.Add(pipe.Session, uid, DarknessRelic, 1, Equipment.Bag, "");
 
                     await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
 
-                    Assert.Null(Equipment.ByUid(uid));
-                    var signal = Assert.Single(Equipment.All, i => i.Template == DarknessSignal);
+                    Assert.Null(Equipment.ByUid(pipe.Session, uid));
+                    var signal = Assert.Single(Equipment.All(pipe.Session), i => i.Template == DarknessSignal);
                     Assert.Equal(Equipment.Bag, signal.Position);
                     Assert.Equal(DarknessCompanion, Companions.IdOf(signal.Effects));
-                    Assert.Single(Equipment.All, i => i.Template == TormentedSword);
+                    Assert.Single(Equipment.All(pipe.Session), i => i.Template == TormentedSword);
                     Assert.True(Alterations.Has(character, Marker));
                 }
             }

@@ -70,15 +70,15 @@ public sealed class TebesOtomaiAccessTests
             await NpcHandler.ReplyAsync(pipe.Session, new(3627));
             Assert.False(log.Finished(231));
             Assert.False(log.ObjectiveDone(941));
-            Assert.Equal(2, Equipment.HowMany(429));
-            Assert.Equal(1, Equipment.HowMany(2553));
-            Assert.Equal(1, Equipment.HowMany(2551));
+            Assert.Equal(2, Equipment.HowMany(pipe.Session, 429));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 2553));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 2551));
             Add(399, 1);
             await Talk(pipe, Port, 4158);
             Assert.Contains(3627L, pipe.Session.State.LastNpcReplies);
             await NpcHandler.ReplyAsync(pipe.Session, new(3627));
             Assert.True(log.Finished(231));
-            foreach (int item in new[] { 429, 2553, 2551, 399 }) Assert.Equal(0, Equipment.HowMany(item));
+            foreach (int item in new[] { 429, 2553, 2551, 399 }) Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
             await Talk(pipe, Port, 4127);
             await NpcHandler.ReplyAsync(pipe.Session, new(3622));
             Assert.Equal(4128L, pipe.Session.State.OpenDialogueMessage);
@@ -97,13 +97,13 @@ public sealed class TebesOtomaiAccessTests
             await NpcHandler.ReplyAsync(pipe.Session, new(3645));
             Assert.False(log.Finished(232));
             Assert.False(log.ObjectiveDone(945));
-            Assert.Equal(1, Equipment.HowMany(1002));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, 1002));
             Add(2617, 1);
             await Talk(pipe, Wreck, 4158);
             Assert.Contains(3645L, pipe.Session.State.LastNpcReplies);
             await NpcHandler.ReplyAsync(pipe.Session, new(3645));
             Assert.True(log.Finished(232));
-            foreach (int item in new[] { 1002, 8759, 2618, 2617 }) Assert.Equal(0, Equipment.HowMany(item));
+            foreach (int item in new[] { 1002, 8759, 2618, 2617 }) Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
             await Talk(pipe, Wreck, 4134);
             Assert.Contains(3628L, pipe.Session.State.LastNpcReplies);
             await NpcHandler.ReplyAsync(pipe.Session, new(3628));
@@ -127,7 +127,7 @@ public sealed class TebesOtomaiAccessTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, Equipment.Bag, ""));
-        Equipment.Add(uid, template, quantity, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, Equipment.Bag, "");
     }
 
     private static void Prepare()

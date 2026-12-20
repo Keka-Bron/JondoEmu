@@ -44,9 +44,9 @@ public sealed class TebesOcreAmberTests
             Assert.False(FightHandler.SeLoLleva(f, drop.ReceiverCriterion, i => i == Egg ? 1 : 0, 3996));
             Assert.True(await FightHandler.CheckFightOverAsync(p.ToClient, f));
             Assert.True(log.ObjectiveDone(18478));
-            Assert.Equal(1, Equipment.HowMany(Egg));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Egg));
             await QuestEngine.OnGatheredAsync(p.Session, Egg, BossMap);
-            Assert.Equal(1, Equipment.HowMany(Egg));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Egg));
         }
         finally { Clean(); }
     }
@@ -74,7 +74,7 @@ public sealed class TebesOcreAmberTests
             Assert.False(log.ObjectiveDone(18478));
             await QuestEngine.OnGatheredAsync(p.Session, Egg, BossMap);
             Assert.True(log.ObjectiveDone(18478));
-            Assert.Equal(1, Equipment.HowMany(Egg));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Egg));
         }
         finally { Clean(); }
     }
@@ -101,12 +101,12 @@ public sealed class TebesOcreAmberTests
             await Open(p, 50643);
             await Reply(p, 67889);
             Assert.True(log.ObjectiveDone(18481));
-            Assert.Equal(1, Equipment.HowMany(Amber));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Amber));
             // Closing the window here must not skip the confiscation.
             await NpcHandler.CloseAsync(p.Session);
             await Open(p, 50644);
             await Reply(p, 67887);
-            Assert.Equal(0, Equipment.HowMany(Amber));
+            Assert.Equal(0, Equipment.HowMany(p.Session, Amber));
             Assert.Contains(AmberTaken, p.Session.State.ElementsUsed);
             await NpcHandler.CloseAsync(p.Session);
             await Open(p, 50646);
@@ -121,11 +121,11 @@ public sealed class TebesOcreAmberTests
             await Reply(p, 67878);
             await Reply(p, 67875);
             Assert.True(log.ObjectiveDone(18483));
-            Assert.Equal(1, Equipment.HowMany(Amber));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Amber));
             await NpcHandler.CloseAsync(p.Session);
             await Open(p, 50637);
             Assert.DoesNotContain(67875L, p.Session.State.LastNpcReplies);
-            Assert.Equal(1, Equipment.HowMany(Amber));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Amber));
         }
         finally { Clean(); }
     }
@@ -154,26 +154,26 @@ public sealed class TebesOcreAmberTests
             Assert.Equal(5, p.Session.State.Workshop!.Slots.Count);
             // The instruction item is a real condition of the client recipe.
             await WorkshopHandler.CraftAsync(p.Session, true);
-            Assert.Equal(0, Equipment.HowMany(Amber));
-            foreach (var (item, count) in ingredients) Assert.Equal(count, Equipment.HowMany(item));
+            Assert.Equal(0, Equipment.HowMany(p.Session, Amber));
+            foreach (var (item, count) in ingredients) Assert.Equal(count, Equipment.HowMany(p.Session, item));
             Add(26685, 1);
             // The actual craft packet cannot create an item if any required material is missing.
-            await Equipment.TakeAsync(p.ToClient, 2540, 1);
+            await Equipment.TakeAsync(p.Session, 2540, 1);
             await WorkshopHandler.SelectRecipeAsync(p.Session, recipe);
             await WorkshopHandler.CraftAsync(p.Session, true);
-            Assert.Equal(0, Equipment.HowMany(Amber));
+            Assert.Equal(0, Equipment.HowMany(p.Session, Amber));
             Add(2540, 1);
             await WorkshopHandler.SelectRecipeAsync(p.Session, recipe);
             Assert.True(await WorkshopHandler.CraftAsync(p.Session, true));
-            Assert.Equal(1, Equipment.HowMany(Amber));
-            foreach (var (item, _) in ingredients) Assert.Equal(0, Equipment.HowMany(item));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Amber));
+            foreach (var (item, _) in ingredients) Assert.Equal(0, Equipment.HowMany(p.Session, item));
             Assert.False(log.ObjectiveDone(18578));
             await WorkshopHandler.CloseAsync(p.Session);
             Assert.True(log.ObjectiveDone(18578));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.ObjectiveDone(18578));
             await WorkshopHandler.CloseAsync(p.Session);
-            Assert.Equal(1, Equipment.HowMany(Amber));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Amber));
         }
         finally { Clean(); }
     }
@@ -193,19 +193,19 @@ public sealed class TebesOcreAmberTests
             log.Restore(Quest, Step, "18475,18476,18477,18478,18479,18578,18481,18482,18483", finished: false);
             Add(Amber, 1);
             Add(26366, 1);
-            long uid = Equipment.All.Single(i => i.Template == Amber).Uid;
+            long uid = Equipment.All(p.Session).Single(i => i.Template == Amber).Uid;
             var use = new Game.ObjectUseRequest(checked((int)uid));
             await ItemUseHandler.UseAsync(p.Session, use);
             Assert.False(log.ObjectiveDone(18484));
-            Assert.Equal(1, Equipment.HowMany(Amber));
-            Assert.Equal(0, Equipment.HowMany(26370));
-            Assert.True(Equipment.Move(Equipment.All.Single(i => i.Template == 26366).Uid, 4));
+            Assert.Equal(1, Equipment.HowMany(p.Session, Amber));
+            Assert.Equal(0, Equipment.HowMany(p.Session, 26370));
+            Assert.True(Equipment.Move(p.Session, Equipment.All(p.Session).Single(i => i.Template == 26366).Uid, 4));
             await ItemUseHandler.UseAsync(p.Session, use);
             Assert.True(log.ObjectiveDone(18484));
-            Assert.Equal(0, Equipment.HowMany(Amber));
-            Assert.Equal(1, Equipment.HowMany(26370));
+            Assert.Equal(0, Equipment.HowMany(p.Session, Amber));
+            Assert.Equal(1, Equipment.HowMany(p.Session, 26370));
             await ItemUseHandler.UseAsync(p.Session, use);
-            Assert.Equal(1, Equipment.HowMany(26370));
+            Assert.Equal(1, Equipment.HowMany(p.Session, 26370));
             await QuestEngine.OnMapEnteredAsync(p.Session, Clearing, 300);
             Assert.False(log.ObjectiveDone(18485));
             p.Session.State.MapId = 147850754;
@@ -237,14 +237,14 @@ public sealed class TebesOcreAmberTests
             Add(26716, 1);
             Add(26715, 1);
             Assert.False(Npcs.VisibleNow(seal));
-            await Equipment.TakeAsync(p.ToClient, 26715, 1);
+            await Equipment.TakeAsync(p.Session, 26715, 1);
             Add(26710, 1);
-            var uid = Equipment.All.Single(i => i.Template == 26710).Uid;
+            var uid = Equipment.All(p.Session).Single(i => i.Template == 26710).Uid;
             await ItemUseHandler.UseAsync(p.Session, new Game.ObjectUseRequest(checked((int)uid)));
             Assert.True(Alterations.Has(Character, 80));
-            Assert.Equal(0, Equipment.HowMany(26710));
+            Assert.Equal(0, Equipment.HowMany(p.Session, 26710));
             Assert.True(Npcs.VisibleNow(seal));
-            await Equipment.TakeAsync(p.ToClient, 26716, 1);
+            await Equipment.TakeAsync(p.Session, 26716, 1);
             Assert.False(Npcs.VisibleNow(seal));
         }
         finally { Clean(); }
@@ -265,21 +265,21 @@ public sealed class TebesOcreAmberTests
             var log = QuestEngine.Log!;
             log.Restore(2446, 3102, "18501,18502,18503,18505", finished: false);
             Add(26716, 1); Add(26710, 1);
-            await ItemUseHandler.UseAsync(p.Session, new Game.ObjectUseRequest(checked((int)Equipment.All.Single(i => i.Template == 26710).Uid)));
+            await ItemUseHandler.UseAsync(p.Session, new Game.ObjectUseRequest(checked((int)Equipment.All(p.Session).Single(i => i.Template == 26710).Uid)));
             Add(26367, 1); Add(26370, 1);
             var seal = Assert.Single(Npcs.OnMap(map), n => n.NpcId == 6680);
             var talk = new Game.NpcGenericActionRequest(Npcs.Talk, map, (int)seal.ContextualId);
             await NpcHandler.InteractAsync(p.Session, talk);
             Assert.DoesNotContain(68008L, p.Session.State.LastNpcReplies);
             Assert.Empty(await QuestEngine.OnReplyChosenAsync(p.Session, 68008));
-            Assert.Equal(1, Equipment.HowMany(26367));
-            Assert.Equal(1, Equipment.HowMany(26370));
+            Assert.Equal(1, Equipment.HowMany(p.Session, 26367));
+            Assert.Equal(1, Equipment.HowMany(p.Session, 26370));
             await NpcHandler.CloseAsync(p.Session);
             Add(26372, 1);
             await NpcHandler.InteractAsync(p.Session, talk);
             await Reply(p, 68008);
             Assert.True(log.ObjectiveDone(18506));
-            foreach (int i in new[] {26367,26370,26372}) Assert.Equal(0, Equipment.HowMany(i));
+            foreach (int i in new[] {26367,26370,26372}) Assert.Equal(0, Equipment.HowMany(p.Session, i));
             Assert.Empty(await QuestEngine.OnReplyChosenAsync(p.Session, 68008));
             Assert.False(log.Finished(2446));
         }
@@ -307,7 +307,7 @@ public sealed class TebesOcreAmberTests
             Assert.DoesNotContain(81506L, p.Session.State.LastNpcReplies);
             Assert.Contains(67986L, p.Session.State.LastNpcReplies);
             await NpcHandler.CloseAsync(p.Session);
-            Assert.True(Equipment.Move(Equipment.All.Single(i => i.Template == 32521).Uid, RideCapture.ConsumableSlot));
+            Assert.True(Equipment.Move(p.Session, Equipment.All(p.Session).Single(i => i.Template == 32521).Uid, RideCapture.ConsumableSlot));
             await NpcHandler.InteractAsync(p.Session, talk);
             Assert.Contains(81506L, p.Session.State.LastNpcReplies);
             Assert.DoesNotContain(67986L, p.Session.State.LastNpcReplies);
@@ -367,7 +367,7 @@ public sealed class TebesOcreAmberTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, Equipment.Bag, ""));
-        Equipment.Add(uid, template, quantity, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, Equipment.Bag, "");
     }
 
     static void Clean()

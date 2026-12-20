@@ -237,7 +237,7 @@ namespace Jondo.Unity.Server.Handlers
             var state = session.State;
             var legendary = LegendaryHunts.Of(legendaryId);
             int answer = LegendaryAnswer(legendary, TreasureHunts.Get(state.CharacterId, TreasureHunts.Legendary) != null,
-                                         legendary == null ? 0 : Equipment.HowMany(legendary.MapItem),
+                                         legendary == null ? 0 : Equipment.HowMany(session, legendary.MapItem),
                                          QuestUnderWay(legendary));
 
             TreasureHunts.Hunt? hunt = null;
@@ -417,7 +417,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 TreasureHunts.End(who, TreasureHunts.Classic);
                 var kind = TreasureQuests.OfQuest(hunt.Quest);
-                if (kind != null) await Equipment.GiveAsync(stream, kind.Chest, 1);
+                if (kind != null) await Equipment.GiveAsync(SessionContext.Current, kind.Chest, 1);
                 Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has beaten the Treasure.");
                 await SendFinishedAsync(SessionContext.Current, TreasureHunts.Classic);
                 return;
@@ -476,7 +476,7 @@ namespace Jondo.Unity.Server.Handlers
                     var mine = TreasureHunts.Get(who, TreasureHunts.Legendary);
                     if (mine == null || mine.Legendary != legendary.Id || !mine.ReadyToFight) continue;
                     TreasureHunts.End(who, TreasureHunts.Legendary);
-                    await Equipment.GiveAsync(stream, won ? legendary.Chest : legendary.MapItem, 1);
+                    await Equipment.GiveAsync(SessionContext.Current, won ? legendary.Chest : legendary.MapItem, 1);
                     Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has " + (won ? "beaten" : "lost to") +
                                       $" criminal {legendary.Monster} of legendary hunt {legendary.Id}.");
                     await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
@@ -497,7 +497,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (!Alterations.Has(who, dimension.Alteration))
                 {
-                    await AlterationHandler.GainAsync(stream, dimension.Alteration);
+                    await AlterationHandler.GainAsync(SessionContext.Current, dimension.Alteration);
                     Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has found {dimension.Name}'s fissure: its portal is open to him.");
                 }
 
@@ -505,7 +505,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (hunt != null && hunt.Legendary == legendary!.Id && hunt.ReadyToFight)
                 {
                     TreasureHunts.End(who, TreasureHunts.Legendary);
-                    if (legendary.Chest > 0) await Equipment.GiveAsync(stream, legendary.Chest, 1);
+                    if (legendary.Chest > 0) await Equipment.GiveAsync(SessionContext.Current, legendary.Chest, 1);
                     await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
                 }
                 return;

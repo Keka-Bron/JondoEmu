@@ -71,7 +71,7 @@ public sealed class MapEntryOpeningMessagesTests
     [Theory]
     [InlineData(GameContext.RolePlay)]
     [InlineData(GameContext.Fight)]
-    public async Task Opening_precedes_the_map_and_channel_updates_remain_after_community(GameContext context)
+    public async Task Opening_precedes_the_map_and_the_bars_are_followed_by_the_key_without_channel_updates(GameContext context)
     {
         var sequence = new List<object>();
         var own = new Recipient(send: frame => { sequence.Add(frame.Content); return Task.CompletedTask; });
@@ -79,7 +79,7 @@ public sealed class MapEntryOpeningMessagesTests
         own.Session.State.IsInFight = context == GameContext.RolePlay;
         int sent = await GameEntryMapMessagesTests.Default.SendAsync(own.Session, Empty, context, 91_001);
 
-        Assert.Equal(context == GameContext.RolePlay ? 34 : 32, sent);
+        Assert.Equal(context == GameContext.RolePlay ? 13 : 11, sent);
         Assert.Equal(new PongEvent(true), Assert.IsType<PongEvent>(sequence[0]));
         Assert.Equal(new GuildContributionLeftEvent(0), Assert.IsType<GuildContributionLeftEvent>(sequence[1]));
         var notice = Assert.IsType<TextInformationEvent>(sequence[2]);
@@ -87,10 +87,11 @@ public sealed class MapEntryOpeningMessagesTests
         Assert.Equal(new[] { "0" }, notice.Parameters);
         Assert.IsType<ContextDestroyEvent>(sequence[3]);
         Assert.Equal(new ContextCreationEvent(context), Assert.IsType<ContextCreationEvent>(sequence[4]));
-        int community = sequence.FindIndex(message => message is CommunityChannelEvent);
-        Assert.Equal(ShortcutBar.Spell, Assert.IsType<ShortcutBarContentEvent>(sequence[community - 2]).BarType);
-        Assert.Equal(ShortcutBar.General, Assert.IsType<ShortcutBarContentEvent>(sequence[community - 1]).BarType);
-        Assert.All(sequence.Skip(community + 1).Take(20), message => Assert.IsType<ChannelUpdateEvent>(message));
+        // The bars are followed directly by the key: community and channel updates only answer
+        // the client's own hos and ktn, as on the official server.
+        Assert.DoesNotContain(sequence, message => message is CommunityChannelEvent or ChannelUpdateEvent);
+        Assert.Equal(ShortcutBar.Spell, Assert.IsType<ShortcutBarContentEvent>(sequence[^3]).BarType);
+        Assert.Equal(ShortcutBar.General, Assert.IsType<ShortcutBarContentEvent>(sequence[^2]).BarType);
         Assert.Equal(new BakApiKeyEvent(""), sequence[^1]);
         Assert.All(own.Codec.Frames, frame => Assert.Null(frame.Uid));
         Assert.Equal(0, own.Codec.Decodes);

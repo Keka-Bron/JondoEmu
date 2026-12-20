@@ -5,7 +5,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.World.Quests;
 using Game = Jondo.Unity.Protocol.Game;
 
@@ -27,9 +26,11 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class LotteryHandler
     {
+        private static readonly Game.HavenBagLotteryResultEvent Refused =
+            new(null, Game.DailyLotteryResult.HavenBagDailyLotteryAlreadyUsed);
+
         public static async Task DrawAsync(GameSession session, int elementId, int skillId)
         {
-            using var context = SessionContext.Push(session); // Lottery.Draw adds the prize through Equipment.
             await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
 
             // Turned off in the server's settings: the machine refuses, as the real one does once
@@ -37,7 +38,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!ServerSettings.Current.HavenBagLottery)
             {
                 Console.WriteLine("[Lottery] Off in the server's settings; the machine refuses.");
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jbs, ConnectionProtocol.BuildLotteryRefused()));
+                await session.SendAsync(Refused);
                 return;
             }
 
@@ -47,7 +48,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var prize = Lottery.Draw(session.CharacterId);
+            var prize = Lottery.Draw(session);
             if (prize == null)
             {
                 Console.WriteLine("[Lottery] The draw gave nothing.");
@@ -68,7 +69,7 @@ namespace Jondo.Unity.Server.Handlers
             // and sending that one the item was created in the database but appeared nowhere.
             await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(prize)));
 
-            await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)), checked((int)ConnectionProtocol.Capacity(session.State))));
+            await InventoryMessages.WeighAsync(session);
         }
 
         private static async Task DrawDailyAsync(GameSession session, IReadOnlyDictionary<int, int> prizes)
@@ -97,7 +98,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (giftId == 0)
             {
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jbs, ConnectionProtocol.BuildLotteryRefused()));
+                await session.SendAsync(Refused);
                 return;
             }
 

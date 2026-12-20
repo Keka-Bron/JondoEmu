@@ -75,12 +75,12 @@ public sealed class WantedHarebourgTests
 
             await NpcHandler.InteractAsync(pipe.Session, talk);
             Assert.True(log.Finished(Quest));
-            Assert.Equal(5, Equipment.HowMany(11196));
-            Assert.Equal(2040, Equipment.HowMany(13052));
+            Assert.Equal(5, Equipment.HowMany(pipe.Session, 11196));
+            Assert.Equal(2040, Equipment.HowMany(pipe.Session, 13052));
 
             await NpcHandler.InteractAsync(pipe.Session, talk);
-            Assert.Equal(5, Equipment.HowMany(11196));
-            Assert.Equal(2040, Equipment.HowMany(13052));
+            Assert.Equal(5, Equipment.HowMany(pipe.Session, 11196));
+            Assert.Equal(2040, Equipment.HowMany(pipe.Session, 13052));
         }
         finally
         {

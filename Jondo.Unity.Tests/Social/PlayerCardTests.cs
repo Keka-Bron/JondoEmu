@@ -1,168 +1,136 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
-using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
 using Xunit;
+using JobExperience = Jondo.Unity.Server.Managers.JobExperience;
 
-namespace Jondo.Unity.Tests.Social
+namespace Jondo.Unity.Tests.Social;
+
+public sealed class PlayerCardTests
 {
-    /// <summary>A player's card, in the shape of «Busqueda grupo/…postularse a otro…»'s lad.</summary>
-    public sealed class PlayerCardTests
+    private const long Account = 8_900_000_071;
+    private const long Map = 990_100_071;
+
+    private static long Create(string name)
     {
-        private const long Account = 8_900_000_071;
+        Wardrobe.Initialize();
+        long id = DatabaseManager.CreateCharacter(Account, 1, name, 11, 0, 1,
+            [-1, -1, -1, -1, -1], 191105026, 120, 0, 0, []);
+        Assert.True(id > 0);
+        return id;
+    }
 
-        [Fact]
-        public async Task The_card_carries_the_character_and_his_looks()
+    private static async Task<CharacterCardInformation> Card(ClientPipe reader, long character, int uid)
+    {
+        await reader.DispatchAsync(new PlayerCardRequest(character), uid: uid);
+        var response = await reader.NextResponse<PlayerCardResponse>(uid);
+        var card = Assert.IsType<PlayerCardResponseCaseSuccess>(response.ResultCase).Value;
+        Assert.Equal(new[] { PlayerCardTab.General, PlayerCardTab.Equipment, PlayerCardTab.Ranking }, card.AvailableTabs);
+        Assert.True(DateTime.TryParse(card.LastUpdated, out _));
+        return Assert.IsType<CharacterCardInformation>(card.Character);
+    }
+
+    private static async Task<PlayerCardTabSuccessCase> Tab(ClientPipe reader, long character, PlayerCardTab tab, int uid)
+    {
+        await reader.DispatchAsync(new PlayerCardTabRequest(tab, character), uid: uid);
+        var response = await reader.NextResponse<PlayerCardTabResponse>(uid);
+        return Assert.IsType<PlayerCardTabResponseCaseSuccess>(response.ResultCase).Value.TabCase;
+    }
+
+    [Fact]
+    public async Task Card_uses_the_viewed_players_live_equipment_then_storage_after_logout()
+    {
+        const int cape = 958, capeSkin = 2004;
+        long id = Create("Ficha-Cape");
+        try
         {
-            Wardrobe.Initialize();
-            long character = DatabaseManager.CreateCharacter(Account, 1, "Ficha-Uno", 11, 0, 1,
-                new long[] { -1, -1, -1, -1, -1 }, 191105026, 120, 0, 0, Array.Empty<(int, int)>());
-            Assert.True(character > 0);
-            try
+            await using var reader = await ClientPipe.OpenAsync(Account + 1, 8_900_100_081, Map, "Card-Alice");
+            await using var bystander = await ClientPipe.OpenAsync(Account + 2, 8_900_100_082, Map, "Card-Charlie");
+            using var ambient = SessionContext.Push(bystander.Session);
+            await using (var viewed = await ClientPipe.OpenAsync(Account, id, Map, "Ficha-Cape"))
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_071, "Ficha-Uno");
-                using (SessionContext.Push(pipe.Session))
-                {
-                    await PlayerCardHandler.ShowAsync(pipe.ToClient, ConnectionProtocol.Push("kxh", Pb.New().Var(2, character).Build()));
-                    var lad = ProtoMessage.Parse(await pipe.Next("lad")).Fields;
-                    var body = ProtoMessage.Parse(lad.Single(f => f.FieldNumber == 2).BytesValue).Fields;
-                    Assert.True(DateTime.TryParse(System.Text.Encoding.UTF8.GetString(body.Single(f => f.FieldNumber == 3).BytesValue), out _));
-                    var card = ProtoMessage.Parse(body.Single(f => f.FieldNumber == 4).BytesValue).Fields;
-                    long Number(int n) => card.Single(f => f.FieldNumber == n).VarIntValue;
-                    Assert.Equal(Account, Number(2));
-                    Assert.Equal(11, Number(3));
-                    Assert.Equal(character, Number(4));
-                    Assert.Equal(1, Number(6));       // online: he is the one asking
-                    Assert.Equal(120, Number(7));
-                    Assert.Equal("Ficha-Uno", System.Text.Encoding.UTF8.GetString(card.Single(f => f.FieldNumber == 11).BytesValue));
-                    Assert.Contains(card, f => f.FieldNumber == 8);
-                    Assert.Contains(card, f => f.FieldNumber == 14);
-                    Assert.DoesNotContain(card, f => f.FieldNumber == 10);   // male
-                    Assert.DoesNotContain(card, f => f.FieldNumber == 9);    // no background picked
-
-                    // The background window's kye { 2 background }: the card carries it from then on.
-                    await PlayerCardHandler.SetBackgroundAsync(pipe.ToClient, ConnectionProtocol.Push("kye", Pb.New().Var(2, 5).Build()));
-                    // ...and is told so, kxr { 2 { 1 background } }, which the window draws.
-                    var kxr = ProtoMessage.Parse(await pipe.Next("kxr")).Fields;
-                    Assert.Equal(5, ProtoMessage.Parse(kxr.Single(f => f.FieldNumber == 2).BytesValue).Fields.Single(f => f.FieldNumber == 1).VarIntValue);
-                    await PlayerCardHandler.ShowAsync(pipe.ToClient, ConnectionProtocol.Push("kxh", Pb.New().Var(2, character).Build()));
-                    var again = ProtoMessage.Parse(await pipe.Next("lad")).Fields;
-                    var card2 = ProtoMessage.Parse(ProtoMessage.Parse(again.Single(f => f.FieldNumber == 2).BytesValue)
-                        .Fields.Single(f => f.FieldNumber == 4).BytesValue).Fields;
-                    Assert.Equal(5, card2.Single(f => f.FieldNumber == 9).VarIntValue);
-
-                    // A character that does not exist: nothing.
-                    await PlayerCardHandler.ShowAsync(pipe.ToClient, ConnectionProtocol.Push("kxh", Pb.New().Var(2, 1).Build()));
-                    await pipe.Quiet();
-                }
+                // Only the viewed player has this cape, and only in memory.
+                viewed.Session.State.EquipmentItems[42] = new() { Uid = 42, Template = cape, Position = 7 };
+                var online = await Card(reader, id, -51);
+                Assert.True(online.IsOnline);
+                Assert.Contains(capeSkin, online.LookWithOutfit!.Skins);
+                Assert.DoesNotContain(capeSkin, online.Look!.Skins);
+                Assert.Same(bystander.Session, SessionContext.Actual);
+                Assert.False(viewed.FromServer.DataAvailable);
             }
-            finally
-            {
-                DatabaseManager.DeleteCharacter(character, Account);
-            }
+
+            var offline = await Card(reader, id, 52);
+            Assert.False(offline.IsOnline);
+            Assert.DoesNotContain(capeSkin, offline.LookWithOutfit!.Skins);
+            Assert.True(DatabaseManager.InsertCharacterItem(DatabaseManager.NextItemUid(), id, cape, 1, 7, "[]"));
+            Assert.Contains(capeSkin, (await Card(reader, id, 53)).LookWithOutfit!.Skins);
+            var character = DatabaseManager.GetCharacterById(id)!;
+            Assert.Contains(capeSkin, CharacterLookBuilder.Build(reader.Session, character).Skins);
+            Assert.DoesNotContain(capeSkin, CharacterLookBuilder.Build(reader.Session, character,
+                CharacterLookPurpose.AppearancePreview, new() { Equipment = [] }).Skins);
+            Assert.Same(bystander.Session, SessionContext.Actual);
+            Assert.False(bystander.FromServer.DataAvailable);
         }
+        finally { DatabaseManager.DeleteCharacter(id, Account); }
+    }
 
-        /// <summary>
-        /// The card's general tab, asked lag { 3 character } with a request id: kzl { 1 kyi { 3 kyr } },
-        /// with the jobs at their levels in f2 and nothing for the equipment and ranking tabs but
-        /// their own empty branch.
-        /// </summary>
-        [Fact]
-        public async Task The_general_tab_carries_the_jobs()
+    [Fact]
+    public async Task Card_and_private_background_changes_preserve_signed_uids_and_offline_looks()
+    {
+        long id = Create("Ficha-Uno");
+        try
         {
-            Wardrobe.Initialize();
-            long character = DatabaseManager.CreateCharacter(Account, 1, "Ficha-Tres", 11, 0, 1,
-                new long[] { -1, -1, -1, -1, -1 }, 191105026, 120, 0, 0, Array.Empty<(int, int)>());
-            Assert.True(character > 0);
-            try
+            await using var other = await ClientPipe.OpenAsync(Account + 1, 8_900_100_072, Map, "Card-Reader");
+            await using (var owner = await ClientPipe.OpenAsync(Account, id, Map, "Ficha-Uno"))
             {
-                DatabaseManager.SaveJobExperience(character, 26, JobExperience.Floor(200));
-                await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_073, "Ficha-Tres");
-                using (SessionContext.Push(pipe.Session))
-                {
-                    async Task<List<ProtoField>> Tab(long tab)
-                    {
-                        var ask = Pb.New().VarIfNotZero(2, tab).Var(3, character);
-                        var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + "lag").Bytes(2, ask.Build());
-                        await PlayerCardHandler.TabAsync(pipe.ToClient, Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, 7)).Build());
-                        byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer);
-                        var answer = ProtoMessage.Parse(ProtoMessage.Parse(frame).Fields.Single(f => f.FieldNumber == 3).BytesValue).Fields;
-                        Assert.Equal(7, answer.Single(f => f.FieldNumber == 2).VarIntValue);
-                        var inner = ProtoMessage.Parse(answer.Single(f => f.FieldNumber == 1).BytesValue).Fields;
-                        Assert.EndsWith("/kzl", System.Text.Encoding.UTF8.GetString(inner.Single(f => f.FieldNumber == 1).BytesValue));
-                        var kzl = ProtoMessage.Parse(inner.Single(f => f.FieldNumber == 2).BytesValue).Fields;
-                        return ProtoMessage.Parse(kzl.Single(f => f.FieldNumber == 1).BytesValue).Fields;
-                    }
-
-                    // Every job in f5, his raised one at its level.
-                    var general = ProtoMessage.Parse((await Tab(0)).Single(f => f.FieldNumber == 3).BytesValue).Fields;
-                    var jobs = general.Where(f => f.FieldNumber == 5)
-                        .Select(f => ProtoMessage.Parse(f.BytesValue).Fields)
-                        .ToDictionary(e => e.Single(f => f.FieldNumber == 1).VarIntValue, e => e.Single(f => f.FieldNumber == 2).VarIntValue);
-                    Assert.Equal(200, jobs[26]);
-                    Assert.DoesNotContain(general, f => f.FieldNumber == 7);
-
-                    // The jobs picked to show (kxs, the whole list each time) come back in f7.
-                    await PlayerCardHandler.SetJobsAsync(ConnectionProtocol.Push("kxs", Pb.New().Packed(1, new long[] { 26, 999 }).Build()));
-                    general = ProtoMessage.Parse((await Tab(0)).Single(f => f.FieldNumber == 3).BytesValue).Fields;
-                    Assert.Equal(new byte[] { 26 }, general.Single(f => f.FieldNumber == 7).BytesValue);
-
-                    // The equipment tab carries its characteristics block (f3) and f4; the ranking
-                    // tab is read from its f2 alone.
-                    var gear = ProtoMessage.Parse((await Tab(1)).Single(f => f.FieldNumber == 2).BytesValue).Fields;
-                    Assert.Contains(gear, f => f.FieldNumber == 3);
-                    Assert.Contains(gear, f => f.FieldNumber == 4);
-                    var ranks = ProtoMessage.Parse((await Tab(2)).Single(f => f.FieldNumber == 1).BytesValue).Fields;
-                    Assert.DoesNotContain(ranks, f => f.FieldNumber == 1);
-                }
+                var first = await Card(owner, id, 0);
+                Assert.Equal(("Ficha-Uno", 11, Gender.Male, 120, true, 0),
+                    (first.Name, first.BreedId, first.Gender, first.Level, first.IsOnline, first.BackgroundId));
+                Assert.NotNull(first.Look);
+                Assert.NotNull(first.LookWithOutfit);
+                await owner.DispatchAsync(new PlayerCardSetBackgroundRequest(1000));
+                await owner.DispatchAsync(new PlayerCardSetBackgroundRequest(5));
+                var update = await owner.NextEvent<PlayerCardBackgroundUpdateEvent>();
+                Assert.Equal(5, Assert.IsType<PlayerCardBackgroundUpdateEventCaseSuccess>(update.ResultCase).Value.BackgroundId);
+                Assert.Equal(5, (await Card(other, id, -1)).BackgroundId);
+                await owner.DispatchAsync(new PlayerCardRequest(0));
+                await owner.Quiet();
             }
-            finally
-            {
-                DatabaseManager.DeleteCharacter(character, Account);
-            }
+            var offline = await Card(other, id, 3);
+            Assert.False(offline.IsOnline);
+            Assert.Equal(5, offline.BackgroundId);
+            Assert.NotNull(offline.LookWithOutfit);
+            var gear = Assert.IsType<PlayerCardTabSuccessCaseEquipment>(await Tab(other, id, PlayerCardTab.Equipment, 0));
+            Assert.Empty(gear.Value.Characteristics!.CharacteristicDetailsById);
         }
+        finally { DatabaseManager.DeleteCharacter(id, Account); }
+    }
 
-        /// <summary>
-        /// The character sheet's «Mon profil» asks with a request id -- 12 20 { 0A any(kxh), 10 03 }
-        /// -- and waits for an answer carrying it: the card comes back in root field 3, with that id.
-        /// </summary>
-        [Fact]
-        public async Task A_card_asked_with_a_request_id_is_answered_with_it()
+    [Fact]
+    public async Task Tabs_include_displayed_jobs_present_stats_and_rankings()
+    {
+        long id = Create("Ficha-Tres");
+        try
         {
-            Wardrobe.Initialize();
-            long character = DatabaseManager.CreateCharacter(Account, 1, "Ficha-Dos", 11, 0, 1,
-                new long[] { -1, -1, -1, -1, -1 }, 191105026, 120, 0, 0, Array.Empty<(int, int)>());
-            Assert.True(character > 0);
-            try
-            {
-                await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_072, "Ficha-Dos");
-                using (SessionContext.Push(pipe.Session))
-                {
-                    var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + "kxh").Bytes(2, Pb.New().Var(2, character).Build());
-                    byte[] request = Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, 3)).Build();
-                    await PlayerCardHandler.ShowAsync(pipe.ToClient, request);
-
-                    byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer);
-                    var answer = ProtoMessage.Parse(ProtoMessage.Parse(frame).Fields.Single(f => f.FieldNumber == 3).BytesValue).Fields;
-                    Assert.Equal(3, answer.Single(f => f.FieldNumber == 2).VarIntValue);
-                    var inner = ProtoMessage.Parse(answer.Single(f => f.FieldNumber == 1).BytesValue).Fields;
-                    Assert.EndsWith("/lad", System.Text.Encoding.UTF8.GetString(inner.Single(f => f.FieldNumber == 1).BytesValue));
-
-                    // The card's tabs, packed: General, Equipment, Ranking.
-                    var lad = ProtoMessage.Parse(inner.Single(f => f.FieldNumber == 2).BytesValue).Fields;
-                    var body = ProtoMessage.Parse(lad.Single(f => f.FieldNumber == 2).BytesValue).Fields;
-                    Assert.Equal(new byte[] { 0, 1, 2 }, body.Single(f => f.FieldNumber == 1).BytesValue);
-                }
-            }
-            finally
-            {
-                DatabaseManager.DeleteCharacter(character, Account);
-            }
+            DatabaseManager.SaveJobExperience(id, 26, JobExperience.Floor(200));
+            await using var owner = await ClientPipe.OpenAsync(Account, id, Map, "Ficha-Tres");
+            async Task<PlayerCardGeneralInformation> General() => Assert.IsType<PlayerCardTabSuccessCaseGeneral>(
+                await Tab(owner, id, PlayerCardTab.General, 7)).Value;
+            var general = await General();
+            Assert.Equal(200, general.JobLevels[26]);
+            Assert.Empty(general.DisplayedJobIds);
+            await owner.DispatchAsync(new PlayerCardSetJobsRequest([26, 999, 26]));
+            Assert.Equal(26, Assert.Single((await General()).DisplayedJobIds));
+            await owner.DispatchAsync(new PlayerCardSetJobsRequest([]));
+            Assert.Empty((await General()).DisplayedJobIds);
+            var gear = Assert.IsType<PlayerCardTabSuccessCaseEquipment>(await Tab(owner, id, PlayerCardTab.Equipment, -17));
+            Assert.NotEmpty(gear.Value.Characteristics!.CharacteristicDetailsById);
+            var ranks = Assert.IsType<PlayerCardTabSuccessCaseRanking>(await Tab(owner, id, PlayerCardTab.Ranking, 0));
+            Assert.All(ranks.Value.Rankings, row => Assert.True(row.RankingCase is
+                PlayerCardRankingEntryCaseExperience or PlayerCardRankingEntryCaseAchievements));
         }
+        finally { DatabaseManager.DeleteCharacter(id, Account); }
     }
 }

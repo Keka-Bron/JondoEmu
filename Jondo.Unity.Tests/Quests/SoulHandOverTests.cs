@@ -127,12 +127,12 @@ namespace Jondo.Unity.Tests.Quests
                     new Equipment.ItemEffect(SoulCapture.NamedSoulEffect, secondMonster, 1, 0),
                     new Equipment.ItemEffect(705, 100, 1, 0),
                 };
-                var original = Equipment.Create(SoulCapture.FullStone, quantity, effects)!;
+                var original = Equipment.Create(pipe.Session, SoulCapture.FullStone, quantity, effects)!;
                 Assert.NotNull(original);
 
                 Assert.True(await QuestEngine.CompleteByReplyAsync(pipe.Session, Quest, Souls[0]));
                 Assert.IsType<ObjectModifiedEvent>(await pipe.NextEvent<ObjectModifiedEvent>());
-                var remaining = Equipment.All.Single(i => i.Effects.Count(SoulCapture.IsSoulEffect) == 1);
+                var remaining = Equipment.All(pipe.Session).Single(i => i.Effects.Count(SoulCapture.IsSoulEffect) == 1);
                 Assert.Equal(secondMonster, SoulCapture.MonsterOf(remaining.Effects.Single(SoulCapture.IsSoulEffect)));
                 Assert.Contains(remaining.Effects, e => e.Effect == 705);
                 var legacy = GameState.GetInventoryItem(remaining.Uid)!;
@@ -161,9 +161,9 @@ namespace Jondo.Unity.Tests.Quests
                 }
 
                 Assert.True(await QuestEngine.CompleteByReplyAsync(pipe.Session, Quest, Souls[1]));
-                Assert.Null(Equipment.ByUid(remaining.Uid));
+                Assert.Null(Equipment.ByUid(pipe.Session, remaining.Uid));
                 Assert.Null(GameState.GetInventoryItem(remaining.Uid));
-                Assert.Equal(quantity - 1, Equipment.All.Count());
+                Assert.Equal(quantity - 1, Equipment.All(pipe.Session).Count());
                 using var verify = new SqliteConnection(DatabaseManager.WorldConnectionString);
                 verify.Open();
                 using var count = verify.CreateCommand();
@@ -186,8 +186,8 @@ namespace Jondo.Unity.Tests.Quests
             {
                 using var context = SessionContext.Push(pipe.Session);
                 var effects = new[] { new Equipment.ItemEffect(SoulCapture.SoulEffect, Dragenerys, 1, 0) };
-                var first = Equipment.Create(SoulCapture.FullStone, 1, effects)!;
-                var second = Equipment.Create(SoulCapture.FullStone, 1, effects)!;
+                var first = Equipment.Create(pipe.Session, SoulCapture.FullStone, 1, effects)!;
+                var second = Equipment.Create(pipe.Session, SoulCapture.FullStone, 1, effects)!;
                 var plan = SoulCapture.PlanHandOver(new[] { first, second }, Dragenerys, 2, DatabaseManager.NextItemUid)!;
                 Assert.True(DatabaseManager.UpdateCharacterItem(Character, second.Uid, 1, "[]"));
                 Assert.False(DatabaseManager.ApplySoulStoneChanges(Character, plan));
@@ -231,7 +231,7 @@ namespace Jondo.Unity.Tests.Quests
                     // Dragenerys' soul alone: the partial reply is offered, the whole one is not.
                     var stone = new SoulCapture.Stone(SoulCapture.FullStone,
                         new[] { new SoulCapture.Soul(Dragenerys, 1, 0, false, false) });
-                    Assert.True(await SoulCaptureHandler.GrantAsync(pipe.ToClient, stone));
+                    Assert.True(await SoulCaptureHandler.GrantAsync(pipe.Session, stone));
                     Assert.True(QuestEngine.HandsOverEnough(Souls, partial: true));
                     Assert.False(QuestEngine.HandsOverEnough(Souls, partial: false));
 
@@ -240,7 +240,7 @@ namespace Jondo.Unity.Tests.Quests
                         await QuestEngine.CompleteByReplyAsync(pipe.Session, Quest, objective);
                     Assert.True(log.ObjectiveDone(Souls[0]));
                     Assert.All(Souls.Skip(1), objective => Assert.False(log.ObjectiveDone(objective)));
-                    Assert.DoesNotContain(Equipment.All, item => item.Effects.Any(e => e.Effect == SoulCapture.SoulEffect));
+                    Assert.DoesNotContain(Equipment.All(pipe.Session), item => item.Effects.Any(e => e.Effect == SoulCapture.SoulEffect));
                     Assert.False(QuestEngine.HandsOverEnough(Souls, partial: true));
                 }
             }

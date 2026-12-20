@@ -34,28 +34,29 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The item handed over: a follower to his slot when it is free, anything else to the bag.</summary>
         public static async Task<bool> GiveAsync(NetworkStream stream, int template, int count)
         {
-            if (count == 1 && IsFollower(template) && Equipment.HowMany(template) == 0)
+            var session = SessionContext.Current;
+            if (count == 1 && IsFollower(template) && Equipment.HowMany(session, template) == 0)
             {
                 var slots = BonusSlots.SlotsFor(Forgemagic.TemplateOf(template)!.Type);
-                bool free = slots.Any(s => !Equipment.All.Any(i => i.Position == s));
-                var placed = free ? await BonusItemHandler.PlaceAsync(stream, template, slots) : null;
+                bool free = slots.Any(s => Equipment.InSlot(session, s) == null);
+                var placed = free ? await BonusItemHandler.PlaceAsync(session, template, slots) : null;
                 if (placed != null)
                 {
                     // What using it from the bag sends too (BonusItemHandler): the new look on the
                     // map, the sheet -- which carries the buff the client draws up top, «1 combate»
                     // -- and the weight. The official server, Papai Fusão's gift (2026-11-20): iqx
                     // into slot 26, jns with the light ball, lof 21, iqq, kjm, krg.
-                    if (SlotLooks.ChangesTheLook(placed.Effects)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
-                    await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+                    if (SlotLooks.ChangesTheLook(placed.Effects)) await SlotLookHandler.RedrawAsync(session);
+                    await CharacteristicsMessages.Live.SendAsync(session);
                     await ItemUseHandler.WeighAsync(stream);
                     await RefreshFollowerActorsAsync(template);
                     return true;
                 }
                 Console.WriteLine($"[QuestFollowers] Item {template}: its slot is {(free ? "refused" : "taken")}, to the bag.");
             }
-            bool given = await Equipment.GiveAsync(stream, template, count);
+            bool given = await Equipment.GiveAsync(session, template, count);
             // A quest item that walks behind whoever carries it (CarriedFollowers): drawn with him now.
-            if (given && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
+            if (given && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(session);
             if (given) await RefreshFollowerActorsAsync(template);
             return given;
         }
@@ -76,20 +77,21 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The item taken back: a follower out of his slot and the character drawn without him.</summary>
         public static async Task<bool> TakeAsync(NetworkStream stream, int template, int count)
         {
+            var session = SessionContext.Current;
             if (IsFollower(template))
             {
-                var walking = Equipment.All.FirstOrDefault(i => i.Template == template && BonusSlots.IsBonusSlot(i.Position));
+                var walking = Equipment.All(session).FirstOrDefault(i => i.Template == template && BonusSlots.IsBonusSlot(i.Position));
                 if (walking != null)
                 {
-                    await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, walking);
-                    await SlotLookHandler.RedrawAsync(SessionContext.Current);
+                    await AlterationHandler.RemoveSlotItemAsync(session, walking);
+                    await SlotLookHandler.RedrawAsync(session);
                     // And the sheet: a blessing or a curse taken back takes what it gave with it.
-                    await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+                    await CharacteristicsMessages.Live.SendAsync(session);
                     return true;
                 }
             }
-            bool taken = await Equipment.TakeAsync(stream, template, count);
-            if (taken && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
+            bool taken = await Equipment.TakeAsync(session, template, count);
+            if (taken && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(session);
             return taken;
         }
     }

@@ -52,8 +52,8 @@ namespace Jondo.Unity.Tests.Quests
 
         private static async Task<long> GiveChest(ClientPipe pipe, int chest)
         {
-            Assert.True(await Equipment.GiveAsync(pipe.ToClient, chest, 1));
-            return Assert.Single(Equipment.All, item => item.Template == chest).Uid;
+            Assert.True(await Equipment.GiveAsync(pipe.Session, chest, 1));
+            return Assert.Single(Equipment.All(pipe.Session), item => item.Template == chest).Uid;
         }
 
         private static Task OpenChest(ClientPipe pipe, long uid)
@@ -94,13 +94,13 @@ namespace Jondo.Unity.Tests.Quests
                 await OpenChest(pipe, uid);
 
                 Assert.True(QuestEngine.Log.Finished(quest));
-                Assert.Equal(0, Equipment.HowMany(chest));
-                Assert.Equal(1, Equipment.HowMany(32387));
-                Assert.Equal(quantity, Equipment.HowMany(guaranteed));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, chest));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 32387));
+                Assert.Equal(quantity, Equipment.HowMany(pipe.Session, guaranteed));
                 var possible = new[] { thought1, thought2, thought3, 32406 };
-                var extra = Assert.Single(Equipment.All, item => possible.Contains(item.Template));
+                var extra = Assert.Single(Equipment.All(pipe.Session), item => possible.Contains(item.Template));
                 Assert.Equal(1, extra.Quantity);
-                Assert.Equal(3, Equipment.All.Count());
+                Assert.Equal(3, Equipment.All(pipe.Session).Count());
                 Assert.Equal(xp + 1_574_999, pipe.Session.State.Experience);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
                 Assert.False(QuestEngine.MayTake(quest));
@@ -114,12 +114,12 @@ namespace Jondo.Unity.Tests.Quests
 
                 // A stale request for the consumed UID pays neither loot nor quest XP again.
                 await OpenChest(pipe, uid);
-                Assert.Equal(1, Equipment.HowMany(32387));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 32387));
                 Assert.Equal(xp + 1_574_999, pipe.Session.State.Experience);
 
                 // A separately owned chest still opens, but its effect 30 cannot pay the finished quest twice.
                 await OpenChest(pipe, await GiveChest(pipe, chest));
-                Assert.Equal(2, Equipment.HowMany(32387));
+                Assert.Equal(2, Equipment.HowMany(pipe.Session, 32387));
                 Assert.Equal(xp + 1_574_999, pipe.Session.State.Experience);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
             }
@@ -149,14 +149,14 @@ namespace Jondo.Unity.Tests.Quests
                 pipe.Session.State.CharacterLevel = 200;
                 QuestEngine.LoadFrom(Character);
                 Assert.True(await QuestEngine.StartAsync(pipe.Session, 2543));
-                Assert.True(await Equipment.GiveAsync(pipe.ToClient, TreasureQuests.MilivarPoint, before));
+                Assert.True(await Equipment.GiveAsync(pipe.Session, TreasureQuests.MilivarPoint, before));
                 await OpenChest(pipe, await GiveChest(pipe, TreasureQuests.MilivarChest));
 
                 Assert.True(QuestEngine.Log!.Finished(2543));
-                Assert.Equal(pointsAfter, Equipment.HowMany(TreasureQuests.MilivarPoint));
-                Assert.Equal(medalsAfter, Equipment.HowMany(TreasureQuests.MilivarMedal));
-                Assert.Equal(1, Equipment.HowMany(32387));
-                Assert.Equal(0, Equipment.HowMany(TreasureQuests.MilivarChest));
+                Assert.Equal(pointsAfter, Equipment.HowMany(pipe.Session, TreasureQuests.MilivarPoint));
+                Assert.Equal(medalsAfter, Equipment.HowMany(pipe.Session, TreasureQuests.MilivarMedal));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, 32387));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, TreasureQuests.MilivarChest));
             }
             finally
             {
@@ -209,7 +209,7 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.Null(QuestEngine.Log!.Run(quest));
                 Assert.Equal("", TreasureQuests.HuntedOn(Character, quest));
                 Assert.Equal(xp, pipe.Session.State.Experience);
-                Assert.Equal(0, Equipment.HowMany(TreasureQuests.OfQuest(quest)!.Chest));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, TreasureQuests.OfQuest(quest)!.Chest));
                 Assert.True(QuestEngine.MayTake(quest));
                 Assert.True(await QuestEngine.StartAsync(pipe.Session, quest));
             }

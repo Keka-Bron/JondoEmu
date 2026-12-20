@@ -5,8 +5,8 @@ namespace Jondo.Unity.Server.Network;
 
 internal static class CharacterSelectionMessages
 {
-    internal static CharacterSelectionEventCaseSuccess Success(DbCharacter character)
-        => Success(character, CharacterLookBuilder.SemanticLook(character));
+    internal static CharacterSelectionEventCaseSuccess Selected(GameSession owner, DbCharacter character)
+        => Success(character, CharacterLookBuilder.SemanticLook(owner, character));
 
     internal static CharacterSelectionEventCaseSuccess Success(DbCharacter character, EntityLook look)
     {

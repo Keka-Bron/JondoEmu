@@ -40,13 +40,13 @@ namespace Jondo.Unity.Tests.World
                     state.IsInFight = true;
                     await BonusItemHandler.PlacePendingAsync(pipe.ToClient);
                     Assert.Single(state.PendingSlotItems);
-                    Assert.DoesNotContain(Equipment.All, i => i.Template == BallotinCurse);
+                    Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == BallotinCurse);
 
                     // Back on the map: in a curse slot, not the bag.
                     state.IsInFight = false;
                     await BonusItemHandler.PlacePendingAsync(pipe.ToClient);
                     Assert.Empty(state.PendingSlotItems);
-                    var curse = Assert.Single(Equipment.All, i => i.Template == BallotinCurse);
+                    var curse = Assert.Single(Equipment.All(pipe.Session), i => i.Template == BallotinCurse);
                     Assert.Contains(curse.Position, BonusSlots.SlotsFor(BonusSlots.CurseType));
                 }
             }

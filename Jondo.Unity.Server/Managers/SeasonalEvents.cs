@@ -71,6 +71,26 @@ namespace Jondo.Unity.Server.Managers
             [Kwismas] = year => (new DateTime(year, 12, 15), new DateTime(year + 1, 2, 1)),
         };
 
+        /// <summary>That event's days in that year, [start, end): the one starting in that year.</summary>
+        public static (DateTime Start, DateTime End) WindowOf(int criterion, int year) => Windows[Canonical(criterion)](year);
+
+        /// <summary>
+        /// Each event's festivity in the client's CalendarEventsDataRoot, the Calendar window's row:
+        /// 1 «Kwismas», 15 «Vulkania», 17 «Saint Ballotwine», 18 «Fleaster», 19 «Al Howin», 34 «Pirate
+        /// Treasure Hunt» (their names in en.bin; all of category 1). The client's data links
+        /// neither way -- the festivities carry no criterion --, so the pairs are read off the names.
+        /// </summary>
+        public static int CalendarEventOf(int criterion) => Canonical(criterion) switch
+        {
+            Kwismas => 1,
+            Vulkania => 15,
+            SainBallotin => 17,
+            Pwak => 18,
+            Halouine => 19,
+            Ripate => 34,
+            _ => 0,
+        };
+
         private static DateTime TuesdayOnOrBefore(DateTime day)
             => day.AddDays(-(((int)day.DayOfWeek - (int)DayOfWeek.Tuesday + 7) % 7));
 

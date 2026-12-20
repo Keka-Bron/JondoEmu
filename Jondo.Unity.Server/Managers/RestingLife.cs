@@ -22,9 +22,8 @@ namespace Jondo.Unity.Server.Managers
     /// </para>
     /// <para>
     /// Kept in memory, per character, for as long as the server runs: a restart gives the life
-    /// back. What a won fight leaves is not kept either -- the fight end gives the life back
-    /// full as it always did; the captures do show a winner keeping his wounds, and that is left
-    /// for another change.
+    /// back. A won fight leaves its wounds too, as the captures show a winner keeping them: the
+    /// life the fighter ended with, one for a winner who fell (FightHandler.ApplyVictory).
     /// </para>
     /// </remarks>
     public static class RestingLife

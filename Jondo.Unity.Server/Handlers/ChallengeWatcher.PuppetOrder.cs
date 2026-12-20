@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
@@ -41,7 +40,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Call before the summoned puppet is removed from the fight.</summary>
-        private static async Task PuppetDiedAsync(NetworkStream stream, FightInstance fight, Fighter victim)
+        private static async Task PuppetDiedAsync(FightInstance fight, Fighter victim)
         {
             if (victim.TeamId != 1 || !victim.EsInvocado || !PuppetTemplates.Contains(victim.MonsterId)
                 || !RuleInPlay(fight, Challenges.BossRule.PuppetsKilledInSummonOrder)
@@ -62,7 +61,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             if (outOfOrder)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.PuppetsKilledInSummonOrder,
+                await BreakRuleAsync(fight, Challenges.BossRule.PuppetsKilledInSummonOrder,
                     $"{victim.Name} dies before an older puppet summoned by the Puppeteer");
         }
     }

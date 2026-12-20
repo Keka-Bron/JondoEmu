@@ -6,7 +6,6 @@ using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
-using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
 using Jondo.Unity.World.Fights;
 using Xunit;
@@ -61,14 +60,10 @@ namespace Jondo.Unity.Tests.Combat
 
         private static async Task<HashSet<int>> KillInOrder(FightInstance fight, Fighter ally, IEnumerable<Fighter> order)
         {
-            await using var pipe = await ClientPipe.OpenAsync(ally.Id, ally.Id, fight.MapId, ally.Name);
-            using (SessionContext.Push(pipe.Session))
+            foreach (var victim in order)
             {
-                foreach (var victim in order)
-                {
-                    victim.CurrentHP = 0;
-                    await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, victim, false, ally);
-                }
+                victim.CurrentHP = 0;
+                await ChallengeWatcher.DiedAsync(fight, victim, false, ally);
             }
             return fight.ChallengesBroken.Where(c => !fight.ChallengesMet.Contains(c)).ToHashSet();
         }
@@ -130,6 +125,7 @@ namespace Jondo.Unity.Tests.Combat
             var (fight, ally, group) = Fight(8_981_400_000 + challenge, challenge, 10, 30, 10);
             await using var pipe = await ClientPipe.OpenAsync(ally.Id, ally.Id, fight.MapId, ally.Name);
 
+            fight.StartFight();
             await ChallengeWatcher.FightStartedAsync(pipe.Session, fight);
             var start = (await pipe.NextEvent<ChallengeTargetsEvent>()).Challenge!;
             Assert.Equal(challenge, start.ChallengeId);
@@ -138,12 +134,9 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(group.First(m => m.Id == expected[0]).CellId, start.Targets.First(t => t.FighterId == expected[0]).CellId);
 
             // After a right death, the next ones are pointed out again.
-            using (SessionContext.Push(pipe.Session))
-            {
-                var victim = group.First(m => m.Id == expected[0]);
-                victim.CurrentHP = 0;
-                await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, victim, false, ally);
-            }
+            var victim = group.First(m => m.Id == expected[0]);
+            victim.CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(fight, victim, false, ally);
             var next = (await pipe.NextEvent<ChallengeTargetsEvent>()).Challenge!;
             long[] left = challenge == ChallengeWatcher.Cruel ? [-3] : [-1, -3];
             Assert.Equal(left, next.Targets.Select(t => t.FighterId).OrderByDescending(t => t).ToArray());
@@ -164,12 +157,9 @@ namespace Jondo.Unity.Tests.Combat
 
             var target = group.Single(m => m.Id == chosen);
             var other = group.First(m => m.Id != chosen);
-            using (SessionContext.Push(pipe.Session))
-            {
-                await ChallengeWatcher.CastAsync(pipe.ToClient, fight, ally, 161, target, 1);
-                Assert.DoesNotContain(ChallengeWatcher.Elitista, fight.ChallengesBroken);
-                await ChallengeWatcher.CastAsync(pipe.ToClient, fight, ally, 162, other, 1);
-            }
+            await ChallengeWatcher.CastAsync(fight, ally, 161, target, 1);
+            Assert.DoesNotContain(ChallengeWatcher.Elitista, fight.ChallengesBroken);
+            await ChallengeWatcher.CastAsync(fight, ally, 162, other, 1);
             Assert.Contains(ChallengeWatcher.Elitista, fight.ChallengesBroken);
             Assert.DoesNotContain(ChallengeWatcher.Elitista, fight.ChallengesMet);
         }
@@ -179,15 +169,11 @@ namespace Jondo.Unity.Tests.Combat
         {
             var (fight, ally, group) = Fight(8_981_600_000, ChallengeWatcher.Elitista, 10, 20, 30);
             fight.ChallengeTargets[ChallengeWatcher.Elitista] = group[1].Id;
-            await using var pipe = await ClientPipe.OpenAsync(ally.Id, ally.Id, fight.MapId, ally.Name);
-            using (SessionContext.Push(pipe.Session))
-            {
-                await ChallengeWatcher.CastAsync(pipe.ToClient, fight, ally, 161, group[1], 1);
-                group[1].CurrentHP = 0;
-                await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, group[1], false, ally);
-                Assert.Contains(ChallengeWatcher.Elitista, fight.ChallengesMet);
-                await ChallengeWatcher.CastAsync(pipe.ToClient, fight, ally, 162, group[0], 1);
-            }
+            await ChallengeWatcher.CastAsync(fight, ally, 161, group[1], 1);
+            group[1].CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(fight, group[1], false, ally);
+            Assert.Contains(ChallengeWatcher.Elitista, fight.ChallengesMet);
+            await ChallengeWatcher.CastAsync(fight, ally, 162, group[0], 1);
             Assert.Contains(ChallengeWatcher.Elitista, fight.ChallengesMet);
         }
 
@@ -221,16 +207,14 @@ namespace Jondo.Unity.Tests.Combat
             var (fight, ally, group) = Fight(8_981_900_000, ChallengeWatcher.Imprevisible, 10, 20, 30);
             fight.ChallengeTargets[ChallengeWatcher.Imprevisible] = group[0].Id;
             await using var pipe = await ClientPipe.OpenAsync(ally.Id, ally.Id, fight.MapId, ally.Name);
-            using (SessionContext.Push(pipe.Session))
-            {
-                group[0].CurrentHP = 0;
-                await ChallengeWatcher.DiedAsync(pipe.ToClient, fight, group[0], false, ally);
-                long next = fight.ChallengeTargets[ChallengeWatcher.Imprevisible];
-                Assert.Contains(next, new[] { group[1].Id, group[2].Id });
-                Assert.Equal(next, Assert.Single((await pipe.NextEvent<ChallengeTargetsEvent>()).Challenge!.Targets).FighterId);
+            fight.StartFight();
+            group[0].CurrentHP = 0;
+            await ChallengeWatcher.DiedAsync(fight, group[0], false, ally);
+            long next = fight.ChallengeTargets[ChallengeWatcher.Imprevisible];
+            Assert.Contains(next, new[] { group[1].Id, group[2].Id });
+            Assert.Equal(next, Assert.Single((await pipe.NextEvent<ChallengeTargetsEvent>()).Challenge!.Targets).FighterId);
 
-                await ChallengeWatcher.CastAsync(pipe.ToClient, fight, ally, 161, group.Single(m => m.Id == next), 1);
-            }
+            await ChallengeWatcher.CastAsync(fight, ally, 161, group.Single(m => m.Id == next), 1);
             Assert.DoesNotContain(ChallengeWatcher.Imprevisible, fight.ChallengesBroken);
         }
     }

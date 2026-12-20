@@ -119,7 +119,7 @@ public sealed class TutorialFlowTests
                     m => Assert.Equal(new StagingEvent(0, 100, 302), m));
                 Assert.True(NpcHandler.IsDialogueOpen);
                 // One piece already owned: the exit only grants the other seven.
-                Equipment.Add(123456, 10784, 1, Equipment.Bag, "");
+                Equipment.Add(session, 123456, 10784, 1, Equipment.Bag, "");
             }
 
             var exit = await Act(new GuideModQuitRequest());
@@ -128,7 +128,7 @@ public sealed class TutorialFlowTests
             Assert.All(quests, q => Assert.True(QuestEngine.Log!.Finished(q)));
             int[] set = [10784, 10785, 10794, 10797, 10798, 10799, 10800, 10801];
             Assert.Equal(set.Skip(walk ? 1 : 0), exit.OfType<ObjectAddedEvent>().Select(e => e.Object.Item.Gid));
-            Assert.All(set, gid => Assert.Equal(1, Equipment.HowMany(gid)));
+            Assert.All(set, gid => Assert.Equal(1, Equipment.HowMany(session, gid)));
             Assert.False(NpcHandler.IsDialogueOpen);
             Assert.Equal(walk ? 1 : 0, exit.OfType<DialogLeaveEvent>().Count());
             Assert.Contains(new MapCurrentEvent(Destination), exit);

@@ -816,19 +816,12 @@ namespace Jondo.Unity.Server
                 ";
                 createNpcSpawns.ExecuteNonQuery();
 
-                // Seed Noken Okuto spawn if empty
-                var checkNpc = worldConnection.CreateCommand();
-                checkNpc.CommandText = "SELECT COUNT(*) FROM NpcSpawns WHERE NpcId = 2892 AND MapId = 154010883;";
-                long npcCount = (long)checkNpc.ExecuteScalar();
-                if (npcCount == 0)
-                {
-                    var seedNpc = worldConnection.CreateCommand();
-                    seedNpc.CommandText = @"
-                        INSERT INTO NpcSpawns (MapId, NpcId, CellId, Orientation, BoneId, Look)
-                        VALUES (154010883, 2892, 329, 3, 231, '{231|||95}');
-                    ";
-                    seedNpc.ExecuteNonQuery();
-                }
+                // Incarnam's first NPC (2892 on 154010883, cell 329) was seeded here before the official
+                // spawns came from content/npcs/official.json, which has him too: both stood on the
+                // same cell, two actors offering the same quest. The old seed row goes.
+                var dropSeededNpc = worldConnection.CreateCommand();
+                dropSeededNpc.CommandText = "DELETE FROM NpcSpawns WHERE NpcId = 2892 AND MapId = 154010883 AND CellId = 329;";
+                dropSeededNpc.ExecuteNonQuery();
 
                 // 4. Initialize Monsters and MapMobs tables
                 var createMonsters = worldConnection.CreateCommand();

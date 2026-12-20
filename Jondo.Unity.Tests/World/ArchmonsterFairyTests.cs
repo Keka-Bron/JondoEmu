@@ -56,14 +56,14 @@ public sealed class ArchmonsterFairyTests
             if (nearIsFighting) Assert.True(fights.TryAdd(busy.FightId, busy));
             await using var pipe = await ClientPipe.OpenAsync(account, character, map);
             using var context = SessionContext.Push(pipe.Session);
-            var fairy = Equipment.Create(CompassItemHandler.ArchmonsterFairy, 2, []);
+            var fairy = Equipment.Create(pipe.Session, CompassItemHandler.ArchmonsterFairy, 2, []);
             Assert.NotNull(fairy);
             long before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             var elapsed = Stopwatch.StartNew();
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)fairy.Uid)));
             var completion = Assert.IsAssignableFrom<Task>(pipe.Session.ArchmonsterFairyUse);
             Assert.False(completion.IsCompleted);
-            Assert.Equal(2, Equipment.ByUid(fairy.Uid)!.Quantity);
+            Assert.Equal(2, Equipment.ByUid(pipe.Session, fairy.Uid)!.Quantity);
             Assert.Equal(2, PersistedFairyQuantity(character));
             var start = await pipe.NextEvent<DelayedActionEvent>();
             Assert.Equal(CompassItemHandler.ArchmonsterFairy, start.ObjectGid);
@@ -73,7 +73,7 @@ public sealed class ArchmonsterFairyTests
             await completion.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.True(elapsed.Elapsed >= TimeSpan.FromMilliseconds(2900), $"Use finished after {elapsed.Elapsed}.");
             Assert.Equal(character, (await pipe.NextEvent<DelayedActionFinishedEvent>()).CharacterId);
-            Assert.Equal(1, Equipment.ByUid(fairy.Uid)!.Quantity);
+            Assert.Equal(1, Equipment.ByUid(pipe.Session, fairy.Uid)!.Quantity);
             Assert.Equal(1, PersistedFairyQuantity(character));
             await pipe.NextEvent<ObjectQuantityEvent>();
             await pipe.NextEvent<InventoryWeightEvent>();
@@ -122,7 +122,7 @@ public sealed class ArchmonsterFairyTests
             // Not the next id: the base gives that one to a character another test makes meanwhile.
             await using var observer = await ClientPipe.OpenAsync(account + 1, character + 1_000_000_000, map);
             using var context = SessionContext.Push(pipe.Session);
-            var fairy = Equipment.Create(CompassItemHandler.ArchmonsterFairy, 2, []);
+            var fairy = Equipment.Create(pipe.Session, CompassItemHandler.ArchmonsterFairy, 2, []);
             Assert.NotNull(fairy);
             await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)fairy.Uid)));
             var completion = Assert.IsAssignableFrom<Task>(pipe.Session.ArchmonsterFairyUse);
@@ -152,7 +152,7 @@ public sealed class ArchmonsterFairyTests
             await completion.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.Equal(character, (await observer.NextEvent<DelayedActionFinishedEvent>()).CharacterId);
             if (interruption is "movement" or "map-return") await pipe.NextEvent<DelayedActionFinishedEvent>();
-            Assert.Equal(2, Equipment.ByUid(fairy.Uid)!.Quantity);
+            Assert.Equal(2, Equipment.ByUid(pipe.Session, fairy.Uid)!.Quantity);
             Assert.Equal(2, PersistedFairyQuantity(character));
             Assert.False(pipe.FromServer.DataAvailable);
             Assert.False(observer.FromServer.DataAvailable);

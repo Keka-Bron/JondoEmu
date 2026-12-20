@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -89,13 +90,14 @@ namespace Jondo.Unity.Tests.World
                 ServerSettings.UseForTests(new ServerSettings { HavenBagLottery = false });
                 using (SessionContext.Push(pipe.Session))
                 {
-                    int before = Equipment.All.Count();
+                    int before = Equipment.All(pipe.Session).Count();
                     await LotteryHandler.DrawAsync(pipe.Session, element, Lottery.Skill);
-                    Assert.Equal(Jondo.Unity.Tests.CaptureBody.Started(element, Lottery.Skill, character), await pipe.Next(Op.Iwn));
-                    var reason = Assert.Single(ProtoMessage.Parse(await pipe.Next(Op.Jbs)).Fields);
-                    Assert.Equal(3, reason.FieldNumber);
-                    Assert.Equal(ConnectionProtocol.LotteryAlreadyUsed, reason.VarIntValue);
-                    Assert.Equal(before, Equipment.All.Count());
+                    Assert.Equal(new Game.InteractiveUsedEvent(true, element, 0, Lottery.Skill, character),
+                        await pipe.NextEvent<Game.InteractiveUsedEvent>());
+                    var refusal = await pipe.NextEvent<Game.HavenBagLotteryResultEvent>();
+                    Assert.Equal(Game.DailyLotteryResult.HavenBagDailyLotteryAlreadyUsed, refusal.Result);
+                    Assert.Null(refusal.PrizeItemUid);
+                    Assert.Equal(before, Equipment.All(pipe.Session).Count());
                 }
             }
             finally

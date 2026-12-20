@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -88,7 +87,6 @@ namespace Jondo.Unity.Server.Handlers
             var me = SessionContext.State;
             if (me.IsInFight || me.FightId != 0) return true;
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
-            var stream = session.Stream!;
 
             // What each characteristic gets, before anything moves.
             var gains = new List<(Characteristic Characteristic, int Before, int After)>();
@@ -113,8 +111,7 @@ namespace Jondo.Unity.Server.Handlers
             if (gains.Count == 0 && life == 0 && gained == 0)
             {
                 // Everything already at its cap -- the accelerator scroll has no criterion to stop it.
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.CharacteristicsForbid)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.CharacteristicsForbid));
                 return true;
             }
 
@@ -131,25 +128,19 @@ namespace Jondo.Unity.Server.Handlers
 
             await CharacteristicsMessages.Live.SendAsync(session);
             if (life > 0)
-                await WriteAsync(stream, ConnectionProtocol.BuildRegenerationStarted(ConnectionProtocol.RegenerationRateNow()));
+                await session.SendAsync(new LifePointsRegenBeginEvent(ConnectionProtocol.RegenerationRateNow()));
             foreach (var (characteristic, before, after) in gains)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(characteristic.Gained, (after - before).ToString())));
+                await session.SendAsync(InfoMessages.Message(characteristic.Gained, (after - before).ToString()));
             if (life > 0)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.LifeRecovered, life.ToString())));
+                await session.SendAsync(InfoMessages.Message(InfoMessages.LifeRecovered, life.ToString()));
             if (gained > 0)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.EnergyRecovered, gained.ToString())));
-            await ItemUseHandler.WeighAsync(stream);
+                await session.SendAsync(InfoMessages.Message(InfoMessages.EnergyRecovered, gained.ToString()));
+            await InventoryMessages.WeighAsync(session);
 
             Console.WriteLine($"[Items] {me.CharacterName} uses {item.Template}: " +
                               string.Join(", ", gains.Select(g => $"{g.Characteristic.Effect} {g.Before}->{g.After}")) +
                               (life > 0 ? $", +{life} life" : "") + (gained > 0 ? $", +{gained} energy" : "") + ".");
             return true;
         }
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

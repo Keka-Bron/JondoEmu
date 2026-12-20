@@ -82,28 +82,28 @@ public sealed class VulkaniaInvestigationTests
             Assert.True(log.ObjectiveDone(4719));
             Assert.False(log.ObjectiveDone(4718));
             await Otto(9112, 9276);
-            Assert.Equal(1, Equipment.HowMany(12516));
+            Assert.Equal(1, Equipment.HowMany(session, 12516));
 
             await Stak(9244, 9477);
             Assert.True(log.Active(753));
             await Click(76286470, 461894);
-            Assert.Equal(1, Equipment.HowMany(12513));
+            Assert.Equal(1, Equipment.HowMany(session, 12513));
             await Click(76283912, 461956);
-            Assert.Equal(0, Equipment.HowMany(12514));
-            Assert.Single(Equipment.All, i => i.Template == 12512).Position = 1;
+            Assert.Equal(0, Equipment.HowMany(session, 12514));
+            Assert.Single(Equipment.All(session), i => i.Template == 12512).Position = 1;
             await Click(76285444, 508021);
             await Click(76285444, 508021);
             await Click(76283912, 461956);
-            Assert.Equal(2, Equipment.HowMany(12514));
+            Assert.Equal(2, Equipment.HowMany(session, 12514));
             Assert.True(log.ObjectiveDone(4762)); // Espartiate
             Assert.False(log.ObjectiveDone(4761)); // Etraktopel
             await Stak(9235, 9476);
-            Assert.Equal(2, Equipment.HowMany(12514));
+            Assert.Equal(2, Equipment.HowMany(session, 12514));
             await Click(76285960, 461963);
-            Assert.Equal(3, Equipment.HowMany(12514));
+            Assert.Equal(3, Equipment.HowMany(session, 12514));
             await Stak(9235, 9476);
-            Assert.Equal(0, Equipment.HowMany(12514));
-            Assert.Equal(0, Equipment.HowMany(12513));
+            Assert.Equal(0, Equipment.HowMany(session, 12514));
+            Assert.Equal(0, Equipment.HowMany(session, 12513));
             await Stak(9238, 9474);
             Assert.True(log.Finished(753));
             Assert.True(log.ObjectiveDone(4721));
@@ -120,13 +120,13 @@ public sealed class VulkaniaInvestigationTests
             await Stok(9248, 9497);
             await Stak(9234, 9499);
             await Reply(76808706, 1456, 9264, 9506);
-            Assert.Equal(1, Equipment.HowMany(12559));
+            Assert.Equal(1, Equipment.HowMany(session, 12559));
             await Click(76289546, 462090);
-            Assert.Equal(0, Equipment.HowMany(12559));
-            Assert.Equal(0, Equipment.HowMany(12523));
+            Assert.Equal(0, Equipment.HowMany(session, 12559));
+            Assert.Equal(0, Equipment.HowMany(session, 12523));
             await Click(76289546, 462090);
-            Assert.Equal(1, Equipment.HowMany(12523));
-            Assert.Equal(0, Enumerable.Range(12520, 3).Sum(Equipment.HowMany));
+            Assert.Equal(1, Equipment.HowMany(session, 12523));
+            Assert.Equal(0, Enumerable.Range(12520, 3).Sum(i => Equipment.HowMany(session, i)));
             await Stok(9248, 9489);
             await Stok(9250, 9487);
             Assert.True(log.Finished(754));
@@ -174,20 +174,20 @@ public sealed class VulkaniaInvestigationTests
             // Simulate the fight result independently of the loot roll.
             Assert.True(await QuestEngine.CompleteByReplyAsync(session, 751, 4735));
             await Click(76416012, 461878);
-            Assert.Equal(0, Equipment.HowMany(12511));
+            Assert.Equal(0, Equipment.HowMany(session, 12511));
             Assert.True(await Equipment.GiveAsync(session, 12510, 1));
             await Click(76416012, 461878);
-            Assert.Equal(0, Equipment.HowMany(12510));
-            Assert.Equal(1, Equipment.HowMany(12511));
+            Assert.Equal(0, Equipment.HowMany(session, 12510));
+            Assert.Equal(1, Equipment.HowMany(session, 12511));
             await Liselle(9073, 9221);
-            Assert.Equal(0, Equipment.HowMany(12511));
+            Assert.Equal(0, Equipment.HowMany(session, 12511));
             await Liselle(9077, 9217);
             Assert.True(log.Finished(751));
             Assert.True(log.ObjectiveDone(4718));
             await Reply(Village, 1451, 9058, 9196);
             Assert.True(log.Finished(747));
             foreach (int sample in Enumerable.Range(12515, 5))
-                Assert.Equal(1, Equipment.HowMany(sample));
+                Assert.Equal(1, Equipment.HowMany(session, sample));
         }
         finally
         {
@@ -254,11 +254,11 @@ public sealed class VulkaniaInvestigationTests
             await Reply(hut, 1451, 9061, 9198);
             Assert.True(log.ObjectiveDone(4730));
             await Click(hut, 461824);
-            Assert.Equal(0, Enumerable.Range(12515, 5).Sum(Equipment.HowMany));
-            Assert.Equal(1, Equipment.HowMany(item));
-            Assert.Equal(culprit + 4811, VulkaniaInvestigation.Interview(Equipment.HowMany));
+            Assert.Equal(0, Enumerable.Range(12515, 5).Sum(i => Equipment.HowMany(session, i)));
+            Assert.Equal(1, Equipment.HowMany(session, item));
+            Assert.Equal(culprit + 4811, VulkaniaInvestigation.Interview(i => Equipment.HowMany(session, i)));
             await Click(hut, 461824);
-            Assert.Equal(1, Equipment.HowMany(item));
+            Assert.Equal(1, Equipment.HowMany(session, item));
             await Reply(hut, 1451, 9062, 9199 + ((first + 1) % 5));
             Assert.True(log.Active(748));
             await Reply(hut, 1451, 9062, 9199 + first);
@@ -283,12 +283,12 @@ public sealed class VulkaniaInvestigationTests
             Assert.True(log.ObjectiveDone(4811 + culprit));
             await Reply(Village, 1451, 9377, first % 2 == 0 ? 9634 + culprit : 9639);
             Assert.True(log.Finished(750));
-            Assert.Equal(0, Equipment.HowMany(item));
+            Assert.Equal(0, Equipment.HowMany(session, item));
             await Reply(Village, 1451, 9048, 9646);
             await Reply(Village, 1451, 9388, 9657);
             Assert.True(log.Finished(756));
             await Reply(Village, 1451, 9388, 9657);
-            Assert.Equal(1, Equipment.HowMany(12490));
+            Assert.Equal(1, Equipment.HowMany(session, 12490));
         }
         finally
         {

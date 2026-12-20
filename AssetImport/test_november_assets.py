@@ -5,7 +5,8 @@ import unittest
 
 import catalogue
 import world_graph
-from november_assets import INTERACTIVE_ID, map_elements, map_geometry, table_rows
+import element_copies
+from november_assets import INTERACTIVE_ID, map_elements, map_geometry, map_positions, table_rows
 
 
 class Tables(catalogue.Tables):
@@ -118,6 +119,28 @@ class NovemberAssetsTests(unittest.TestCase):
             dict(rid=12, type={'class': 'ClientMapElement'}, data={'gfxId': 4})]))
         # A still element stands on the cell of the middleground entry that lists it.
         self.assertEqual(map_elements(new), [dict(e=9, c=31, g=3), dict(e=542154, c=272, g=151657)])
+
+    def test_a_neighbour_s_element_takes_its_home_cell(self):
+        # Client 3.6.10.11: oak 514613 stands on cell 221 of 188743683; 188744194 (up and to the right) and
+        # 188744195 (to the right) draw it over their border, on cells clamped to 559 and to a row's start.
+        maps = {'188743683': [dict(e=514613, c=221, g=652)], '188744194': [dict(e=514613, c=559, g=652)],
+                '188744195': [dict(e=514613, c=210, g=652)], '9': [dict(e=77, c=559, g=1)]}
+        positions = {('188743683', 514613): (408.5, 161.25), ('188744194', 514613): (-795.5, -698.75),
+                     ('188744195', 514613): (-795.5, 161.25), ('9', 77): (64.5, -698.75)}
+        self.assertEqual(element_copies.placement(-795.5, -698.75), (221, -1, 1, 559))
+        self.assertEqual(element_copies.resolve(maps, positions), 3)
+        self.assertEqual(maps['188743683'], [dict(e=514613, c=221, g=652)])
+        self.assertEqual(maps['188744194'], [dict(e=514613, c=559, g=652, hc=221, h=188743683, dx=-1, dy=1)])
+        self.assertEqual(maps['188744195'], [dict(e=514613, c=210, g=652, hc=221, h=188743683, dx=-1, dy=0)])
+        # A copy whose home map does not list it: the cell under its drawn point there.
+        self.assertEqual(maps['9'], [dict(e=77, c=559, g=1, hc=217, dx=0, dy=1)])
+        # The positions come with the elements, from either map format.
+        old = dict(mapData=dict(interactiveElements=[dict(rid=1)]), references=dict(RefIds=[dict(rid=1, data=dict(
+            m_interactionId=5, cellId=559, gfxId=9, transform=dict(m31=-795.5, m32=-698.75)))]))
+        self.assertEqual(map_positions(old), {5: (-795.5, -698.75)})
+        new = dict(references=dict(RefIds=[dict(rid=11, type={'class': 'ClientInteractiveMapAnimatedElement'},
+                                                data={INTERACTIVE_ID: 9, 'gfxId': 3, 'cellId': 31, 'position': dict(x=1, y=2)})]))
+        self.assertEqual(map_positions(new), {9: (1.0, 2.0)})
 
     def test_the_world_graph_s_passages(self):
         def used(element, cell, criterion='', skill=184):

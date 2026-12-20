@@ -128,13 +128,13 @@ namespace Jondo.Unity.Tests.Economy
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026, "Criador");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Equipment.LoadFrom(Character);
-                    var pet = Equipment.Create(Miaumiau, 1, Pets.Fresh(Miaumiau))!;
-                    var biscuits = Equipment.Create(EnrichedBiscuit, 5, Array.Empty<Equipment.ItemEffect>())!;
+                    Equipment.LoadFrom(pipe.Session);
+                    var pet = Equipment.Create(pipe.Session, Miaumiau, 1, Pets.Fresh(Miaumiau))!;
+                    var biscuits = Equipment.Create(pipe.Session, EnrichedBiscuit, 5, Array.Empty<Equipment.ItemEffect>())!;
 
                     await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), [new(checked((int)biscuits.Uid), 3)]));
 
-                    Assert.Equal(2, Equipment.ByUid(biscuits.Uid)!.Quantity);
+                    Assert.Equal(2, Equipment.ByUid(pipe.Session, biscuits.Uid)!.Quantity);
                     Assert.Equal(1500L, Value(pet.Effects, Pets.Experience));
                     Assert.Equal(Pets.LevelFor(1500), (int)Value(pet.Effects, Pets.Level));
                     Assert.True(Value(pet.Effects, Power) > 7);
@@ -142,9 +142,9 @@ namespace Jondo.Unity.Tests.Economy
                     await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectModifiedEvent>();
 
                     // Fifty-one at once is more than the window takes: nothing is eaten.
-                    var many = Equipment.Create(EnrichedBiscuit, 60, Array.Empty<Equipment.ItemEffect>())!;
+                    var many = Equipment.Create(pipe.Session, EnrichedBiscuit, 60, Array.Empty<Equipment.ItemEffect>())!;
                     await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), [new(checked((int)many.Uid), 51)]));
-                    Assert.Equal(60, Equipment.ByUid(many.Uid)!.Quantity);
+                    Assert.Equal(60, Equipment.ByUid(pipe.Session, many.Uid)!.Quantity);
                 }
             }
             finally

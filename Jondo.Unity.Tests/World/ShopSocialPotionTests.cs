@@ -37,8 +37,8 @@ public sealed class ShopGuildPotionTests : IDisposable
             await using var pipe = await ClientPipe.OpenAsync(account, who, 8_912_600_201);
             using var context = SessionContext.Push(pipe.Session);
             using var turn = await pipe.Session.EnterTurnAsync();
-            Assert.True(await Equipment.GiveAsync(pipe.ToClient, GuildHandler.ReEmblemPotionTemplate, 1));
-            var potion = Equipment.All.Single(i => i.Template == GuildHandler.ReEmblemPotionTemplate);
+            Assert.True(await Equipment.GiveAsync(pipe.Session, GuildHandler.ReEmblemPotionTemplate, 1));
+            var potion = Equipment.All(pipe.Session).Single(i => i.Template == GuildHandler.ReEmblemPotionTemplate);
             Assert.True(await GuildHandler.TryUsePotionAsync(pipe.ToClient, potion));
             await ShopPotionTestSupport.Until(pipe, Op.Jje);
             GuildStore.SetRank(who, 2);
@@ -47,13 +47,13 @@ public sealed class ShopGuildPotionTests : IDisposable
             await GuildHandler.ReEmblemAsync(pipe.ToClient, request);
             Assert.Equal(GuildHandler.BuildResult(GuildHandler.ResultRequirementUnmet), await ShopPotionTestSupport.Until(pipe, Op.Jhq));
             Assert.Equal(165, GuildStore.ById(guild.Id).EmblemSymbol);
-            Assert.Equal(1, Equipment.All.Single(i => i.Uid == potion.Uid).Quantity);
+            Assert.Equal(1, Equipment.All(pipe.Session).Single(i => i.Uid == potion.Uid).Quantity);
 
             GuildStore.SetRank(who, GuildStore.RankLeader);
             await GuildHandler.ReEmblemAsync(pipe.ToClient, request);
             Assert.Empty(await ShopPotionTestSupport.Until(pipe, Op.Jhq));
             Assert.Equal(303, GuildStore.ById(guild.Id).EmblemSymbol);
-            Assert.DoesNotContain(Equipment.All, i => i.Uid == potion.Uid);
+            Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Uid == potion.Uid);
         }
         finally { DatabaseManager.DeleteCharacter(who, account); }
     }
@@ -83,8 +83,8 @@ public sealed class ShopAlliancePotionTests : IDisposable
             await using var pipe = await ClientPipe.OpenAsync(account, who, 8_912_600_202);
             using var context = SessionContext.Push(pipe.Session);
             using var turn = await pipe.Session.EnterTurnAsync();
-            Assert.True(await Equipment.GiveAsync(pipe.ToClient, AllianceHandler.ReEmblemPotionTemplate, 1));
-            var potion = Equipment.All.Single(i => i.Template == AllianceHandler.ReEmblemPotionTemplate);
+            Assert.True(await Equipment.GiveAsync(pipe.Session, AllianceHandler.ReEmblemPotionTemplate, 1));
+            var potion = Equipment.All(pipe.Session).Single(i => i.Template == AllianceHandler.ReEmblemPotionTemplate);
             Assert.True(await AllianceHandler.TryUsePotionAsync(pipe.ToClient, potion));
             await ShopPotionTestSupport.Until(pipe, Op.Mce);
             AllianceStore.SetRank(who, 2);
@@ -94,14 +94,14 @@ public sealed class ShopAlliancePotionTests : IDisposable
             Assert.Equal(AllianceProtocol.BuildModificationResult(AllianceProtocol.CreationRequirementUnmet),
                 await ShopPotionTestSupport.Until(pipe, Op.Mcn));
             Assert.Equal(165, AllianceStore.ById(alliance.Id).EmblemSymbol);
-            Assert.Equal(1, Equipment.All.Single(i => i.Uid == potion.Uid).Quantity);
+            Assert.Equal(1, Equipment.All(pipe.Session).Single(i => i.Uid == potion.Uid).Quantity);
 
             AllianceStore.SetRank(who, AllianceStore.RankLeader);
             await AllianceHandler.ReEmblemAsync(pipe.ToClient, request);
             Assert.Equal(AllianceProtocol.BuildModificationResult(AllianceProtocol.CreationOk),
                 await ShopPotionTestSupport.Until(pipe, Op.Mcn));
             Assert.Equal(303, AllianceStore.ById(alliance.Id).EmblemSymbol);
-            Assert.DoesNotContain(Equipment.All, i => i.Uid == potion.Uid);
+            Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Uid == potion.Uid);
         }
         finally { DatabaseManager.DeleteCharacter(who, account); }
     }

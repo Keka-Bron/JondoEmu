@@ -2,7 +2,6 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -42,7 +41,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task ReturnToBagAsync(GameSession session, Managers.Equipment.Item item, long exceptUid = 0)
         {
-            var onto = Managers.Equipment.MergeIntoBag(item, exceptUid);
+            var onto = Managers.Equipment.MergeIntoBag(session, item, exceptUid);
             if (onto != null)
             {
                 await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)item.Uid)));
@@ -51,8 +50,8 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             DatabaseManager.SaveItemPosition(item.Uid, Bag, session.CharacterId);
-            Managers.Equipment.Move(item.Uid, Bag);
-            Managers.Equipment.RememberWorn(item.Uid, Bag, item.Effects);
+            Managers.Equipment.Move(session, item.Uid, Bag);
+            Managers.Equipment.RememberWorn(session, item.Uid, Bag, item.Effects);
             await MovedAsync(session, item.Uid, Bag);
         }
 
@@ -63,11 +62,11 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task<bool> FeedLegendaryPetAsync(GameSession session, long uid)
         {
-            var food = Managers.Equipment.ByUid(uid);
+            var food = Managers.Equipment.ByUid(session, uid);
             var what = food == null ? null : Managers.LegendaryPets.FoodOf(food.Template);
             if (food == null || what == null) return false;
 
-            var pet = Managers.Equipment.InSlot(Managers.LegendaryPets.PetSlot);
+            var pet = Managers.Equipment.InSlot(session, Managers.LegendaryPets.PetSlot);
             string? why = Managers.LegendaryPets.WhyNotFeed(pet, what);
             if (why != null)
             {
@@ -82,7 +81,7 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             pet.Effects.Clear();
             pet.Effects.AddRange(fed);
-            Managers.Equipment.RememberWorn(pet.Uid, pet.Position, pet.Effects);
+            Managers.Equipment.RememberWorn(session, pet.Uid, pet.Position, pet.Effects);
 
             await session.SendAsync(new Game.ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(pet)));
             await ItemUseHandler.SpendOneAsync(session, uid);
@@ -111,7 +110,7 @@ namespace Jondo.Unity.Server.Handlers
                 && fight.State != Jondo.Unity.World.Fights.FightState.Placement)
             {
                 Console.WriteLine($"[Equipment] {state.CharacterName} cannot move item {uid} in a fight under way.");
-                if (Managers.Equipment.ByUid(uid) is { } stays)
+                if (Managers.Equipment.ByUid(session, uid) is { } stays)
                     await MovedAsync(session, uid, stays.Position);
                 return;
             }
@@ -129,7 +128,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task<bool> MoveItemAsync(GameSession session, long uid, int position, bool sheet = true)
         {
-            using var context = SessionContext.Push(session); // Equipment's cache is still ambient.
+            using var context = SessionContext.Push(session); // Item criteria and appearance still use the current character.
             var stream = session.Stream!;
             int experienceBonus = Managers.CombatExperience.BonusPercent(session.State);
 
@@ -143,7 +142,14 @@ namespace Jondo.Unity.Server.Handlers
             // the bag is always allowed, otherwise a character who lost levels could not undress.
             if (position != Bag)
             {
-                var loSuyo = Managers.Equipment.ByUid(uid);
+                var loSuyo = Managers.Equipment.ByUid(session, uid);
+                // An item the character does not hold goes nowhere, and what that slot holds stays on:
+                // the slot was emptied into the bag before the item was ever looked for.
+                if (loSuyo == null)
+                {
+                    Console.WriteLine($"[Equipment] Item {uid} is not the character's. Nothing is moved.");
+                    return false;
+                }
 
                 // A tax collector's piece is not the character's, though its slots share their
                 // numbers: it goes back where it was.
@@ -168,7 +174,7 @@ namespace Jondo.Unity.Server.Handlers
                 // does not count -- what is there comes off --, nor the item itself, moved between rings.
                 // A dofus or a trophy is worn once too, set or not.
                 if (loSuyo != null && (Managers.ItemSets.SetsOf(loSuyo.Template).Count > 0 || Managers.Equipment.IsDofus(loSuyo.Template))
-                    && Managers.Equipment.All.Any(i => i.Uid != uid && i.Template == loSuyo.Template
+                    && Managers.Equipment.All(session).Any(i => i.Uid != uid && i.Template == loSuyo.Template
                                                        && i.Position != position && Managers.Equipment.IsWorn(i.Position)))
                 {
                     Console.WriteLine($"[Equipment] Item {uid} is a set's piece or a dofus already worn. It is not put on twice.");
@@ -183,9 +189,7 @@ namespace Jondo.Unity.Server.Handlers
                     Console.WriteLine($"[Equipment] Item {uid} needs level {pide} and the character " +
                                       $"has {session.State.CharacterLevel}. It is not put on.");
 
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                            Managers.InfoMessages.Warning, Managers.InfoMessages.LevelTooLow)));
+                    await session.SendAsync(Managers.InfoMessages.Error(Managers.InfoMessages.LevelTooLow));
 
                     // And it is put back where it was, otherwise the client leaves it drawn in the new slot
                     // until something refreshes its inventory.
@@ -208,9 +212,9 @@ namespace Jondo.Unity.Server.Handlers
             // One of a stack: a slot holds one, and the iuk asks for one (its f1). Moving the stack
             // put both rings of a pair of Gelano on the same finger. One is taken off the stack as an
             // item of its own -- the stack's new count, the new item in the bag -- and that one goes on.
-            if (position != Bag && Managers.Equipment.ByUid(uid) is { Quantity: > 1 } stack)
+            if (position != Bag && Managers.Equipment.ByUid(session, uid) is { Quantity: > 1 } stack)
             {
-                var one = Managers.Equipment.SplitOne(stack);
+                var one = Managers.Equipment.SplitOne(session, stack);
                 if (one == null) return false;
                 await session.SendAsync(InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
                 await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
@@ -221,7 +225,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // The replacement must not receive the old item's units: it is about to leave the bag.
             var evictedUids = new System.Collections.Generic.List<long>();
-            foreach (var evicted in Managers.Equipment.Occupants(position, uid))
+            foreach (var evicted in Managers.Equipment.Occupants(session, position, uid))
             {
                 evictedUids.Add(evicted.Uid);
                 await ReturnToBagAsync(session, evicted, uid);
@@ -234,7 +238,7 @@ namespace Jondo.Unity.Server.Handlers
             // replayed from the capture, and those uids are not in our database. The move is
             // answered either way, which is what the real server does, and it is written down when
             // it is an item we actually hold.
-            var moved = Managers.Equipment.ByUid(uid);
+            var moved = Managers.Equipment.ByUid(session, uid);
             bool known;
             if (position == Bag && moved != null)
             {
@@ -244,14 +248,14 @@ namespace Jondo.Unity.Server.Handlers
             else
             {
                 DatabaseManager.SaveItemPosition(uid, position, session.CharacterId);
-                known = Managers.Equipment.Move(uid, position);
+                known = Managers.Equipment.Move(session, uid, position);
 
                 // Without making it depend on `known`, and that matters. Managers.Equipment.LoadFrom
                 // swallows its own exception, so if that read fails Items stays empty while the cache DID
                 // fill when the character was chosen, which reads by another road. From then on `known`
                 // would be false on every iuk and the player could take off all his clothes and keep
                 // fighting with the stats on until logging out.
-                Managers.Equipment.RememberWorn(uid, position, moved?.Effects);
+                Managers.Equipment.RememberWorn(session, uid, position, moved?.Effects);
 
                 await MovedAsync(session, uid, position);
             }
@@ -271,7 +275,7 @@ namespace Jondo.Unity.Server.Handlers
                 // had just taken off until they changed map themselves.
                 await MapPresenceService.Live.RefreshAsync(session, character, includeMap: !session.State.IsInFight);
 
-                await session.SendAsync(WardrobeMessages.LookChanged(character));
+                await session.SendAsync(WardrobeMessages.LookChanged(session, character));
             }
 
             // And the sets the item belongs to (iwd): the pieces now worn and the bonus for that
@@ -291,7 +295,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (moved != null)
             {
-                var worn = Managers.Equipment.WornTemplates();
+                var worn = Managers.Equipment.WornTemplates(session);
                 foreach (int setId in Managers.ItemSets.SetsOf(moved.Template))
                 {
                     var (pieces, bonus) = Managers.ItemSets.Standing(setId, worn);

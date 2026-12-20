@@ -45,7 +45,7 @@ public sealed class EmoteLearningFlowTests
                     && !pipe.Session.State.Emotes.Contains(candidate.Emote)
                     && string.IsNullOrWhiteSpace(DatabaseManager.GetItemTemplateCriterion(candidate.Id)));
             Assert.True(DatabaseManager.InsertCharacterItem(ItemUid, ItemLearner, scroll.Id, 2, Equipment.Bag, ""));
-            var item = Equipment.Add(ItemUid, scroll.Id, 2, Equipment.Bag, "");
+            var item = Equipment.Add(pipe.Session, ItemUid, scroll.Id, 2, Equipment.Bag, "");
 
             Assert.True(await AttitudeItemHandler.TryUseAsync(pipe.Session, item));
             Assert.Equal(new EmoteAddedEvent(scroll.Emote), (await NextAsync(pipe)).Content);

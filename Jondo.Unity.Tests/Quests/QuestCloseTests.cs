@@ -60,7 +60,7 @@ namespace Jondo.Unity.Tests.Quests
                 initial.Seed = 42;
                 var unrelated = log.Restore(Pair, QuestEngine.Book.Of(Pair)!.Steps[0].Id, null, false);
                 long xp = pipe.Session.State.Experience, kamas = pipe.Session.State.Kamas;
-                var inventory = Equipment.All.Select(item => (item.Uid, item.Quantity)).ToArray();
+                var inventory = Equipment.All(pipe.Session).Select(item => (item.Uid, item.Quantity)).ToArray();
 
                 Assert.False(await QuestAdmin.SetObjectiveAsync(pipe.Session, quest, BontaObjective));
                 Assert.Same(initial, log.Run(quest));
@@ -98,7 +98,7 @@ namespace Jondo.Unity.Tests.Quests
                 }
                 Assert.Equal(xp, pipe.Session.State.Experience);
                 Assert.Equal(kamas, pipe.Session.State.Kamas);
-                Assert.Equal(inventory, Equipment.All.Select(item => (item.Uid, item.Quantity)).ToArray());
+                Assert.Equal(inventory, Equipment.All(pipe.Session).Select(item => (item.Uid, item.Quantity)).ToArray());
             }
             finally { Clean(); }
         }

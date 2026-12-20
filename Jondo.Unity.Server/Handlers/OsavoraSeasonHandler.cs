@@ -2,7 +2,6 @@ using System;
 using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -55,7 +54,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (staging == 0) continue;
                 try
                 {
-                    await session.SendAsync(ConnectionProtocol.Push(Op.Hpm, GuildRaidStagings.BuildPlay(staging, GuildRaidStagings.FromStart)));
+                    await session.SendAsync(GuildRaidStagings.PlayEvent(staging));
                 }
                 catch (Exception ex)
                 {

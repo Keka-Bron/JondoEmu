@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
@@ -51,8 +52,10 @@ namespace Jondo.Unity.Server.Handlers
             public List<RandomLoot.Drop> Perfect { get; set; } = new();
 
             /// <summary>
-            /// What of <see cref="Loot"/> dropped for him alone, off a row with a criterion he met --
-            /// a quest's item, mostly --: kept by the character who earned it.
+            /// What of <see cref="Loot"/> dropped for him alone -- off a row whose criterion names a
+            /// quest or one he must not hold yet (<see cref="CriterionBindsToWinner"/>), a divine
+            /// Truk, an NPC's harvest --: kept by the character who earned it when the loot is
+            /// routed (<see cref="RouteSharedLoot"/>).
             /// </summary>
             public Dictionary<int, int> Own { get; set; } = new();
         }
@@ -80,16 +83,10 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>Prospecting: a hundred, a tenth of chance, and what the gear gives.</summary>
-        private static int ProspectingOf(GameSession session)
+        internal static int ProspectingOf(GameSession session)
         {
-            using (SessionContext.Push(session)) return ProspectingNow();
-        }
-
-        /// <summary>The prospecting of the session in context.</summary>
-        internal static int ProspectingNow()
-        {
-            Equipment.Bonuses().TryGetValue(Stat.Prospecting, out long fromGear);
-            return (int)Math.Clamp(100L + SessionContext.State.TotalChance / 10 + fromGear, int.MinValue, int.MaxValue);
+            Equipment.Bonuses(session).TryGetValue(Stat.Prospecting, out long fromGear);
+            return (int)Math.Clamp(100L + session.State.TotalChance / 10 + fromGear, int.MinValue, int.MaxValue);
         }
 
         /// <summary>
@@ -262,6 +259,13 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        /// <summary>
+        /// The loot of the winners a policy names (the hero mode's recipient) moved to the one who
+        /// receives it, before anybody is shown the end: the end screens and the deliveries both read
+        /// this plan, so an item is drawn on the line of the character it really goes to. What is
+        /// his alone stays with whoever won it: <see cref="Reward.Own"/> and the items bound to a
+        /// character by their template (<see cref="StaysWithWinner"/>).
+        /// </summary>
         internal static void RouteSharedLoot(Dictionary<long, Reward> plan)
         {
             var recipients = FightParticipants.Policy?.SelectLootRecipients(plan.Keys.ToArray());
@@ -275,15 +279,54 @@ namespace Jondo.Unity.Server.Handlers
                 var kept = new Dictionary<int, int>();
                 foreach (var (item, count) in reward.Loot)
                 {
-                    int own = Math.Min(count, reward.Own.GetValueOrDefault(item));
+                    int own = StaysWithWinner(item) ? count : Math.Min(count, reward.Own.GetValueOrDefault(item));
                     if (own > 0) kept[item] = own;
                     if (count > own) destination.Loot[item] = destination.Loot.GetValueOrDefault(item) + count - own;
                 }
-                destination.Perfect.AddRange(reward.Perfect);
+                // A perfect piece goes with its item; one of an item kept stays with it.
+                destination.Perfect.AddRange(reward.Perfect.Where(p => !kept.ContainsKey(p.Gid)));
+                reward.Perfect = reward.Perfect.Where(p => kept.ContainsKey(p.Gid)).ToList();
                 reward.Loot = kept;
-                reward.Perfect = new List<RandomLoot.Drop>();
             }
         }
+
+        /// <summary>The item family (super type) of the quest items.</summary>
+        internal const int QuestItemFamily = 14;
+
+        /// <summary>
+        /// Whether an item is bound to the character who won it whatever row it fell off: a quest
+        /// item (<see cref="QuestItemFamily"/>), or one its template links to the character (effect
+        /// <see cref="ItemBinding.Character"/>). Nobody else could use it or hand it in.
+        /// </summary>
+        /// <remarks>
+        /// But the Jondo coin, the server's own pay for every monster: its template, 20440, is an
+        /// event item (type 131, of the quest items' family), and it is shared like a resource.
+        /// </remarks>
+        internal static bool StaysWithWinner(int item)
+        {
+            if (item == JondoCoin.TemplateId) return false;
+            var template = Forgemagic.TemplateOf(item);
+            if (template == null) return false;
+            return RandomLoot.FamilyOf(template.Type) == QuestItemFamily
+                   || template.Lines.Any(line => line.Effect == ItemBinding.Character);
+        }
+
+        /// <summary>
+        /// Whether a drop row's criterion makes what it dropped the winner's alone: one that names a
+        /// quest (Qa, Qo, Qf, Qs, Qc...) -- the item his quest asks of him --, or one that lets it fall
+        /// only to whom does not hold it yet (<c>PO!</c> of the item itself: a curse, a title scroll,
+        /// a follower). Everything else a criterion says -- a level band (the Piwi set's
+        /// <c>(SC!5|ST!5)&amp;PL&gt;0&amp;PL&lt;60</c>), a job's level, a season, a mount -- only
+        /// decides who may roll the row, and what fell is shared like any other drop.
+        /// </summary>
+        internal static bool CriterionBindsToWinner(string criterion, int item)
+        {
+            if (string.IsNullOrWhiteSpace(criterion)) return false;
+            if (QuestLetter.IsMatch(criterion)) return true;
+            return Regex.IsMatch(criterion, $@"(?<![A-Za-z])PO!{item}(?!\d)");
+        }
+
+        private static readonly Regex QuestLetter = new(@"(?<![A-Za-z])Q[a-z]\s*[=!<>~]", RegexOptions.Compiled);
 
         /// <summary>
         /// What a won Koliseo pays each of its winners, planned for all of them before anybody is
@@ -331,7 +374,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             long total = paying.Sum(m => (long)m.XpReward);
             if (xp <= 0 || total <= 0) return xp;
-            var worn = Equipment.WornTemplates();
+            var worn = Equipment.WornTemplates(SessionContext.Current);
             double raised = 0;
             foreach (var monster in paying)
             {
@@ -414,7 +457,7 @@ namespace Jondo.Unity.Server.Handlers
                 long character = session.CharacterId;
                 if (!plan.TryGetValue(character, out var reward) || reward.SoulCaptureSettled
                     || !fight.HaGanado(character) || fight.Gone.Contains(character)) return;
-                reward.CapturedSoulStone = await SoulCaptureHandler.FightEndedAsync(session.Stream!, fight, true);
+                reward.CapturedSoulStone = await SoulCaptureHandler.FightEndedAsync(session, fight, true);
                 reward.SoulCaptureSettled = true;
             });
 

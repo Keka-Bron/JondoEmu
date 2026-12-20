@@ -40,12 +40,12 @@ internal static class VulkaniaShells
         && Now - run.AttemptStartedAt is >= 0 and < QuestLog.ShellHuntSeconds;
 
     // A failed attempt leaves no completed quest to read, but its dated ticket survives.
-    internal static bool TicketCoolingDown() => Equipment.All.Where(item => item.Template == Ticket)
+    internal static bool TicketCoolingDown(GameSession session) => Equipment.All(session).Where(item => item.Template == Ticket)
         .SelectMany(item => item.Effects).Any(e => e.Effect == Equipment.ReceivedOn && e.Value > Now - QuestLog.ShellTicketSeconds);
 
     internal static async Task<bool> IssueTicketAsync(GameSession session)
     {
-        int count = Equipment.HowMany(Ticket);
+        int count = Equipment.HowMany(session, Ticket);
         if (count > 0 && !await Equipment.TakeAsync(session, Ticket, count)) return false;
         return await Equipment.GiveAsync(session, Ticket, 1);
     }
@@ -115,18 +115,18 @@ internal static class VulkaniaShells
         return true;
     }
 
-    internal static bool Available(DialogueChoice choice)
+    internal static bool Available(GameSession session, DialogueChoice choice)
     {
         if (choice.Reply is 9099 or 9100 or 9101 or 9102)
-            return Hunt == null && !TicketCoolingDown() && Enumerable.Range(727, 4).Any(Quests.MayTake);
+            return Hunt == null && !TicketCoolingDown(session) && Enumerable.Range(727, 4).Any(Quests.MayTake);
         if (choice.Reply is >= 9103 and <= 9129 or 12683 or 12684)
         {
             var run = Hunt;
             if (run == null || Collecting(run) || (choice.Quest != 0 && choice.Quest != run.QuestId)) return false;
             if (choice.Reply is 12683 or 12684 or 9129)
             {
-                if (Enumerable.Range(12471, 4).Any(id => Equipment.HowMany(id) > 0)) return false;
-                return choice.Reply == ClaimReply(Equipment.HowMany(Cards));
+                if (Enumerable.Range(12471, 4).Any(id => Equipment.HowMany(session, id) > 0)) return false;
+                return choice.Reply == ClaimReply(Equipment.HowMany(session, Cards));
             }
         }
         return true;
@@ -137,7 +137,7 @@ internal static class VulkaniaShells
 
     internal static async Task SettleAsync(GameSession session, int quest, int reply)
     {
-        int score = Equipment.HowMany(Cards);
+        int score = Equipment.HowMany(session, Cards);
         if (session.MapId != Village || Hunt is not { } run || run.QuestId != quest
             || Collecting(run) || ClaimReply(score) != reply) return;
 
@@ -159,7 +159,7 @@ internal static class VulkaniaShells
         }
 
         if (score > 0) await Equipment.TakeAsync(session, Cards, score);
-        int shoes = Equipment.HowMany(12470);
+        int shoes = Equipment.HowMany(session, 12470);
         if (shoes > 0) await Equipment.TakeAsync(session, 12470, shoes);
     }
 }

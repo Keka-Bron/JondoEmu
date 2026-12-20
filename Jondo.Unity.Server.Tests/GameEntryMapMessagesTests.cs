@@ -17,7 +17,7 @@ public sealed class GameEntryMapMessagesTests
     [Theory]
     [InlineData(5)]
     [InlineData(1)]
-    public async Task Roleplay_sends_current_environment_then_spells_community_channels_and_the_empty_key(int rate)
+    public async Task Roleplay_sends_current_environment_then_spells_and_the_empty_key_without_channel_updates(int rate)
     {
         var sequence = new List<object>();
         var own = new Recipient(send: frame => { sequence.Add(frame.Content); return Task.CompletedTask; });
@@ -33,22 +33,22 @@ public sealed class GameEntryMapMessagesTests
 
         int sent = await service.SendAsync(own.Session, MapEntryOpeningMessagesTests.Empty, GameContext.RolePlay, MapId);
 
-        Assert.Equal(34, sent);
+        Assert.Equal(13, sent);
         Assert.Equal(new LifePointsRegenBeginEvent(rate), sequence[5]);
         Assert.Empty(Assert.IsType<NpcsMapQuestStatusUpdateEvent>(sequence[6]).MapInformation);
         Assert.Equal(new MapCurrentEvent(MapId), sequence[7]);
-        Assert.Equal(new TimeEvent(120, 1_794_456_789_123), sequence[8]);
+        Assert.Equal(new TimeEvent(60, 1_794_456_789_123), sequence[8]);
         Assert.Same(spells, sequence[9]);
         Assert.Equal(ShortcutBar.Spell, Assert.IsType<ShortcutBarContentEvent>(sequence[10]).BarType);
         Assert.Equal(ShortcutBar.General, Assert.IsType<ShortcutBarContentEvent>(sequence[11]).BarType);
-        Assert.IsType<CommunityChannelEvent>(sequence[12]);
-        var updates = sequence.Skip(13).Take(20).Select(Assert.IsType<ChannelUpdateEvent>).ToArray();
-        Assert.Equal(20, updates.Select(update => update.Channel).Distinct().Count());
-        Assert.Equal(new BakApiKeyEvent(""), sequence[33]);
+        // The official server sends the community and channel updates only as answers to the
+        // client's hos and ktn, which come after this block; sending them here too doubled them.
+        Assert.DoesNotContain(sequence, message => message is CommunityChannelEvent or ChannelUpdateEvent);
+        Assert.Equal(new BakApiKeyEvent(""), sequence[12]);
         Assert.Equal(1, reads);
         Assert.Equal(1, snapshots);
         Assert.Equal(Now.UtcDateTime, own.Session.State.RegenerationStartedUtc);
-        Assert.Equal(34, own.Codec.Frames.Count);
+        Assert.Equal(13, own.Codec.Frames.Count);
         Assert.All(own.Codec.Frames, frame => Assert.Null(frame.Uid));
         Assert.Equal(0, own.Codec.Decodes);
     }
@@ -66,11 +66,11 @@ public sealed class GameEntryMapMessagesTests
         {
             hooks++;
             Assert.Equal(new MapCurrentEvent(MapId), own.Codec.Frames[^2].Content);
-            Assert.Equal(new TimeEvent(120, 1_794_456_789_123), own.Codec.Frames[^1].Content);
+            Assert.Equal(new TimeEvent(60, 1_794_456_789_123), own.Codec.Frames[^1].Content);
             return await EntryInformationMessages.SendFightReconnectionAsync(own.Session, "Returning");
         });
 
-        Assert.Equal(34, sent);
+        Assert.Equal(13, sent);
         Assert.Equal(1, hooks);
         Assert.DoesNotContain(own.Codec.Frames, frame => frame.Content is LifePointsRegenBeginEvent or NpcsMapQuestStatusUpdateEvent);
         Assert.Equal(new ContextCreationEvent(GameContext.Fight), own.Codec.Frames[4].Content);
@@ -82,14 +82,14 @@ public sealed class GameEntryMapMessagesTests
         Assert.IsType<SpellsEvent>(own.Codec.Frames[9].Content);
         Assert.Equal(ShortcutBar.Spell, Assert.IsType<ShortcutBarContentEvent>(own.Codec.Frames[10].Content).BarType);
         Assert.Equal(ShortcutBar.General, Assert.IsType<ShortcutBarContentEvent>(own.Codec.Frames[11].Content).BarType);
-        Assert.IsType<CommunityChannelEvent>(own.Codec.Frames[12].Content);
-        Assert.Equal(new BakApiKeyEvent(""), own.Codec.Frames[^1].Content);
+        Assert.DoesNotContain(own.Codec.Frames, frame => frame.Content is CommunityChannelEvent or ChannelUpdateEvent);
+        Assert.Equal(new BakApiKeyEvent(""), own.Codec.Frames[12].Content);
         Assert.Equal(Earlier, own.Session.State.RegenerationStartedUtc);
-        Assert.Equal(34, own.Codec.Frames.Count);
+        Assert.Equal(13, own.Codec.Frames.Count);
     }
 
     [Fact]
-    public async Task Explicit_owner_supplies_channels_and_regeneration_state_and_keeps_the_callers_turn_and_context()
+    public async Task Explicit_owner_supplies_regeneration_state_without_channel_updates_and_keeps_the_callers_turn_and_context()
     {
         var own = new Recipient();
         var other = new Recipient();
@@ -103,8 +103,8 @@ public sealed class GameEntryMapMessagesTests
             MapEntryOpeningMessagesTests.Empty, GameContext.RolePlay, MapId)
             .WaitAsync(TimeSpan.FromSeconds(5));
 
-        var enabled = own.Codec.Frames.Select(frame => frame.Content).OfType<ChannelUpdateEvent>().Where(update => update.Enable);
-        Assert.Equal(new[] { ChatChannel.Private, ChatChannel.Unknown17 }, enabled.Select(update => update.Channel));
+        Assert.DoesNotContain(own.Codec.Frames, frame => frame.Content is CommunityChannelEvent or ChannelUpdateEvent);
+        Assert.Equal(new[] { ChatChannel.Private, ChatChannel.Unknown17 }, own.Session.State.ActiveChatChannels);
         Assert.Equal(Now.UtcDateTime, own.Session.State.RegenerationStartedUtc);
         Assert.Equal(Earlier, other.Session.State.RegenerationStartedUtc);
         Assert.Empty(other.Codec.Frames);
@@ -126,9 +126,21 @@ public sealed class GameEntryMapMessagesTests
         await service.SendAsync(own.Session,
             MapEntryOpeningMessagesTests.Empty, GameContext.RolePlay, MapId + 1);
 
-        Assert.Equal(new[] { new TimeEvent(120, 1_794_456_789_123), new TimeEvent(120, 1_794_456_912_579) },
+        Assert.Equal(new[] { new TimeEvent(60, 1_794_456_789_123), new TimeEvent(60, 1_794_456_912_579) },
             own.Codec.Frames.Select(frame => frame.Content).OfType<TimeEvent>());
-        Assert.Equal(new TimeEvent(120, 1_794_456_912_579), ServerTimeMessages.Snapshot(clock));
+        Assert.Equal(new TimeEvent(60, 1_794_456_912_579), ServerTimeMessages.Snapshot(clock));
+    }
+
+    [Fact]
+    public void Timezone_follows_the_paris_clock_so_guild_journal_times_are_not_an_hour_ahead_in_winter()
+    {
+        // The client shifts UTC dates (the guild journal's f19) by this offset: CEST in the summer
+        // captures, CET from the last Sunday of October.
+        var summer = new DateTimeOffset(2026, 8, 12, 20, 53, 2, TimeSpan.Zero);
+        var winter = new DateTimeOffset(2026, 12, 20, 18, 0, 0, TimeSpan.Zero);
+        Assert.Equal(120, ServerTimeMessages.Snapshot(new Clock(() => summer)).TimezoneOffset);
+        Assert.Equal(60, ServerTimeMessages.Snapshot(new Clock(() => winter)).TimezoneOffset);
+        Assert.Equal(winter.ToUnixTimeMilliseconds(), ServerTimeMessages.Snapshot(new Clock(() => winter)).Timestamp);
     }
 
     [Theory]
@@ -169,7 +181,7 @@ public sealed class GameEntryMapMessagesTests
     }
 
     public static IEnumerable<object[]> DeliveryFailures()
-        => new[] { "regeneration", "marks", "map", "time", "spells", "spell-bar", "general-bar", "community", "channel", "key" }
+        => new[] { "regeneration", "marks", "map", "time", "spells", "spell-bar", "general-bar", "key" }
             .SelectMany(stage => new[] { new object[] { stage, false }, new object[] { stage, true } });
 
     [Theory]
@@ -185,8 +197,6 @@ public sealed class GameEntryMapMessagesTests
             "spells" => frame.Content is SpellsEvent,
             "spell-bar" => frame.Content is ShortcutBarContentEvent { BarType: ShortcutBar.Spell },
             "general-bar" => frame.Content is ShortcutBarContentEvent { BarType: ShortcutBar.General },
-            "community" => frame.Content is CommunityChannelEvent,
-            "channel" => frame.Content is ChannelUpdateEvent { Channel: ChatChannel.General },
             _ => frame.Content is BakApiKeyEvent,
         };
         var failure = new IOException("map delivery failed");

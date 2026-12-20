@@ -29,7 +29,7 @@ public sealed class APaintedShadowTests
     {
         await Talk(p, 3445, 30624, 30623, 30622);
         Assert.True(log.ObjectiveDone(11530));
-        Assert.Equal(1, Equipment.HowMany(18256));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18256));
         Assert.False(ItemCriteria.Holds(Assert.Single(Npcs.Of(Temple), n => n.NpcId == 3445).Criterion));
 
         await QuestFollowers.TakeAsync(p.Session.Stream!, 18256, 1);
@@ -37,11 +37,11 @@ public sealed class APaintedShadowTests
         Assert.False(log.ObjectiveDone(11531));
 
         await Talk(p, 3445, 30625);
-        Assert.Equal(1, Equipment.HowMany(18256));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 18256));
         p.Session.State.MapId = FirstRoom;
         await QuestEngine.OnMapEnteredAsync(p.Session, FirstRoom, 814);
         Assert.True(log.ObjectiveDone(11531));
-        Assert.Equal(0, Equipment.HowMany(18256));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18256));
     });
 
     /// <summary>The client's own drop of the soul (18258) asks for the stone worn, so the capture does too.</summary>
@@ -85,7 +85,7 @@ public sealed class APaintedShadowTests
         await Talk(p, 3446, 30645, 30644, 30643);
         Assert.True(log.ObjectiveDone(11538));
         await Talk(p, 2205, 30309, 30308, 30307, 30314, 30313, 30312);
-        Assert.Equal(0, Equipment.HowMany(18258));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 18258));
         await NpcHandler.CloseAsync(p.Session);
         // Left with the soul handed over: she still sends the character on.
         await Talk(p, 2205, 30309, 30308, 30307, 30314, 30313, 30312, 30311);
@@ -134,7 +134,7 @@ public sealed class APaintedShadowTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, position, ""));
-        Equipment.Add(uid, template, quantity, position, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, position, "");
     }
 
     static void Clean()

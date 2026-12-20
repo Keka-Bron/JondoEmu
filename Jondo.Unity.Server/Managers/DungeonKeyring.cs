@@ -102,6 +102,19 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        // A fresh order from Félix restores only the assigned dungeon's spent entry.
+        internal static void RestoreFreeEntry(long characterId, int dungeonId)
+        {
+            if (characterId <= 0 || dungeonId <= 0) return;
+            using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "DELETE FROM CharacterKeyring WHERE CharacterId = $c AND DungeonId = $d";
+            command.Parameters.AddWithValue("$c", characterId);
+            command.Parameters.AddWithValue("$d", dungeonId);
+            command.ExecuteNonQuery();
+        }
+
         /// <summary>Writes down that the free entry has been used this week.</summary>
         public static void SpendFreeEntry(long characterId, int dungeonId, DateTime now)
         {

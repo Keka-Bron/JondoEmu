@@ -25,17 +25,17 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.True(DatabaseManager.InsertCharacterItem(uid, character, 999999, 10, Equipment.Bag, null));
                 try
                 {
-                    Equipment.Add(uid, 999999, 10, Equipment.Bag, null);
+                    Equipment.Add(pipe.Session, uid, 999999, 10, Equipment.Bag, null);
 
                     await DestroyItemHandler.DestroyAsync(pipe.Session, new(new(uid, 3)));
                     Assert.Equal(new ObjectUidWithQuantity(uid, 7), (await pipe.NextEvent<ObjectQuantityEvent>()).Object);
                     await pipe.NextEvent<InventoryWeightEvent>();
-                    Assert.Equal(7, Equipment.ByUid(uid)?.Quantity ?? 0);
+                    Assert.Equal(7, Equipment.ByUid(pipe.Session, uid)?.Quantity ?? 0);
 
                     await DestroyItemHandler.DestroyAsync(pipe.Session, new(new(uid, 7)));
                     Assert.Equal(uid, (await pipe.NextEvent<ObjectDeletedEvent>()).ObjectUid);
                     await pipe.NextEvent<InventoryWeightEvent>();
-                    Assert.Null(Equipment.ByUid(uid));
+                    Assert.Null(Equipment.ByUid(pipe.Session, uid));
                     Assert.DoesNotContain(DatabaseManager.LoadInventory(character), i => i.Uid == uid);
                 }
                 finally { DatabaseManager.DestroyCharacterItem(character, uid, 0); }

@@ -65,8 +65,8 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await ClientPipe.OpenAsync(account, character, 990_100_141, "Renombra-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, GuildHandler.RenamePotionTemplate, 1));
-                    var potion = Equipment.All.Single(i => i.Template == GuildHandler.RenamePotionTemplate);
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, GuildHandler.RenamePotionTemplate, 1));
+                    var potion = Equipment.All(pipe.Session).Single(i => i.Template == GuildHandler.RenamePotionTemplate);
 
                     // The editor in its name mode: jje { 3 }.
                     Assert.True(await GuildHandler.TryUsePotionAsync(pipe.ToClient, potion));
@@ -79,7 +79,7 @@ namespace Jondo.Unity.Tests.World
                     await GuildHandler.RenameAsync(pipe.ToClient, Jhv("Jondo Nuevo"));
                     Assert.Empty(await Until(pipe, Op.Jhq));
                     Assert.Equal("Jondo Nuevo", GuildStore.ById(guild.Id).Name);
-                    Assert.DoesNotContain(Equipment.All, i => i.Template == GuildHandler.RenamePotionTemplate);
+                    Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == GuildHandler.RenamePotionTemplate);
 
                     // Without a potion in use the editor's answer changes nothing.
                     await GuildHandler.RenameAsync(pipe.ToClient, Jhv("Jondo Otro"));

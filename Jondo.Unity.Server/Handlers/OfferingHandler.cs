@@ -22,19 +22,19 @@ internal static class OfferingHandler
         {
             await session.SendAsync(InteractiveUseMessages.Started(session, element.Id, action.SkillId));
             if (!PlayerCriteria.Met(row.Criterion, session.MapId) ||
-                Equipment.HowMany(row.TimerItem) != 0 ||
-                row.Offerings.Values.SelectMany(items => items).Any(id => Equipment.HowMany(id) > 0) ||
-                Equipment.HowMany(row.OfferingItem) == 0)
+                Equipment.HowMany(session, row.TimerItem) != 0 ||
+                row.Offerings.Values.SelectMany(items => items).Any(id => Equipment.HowMany(session, id) > 0) ||
+                Equipment.HowMany(session, row.OfferingItem) == 0)
             {
                 await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,
                     ItemCriteria.RefusalOf(row.Criterion), []));
                 return;
             }
 
-            var source = Equipment.All.FirstOrDefault(i => i.Template == row.OfferingItem &&
+            var source = Equipment.All(session).FirstOrDefault(i => i.Template == row.OfferingItem &&
                 i.Position == Equipment.Bag && i.Quantity > 0);
             if (source == null || !Exchange(session, source, row.TimerItem, markers[Random.Shared.Next(markers.Length)])) return;
-            if (Equipment.ByUid(source.Uid) is { } rest)
+            if (Equipment.ByUid(session, source.Uid) is { } rest)
                 await session.SendAsync(new ObjectQuantityEvent(ObjectOrigin.OriginUndefined, new(checked((int)rest.Uid), rest.Quantity), []));
             else
                 await session.SendAsync(new ObjectDeletedEvent(checked((int)source.Uid)));
@@ -85,9 +85,9 @@ internal static class OfferingHandler
         if (cmd.ExecuteNonQuery() != 2) return false;
         tx.Commit();
 
-        Equipment.Remove(source.Uid, 1);
-        Equipment.Add(timerUid, timer, 1, Equipment.Bag, timerEffects);
-        Equipment.Add(markerUid, marker, 1, Equipment.Bag, markerEffects);
+        Equipment.Remove(session, source.Uid, 1);
+        Equipment.Add(session, timerUid, timer, 1, Equipment.Bag, timerEffects);
+        Equipment.Add(session, markerUid, marker, 1, Equipment.Bag, markerEffects);
         session.State.SetInventory(DatabaseManager.LoadInventory(character));
         return true;
     }

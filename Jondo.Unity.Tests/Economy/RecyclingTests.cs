@@ -101,7 +101,7 @@ namespace Jondo.Unity.Tests.Economy
                 await using var pipe = await ClientPipe.OpenAsync(AccountA, CharacterA, RecycleHandler.PrismMap, "Recicla");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Equipment.LoadFrom(CharacterA);
+                    Equipment.LoadFrom(pipe.Session);
 
                     // Under level 50: «No cumples los requisitos».
                     pipe.Session.State.CharacterLevel = 40;
@@ -111,7 +111,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Null(pipe.Session.State.Workshop);
 
                     pipe.Session.State.CharacterLevel = 60;
-                    var stack = Equipment.Create(Resource, 20, Array.Empty<Equipment.ItemEffect>())!;
+                    var stack = Equipment.Create(pipe.Session, Resource, 20, Array.Empty<Equipment.ItemEffect>())!;
                     await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
                     await pipe.Next(Op.Iwn);
                     // 60 % to the player, none to his alliance: the 40 % left is destroyed (update 3.3).
@@ -130,8 +130,8 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, RecycleHandler.Recycled,
                         expected.ToString(), Recycling.Nugget.ToString()), await pipe.Next(Op.Lqn));
 
-                    Assert.Null(Equipment.ByUid(stack.Uid));
-                    Assert.Equal(expected, Equipment.All.Where(i => i.Template == Recycling.Nugget).Sum(i => i.Quantity));
+                    Assert.Null(Equipment.ByUid(pipe.Session, stack.Uid));
+                    Assert.Equal(expected, Equipment.All(pipe.Session).Where(i => i.Template == Recycling.Nugget).Sum(i => i.Quantity));
                 }
             }
             finally
@@ -237,7 +237,7 @@ namespace Jondo.Unity.Tests.Economy
                 long pot;
                 using (SessionContext.Push(a.Session))
                 {
-                    Equipment.LoadFrom(CharacterA);
+                    Equipment.LoadFrom(a.Session);
                     const int subArea = 95;
                     Assert.True(await RecycleHandler.OpenForTaxCollectorAsync(a.ToClient, alliance.Id, subArea,
                         new[] { (Resource, 100), (BossDrop, 2) }));
@@ -250,7 +250,7 @@ namespace Jondo.Unity.Tests.Economy
                     var loot = a.Session.State.Workshop!.Recycle!.Loot.Single(l => l.Value.Gid == BossDrop).Key;
                     await WorkshopHandler.MoveAsync(a.Session, -2, loot);
                     await Until(a, Op.Kfs);
-                    Assert.Equal(2, Equipment.All.Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
+                    Assert.Equal(2, Equipment.All(a.Session).Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
 
                     var session = a.Session.State.Workshop!.Recycle!;
                     var (player, toPot) = Recycling.Split(Recycling.NuggetsOf(Resource, 100, subArea), 50, 50, session.Bonus);
@@ -266,7 +266,7 @@ namespace Jondo.Unity.Tests.Economy
                     // Closing: nothing left in the window, nothing more given.
                     await WorkshopHandler.CloseAsync(a.Session);
                     await a.Next(Op.Khd);
-                    Assert.Equal(2, Equipment.All.Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
+                    Assert.Equal(2, Equipment.All(a.Session).Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
 
                     // The pot, to the founder, who holds every right.
                     await RecycleHandler.ShowPotAsync(a.ToClient);

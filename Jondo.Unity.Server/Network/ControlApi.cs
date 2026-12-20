@@ -4,7 +4,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.ServerMods;
@@ -320,9 +319,7 @@ namespace Jondo.Unity.Server.Network
 
                         // And the weight, as the .item command does: without this the pods bar
                         // stays stale until the next inventory movement.
-                        sesion.SendAsync(ConnectionProtocol.Push(Op.Iun,
-                            ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(estado), ConnectionProtocol.Capacity(estado))))
-                            .GetAwaiter().GetResult();
+                        InventoryMessages.WeighAsync(sesion).GetAwaiter().GetResult();
                     }
 
                     Managers.HavenBagStore.StoredItem? mount = null;

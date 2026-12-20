@@ -94,6 +94,11 @@ public sealed class GameEntryFightMapTests
         var fight = board.Fight;
         await board.Send(new ContextReadyRequest(fight.RoleplayMapId));
         Assert.Empty(board.Frames);
+        // The open-world mod's «end the neighbour views» (jrh for map 0) is not the fight asking: the
+        // placement waits for the client to have entered the fight, or it never builds its timeline.
+        await board.Send(new MapInformationRequest(0));
+        Assert.False(fight.HasPrepared(board.Session.CharacterId));
+        board.Frames.Clear();
         await board.Send(new ContextReadyRequest(fight.MapId));
         Assert.True(fight.HasPrepared(board.Session.CharacterId));
         Assert.All(board.Frames, f => Assert.Null(f.Uid));
@@ -123,6 +128,9 @@ public sealed class GameEntryFightMapTests
         await board.Send(new ChallengeBonusChoiceRequest(ChallengeBonus.Drop));
         Assert.Equal(new ChallengeBonusChoiceSelectedEvent(ChallengeBonus.Drop), Assert.Single(board.Frames).Content);
         await board.Send(new ChallengeReadyRequest());
+        // The slots go again right before the proposal: the client empties them when the fight map
+        // finishes rendering, which a local server's board can beat (the picker then threw).
+        Assert.Equal(new ChallengeNumberEvent(fight.ChallengesToPick), board.Frames[^2].Content);
         var offers = Assert.IsType<ChallengeProposalEvent>(board.Frames[^1].Content).ChallengeProposals;
         Assert.NotEmpty(offers);
         var selected = offers[0];

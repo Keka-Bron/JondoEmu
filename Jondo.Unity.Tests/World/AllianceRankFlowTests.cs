@@ -318,8 +318,10 @@ public sealed class AllianceRankFlowTests : IDisposable
         using var context = SessionContext.Push(member.Session);
         await AllianceHandler.EditRankAsync(member.ToClient, ConnectionProtocol.Push(Op.Mbd,
             Pb.New().Msg(1, Pb.New().Str(2, "Forbidden").Msg(4, Pb.New().Var(2, 91_002)).Var(5, 2)).Build()));
-        Assert.NotNull(ConnectionProtocol.ReadPayload(await Packet(member), Op.Lqn));
-        Assert.Empty(spy.Encoded);
+        var refusal = await member.NextEvent<TextInformationEvent>();
+        Assert.Equal(TextInformationType.TextInformationError, refusal.MessageType);
+        Assert.Equal(AllianceHandler.MissingRight, refusal.MessageId);
+        Assert.IsType<TextInformationEvent>(Assert.Single(spy.Encoded).Content);
         Assert.Equal("alliance.rank.2.name", Rank(AllianceRankService.Live.Snapshot(alliance.Id), 2).Name);
         await member.Quiet();
     }
@@ -465,7 +467,7 @@ public sealed class AllianceRankFlowTests : IDisposable
             await using var pipe = await ClientPipe.OpenAsync(account, who, 8_196_211, codec: spy);
             pipe.Session.State.CharacterLevel = 200;
             using var context = SessionContext.Push(pipe.Session);
-            Assert.True(await Equipment.GiveAsync(pipe.ToClient, AllianceHandler.AllianceGemTemplate, 1));
+            Assert.True(await Equipment.GiveAsync(pipe.Session, AllianceHandler.AllianceGemTemplate, 1));
             Assert.Equal(AllianceProtocol.CreationOk, await AllianceHandler.FoundAsync(pipe.ToClient, who,
                 "Rank founders", "RNK", 101, 202, 0x123456, 0, 0xabcdef));
             var prefix = new List<byte[]>();
@@ -473,7 +475,7 @@ public sealed class AllianceRankFlowTests : IDisposable
             Assert.Contains(prefix, packet => packet.AsSpan().SequenceEqual(ConnectionProtocol.Push(Op.Mch,
                 AllianceProtocol.BuildCreationResult(AllianceProtocol.CreationOk))));
             Assert.Equal(new[] { 1, 2, 3, 4 }, snapshot.Ranks.Select(rank => rank.Id));
-            Assert.Equal(0, Equipment.HowMany(AllianceHandler.AllianceGemTemplate));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, AllianceHandler.AllianceGemTemplate));
             Assert.Single(spy.Encoded, frame => frame.Content is AllianceRanksEvent);
         }
         finally { DatabaseManager.DeleteCharacter(who, account); }

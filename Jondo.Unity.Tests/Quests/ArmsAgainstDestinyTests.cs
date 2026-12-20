@@ -47,7 +47,7 @@ public sealed class ArmsAgainstDestinyTests
         Add(Flake);
         await Talk(p, Badmorva, 40098, 40097);
         Assert.True(log.ObjectiveDone(14648));
-        Assert.Equal((0, 1), (Equipment.HowMany(Flake), Equipment.HowMany(WitchEye)));
+        Assert.Equal((0, 1), (Equipment.HowMany(p.Session, Flake), Equipment.HowMany(p.Session, WitchEye)));
     });
 
     /// <summary>The two searches are open from the start: the witch's and Valdi's.</summary>
@@ -68,7 +68,7 @@ public sealed class ArmsAgainstDestinyTests
         Add(raspberry);
         await Talk(p, GullMaewin, 40015, 34911);
         await NpcHandler.CloseAsync(p.Session);
-        Assert.Equal(0, Equipment.HowMany(raspberry));
+        Assert.Equal(0, Equipment.HowMany(p.Session, raspberry));
         var woman = Assert.Single(Seen(Reef), n => n.NpcId == Maewin);
         Assert.DoesNotContain(Seen(Reef), n => n.NpcId == GullMaewin);
         Assert.Equal(gull.Cell, woman.Cell);
@@ -88,7 +88,7 @@ public sealed class ArmsAgainstDestinyTests
     {
         Assert.Contains(Seen(Hideout), n => n.NpcId == keeper);
         await Press(p, Ball);
-        Assert.Equal(0, Equipment.HowMany(20337));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 20337));
 
         var row = NpcFights.For(keeper, Hideout, reply);
         Assert.NotNull(row);
@@ -100,14 +100,14 @@ public sealed class ArmsAgainstDestinyTests
         Assert.DoesNotContain(Seen(Hideout), n => n.NpcId is 4711 or 4712 or 4713);
         Assert.Null(NpcFights.For(keeper, Hideout, reply));
         await Press(p, Ball);
-        Assert.Equal(1, Equipment.HowMany(20337));
+        Assert.Equal(1, Equipment.HowMany(p.Session, 20337));
         Assert.False(log.ObjectiveDone(14651));             // it is rolled on the inn's floor for Pistou
         At(p, Inn);
         await Talk(p, 4399, 40110);
         Assert.Contains(40109L, p.Session.State.LastNpcReplies);
         await NpcHandler.ReplyAsync(p.Session, new(40109));
         Assert.True(log.ObjectiveDone(14651));
-        Assert.Equal(0, Equipment.HowMany(20337));
+        Assert.Equal(0, Equipment.HowMany(p.Session, 20337));
     });
 
     /// <summary>Two bands, one room after the other, with the warder and nobody else; the second closes the objective.</summary>
@@ -140,7 +140,7 @@ public sealed class ArmsAgainstDestinyTests
         Add(DreamReflection, 6);
         await Talk(p, 4640, 40140, 40139);
         Assert.True(log.ObjectiveDone(14659));
-        Assert.Equal((5, 1), (Equipment.HowMany(DreamReflection), Equipment.HowMany(Sand)));
+        Assert.Equal((5, 1), (Equipment.HowMany(p.Session, DreamReflection), Equipment.HowMany(p.Session, Sand)));
     });
 
     /// <summary>The witch's eye turns into the Third Eye with the three ingredients in the bag, and spends them.</summary>
@@ -151,12 +151,12 @@ public sealed class ArmsAgainstDestinyTests
         Add(WitchEye); Add(Dust); Add(Tear);
         await QuestEngine.OnItemUsedAsync(p.Session, WitchEye);
         Assert.False(log.ObjectiveDone(14660));
-        Assert.Equal(1, Equipment.HowMany(WitchEye));
+        Assert.Equal(1, Equipment.HowMany(p.Session, WitchEye));
         Add(Sand);
         await QuestEngine.OnItemUsedAsync(p.Session, WitchEye);
         Assert.True(log.ObjectiveDone(14660));
-        Assert.Equal(1, Equipment.HowMany(ThirdEye));
-        Assert.All(new[] { WitchEye, Dust, Tear, Sand }, item => Assert.Equal(0, Equipment.HowMany(item)));
+        Assert.Equal(1, Equipment.HowMany(p.Session, ThirdEye));
+        Assert.All(new[] { WitchEye, Dust, Tear, Sand }, item => Assert.Equal(0, Equipment.HowMany(p.Session, item)));
     });
 
     /// <summary>One of each skin to be had in each of three places, and none of them twice.</summary>
@@ -185,7 +185,7 @@ public sealed class ArmsAgainstDestinyTests
         Add(Scissors);
         await Talk(p, 3046, 40174, 40173, 40172, 40171);
         Assert.True(log.ObjectiveDone(14665));
-        Assert.Equal(1, Equipment.HowMany(Scissors));       // she only looks at them
+        Assert.Equal(1, Equipment.HowMany(p.Session, Scissors));       // she only looks at them
         Assert.Equal(new[] { 14647, 14666, 14668 }, Open(log));
 
         log.Restore(Quest, Step, "14661,14662,14663,14664,14665,14666,14667,14668", finished: false);
@@ -197,8 +197,8 @@ public sealed class ArmsAgainstDestinyTests
         await Talk(p, 3046, 40183, 40182, 40181, 40180, 40179, 40178, 40177, 40176);
         Assert.True(log.ObjectiveDone(14669));
         Assert.True(log.ObjectiveDone(14670));
-        Assert.All(new[] { Scissors, CountsSplinter, VortexsSplinter }, item => Assert.Equal(0, Equipment.HowMany(item)));
-        Assert.Equal(1, Equipment.HowMany(ScissorsOfDestiny));
+        Assert.All(new[] { Scissors, CountsSplinter, VortexsSplinter }, item => Assert.Equal(0, Equipment.HowMany(p.Session, item)));
+        Assert.Equal(1, Equipment.HowMany(p.Session, ScissorsOfDestiny));
     });
 
     static IEnumerable<Npcs.Spawn> Seen(long map) => Npcs.OnMap(map).Where(n => ItemCriteria.Holds(n.Criterion));
@@ -225,7 +225,7 @@ public sealed class ArmsAgainstDestinyTests
         foreach (int dofus in new[] { 737, 694, 739, 7754, 7115, 7114 }) Add(dofus);
         await NpcHandler.ReplyAsync(p.Session, new(40196));
         Assert.True(log.Active(2050));
-        Assert.Equal((1, 1), (Equipment.HowMany(ThirdEye), Equipment.HowMany(ScissorsOfDestiny)));
+        Assert.Equal((1, 1), (Equipment.HowMany(p.Session, ThirdEye), Equipment.HowMany(p.Session, ScissorsOfDestiny)));
     });
 
     static int[] Open(QuestLog log) => Enumerable.Range(14647, 25)
@@ -283,7 +283,7 @@ public sealed class ArmsAgainstDestinyTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, count, Equipment.Bag, ""));
-        Equipment.Add(uid, template, count, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, count, Equipment.Bag, "");
     }
 
     static void Clean()

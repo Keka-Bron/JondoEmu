@@ -2,15 +2,12 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.World.Fights;
 using Jondo.Unity.World.Maps;
 using Game = Jondo.Unity.Protocol.Game;
-using static Jondo.Protocol.NetworkMessage;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -253,7 +250,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (reto, percent) in LevelOrderInPlay(fight))
             {
                 var targets = LevelOrderTargets(fight, Challenges.KindOf(reto) == Cruel);
-                if (targets.Count > 0) await SessionContext.Current.SendAsync(TargetEvent(reto, percent, targets));
+                if (targets.Count > 0) await FightHandler.SendChallengeUpdateAsync(fight, TargetEvent(reto, percent, targets));
             }
         }
 
@@ -278,9 +275,9 @@ namespace Jondo.Unity.Server.Handlers
         /// A new round starts: Unpredictable points out another. It is literally what its description
         /// says, «the enemy indicated at the start of each global turn».
         /// </summary>
-        public static async Task RoundStartedAsync(NetworkStream stream, FightInstance fight)
+        public static async Task RoundStartedAsync(FightInstance fight)
         {
-            await EarlySpecialRoundStartedAsync(stream, fight, fight.RoundNumber - 1);
+            await EarlySpecialRoundStartedAsync(fight, fight.RoundNumber - 1);
 
             // A boss's "Dúo", "Trío" and "Crono": win in FEWER than N turns. Once round N begins
             // it can no longer be done, and it is said then, which is when it happens.
@@ -290,22 +287,22 @@ namespace Jondo.Unity.Server.Handlers
                 int limit = Challenges.Get(id)?.TurnLimit ?? 0;
                 if (limit > 0 && fight.RoundNumber >= limit)
                 {
-                    await BreakOneAsync(stream, fight, id,
+                    await BreakOneAsync(fight, id,
                                         $"round {fight.RoundNumber} starts and the win had to come before round {limit}");
                 }
             }
 
             if (Vivo(fight, Imprevisible))
-                await SenalarAsync(stream, fight, Imprevisible, UnEnemigoVivo(fight));
+                await SenalarAsync(fight, Imprevisible, UnEnemigoVivo(fight));
         }
 
-        public static async Task WaveArrivedAsync(NetworkStream stream, FightInstance fight, int wave)
+        public static async Task WaveArrivedAsync(FightInstance fight, int wave)
         {
             // A new wave can bring a lower or a higher level: Cruel and Maniac point again.
             await SendLevelOrderTargetsAsync(fight);
             if (WithRule(fight, Challenges.BossRule.ClearWaveBeforeNextArrival).Count == 0) return;
             if (fight.Rojo.Any(enemy => enemy.IsAlive && !enemy.EsInvocado && enemy.Wave < wave))
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.ClearWaveBeforeNextArrival,
+                await BreakRuleAsync(fight, Challenges.BossRule.ClearWaveBeforeNextArrival,
                                      "a new wave arrives before the previous one is defeated");
         }
 
@@ -313,7 +310,7 @@ namespace Jondo.Unity.Server.Handlers
         /// An ally is about to play: Assassin's Eye points out the enemy nearest to him, which is what
         /// its description asks for, «the closest to him at the start of each turn».
         /// </summary>
-        public static async Task AllyTurnStartedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task AllyTurnStartedAsync(FightInstance fight,
                                                       Fighter quien)
         {
             if (quien.TeamId != 0 || !Alguno(fight)) return;
@@ -326,24 +323,24 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (!fight.Rojo.Any(enemy => enemy.IsAlive && Challenges.Get(id)!.Monsters.Contains(enemy.MonsterId)
                         && MapGeometry.Distance(quien.CellId, enemy.CellId) == 1))
-                        await BreakOneAsync(stream, fight, id, $"{quien.Name} starts away from the boss");
+                        await BreakOneAsync(fight, id, $"{quien.Name} starts away from the boss");
                 }
             }
 
             if (!Vivo(fight, AsesinoAOjo)) return;
 
-            await SenalarAsync(stream, fight, AsesinoAOjo, MasCercano(fight, quien));
+            await SenalarAsync(fight, AsesinoAOjo, MasCercano(fight, quien));
         }
 
         /// <summary>
         /// Somebody's turn ends. The position challenges, which are half of them, are judged here.
         /// </summary>
-        public static async Task TurnEndedAsync(NetworkStream stream, FightInstance fight, Fighter quien)
+        public static async Task TurnEndedAsync(FightInstance fight, Fighter quien)
         {
             if (!Alguno(fight)) return;
             if (quien.TeamId != 0)
             {
-                await EarlySpecialTurnEndedAsync(stream, fight, quien);
+                await EarlySpecialTurnEndedAsync(fight, quien);
                 LateSpecialEnemyTurnEnded(fight, quien);
                 MidSpecialEnemyTurnEnded(fight, quien);
                 // «Kardorim must never finish his turn adjacent to a fighter» (1121929) counts, in
@@ -351,7 +348,7 @@ namespace Jondo.Unity.Server.Handlers
                 // beside one of his own Kardoribs does not (screenshots of the official game).
                 if (quien.MonsterId == Kardorim && quien.IsAlive && Adyacente(fight, quien, 0))
                 {
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.KardorimSpecial,
+                    await BreakRuleAsync(fight, Challenges.BossRule.KardorimSpecial,
                                          $"{quien.Name} ends next to a player");
                 }
                 return;
@@ -365,20 +362,20 @@ namespace Jondo.Unity.Server.Handlers
             int spentMp = fight.TurnStartMp - quien.CurrentMP - fight.TurnTackledMp;
             if (Vivo(fight, Zombi) && spentMp != 1)
             {
-                await BreakAsync(stream, fight, Zombi,
+                await BreakAsync(fight, Zombi,
                                  $"{quien.Name} ha gastado {spentMp} PM");
             }
 
             // Statue: end where you started.
             if (Vivo(fight, Estatua) && quien.CellId != fight.TurnStartCell)
             {
-                await BreakAsync(stream, fight, Estatua, $"{quien.Name} has moved");
+                await BreakAsync(fight, Estatua, $"{quien.Name} has moved");
             }
 
             // Nomad: the reverse of Zombie, ALL of them have to be spent.
             if (Vivo(fight, Nomada) && quien.CurrentMP > 0)
             {
-                await BreakAsync(stream, fight, Nomada,
+                await BreakAsync(fight, Nomada,
                                  $"{quien.Name} has {quien.CurrentMP} MP to spare");
             }
 
@@ -386,48 +383,48 @@ namespace Jondo.Unity.Server.Handlers
             bool pegadoAAliado = Adyacente(fight, quien, 0);
 
             if (Vivo(fight, Audaz) && !pegadoAEnemigo)
-                await BreakAsync(stream, fight, Audaz, $"{quien.Name} ends far from every enemy");
+                await BreakAsync(fight, Audaz, $"{quien.Name} ends far from every enemy");
 
             if (Vivo(fight, Prudente) && pegadoAEnemigo)
-                await BreakAsync(stream, fight, Prudente, $"{quien.Name} ends up next to an enemy");
+                await BreakAsync(fight, Prudente, $"{quien.Name} ends up next to an enemy");
 
             if (Vivo(fight, Pegajoso) && !pegadoAAliado)
-                await BreakAsync(stream, fight, Pegajoso, $"{quien.Name} ends without any ally alongside");
+                await BreakAsync(fight, Pegajoso, $"{quien.Name} ends without any ally alongside");
 
             if (Vivo(fight, Anacoreta) && pegadoAAliado)
-                await BreakAsync(stream, fight, Anacoreta, $"{quien.Name} ends up next to an ally");
+                await BreakAsync(fight, Anacoreta, $"{quien.Name} ends up next to an ally");
 
             if (Vivo(fight, MismoLinaje) && !AlineadoConUnAliado(fight, quien, diagonal: false))
-                await BreakAsync(stream, fight, MismoLinaje, $"{quien.Name} ends without lining up with anybody");
+                await BreakAsync(fight, MismoLinaje, $"{quien.Name} ends without lining up with anybody");
 
             if (Vivo(fight, Diagonal) && !AlineadoConUnAliado(fight, quien, diagonal: true))
-                await BreakAsync(stream, fight, Diagonal, $"{quien.Name} ends without any ally on a diagonal");
+                await BreakAsync(fight, Diagonal, $"{quien.Name} ends without any ally on a diagonal");
 
             if (Vivo(fight, EntreLasSombras) && !JuntoAObstaculo(fight, quien.CellId))
-                await BreakAsync(stream, fight, EntreLasSombras, $"{quien.Name} ends in the open");
+                await BreakAsync(fight, EntreLasSombras, $"{quien.Name} ends in the open");
 
             // Two for one: whoever finishes one off in his turn finishes «un (y solo un) segundo».
             int kills = Notes(fight).TurnKills;
             if (Vivo(fight, DosPorUno) && (kills == 1 || kills > 2))
-                await BreakAsync(stream, fight, DosPorUno, $"{quien.Name} finishes off {kills} in his turn");
+                await BreakAsync(fight, DosPorUno, $"{quien.Name} finishes off {kills} in his turn");
 
             bool leVen = LoVeAlgunEnemigo(fight, quien);
 
             if (Vivo(fight, LineaDeMira) && !leVen)
-                await BreakAsync(stream, fight, LineaDeMira, $"no enemy can see {quien.Name}");
+                await BreakAsync(fight, LineaDeMira, $"no enemy can see {quien.Name}");
 
             if (Vivo(fight, SiNoSeVe) && leVen)
-                await BreakAsync(stream, fight, SiNoSeVe, $"an enemy can see {quien.Name}");
+                await BreakAsync(fight, SiNoSeVe, $"an enemy can see {quien.Name}");
 
             // Conqueror: if you finished somebody off this turn, you end on his cell.
             if (Vivo(fight, Conquistador) && fight.KillCells.Count > 0
                 && !fight.KillCells.Contains(quien.CellId))
             {
-                await BreakAsync(stream, fight, Conquistador,
+                await BreakAsync(fight, Conquistador,
                                  $"{quien.Name} finished one off but does not end on the dead one's cell");
             }
 
-            await BossPositionAsync(stream, fight, quien);
+            await BossPositionAsync(fight, quien);
         }
 
         /// <summary>
@@ -435,7 +432,7 @@ namespace Jondo.Unity.Server.Handlers
         /// description. Cousins of the ones above: in line or diagonal, near or far, but with
         /// respect to the enemies or with a number of cells of their own.
         /// </summary>
-        private static async Task BossPositionAsync(NetworkStream stream, FightInstance fight, Fighter quien)
+        private static async Task BossPositionAsync(FightInstance fight, Fighter quien)
         {
             if (!AnyRule(fight)) return;
 
@@ -449,7 +446,7 @@ namespace Jondo.Unity.Server.Handlers
 
             async Task BreakIf(bool broken, Challenges.BossRule rule, string why)
             {
-                if (broken) await BreakRuleAsync(stream, fight, rule, $"{quien.Name} {why}");
+                if (broken) await BreakRuleAsync(fight, rule, $"{quien.Name} {why}");
             }
 
             await BreakIf(!inLineWithEnemy, Challenges.BossRule.EndInLineWithEnemy, "ends without lining up with any enemy");
@@ -500,19 +497,19 @@ namespace Jondo.Unity.Server.Handlers
             lock (started) return started.Add(fighter.Id);
         }
 
-        public static async Task EnemyTurnStartedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task EnemyTurnStartedAsync(FightInstance fight,
                                                        Fighter enemigo)
         {
             if (!Alguno(fight) || enemigo.TeamId == 0) return;
 
-            await EarlySpecialEnemyTurnStartedAsync(stream, fight, enemigo);
-            await LateSpecialEnemyTurnStartedAsync(stream, fight, enemigo);
-            await MidSpecialEnemyTurnStartedAsync(stream, fight, enemigo);
+            await EarlySpecialEnemyTurnStartedAsync(fight, enemigo);
+            await LateSpecialEnemyTurnStartedAsync(fight, enemigo);
+            await MidSpecialEnemyTurnStartedAsync(fight, enemigo);
 
             if (!FirstTurnOf(fight, enemigo) && enemigo.IsAlive && AnyRule(fight))
             {
                 if (!Adyacente(fight, enemigo, 0) && !Adyacente(fight, enemigo, 1))
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.EnemiesStartAdjacentFromRound2,
+                    await BreakRuleAsync(fight, Challenges.BossRule.EnemiesStartAdjacentFromRound2,
                                          $"{enemigo.Name} starts away from every fighter");
 
                 if (WithRule(fight, Challenges.BossRule.EnemiesStartInAllySightFromRound2).Count > 0)
@@ -521,7 +518,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (!fight.Azul.Any(ally => ally.IsAlive &&
                         MapGeometry.HasLineOfSight(ally.CellId, enemigo.CellId, blockers)))
                     {
-                        await BreakRuleAsync(stream, fight, Challenges.BossRule.EnemiesStartInAllySightFromRound2,
+                        await BreakRuleAsync(fight, Challenges.BossRule.EnemiesStartInAllySightFromRound2,
                                              $"{enemigo.Name} starts out of every ally's sight");
                     }
                 }
@@ -529,7 +526,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (Vivo(fight, Blitzkrieg) && enemigo.IsAlive && fight.Wounded.Contains(enemigo.Id))
             {
-                await BreakAsync(stream, fight, Blitzkrieg,
+                await BreakAsync(fight, Blitzkrieg,
                                  $"{enemigo.Name} got to play and was still alive");
             }
         }
@@ -538,7 +535,7 @@ namespace Jondo.Unity.Server.Handlers
         /// Somebody loses life. Untouchable comes from here -- if the one losing it is an ally -- and
         /// Elemental, which looks at what the hit is made with.
         /// </summary>
-        public static async Task DamagedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task DamagedAsync(FightInstance fight,
                                               Fighter quien, int cuanto, Fighter quienPega, int elemento,
                                               int shieldLoss = 0)
         {
@@ -546,31 +543,31 @@ namespace Jondo.Unity.Server.Handlers
 
             if (quien.TeamId == 1 && quienPega is { TeamId: 0 } && (cuanto > 0 || shieldLoss > 0))
             {
-                await CountSpecialDamageLinesAsync(stream, fight, quienPega, quien);
-                await CheckDiseaseDamageAsync(stream, fight, quienPega, quien);
+                await CountSpecialDamageLinesAsync(fight, quienPega, quien);
+                await CheckDiseaseDamageAsync(fight, quienPega, quien);
 
                 // Hundimiento (506) applies 4256, which Special spell 25955 checks on the attacker.
                 if (quien.MonsterId != 457 && quienPega.Buffs.TieneEstado(4256))
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.DownfallDamageOnlyToShinLarva,
+                    await BreakRuleAsync(fight, Challenges.BossRule.DownfallDamageOnlyToShinLarva,
                                          $"{quienPega.Name} damages another enemy while affected by Downfall");
             }
 
             if (quien.TeamId == 1 && quien.MonsterId == Chadarib && (cuanto > 0 || shieldLoss > 0))
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.KardorimSpecial,
+                await BreakRuleAsync(fight, Challenges.BossRule.KardorimSpecial,
                                      $"{quien.Name} takes damage");
             if (cuanto <= 0) return;
 
             EarlySpecialEnemyDamaged(fight, quien, cuanto);
-            await TotemLifeLostAsync(stream, fight, quien);
-            await MidSpecialDamageAsync(stream, fight, quien, quienPega);
-            await BossDamageAsync(stream, fight, quien, quienPega, elemento);
-            await EarlySpecialBossDamagedAsync(stream, fight, quien, cuanto);
+            await TotemLifeLostAsync(fight, quien);
+            await MidSpecialDamageAsync(fight, quien, quienPega);
+            await BossDamageAsync(fight, quien, quienPega, elemento);
+            await EarlySpecialBossDamagedAsync(fight, quien, cuanto);
 
             // Ally fighter took damage: Untouchable failed
             if (quien.TeamId == 0)
             {
                 if (Vivo(fight, Intocable))
-                    await BreakAsync(stream, fight, Intocable, $"{quien.Name} has lost {cuanto} life");
+                    await BreakAsync(fight, Intocable, $"{quien.Name} has lost {cuanto} life", quien.Name);
                 return;
             }
 
@@ -583,9 +580,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (fight.DamageElement == 0) fight.DamageElement = elemento;
                 else if (fight.DamageElement != elemento)
                 {
-                    await BreakAsync(stream, fight, Elemental,
+                    await BreakAsync(fight, Elemental,
                                      $"{quienPega.Name} hits with element {elemento} and before it was " +
-                                     $"with {fight.DamageElement}");
+                                     $"with {fight.DamageElement}", quienPega.Name);
                 }
             }
 
@@ -596,7 +593,8 @@ namespace Jondo.Unity.Server.Handlers
                 long owner = OwnerOf(quienPega);
                 var claims = Notes(fight).Claims;
                 if (claims.TryGetValue(quien.Id, out long had) && had != owner)
-                    await BreakAsync(stream, fight, CadaUnoConSuMonstruo, $"{quienPega.Name} hits {quien.Name}, somebody else's");
+                    await BreakAsync(fight, CadaUnoConSuMonstruo, $"{quienPega.Name} hits {quien.Name}, somebody else's",
+                                     fight.Buscar(owner)?.Name ?? quienPega.Name);
                 else
                     claims[quien.Id] = owner;
             }
@@ -608,22 +606,22 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Push damage travels with no element: that is how the fight sends it.</summary>
         private const int PushElement = -1;
 
-        private static async Task CountSpecialDamageLinesAsync(NetworkStream stream, FightInstance fight,
+        private static async Task CountSpecialDamageLinesAsync(FightInstance fight,
                                                                 Fighter source, Fighter target)
         {
-            await CountMaxiluboHitAsync(stream, fight, source, target);
+            await CountMaxiluboHitAsync(fight, source, target);
 
             if (RuleInPlay(fight, Challenges.BossRule.UshOneHitPerEnemyPerRound))
             {
                 var rounds = Notes(fight).UshLastHitRound ??= new();
                 if (rounds.TryGetValue(target.Id, out int lastRound) && lastRound == fight.RoundNumber)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.UshOneHitPerEnemyPerRound,
+                    await BreakRuleAsync(fight, Challenges.BossRule.UshOneHitPerEnemyPerRound,
                                          $"{target.Name} takes another hit in round {lastRound}");
                 rounds[target.Id] = fight.RoundNumber;
             }
         }
 
-        internal static async Task CountMaxiluboHitAsync(NetworkStream stream, FightInstance fight,
+        internal static async Task CountMaxiluboHitAsync(FightInstance fight,
                                                           Fighter source, Fighter target)
         {
             if (source.TeamId != 0 || target.TeamId != 1
@@ -633,37 +631,37 @@ namespace Jondo.Unity.Server.Handlers
             int count = hits.GetValueOrDefault(pair) + 1;
             hits[pair] = count;
             if (count > 3)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.MaxiluboThreeHitsPerEnemy,
+                await BreakRuleAsync(fight, Challenges.BossRule.MaxiluboThreeHitsPerEnemy,
                                      $"{source.Name} hits {target.Name} more than three times in a turn");
         }
 
-        internal static Task AppearanceChangedAsync(NetworkStream stream, FightInstance fight, Fighter target,
+        internal static Task AppearanceChangedAsync(FightInstance fight, Fighter target,
                                                     int spell, int appearance)
         {
             // Soplido del Trankitronko (607) applies the Jalatrancueva appearance (876).
             if (target.TeamId != 0 || spell != 607 || appearance != 876) return Task.CompletedTask;
-            return BreakRuleAsync(stream, fight, Challenges.BossRule.NoAllyTransformedByTrankitronko,
+            return BreakRuleAsync(fight, Challenges.BossRule.NoAllyTransformedByTrankitronko,
                                   $"{target.Name} is transformed into a Jalatrancueva");
         }
 
-        public static async Task DisplacedAsync(NetworkStream stream, FightInstance fight, Fighter target,
+        public static async Task DisplacedAsync(FightInstance fight, Fighter target,
                                                 Fighter source, bool pushed = false, bool pulled = false)
         {
             if (!Alguno(fight)) return;
 
             EarlySpecialDisplaced(fight, target, pushed, pulled);
-            await MidSpecialDisplacedAsync(stream, fight, target, source);
-            await WarWeaponDisplacedAsync(stream, fight, target, source);
+            await MidSpecialDisplacedAsync(fight, target, source);
+            await WarWeaponDisplacedAsync(fight, target, source);
 
             if (target.TeamId == 0 && target != source)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoAllyDisplacement,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoAllyDisplacement,
                                      $"{target.Name} is displaced");
 
             if (target.TeamId != 1 || (!pushed && !pulled)) return;
-            await BreakRuleAsync(stream, fight, Challenges.BossRule.NoEnemyPushOrPull,
+            await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyPushOrPull,
                                  $"{target.Name} is pushed or pulled");
             if (pushed && target.MonsterId == Chadarib)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.KardorimSpecial,
+                await BreakRuleAsync(fight, Challenges.BossRule.KardorimSpecial,
                                      $"{target.Name} is pushed");
         }
 
@@ -674,7 +672,7 @@ namespace Jondo.Unity.Server.Handlers
         /// glyph that hurts with its owner far away counts as ranged: it is the reading that breaks
         /// too often and never hands the challenge over.
         /// </summary>
-        private static async Task BossDamageAsync(NetworkStream stream, FightInstance fight,
+        private static async Task BossDamageAsync(FightInstance fight,
                                                   Fighter quien, Fighter quienPega, int elemento)
         {
             if (!AnyRule(fight)) return;
@@ -686,17 +684,17 @@ namespace Jondo.Unity.Server.Handlers
                 bool inLine = sourceX == targetX || sourceY == targetY;
                 bool diagonal = Math.Abs(sourceX - targetX) == Math.Abs(sourceY - targetY);
                 if (!inLine && !diagonal)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.DamageInLineOrDiagonal,
+                    await BreakRuleAsync(fight, Challenges.BossRule.DamageInLineOrDiagonal,
                                          $"{quienPega.Name} deals damage off the line and diagonal");
 
                 if (quien.TeamId == 1 && !inLine)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.DamageInLine,
+                    await BreakRuleAsync(fight, Challenges.BossRule.DamageInLine,
                                          $"{quienPega.Name} deals damage off the line");
                 if (quien.TeamId == 1 && Nearest(fight.Azul, quienPega) <= 3)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.DamageFarFromAllies,
+                    await BreakRuleAsync(fight, Challenges.BossRule.DamageFarFromAllies,
                                          $"{quienPega.Name} deals damage within 3 cells of an ally");
                 if (quien.TeamId == 1 && Nearest(fight.Rojo, quienPega) <= 3)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.DamageFarFromEnemies,
+                    await BreakRuleAsync(fight, Challenges.BossRule.DamageFarFromEnemies,
                                          $"{quienPega.Name} deals damage within 3 cells of an enemy");
             }
 
@@ -704,7 +702,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (elemento == PushElement)
                 {
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.NoPushDamageToAllies,
+                    await BreakRuleAsync(fight, Challenges.BossRule.NoPushDamageToAllies,
                                          $"{quien.Name} takes pushback damage");
                 }
                 return;
@@ -713,7 +711,7 @@ namespace Jondo.Unity.Server.Handlers
             // The client's script (spell 26080) watches the Cucurbiturret 6233 alone; 6234 is
             // another monster of the fight.
             if (quien.MonsterId == 6233)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoDamageToCucurbiturrets,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoDamageToCucurbiturrets,
                                      $"{quien.Name} takes damage");
 
             foreach (int id in WithRule(fight, Challenges.BossRule.OnlyDamageBossUntilItDies))
@@ -721,33 +719,33 @@ namespace Jondo.Unity.Server.Handlers
                 // Whoever deals it: the client's script (spell 26075) fails on any damage to an
                 // enemy other than the boss, its own side's included.
                 if (OtherThanLivingBoss(fight, quien, id))
-                    await BreakOneAsync(stream, fight, id, $"{quien.Name} takes damage before the boss dies");
+                    await BreakOneAsync(fight, id, $"{quien.Name} takes damage before the boss dies");
             }
 
             foreach (int id in WithRule(fight, Challenges.BossRule.OnlyDamageBossWhileRoyalCarrotIsAlive))
             {
                 if (!Challenges.Get(id)!.Monsters.Contains(quien.MonsterId) &&
                     fight.Rojo.Any(enemy => enemy.IsAlive && enemy.MonsterId == RoyalCarrot))
-                    await BreakOneAsync(stream, fight, id, $"{quien.Name} takes damage while a Royal Carrot is alive");
+                    await BreakOneAsync(fight, id, $"{quien.Name} takes damage while a Royal Carrot is alive");
             }
 
             if (!Adyacente(fight, quien, 0) && !Adyacente(fight, quien, 1))
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.DamageOnlyToAdjacentFighters,
+                await BreakRuleAsync(fight, Challenges.BossRule.DamageOnlyToAdjacentFighters,
                                      $"{quien.Name} takes damage while away from every fighter");
 
             if (quienPega is { TeamId: 1 } && quienPega != quien)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoEnemyFriendlyFire,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyFriendlyFire,
                                      $"{quienPega.Name} damages its ally {quien.Name}");
 
             if (elemento == PushElement)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoPushDamageToEnemies,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoPushDamageToEnemies,
                                      $"{quien.Name} takes pushback damage");
             }
             else if (quienPega is { TeamId: 0 })
             {
                 bool ranged = MapGeometry.Distance(quienPega.CellId, quien.CellId) > 1;
-                await BreakRuleAsync(stream, fight,
+                await BreakRuleAsync(fight,
                     ranged ? Challenges.BossRule.NoRangedDamageToEnemies : Challenges.BossRule.NoMeleeDamageToEnemies,
                     $"{quienPega.Name} damages {quien.Name} " + (ranged ? "at range" : "in close combat"));
 
@@ -757,14 +755,14 @@ namespace Jondo.Unity.Server.Handlers
                     foreach (int id in WithRule(fight, Challenges.BossRule.NoRangedDamageToBoss))
                     {
                         if (Challenges.Get(id)!.Monsters.Contains(quien.MonsterId))
-                            await BreakOneAsync(stream, fight, id, $"{quienPega.Name} damages {quien.Name} at range");
+                            await BreakOneAsync(fight, id, $"{quienPega.Name} damages {quien.Name} at range");
                     }
                 }
             }
 
             if (quien.EsInvocado)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoDamageToEnemySummons,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoDamageToEnemySummons,
                                      $"the summon {quien.Name} takes damage");
                 return;
             }
@@ -779,7 +777,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (summonsStanding)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoDamageWhileEnemySummons,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoDamageWhileEnemySummons,
                                      $"{quien.Name} takes damage with enemy summons standing");
             }
 
@@ -789,7 +787,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int id in WithRule(fight, Challenges.BossRule.BossUntouchedUntilAlone))
                 {
                     if (Challenges.Get(id)!.Monsters.Contains(quien.MonsterId))
-                        await BreakOneAsync(stream, fight, id, $"{quien.Name} takes damage and there are other enemies left");
+                        await BreakOneAsync(fight, id, $"{quien.Name} takes damage and there are other enemies left");
                 }
             }
         }
@@ -805,48 +803,48 @@ namespace Jondo.Unity.Server.Handlers
         /// A heal. Heartless only allows healing oneself: if the healer and the healed are different
         /// allies, it breaks.
         /// </summary>
-        public static async Task HealedAsync(NetworkStream stream, FightInstance fight,
+        public static async Task HealedAsync(FightInstance fight,
                                              Fighter quienCura, Fighter curado)
         {
             if (!Alguno(fight)) return;
 
             // The two boss challenges that let one side be healed by nobody, whoever heals.
-            await BreakRuleAsync(stream, fight,
+            await BreakRuleAsync(fight,
                 curado.TeamId == 0 ? Challenges.BossRule.NoHealAllies : Challenges.BossRule.NoHealEnemies,
                 $"{curado.Name} gets healed by {quienCura.Name}");
 
             if (!Vivo(fight, SinCorazon)) return;
             if (curado.TeamId != 0 || quienCura.TeamId != 0 || quienCura.Id == curado.Id) return;
 
-            await BreakAsync(stream, fight, SinCorazon,
-                             $"{quienCura.Name} ha curado a {curado.Name}");
+            await BreakAsync(fight, SinCorazon,
+                             $"{quienCura.Name} ha curado a {curado.Name}", quienCura.Name);
         }
 
         /// <summary>An ALLY dies. Only Survivor looks at it.</summary>
-        public static async Task AllyDiedAsync(NetworkStream stream, FightInstance fight, Fighter quien,
+        public static async Task AllyDiedAsync(FightInstance fight, Fighter quien,
                                                Fighter? killer)
         {
             if (!Alguno(fight) || quien.TeamId != 0) return;
 
             if (quien.EsInvocado && killer is { TeamId: 1 })
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoAllySummonKilledByEnemy,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoAllySummonKilledByEnemy,
                                      $"{killer.Name} kills the allied summon {quien.Name}");
 
             if (!quien.EsInvocado && fight.RoundNumber < 6)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NobodyKilledBeforeRound6,
+                await BreakRuleAsync(fight, Challenges.BossRule.NobodyKilledBeforeRound6,
                                      $"{quien.Name} falls in round {fight.RoundNumber}, before round 6");
             }
 
             if (Vivo(fight, Superviviente) && !quien.EsInvocado)
-                await BreakAsync(stream, fight, Superviviente, $"{quien.Name} has fallen");
+                await BreakAsync(fight, Superviviente, $"{quien.Name} has fallen", quien.Name);
         }
 
         /// <summary>
         /// An ally casts something. The three «do not repeat» and «finish off before changing
         /// target» challenges come from here.
         /// </summary>
-        public static async Task CastAsync(NetworkStream stream, FightInstance fight, Fighter quien,
+        public static async Task CastAsync(FightInstance fight, Fighter quien,
                                            int hechizo, Fighter? victima, int vecesEsteTurno)
         {
             if (!Alguno(fight) || quien.TeamId != 0) return;
@@ -856,14 +854,14 @@ namespace Jondo.Unity.Server.Handlers
 
             // Versatile: the same action only once per turn.
             if (Vivo(fight, Versatil) && vecesEsteTurno > 1)
-                await BreakAsync(stream, fight, Versatil, $"{quien.Name} repeats spell {hechizo}");
+                await BreakAsync(fight, Versatil, $"{quien.Name} repeats spell {hechizo}", quien.Name);
 
             // Thrifty: the same, but for the WHOLE fight and not just for the turn. The count is kept for
             // the whole fight, not for each ally separately; with a single character it makes no
             // difference, and with several it is the stricter of the two readings.
             bool repetido = !fight.SpellsEverUsed.Add(hechizo);
             if (repetido && Vivo(fight, Ahorrador))
-                await BreakAsync(stream, fight, Ahorrador, $"spell {hechizo} had already been used");
+                await BreakAsync(fight, Ahorrador, $"spell {hechizo} had already been used", quien.Name);
 
             if (victima == null || victima.TeamId == 0) return;
 
@@ -879,8 +877,8 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 else if (primero != quien.Id)
                 {
-                    await BreakAsync(stream, fight, Duelo,
-                                     $"{quien.Name} hits {victima.Name}, who was somebody else's");
+                    await BreakAsync(fight, Duelo,
+                                     $"{quien.Name} hits {victima.Name}, who was somebody else's", quien.Name);
                 }
             }
 
@@ -891,8 +889,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (!fight.ChallengeTargets.TryGetValue(reto, out long senalado)) continue;
                 if (senalado == victima.Id) continue;
 
-                await BreakAsync(stream, fight, reto,
-                                 $"{quien.Name} hits {victima.Name} instead of the marked one");
+                await BreakAsync(fight, reto,
+                                 $"{quien.Name} hits {victima.Name} instead of the marked one", quien.Name);
             }
 
             // Focus: whoever you start hitting, you finish.
@@ -904,8 +902,8 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 else if (fight.ChallengeFocus != victima.Id)
                 {
-                    await BreakAsync(stream, fight, Focalizacion,
-                                     $"{quien.Name} switches target without finishing off the previous one");
+                    await BreakAsync(fight, Focalizacion,
+                                     $"{quien.Name} switches target without finishing off the previous one", quien.Name);
                 }
             }
 
@@ -915,23 +913,23 @@ namespace Jondo.Unity.Server.Handlers
             if (Vivo(fight, Elitista) && fight.ChallengeTargets.TryGetValue(Elitista, out long elegido)
                 && elegido != victima.Id && SigueVivo(fight, elegido))
             {
-                await BreakAsync(stream, fight, Elitista,
-                                 $"{quien.Name} hits {victima.Name} instead of the designated target");
+                await BreakAsync(fight, Elitista,
+                                 $"{quien.Name} hits {victima.Name} instead of the designated target", quien.Name);
             }
         }
 
         /// <summary>An enemy falls: order of levels, with a weapon, and next to an obstacle.</summary>
-        public static async Task DiedAsync(NetworkStream stream, FightInstance fight, Fighter victima,
+        public static async Task DiedAsync(FightInstance fight, Fighter victima,
                                            bool conArma, Fighter? quienRemata = null, bool direct = false)
         {
             if (!Alguno(fight) || victima.TeamId == 0) return;
 
-            await EarlySpecialMonsterDiedAsync(stream, fight, victima);
-            await EarlySpecialDiedAsync(stream, fight, victima, quienRemata);
-            await PuppetDiedAsync(stream, fight, victima);
-            await DazahkAndWarEnemyDiedAsync(stream, fight, victima, quienRemata);
-            await MidSpecialZombieEnemyDiedAsync(stream, fight, victima, victima.Buffs.TieneEstado(74));
-            await MidSpecialKaoEnemyDiedAsync(stream, fight, victima);
+            await EarlySpecialMonsterDiedAsync(fight, victima);
+            await EarlySpecialDiedAsync(fight, victima, quienRemata);
+            await PuppetDiedAsync(fight, victima);
+            await DazahkAndWarEnemyDiedAsync(fight, victima, quienRemata);
+            await MidSpecialZombieEnemyDiedAsync(fight, victima, victima.Buffs.TieneEstado(74));
+            await MidSpecialKaoEnemyDiedAsync(fight, victima);
 
             fight.Wounded.Remove(victima.Id);
             fight.KilledOnRound[victima.Id] = fight.RoundNumber;
@@ -952,7 +950,7 @@ namespace Jondo.Unity.Server.Handlers
                     int behind = Jondo.Unity.World.Maps.MapGeometry.Reflejar(quienRemata.CellId, victima.CellId);
                     bool mirrored = behind >= 0 && fight.Azul.Any(a => a.IsAlive && a.Id != quienRemata.Id && a.CellId == behind);
                     if (!mirrored)
-                        await BreakAsync(stream, fight, Espejo, $"{quienRemata.Name} finishes {victima.Name} off with nobody behind it");
+                        await BreakAsync(fight, Espejo, $"{quienRemata.Name} finishes {victima.Name} off with nobody behind it", quienRemata.Name);
                 }
             }
 
@@ -961,30 +959,30 @@ namespace Jondo.Unity.Server.Handlers
             // around here, since they only drop after this (CaenSusInvocadosAsync).
             bool quedanEnemigos = fight.Rojo.Any(uno => uno.IsAlive && !uno.EsInvocado && uno.Id != victima.Id);
 
-            await KillOrderAsync(stream, fight, victima);
+            await KillOrderAsync(fight, victima);
 
             foreach (int id in WithRule(fight, Challenges.BossRule.StartAdjacentToBossFromRound2AndKillBossLast))
             {
                 if (quedanEnemigos && Challenges.Get(id)!.Monsters.Contains(victima.MonsterId))
-                    await BreakOneAsync(stream, fight, id, $"{victima.Name} dies before the other enemies");
+                    await BreakOneAsync(fight, id, $"{victima.Name} dies before the other enemies");
             }
 
             foreach (int id in WithRule(fight, Challenges.BossRule.OnlyDamageBossUntilItDies))
             {
                 if (OtherThanLivingBoss(fight, victima, id))
-                    await BreakOneAsync(stream, fight, id, $"{victima.Name} dies before the boss");
+                    await BreakOneAsync(fight, id, $"{victima.Name} dies before the boss");
             }
 
             if (victima.MonsterId == AshiMagari)
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.KeepAshiMagariAlive, $"{victima.Name} dies");
+                await BreakRuleAsync(fight, Challenges.BossRule.KeepAshiMagariAlive, $"{victima.Name} dies");
 
             if (quienRemata is { TeamId: 0 })
             {
                 if (victima.MonsterId == Scythetic && victima.EsInvocado)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.KeepSummonedScythesAlive,
+                    await BreakRuleAsync(fight, Challenges.BossRule.KeepSummonedScythesAlive,
                                          $"{quienRemata.Name} kills {victima.Name}");
                 if (victima.MonsterId is Boncherub or Brakdevil)
-                    await BreakRuleAsync(stream, fight, Challenges.BossRule.KeepCelestialSummonsAlive,
+                    await BreakRuleAsync(fight, Challenges.BossRule.KeepCelestialSummonsAlive,
                                          $"{quienRemata.Name} kills {victima.Name}");
             }
 
@@ -995,7 +993,7 @@ namespace Jondo.Unity.Server.Handlers
                 bool failed = bossDied ? quedanEnemigos : !fight.Rojo.Any(enemy =>
                     bossIds.Contains(enemy.MonsterId) && enemy.IsAlive && 2L * enemy.CurrentHP < enemy.MaxHP);
                 if (failed)
-                    await BreakOneAsync(stream, fight, id, $"{victima.Name} falls before the boss condition is met");
+                    await BreakOneAsync(fight, id, $"{victima.Name} falls before the boss condition is met");
             }
 
             // The boss challenges that look at who falls: nobody before round 6, and the enemy
@@ -1003,55 +1001,55 @@ namespace Jondo.Unity.Server.Handlers
             if (!victima.EsInvocado && fight.RoundNumber < 6)
             {
                 string early = $"{victima.Name} falls in round {fight.RoundNumber}, before round 6";
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoEnemyKilledBeforeRound6, early);
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NobodyKilledBeforeRound6, early);
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemyKilledBeforeRound6, early);
+                await BreakRuleAsync(fight, Challenges.BossRule.NobodyKilledBeforeRound6, early);
             }
             if (victima.EsInvocado && quienRemata != null && quienRemata.TeamId == 0)
             {
-                await BreakRuleAsync(stream, fight, Challenges.BossRule.NoEnemySummonKilledByAlly,
+                await BreakRuleAsync(fight, Challenges.BossRule.NoEnemySummonKilledByAlly,
                                      $"{quienRemata.Name} finishes off the summon {victima.Name}");
             }
 
             // A summon's death settles no kill order: First, Last, Hitman, Elitist, Cruel and Maniac
             // only look at the monsters of the group.
-            if (!victima.EsInvocado) await KillOrderOfTheGroupAsync(stream, fight, victima, quienRemata, quedanEnemigos);
+            if (!victima.EsInvocado) await KillOrderOfTheGroupAsync(fight, victima, quienRemata, quedanEnemigos);
 
             // Unpredictable and Assassin's Eye: «or when the previous enemy is killed» -- another
             // one is pointed out at once, not at the next round or turn.
             if (Vivo(fight, Imprevisible) && EsElSenalado(fight, Imprevisible, victima.Id))
-                await SenalarAsync(stream, fight, Imprevisible, UnEnemigoVivo(fight));
+                await SenalarAsync(fight, Imprevisible, UnEnemigoVivo(fight));
             if (Vivo(fight, AsesinoAOjo) && EsElSenalado(fight, AsesinoAOjo, victima.Id))
             {
                 var quien = fight.CurrentFighter is { TeamId: 0, IsAlive: true } playing ? playing
                           : quienRemata is { TeamId: 0, IsAlive: true } ? quienRemata : null;
-                if (quien != null) await SenalarAsync(stream, fight, AsesinoAOjo, MasCercano(fight, quien));
+                if (quien != null) await SenalarAsync(fight, AsesinoAOjo, MasCercano(fight, quien));
             }
 
             // The little ones first: finishing off is up to the lowest-level ally.
             if (Vivo(fight, LosPequenosAntes) && quienRemata != null && !EsDeLosMasBajos(fight, quienRemata))
             {
-                await BreakAsync(stream, fight, LosPequenosAntes,
-                                 $"{quienRemata.Name} finishes it off, and is not the lowest level one");
+                await BreakAsync(fight, LosPequenosAntes,
+                                 $"{quienRemata.Name} finishes it off, and is not the lowest level one", quienRemata.Name);
             }
 
             // Barbaric: finishing off with a weapon.
             if (Vivo(fight, Barbaro) && !conArma)
-                await BreakAsync(stream, fight, Barbaro, $"{victima.Name} falls to a spell");
+                await BreakAsync(fight, Barbaro, $"{victima.Name} falls to a spell", quienRemata?.Name);
 
             // Pinned: every enemy has to fall next to an obstacle.
             if (Vivo(fight, MerecidoPin) && !JuntoAObstaculo(fight, victima.CellId))
-                await BreakAsync(stream, fight, MerecidoPin, $"{victima.Name} falls in the open");
+                await BreakAsync(fight, MerecidoPin, $"{victima.Name} falls in the open", quienRemata?.Name);
 
             // Clean hands: «sin causarles daños directos». Traps, glyphs, poisons, pushes, reflected
             // damage and summons are allowed; an ally's own spell or weapon is not.
             if (Vivo(fight, ManosLimpias) && direct && quienRemata != null && !quienRemata.EsInvocado)
-                await BreakAsync(stream, fight, ManosLimpias, $"{quienRemata.Name} hits {victima.Name} directly");
+                await BreakAsync(fight, ManosLimpias, $"{quienRemata.Name} hits {victima.Name} directly", quienRemata.Name);
         }
 
         /// <summary>
         /// A monster of the group falls (no summon): the challenges about WHO falls WHEN.
         /// </summary>
-        private static async Task KillOrderOfTheGroupAsync(NetworkStream stream, FightInstance fight, Fighter victima,
+        private static async Task KillOrderOfTheGroupAsync(FightInstance fight, Fighter victima,
                                                            Fighter? quienRemata, bool quedanEnemigos)
         {
             // First: the one pointed out has to be the very first to fall. Once he has, nothing can
@@ -1059,17 +1057,17 @@ namespace Jondo.Unity.Server.Handlers
             if (Vivo(fight, Primero))
             {
                 if (!EsElSenalado(fight, Primero, victima.Id))
-                    await BreakAsync(stream, fight, Primero,
-                                     $"{victima.Name} has fallen before the marked one");
+                    await BreakAsync(fight, Primero,
+                                     $"{victima.Name} has fallen before the marked one", quienRemata?.Name);
                 else
-                    await MeetAsync(stream, fight, Primero, $"the marked one {victima.Name} falls first");
+                    await MeetAsync(fight, Primero, $"the marked one {victima.Name} falls first");
             }
 
             // Last: the one pointed out has to fall last, that is with nobody else standing.
             if (Vivo(fight, Ultimo) && EsElSenalado(fight, Ultimo, victima.Id) && quedanEnemigos)
             {
-                await BreakAsync(stream, fight, Ultimo,
-                                 $"the marked one {victima.Name} falls and there are enemies left");
+                await BreakAsync(fight, Ultimo,
+                                 $"the marked one {victima.Name} falls and there are enemies left", quienRemata?.Name);
             }
 
             // Hitman: the ones pointed out fall in order, and as soon as one falls another is pointed out.
@@ -1077,19 +1075,19 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!EsElSenalado(fight, AsesinoASueldo, victima.Id))
                 {
-                    await BreakAsync(stream, fight, AsesinoASueldo,
-                                     $"{victima.Name} has fallen, and was not the marked one");
+                    await BreakAsync(fight, AsesinoASueldo,
+                                     $"{victima.Name} has fallen, and was not the marked one", quienRemata?.Name);
                 }
                 else if (quedanEnemigos)
                 {
-                    await SenalarAsync(stream, fight, AsesinoASueldo, UnEnemigoVivo(fight));
+                    await SenalarAsync(fight, AsesinoASueldo, UnEnemigoVivo(fight));
                 }
             }
 
             // Elitist: all attacks on the designated target until it dies. It has died, so nothing
             // can break it any more.
             if (Vivo(fight, Elitista) && EsElSenalado(fight, Elitista, victima.Id))
-                await MeetAsync(stream, fight, Elitista, $"the designated target {victima.Name} falls");
+                await MeetAsync(fight, Elitista, $"the designated target {victima.Name} falls");
 
             // Cruel: «increasing order by level», Maniac: «decreasing». Each death is judged against
             // the enemies STILL STANDING, not against the previous death: the one who falls must
@@ -1099,12 +1097,12 @@ namespace Jondo.Unity.Server.Handlers
             var standing = fight.Rojo.Where(enemy => enemy.IsAlive && !enemy.EsInvocado && enemy.Id != victima.Id).ToList();
             var lower = standing.FirstOrDefault(enemy => enemy.Level < victima.Level);
             if (Vivo(fight, Cruel) && lower != null)
-                await BreakAsync(stream, fight, Cruel,
-                                 $"{victima.Name} (level {victima.Level}) falls while {lower.Name} (level {lower.Level}) stands");
+                await BreakAsync(fight, Cruel,
+                                 $"{victima.Name} (level {victima.Level}) falls while {lower.Name} (level {lower.Level}) stands", quienRemata?.Name);
             var higher = standing.FirstOrDefault(enemy => enemy.Level > victima.Level);
             if (Vivo(fight, Ordenado) && higher != null)
-                await BreakAsync(stream, fight, Ordenado,
-                                 $"{victima.Name} (level {victima.Level}) falls while {higher.Name} (level {higher.Level}) stands");
+                await BreakAsync(fight, Ordenado,
+                                 $"{victima.Name} (level {victima.Level}) falls while {higher.Name} (level {higher.Level}) stands", quienRemata?.Name);
             if (quedanEnemigos) await SendLevelOrderTargetsAsync(fight);
         }
 
@@ -1116,7 +1114,7 @@ namespace Jondo.Unity.Server.Handlers
         /// Summons count on neither side: a summoned jalató that falls before the boss is not
         /// "another one before", nor is one still standing "another one after".
         /// </summary>
-        private static async Task KillOrderAsync(NetworkStream stream, FightInstance fight, Fighter victima)
+        private static async Task KillOrderAsync(FightInstance fight, Fighter victima)
         {
             if (victima.EsInvocado) return;
 
@@ -1136,14 +1134,14 @@ namespace Jondo.Unity.Server.Handlers
                     }
                     if (!alreadyDown)
                     {
-                        await BreakOneAsync(stream, fight, id,
+                        await BreakOneAsync(fight, id,
                                             $"{victima.Name} has fallen before the one that had to fall first");
                     }
                 }
                 else if (reto.KillFirst.Count > 0 && AsksOnlyToKillFirst(reto))
                 {
                     // The one that had to fall first has: nothing else it asks can go wrong now.
-                    await MeetOneAsync(stream, fight, id, $"{victima.Name} falls first");
+                    await MeetOneAsync(fight, id, $"{victima.Name} falls first");
                 }
 
                 if (reto.KillLast.Count > 0 && reto.KillLast.Contains(victima.MonsterId))
@@ -1156,7 +1154,7 @@ namespace Jondo.Unity.Server.Handlers
                     }
                     if (anotherStanding)
                     {
-                        await BreakOneAsync(stream, fight, id,
+                        await BreakOneAsync(fight, id,
                                             $"{victima.Name} had to fall last and there are enemies left");
                     }
                 }
@@ -1175,26 +1173,32 @@ namespace Jondo.Unity.Server.Handlers
         /// not get it again. Until now nobody wrote that table, because there was no way of knowing
         /// whether a challenge had been met.
         /// </summary>
-        public static async Task<int> FightEndedAsync(NetworkStream stream, FightInstance fight, bool won)
+        public static async Task<int> FightEndedAsync(GameSession session, FightInstance fight, bool won)
         {
             if (fight.ChallengesFixed.Count == 0) return 0;
 
-            // Every player of the fight gets the same verdicts and the same bonus. The first one to
-            // reach this judges and records; the others are sent what he was sent. Judging again
-            // found everything already settled: a party's second player got no kwl and no bonus.
-            if (_ends.TryGetValue(fight.FightId, out var judged))
+            // Settlement runs once per participant under the fight turn. Build the whole replay
+            // before sending anything, so a failed first send cannot truncate a teammate's replay.
+            if (!_ends.TryGetValue(fight.FightId, out var judged))
             {
-                foreach (var message in judged.Frames) await SessionContext.Current.SendAsync(message);
-                foreach (int done in judged.Achievements) DatabaseManager.MarkChallengeDone(GameState.CharacterId, done);
-                return judged.Extra;
+                judged = await JudgeAsync(fight, won, fight.CurrentFighter?.Name ?? session.State.CharacterName);
+                _ends[fight.FightId] = judged;
             }
-            var end = new EndVerdict();
-            _ends[fight.FightId] = end;
 
-            if (won && Notes(fight).AlliesWithoutChocomatosis is { Count: > 0 })
+            RecordDoneFor(fight, session.CharacterId);
+            foreach (var message in judged.Frames) await session.SendAsync(message);
+            return judged.Extra;
+        }
+
+        private static async Task<EndVerdict> JudgeAsync(FightInstance fight, bool won, string characterName)
+        {
+            var end = new EndVerdict();
+
+            if (won && Notes(fight).AlliesWithoutChocomatosis is { Count: > 0 } missing)
             {
+                var ally = fight.Buscar(missing.First());
                 foreach (int id in WithRule(fight, Challenges.BossRule.EachAllyEntersChocomatosis))
-                    await BreakOneAsync(stream, fight, id, "an ally never entered Chocomatosis", record: end.Frames);
+                    await BreakOneAsync(fight, id, "an ally never entered Chocomatosis", ally?.Name ?? characterName, end.Frames);
             }
 
             // These two can only be judged at the end, because until it is over it cannot be known.
@@ -1206,7 +1210,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var aliado in fight.Azul)
                 {
                     if (aliado.EsInvocado || fight.Killers.Contains(aliado.Id)) continue;
-                    await BreakAsync(stream, fight, Reparto, $"{aliado.Name} has not finished anybody off", record: end.Frames);
+                    await BreakAsync(fight, Reparto, $"{aliado.Name} has not finished anybody off", aliado.Name, end.Frames);
                     break;
                 }
             }
@@ -1217,12 +1221,12 @@ namespace Jondo.Unity.Server.Handlers
                 var owners = Notes(fight).KillOwners;
                 var idle = fight.Azul.FirstOrDefault(a => !a.EsInvocado && !owners.Contains(a.Id));
                 if (idle != null)
-                    await BreakAsync(stream, fight, CadaUnoConSuMonstruo, $"{idle.Name} has not finished anybody off", record: end.Frames);
+                    await BreakAsync(fight, CadaUnoConSuMonstruo, $"{idle.Name} has not finished anybody off", idle.Name, end.Frames);
             }
 
             // Two for one: the last kill, in a turn the fight did not let end, needed its second.
             if (won && Vivo(fight, DosPorUno) && Notes(fight).TurnKills == 1)
-                await BreakAsync(stream, fight, DosPorUno, "the last enemy fell alone in its turn", record: end.Frames);
+                await BreakAsync(fight, DosPorUno, "the last enemy fell alone in its turn", characterName, end.Frames);
 
             // Dum: all of them have to fall in the same round.
             if (won && Vivo(fight, Dum))
@@ -1233,8 +1237,8 @@ namespace Jondo.Unity.Server.Handlers
                     if (primera < 0) primera = ronda;
                     else if (ronda != primera)
                     {
-                        await BreakAsync(stream, fight, Dum, record: end.Frames, porque:
-                                         $"they fell in different rounds ({primera} and {ronda})");
+                        await BreakAsync(fight, Dum, $"they fell in different rounds ({primera} and {ronda})",
+                                         characterName, end.Frames);
                         break;
                     }
                 }
@@ -1255,9 +1259,7 @@ namespace Jondo.Unity.Server.Handlers
                 // verdicts, including earlier failures, must be present in the replay for every client.
                 if (!end.Frames.OfType<Game.ChallengeResultEvent>().Any(frame => frame.ChallengeId == id))
                 {
-                    var verdict = new Game.ChallengeResultEvent(id, cumplido);
-                    end.Frames.Add(verdict);
-                    await SessionContext.Current.SendAsync(verdict);
+                    end.Frames.Add(new Game.ChallengeResultEvent(id, cumplido));
                 }
 
                 var reto = Challenges.Get(id);
@@ -1274,12 +1276,11 @@ namespace Jondo.Unity.Server.Handlers
                 if (reto != null && reto.ImposedByContent)
                 {
                     end.Achievements.Add(id);
-                    DatabaseManager.MarkChallengeDone(GameState.CharacterId, id);
                     Console.WriteLine($"[Challenges] Achievement «{reto.Name}» earned; it will not come up again.");
                 }
             }
             end.Extra = extra;
-            return extra;
+            return end;
         }
 
         /// <summary>What the end of a fight judged, to be sent the same to each of its players.</summary>
@@ -1306,7 +1307,7 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// The challenges of this fight that carry an achievement, written down as done for one more
-        /// of its characters -- a controlled companion with no stream to go through <see cref="FightEndedAsync"/>
+        /// of its characters -- a controlled companion with no session to go through <see cref="FightEndedAsync"/>
         /// --, as they are for each player: the place does not impose them on him again.
         /// </summary>
         public static void RecordDoneFor(FightInstance fight, long characterId)
@@ -1380,10 +1381,10 @@ namespace Jondo.Unity.Server.Handlers
             return false;
         }
 
-        private static async Task BreakRuleAsync(NetworkStream stream, FightInstance fight,
+        private static async Task BreakRuleAsync(FightInstance fight,
                                                  Challenges.BossRule rule, string why)
         {
-            foreach (int id in WithRule(fight, rule)) await BreakOneAsync(stream, fight, id, why);
+            foreach (int id in WithRule(fight, rule)) await BreakOneAsync(fight, id, why);
         }
 
         /// <summary>Whether he is in line -- or diagonal -- with one of those still standing.</summary>
@@ -1483,7 +1484,7 @@ namespace Jondo.Unity.Server.Handlers
         /// immediately indicated», so it is done, and through this same message, which is the only one
         /// that can carry it.
         /// </summary>
-        private static async Task SenalarAsync(NetworkStream stream, FightInstance fight, int reto,
+        private static async Task SenalarAsync(FightInstance fight, int reto,
                                                Fighter? aQuien)
         {
             if (aQuien == null) return;
@@ -1493,7 +1494,7 @@ namespace Jondo.Unity.Server.Handlers
             int porcentaje = 0;
             foreach (var (id, pct) in fight.ChallengesFixed) if (id == reto) porcentaje = pct;
 
-            await SessionContext.Current.SendAsync(TargetEvent(reto, porcentaje, [aQuien]));
+            await FightHandler.SendChallengeUpdateAsync(fight, TargetEvent(reto, porcentaje, [aQuien]));
 
             Console.WriteLine($"[Challenges] «{Challenges.Get(reto)?.Name ?? reto.ToString()}» marks " +
                               $"{aQuien.Name}.");
@@ -1546,7 +1547,7 @@ namespace Jondo.Unity.Server.Handlers
         /// bearer, while their text -- "antes del inicio del turno 6" -- and their rule stop at
         /// round 6: a yokianzhi falling in round 7 would break what is already won.
         /// </summary>
-        public static async Task FailAsync(NetworkStream stream, FightInstance fight, int id, string why)
+        public static async Task FailAsync(FightInstance fight, int id, string why)
         {
             if (id <= 0 || !fight.ChallengesFixed.Any(challenge => challenge.Id == id)) return;
             if (Challenges.Get(id) is { Rule: not Challenges.BossRule.None } ruled)
@@ -1554,7 +1555,7 @@ namespace Jondo.Unity.Server.Handlers
                 Program.LogDebug($"[Challenges] «{ruled.Name}» is left to its rule {ruled.Rule}: {why}.");
                 return;
             }
-            await BreakOneAsync(stream, fight, id, why);
+            await BreakOneAsync(fight, id, why);
         }
 
         /// <summary>«No se ha conseguido el reto $challenge{1} por culpa de <b>{0}</b>.»</summary>
@@ -1574,8 +1575,8 @@ namespace Jondo.Unity.Server.Handlers
         /// millisecond, and the kwl AHEAD of the three deaths: the server considers the challenge broken
         /// on the hit, not on the death.
         /// </summary>
-        private static async Task BreakAsync(NetworkStream stream, FightInstance fight, int id,
-                                             string porque, string culpable = "", List<Game.GameEvent>? record = null)
+        private static async Task BreakAsync(FightInstance fight, int id,
+                                             string porque, string? culpable = null, List<Game.GameEvent>? record = null)
         {
             // Every one of that kind: the generic one and the boss's break for the same thing, together.
             var sameKind = new List<int>();
@@ -1584,24 +1585,30 @@ namespace Jondo.Unity.Server.Handlers
                 if (Challenges.KindOf(suyo) == id) sameKind.Add(suyo);
             }
 
-            foreach (int uno in sameKind) await BreakOneAsync(stream, fight, uno, porque, culpable, record);
+            foreach (int uno in sameKind) await BreakOneAsync(fight, uno, porque, culpable, record);
         }
 
         /// <summary>Breaks ONE challenge, by its number: what <see cref="BreakAsync"/> does to each.</summary>
-        private static async Task BreakOneAsync(NetworkStream stream, FightInstance fight, int id,
-                                                string porque, string culpable = "", List<Game.GameEvent>? record = null)
+        private static async Task BreakOneAsync(FightInstance fight, int id,
+                                                string porque, string? culpable = null, List<Game.GameEvent>? record = null)
         {
             if (!fight.ChallengesBroken.Add(id)) return;
 
             var broken = new Game.ChallengeResultEvent(id, false);
-            await SessionContext.Current.SendAsync(broken);
-
-            if (culpable.Length == 0) culpable = GameState.CharacterName;
+            if (string.IsNullOrEmpty(culpable)) culpable = fight.CurrentFighter?.Name;
             var notice = new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                 ChallengeFailedMessage, [culpable ?? "", id.ToString()]);
-            await SessionContext.Current.SendAsync(notice);
-            record?.Add(broken);
-            record?.Add(notice);
+            if (record != null)
+            {
+                // End-only failures are delivered by the per-player replay, never broadcast.
+                record.Add(broken);
+                record.Add(notice);
+            }
+            else
+            {
+                await FightHandler.SendChallengeUpdateAsync(fight, broken);
+                await FightHandler.SendChallengeUpdateAsync(fight, notice);
+            }
 
             Console.WriteLine($"[Challenges] «{Challenges.Get(id)?.Name ?? id.ToString()}» BROKEN: {porque}.");
         }
@@ -1611,7 +1618,7 @@ namespace Jondo.Unity.Server.Handlers
         /// draws it green then, as the real game does when the one that had to fall first falls.
         /// Until then it shows «in progress», since a success otherwise only goes at the end.
         /// </summary>
-        private static async Task MeetAsync(NetworkStream stream, FightInstance fight, int id, string porque)
+        private static async Task MeetAsync(FightInstance fight, int id, string porque)
         {
             var sameKind = new List<int>();
             foreach (var (suyo, _) in fight.ChallengesFixed)
@@ -1619,16 +1626,16 @@ namespace Jondo.Unity.Server.Handlers
                 if (Challenges.KindOf(suyo) == id) sameKind.Add(suyo);
             }
 
-            foreach (int uno in sameKind) await MeetOneAsync(stream, fight, uno, porque);
+            foreach (int uno in sameKind) await MeetOneAsync(fight, uno, porque);
         }
 
         /// <summary>Meets ONE challenge, by its number: what <see cref="MeetAsync"/> does to each.</summary>
-        private static async Task MeetOneAsync(NetworkStream stream, FightInstance fight, int id, string porque)
+        private static async Task MeetOneAsync(FightInstance fight, int id, string porque)
         {
             if (!fight.ChallengesBroken.Add(id)) return;
             fight.ChallengesMet.Add(id);
 
-            await SessionContext.Current.SendAsync(new Game.ChallengeResultEvent(id, true));
+            await FightHandler.SendChallengeUpdateAsync(fight, new Game.ChallengeResultEvent(id, true));
             Console.WriteLine($"[Challenges] «{Challenges.Get(id)?.Name ?? id.ToString()}» met already: {porque}.");
         }
 

@@ -61,11 +61,12 @@ namespace Jondo.Unity.Server.Handlers
                     break;
                 }
 
-                var street = MapManager.GetMapInfo(door.MapId);
-                int subArea = street?.SubAreaId ?? 0;
                 int chests = Houses.ChestCountOf(door.InteriorMapId);
                 foreach (var house in shown.OrderBy(h => h.Instance))
                 {
+                    // Where the house is placed: the street its owner bought it at (HouseStore.House.Street).
+                    var street = MapManager.GetMapInfo(house.Street);
+                    int subArea = street?.SubAreaId ?? 0;
                     listings.Add(new Listing(Houses.HouseIdOf(door.MapId, door.ElementId), house.Instance, door.Model, door.Name,
                         HouseStore.AskingPrice(house, door.Price), door.Rooms, chests,
                         subArea, Interactives.AreaOfSubArea(subArea), street?.PosX ?? 0, street?.PosY ?? 0,

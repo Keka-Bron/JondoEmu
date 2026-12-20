@@ -46,7 +46,7 @@ public sealed class FrigostBountyPresentationTests
             }
             var item = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(item, character, Captive, 1, Equipment.Bag, ""));
-            Equipment.Add(item, Captive, 1, Equipment.Bag, "");
+            Equipment.Add(pipe.Session, item, Captive, 1, Equipment.Bag, "");
 
             var jailor = Assert.Single(Npcs.OnMap(Map), actor => actor.NpcId == Jailor);
             await NpcHandler.InteractAsync(pipe.Session, new Game.NpcGenericActionRequest(Npcs.Talk, Map, (int)jailor.ContextualId));
@@ -56,7 +56,7 @@ public sealed class FrigostBountyPresentationTests
             Assert.True(log.ObjectiveDone(Objective));
             bool deliveryAllowed = hasCapture && (criminal.Map == 0 || criminal.Map == Map);
             Assert.Equal(deliveryAllowed, log.ObjectiveDone(criminal.Deliver));
-            Assert.Equal(deliveryAllowed ? 0 : 1, Equipment.HowMany(Captive));
+            Assert.Equal(deliveryAllowed ? 0 : 1, Equipment.HowMany(pipe.Session, Captive));
         }
         finally
         {

@@ -100,7 +100,7 @@ public sealed class ValoniaAfterClickFightTests
             Assert.False(log.ObjectiveDone(Deposit));
             Assert.Equal(0, pipe.Session.State.FightId);
             Assert.Null(FightHandler.FightOf(Character));
-            Assert.Equal(1, Equipment.HowMany(Gift));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, Gift));
         }
     }
 

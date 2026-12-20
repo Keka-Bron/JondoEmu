@@ -98,7 +98,7 @@ namespace Jondo.Unity.Server.Handlers
 
             int itemTemplate = SessionContext.State.DocumentItemTemplate;
             if (!await Quests.StartSharedAsync(session, questId, () => itemTemplate == 0
-                || (Equipment.HowMany(itemTemplate) > 0 && ItemCriteria.Holds(DatabaseManager.GetItemTemplateCriterion(itemTemplate)))))
+                || (Equipment.HowMany(session, itemTemplate) > 0 && ItemCriteria.Holds(DatabaseManager.GetItemTemplateCriterion(itemTemplate)))))
                 Console.WriteLine($"[Quests] {SessionContext.State.CharacterName} cannot start quest {questId} from a document.");
         }
 

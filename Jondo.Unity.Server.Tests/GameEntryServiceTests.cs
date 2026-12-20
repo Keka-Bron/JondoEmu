@@ -158,8 +158,12 @@ public sealed class GameEntryServiceTests
         var backend = new Backend(session);
         Assert.Equal(GameEntryResult.Handled, await new GameEntryService(session, backend).HandleAsync(frame).WaitAsync(Timeout));
         Assert.Empty(backend.Calls);
-        Assert.Equal(21, packets.Count);
-        Assert.Equal(new[] { ChatChannel.Private }, Assert.IsType<ChatChannelsEnabledEvent>(Codec.Decode(packets[0]).Content).ActiveChannels);
+        // From the defaults, every channel but Private went off: one update each, no snapshot.
+        var updates = packets.Select(packet => Assert.IsType<ChannelUpdateEvent>(Codec.Decode(packet).Content)).ToArray();
+        Assert.Equal(12, updates.Length);
+        Assert.All(updates, update => Assert.False(update.Enable));
+        Assert.DoesNotContain(updates, update => update.Channel == ChatChannel.Private);
+        Assert.Equal(new[] { ChatChannel.Private }, session.State.ActiveChatChannels);
         Assert.All(packets, packet => Assert.Null(Codec.ReadEnvelope(packet).Uid));
         Assert.Null(wrong.State.ActiveChatChannels);
         Assert.Same(wrong, SessionContext.Actual);

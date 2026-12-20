@@ -81,7 +81,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var character = DatabaseManager.GetCharacterById(session.CharacterId);
             if (character == null) return;
-            var look = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(character), session.CharacterId);
+            var look = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(session, character), session.CharacterId);
             using var context = SessionContext.Push(session);
             await session.SendAsync(look);
             await SessionRegistry.BroadcastToMapAsync(session.MapId, look, session.Id);

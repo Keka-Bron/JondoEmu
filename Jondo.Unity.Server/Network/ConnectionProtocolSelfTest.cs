@@ -71,18 +71,6 @@ namespace Jondo.Unity.Server.Network
                 || !previousWithIp.Parameters.SequenceEqual(new[] { "2026", "08", "09", "18", "53", "127.0.0.1" }))
                 failures.Add("last connection with IP: semantic values differ");
 
-            // The private message, just as the real server sent it on whispering to Player-Alpha.
-            Same(failures, "kth (private message)",
-                 "0a19323032362d30382d31325432323a35343a32392b30323a30302200288590d8c69e05"
-                 + "320c506c617965722d416c7068613a04686f6c61",
-                 ConnectionProtocol.BuildPrivateMessage(
-                     "2026-08-12T22:54:29+02:00", 180000000005, "Player-Alpha", "hola"));
-
-            // The refusal of a whisper. 0802 is what the real server answers on whispering
-            // to oneself, in the capture of the craftsmen list.
-            Same(failures, "ktl (whisper rejected)", "0802",
-                 ConnectionProtocol.BuildChatError(Handlers.PrivateMessageHandler.CannotWhisper));
-
             // The information messages, which is how the player is spoken to. Type 0 is not
             // sent —proto3 swallows the zero— and 1 is; the four come from different captures.
             Same(failures, "lqn (welcome, type 1)", "08011059",

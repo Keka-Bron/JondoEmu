@@ -76,15 +76,15 @@ public sealed class ValoniaLecternDepositTests : IDisposable
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, character, Book, 1, 63, ""));
-        Equipment.Add(uid, Book, 1, 63, "");
+        Equipment.Add(SessionContext.Current, uid, Book, 1, 63, "");
     }
 
     private static Task Click(GameSession session) => InteractiveActionHandler.UseAsync(session,
         new InteractiveUseRequest(Interactives.SkillInstanceOf(Element), Element, null));
 
     private static (long Xp, long Kamas, int BookReward, int ResourceA, int ResourceB) Economy(GameSession s)
-        => (s.State.Experience, s.State.Kamas, Equipment.HowMany(27718),
-            Equipment.HowMany(27397), Equipment.HowMany(27399));
+        => (s.State.Experience, s.State.Kamas, Equipment.HowMany(s, 27718),
+            Equipment.HowMany(s, 27397), Equipment.HowMany(s, 27399));
 
     private static int StoredBooks(long character)
     {
@@ -125,7 +125,7 @@ public sealed class ValoniaLecternDepositTests : IDisposable
                 command.CommandText = "DELETE FROM CharacterItems WHERE CharacterId=$c AND Gid=$g;";
                 command.Parameters.AddWithValue("$c", Character); command.Parameters.AddWithValue("$g", Book);
                 command.ExecuteNonQuery();
-                Assert.Equal(1, Equipment.HowMany(Book)); Assert.Equal(0, StoredBooks(Character));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, Book)); Assert.Equal(0, StoredBooks(Character));
             }
             if (reason == "in-fight") pipe.Session.State.IsInFight = true;
             var economy = Economy(pipe.Session);
@@ -135,7 +135,7 @@ public sealed class ValoniaLecternDepositTests : IDisposable
             Assert.DoesNotContain(Deposit, pipe.Session.State.ElementsUsed);
             Assert.DoesNotContain(Deposit, DatabaseManager.LoadElementsUsed(Character));
             Assert.False(ShowsBook(codec)); Assert.Equal(economy, Economy(pipe.Session));
-            Assert.Equal(reason == "missing-book" ? 0 : 1, Equipment.HowMany(Book));
+            Assert.Equal(reason == "missing-book" ? 0 : 1, Equipment.HowMany(pipe.Session, Book));
             pipe.Session.State.IsInFight = false;
         }
         finally { Clean(); }
@@ -158,7 +158,7 @@ public sealed class ValoniaLecternDepositTests : IDisposable
                 var economy = Economy(pipe.Session);
                 Assert.DoesNotContain(Npcs.OnMap(Library), s => s.NpcId == Npc);
                 await Click(pipe.Session);
-                Assert.Equal(0, Equipment.HowMany(Book)); Assert.Equal(0, StoredBooks(Character));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, Book)); Assert.Equal(0, StoredBooks(Character));
                 Assert.Contains(Deposit, pipe.Session.State.ElementsUsed);
                 Assert.Contains(Deposit, DatabaseManager.LoadElementsUsed(Character));
                 Assert.True(ShowsBook(codec)); Assert.False(ShowsBook(peerCodec));
@@ -172,7 +172,7 @@ public sealed class ValoniaLecternDepositTests : IDisposable
                 GiveBook(Character);
                 int frames = codec.Frames.Count;
                 Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, Library, Element));
-                Assert.Equal(1, Equipment.HowMany(Book)); Assert.Equal(1, StoredBooks(Character));
+                Assert.Equal(1, Equipment.HowMany(pipe.Session, Book)); Assert.Equal(1, StoredBooks(Character));
                 Assert.Equal(frames, codec.Frames.Count);
                 Assert.False(log.ObjectiveDone(Entry));
             }
@@ -181,11 +181,11 @@ public sealed class ValoniaLecternDepositTests : IDisposable
             await using var resumed = await ClientPipe.OpenAsync(Character, Character, Library, codec:new RecordingCodec());
             using var resumedScope = SessionContext.Push(resumed.Session);
             resumed.Session.State.CharacterLevel = 200;
-            Equipment.LoadFrom(Character); QuestEngine.LoadFrom(Character);
+            Equipment.LoadFrom(resumed.Session); QuestEngine.LoadFrom(Character);
             resumed.Session.State.ElementsUsed = DatabaseManager.LoadElementsUsed(Character);
             var restored = QuestEngine.Log!;
             Assert.Contains(Deposit, resumed.Session.State.ElementsUsed);
-            Assert.False(restored.ObjectiveDone(Entry)); Assert.Equal(1, Equipment.HowMany(Book));
+            Assert.False(restored.ObjectiveDone(Entry)); Assert.Equal(1, Equipment.HowMany(resumed.Session, Book));
             var afterReloadEconomy = Economy(resumed.Session);
             await Click(resumed.Session);
             Assert.Equal(1, StoredBooks(Character)); Assert.False(restored.ObjectiveDone(Entry));
@@ -295,7 +295,7 @@ public sealed class ValoniaLecternDepositTests : IDisposable
             }
             var economy = Economy(pipe.Session);
             Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, Library, Element));
-            Assert.Equal(1, StoredBooks(Character)); Assert.Equal(1, Equipment.HowMany(Book));
+            Assert.Equal(1, StoredBooks(Character)); Assert.Equal(1, Equipment.HowMany(pipe.Session, Book));
             Assert.DoesNotContain(Deposit, DatabaseManager.LoadElementsUsed(Character));
             Assert.DoesNotContain(Deposit, pipe.Session.State.ElementsUsed);
             Assert.False(ShowsBook(codec)); Assert.False(log.ObjectiveDone(Entry));
@@ -324,7 +324,7 @@ public sealed class ValoniaLecternDepositTests : IDisposable
                 var log = Journal(pipe.Session, won:true);
                 GiveBook(Character);
                 await Assert.ThrowsAsync<IOException>(() => Click(pipe.Session));
-                Assert.Equal(0, StoredBooks(Character)); Assert.Equal(0, Equipment.HowMany(Book));
+                Assert.Equal(0, StoredBooks(Character)); Assert.Equal(0, Equipment.HowMany(pipe.Session, Book));
                 Assert.Contains(Deposit, DatabaseManager.LoadElementsUsed(Character));
                 Assert.Contains(Deposit, pipe.Session.State.ElementsUsed);
                 Assert.False(ShowsBook(codec)); Assert.False(log.ObjectiveDone(Entry));
@@ -333,10 +333,10 @@ public sealed class ValoniaLecternDepositTests : IDisposable
             await using var resumed = await ClientPipe.OpenAsync(Character, Character, Library, codec:new RecordingCodec());
             using var resumedScope = SessionContext.Push(resumed.Session);
             resumed.Session.State.CharacterLevel = 200;
-            Equipment.LoadFrom(Character); QuestEngine.LoadFrom(Character);
+            Equipment.LoadFrom(resumed.Session); QuestEngine.LoadFrom(Character);
             resumed.Session.State.ElementsUsed = DatabaseManager.LoadElementsUsed(Character);
             var logAfter = QuestEngine.Log!;
-            Assert.Equal(0, Equipment.HowMany(Book)); Assert.False(logAfter.ObjectiveDone(Entry));
+            Assert.Equal(0, Equipment.HowMany(resumed.Session, Book)); Assert.False(logAfter.ObjectiveDone(Entry));
             Assert.False(await QuestEngine.OnInteractiveUsedAsync(resumed.Session, Library, Element));
             var economy = Economy(resumed.Session);
             var npc = Assert.Single(Npcs.OnMap(Library), s => s.NpcId == Npc);
@@ -374,10 +374,10 @@ public sealed class ValoniaLecternDepositTests : IDisposable
             var log = Journal(pipe.Session, won:true);
             long uid = DatabaseManager.NextItemUid();
             Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, follower, 1, 63, ""));
-            Equipment.Add(uid, follower, 1, 63, "");
+            Equipment.Add(pipe.Session, uid, follower, 1, 63, "");
             Assert.False(await QuestEngine.OnInteractiveUsedAsync(pipe.Session, Library, Element));
-            Assert.Equal(1, Equipment.HowMany(follower));
-            Equipment.LoadFrom(Character); Assert.Equal(1, Equipment.HowMany(follower));
+            Assert.Equal(1, Equipment.HowMany(pipe.Session, follower));
+            Equipment.LoadFrom(pipe.Session); Assert.Equal(1, Equipment.HowMany(pipe.Session, follower));
             Assert.DoesNotContain(Deposit, DatabaseManager.LoadElementsUsed(Character));
             Assert.False(log.ObjectiveDone(Entry));
         }

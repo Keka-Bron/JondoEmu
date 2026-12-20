@@ -52,7 +52,7 @@ public sealed class VulkaniaSafariTests
             void Stone(params int[] monsters)
             {
                 var souls = monsters.Select(m => new Equipment.ItemEffect(SoulCapture.SoulEffect, m, 1, 0)).ToArray();
-                Assert.NotNull(Equipment.Create(SoulCapture.ArchmonsterStone, 1, souls));
+                Assert.NotNull(Equipment.Create(session, SoulCapture.ArchmonsterStone, 1, souls));
             }
 
             await Reply(9266, 9177);
@@ -76,7 +76,7 @@ public sealed class VulkaniaSafariTests
                 if (bonus) Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, 12579, 1));
                 Stone(3197, 3193);
                 await Reply(9270, 10064);
-                Assert.Equal(1, Equipment.HowMany(12560));
+                Assert.Equal(1, Equipment.HowMany(session, 12560));
                 Assert.False(log.ObjectiveDone(4794));
                 await Reply(9270, 9511);
                 Assert.True(log.ObjectiveDone(4798));
@@ -97,16 +97,16 @@ public sealed class VulkaniaSafariTests
             Assert.True(log.Finished(740));
             Assert.True(session.State.Experience > xp);
             Assert.True(session.State.Kamas > kamas);
-            Assert.Equal(0, Equipment.HowMany(SoulCapture.ArchmonsterStone));
+            Assert.Equal(0, Equipment.HowMany(session, SoulCapture.ArchmonsterStone));
             foreach (int shard in Enumerable.Range(12560, 19))
-                Assert.Equal(bonus || oldSave ? 0 : 1, Equipment.HowMany(shard));
-            Assert.Equal(0, Equipment.HowMany(12579));
+                Assert.Equal(bonus || oldSave ? 0 : 1, Equipment.HowMany(session, shard));
+            Assert.Equal(0, Equipment.HowMany(session, 12579));
             long paid = session.State.Experience;
             await Reply(9270, 10064);
             Assert.Equal(paid, session.State.Experience);
-            Assert.Equal(bonus ? 5 : 0, Equipment.HowMany(9690));
-            Assert.Equal(bonus ? 1 : 0, Equipment.HowMany(1557));
-            Assert.Equal(bonus ? 1 : 0, Equipment.HowMany(1558));
+            Assert.Equal(bonus ? 5 : 0, Equipment.HowMany(session, 9690));
+            Assert.Equal(bonus ? 1 : 0, Equipment.HowMany(session, 1557));
+            Assert.Equal(bonus ? 1 : 0, Equipment.HowMany(session, 1558));
             QuestEngine.LoadFrom(character);
             Assert.True(QuestEngine.Log!.Finished(740));
         }
@@ -147,7 +147,7 @@ public sealed class VulkaniaSafariTests
                 await NpcHandler.ReplyAsync(session, new Game.NpcDialogReplyRequest(reply));
             }
 
-            void Stone(int monster) => Assert.NotNull(Equipment.Create(SoulCapture.ArchmonsterStone, 1,
+            void Stone(int monster) => Assert.NotNull(Equipment.Create(session, SoulCapture.ArchmonsterStone, 1,
                 new[] { new Equipment.ItemEffect(SoulCapture.SoulEffect, monster, 1, 0) }));
 
             await Reply(offer, accept);
@@ -156,7 +156,7 @@ public sealed class VulkaniaSafariTests
             Stone(firstMonster + 4);
             Stone(firstMonster);
             await Reply(report, handOver);
-            Assert.Equal(0, Equipment.HowMany(SoulCapture.ArchmonsterStone));
+            Assert.Equal(0, Equipment.HowMany(session, SoulCapture.ArchmonsterStone));
             Assert.Equal(2, log.Run(quest)!.Done.Count);
             await Reply(nextLine, nextReply);
             Assert.False(log.Active(quest + 1));
@@ -165,7 +165,7 @@ public sealed class VulkaniaSafariTests
             for (int offset = 1; offset <= 3; offset++) Stone(firstMonster + offset);
             await Reply(report, handOver);
             Assert.True(log.Finished(quest));
-            Assert.Equal(0, Equipment.HowMany(SoulCapture.ArchmonsterStone));
+            Assert.Equal(0, Equipment.HowMany(session, SoulCapture.ArchmonsterStone));
             Assert.Equal(before + xp, session.State.Experience);
             Assert.Equal(wallet + kamas, session.State.Kamas);
             await Reply(nextLine, nextReply);

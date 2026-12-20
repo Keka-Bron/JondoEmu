@@ -51,7 +51,7 @@ public sealed class CharacterLookConfigurationTests : IDisposable
     public void Mounted_world_and_preview_keep_attachments_on_the_root_in_their_original_order()
     {
         Wear(Cosmetics.SlotMount, 15861);
-        Assert.Equal(1, CharacterLookBuilder.SemanticMapLook(character).Bones);
+        Assert.Equal(1, CharacterLookBuilder.SemanticMapLook(session, character).Bones);
         Equip(Mounts.Slot, 7807);
 
         var world = Parse(CharacterLookBuilder.MapLook(character));
@@ -198,19 +198,23 @@ public sealed class CharacterLookConfigurationTests : IDisposable
     {
         Equip(Mutations.Slot, 15019, new Equipment.ItemEffect(Mutations.TransformsInto, 0, 3577, 1));
         Equip(SlotLooks.RoleplayBuffer, 2062, new Equipment.ItemEffect(SlotLooks.ChangesAppearance, 884, 0, 0));
-        Assert.NotNull(Mutations.Current());
+        using var unrelated = SessionContext.Push(GameSession.SinSocket());
+        Assert.NotNull(Mutations.Current(session));
 
         Phantoms.Become(character.Id, 1);
-        Assert.Equal(3, CharacterLookBuilder.SemanticMapLook(character).Bones);
-        Assert.Equal(2554, CharacterLookBuilder.SemanticLook(character).Bones);
-        Assert.Equal(1, CharacterLookBuilder.SemanticLook(character, paraLaVentana: true).Bones);
-        AssertBody(Parse(CharacterLookBuilder.BareLook(character)), 5881, []);
+        Assert.Equal(3, CharacterLookBuilder.SemanticMapLook(session, character).Bones);
+        Assert.Equal(2554, CharacterLookBuilder.SemanticLook(session, character).Bones);
+        Assert.Equal(1, CharacterLookBuilder.SemanticLook(session, character, paraLaVentana: true).Bones);
+        var bare = CharacterLookBuilder.Build(session, character, CharacterLookPurpose.Bare);
+        Assert.Equal(new[] { 5881, HeadTable.SkinFor(character.HeadId, character.Breed, character.Sex) }, bare.Skins);
+        Assert.Equal(new[] { 82 }, bare.Scales);
+        Assert.Equal(new[] { 0x01112233, 0x02000000, 0x03FFFFFF, 0x04000004, 0x05000005, 0x06000006 }, bare.Colors);
 
         Phantoms.Rise(character.Id);
-        Assert.Equal(2554, CharacterLookBuilder.SemanticMapLook(character).Bones);
+        Assert.Equal(2554, CharacterLookBuilder.SemanticMapLook(session, character).Bones);
         session.State.EquipmentItems.Remove(session.State.EquipmentItems.Single(item => item.Value.Position == Mutations.Slot).Key);
-        Assert.Equal(761, CharacterLookBuilder.SemanticMapLook(character).Bones);
-        Assert.Equal(1, CharacterLookBuilder.SemanticLook(character).Bones);
+        Assert.Equal(761, CharacterLookBuilder.SemanticMapLook(session, character).Bones);
+        Assert.Equal(1, CharacterLookBuilder.SemanticLook(session, character).Bones);
     }
 
     private void Wear(int slot, int gid) => Wardrobe.Wear(character.Id, slot, gid * 1000L, gid);

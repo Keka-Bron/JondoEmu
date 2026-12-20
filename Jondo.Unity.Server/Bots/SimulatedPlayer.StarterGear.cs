@@ -43,7 +43,6 @@ internal sealed partial class SimulatedPlayer
                 if (PlayerbotStarterKit.IsAdequatelyGeared(existing, piece, MyElement)) continue;
                 if (Items(session).Any(i => i.Template == piece.Gid && i.Quantity > 0)) continue;
                 using (await session.EnterTurnAsync())
-                using (SessionContext.Push(session))
                 {
                     if (Items(session).Any(i => i.Template == piece.Gid && i.Quantity > 0)) continue;
                     var given = await Equipment.GrantAsync(session, piece.Gid, 1);

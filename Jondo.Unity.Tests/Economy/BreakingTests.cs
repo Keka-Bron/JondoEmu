@@ -71,7 +71,7 @@ namespace Jondo.Unity.Tests.Economy
             {
                 using var actor = SessionContext.Push(pipe.Session);
                 var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
-                var cape = Equipment.Create(8258, 2, [E(Chance, 25), E(Agility, 15)])!;
+                var cape = Equipment.Create(pipe.Session, 8258, 2, [E(Chance, 25), E(Agility, 15)])!;
                 pipe.Session.State.Workshop = new WorkshopHandler.Bench { Breaker = true, SkillId = Breaking.Skill };
                 await pipe.DispatchAsync(new ExchangeObjectMoveRequest(1, checked((int)cape.Uid)), entry);
                 await pipe.NextEvent<ExchangeObjectsAddedEvent>();
@@ -90,7 +90,7 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(new Rune(1525, arrived.Quantity), Assert.Single(broken.Runes));
                 Assert.Equal(1525, arrived.Gid);
             }
-            finally { RecyclingTests.ClearBag(id); }
+            finally { RecyclingTests.ClearBag(id); Breaking.Erase(8258); }
         }
 
         [Fact]
@@ -140,19 +140,110 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(4, elsewhere[1522]);
         }
 
+        // ─── The coefficient ────────────────────────────────────────────────────────────────
+
+        private const int Untouched = 900002, Reloaded = 900003, Floored = 900004, Heta = 900005;
+
         [Fact]
-        public void A_template_broken_loses_coefficient_and_wins_it_back()
+        public void A_template_broken_loses_coefficient_and_wins_it_back_at_three_points_an_hour()
         {
-            Breaking.Forget();
-            var now = DateTime.UtcNow;
-            Assert.Equal(1.0, Breaking.CoefficientOf(900002, now), 9);
+            Breaking.Erase(Untouched);
+            try
+            {
+                var now = DateTime.UtcNow;
+                Assert.Equal(1.0, Breaking.CoefficientOf(Untouched, now), 9);
 
-            Breaking.Broke(900002, 10);
-            double after = Breaking.CoefficientOf(900002, now);
-            Assert.Equal(Math.Pow(0.99, 10), after, 9);
+                Breaking.Broke(Untouched, 10, now);
+                double after = Breaking.CoefficientOf(Untouched, now);
+                Assert.Equal(Math.Pow(0.99, 10), after, 9);
 
-            Assert.Equal(after + 2 * Breaking.RecoveryPerHour, Breaking.CoefficientOf(900002, now.AddHours(2)), 9);
-            Assert.Equal(1.0, Breaking.CoefficientOf(900002, now.AddHours(40)), 9);
+                Assert.Equal(0.03, Breaking.RecoveryPerHour, 9);
+                Assert.Equal(after + 2 * 0.03, Breaking.CoefficientOf(Untouched, now.AddHours(2)), 9);
+
+                // 0.0956 short of full takes 3.19 hours; the rest of the 5 hours grows 1 point each.
+                double toFull = (1 - after) / 0.03;
+                Assert.Equal(1 + (5 - toFull) * 0.01, Breaking.CoefficientOf(Untouched, now.AddHours(5)), 9);
+            }
+            finally { Breaking.Erase(Untouched); }
+        }
+
+        [Fact]
+        public void Above_full_it_grows_one_point_an_hour_up_to_four_thousand_percent()
+        {
+            Assert.Equal(0.01, Breaking.GrowthPerHour, 9);
+            Assert.Equal(1.24, Breaking.Advance(1.0, 24), 9);
+            Assert.Equal(2.5, Breaking.Advance(2.0, 50), 9);
+            // 3900 points take 3900 hours; nothing passes the ceiling after that.
+            Assert.Equal(40.0, Breaking.Advance(1.0, 3900), 9);
+            Assert.Equal(Breaking.MostCoefficient, Breaking.Advance(1.0, 1_000_000), 9);
+            Assert.Equal(40.0, Breaking.MostCoefficient, 9);
+            // In one go or in pieces, the same value.
+            Assert.Equal(Breaking.Advance(Breaking.Advance(0.5, 10), 30), Breaking.Advance(0.5, 40), 9);
+        }
+
+        [Fact]
+        public void Breaking_never_takes_the_coefficient_under_one_percent()
+        {
+            Breaking.Erase(Floored);
+            try
+            {
+                var now = DateTime.UtcNow;
+                Breaking.Broke(Floored, 100_000, now);
+                Assert.Equal(Breaking.LeastCoefficient, Breaking.CoefficientOf(Floored, now), 9);
+                Assert.Equal(0.01, Breaking.LeastCoefficient, 9);
+                Breaking.Broke(Floored, 1, now);
+                Assert.Equal(0.01, Breaking.CoefficientOf(Floored, now), 9);
+            }
+            finally { Breaking.Erase(Floored); }
+        }
+
+        [Fact]
+        public void A_stored_coefficient_survives_a_restart_and_keeps_its_time()
+        {
+            Breaking.Erase(Reloaded);
+            try
+            {
+                var then = DateTime.UtcNow.AddHours(-10);
+                Breaking.Broke(Reloaded, 50, then);
+                double broken = Math.Pow(0.99, 50);
+
+                Breaking.Forget();   // a restart: nothing left in memory
+                Assert.Equal(broken + 10 * 0.03, Breaking.CoefficientOf(Reloaded, then.AddHours(10)), 6);
+
+                // A template first asked for keeps that first time across a restart too.
+                Breaking.Erase(Reloaded);
+                Assert.Equal(1.0, Breaking.CoefficientOf(Reloaded, then), 9);
+                Breaking.Forget();
+                Assert.Equal(1.1, Breaking.CoefficientOf(Reloaded, then.AddHours(10)), 6);
+            }
+            finally { Breaking.Erase(Reloaded); }
+        }
+
+        /// <summary>
+        /// The Broche Heta of the capture, at 236%: a template left alone at 100% gets there in
+        /// 136 hours, under six days, and its wisdom 17 at level 28 gives 17.64 Sa, so 18 on a
+        /// roll under the fraction.
+        /// </summary>
+        [Fact]
+        public void A_template_left_alone_reaches_the_captured_heta_coefficient_and_its_runes()
+        {
+            Runes();
+            Breaking.Erase(Heta);
+            try
+            {
+                var start = DateTime.UtcNow;
+                Assert.Equal(1.0, Breaking.CoefficientOf(Heta, start), 9);
+                var later = start.AddHours(136);
+                Assert.True(later - start < TimeSpan.FromDays(6));
+
+                Breaking.Forget();
+                double coefficient = Breaking.CoefficientOf(Heta, later);
+                Assert.Equal(2.36, coefficient, 6);
+
+                Assert.Equal(18, Breaking.Yield(28, new[] { E(Wisdom, 17) }, coefficient, new Fixed(0.62))[1521]);
+                Assert.Equal(17, Breaking.Yield(28, new[] { E(Wisdom, 17) }, coefficient, new Fixed(0.65))[1521]);
+            }
+            finally { Breaking.Erase(Heta); }
         }
 
         [Fact]

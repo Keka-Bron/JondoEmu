@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -114,7 +115,7 @@ namespace Jondo.Unity.Server.Managers
         {
             var rule = Current;
             if (rule.ItemTypes.Count == 0) return false;
-            var held = Equipment.All.Where(i => i.Quantity > 0 && i.Template != own)
+            var held = Equipment.All(SessionContext.Current).Where(i => i.Quantity > 0 && i.Template != own)
                                     .Select(i => Forgemagic.TemplateOf(i.Template)?.Type ?? 0);
             var categories = gainedAlterations.Select(id => AlterationCatalogue.Of(id)?.Category ?? 0).Where(c => c > 0);
             return Refuses(rule, givenItemTypes, categories, held, AlterationCatalogue.IsUnder);

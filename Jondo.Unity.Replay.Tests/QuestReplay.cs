@@ -210,7 +210,7 @@ namespace Jondo.Unity.Replay.Tests
             try
             {
                 Wipe(character);
-                Equipment.LoadFrom(character);
+                Equipment.LoadFrom(session);
                 Achievements.LoadFrom(character);
                 QuestEngine.LoadFrom(character);
                 // A fresh run of the treasure hunt must present all five stones.
@@ -475,7 +475,7 @@ namespace Jondo.Unity.Replay.Tests
 
         private async Task CarryAsync(int item, int count)
         {
-            int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(item);
+            int missing = item == 0 ? 0 : Math.Max(1, count) - Equipment.HowMany(_session, item);
             // An item some monster drops is fought for, which is playing; only the others are handed.
             if (missing > 0 && await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
         }
@@ -736,12 +736,12 @@ namespace Jondo.Unity.Replay.Tests
                 case "PO" when one.Operator is '=' or '>' && _character != 0:
                     int item = one.Args.Count > 1 && int.TryParse(one.Args[0], out int named) ? named : value;
                     int some = one.Args.Count > 1 && int.TryParse(one.Args[1], out int asked) ? asked + (one.Operator == '>' ? 1 : 0) : 1;
-                    if (some > Equipment.HowMany(item)) Equipment.GiveAsync(_session, item, some - Equipment.HowMany(item)).GetAwaiter().GetResult();
+                    if (some > Equipment.HowMany(_session, item)) Equipment.GiveAsync(_session, item, some - Equipment.HowMany(_session, item)).GetAwaiter().GetResult();
                     break;
                 case "PO" when one.Operator == 'E' && _character != 0:
                     int worn = int.TryParse(one.Args[0], out int dressed) ? dressed : value;
                     Equipment.GiveAsync(_session, worn, 1).GetAwaiter().GetResult();
-                    if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece) piece.Position = 6;
+                    if (Equipment.All(_session).FirstOrDefault(i => i.Template == worn) is { } piece) piece.Position = 6;
                     break;
                 case "HA" when one.Operator == '=' && _character != 0: Alterations.Gain(_character, value, DateTime.UtcNow); break;
                 // The jobs: a level above the one asked for.
@@ -904,6 +904,25 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
+            // The Was Mages' star now waits for the conversation after G.O. Vans.
+            // Replay the linked quest through its fight and last reply. Never tick a
+            // missing objective by hand to certify the parent.
+            if (quest.Id == 872 && binding?.Kind == QuestBindingKind.Quests
+                && binding.Quests.Count == 1 && Book.Of(binding.Quests[0]) is { } child)
+            {
+                if (!Log.Active(child.Id) && !await QuestEngine.StartAsync(_session, child.Id, ignoreCriteria: true))
+                    return null;
+                var result = How.Played;
+                foreach (var next in child.Steps)
+                foreach (var goal in next.Objectives)
+                {
+                    if (Done(child.Id, next.Id, goal.Id)) continue;
+                    if (await DoAsync(child, next, goal) is not { } how) return null;
+                    if (how < result) result = how;
+                }
+                return Closed() ? result : null;
+            }
+
             // First with what the quest has given; then with what it asks for put in the bag.
             // And then with the way to each of its replies opened, whatever it looks for.
             var replies = RepliesFor(objective.Id).Take(4).ToList();
@@ -974,10 +993,10 @@ namespace Jondo.Unity.Replay.Tests
                     if (one.Code == "PO" && one.Operator == '=' && one.Args.Count <= 1) wanted.Add((int)one.Value);
             }
             bool fetched = false;
-            foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(item) == 0).Take(6).ToList())
+            foreach (int item in wanted.Distinct().Where(item => Equipment.HowMany(_session, item) == 0).Take(6).ToList())
                 foreach (var (npc, map, _) in Handing.Value[item].Where(one => one.Choice.Quest == quest.Id).Distinct().Take(3))
                 {
-                    bool Holds() => Equipment.HowMany(item) > 0;
+                    bool Holds() => Equipment.HowMany(_session, item) > 0;
                     await TalkAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, 0),
                                     choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
@@ -996,7 +1015,7 @@ namespace Jondo.Unity.Replay.Tests
                 {
                     if (Fought(part!.ItemId) || Gatherable.Value.Contains(part.ItemId)
                         || part.ItemCount > 6 || !RecipeManager.TryGetByResult(part.ItemId, out var product)) continue;
-                    for (int j = Equipment.HowMany(part.ItemId); j < part.ItemCount; ++j)
+                    for (int j = Equipment.HowMany(_session, part.ItemId); j < part.ItemCount; ++j)
                     {
                         if (!await MakeAsync(product, new HashSet<int>())) break;
                         fetched = true;
@@ -1005,7 +1024,7 @@ namespace Jondo.Unity.Replay.Tests
                 // A finished craft can share the reply with a drop (Ougah and
                 // the potion). Require a source only for the stacks still missing.
                 var remaining = joint.GroupBy(o => o!.ItemId)
-                    .Select(g => (Item: g.Key, Missing: g.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(g.Key)))
+                    .Select(g => (Item: g.Key, Missing: g.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(_session, g.Key)))
                     .Where(part => part.Missing > 0).ToArray();
                 if (!remaining.All(part => Fought(part.Item) || Gatherable.Value.Contains(part.Item))) continue;
                 foreach (var part in remaining)
@@ -1014,7 +1033,7 @@ namespace Jondo.Unity.Replay.Tests
             // Some deliveries take several products together. The recipe is available only
             // after the preceding reply. Make each one at an actual station before trying the
             // hand-in again. HandOverAsync remains the fallback if a material has no source.
-            foreach (int item in wanted.Distinct().Where(i => i > 0 && Equipment.HowMany(i) == 0).Take(6))
+            foreach (int item in wanted.Distinct().Where(i => i > 0 && Equipment.HowMany(_session, i) == 0).Take(6))
             {
                 if (!RecipeManager.TryGetByResult(item, out var recipe)) continue;
                 string gate = DatabaseManager.GetItemTemplateCriterion(item, "craftConditionalCriterion");
@@ -1059,12 +1078,12 @@ namespace Jondo.Unity.Replay.Tests
         {
             int bag = IngredientBags.Value[item].FirstOrDefault();
             if (bag == 0) return false;
-            int before = Equipment.HowMany(item);
+            int before = Equipment.HowMany(_session, item);
             if (!await Equipment.GiveAsync(_session, bag, 1)) return false;
-            var held = Equipment.All.FirstOrDefault(i => i.Template == bag && i.Quantity > 0);
+            var held = Equipment.All(_session).FirstOrDefault(i => i.Template == bag && i.Quantity > 0);
             if (held == null) return false;
             await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)held.Uid)));
-            return Equipment.HowMany(item) >= before + missing;
+            return Equipment.HowMany(_session, item) >= before + missing;
         }
 
         private async Task<bool> MakeAsync(RecipeDefinition recipe, HashSet<int> path)
@@ -1075,7 +1094,7 @@ namespace Jondo.Unity.Replay.Tests
             {
                 foreach (var part in recipe.Ingredients)
                 {
-                    int missing = part.Quantity - Equipment.HowMany(part.ItemId);
+                    int missing = part.Quantity - Equipment.HowMany(_session, part.ItemId);
                     if (missing <= 0) continue;
                     if (Fought(part.ItemId) || Gatherable.Value.Contains(part.ItemId))
                     {
@@ -1095,9 +1114,9 @@ namespace Jondo.Unity.Replay.Tests
                     State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
                     await WorkshopHandler.OpenAsync(_session, bench.Element, recipe.SkillId);
                     await WorkshopHandler.SelectRecipeAsync(_session, recipe.ResultId);
-                    int before = Equipment.HowMany(recipe.ResultId);
+                    int before = Equipment.HowMany(_session, recipe.ResultId);
                     await WorkshopHandler.CraftAsync(_session, true);
-                    return Equipment.HowMany(recipe.ResultId) > before;
+                    return Equipment.HowMany(_session, recipe.ResultId) > before;
                 }
                 finally
                 {
@@ -1179,20 +1198,20 @@ namespace Jondo.Unity.Replay.Tests
             foreach (var soul in RepliesFor(objective.Id).SelectMany(one => one.Choice.Objectives()).Append(objective.Id).Distinct()
                          .Select(id => Book.Objective(id)).Where(o => o is { SoulMonster: > 0 }).Take(40))
             {
-                long carried = Equipment.All.Sum(i => (long)i.Effects.Count(e => SoulCapture.MonsterOf(e) == soul!.SoulMonster));
+                long carried = Equipment.All(_session).Sum(i => (long)i.Effects.Count(e => SoulCapture.MonsterOf(e) == soul!.SoulMonster));
                 if (carried >= soul!.SoulCount) continue;
                 var souls = Enumerable.Repeat(new SoulCapture.Soul(soul.SoulMonster, 1, 100, false, false), soul.SoulCount).ToList();
                 var stone = new SoulCapture.Stone(SoulCapture.FullStone, souls);
-                if (Equipment.Create(stone.Item, 1, stone.Effects) != null) _handed = true;
+                if (Equipment.Create(_session, stone.Item, 1, stone.Effects) != null) _handed = true;
             }
             foreach (var (item, count) in needs.Distinct())
             {
-                int missing = count - Equipment.HowMany(item);
+                int missing = count - Equipment.HowMany(_session, item);
                 if (missing <= 0) continue;
                 if (await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
             }
             foreach (int worn in (binding?.Worn.Select(w => w.Item) ?? Array.Empty<int>()).Concat(binding?.Wears ?? Array.Empty<int>()))
-                if (Equipment.All.FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == worn) is { } piece && !Equipment.IsWorn(piece.Position)) { piece.Position = 6; _handed = true; }
             return _handed;
         }
 
@@ -1462,7 +1481,7 @@ namespace Jondo.Unity.Replay.Tests
             foreach (int item in UsedFor.Value[objective.Id])
             {
                 if (closed()) return true;
-                if (Equipment.All.FirstOrDefault(i => i.Template == item) is not { } held) continue;
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == item) is not { } held) continue;
                 if (binding?.MapId > 0 && State.MapId != binding.MapId) await GoAsync(binding.MapId);
                 await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)held.Uid)));
                 State.CloseDocument();
@@ -1475,7 +1494,7 @@ namespace Jondo.Unity.Replay.Tests
                 if (binding.Cells.Count > 0) State.CellId = binding.Cells[0];
                 foreach (int emote in binding.Emotes) await QuestEngine.OnEmoteAsync(_session, binding.MapId, emote);
             }
-            if (binding.ItemId <= 0 || Equipment.HowMany(binding.ItemId) == 0) return closed();
+            if (binding.ItemId <= 0 || Equipment.HowMany(_session, binding.ItemId) == 0) return closed();
             if (binding.Kind == QuestBindingKind.Read) await QuestEngine.OnItemReadAsync(_session, binding.ItemId);
             if (binding.Kind == QuestBindingKind.Use) await QuestEngine.OnItemUsedAsync(_session, binding.ItemId);
             if (binding.Kind == QuestBindingKind.Gather)

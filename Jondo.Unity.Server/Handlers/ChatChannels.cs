@@ -82,7 +82,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 case ChatChannel.General:
                     // The map's, not the server's.
-                    return speaker.Map.Recipients(speaker.Id);
+                    return speaker.Map.Recipients(speaker.Id)
+                        .Where(listener => !Contacts.Shuts(listener.AccountId, speaker.AccountId)).ToArray();
                 case ChatChannel.Guild:
                     return GuildStore.GuildOf(me) is { } guild ? Members(GuildStore.Members(guild.Id).Select(m => m.CharacterId)) : [];
                 case ChatChannel.Alliance:

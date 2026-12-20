@@ -49,6 +49,9 @@ namespace Jondo.Unity.Tests.Combat
 
         [Theory]
         [InlineData(EffectSupport.Push)]
+        [InlineData(EffectSupport.TakesControl)]
+        [InlineData(EffectSupport.MonsterBehaviour)]
+        [InlineData(EffectSupport.EntityTurnDuration)]
         [InlineData(EffectSupport.Pull)]
         [InlineData(EffectSupport.StepBack)]
         [InlineData(EffectSupport.StepForward)]

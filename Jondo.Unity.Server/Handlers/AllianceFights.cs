@@ -158,18 +158,17 @@ namespace Jondo.Unity.Server.Handlers
             var fight = FightHandler.FightById(fightId);
             var alliance = AllianceStore.ById(defence.AllianceId);
             if (fight == null || alliance == null || AllianceStore.AllianceOf(me.CharacterId)?.Id != alliance.Id) return;
-            await FightHandler.InTurnAsync(fight, () => DefendAsync(stream, session, fight, fightId, defence, alliance));
+            await FightHandler.InTurnAsync(fight, () => DefendAsync(session, fight, fightId, defence, alliance));
         }
 
         /// <summary>Joining the defence, under the fight's turn: the check and the place taken at once.</summary>
-        private static async Task DefendAsync(NetworkStream stream, GameSession session, FightInstance fight, long fightId,
+        private static async Task DefendAsync(GameSession session, FightInstance fight, long fightId,
                                               Defence defence, AllianceStore.Alliance alliance)
         {
             var me = session.State;
             if (me.IsInFight || me.FightId != 0 || FightHandler.FightOf(me.CharacterId) != null)
             {
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, Busy)));
+                await session.SendAsync(InfoMessages.Error(Busy));
                 return;
             }
             if (fight.CanJoin(FightInstance.Rojos, FightHandler.CapOf(fight)) != FightInstance.JoinRefusal.None) return;
@@ -223,7 +222,7 @@ namespace Jondo.Unity.Server.Handlers
                     using (SessionContext.Push(other)) await FightHandler.LeavePlacementAsync(fight);
                     Program.LogDebug($"[AllianceFights] {me.CharacterName} takes the place of {target} in fight #{fightId}.");
                 }
-                await DefendAsync(stream, session, fight, fightId, defence, alliance);
+                await DefendAsync(session, fight, fightId, defence, alliance);
             });
         }
 
@@ -271,7 +270,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var character = DatabaseManager.GetCharacterById(characterId);
             if (character == null) return TaxCollectorProtocol.Fighter(characterId, "", 1, null, 0);
-            byte[] look = CharacterLookBuilder.BuildLook(character);
+            byte[] look = CharacterLookBuilder.BuildLook(character, session: SessionRegistry.PlayerOrCompanion(characterId));
             return TaxCollectorProtocol.Fighter(characterId, character.Name, character.Level, look, character.Breed);
         }
 

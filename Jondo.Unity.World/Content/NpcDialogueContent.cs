@@ -168,7 +168,7 @@ namespace Jondo.Unity.World.Content
         public int OpensGate { get; init; }
 
         /// <summary>A second player must be standing here, outside combat, when the reply is chosen.</summary>
-        public int? OtherPlayerCell { get; init; }
+        public int OtherPlayerCell { get; init; } = -1;
 
         /// <summary>
         /// An objective and a number of minutes: the reply is offered once the objective is done
@@ -1757,7 +1757,7 @@ namespace Jondo.Unity.World.Content
                             BeforeObjective = (int)Number(choice, "beforeObjective"),
                             RequiresOpenElement = (int)Number(choice, "requiresOpenElement"),
                             OpensGate = (int)Number(choice, "opensGate"),
-                            OtherPlayerCell = choice.TryGetProperty("otherPlayerCell", out var helperCell) ? helperCell.GetInt32() : null,
+                            OtherPlayerCell = choice.TryGetProperty("otherPlayerCell", out var helperCell) ? helperCell.GetInt32() : -1,
                             Waited = Numbers(choice, "waited").Select(o => (int)o).ToArray(),
                             StillWaiting = Numbers(choice, "stillWaiting").Select(o => (int)o).ToArray(),
                             BeforeQuest = (int)Number(choice, "beforeQuest"),
@@ -2010,8 +2010,8 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteNumber("requiresOpenElement", choice.RequiresOpenElement);
                             if (choice.OpensGate != 0)
                                 writer.WriteNumber("opensGate", choice.OpensGate);
-                            if (choice.OtherPlayerCell is int helperCell)
-                                writer.WriteNumber("otherPlayerCell", helperCell);
+                            if (choice.OtherPlayerCell >= 0)
+                                writer.WriteNumber("otherPlayerCell", choice.OtherPlayerCell);
                             if (choice.Waited.Count > 0)
                             {
                                 writer.WriteStartArray("waited");
@@ -2435,7 +2435,7 @@ namespace Jondo.Unity.World.Content
 
         private static readonly HashSet<string> KnownChoiceFields = new(StringComparer.Ordinal)
         {
-            "giftPicks",
+            "giftPicks", "requiresOpenElement", "opensGate", "otherPlayerCell",
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door", "dungeon",

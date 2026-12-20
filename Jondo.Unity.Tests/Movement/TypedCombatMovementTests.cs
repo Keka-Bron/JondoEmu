@@ -419,7 +419,7 @@ public sealed class TypedCombatMovementTests
     }
 
     [Fact]
-    public async Task Typed_border_crossing_preserves_departure_load_clock_and_zaap_order()
+    public async Task Typed_border_crossing_preserves_departure_load_and_clock_order_and_sends_no_zaap_list_when_none_is_learned()
     {
         await using var pipe = await Pipe.OpenAsync();
         const int from = 154010883, target = 154010884;
@@ -437,11 +437,11 @@ public sealed class TypedCombatMovementTests
             frame =>
             {
                 var time = Assert.IsType<TimeEvent>(frame.Content);
-                Assert.Equal(120, time.TimezoneOffset);
+                Assert.Equal(ServerTimeMessages.TimezoneOffsetMinutes(
+                    DateTimeOffset.FromUnixTimeMilliseconds(time.Timestamp)), time.TimezoneOffset);
                 Assert.InRange(time.Timestamp, earliest, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-            },
-            frame => Assert.Equal(EntryEnvironmentMessages.Live.Zaaps(target).Destinations,
-                Assert.IsType<ZaapKnownListEvent>(frame.Content).Destinations));
+            });
+        // A map change that memorises no zaap sends no hjk, as in every captured map change.
         await pipe.Finish();
     }
 

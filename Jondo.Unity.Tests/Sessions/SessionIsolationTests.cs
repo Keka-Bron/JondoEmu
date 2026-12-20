@@ -48,6 +48,33 @@ namespace Jondo.Unity.Tests.Sessions
         }
 
         [Fact]
+        public void Equipment_targets_the_explicit_owner_even_when_another_session_has_the_same_uid()
+        {
+            var owner = GameSession.SinSocket();
+            var other = GameSession.SinSocket();
+            owner.State.CharacterId = 101;
+            other.State.CharacterId = 202;
+            const long uid = 42;
+            using var context = SessionContext.Push(other);
+            foreach (var session in new[] { owner, other })
+            {
+                Equipment.Add(session, uid, 18018, 1, Equipment.Bag, "[[111,3,0,0]]");
+                session.State.AddInventoryItem(new() { Uid = uid, ItemId = 18018, Position = Equipment.Bag });
+            }
+
+            Assert.True(Equipment.Move(owner, uid, Equipment.WeaponSlot));
+            Equipment.RememberWorn(owner, uid, Equipment.WeaponSlot, Equipment.ByUid(owner, uid)!.Effects);
+
+            Assert.Equal((Equipment.WeaponSlot, 18018), Assert.Single(Equipment.WornOf(owner, owner.CharacterId)));
+            Assert.Equal(Equipment.WeaponSlot, owner.State.GetInventoryItem(uid)!.Position);
+            Assert.Equal(3, owner.State.GetEquippedItemsCopy()[uid].Stats[111]);
+            Assert.Equal(Equipment.Bag, Equipment.ByUid(other, uid)!.Position);
+            Assert.Equal(Equipment.Bag, other.State.GetInventoryItem(uid)!.Position);
+            Assert.Empty(other.State.GetEquippedItemsCopy());
+            Assert.Same(other, SessionContext.Actual);
+        }
+
+        [Fact]
         public void Player_caches_do_not_leak_across_sessions()
         {
             var first = GameSession.SinSocket();
@@ -65,8 +92,8 @@ namespace Jondo.Unity.Tests.Sessions
 
             using (SessionContext.Push(first))
             {
-                Assert.NotNull(Equipment.ByUid(101));
-                Assert.Null(Equipment.ByUid(202));
+                Assert.NotNull(Equipment.ByUid(first, 101));
+                Assert.Null(Equipment.ByUid(first, 202));
                 Assert.Equal(1001, SpellChoices.Chosen[1]);
                 Assert.Equal(1001, SpellChoices.Bar[0]);
                 Assert.Equal(11, first.State.OpenNpcShopId);
@@ -74,8 +101,8 @@ namespace Jondo.Unity.Tests.Sessions
 
             using (SessionContext.Push(second))
             {
-                Assert.NotNull(Equipment.ByUid(202));
-                Assert.Null(Equipment.ByUid(101));
+                Assert.NotNull(Equipment.ByUid(second, 202));
+                Assert.Null(Equipment.ByUid(second, 101));
                 Assert.Equal(2002, SpellChoices.Chosen[1]);
                 Assert.Equal(2002, SpellChoices.Bar[0]);
                 Assert.Equal(22, second.State.OpenNpcShopId);

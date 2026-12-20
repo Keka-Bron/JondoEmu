@@ -42,7 +42,7 @@ namespace Jondo.Unity.Server.Handlers
 
             foreach (int uid in request.Uids)
             {
-                var item = Equipment.ByUid(uid);
+                var item = Equipment.ByUid(owner, uid);
                 if (item == null || item.Position != Equipment.Bag || !CosmeticCollection.Takes(item.Template)
                     || CosmeticCollection.Has(account, item.Template))
                 {
@@ -53,7 +53,7 @@ namespace Jondo.Unity.Server.Handlers
                 string effects = Forgemagic.Serialize(item.Effects);
                 bool whole = item.Quantity <= 1;
                 if (!DatabaseManager.DestroyCharacterItem(character, uid, 1)) continue;
-                Equipment.Remove(uid, 1);
+                Equipment.Remove(owner, uid, 1);
                 var entry = CosmeticCollection.Add(account, item.Template, effects);
                 if (entry == null) continue;
 
@@ -98,7 +98,7 @@ namespace Jondo.Unity.Server.Handlers
                     CosmeticCollection.Add(account, gid, entry.Effects);
                     continue;
                 }
-                Equipment.Add(uid, gid, entry.Quantity, Equipment.Bag, entry.Effects);
+                Equipment.Add(owner, uid, gid, entry.Quantity, Equipment.Bag, entry.Effects);
                 var item = InventoryMessages.FromCatalogue.Item(gid, Equipment.ParseEffects(entry.Effects), entry.Quantity, uid);
                 await owner.SendAsync(new ObjectAddedEvent(ObjectOrigin.OriginUndefined, new(Equipment.Bag, false, item)));
 
@@ -107,13 +107,13 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await WardrobeStateService.RefreshSelectionsAsync(owner);
                     await MapPresenceService.Live.RefreshAsync(owner, wearer, includeMap: false);
-                    await owner.SendAsync(WardrobeMessages.LookChanged(wearer));
+                    await owner.SendAsync(WardrobeMessages.LookChanged(owner, wearer));
                 }
                 await InventoryMessages.WeighAsync(owner);
                 if (wearer != null)
                 {
                     var audience = owner.Map;
-                    var refresh = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(wearer), character);
+                    var refresh = new ContextRefreshEntityLookEvent(CharacterLookBuilder.SemanticMapLook(owner, wearer), character);
                     await owner.SendAsync(refresh);
                     await audience.SendAsync(refresh, exceptSessionId: owner.Id);
                 }

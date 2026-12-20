@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
@@ -109,14 +108,22 @@ public sealed class CharacteristicRefreshTests
             else
                 await AlterationHandler.TickAsync(pipe.Session);
 
-            await pipe.Next(Op.Lzo);
-            await pipe.Next(Op.Lqn);
-            if (!fail)
+            // Both loss notifications use the owner's codec before it attempts the sheet.
+            Assert.Equal(3, codec.Frames.Count);
+            var removed = Assert.IsType<AlterationRemovedEvent>(codec.Frames[0].Content);
+            Assert.Equal(625, removed.Alteration.AlterationId);
+            var notice = Assert.IsType<TextInformationEvent>(codec.Frames[1].Content);
+            Assert.Equal(TextInformationType.TextInformationMessage, notice.MessageType);
+            Assert.Equal(InfoMessages.AlterationLost, notice.MessageId);
+            Assert.Equal("625", Assert.Single(notice.Parameters));
+
+            int sent = fail ? 2 : 3;
+            for (int i = 0; i < sent; i++)
                 Assert.Equal(RecordingCodec.Token, await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer)
                     .WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.False(pipe.FromServer.DataAvailable);
 
-            var frame = Assert.Single(codec.Frames);
+            var frame = codec.Frames[2];
             var stats = Assert.IsType<CharacterCharacteristicsEvent>(frame.Content).Stats;
             Assert.Equal(41, Detail(stats, Stat.Strength).Base);
             Assert.Equal(0, Detail(stats, Stat.Initiative).Temporary);
@@ -127,7 +134,7 @@ public sealed class CharacteristicRefreshTests
             Assert.Same(wrong, SessionContext.Actual);
 
             await AlterationHandler.TickAsync(pipe.Session);
-            Assert.Single(codec.Frames);
+            Assert.Equal(3, codec.Frames.Count);
             Assert.False(pipe.FromServer.DataAvailable);
         }
         finally
@@ -141,7 +148,7 @@ public sealed class CharacteristicRefreshTests
         => Assert.IsType<CharacterCharacteristicCaseDetailed>(
             stats.Characteristics.Single(value => value.CharacteristicId == id).CharacteristicCase).Value;
 
-    private sealed class RecordingCodec(bool fail) : IGameCodec
+    private sealed class RecordingCodec(bool failOnSheet) : IGameCodec
     {
         internal static readonly byte[] Token = [0xC7, 0x51]; // Deliberately not a protobuf message.
         internal readonly IOException Failure = new("characteristic encoding failed");
@@ -153,7 +160,7 @@ public sealed class CharacteristicRefreshTests
             Frames.Add(frame);
             Assert.IsAssignableFrom<GameEvent>(frame.Content);
             Assert.Null(frame.Uid);
-            if (fail) throw Failure;
+            if (failOnSheet && frame.Content is CharacterCharacteristicsEvent) throw Failure;
             return Token;
         }
 

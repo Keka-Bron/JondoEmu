@@ -71,6 +71,8 @@ namespace Jondo.Unity.Server.Managers
         public static bool VisibleNow(Spawn spawn)
         {
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            if (spawn.NpcId is 1527 or 1528 or 1529 && !KwismasRace.Visible(spawn,
+                Jondo.Unity.Server.Network.SessionContext.State.CharacterId, Managers.Quests.Log?.Run(KwismasRace.Quest))) return false;
             if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (NpcSulks.Away(Jondo.Unity.Server.Network.SessionContext.State.CharacterId, spawn.NpcId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;

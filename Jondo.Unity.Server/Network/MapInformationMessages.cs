@@ -116,16 +116,16 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
         {
             var actors = new List<ActorPositionInformation>
             {
-                MapActorMessages.Player(character, session.State.CellId, session.State.Orientation, session.AccountId),
+                MapActorMessages.Player(character, session.State.CellId, session.State.Orientation, session.AccountId, session),
             };
             foreach (var other in OtherPlayers(session, character.Id))
             {
                 if (DatabaseManager.GetCharacterById(other.CharacterId) is { } player)
-                    actors.Add(MapActorMessages.Player(player, other.State.CellId, other.State.Orientation, other.AccountId));
+                    actors.Add(MapActorMessages.Player(player, other.State.CellId, other.State.Orientation, other.AccountId, other));
             }
             foreach (var companion in CompanionPresence.On(session.MapId))
                 if (companion.Character.Id != character.Id)
-                    actors.Add(MapActorMessages.Player(companion.Character, companion.Cell, companion.Facing, companion.AccountId));
+                    actors.Add(MapActorMessages.Player(companion.Character, companion.Cell, companion.Facing, companion.AccountId, companion.Session));
             foreach (var group in MobSpawnManager.GetMobsForMap(session.MapId))
                 if (group.Members.Count > 0 && !FightHandler.IsGroupFighting(group.MobId)
                     && MobSpawnManager.SeenBy(session, group, session.MapId))

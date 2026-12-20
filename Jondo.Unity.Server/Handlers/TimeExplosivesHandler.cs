@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Quests;
@@ -79,7 +79,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var book = TimeExplosives.Current;
             var kind = TimeExplosives.OfDetonatorSkill(action.SkillId);
-            var verdict = TimeExplosives.Judge(kind, Equipment.HowMany, kind != null && Equipment.HowMany(kind.Detonator) > 0);
+            var verdict = TimeExplosives.Judge(kind, gid => Equipment.HowMany(session, gid), kind != null && Equipment.HowMany(session, kind.Detonator) > 0);
             if (verdict == TimeExplosives.Verdict.Nothing)
             {
                 Console.WriteLine($"[TimeExplosives] {state.CharacterName} has nothing to set off with skill {action.SkillId}.");
@@ -100,7 +100,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (place.GuardedBy == 0)
                 {
-                    await Equipment.TakeAsync(stream, kind.Explosive, 1);
+                    await Equipment.TakeAsync(session, kind.Explosive, 1);
                     TimeExplosives.Reroll(state.CharacterId);
                     Console.WriteLine($"[TimeExplosives] {state.CharacterName} sets off explosive {kind.Explosive} on {mapId}.");
                     await Quests.TickAsync(session, book.Quest, place.Objective);
@@ -115,7 +115,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             else if (state.ElementsUsed.Contains(place.BeatenMark))
             {
-                await Equipment.TakeAsync(stream, kind.Explosive, 1);
+                await Equipment.TakeAsync(session, kind.Explosive, 1);
                 TimeExplosives.Reroll(state.CharacterId);
                 Console.WriteLine($"[TimeExplosives] {state.CharacterName} sets off the guarded explosive on {mapId}.");
                 await Quests.TickAsync(session, book.Quest, place.GuardedBy);
@@ -141,12 +141,9 @@ namespace Jondo.Unity.Server.Handlers
         private static Task RedeclareAsync(GameSession session, RegisteredInteractive interactive)
         {
             if (session.State.IsInFight) return Task.CompletedTask;
-            var declaration = Pb.New().Var(1, 1);
-            foreach (var action in VisibleActions(interactive, session.State.CharacterId) ?? interactive.Actions)
-                declaration.Msg(4, Pb.New().Var(1, action.SkillInstanceId).Var(2, action.SkillId).VarIfNotZero(3, action.SkillNameId));
-            declaration.Var(5, interactive.Element.Id).Var(6, interactive.Type);
-            return Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream,
-                ConnectionProtocol.Push(Op.Iwm, Pb.New().Msg(3, declaration).Build()));
+            using var context = SessionContext.Push(session);
+            var declaration = MapInteractiveMessages.Registered(interactive, session.AccountId).Element;
+            return session.SendAsync(new InteractiveElementUpdatedEvent(declaration));
         }
     }
 }

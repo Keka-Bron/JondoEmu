@@ -23,6 +23,8 @@ namespace Jondo.Unity.Server.Managers
     /// <code>
     ///   AccountContacts (AccountId, OtherId, Kind)   Kind 0 contact, 1 blocked
     ///   AccountConnectionWarnings (AccountId)        warned when a mutual friend connects
+    ///   AccountAchievementWarnings (AccountId)       warned when a contact completes an achievement
+    ///   AccountPermanentDeathWarnings (AccountId)    warned when a contact dies for good
     /// </code>
     /// <para>
     /// Ignoring lasts the session: it is kept in memory and forgotten when the account leaves.
@@ -156,7 +158,33 @@ namespace Jondo.Unity.Server.Managers
         /// Whether the account wants to hear when a mutual friend connects: the friends window's
         /// «Avertir quand mes amis se connectent», kept in world.db as AccountConnectionWarnings.
         /// </summary>
-        public static bool WarnsOnConnection(long accountId)
+        public static bool WarnsOnConnection(long accountId) => Warns(ConnectionWarnings, accountId);
+
+        public static void SetWarnsOnConnection(long accountId, bool warns) => SetWarns(ConnectionWarnings, accountId, warns);
+
+        /// <summary>
+        /// Whether the account wants to hear when a contact completes an achievement: a toggle of
+        /// Options' game category (kpb), kept in world.db as AccountAchievementWarnings.
+        /// </summary>
+        public static bool WarnsOnAchievement(long accountId) => Warns(AchievementWarnings, accountId);
+
+        public static void SetWarnsOnAchievement(long accountId, bool warns) => SetWarns(AchievementWarnings, accountId, warns);
+
+        /// <summary>
+        /// Whether the account wants to hear when a contact's character dies for good (the hardcore
+        /// servers' permanent death): a toggle of Options' game category (koc), kept in world.db as
+        /// AccountPermanentDeathWarnings.
+        /// </summary>
+        public static bool WarnsOnPermanentDeath(long accountId) => Warns(PermanentDeathWarnings, accountId);
+
+        public static void SetWarnsOnPermanentDeath(long accountId, bool warns) => SetWarns(PermanentDeathWarnings, accountId, warns);
+
+        private const string ConnectionWarnings = "AccountConnectionWarnings";
+        private const string AchievementWarnings = "AccountAchievementWarnings";
+        private const string PermanentDeathWarnings = "AccountPermanentDeathWarnings";
+
+        /// <summary>Whether the account is in one of the warning tables, each a set of accounts.</summary>
+        private static bool Warns(string table, long accountId)
         {
             if (accountId <= 0) return false;
             try
@@ -164,18 +192,18 @@ namespace Jondo.Unity.Server.Managers
                 EnsureTable();
                 using var connection = Open();
                 using var command = connection.CreateCommand();
-                command.CommandText = "SELECT 1 FROM AccountConnectionWarnings WHERE AccountId = $a;";
+                command.CommandText = $"SELECT 1 FROM {table} WHERE AccountId = $a;";
                 command.Parameters.AddWithValue("$a", accountId);
                 return command.ExecuteScalar() != null;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Contacts] Could not read the connection warning of {accountId}: {ex.Message}");
+                Console.WriteLine($"[Contacts] Could not read {table} of {accountId}: {ex.Message}");
                 return false;
             }
         }
 
-        public static void SetWarnsOnConnection(long accountId, bool warns)
+        private static void SetWarns(string table, long accountId, bool warns)
         {
             if (accountId <= 0) return;
             try
@@ -184,14 +212,14 @@ namespace Jondo.Unity.Server.Managers
                 using var connection = Open();
                 using var command = connection.CreateCommand();
                 command.CommandText = warns
-                    ? "INSERT OR IGNORE INTO AccountConnectionWarnings (AccountId) VALUES ($a);"
-                    : "DELETE FROM AccountConnectionWarnings WHERE AccountId = $a;";
+                    ? $"INSERT OR IGNORE INTO {table} (AccountId) VALUES ($a);"
+                    : $"DELETE FROM {table} WHERE AccountId = $a;";
                 command.Parameters.AddWithValue("$a", accountId);
                 command.ExecuteNonQuery();
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[Contacts] Could not save the connection warning of {accountId}: {ex.Message}");
+                Console.WriteLine($"[Contacts] Could not save {table} of {accountId}: {ex.Message}");
             }
         }
 
@@ -238,6 +266,10 @@ namespace Jondo.Unity.Server.Managers
                         Kind      INTEGER NOT NULL,
                         PRIMARY KEY (AccountId, OtherId, Kind));
                     CREATE TABLE IF NOT EXISTS AccountConnectionWarnings (
+                        AccountId INTEGER NOT NULL PRIMARY KEY);
+                    CREATE TABLE IF NOT EXISTS AccountAchievementWarnings (
+                        AccountId INTEGER NOT NULL PRIMARY KEY);
+                    CREATE TABLE IF NOT EXISTS AccountPermanentDeathWarnings (
                         AccountId INTEGER NOT NULL PRIMARY KEY);";
                 create.ExecuteNonQuery();
                 _tableReady = true;

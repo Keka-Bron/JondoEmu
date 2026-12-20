@@ -53,23 +53,23 @@ namespace Jondo.Unity.Server.Managers
         private static readonly ConcurrentDictionary<long, IReadOnlyList<Worn>> _known = new();
 
         /// <summary>The bonus slots of the character in session, remembered for the others to see.</summary>
-        public static IReadOnlyList<Worn> Current()
+        public static IReadOnlyList<Worn> Current(GameSession session)
         {
-            long me = SessionContext.State.CharacterId;
-            var worn = Equipment.All.Where(i => BonusSlots.IsBonusSlot(i.Position))
+            long me = session.CharacterId;
+            var worn = Equipment.All(session).Where(i => BonusSlots.IsBonusSlot(i.Position))
                                     .Select(i => new Worn(i.Uid, i.Position, i.Effects.ToList()))
                                     .ToList();
-            worn.AddRange(Equipment.All.Where(i => !BonusSlots.IsBonusSlot(i.Position) && CarriedFollowers.IsCarried(i.Template))
+            worn.AddRange(Equipment.All(session).Where(i => !BonusSlots.IsBonusSlot(i.Position) && CarriedFollowers.IsCarried(i.Template))
                                        .Select(i => Carried(i.Uid, i.Template)));
             if (me != 0) _known[me] = worn;
             return worn;
         }
 
         /// <summary>Any character's bonus slots: his session's when it is his.</summary>
-        public static IReadOnlyList<Worn> Of(long characterId)
+        public static IReadOnlyList<Worn> Of(GameSession? session, long characterId)
         {
             if (characterId == 0) return Array.Empty<Worn>();
-            if (characterId == SessionContext.State.CharacterId) return Current();
+            if (session != null && characterId == session.CharacterId) return Current(session);
             return _known.GetOrAdd(characterId, Read);
         }
 

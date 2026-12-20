@@ -119,7 +119,7 @@ public sealed class ShopRemodelTests
             await using var pipe = await ClientPipe.OpenAsync(Account + 3, character, Map);
             using var actor = SessionContext.Push(pipe.Session);
             Assert.True(DatabaseManager.LoadCharacter(character));
-            Equipment.LoadFrom(character);
+            Equipment.LoadFrom(pipe.Session);
             long potion = Give(character, ClassPotion, mirror: true);
             Assert.Equal(0, RemodelHandler.MaximumClassLevel(ClassPotion));
             await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), new(pipe.Session, new GameEntryBackend()));
@@ -145,7 +145,7 @@ public sealed class ShopRemodelTests
             await using var pipe = await ClientPipe.OpenAsync(Account + 1, character, Map);
             using var actor = SessionContext.Push(pipe.Session);
             Assert.True(DatabaseManager.LoadCharacter(character));
-            Equipment.LoadFrom(character);
+            Equipment.LoadFrom(pipe.Session);
             long potion = Give(character, ClassFortyPotion, mirror: true);
             await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), new(pipe.Session, new GameEntryBackend()));
             Assert.Equal(40, RemodelHandler.MaximumClassLevel(ClassFortyPotion));
@@ -257,7 +257,7 @@ public sealed class ShopRemodelTests
             await using var pipe = await ClientPipe.OpenAsync(Account + 4, character, Map);
             using var actor = SessionContext.Push(pipe.Session);
             Assert.True(DatabaseManager.LoadCharacter(character));
-            Equipment.LoadFrom(character);
+            Equipment.LoadFrom(pipe.Session);
             long potion = Give(character, NamePotion, mirror: true);
             await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), new(pipe.Session, new GameEntryBackend()));
             Assert.Equal(potion, (await pipe.NextEvent<ObjectDeletedEvent>()).ObjectUid);
@@ -400,7 +400,7 @@ public sealed class ShopRemodelTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, character, gid, 1, Equipment.Bag, ""));
-        if (mirror) Equipment.Add(uid, gid, 1, Equipment.Bag, "");
+        if (mirror) Equipment.Add(SessionContext.Current, uid, gid, 1, Equipment.Bag, "");
         return uid;
     }
 

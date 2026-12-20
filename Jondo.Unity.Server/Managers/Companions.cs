@@ -1,3 +1,4 @@
+using Jondo.Unity.Server.Network;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -88,7 +89,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The companion the character in session wears, or null.</summary>
         public static Companion? Worn()
         {
-            var item = Equipment.InSlot(Equipment.CompanionSlot);
+            var item = Equipment.InSlot(SessionContext.Current, Equipment.CompanionSlot);
             return item == null ? null : Of(IdOf(item.Effects));
         }
 

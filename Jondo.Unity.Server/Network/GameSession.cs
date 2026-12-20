@@ -143,8 +143,15 @@ namespace Jondo.Unity.Server.Network
 
         public async Task SendAsync(GameEvent message)
         {
-            await SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)))));
-            await Jondo.Unity.Server.Handlers.ItemBarHandler.FollowNewStacksAsync(this, message);
+            ArgumentNullException.ThrowIfNull(message);
+            if (Managers.InvisibleItems.Hides(message)) return;
+
+            await SendAsync(_codec.Encode(new GameFrame(message)));
+
+            if (message is InventoryWeightEvent)
+                await Handlers.OverloadRestriction.SyncAsync(this);
+
+            await Handlers.ItemBarHandler.FollowNewStacksAsync(this, message);
         }
 
         public Task SendAsync(GameResponse message, int uid)

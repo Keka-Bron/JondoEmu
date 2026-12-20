@@ -50,7 +50,7 @@ namespace Jondo.Unity.Tests.Content
             Assert.Equal(523273, tree!.Line(21163)!.Choice(25454)!.RequiresOpenElement);
             Assert.Equal(0, Choice(1199).RequiresOpenElement);
             Assert.Equal(0, tree.Line(21163)!.Choice(25454)!.OtherPlayerCell);
-            Assert.Null(Choice(1199).OtherPlayerCell);
+            Assert.Equal(-1, Choice(1199).OtherPlayerCell);
         }
 
         [Fact]

@@ -144,6 +144,7 @@ namespace Jondo.Unity.Server.Handlers
             await me.Map.SendAsync(InteractiveUseMessages.Started(me, elementId, skillId));
             await me.SendAsync(new Game.ExchangeBidBuyerStartedEvent(Conditions(house)));
             await InventoryAsync(me);
+            await RefreshAveragePricesAsync(me);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} opens {house.Name} ({house.Id}) at element {elementId}.");
         }
 
@@ -173,6 +174,7 @@ namespace Jondo.Unity.Server.Handlers
             if (selling) await me.SendAsync(SellerWindow(me, house));
             else await me.SendAsync(new Game.ExchangeBidBuyerStartedEvent(Conditions(house)));
             await InventoryAsync(me);
+            if (!selling) await RefreshAveragePricesAsync(me);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} switches {house.Name} to {(selling ? "selling" : "buying")}.");
         }
 
@@ -269,11 +271,35 @@ namespace Jondo.Unity.Server.Handlers
         /// server's answer to every one of the captures' 140 ivp. The client replaces its whole
         /// table with it (elx), so an item missing from it reads «average price unavailable».
         /// </summary>
-        public static Task AveragePricesAsync(GameSession session)
-            => session.SendAsync(new Game.ObjectAveragePricesEvent(
+        public static async Task AveragePricesAsync(GameSession session)
+        {
+            // Read before the prices: a sale in between leaves this copy marked old, not the reverse.
+            long version = MarketplaceListings.SalesVersion;
+            await session.SendAsync(new Game.ObjectAveragePricesEvent(
                 MarketplaceEvents.WithReferences(MarketplaceListings.AveragePrices())
                     .Select(row => new Game.ObjectAveragePrice(row.Gid, row.Price))
                     .ToArray()));
+            session.State.AveragePricesVersion = version;
+        }
+
+        /// <summary>
+        /// The ivi table again, unasked, if a sale has changed the averages since this client got it.
+        /// </summary>
+        /// <remarks>
+        /// The client asks ivp on entering the world and again only now and then (the captures' 140
+        /// come at world entry and after fights, never around a marketplace), and
+        /// the buy window's «Precio medio» column and detail are read off that table, so after a sale
+        /// they showed the old figure (or none) while the sell window's kcq had the new one. The real
+        /// server sends no ivi on opening the window (E 270-276) nor after a purchase (E 213-219): its
+        /// averages are its own statistic and need not move with each sale, where ours do. So it is
+        /// INFERRED, and sent only when the copy is out of date: on opening the marketplace to buy, on
+        /// switching it to buy, and to the buyer after a purchase. The client replaces its whole table
+        /// with every ivi (elx), asked for or not.
+        /// </remarks>
+        internal static Task RefreshAveragePricesAsync(GameSession session)
+            => session.State.AveragePricesVersion == MarketplaceListings.SalesVersion
+                ? Task.CompletedTask
+                : AveragePricesAsync(session);
 
         /// <summary>
         /// The «Cours du marché» window (MarketPrice) asks for an item's price history with itj
@@ -326,11 +352,12 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var now = Clock();
-            var bought = MarketplaceListings.Buy(house, offerId, lot, price, me.CharacterId, now, out var refusal);
+            var bought = MarketplaceListings.Buy(house, offerId, lot, price, me.CharacterId, AccountOf(me), now, out var refusal);
             if (bought == null)
             {
                 Console.WriteLine($"[Marketplaces] {me.CharacterId} cannot buy offer {offerId} x{lot} at {price}: {refusal}.");
-                await WarningAsync(me, InfoMessages.MarketplaceSoldOut);
+                await WarningAsync(me, refusal == MarketplaceListings.Refusal.OwnLot
+                    ? InfoMessages.MarketplaceOwnLot : InfoMessages.MarketplaceSoldOut);
                 return;
             }
             var (listing, offer) = bought.Value;
@@ -338,7 +365,7 @@ namespace Jondo.Unity.Server.Handlers
             using var actor = SessionContext.Push(me); // Character persistence and the bag mirror.
             me.State.Kamas -= listing.Price;
             DatabaseManager.SaveCurrentCharacter();
-            var received = TradeHandler.Receive(listing.Gid, listing.Quantity, MarketplaceEvents.PurchasedEffects(listing));
+            var received = TradeHandler.Receive(me, listing.Gid, listing.Quantity, MarketplaceEvents.PurchasedEffects(listing));
             if (received == null)
             {
                 me.State.Kamas += listing.Price;
@@ -358,6 +385,7 @@ namespace Jondo.Unity.Server.Handlers
             await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.Purchase,
                 [listing.Gid.ToString(), received.Value.Uid.ToString(), listing.Quantity.ToString(), listing.Price.ToString()]));
             await me.SendAsync(new Game.ExchangeBidHouseBuyResultEvent(true));
+            await RefreshAveragePricesAsync(me);
             if (paid) await NotifySellerPaidAsync(listing);
             MarketplaceEvents.Bought(listing, me.CharacterId);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} buys {listing.Gid} x{listing.Quantity} for " +
@@ -385,9 +413,9 @@ namespace Jondo.Unity.Server.Handlers
             var window = WindowOf(me, out var house);
             if (window == null || !window.Selling) return;
             var (price, uid, lot) = request;
-            using var actor = SessionContext.Push(me); // Equipment and character persistence.
+            using var actor = SessionContext.Push(me); // Character persistence.
 
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(me, uid);
             if (item == null || item.Position != Equipment.Bag || price <= 0 || house.LotIndex(lot) < 0
                 || item.Quantity < lot || ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow))
             {
@@ -421,14 +449,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var given = TradeHandler.Give(uid, lot);
+            var given = TradeHandler.Give(me, uid, lot);
             if (given == null) return;
             var added = MarketplaceListings.Add(house, me.CharacterId, account, given.Value.Gid, template.Type,
                                                 lot, given.Value.Effects, price, Clock());
             if (added == null)
             {
                 // Could not be written: the lot goes back where it was.
-                var back = TradeHandler.Receive(given.Value.Gid, lot, given.Value.Effects);
+                var back = TradeHandler.Receive(me, given.Value.Gid, lot, given.Value.Effects);
                 await me.SendAsync(given.Value.Update);
                 if (back != null) await me.SendAsync(back.Value.Update);
                 return;
@@ -466,7 +494,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             var (listing, offer) = taken.Value;
 
-            var received = CommissionHandler.As(me, () => TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects));
+            var received = TradeHandler.Receive(me, listing.Gid, listing.Quantity, listing.Effects);
             if (received == null)
             {
                 Console.WriteLine($"[Marketplaces] Listing {listing.Id} could not reach {me.CharacterId}'s bag.");
@@ -608,7 +636,7 @@ namespace Jondo.Unity.Server.Handlers
             var seller = SessionRegistry.FindByCharacter(listing.SellerCharacterId);
             if (seller != null && seller.IsInWorld)
             {
-                var received = CommissionHandler.As(seller, () => TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects));
+                var received = TradeHandler.Receive(seller, listing.Gid, listing.Quantity, listing.Effects);
                 if (received != null)
                 {
                     await seller.SendAsync(received.Value.Update);

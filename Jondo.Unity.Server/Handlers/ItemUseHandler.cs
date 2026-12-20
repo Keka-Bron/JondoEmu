@@ -3,7 +3,6 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -52,10 +51,10 @@ namespace Jondo.Unity.Server.Handlers
             int used = 0;
             for (; used < count; used++)
             {
-                int before = Equipment.ByUid(uid)?.Quantity ?? 0;
+                int before = Equipment.ByUid(session, uid)?.Quantity ?? 0;
                 if (before <= 0) break;
                 await UseOneAsync(session, uid);
-                if ((Equipment.ByUid(uid)?.Quantity ?? 0) >= before) break;
+                if ((Equipment.ByUid(session, uid)?.Quantity ?? 0) >= before) break;
             }
             Console.WriteLine($"[Items] {SessionContext.State.CharacterName} uses {used} of {count} asked of uid {uid}.");
         }
@@ -63,7 +62,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task UseOneAsync(GameSession session, long uid)
         {
             var stream = session.Stream;
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null || item.Quantity <= 0) return;
 
             if (await SoulCaptureHandler.TryReleaseAsync(session, item)) return;
@@ -83,7 +82,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // An alliance prism: the subarea held by the alliance, the prism where the user stands.
             if (await PrismHandler.TryPlaceAsync(stream, item)) return;
-            if (await ConquestHandler.UseRolePotionAsync(stream, item)) return;
+            if (await ConquestHandler.UseRolePotionAsync(session, item)) return;
 
             // A travel item: the recall potion, a city's, one's home, an ankla's choice.
             if (await TravelItemHandler.TryUseAsync(session, item)) return;
@@ -152,7 +151,7 @@ namespace Jondo.Unity.Server.Handlers
                                       Count: Math.Max(1, e.DiceSide)))
                         .Where(g => g.Template > 0).ToList();
                     bool kept = gains.RemoveAll(g => g.Template == item.Template) > 0;
-                    if (!kept) await Equipment.TakeAsync(stream, item.Template, 1);
+                    if (!kept) await Equipment.TakeAsync(session, item.Template, 1);
                     foreach (var (template, count) in gains)
                     {
                         // A follower walks behind the character instead of going to the bag: the
@@ -162,9 +161,7 @@ namespace Jondo.Unity.Server.Handlers
                             ? await Managers.QuestFollowers.GiveAsync(stream, template, count)
                             : await WorkshopHandler.GiveAsync(stream, template, count);
                         if (!handed) continue;
-                        await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                            ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained,
-                                count.ToString(), template.ToString())));
+                        await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, template));
                     }
 
                     // And where it takes the character (826 or 1155, a map reference of the client's
@@ -214,8 +211,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!await SpendOneAsync(session, uid)) return;
                 if (await WorkshopHandler.GiveAsync(stream, sign, 1))
-                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", sign.ToString())));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, sign));
                 Console.WriteLine($"[Items] Sign holder {item.Template} (uid {uid}) opened: sign {sign}.");
                 return;
             }
@@ -258,12 +254,11 @@ namespace Jondo.Unity.Server.Handlers
 
             var given = LootBoxes.Open(opened.Group, opened.Draws, Random.Shared);
             TreasureQuests.ReplaceMilivarPoints(item.Template, given,
-                Equipment.HowMany(TreasureQuests.MilivarPoint));
+                Equipment.HowMany(session, TreasureQuests.MilivarPoint));
             foreach (var (gid, quantity) in given)
             {
                 if (!await WorkshopHandler.GiveAsync(stream, gid, quantity)) continue;
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, quantity.ToString(), gid.ToString())));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, quantity, gid));
             }
 
             // And its kamas, when it has some.
@@ -277,9 +272,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (effect.EffectId != ExperienceItemHandler.JobExperienceEffect || effect.DiceSide <= 0 || effect.Value <= 0) continue;
                 if (!JobManager.TryGet(effect.DiceSide, out _)) continue;
                 await WorkshopHandler.GiveJobExperienceAsync(session, effect.DiceSide, effect.Value, bonus: false);
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.JobExperienceGained, effect.Value.ToString(),
-                                                          effect.DiceSide.ToString())));
+                await session.SendAsync(InfoMessages.Message(InfoMessages.JobExperienceGained,
+                    effect.Value.ToString(), effect.DiceSide.ToString()));
             }
 
             await InventoryMessages.WeighAsync(session);
@@ -327,8 +321,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (template, count) in gains)
             {
                 if (!await WorkshopHandler.GiveAsync(stream, template, count)) continue;
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, count.ToString(), template.ToString())));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, template));
             }
             Console.WriteLine($"[Items] Item {item.Template} used for a quest: turned into {string.Join(", ", gains.Select(g => $"{g.Count} x {g.Template}"))}.");
             return true;
@@ -377,11 +370,11 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task<bool> SpendOneAsync(GameSession session, long uid, bool weigh = true)
         {
             using var context = SessionContext.Push(session);
-            var item = Equipment.ByUid(uid);
+            var item = Equipment.ByUid(session, uid);
             if (item == null || item.Quantity <= 0) return false;
             int left = item.Quantity - 1;
             if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, uid, 1)) return false;
-            Equipment.Remove(uid, 1);
+            Equipment.Remove(session, uid, 1);
             await ReportSpendAsync(session, item.Template, uid, left, 1, weigh);
             return true;
         }
@@ -439,15 +432,13 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task<bool> TryStartQuestAsync(GameSession session, Equipment.Item item)
         {
-            var stream = session.Stream!;
             int questId = QuestStartedBy(DatabaseManager.GetItemEffectsData(
                 DatabaseManager.GetItemTemplatePossibleEffects(item.Template)));
             if (questId == 0) return false;
 
             if (Quests.Log?.Active(questId) == true)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, QuestHandler.AlreadyStarted)));
+                await session.SendAsync(InfoMessages.Error(QuestHandler.AlreadyStarted));
                 return true;
             }
 
@@ -457,14 +448,13 @@ namespace Jondo.Unity.Server.Handlers
             string criterion = DatabaseManager.GetItemTemplateCriterion(item.Template);
             if (!StartCriterionHolds(criterion, questId, PlayerCriteria.ResolverFor(SessionContext.State.MapId)))
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await session.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                 Console.WriteLine($"[Items] {SessionContext.State.CharacterName} cannot start quest {questId} with item {item.Template}: «{criterion}».");
                 return true;
             }
 
             if (!await Quests.StartSharedAsync(session, questId, () =>
-                Equipment.HowMany(item.Template) > 0
+                Equipment.HowMany(session, item.Template) > 0
                 && StartCriterionHolds(criterion, questId, PlayerCriteria.ResolverFor(SessionContext.State.MapId))))
                 Console.WriteLine($"[Items] {SessionContext.State.CharacterName} cannot start quest {questId} with item {item.Template}.");
             return true;
@@ -477,17 +467,15 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task UseForQuestAsync(GameSession session, Equipment.Item item, Managers.ItemUses.Use use)
         {
-            var stream = session.Stream!;
             if (session.State.IsInFight || session.State.FightId != 0) return;
             if (use.StartsQuest != 0)
             {
                 string criterion = DatabaseManager.GetItemTemplateCriterion(item.Template);
-                bool Open() => Equipment.HowMany(item.Template) > 0
+                bool Open() => Equipment.HowMany(session, item.Template) > 0
                     && StartCriterionHolds(criterion, use.StartsQuest, PlayerCriteria.ResolverFor(SessionContext.State.MapId));
                 if (!Open() || !await Quests.StartSharedAsync(session, use.StartsQuest, Open))
                 {
-                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                    await session.SendAsync(InfoMessages.Error(InfoMessages.RequirementsNotMet));
                     return;
                 }
             }
@@ -499,9 +487,9 @@ namespace Jondo.Unity.Server.Handlers
 
             await SpendOneAsync(session, item.Uid);
             if (use.Says != 0)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(use.Says)));
-            if (use.TakesAlteration != 0) await AlterationHandler.LoseAsync(stream, use.TakesAlteration);
-            if (use.GivesAlteration != 0) await AlterationHandler.GainAsync(stream, use.GivesAlteration);
+                await session.SendAsync(InfoMessages.Message(use.Says));
+            if (use.TakesAlteration != 0) await AlterationHandler.LoseAsync(session, use.TakesAlteration);
+            if (use.GivesAlteration != 0) await AlterationHandler.GainAsync(session, use.GivesAlteration);
         }
 
         /// <summary>
@@ -510,8 +498,5 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static Task WeighAsync(NetworkStream stream)
             => InventoryMessages.WeighAsync(SessionContext.Current);
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

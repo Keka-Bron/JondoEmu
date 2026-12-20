@@ -4,7 +4,7 @@ using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Server.Mods;
@@ -55,7 +55,10 @@ namespace Jondo.Unity.Server.Bots
         private const int CraftsPerErrand = 9, SalesPerErrand = 6;
 
         private Outfitter.Element MyElement => IsPlayerbotManaged && PartyBreed == 7
-            ? Outfitter.Element.Intelligence : (Outfitter.Element)(_number % Elements.Length);
+            ? Outfitter.Element.Intelligence : Elements[_number % Elements.Length];
+
+        private Task EquipAsync(long uid, int position)
+            => SendAsync(new Game.ObjectSetPositionRequest(1, checked((int)uid), position));
 
         /// <summary>Its trades raised to its level before it comes in, the way its level was drawn.</summary>
         internal static void RaiseTradesOffline(long character, int level)
@@ -264,7 +267,7 @@ namespace Jondo.Unity.Server.Bots
 
         private static int HowMany(GameSession session, int gid) => Bag(session).Where(i => i.Template == gid).Sum(i => i.Quantity);
 
-        /// <summary>Puts the plan on: each planned piece from the bag to its slot (iuk).</summary>
+        /// <summary>Move each planned piece from the bag to its slot.</summary>
         private async Task PutOnAsync(GameSession session, Outfitter.Plan plan, CancellationToken stop)
         {
             foreach (var (slot, piece) in plan.Slots)
@@ -273,7 +276,7 @@ namespace Jondo.Unity.Server.Bots
                 if (WornIn(session, slot)?.Template == piece.Gid) continue;
                 var item = InBag(session, piece.Gid);
                 if (item == null) continue;
-                await SendAsync(Op.Iuk, Pb.New().Var(1, 1).Var(2, item.Uid).Var(3, slot).Build());
+                await EquipAsync(item.Uid, slot);
                 await Task.Delay(IsLobbyBot ? 120 : 400, stop);
             }
         }
@@ -291,7 +294,7 @@ namespace Jondo.Unity.Server.Bots
             return null;
         }
 
-        /// <summary>To the nearest counter of a marketplace, opened (iwo), the work done, and closed (kla).</summary>
+        /// <summary>Visit the nearest marketplace counter and close the exchange after use.</summary>
         private async Task<bool> AtCounterAsync(GameSession session, int house, Func<Task> work, CancellationToken stop)
         {
             if (!await GoToAsync(session, m => CounterOn(m, house) != null, stop))
@@ -319,7 +322,7 @@ namespace Jondo.Unity.Server.Bots
             }
             finally
             {
-                await SendAsync(Op.Kla);
+                await SendAsync(new Game.DialogLeaveRequest());
                 await Task.Delay(300, stop);
             }
         }
@@ -350,7 +353,7 @@ namespace Jondo.Unity.Server.Bots
             return best;
         }
 
-        /// <summary>Each of these items bought, a lot of one, the cheapest (kbm).</summary>
+        /// <summary>Buy the cheapest single-item lot of each item.</summary>
         private async Task BuyEachAsync(GameSession session, IEnumerable<int> gids, CancellationToken stop)
         {
             foreach (int gid in gids)
@@ -358,7 +361,7 @@ namespace Jondo.Unity.Server.Bots
                 var offer = CheapestOffer(EquipmentHouse, gid, 1, Budget(session));
                 if (offer == null) continue;
                 if (!ReserveMarketAction(session, offer.Value.Price)) break;
-                await SendAsync(Op.Kbm, Pb.New().Var(1, offer.Value.Offer).Var(2, offer.Value.Price).Var(3, 1).Build());
+                await SendAsync(new Game.ExchangeBidHouseBuyRequest(checked((int)offer.Value.Offer), offer.Value.Price, 1));
                 await Task.Delay(500, stop);
             }
         }
@@ -384,7 +387,7 @@ namespace Jondo.Unity.Server.Bots
                 if (offer == null) break;
                 if (!ReserveMarketAction(session, offer.Value.Price)) break;
                 int had = HowMany(session, gid);
-                await SendAsync(Op.Kbm, Pb.New().Var(1, offer.Value.Offer).Var(2, offer.Value.Price).Var(3, size).Build());
+                await SendAsync(new Game.ExchangeBidHouseBuyRequest(checked((int)offer.Value.Offer), offer.Value.Price, size));
                 await Task.Delay(500, stop);
                 int got = HowMany(session, gid) - had;
                 if (got <= 0) break;
@@ -444,10 +447,10 @@ namespace Jondo.Unity.Server.Bots
                             continue;
                         }
                         int had = HowMany(session, recipe.ResultId);
-                        await SendAsync(Op.Kew, Pb.New().Var(2, recipe.ResultId).Build());
+                        await SendAsync(new Game.ExchangeSetCraftRecipeRequest(recipe.ResultId));
                         await Task.Delay(400, stop);
                         ThrowIfAutonomousPartyPriority();
-                        await SendAsync(Op.Kep, Pb.New().Var(1, 1).Build());
+                        await SendAsync(new Game.ExchangeReadyRequest(true));
                         await Task.Delay(900, stop);
                         if (HowMany(session, recipe.ResultId) <= had)
                             SimulatedPlayers.Journal($"{_name} could not craft {recipe.ResultId} (recipe level {recipe.ResultLevel}, " +
@@ -474,11 +477,10 @@ namespace Jondo.Unity.Server.Bots
             {
                 foreach (var (gid, quantity) in items)
                 {
-                    if (!await Equipment.GiveAsync(stream, gid, quantity)) continue;
+                    if (!await Equipment.GiveAsync(session, gid, quantity)) continue;
                     session.State.Kamas = Math.Max(0, session.State.Kamas - Outfitter.BasePrice(gid) * quantity);
                 }
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(session.State.Kamas)));
+                await session.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(session.State.Kamas));
                 DatabaseManager.SaveCurrentCharacter();
             }
         }
@@ -493,7 +495,7 @@ namespace Jondo.Unity.Server.Bots
             return null;
         }
 
-        /// <summary>To the nearest bench of a skill, opened (iwo), the work done, and closed (kla).</summary>
+        /// <summary>Visit the nearest bench for a skill and close the exchange after use.</summary>
         private async Task<bool> AtBenchAsync(GameSession session, int skill, Func<Task> work, CancellationToken stop)
         {
             if (!await GoToAsync(session, m => BenchOn(m, skill) != null, stop))
@@ -521,7 +523,7 @@ namespace Jondo.Unity.Server.Bots
             }
             finally
             {
-                await SendAsync(Op.Kla);
+                await SendAsync(new Game.DialogLeaveRequest());
                 await Task.Delay(300, stop);
             }
         }
@@ -545,7 +547,7 @@ namespace Jondo.Unity.Server.Bots
 
         /// <summary>
         /// What it no longer wears, and the resources it has ten or more of, put on sale: at the
-        /// equipment counter the one, at the resources counter the other (iov «Vender», then kge).
+        /// equipment counter the one, at the resources counter the other.
         /// </summary>
         private async Task<int> SellAsync(GameSession session, Outfitter.Plan plan, CancellationToken stop)
         {
@@ -596,7 +598,7 @@ namespace Jondo.Unity.Server.Bots
         {
             if (!Marketplaces.TryGet(houseId, out var house)) return;
             ThrowIfAutonomousPartyPriority();
-            await SendAsync(Op.Iov, Pb.New().Var(1, MarketplaceProtocol.SellAction).Var(3, MarketplaceProtocol.NoNpc).Build());
+            await SendAsync(new Game.NpcGenericActionRequest(MarketplaceProtocol.SellAction, 0, (int)MarketplaceProtocol.NoNpc));
             await Task.Delay(500, stop);
             foreach (var (uid, template, lot) in lots)
             {
@@ -616,7 +618,7 @@ namespace Jondo.Unity.Server.Bots
                     using (await session.EnterTurnAsync())
                     using (SessionContext.Push(session))
                     {
-                        var item = Equipment.ByUid(uid);
+                        var item = Equipment.ByUid(session, uid);
                         int reserve = Math.Max(houseId == ResourceHouse ? 30 : 0, QuestReserveFor(template));
                         stillSurplus = item != null && item.Position == Equipment.Bag
                             && item.Template == template && item.Quantity >= lot && item.Quantity - lot >= reserve;
@@ -624,7 +626,7 @@ namespace Jondo.Unity.Server.Bots
                     if (!stillSurplus) continue;
                 }
                 if (!ReserveMarketAction(session, tax, listing: true)) break;
-                await SendAsync(Op.Kge, Pb.New().Var(1, price).Var(2, uid).Var(3, lot).Build());
+                await SendAsync(new Game.ExchangeObjectMovePricedRequest(price, checked((int)uid), lot));
                 await Task.Delay(400, stop);
             }
         }

@@ -1204,7 +1204,7 @@ namespace Jondo.Unity.Server.Handlers
             var ficha = DatabaseManager.GetCharacterById(who.CharacterId);
             if (ficha == null) return;
 
-            await who.Map.SendAsync(MapActorMessages.Refreshed(ficha, who.State.CellId, who.State.Orientation, who.AccountId),
+            await who.Map.SendAsync(MapActorMessages.Refreshed(who, ficha, who.State.CellId, who.State.Orientation, who.AccountId),
                 exceptSessionId: who.Id, fightId: 0);
         }
     }

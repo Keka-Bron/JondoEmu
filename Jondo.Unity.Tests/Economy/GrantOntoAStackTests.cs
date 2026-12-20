@@ -25,9 +25,10 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, 191105026, "Larva");
-                using (SessionContext.Push(pipe.Session))
+                var other = GameSession.SinSocket();
+                using (SessionContext.Push(other))
                 {
-                    Equipment.LoadFrom(Character);
+                    Equipment.LoadFrom(pipe.Session);
                     var first = await Equipment.GrantAsync(pipe.Session, Larva, 1);
                     if (first == null) return;   // no item data
                     Assert.Equal(Op.Iua, (await pipe.NextAny()).Opcode);
@@ -38,8 +39,22 @@ namespace Jondo.Unity.Tests.Economy
                     // top of the stack the client already shows.
                     Assert.Equal(first.Uid, second!.Uid);
                     Assert.Equal(Op.Ivj, (await pipe.NextAny()).Opcode);
-                    Assert.Equal(2, Equipment.HowMany(Larva));
+                    Assert.Equal(2, Equipment.HowMany(pipe.Session, Larva));
                     Assert.Equal(1, RowsOf(Larva));
+                    Assert.Equal(2, pipe.Session.State.GetInventoryItem(first.Uid)!.Quantity);
+                    Assert.Contains(Larva, pipe.Session.State.ItemsArrived.Keys);
+
+                    Assert.True(await Equipment.TakeAsync(pipe.Session, Larva, 1));
+                    Assert.Equal(Op.Iua, (await pipe.NextAny()).Opcode);
+                    Assert.Equal(1, Equipment.HowMany(pipe.Session, Larva));
+                    Assert.True(await Equipment.TakeAsync(pipe.Session, Larva, 1));
+                    Assert.Equal(Op.Ium, (await pipe.NextAny()).Opcode);
+                    Assert.Empty(Equipment.All(pipe.Session));
+                    Assert.Equal(0, RowsOf(Larva));
+                    Assert.Empty(Equipment.All(other));
+                    Assert.Empty(other.State.GetInventoryCopy());
+                    Assert.Empty(other.State.ItemsArrived);
+                    Assert.Same(other, SessionContext.Actual);
                 }
             }
             finally

@@ -5,7 +5,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
@@ -120,11 +120,11 @@ namespace Jondo.Unity.Server.Bots
         private async Task WingsAsync()
         {
             var alignment = Alignments.Of(_characterId);
-            if (_atWar && alignment.Sworn && !alignment.PvpOn) await SendAsync("hnu", Pb.New().Var(1, 1).Build());
+            if (_atWar && alignment.Sworn && !alignment.PvpOn) await SendAsync(new Game.PvpEnableSetRequest(true));
         }
 
         /// <summary>
-        /// An enemy on its map it may aggress («Agredir», the hph without its f2): of the other
+        /// An enemy on its map it may aggress («Agredir»): of the other
         /// city with its wings out, not fighting, of its size -- three fifths of its level at the
         /// least, for a bot does not humiliate -- and not set upon by a bot in the last five minutes,
         /// unless it is their active encounter target.
@@ -141,7 +141,7 @@ namespace Jondo.Unity.Server.Bots
             await WalkNextToAsync(session, enemy.State.CellId, stop);
             if (session.State.MapId != map || enemy.MapId != map || enemy.State.IsInFight) return false;
             Console.WriteLine($"[Bots] {_name} attacks {enemy.State.CharacterName}.");
-            await SendAsync(Op.Hph, Pb.New().Var(1, enemy.CharacterId).Build());
+            await SendAsync(new Game.PlayerFightRequest(enemy.CharacterId, Friendly: false, TargetCellId: 0));
             for (int waited = 0; waited < 50 && !session.State.IsInFight; waited++) await Task.Delay(100, stop);
             return session.State.IsInFight;
         }

@@ -19,8 +19,8 @@ public sealed class GameNodeListenerCollection;
 public sealed class GameNodeDispatchTests
 {
     private static readonly GameCodec Wire = new();
-    // The blocked list is still handled by the legacy router and replies even when empty.
-    private static byte[] LegacyRequest() => Request("kny", []);
+    // The guild perks tab still goes through legacy dispatch and always answers.
+    private static byte[] LegacyRequest() => Request("jfv", []);
 
     [Theory]
     [InlineData("handled")]
@@ -37,7 +37,7 @@ public sealed class GameNodeDispatchTests
         if (scenario == "handled")
             Assert.Equal(new PongEvent(false), Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content));
         else
-            Assert.Equal(ConnectionProtocol.UriPrefix + "koi", Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
+            Assert.Equal(ConnectionProtocol.UriPrefix + "jfs", Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
         await pipe.Finish();
         Assert.Equal(1, codec.Decodes);
         Assert.Equal(scenario == "handled" ? 1 : 0, codec.Encodes);
@@ -222,6 +222,40 @@ public sealed class GameNodeDispatchTests
         Assert.Equal(5, codec.Decodes);
         Assert.Equal(3, codec.Encodes);
         Assert.False(pipe.ClientStream.DataAvailable);
+    }
+
+    /// <summary>
+    /// The login's kpb and koc and the Calendar window's mdm reach their handlers: the two
+    /// options are kept on the account with nothing sent back, the week is answered with an mdq on
+    /// root 3 under the request's id, and none of the three is reported unhandled any more.
+    /// </summary>
+    [Fact]
+    public async Task Contact_warnings_and_the_calendar_week_reach_their_raw_handlers()
+    {
+        const long account = 9_100_870_101;
+        var codec = new CountingCodec();
+        await using var pipe = await Pipe.OpenAsync(codec);
+        long kpb = Recorded("kpb"), koc = Recorded("koc"), mdm = Recorded("mdm");
+        try
+        {
+            pipe.Start(Request("kpb", [0x08, 0x01]));
+            await pipe.Send(Request("koc", [0x10, 0x01]));
+            await pipe.Send(Request("mdm", Pb.New().Str(1, "2026-12-14T00:00:00Z").Str(2, "2026-12-20T23:59:59Z").Build()));
+            var answer = Wire.ReadEnvelope(await pipe.Next());
+            Assert.Equal(ConnectionProtocol.UriPrefix + "mdq", answer.Content.TypeUrl);
+            Assert.Equal(GameMessageKind.Response, answer.Kind);
+            Assert.Equal(7, answer.Uid);
+            await pipe.Finish();
+            Assert.True(Jondo.Unity.Server.Managers.Contacts.WarnsOnAchievement(account));
+            Assert.True(Jondo.Unity.Server.Managers.Contacts.WarnsOnPermanentDeath(account));
+            Assert.Equal((kpb, koc, mdm), (Recorded("kpb"), Recorded("koc"), Recorded("mdm")));
+            Assert.False(pipe.ClientStream.DataAvailable);
+        }
+        finally
+        {
+            Jondo.Unity.Server.Managers.Contacts.SetWarnsOnAchievement(account, false);
+            Jondo.Unity.Server.Managers.Contacts.SetWarnsOnPermanentDeath(account, false);
+        }
     }
 
     private static long Recorded(string alias) => UnknownPackets.Top(1000)

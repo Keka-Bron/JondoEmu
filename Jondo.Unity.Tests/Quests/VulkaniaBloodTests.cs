@@ -87,19 +87,19 @@ public sealed class VulkaniaBloodTests
             Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, Blood, 1));
             await Reply(report, 22642);
             Assert.True(log.Active(1566));
-            Assert.Equal(40, Equipment.HowMany(Serum));
-            Assert.Equal(1, Equipment.HowMany(Blood));
-            Assert.Equal(0, Equipment.HowMany(Orichor));
+            Assert.Equal(40, Equipment.HowMany(session, Serum));
+            Assert.Equal(1, Equipment.HowMany(session, Blood));
+            Assert.Equal(0, Equipment.HowMany(session, Orichor));
             Assert.True(await QuestFollowers.GiveAsync(pipe.ToClient, Blood, 1));
             await Reply(report, 22642);
             Assert.True(log.Finished(1566));
-            Assert.Equal(0, Equipment.HowMany(Serum));
-            Assert.Equal(0, Equipment.HowMany(Blood));
+            Assert.Equal(0, Equipment.HowMany(session, Serum));
+            Assert.Equal(0, Equipment.HowMany(session, Blood));
             Assert.True(session.State.Experience > xp);
             Assert.True(session.State.Kamas > kamas);
-            Assert.Equal(reward, Equipment.HowMany(Orichor));
+            Assert.Equal(reward, Equipment.HowMany(session, Orichor));
             await Reply(report, 22642);
-            Assert.Equal(reward, Equipment.HowMany(Orichor));
+            Assert.Equal(reward, Equipment.HowMany(session, Orichor));
         }
         finally
         {

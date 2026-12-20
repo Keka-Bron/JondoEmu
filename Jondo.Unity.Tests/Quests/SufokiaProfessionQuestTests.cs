@@ -68,16 +68,16 @@ public sealed class SufokiaProfessionQuestTests
             if (resource != 0)
             {
                 await HarvestDrops.OnGatheredAsync(pipe.Session, resource, 66061312L);
-                Assert.Equal(0, Equipment.HowMany(item));
+                Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
                 for (int i = 0; i < count - 1; i++)
                     await HarvestDrops.OnGatheredAsync(pipe.Session, resource, field);
-                Assert.Equal(count - 1, Equipment.HowMany(item));
+                Assert.Equal(count - 1, Equipment.HowMany(pipe.Session, item));
                 await Reply(pipe, message, 13509);
                 Assert.True(log.Active(quest));
-                Assert.Equal(count - 1, Equipment.HowMany(item));
+                Assert.Equal(count - 1, Equipment.HowMany(pipe.Session, item));
                 for (int i = 0; i < 3; i++)
                     await HarvestDrops.OnGatheredAsync(pipe.Session, resource, field);
-                Assert.Equal(count, Equipment.HowMany(item));
+                Assert.Equal(count, Equipment.HowMany(pipe.Session, item));
             }
             else
             {
@@ -89,18 +89,18 @@ public sealed class SufokiaProfessionQuestTests
                 Add(item, count - 1);
                 await Reply(pipe, message, 13509);
                 Assert.True(log.Active(quest));
-                Assert.Equal(count - 1, Equipment.HowMany(item));
+                Assert.Equal(count - 1, Equipment.HowMany(pipe.Session, item));
                 Add(item, 1);
             }
 
             long kamasBefore = pipe.Session.State.Kamas, xpBefore = pipe.Session.State.Experience;
-            int rewardBefore = Equipment.HowMany(reward);
+            int rewardBefore = Equipment.HowMany(pipe.Session, reward);
             await Reply(pipe, message, 13509);
             Assert.True(log.Finished(quest));
-            Assert.Equal(0, Equipment.HowMany(item));
+            Assert.Equal(0, Equipment.HowMany(pipe.Session, item));
             Assert.True(pipe.Session.State.Kamas > kamasBefore);
             Assert.True(pipe.Session.State.Experience > xpBefore);
-            Assert.Equal(rewardBefore + 1, Equipment.HowMany(reward));
+            Assert.Equal(rewardBefore + 1, Equipment.HowMany(pipe.Session, reward));
 
             long kamasAfter = pipe.Session.State.Kamas, xpAfter = pipe.Session.State.Experience;
             QuestEngine.LoadFrom(Character);
@@ -108,7 +108,7 @@ public sealed class SufokiaProfessionQuestTests
             await Reply(pipe, message, 13509);
             Assert.Equal(kamasAfter, pipe.Session.State.Kamas);
             Assert.Equal(xpAfter, pipe.Session.State.Experience);
-            Assert.Equal(rewardBefore + 1, Equipment.HowMany(reward));
+            Assert.Equal(rewardBefore + 1, Equipment.HowMany(pipe.Session, reward));
             Assert.False(QuestEngine.MayTake(quest));
             now = now.AddDays(1);
             Assert.True(QuestEngine.MayTake(quest));
@@ -134,7 +134,7 @@ public sealed class SufokiaProfessionQuestTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, quantity, Equipment.Bag, ""));
-        Equipment.Add(uid, template, quantity, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, quantity, Equipment.Bag, "");
     }
 
     private static void Clean()

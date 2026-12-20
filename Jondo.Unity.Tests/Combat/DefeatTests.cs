@@ -178,6 +178,146 @@ namespace Jondo.Unity.Tests.Combat
             }
         }
 
+        /// <summary>
+        /// A defeat takes half the maximum whatever the fighter had left at the end: the life he
+        /// ended a lost fight with does not change it.
+        /// </summary>
+        [Fact]
+        public void A_defeat_takes_half_the_life_whatever_was_left()
+        {
+            ForgetEnergy();
+            var session = GameSession.SinSocket();
+            try
+            {
+                using (SessionContext.Push(session))
+                {
+                    SetUpTheCaptureCharacter(session);
+                    var fight = new FightInstance(11, 120195585);
+                    fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, CurrentHP = 0, MaxHP = 1153 });
+
+                    var defeat = FightHandler.ApplyDefeat();
+
+                    Assert.Equal(576, defeat.MissingLife);
+                    Assert.Equal(576, RestingLife.MissingAt(Loser, DateTime.UtcNow));
+                }
+            }
+            finally
+            {
+                RestingLife.Clear(Loser);
+                ForgetEnergy();
+            }
+        }
+
+        // ─── What a won fight leaves ─────────────────────────────────────────────────────────
+
+        private static void SetUpTheCaptureCharacter(GameSession session)
+        {
+            session.State.CharacterId = Loser;
+            session.State.CharacterLevel = 200;
+            session.State.StatVitality = 3;
+            session.State.ScrolledVitality = 100;
+            Assert.Equal(1153, SessionContext.Current.Combat.GetPlayerMaxHp());
+        }
+
+        /// <summary>
+        /// A winner leaves with the life he ended the fight with, not his whole life: 1,153 less
+        /// the 300 taken is 300 missing, on the sheet's characteristic 97, and the next fight
+        /// starts from there. The energy is untouched.
+        /// </summary>
+        [Fact]
+        public void A_won_fight_keeps_the_damage_taken()
+        {
+            ForgetEnergy();
+            var session = GameSession.SinSocket();
+            try
+            {
+                using (SessionContext.Push(session))
+                {
+                    SetUpTheCaptureCharacter(session);
+                    var fight = new FightInstance(12, 120195585);
+                    fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, CurrentHP = 853, MaxHP = 1153 });
+
+                    Assert.Equal(300, FightHandler.ApplyVictory(fight));
+
+                    Assert.Equal(300, RestingLife.MissingAt(Loser, DateTime.UtcNow));
+                    Assert.Equal(DefeatPenalty.MaxEnergy, Energy.Of(Loser));
+                    session.State.RegenerationStartedUtc = DateTime.UtcNow;
+                    Assert.Equal(-300, CharacteristicsMessages.Live.ValueOf(Stat.HitPointLoss, 200, session));
+                    Assert.Equal(853, FightHandler.BuildPlayerFighter(new FightInstance(13, 120195585)).CurrentHP);
+                }
+            }
+            finally
+            {
+                RestingLife.Clear(Loser);
+                ForgetEnergy();
+            }
+        }
+
+        /// <summary>
+        /// Erosion lowers the fighter's maximum, not the character's: what is missing is counted
+        /// from the maximum out of the fight. And a fight's vitality buff above it leaves him whole.
+        /// </summary>
+        [Theory]
+        [InlineData(700, 900, 453)]     // eroded to 900, ended on 700: 1,153 - 700
+        [InlineData(1300, 1500, 0)]     // buffed to 1,500, ended on 1,300: capped, nothing missing
+        [InlineData(1153, 1153, 0)]     // untouched
+        public void A_won_fight_counts_from_the_maximum_out_of_it(int life, int fightMax, int missing)
+        {
+            var fighter = new Fighter { Id = 1, CurrentHP = life, MaxHP = fightMax };
+            Assert.Equal(missing, FightHandler.MissingLifeAfterWin(fighter, 1153));
+        }
+
+        /// <summary>An ally who fell on the winning side comes back with one life point.</summary>
+        [Fact]
+        public void An_ally_dead_in_a_won_fight_leaves_with_one_life()
+        {
+            var session = GameSession.SinSocket();
+            try
+            {
+                using (SessionContext.Push(session))
+                {
+                    SetUpTheCaptureCharacter(session);
+                    var fight = new FightInstance(14, 120195585);
+                    fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, CurrentHP = 0, MaxHP = 1153 });
+                    fight.Azul.Add(new Fighter { Id = Loser + 1, Breed = 8, CurrentHP = 500, MaxHP = 1153 });
+
+                    Assert.Equal(1152, FightHandler.ApplyVictory(fight));
+                    Assert.Equal(1, RestingLife.LifeAt(Loser, 1153, DateTime.UtcNow));
+                }
+            }
+            finally
+            {
+                RestingLife.Clear(Loser);
+            }
+        }
+
+        /// <summary>
+        /// An incarnation fights with its own life, not the character's: winning with it leaves
+        /// him whole, as every win did before.
+        /// </summary>
+        [Fact]
+        public void A_won_fight_as_an_incarnation_leaves_the_life_whole()
+        {
+            var session = GameSession.SinSocket();
+            try
+            {
+                using (SessionContext.Push(session))
+                {
+                    SetUpTheCaptureCharacter(session);
+                    RestingLife.Set(Loser, 200, DateTime.UtcNow);
+                    var fight = new FightInstance(15, 120195585);
+                    fight.Azul.Add(new Fighter { Id = Loser, Breed = 8, IncarnatedMonster = 1, CurrentHP = 40, MaxHP = 400 });
+
+                    Assert.Equal(0, FightHandler.ApplyVictory(fight));
+                    Assert.Equal(0, RestingLife.MissingAt(Loser, DateTime.UtcNow));
+                }
+            }
+            finally
+            {
+                RestingLife.Clear(Loser);
+            }
+        }
+
         // ─── The life comes back ─────────────────────────────────────────────────────────────
 
         /// <summary>

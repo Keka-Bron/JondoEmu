@@ -8,7 +8,9 @@ internal static class GameEntryDispatch
     internal static bool IsAllowed(GameSession session, GameRequest request) => request switch
     {
         IdentificationRequest => !session.IsAuthenticated,
-        PingRequest or ReloginRequest => session.IsAuthenticated,
+        // The three contact warnings (koe, kpb, koc) are account options, kept per account.
+        PingRequest or ReloginRequest or FriendSetWarnOnConnectionRequest
+            or ContactWarnOnAchievementCompleteSetRequest or ContactWarnOnPermanentDeathSetRequest => session.IsAuthenticated,
         CharacterListRequest or CharacterSelectionRequest or CharacterFirstSelectionRequest or CharacterSelectionWithRemodelRequest
             or CharacterForceSelectionReadyRequest
             => session.IsAuthenticated && !session.IsInWorld,

@@ -64,7 +64,7 @@ namespace Jondo.Unity.Server.Managers
         public static int RoleOfCurrent()
         {
             foreach (var role in AllianceData.KothRoles)
-                if (!role.Default && role.Certificate != 0 && Equipment.HowMany(role.Certificate) > 0) return role.Id;
+                if (!role.Default && role.Certificate != 0 && Equipment.HowMany(SessionContext.Current, role.Certificate) > 0) return role.Id;
             return AllianceData.DefaultKothRole;
         }
 
@@ -125,10 +125,10 @@ namespace Jondo.Unity.Server.Managers
             foreach (var other in AllianceData.KothRoles)
             {
                 if (other.Certificate == 0 || other.Certificate == certificate) continue;
-                int held = Equipment.HowMany(other.Certificate);
-                if (held > 0) await Equipment.TakeAsync(stream, other.Certificate, held);
+                int held = Equipment.HowMany(SessionContext.Current, other.Certificate);
+                if (held > 0) await Equipment.TakeAsync(SessionContext.Current, other.Certificate, held);
             }
-            if (Equipment.HowMany(certificate) == 0 && !await Equipment.GiveAsync(stream, certificate, 1)) return false;
+            if (Equipment.HowMany(SessionContext.Current, certificate) == 0 && !await Equipment.GiveAsync(SessionContext.Current, certificate, 1)) return false;
 
             _changedAt[characterId] = nowMs;
             Console.WriteLine($"[Conquest] {SessionContext.State.CharacterName} takes the role {role}.");

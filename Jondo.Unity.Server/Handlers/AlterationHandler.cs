@@ -1,10 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -35,16 +33,16 @@ namespace Jondo.Unity.Server.Handlers
         public static Task ListAsync(GameSession session) => Snapshots.ListAsync(session);
 
         /// <summary>An alteration set on whoever is in session: lzs. Null when the client does not know it.</summary>
-        public static async Task<Alterations.Active?> GainAsync(NetworkStream stream, int alteration, long untilMs = 0)
+        public static async Task<Alterations.Active?> GainAsync(GameSession session, int alteration, long untilMs = 0)
         {
             var now = DateTime.UtcNow;
-            var active = Alterations.Gain(SessionContext.State.CharacterId, alteration, now, untilMs);
+            var active = Alterations.Gain(session.CharacterId, alteration, now, untilMs);
             if (active == null)
             {
                 Console.WriteLine($"[Alterations] Alteration {alteration} is not in the client's data.");
                 return null;
             }
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lzs, AlterationProtocol.BuildSet(active, now)));
+            await session.SendAsync(new AlterationAddedEvent(AlterationMessages.FromCatalogue.Entry(active, now)));
             return active;
         }
 
@@ -59,26 +57,15 @@ namespace Jondo.Unity.Server.Handlers
             if (active == null) return;
             var session = SessionRegistry.FindByCharacter(characterId);
             if (session != null)
-                await session.SendAsync(ConnectionProtocol.Push(Op.Lzs, AlterationProtocol.BuildSet(active, now)));
+                await session.SendAsync(new AlterationAddedEvent(AlterationMessages.FromCatalogue.Entry(active, now)));
         }
 
         /// <summary>An alteration taken from whoever is in session: lzo and info 1665. False when he did not have it.</summary>
-        public static async Task<bool> LoseAsync(NetworkStream stream, int alteration)
-        {
-            var gone = Alterations.Lose(SessionContext.State.CharacterId, alteration);
-            if (gone == null) return false;
-            await TellLostAsync(stream, gone, DateTime.UtcNow);
-            return true;
-        }
-
-        /// <summary>Consume the traveller's access alteration before opening its grate.</summary>
         public static async Task<bool> LoseAsync(GameSession session, int alteration)
         {
             var gone = Alterations.Lose(session.CharacterId, alteration);
             if (gone == null) return false;
-            await session.SendAsync(new Jondo.Unity.Protocol.Game.AlterationRemovedEvent(AlterationMessages.FromCatalogue.Entry(gone, DateTime.UtcNow)));
-            await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage,
-                InfoMessages.AlterationLost, [gone.Id.ToString()]));
+            await TellLostAsync(session, gone, DateTime.UtcNow);
             return true;
         }
 
@@ -91,8 +78,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var gone = Alterations.Lose(characterId, alteration);
                 if (gone == null || session == null) continue;
-                await session.SendAsync(ConnectionProtocol.Push(Op.Lzo, AlterationProtocol.BuildLost(gone, now)));
-                await session.SendAsync(Lost(gone.Id));
+                await TellLostAsync(session, gone, now);
             }
         }
 
@@ -167,7 +153,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // And the bonus slots' items that count minutes, a perlequín's flavour, whose end has come.
             long seconds = new DateTimeOffset(now).ToUnixTimeSeconds();
-            var ended = Equipment.All.Where(i => BonusSlots.IsBonusSlot(i.Position))
+            var ended = Equipment.All(session).Where(i => BonusSlots.IsBonusSlot(i.Position))
                                      .Where(i => (BonusSlots.EndsAt(i.Effects) is > 0 and var end && end <= seconds)
                                                  // And the followers whose minutes are up: the pingwobble digests its fish.
                                                  || FollowerLifetimes.Ended(i, seconds))
@@ -178,24 +164,24 @@ namespace Jondo.Unity.Server.Handlers
             // marker of a group beaten or a jar emptied wears off, and what it hid comes back.
             if (ItemLifetimes.Any)
             {
-                var worn = Equipment.All.Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
+                var worn = Equipment.All(session).Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
                 var changedTemplates = new HashSet<int>();
                 foreach (var item in worn)
                 {
                     if (!TakeSlotItem(session, item)) continue;
                     changedTemplates.Add(item.Template);
-                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
+                    await session.SendAsync(InventoryMessages.StackRemaining(item.Uid, 0));
                     if (ItemLifetimes.RenewalOf(item.Template) is not { } renewal || !ItemCriteria.Holds(renewal.Criterion))
                         continue;
                     int drawn = renewal.GivesOneOf[Random.Shared.Next(renewal.GivesOneOf.Length)];
-                    if (await Equipment.GiveAsync(stream, drawn, 1)) changedTemplates.Add(drawn);
+                    if (await Equipment.GiveAsync(session, drawn, 1)) changedTemplates.Add(drawn);
                 }
                 if (changedTemplates.Count > 0)
                     await CriterionActors.RefreshAsync(session, changedTemplates);
             }
 
             if (expired.Count == 0 && ended.Count == 0) return;
-            foreach (var gone in expired) await TellLostAsync(stream, gone, now);
+            foreach (var gone in expired) await TellLostAsync(session, gone, now);
             if (ended.Count > 0 || expired.Any(GivesCharacteristics))
                 await CharacteristicsMessages.Live.SendAsync(session);
         }
@@ -205,14 +191,13 @@ namespace Jondo.Unity.Server.Handlers
         /// slot, a «Golosina» alteration -- goes before another candy's comes, as the new one takes its
         /// place.
         /// </summary>
-        internal static async Task DropCandyEffectsAsync(NetworkStream stream)
+        internal static async Task DropCandyEffectsAsync(GameSession session)
         {
-            long character = SessionContext.State.CharacterId;
-            foreach (var item in Equipment.All.Where(i => i.Position == BonusSlots.BoostFood).ToList())
-                await RemoveSlotItemAsync(SessionContext.Current, item);
+            foreach (var item in Equipment.All(session).Where(i => i.Position == BonusSlots.BoostFood).ToList())
+                await RemoveSlotItemAsync(session, item);
 
-            foreach (var active in Alterations.Of(character).Where(a => AlterationCatalogue.IsCandy(a.Id)))
-                await LoseAsync(stream, active.Id);
+            foreach (var active in Alterations.Of(session.CharacterId).Where(a => AlterationCatalogue.IsCandy(a.Id)))
+                await LoseAsync(session, active.Id);
         }
 
         /// <summary>Whether an alteration moves any characteristic, which is when its loss needs a new kub.</summary>
@@ -229,7 +214,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var context = SessionContext.Push(session);
             bool redraw = false;
-            foreach (var item in Equipment.All.Where(i => BonusSlots.IsBonusSlot(i.Position)).ToList())
+            foreach (var item in Equipment.All(session).Where(i => BonusSlots.IsBonusSlot(i.Position)).ToList())
             {
                 var counted = BonusSlots.CountDown(item.Effects, won, Forgemagic.TemplateOf(item.Template)?.Type ?? 0);
                 if (counted == null) continue;
@@ -247,8 +232,8 @@ namespace Jondo.Unity.Server.Handlers
                     await RemoveSlotItemAsync(session, item);
                     continue;
                 }
-                if (!Equipment.Rewrite(item, item.Quantity, effects)) continue;
-                Equipment.RememberWorn(item.Uid, item.Position, item.Effects);
+                if (!Equipment.Rewrite(session, item, item.Quantity, effects)) continue;
+                Equipment.RememberWorn(session, item.Uid, item.Position, item.Effects);
                 await session.SendAsync(new ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(item)));
             }
             // A follower or a disguise gone: the others on his map see him without it.
@@ -272,26 +257,17 @@ namespace Jondo.Unity.Server.Handlers
         internal static bool TakeSlotItem(GameSession session, Equipment.Item item)
         {
             if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, item.Quantity)) return false;
-            using var context = SessionContext.Push(session);
-            Equipment.Remove(item.Uid, item.Quantity);
-            Equipment.RememberWorn(item.Uid, Equipment.Bag, (string?)null);
-            SlotLooks.Current();
+            Equipment.Remove(session, item.Uid, item.Quantity);
+            Equipment.RememberWorn(session, item.Uid, Equipment.Bag, (string?)null);
+            SlotLooks.Current(session);
             return true;
         }
 
-        private static async Task TellLostAsync(NetworkStream stream, Alterations.Active gone, DateTime now)
+        private static async Task TellLostAsync(GameSession session, Alterations.Active gone, DateTime now)
         {
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lzo, AlterationProtocol.BuildLost(gone, now)));
-            await WriteAsync(stream, Lost(gone.Id));
+            await session.SendAsync(new AlterationRemovedEvent(AlterationMessages.FromCatalogue.Entry(gone, now)));
+            await session.SendAsync(InfoMessages.Message(InfoMessages.AlterationLost, gone.Id.ToString()));
         }
-
-        /// <summary>«Has perdido la alteración «$alteration{0}»» (info 1665), the alteration its parameter.</summary>
-        private static byte[] Lost(int alteration)
-            => ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildSystemMessage(InfoMessages.AlterationLost, alteration.ToString()));
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
 
         private sealed class SnapshotBackend : IAlterationSnapshotBackend
         {
@@ -308,10 +284,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             public Task TellLostAsync(GameSession session, Alterations.Active active, DateTime nowUtc)
-                => AlterationHandler.TellLostAsync(StreamOf(session), active, nowUtc);
-
-            private static NetworkStream StreamOf(GameSession session)
-                => session.Stream ?? throw new InvalidOperationException("Alteration feature hooks require a connected game session.");
+                => AlterationHandler.TellLostAsync(session, active, nowUtc);
         }
     }
 }

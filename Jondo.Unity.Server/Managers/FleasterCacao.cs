@@ -15,7 +15,7 @@ internal static class FleasterCacao
     private const int UndoRing = 20958;
     private const int Disguise = 20903;
 
-    internal static bool Disguised => Equipment.All.Any(item =>
+    internal static bool Disguised => Equipment.All(SessionContext.Current).Any(item =>
         item.Template == Disguise && BonusSlots.IsBonusSlot(item.Position));
 
     internal static int Pose(SessionState state)
@@ -59,13 +59,13 @@ internal static class FleasterCacao
 
         if (session.MapId != 196608000 || session.State.IsInFight ||
             !log.ObjectiveDone(14856) || log.ObjectiveDone(14859) ||
-            Equipment.HowManyWorn(20833) == 0 || Equipment.HowMany(21097) > 0)
+            Equipment.HowManyWorn(session, 20833) == 0 || Equipment.HowMany(session, 21097) > 0)
             return true;
 
-        if (!await Equipment.TakeAsync(session.Stream, template, 1))
+        if (!await Equipment.TakeAsync(session, template, 1))
             return true;
-        if (!await Equipment.GiveAsync(session.Stream, 21097, 1))
-            await Equipment.GiveAsync(session.Stream, template, 1);
+        if (!await Equipment.GiveAsync(session, 21097, 1))
+            await Equipment.GiveAsync(session, template, 1);
         else
             await Handlers.NpcHandler.ComesInAsync(session, 4842);
         return true;
@@ -81,31 +81,31 @@ internal static class FleasterCacao
         var stream = session.Stream;
         if (template == Ring && !Disguised)
         {
-            if (Equipment.HowMany(Disguise) != 0 ||
-                BonusSlots.SlotsFor(BonusSlots.RoleplayBuffType).All(slot => Equipment.All.Any(item => item.Position == slot)))
+            if (Equipment.HowMany(session, Disguise) != 0 ||
+                BonusSlots.SlotsFor(BonusSlots.RoleplayBuffType).All(slot => Equipment.All(session).Any(item => item.Position == slot)))
                 return true;
             if (!await QuestFollowers.GiveAsync(stream, Disguise, 1)) return true;
-            if (!Disguised || !await Equipment.GiveAsync(stream, UndoRing, 1))
+            if (!Disguised || !await Equipment.GiveAsync(session, UndoRing, 1))
             {
                 await QuestFollowers.TakeAsync(stream, Disguise, 1);
                 return true;
             }
-            if (!await Equipment.TakeAsync(stream, Ring, 1))
+            if (!await Equipment.TakeAsync(session, Ring, 1))
             {
-                await Equipment.TakeAsync(stream, UndoRing, 1);
+                await Equipment.TakeAsync(session, UndoRing, 1);
                 await QuestFollowers.TakeAsync(stream, Disguise, 1);
             }
         }
-        else if (template == UndoRing && await Equipment.GiveAsync(stream, Ring, 1))
+        else if (template == UndoRing && await Equipment.GiveAsync(session, Ring, 1))
         {
-            if (await Equipment.TakeAsync(stream, UndoRing, 1))
+            if (await Equipment.TakeAsync(session, UndoRing, 1))
             {
-                if (Equipment.HowMany(Disguise) > 0)
+                if (Equipment.HowMany(session, Disguise) > 0)
                     await QuestFollowers.TakeAsync(stream, Disguise, 1);
             }
             else
             {
-                await Equipment.TakeAsync(stream, Ring, 1);
+                await Equipment.TakeAsync(session, Ring, 1);
             }
         }
         return true;

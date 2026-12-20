@@ -138,7 +138,7 @@ public sealed class WardrobeStateTests
         var character = new Jondo.Unity.Server.DbCharacter { Id = owner.CharacterId, HeadId = 616, Breed = 11 };
         var outfit = new Outfits.Outfit("saved", 99, "", -1, false, DateTime.UnixEpoch,
             new(0, 0, 0, [], 0, 0, []));
-        var result = new WardrobeMessages(backend).Outfit(character, outfit);
+        var result = new WardrobeMessages(backend).Outfit(owner, character, outfit);
         Assert.Equal(616, result.HeadId);
         Assert.Equal(BodyTable.BaseOf(11, 0), result.BodyId);
         Assert.Equal(IdleTable.Plain, result.IdleId);
@@ -202,12 +202,16 @@ public sealed class WardrobeStateTests
             IncludeMap = includeMap;
             await session.SendAsync(new GameRolePlayShowActorsEvent([]));
         }
-        public OutfitLookUpdatedEvent Look(DbCharacter character) => new("owned-id", new([], 3, 1, [], [], []));
+        public OutfitLookUpdatedEvent Look(GameSession session, DbCharacter character)
+        {
+            Assert.Same(owner, session);
+            return new("owned-id", new([], 3, 1, [], [], []));
+        }
         public Outfits.Look Worn(DbCharacter character) => new(616, 26, 3, Colors, 0, 0, [], 0);
         IReadOnlyList<long> IWardrobeMessagesBackend.Colors(DbCharacter character, Outfits.Look look) => Colors;
-        EntityLook IWardrobeMessagesBackend.Look(DbCharacter character, Outfits.Look look, bool kept)
+        EntityLook IWardrobeMessagesBackend.Look(GameSession session, DbCharacter character, Outfits.Look look, bool kept)
         {
-            Assert.Same(owner, SessionContext.Actual);
+            Assert.Same(owner, session);
             return new([], 3, 1, [125], [], [new(new([], 3, 77, [], ChildSkins, []), 0, SubEntityBindingPointCategory.HookPointCategoryPet)]);
         }
     }

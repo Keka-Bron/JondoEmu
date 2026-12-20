@@ -1,7 +1,6 @@
 using System;
-using System.IO;
-using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Handlers
@@ -18,50 +17,26 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class OverloadRestriction
     {
-        /// <summary>The restriction «CannotRun» (lbd 4).</summary>
-        public const int CannotRun = 4;
-
-        /// <summary>
-        /// «CannotAttackAsMutant» (lbd 11), every player's restriction who is not a mutant: the
-        /// actor block's f7 is this one byte, 0x0b, in every capture.
-        /// </summary>
-        public const int CannotAttackAsMutant = 11;
-
         /// <summary>
         /// A player's restrictions: every player's, and CannotRun on top when overloaded. The
         /// whole list each time -- the kur that left only the 11 out, to let him run again, changed
         /// nothing, and the actor block's own list, sent on every map, put him back to running.
         /// </summary>
-        public static long[] RestrictionsOf(bool overloaded)
-            => overloaded ? new long[] { CannotRun, CannotAttackAsMutant } : new long[] { CannotAttackAsMutant };
+        private static Restriction[] RestrictionsOf(bool overloaded)
+            => overloaded ? [Restriction.CannotRun, Restriction.CannotAttackAsMutant] : [Restriction.CannotAttackAsMutant];
 
         /// <summary>
-        /// The same packed, for the actor block's f7: by his session's weight, the plain list without
+        /// The same list for the actor block: by his session's weight, the plain list without
         /// one. The block tells him too -- it goes to his own map --, so what it said is what he knows:
         /// left as it was, a map's block let him run again and the next step told him once more, the
         /// actor block with it, mid-walk.
         /// </summary>
-        public static byte[] PackedOf(long characterId)
-        {
-            bool overloaded = RememberActorOverload(characterId);
-            var packed = new System.Collections.Generic.List<byte>();
-            foreach (long value in RestrictionsOf(overloaded)) packed.Add((byte)value);   // each under 128
-            return packed.ToArray();
-        }
-
-        internal static bool RememberActorOverload(long characterId)
+        internal static Restriction[] ForActor(long characterId)
         {
             var session = SessionRegistry.FindByCharacter(characterId);
             bool overloaded = session?.State != null && IsOverloaded(session.State);
             if (session?.State != null) session.State.ToldOverloaded = overloaded;
-            return overloaded;
-        }
-
-        /// <summary>After a pods refresh written on a stream: its session's restriction, if it changed.</summary>
-        internal static Task AfterPodsAsync(Stream stream)
-        {
-            var session = SessionRegistry.All().FirstOrDefault(s => s.Stream == stream);
-            return session == null ? Task.CompletedTask : SyncAsync(session);
+            return RestrictionsOf(overloaded);
         }
 
         /// <summary>
@@ -75,7 +50,7 @@ namespace Jondo.Unity.Server.Handlers
             bool overloaded = IsOverloaded(session.State);
             if (overloaded == session.State.ToldOverloaded) return;
             session.State.ToldOverloaded = overloaded;
-            await session.SendAsync(ConnectionProtocol.Push("kur", Build(session.CharacterId, overloaded)));
+            await session.SendAsync(new CharacterRestrictionsEvent(session.CharacterId, RestrictionsOf(overloaded)));
 
             // And his actor block, with the same list: the kur alone set CannotRun but never took it
             // away, and he walked once lighter until the next map's block said otherwise.
@@ -87,9 +62,5 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Whether he carries more than he can.</summary>
         public static bool IsOverloaded(SessionState state)
             => ConnectionProtocol.Carried(state) > ConnectionProtocol.Capacity(state);
-
-        /// <summary>The kur: the character and his whole list of restrictions.</summary>
-        public static byte[] Build(long characterId, bool overloaded)
-            => Pb.New().Var(1, characterId).Packed(2, RestrictionsOf(overloaded)).Build();
     }
 }

@@ -67,7 +67,7 @@ internal static class FleasterHideAndSeek
         else if (npc == Charli && map == StartMap && reply == 43219 && RetryStatus(character) == 2)
         {
             var attempt = GetAttempt(character, now);
-            if (Equipment.HowMany(RetryToken) > 0)
+            if (Equipment.HowMany(session, RetryToken) > 0)
                 await QuestFollowers.TakeAsync(session.Stream, RetryToken, 1);
             Attempts[character] = attempt with { RetryAt = null, Number = attempt.Number + 1 };
         }

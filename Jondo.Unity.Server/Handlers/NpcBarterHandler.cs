@@ -1,6 +1,4 @@
-using Jondo.Protocol;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -8,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 
@@ -88,10 +85,10 @@ namespace Jondo.Unity.Server.Handlers
         public static bool Barters(int npcId) => Recipes.ContainsKey(npcId);
 
         /// <summary>The window opens on the NPC (its «Intercambiar» action).</summary>
-        public static async Task OpenAsync(NetworkStream stream, int npcId, long actorId)
+        public static async Task OpenAsync(GameSession session, int npcId, long actorId)
         {
-            SessionContext.State.Barter = new Barter { NpcId = npcId, ActorId = actorId };
-            await NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Kbn, Pb.New().Var(1, actorId).Build()));
+            session.State.Barter = new Barter { NpcId = npcId, ActorId = actorId };
+            await session.SendAsync(new Game.ExchangeNpcTradeStartedEvent(actorId));
             Console.WriteLine($"[Barter] The barter with {npcId} opens.");
         }
 

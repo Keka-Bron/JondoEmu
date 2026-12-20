@@ -50,7 +50,7 @@ public sealed class TebesRiktusQuestTests
             Assert.DoesNotContain(33276L,p.Session.State.LastNpcReplies);
             Add(19050,1);
             await Talk(p,3979,G,27722,33276);
-            Assert.True(log.ObjectiveDone(12620)); Assert.Equal(0,Equipment.HowMany(19050));
+            Assert.True(log.ObjectiveDone(12620)); Assert.Equal(0,Equipment.HowMany(p.Session, 19050));
             var materials=new[]{(247,5),(2357,25),(445,30),(361,5),(1975,10),(537,10),(2331,10),(10831,1),(997,1)};
             foreach(var (i,n) in materials)Add(i,i==997?n-1:n);
             await Talk(p,3979,G,27723);
@@ -58,7 +58,7 @@ public sealed class TebesRiktusQuestTests
             Add(997,1);
             await Talk(p,3979,G,27723,33280,33279);
             Assert.All(Enumerable.Range(12621,10),o=>Assert.True(log.ObjectiveDone(o)));
-            foreach(var (i,_) in materials)Assert.Equal(0,Equipment.HowMany(i));
+            foreach(var (i,_) in materials)Assert.Equal(0,Equipment.HowMany(p.Session, i));
             await Talk(p,3979,G,27725,33278,33277);
             Assert.True(log.Active(1878));Assert.False(log.Finished(1877));
             await Talk(p,3983,D,27732,33288,33287,33286,33285,33284);
@@ -68,9 +68,9 @@ public sealed class TebesRiktusQuestTests
             Assert.True(log.ObjectiveDone(12638));
             await Talk(p,3990,A,27741,33296,33295);
             await Talk(p,3983,D,27747,33304,33303,33302,33301);
-            Assert.Equal(1,Equipment.HowMany(19055));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 19055));
             await Talk(p,3913,C,27759,33318,33317);
-            Assert.Equal(0,Equipment.HowMany(19055));
+            Assert.Equal(0,Equipment.HowMany(p.Session, 19055));
             await Enter(p,Meeting);
             Assert.True(log.ObjectiveDone(12642));
             await Talk(p,3983,Meeting,27761,33321,33320);
@@ -81,7 +81,7 @@ public sealed class TebesRiktusQuestTests
             await Talk(p,3982,Meeting,27773,33332,33333);
             await Talk(p,3993,Meeting,27780,33339);
             await Talk(p,3983,Meeting,27782,33345,33344);
-            Assert.True(log.Finished(1878));Assert.True(log.ObjectiveDone(12631));Assert.Equal(5,Equipment.HowMany(1614));
+            Assert.True(log.Finished(1878));Assert.True(log.ObjectiveDone(12631));Assert.Equal(5,Equipment.HowMany(p.Session, 1614));
             Assert.False(log.Finished(1877));Assert.False(log.CanStart(1881,out _));
             await Talk(p,3983,Meeting,27784,33343,33342,33351);
             Assert.True(log.Active(1879));
@@ -106,7 +106,7 @@ public sealed class TebesRiktusQuestTests
             await Talk(p,3994,149946370,27802,33361,33360);
             await Talk(p,3995,147849728,27805,33364,33363,33362);
             await Talk(p,3979,G,27824,33387);
-            Assert.True(log.Finished(1879));Assert.True(log.ObjectiveDone(12632));Assert.Equal(5,Equipment.HowMany(1611));
+            Assert.True(log.Finished(1879));Assert.True(log.ObjectiveDone(12632));Assert.Equal(5,Equipment.HowMany(p.Session, 1611));
             QuestEngine.LoadFrom(Character);
             Assert.True(QuestEngine.Log!.Finished(1878));Assert.True(QuestEngine.Log.Finished(1879));
             Assert.False(QuestEngine.Log.Finished(1877));
@@ -132,16 +132,16 @@ public sealed class TebesRiktusQuestTests
             p.Session.State.MapId=173018124;
             Assert.True(await FightHandler.CheckFightOverAsync(p.ToClient,ConvoyFight(173018124,4935,4936)));
             Assert.True(log.ObjectiveDone(12667));
-            Assert.Equal(1,Equipment.HowMany(19066));
+            Assert.Equal(1,Equipment.HowMany(p.Session, 19066));
             await Talk(p,3981,E,27842,33410);
-            Assert.Equal(0,Equipment.HowMany(19066));
+            Assert.Equal(0,Equipment.HowMany(p.Session, 19066));
             await Talk(p,3979,G,27844,33413);
             Assert.True(log.Finished(1880));
             await Talk(p,3979,G,27844,33413);
             Assert.True(log.Finished(1880));
             Assert.True(log.Finished(1877));
-            Assert.Equal(5,Equipment.HowMany(2316));
-            Assert.Equal(5,Equipment.HowMany(1610));
+            Assert.Equal(5,Equipment.HowMany(p.Session, 2316));
+            Assert.Equal(5,Equipment.HowMany(p.Session, 1610));
         }
         finally { Clean(); }
     }
@@ -199,7 +199,7 @@ public sealed class TebesRiktusQuestTests
         if(quantity<=0)return;
         long uid=DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid,Character,template,quantity,Equipment.Bag,""));
-        Equipment.Add(uid,template,quantity,Equipment.Bag,"");
+        Equipment.Add(SessionContext.Current, uid,template,quantity,Equipment.Bag,"");
     }
     private static void Clean()
     {

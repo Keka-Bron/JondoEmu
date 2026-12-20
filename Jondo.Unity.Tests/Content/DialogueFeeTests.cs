@@ -33,7 +33,7 @@ namespace Jondo.Unity.Tests.Content
             using var context = SessionContext.Push(pipe.Session);
             pipe.Session.State.Kamas = 5000;
 
-            Assert.True(await NpcHandler.ComprarAsync(pipe.ToClient, Fee));
+            Assert.True(await NpcHandler.ComprarAsync(pipe.Session, Fee));
 
             Assert.Equal(556, pipe.Session.State.Kamas);
             Assert.Equal(ConnectionProtocol.BuildKamas(556), await pipe.Next(Op.Ivf));
@@ -49,7 +49,7 @@ namespace Jondo.Unity.Tests.Content
             using var context = SessionContext.Push(pipe.Session);
             pipe.Session.State.Kamas = 4443;
 
-            Assert.False(await NpcHandler.ComprarAsync(pipe.ToClient, Fee));
+            Assert.False(await NpcHandler.ComprarAsync(pipe.Session, Fee));
 
             Assert.Equal(4443, pipe.Session.State.Kamas);
             Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.NotEnoughKamas),

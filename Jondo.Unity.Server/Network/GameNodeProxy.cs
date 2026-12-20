@@ -191,17 +191,8 @@ namespace Jondo.Unity.Server.Network
                 bool isAuthenticated = session.IsAuthenticated;
                 // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
                 // an earlier version of the protocol and this client never sends them.
-                // The friends window's in-game lists, and adding to and removing from them. kpa used
-                // to be the character list request of an earlier protocol; in 3.6 it is «ignore».
-                if (payloadStr == Op.Uri("kny")) await FriendsHandler.SendBlockedAsync(stream);
-                else if (payloadStr == Op.Uri("koq")) await FriendsHandler.AddContactAsync(session, payload);
-                else if (payloadStr == Op.Uri("kog")) await FriendsHandler.RemoveContactAsync(stream, payload);
-                else if (payloadStr == Op.Uri("kok")) await FriendsHandler.BlockAsync(stream, payload);
-                else if (payloadStr == Op.Uri("kqd")) await FriendsHandler.UnblockAsync(stream, payload);
-                else if (payloadStr == Op.Uri(Op.Kpa)) await FriendsHandler.IgnoreAsync(stream, payload);
-                else if (payloadStr == Op.Uri("kpl")) await FriendsHandler.UnignoreAsync(stream, payload);
                 // The alliance's nugget pot: its tab opening (mdw) and closing (mdt), and handing it out.
-                else if (payloadStr == Op.Uri("mdw")) await RecycleHandler.ShowPotAsync(stream);
+                if (payloadStr == Op.Uri("mdw")) await RecycleHandler.ShowPotAsync(stream);
                 else if (payloadStr == Op.Uri("meb")) await RecycleHandler.DistributeAsync(stream, payload);
                 else if (payloadStr == Op.Uri("mdt"))
                 {
@@ -214,19 +205,6 @@ namespace Jondo.Unity.Server.Network
                 // A guild's new name or emblem, with its potion.
                 else if (payloadStr == Op.Uri(Op.Jhv)) await GuildHandler.RenameAsync(stream, payload);
                 else if (payloadStr == Op.Uri(Op.Jhz)) await GuildHandler.ReEmblemAsync(stream, payload);
-                // The alignment tab's PvP switch.
-                else if (payloadStr == Op.Uri("hnu")) await AlignmentHandler.PvpAsync(stream, payload);
-                // A player's card («Mostrar perfil»).
-                else if (payloadStr == Op.Uri("kxh")) await PlayerCardHandler.ShowAsync(stream, payload);
-                else if (payloadStr == Op.Uri("lag")) await PlayerCardHandler.TabAsync(stream, payload);
-                // The jobs it shows, picked in its general tab.
-                else if (payloadStr == Op.Uri("kxs")) await PlayerCardHandler.SetJobsAsync(payload);
-                // «Informaciones» on a player's menu: the date and who he is, in the chat.
-                else if (payloadStr == Op.Uri("lqw")) await WhoisHandler.AskAsync(stream, payload);
-                // A ping on somebody standing on the map.
-                else if (payloadStr == Op.Uri(Op.Ijg)) await EntityPingHandler.PingAsync(stream, payload);
-                // Its background, picked in the card's own window.
-                else if (payloadStr == Op.Uri("kye")) await PlayerCardHandler.SetBackgroundAsync(stream, payload);
                 else if (payloadStr == Op.Uri("hom"))
                 {
                     // The spouse's information, asked with the contact lists: nobody here is
@@ -235,15 +213,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("kon"))
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ktb)))
-                {
-                    await Handlers.PrivateMessageHandler.WhisperAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjg)))
-                {
-                    // Creating a guild.
-                    await Handlers.GuildHandler.CreateAsync(session, payload);
                 }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jho)))
                 {
@@ -307,9 +276,9 @@ namespace Jondo.Unity.Server.Network
                     Handlers.AllianceHandler.SetConnectionWarnings(true);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mda)))
                     Handlers.AllianceHandler.SetConnectionWarnings(false);
-                // The friends window's «Avertir quand mes amis se connectent».
-                else if (isAuthenticated && payloadStr == Op.Uri("koe"))
-                    Handlers.FriendsHandler.SetConnectionWarnings(payload);
+                // The Calendar window's week (key X): its festivities and krosmic events.
+                else if (isAuthenticated && payloadStr == Op.Uri(Op.Mdm))
+                    await Handlers.CalendarHandler.AskAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mes)))
                     await Handlers.AllianceHandler.AvaSwitchAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mba)))
@@ -407,8 +376,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildHandler.CollectWeeklyRewardsAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jgr)))
                     await Handlers.GuildHandler.MissionPreferencesAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jet)))
-                    await Handlers.GuildHandler.ChooseTierAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjz)))
                     await Handlers.GuildHallHandler.ChooseHallAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjw)))
@@ -417,8 +384,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildHandler.WarnConnectionsAsync(true);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jhf)))
                     await Handlers.GuildHandler.WarnConnectionsAsync(false);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jhn)))
-                    await Handlers.GuildHandler.JoinDirectlyAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jhp)))
                     await Handlers.GuildHandler.ShowGuildAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jey)))
@@ -525,10 +490,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     await Handlers.GuildHandler.LogAsync(stream, payload);
                 }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jcc)))
-                {
-                    await Handlers.GuildHandler.SetProfileAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjm)))
                 {
                     await Handlers.GuildHandler.SearchAsync(stream, payload);
@@ -568,11 +529,6 @@ namespace Jondo.Unity.Server.Network
                     // One's own pending application, on opening the directory.
                     await Handlers.GuildHandler.OwnApplicationAsync(stream);
                 }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jiz)))
-                {
-                    // Answering a guild invitation.
-                    await Handlers.GuildHandler.AnswerInvitationAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jki)))
                 {
                     // Opening the guild shop.
@@ -587,29 +543,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // Activarlo.
                     await Handlers.GuildHandler.ActivateOracleAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jlb)))
-                {
-                    // Contributing to the guild.
-                    await Handlers.GuildHandler.ContributeAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri("mfb")))
-                {
-                    // A line typed in the client's own staff console.
-                    await StaffConsoleHandler.HandleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Khl)))
-                {
-                    // An emote from the emote bar, sitting included.
-                    await EmoteHandler.PlayAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Hov)))
-                {
-                    await EmoteHandler.SmileyAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Hor)))
-                {
-                    await EmoteHandler.MoodAsync(stream, payload);
                 }
                 else
                 {
@@ -754,6 +687,8 @@ namespace Jondo.Unity.Server.Network
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await BreedingDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await AppearanceDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await SocialDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await GuildDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LadderHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
@@ -784,6 +719,12 @@ namespace Jondo.Unity.Server.Network
                 case Game.BakApiTokenRequest:
                     await ShopApiKeyHandler.ReplyAsync(session);
                     break;
+                case Game.TokenValidationRequest:
+                    // The launcher token the client sends behind kvc on every login. The session
+                    // was already authenticated by its identification; Jondo has no token service
+                    // to check it against. Handled here so the token never reaches the raw
+                    // routing, whose unhandled-packet dump would print it on the console.
+                    return GameEntryResult.Handled;
                 case Game.CharacterRenameRequest rename:
                     if (GameEntryDispatch.IsAllowed(session, rename)) await RemodelHandler.RenameAsync(session, rename, frame.Uid.Value);
                     break;
@@ -932,7 +873,7 @@ namespace Jondo.Unity.Server.Network
                         await HouseHandler.KickAsync(session, kick.PlayerId);
                     break;
                 case Game.HouseSellRequest sell:
-                    if (GameEntryDispatch.IsAllowed(session, sell)) await HouseHandler.SetSaleAsync(session, sell.Amount, sell.ForSale, sell.InstanceId);
+                    if (GameEntryDispatch.IsAllowed(session, sell)) await HouseHandler.SetSaleAsync(session, sell.Amount, sell.ForSale, sell.InstanceId, sell.IsInside);
                     break;
                 case Game.LockableChangeCodeRequest change:
                     if (GameEntryDispatch.IsAllowed(session, change))

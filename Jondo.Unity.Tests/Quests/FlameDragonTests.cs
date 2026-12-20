@@ -43,7 +43,7 @@ public sealed class FlameDragonTests
             await QuestEngine.OnInteractiveUsedAsync(p.Session, map, element);
         }
         Assert.All(new[] { 11619, 11620, 11621 }, o => Assert.True(log.ObjectiveDone(o)));
-        Assert.Equal(3, Equipment.HowMany(Scale));
+        Assert.Equal(3, Equipment.HowMany(p.Session, Scale));
     });
 
     [Fact]
@@ -63,7 +63,7 @@ public sealed class FlameDragonTests
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Maze, 509483);
         At(p, Forge);
         await QuestEngine.OnInteractiveUsedAsync(p.Session, Forge, 522298);
-        Assert.Equal((1, 1), (Equipment.HowMany(StoneKey), Equipment.HowMany(ForgeKey)));
+        Assert.Equal((1, 1), (Equipment.HowMany(p.Session, StoneKey), Equipment.HowMany(p.Session, ForgeKey)));
         Assert.False(log.ObjectiveDone(11627));                // handed over, not only found
         Assert.Null(NpcFights.For(3489, Threshold, 31216));
 
@@ -73,7 +73,7 @@ public sealed class FlameDragonTests
         Assert.DoesNotContain(31220L, p.Session.State.LastNpcReplies);
         await NpcHandler.ReplyAsync(p.Session, new(31217));
         Assert.True(log.ObjectiveDone(11627) && log.ObjectiveDone(11628));
-        Assert.Equal((0, 0), (Equipment.HowMany(StoneKey), Equipment.HowMany(ForgeKey)));
+        Assert.Equal((0, 0), (Equipment.HowMany(p.Session, StoneKey), Equipment.HowMany(p.Session, ForgeKey)));
         var fight = NpcFights.For(3489, Threshold, 31216);
         Assert.NotNull(fight);
         Assert.Equal((4650, true), (fight!.Monsters.Single().Monster, fight.Solo));
@@ -141,7 +141,7 @@ public sealed class FlameDragonTests
         log.Restore(Quest, Step, ToTheAdepts + ",11632,11633,11634,11635,11636,11637,11638", finished: false);
         await Talk(p, 3490, 31231, 31230, 31229);
         Assert.True(log.Run(Quest)!.Finished);
-        Assert.Equal(1, Equipment.HowMany(Blood));
+        Assert.Equal(1, Equipment.HowMany(p.Session, Blood));
         Assert.Contains(Seen(Volcano), n => n.NpcId == 3488);  // the way stays open afterwards
     });
 
@@ -187,7 +187,7 @@ public sealed class FlameDragonTests
     {
         long uid = DatabaseManager.NextItemUid();
         Assert.True(DatabaseManager.InsertCharacterItem(uid, Character, template, 1, Equipment.Bag, ""));
-        Equipment.Add(uid, template, 1, Equipment.Bag, "");
+        Equipment.Add(SessionContext.Current, uid, template, 1, Equipment.Bag, "");
     }
 
     static void Clean()

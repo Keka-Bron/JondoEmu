@@ -60,7 +60,6 @@ public class HavenBagHarvestTests
         await pipe.NextEvent<MapChangeOrientationEvent>();
         Assert.Equal(expectedMap, (await pipe.NextEvent<MapCurrentEvent>()).MapId);
         await pipe.NextEvent<TimeEvent>();
-        await pipe.NextEvent<ZaapKnownListEvent>();
         await pipe.NextEvent<HavenBagRoomUpdateEvent>();
     }
 
@@ -71,7 +70,6 @@ public class HavenBagHarvestTests
         await pipe.NextEvent<ContextCreationEvent>();
         Assert.Equal(Map, (await pipe.NextEvent<MapCurrentEvent>()).MapId);
         await pipe.NextEvent<TimeEvent>();
-        await pipe.NextEvent<ZaapKnownListEvent>();
     }
 
     private static async Task ReadHarvestReward(ClientPipe pipe, Resources.Resource resource)

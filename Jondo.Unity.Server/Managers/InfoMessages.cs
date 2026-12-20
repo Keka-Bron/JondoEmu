@@ -42,11 +42,16 @@ namespace Jondo.Unity.Server.Managers
     /// </summary>
     public static class InfoMessages
     {
-        internal static TextInformationEvent Notice(string text) => new(TextInformationType.TextInformationMessage, FreeText, [text]);
+        internal static TextInformationEvent Message(int id, params string[] parameters) =>
+            new(TextInformationType.TextInformationMessage, id, parameters);
+
+        internal static TextInformationEvent Error(int id, params string[] parameters) =>
+            new(TextInformationType.TextInformationError, id, parameters);
+
+        internal static TextInformationEvent Notice(string text) => Message(FreeText, text ?? "");
 
         internal static TextInformationEvent ItemChange(int message, int quantity, int item) =>
-            new(TextInformationType.TextInformationMessage, message,
-                [quantity.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture)]);
+            Message(message, quantity.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture));
 
         /// <summary>Normal information. Proto3 does not send the field.</summary>
         public const int Info = 0;
@@ -217,6 +222,14 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>«Este objeto ya no está disponible por este precio. Alguien ha sido más rápido...» Warning.</summary>
         public const int MarketplaceSoldOut = 72;
+
+        /// <summary>
+        /// «No puedes realizar esta acción: el objetivo no es válido.» Warning, to whoever tries to buy
+        /// his own lot. The client has no marketplace sentence for it -- its «No puedes comprar tu propia
+        /// oferta» (ui.bak.errorCantBuyOwn) is the kamas and ogrines exchange's, a window of its own --
+        /// and kcx carries only whether the purchase went through, so this generic refusal is INFERRED.
+        /// </summary>
+        public const int MarketplaceOwnLot = 238;
 
         /// <summary>
         /// «Banco: + $quantity{0} kamas (venta: $quantity{3} $item{2}).» Info, to the seller of a

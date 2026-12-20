@@ -16,15 +16,21 @@ namespace Jondo.Unity.Server.Managers
     /// NPC's template from that map's `jss`. They are fifty-one sellers and 5,508 distinct items, and the
     /// split is by item type and level bracket: "Armas 1 - 49", "Capas 200", "Escudos"...
     ///
-    /// The price is also the measured one. The tournament server puts almost everything at one kama, the
-    /// mounts at zero and leaves four exceptions with their catalogue price. What does NOT hold is the
-    /// item template's price: of the 5,508, only 1,508 match it.
+    /// The prices are NOT the measured ones. The tournament server puts almost everything at one kama,
+    /// the mounts at zero and leaves four exceptions with their catalogue price: a test server's special
+    /// case, not the live game, where a vendor charges the item template's price. Taken as it was, the one
+    /// kama was a kamas fountain: bought at 1, sold back at a tenth of the template (a level 49 cape at 490).
+    /// So the file keeps only its 317 explicit prices (the zeros and the four), and every other item costs
+    /// its template's price; only an item whose template has no price stays at <see cref="DefaultPrice"/>.
     ///
     /// tools/extraer_tiendas.py generates it.
     /// </summary>
     public static class NpcShops
     {
-        /// <summary>What an item costs if the measured catalogue does not say otherwise.</summary>
+        /// <summary>
+        /// What an item costs when neither the catalogue nor its template prices it: one kama and not
+        /// zero, giving things away is worse than charging little for them.
+        /// </summary>
         public const long DefaultPrice = 1;
 
         /// <summary>The hand-written catalogues, relative to the content root.</summary>
@@ -129,8 +135,11 @@ namespace Jondo.Unity.Server.Managers
 
                 LoadEffects(distinct);
 
+                int fromTemplate = distinct.Count(gid => !_prices.ContainsKey(gid) && TemplatePriceOf(gid) > 0);
+                int atDefault = distinct.Count(gid => !_prices.ContainsKey(gid) && TemplatePriceOf(gid) <= 0);
                 Console.WriteLine($"[Shops] {_byNpc.Count} vendors, {Items} distinct items, " +
-                                  $"{_effects.Count} with effects.");
+                                  $"{_effects.Count} with effects; {fromTemplate} priced from their template, " +
+                                  $"{atDefault} at {DefaultPrice} kama (no price anywhere).");
             }
             catch (Exception ex)
             {
@@ -234,6 +243,9 @@ namespace Jondo.Unity.Server.Managers
                 try
                 {
                     using var doc = JsonDocument.Parse(rows.GetString(1));
+                    // The template's price in the same pass: the catalogue falls back to it (PriceOf),
+                    // and a shop of 444 items would otherwise be 444 queries the first time it opens.
+                    _templatePrices[gid] = TemplatePriceIn(doc.RootElement);
                     if (!doc.RootElement.TryGetProperty("possibleEffects", out var possible)) continue;
                     if (!possible.TryGetProperty("Array", out var list)) continue;
                     if (list.ValueKind != JsonValueKind.Array) continue;
@@ -408,34 +420,73 @@ namespace Jondo.Unity.Server.Managers
         public static bool Sells(int npcId) => _byNpc.ContainsKey(npcId);
 
         /// <summary>
-        /// What it costs. The file only records the 317 prices that are NOT one kama —313 of them
-        /// at zero, which are the mounts, the harnesses and a hat— because the other 5,191 were
-        /// all worth the same and there was no need to repeat it.
+        /// What it costs in kamas: the price the catalogues write for it (the file's 317 -- 313 of them
+        /// at zero, which are the mounts, the harnesses and a hat -- and the hand-written ones), else
+        /// the item template's price, else <see cref="DefaultPrice"/>. Never the tournament server's
+        /// blanket one kama: that is what the other 5,191 items of the file were left at.
         /// </summary>
         public static long PriceOf(int gid)
-            => _prices.TryGetValue(gid, out long price) ? price : DefaultPrice;
+            => _prices.TryGetValue(gid, out long price) ? price : TemplateOrDefaultPriceOf(gid);
 
         public static long PriceOf(int npcId, int gid)
+            => CataloguePriceOf(npcId, gid) ?? TemplateOrDefaultPriceOf(gid);
+
+        /// <summary>The price a catalogue writes for the item at that vendor, or null when none does.</summary>
+        internal static long? CataloguePriceOf(int npcId, int gid)
             => _pricedCatalogues.TryGetValue(npcId, out var shop) && shop.TokenGid == 0
-                && shop.Prices.TryGetValue(gid, out long price) ? price : PriceOf(gid);
+                && shop.Prices.TryGetValue(gid, out long local) ? local
+                : _prices.TryGetValue(gid, out long price) ? price : null;
+
+        private static long TemplateOrDefaultPriceOf(int gid)
+        {
+            long template = TemplatePriceOf(gid);
+            return template > 0 ? template : DefaultPrice;
+        }
 
         /// <summary>A vendor buys back at a tenth of the item's own price: «se vend à 30 000k à un PNJ […] 1/10 du prix».</summary>
         public const int BuyBackDivisor = 10;
 
         /// <summary>
         /// What a vendor pays for <paramref name="quantity"/> of an item: a tenth of the template's
-        /// price a unit, rounded up, not of the catalogue's -- the tournament server's one kama
-        /// would make it nothing. The client's shop shows the same: the Casque Dragoeuf (12900) at
+        /// price a unit, rounded up. The client's shop shows the same: the Casque Dragoeuf (12900) at
         /// 1290 a unit, the Fée d'artifice (1) at 1 and the Blé (0) at 0.
+        ///
+        /// And never more a unit than the cheapest vendor charges for it in kamas
+        /// (<see cref="CheapestKamaPriceOf"/>): a hand-written price below a tenth of the template
+        /// would otherwise be a loop that pays on every turn, as the old one-kama catalogue was.
         /// </summary>
         public static long BuyBackOf(int gid, int quantity)
-            => (TemplatePriceOf(gid) + BuyBackDivisor - 1) / BuyBackDivisor * quantity;
+            => UnitBuyBackOf(gid) * quantity;
+
+        /// <summary>What a vendor pays for one unit of the item (<see cref="BuyBackOf"/>).</summary>
+        public static long UnitBuyBackOf(int gid)
+        {
+            long tenth = (TemplatePriceOf(gid) + BuyBackDivisor - 1) / BuyBackDivisor;
+            return CheapestKamaPriceOf(gid) is long cheapest ? Math.Min(tenth, cheapest) : tenth;
+        }
+
+        /// <summary>
+        /// The lowest price in kamas any vendor asks for the item, or null when no vendor sells it for
+        /// kamas (a token shop's price is no kamas, and a vendor buys back from any shop).
+        /// </summary>
+        public static long? CheapestKamaPriceOf(int gid)
+        {
+            long? cheapest = null;
+            foreach (var (npcId, gids) in _byNpc)
+            {
+                if (Array.IndexOf(gids, gid) < 0 || TokenShops.Of(npcId) != null) continue;
+                long price = PriceOf(npcId, gid);
+                if (cheapest is not long low || price < low) cheapest = price;
+            }
+            return cheapest;
+        }
 
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, long> _templatePrices = new();
 
         /// <summary>The item template's price (ItemTemplates' «price»), zero when it has none.</summary>
-        internal static long TemplatePriceOf(int gid) => _templatePrices.GetOrAdd(gid, static gid =>
+        internal static long TemplatePriceOf(int gid)
         {
+            if (_templatePrices.TryGetValue(gid, out long known)) return known;
             try
             {
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -443,15 +494,23 @@ namespace Jondo.Unity.Server.Managers
                 using var command = connection.CreateCommand();
                 command.CommandText = "SELECT Data FROM ItemTemplates WHERE Id = $gid;";
                 command.Parameters.AddWithValue("$gid", gid);
-                if (command.ExecuteScalar() is not string data) return 0;
-                using var doc = JsonDocument.Parse(data);
-                return doc.RootElement.TryGetProperty("price", out var price) && price.ValueKind == JsonValueKind.Number
-                    ? Math.Max(0, (long)price.GetDouble()) : 0;
+                long price = 0;
+                if (command.ExecuteScalar() is string data)
+                {
+                    using var doc = JsonDocument.Parse(data);
+                    price = TemplatePriceIn(doc.RootElement);
+                }
+                return _templatePrices[gid] = price;
             }
             catch (Exception)
             {
+                // Not remembered: a base that could not be read now must not leave the item unpriced for good.
                 return 0;
             }
-        });
+        }
+
+        private static long TemplatePriceIn(JsonElement template)
+            => template.TryGetProperty("price", out var price) && price.ValueKind == JsonValueKind.Number
+                ? Math.Max(0, (long)price.GetDouble()) : 0;
     }
 }

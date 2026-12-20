@@ -51,25 +51,25 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await ClientPipe.OpenAsync(account, character, 990_100_161, "Golosa-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Assert.True(await Equipment.GiveAsync(pipe.ToClient, CitrusPerlequin, 1));
-                    var perlequin = Equipment.All.Single(i => i.Template == CitrusPerlequin);
+                    Assert.True(await Equipment.GiveAsync(pipe.Session, CitrusPerlequin, 1));
+                    var perlequin = Equipment.All(pipe.Session).Single(i => i.Template == CitrusPerlequin);
                     Assert.True(await BonusItemHandler.TryUseAsync(pipe.Session, perlequin));
 
-                    var flavour = Equipment.All.Single(i => i.Template == CitrusFlavour);
+                    var flavour = Equipment.All(pipe.Session).Single(i => i.Template == CitrusFlavour);
                     Assert.Equal(BonusSlots.BoostFood, flavour.Position);
                     long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
                     Assert.InRange(BonusSlots.EndsAt(flavour.Effects), now + 3590, now + 3610);
 
                     // Still there before its end...
                     await AlterationHandler.TickAsync(pipe.Session);
-                    Assert.Contains(Equipment.All, i => i.Template == CitrusFlavour);
+                    Assert.Contains(Equipment.All(pipe.Session), i => i.Template == CitrusFlavour);
 
                     // ...and gone once it has come.
                     var ended = flavour.Effects.Select(e => e.Effect == AlterationCatalogue.Expiry
                         ? new Equipment.ItemEffect(e.Effect, now - 1, 0, 0) : e).ToList();
-                    Assert.True(Equipment.Rewrite(flavour, flavour.Quantity, ended));
+                    Assert.True(Equipment.Rewrite(pipe.Session, flavour, flavour.Quantity, ended));
                     await AlterationHandler.TickAsync(pipe.Session);
-                    Assert.DoesNotContain(Equipment.All, i => i.Template == CitrusFlavour);
+                    Assert.DoesNotContain(Equipment.All(pipe.Session), i => i.Template == CitrusFlavour);
                 }
             }
             finally

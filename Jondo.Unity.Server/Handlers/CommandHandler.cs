@@ -316,9 +316,15 @@ namespace Jondo.Unity.Server.Handlers
         /// what the player wanted to do, which is exactly what cannot happen.
         /// </summary>
         public static async Task<bool> TryHandleAsync(GameSession session, string text)
+            => await ExecuteAsync(session, text) != CommandResult.Unknown;
+
+        // Chat must swallow rejected commands, but the staff console needs a failure completion.
+        internal enum CommandResult { Unknown, Rejected, Handled }
+
+        internal static async Task<CommandResult> ExecuteAsync(GameSession session, string text)
         {
             string? entered = CommandOf(text);
-            if (entered == null) return false;
+            if (entered == null) return CommandResult.Unknown;
             using var actor = SessionContext.Push(session); // Gameplay handlers still read the acting character from this context.
             string command = ResolveAlias(entered);
 
@@ -328,7 +334,7 @@ namespace Jondo.Unity.Server.Handlers
                 && (Uso.ContainsKey(command) || LooksLikeCommand(command)))
             {
                 await ReplyAsync(session, "jail.no_commands");
-                return true;
+                return CommandResult.Rejected;
             }
 
             if (ModCommands.TryGetValue(command, out var modCommand))
@@ -341,7 +347,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (LooksLikeCommand(command))
                     await session.SendAsync(InfoMessages.Notice(
                         FormatUnknownCommandHelp(session.State.Language, command)));
-                return false;
+                return CommandResult.Unknown;
             }
 
             // May this person type this command?
@@ -363,7 +369,7 @@ namespace Jondo.Unity.Server.Handlers
                 ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
                 await ReplyAsync(session, "command.denied", entered);
-                return true;   // swallowed: neither run nor published in the chat
+                return CommandResult.Rejected;
             }
 
             string rest = RestOf(text);
@@ -390,7 +396,7 @@ namespace Jondo.Unity.Server.Handlers
                         // "@Name" is a player and nothing else: one who is not connected is not a
                         // reason to run the command on the staff instead.
                         await ReplyAsync(session, "admin.no_player", LastWordOf(rest)[1..]);
-                        return true;
+                        return CommandResult.Rejected;
                     }
                 }
 
@@ -405,16 +411,17 @@ namespace Jondo.Unity.Server.Handlers
                 ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
                 await ReplyAsync(session, "command.failed", entered, ex.Message);
+                return CommandResult.Rejected;
             }
 
-            return true;
+            return CommandResult.Handled;
         }
 
         /// <summary>
         /// A package's command: the same role check and journal as a built-in one, then the package's handler; its answer goes
         /// to the author only. A failing handler is reported like a failing built-in command.
         /// </summary>
-        private static async Task<bool> RunModCommandAsync(GameSession session, string text, string entered, int haceFalta,
+        private static async Task<CommandResult> RunModCommandAsync(GameSession session, string text, string entered, int haceFalta,
             Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> handler)
         {
             long quien = session.AccountId;
@@ -426,7 +433,7 @@ namespace Jondo.Unity.Server.Handlers
                 ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
                 await ReplyAsync(session, "command.denied", entered);
-                return true;
+                return CommandResult.Rejected;
             }
             string rest = RestOf(text);
             Console.WriteLine($"[Commands] {entered} {rest}".TrimEnd() + $"  (account {quien}, {Roles.Nombre(rol)}, server mod)");
@@ -443,8 +450,9 @@ namespace Jondo.Unity.Server.Handlers
                 ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
                 await ReplyAsync(session, "command.failed", entered, ex.Message);
+                return CommandResult.Rejected;
             }
-            return true;
+            return CommandResult.Handled;
         }
 
         /// <summary>
@@ -1011,7 +1019,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             await MapPresenceService.Live.RefreshAsync(session, character, includeMap: false);
-            await session.SendAsync(WardrobeMessages.LookChanged(character));
+            await session.SendAsync(WardrobeMessages.LookChanged(session, character));
 
             string capped = size != wanted
                 ? Text(session, "size.clamped", wanted, CharacterSize.Minimum, CharacterSize.Maximum)
@@ -1054,7 +1062,7 @@ namespace Jondo.Unity.Server.Handlers
             if (character == null) return;
 
             await MapPresenceService.Live.RefreshAsync(session, character, includeMap: false);
-            await session.SendAsync(WardrobeMessages.LookChanged(character));
+            await session.SendAsync(WardrobeMessages.LookChanged(session, character));
 
             await session.SendAsync(InfoMessages.Notice(said));
             Console.WriteLine($"[Commands] Character {id}: {said}");
@@ -1134,7 +1142,7 @@ namespace Jondo.Unity.Server.Handlers
                 ActivityJournal.Current.Write("item.granted", session.AccountId, GameState.CharacterId,
                     new { source = "command", gid, quantity });
             }
-            if (stone != null && !await SoulCaptureHandler.GrantAsync(session.Stream!, stone))
+            if (stone != null && !await SoulCaptureHandler.GrantAsync(session, stone))
             {
                 await InventoryMessages.WeighAsync(session);
                 await ReplyAsync(session, "questitems.failed", stone.Item);

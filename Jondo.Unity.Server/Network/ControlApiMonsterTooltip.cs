@@ -44,7 +44,7 @@ namespace Jondo.Unity.Server.Network
 
             using (SessionContext.Push(me))
             {
-                int prospecting = FightHandler.ProspectingNow();
+                int prospecting = FightHandler.ProspectingOf(me);
                 var drops = GroupPreview.Drops(group, prospecting, me.State.MapId);
                 var unlocks = GroupPreview.Unlocks(group, Achievements.Book, me.State.Achievements);
                 return Bien(new

@@ -2706,6 +2706,19 @@ public static class Op
     /// <summary>FriendSetWarnOnLevelGainRequest.</summary>
     public const string Knc = "knc";
 
+    /// <summary>
+    /// C→S: ContactWarnOnAchievementCompleteSetRequest { 1 enable }, a toggle of Options' game category
+    /// (OptionGeneralUi raises dcb, the social frame fhf builds it). Sent at every login, empty when
+    /// off; the real server answers nothing (login capture).
+    /// </summary>
+    public const string Kpb = "kpb";
+
+    /// <summary>
+    /// C→S: ContactWarnOnPermanentDeathSetRequest { 2 enable }: the client fills f2 only (fhf copies
+    /// dce's flag there); f1 and f3 stay empty. Sent at every login; the real server answers nothing.
+    /// </summary>
+    public const string Koc = "koc";
+
     /// <summary>The answer to the 3.6.4.3 kod ping. It does not appear in any of the 242 captures.</summary>
     public const string Kns = "kns";
 
@@ -3328,6 +3341,19 @@ public static class Op
 
     /// <summary>C→S: founding an alliance (dpp) {1 emblem lld, 2 name, 3 tag}.</summary>
     public const string Mdk = "mdk";
+
+    /// <summary>
+    /// C→S: the Calendar window's week (key X) { 1 from, 2 to }, both "yyyy-MM-ddTHH:mm:ssZ"
+    /// (eux::bcvo). Answered with the <see cref="Mdq"/>.
+    /// </summary>
+    public const string Mdm = "mdm";
+
+    /// <summary>
+    /// S→C: the calendar's events { 1 result, 2 mdr[] krosmic (world) events, 3 mdn[] festivities }.
+    /// mdr { 1 id, 2 world event, 3 optional end, 4 start }; mdn { 1 start, 2 end, 3 calendar event }.
+    /// Read by euw::bcui into the calendar service eux, which draws them in bcvp.
+    /// </summary>
+    public const string Mdq = "mdq";
 
     /// <summary>C→S: deleting one's own application (dpq), empty; answered with the mav.</summary>
     public const string Mau = "mau";

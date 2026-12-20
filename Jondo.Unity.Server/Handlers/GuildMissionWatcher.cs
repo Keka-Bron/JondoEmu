@@ -299,10 +299,8 @@ namespace Jondo.Unity.Server.Handlers
             if (tokens <= 0) return;
             if (!await WorkshopHandler.GiveAsync(session.Stream, TokenItem, tokens)) return;
             await Achievements.CountAsync(session, "NT", 0, tokens, defer: session.Stream == null);   // «Gremichas obtenidas»
-            await WriteAsync(session, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, tokens.ToString(), TokenItem.ToString())));
-            if (weigh) await WriteAsync(session, ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(session.State), ConnectionProtocol.Capacity(session.State))));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, tokens, TokenItem));
+            if (weigh) await InventoryMessages.WeighAsync(session);
         }
 
         /// <summary>

@@ -706,7 +706,7 @@ failures, grant/claim behavior and the continuation's identity-before-gifts orde
 ### Character-list snapshots and refreshes
 
 `CharacterListMessages` constructs `CharacterListEvent` directly from the queried
-account/server characters and `CharacterLookBuilder.SemanticLook`, including recursive
+account/server characters and the sessionless `CharacterLookBuilder.Build`, including recursive
 mount, rider, pet, aura and mutation appearance. It snapshots nested collections
 before delivery. Last-connection instants determine most-recent-first order;
 equal, invalid or missing dates retain source order. Both date strings remain empty
@@ -751,7 +751,9 @@ outgoing look. Black remains an explicit zero, and an
 inherited slot never shifts a later custom colour.
 
 Creation, recolouring and outfit application write only these choices. The shared
-`CharacterLookBuilder` composes appearances from current owner state; immutable
+`CharacterLookBuilder` takes the viewed character's session explicitly. For example, a player
+card uses the target's equipment and alignment progress while the requester's session sends
+the response. See [appearance resolution](appearances.md#server-composition-pipeline). Immutable
 breed/sex defaults live in `BreedLookCatalog`. Inventory builds distinct preview
 and map looks, typed map actors reuse the shared semantic look, and fighter-show
 uses the fighter's normal/current appearance. Byte serialization occurs at packet
@@ -821,7 +823,7 @@ comes from `Quests.SendJournalAsync`.
   Their former 206/135 values are unused and omitted; the shared legacy writers also
   stop emitting those scalars.
 - `OutfitLookUpdatedEvent` supplies the character-derived `AppearanceIds.Look` identifier and
-  a detached recursive `CharacterLookBuilder.SemanticLook(..., paraLaVentana: true)` snapshot.
+  a detached recursive `CharacterLookBuilder.Build(owner, character, CharacterLookPurpose.AppearancePreview)` snapshot.
   It retains the existing preview policy, including mounted pet appearance, rather
   than confusing this notification with map actor updates. Its unused tag 3 is omitted.
 
