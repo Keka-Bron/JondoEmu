@@ -57,6 +57,26 @@ the launcher takes the version that server says it speaks (`protocolo` in the co
 
 ---
 
+## Standalone portable protocol builds
+
+A standalone protocol build may place a `.jondo-profile` file beside the launcher executable.
+Its text is a profile directory, resolved relative to that executable, for example `../Profil`.
+The launcher sets `JONDO_PROFILE_ROOT` before reading preferences and passes that environment to
+its server and clients. An explicit `JONDO_PROFILE_ROOT` retains precedence. Nothing is copied
+into the default desktop profile.
+
+For this layout the compiled protocol's server is the executable beside the launcher, rather
+than an additional nested installation. Other protocol versions keep separate directories.
+The matching bundled client mods are enabled for that standalone build and still pass the normal
+manifest/content checks before session credentials are supplied. Without the marker, the normal
+multi-version launcher layout is unchanged.
+
+The local 3.8.2.5 profile sets `juego=experimental` and
+`cliente-3.8.2.5=D:\Games\dofus-Client-3.8.2.5\Dofus.exe`.
+Open `Serveur/Jondo Emulator Launcher.exe` directly; no CMD or PowerShell launch wrapper is needed.
+
+---
+
 ## 2. Persistent preferences
 
 File: `Jondo.Unity.Launcher/UI/LauncherPreferences.cs`

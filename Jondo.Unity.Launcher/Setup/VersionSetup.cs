@@ -58,10 +58,19 @@ namespace Jondo.Unity.Launcher.Setup
         public static string FolderName(GameVersion game)
             => char.ToUpperInvariant(game.Key[0]) + game.Key[1..] + " " + game.Client;
 
+        // A standalone build already carries its own protocol's server at the root.
+        internal static bool IsRootVersion(GameVersion game, string? emulatorRoot = null)
+            => game == (File.Exists(Path.Combine(emulatorRoot ?? EmulatorRoot, UserDirectories.PortableProfileFile))
+                ? GameVersion.Compiled : GameVersion.Stable);
+
+        internal static bool UsesBundledMods(GameVersion game, string? emulatorRoot = null)
+            => game.UsesClientMods || (game == GameVersion.Compiled
+                && File.Exists(Path.Combine(emulatorRoot ?? EmulatorRoot, UserDirectories.PortableProfileFile)));
+
         public static InstallLayout LayoutOf(GameVersion game, string? emulatorRoot = null)
         {
             string root = emulatorRoot ?? EmulatorRoot;
-            return new InstallLayout(game == GameVersion.Stable ? root : Path.Combine(root, FolderName(game)));
+            return new InstallLayout(IsRootVersion(game, root) ? root : Path.Combine(root, FolderName(game)));
         }
 
         /// <summary>
@@ -70,14 +79,14 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static string? OwnModRoot(GameVersion game, string? emulatorRoot = null)
         {
-            if (game.UsesClientMods) return null;
+            if (UsesBundledMods(game, emulatorRoot)) return null;
             string root = LayoutOf(game, emulatorRoot).Root;
             return File.Exists(Path.Combine(root, "JondoFix", ClientModManifest.RequiredClientDll)) ? root : null;
         }
 
         /// <summary>The usual version's is the emulator itself: that one is always there.</summary>
         public static bool ServerThere(GameVersion game)
-            => game == GameVersion.Stable || File.Exists(LayoutOf(game).ServerExecutable);
+            => IsRootVersion(game) || File.Exists(LayoutOf(game).ServerExecutable);
 
         /// <summary>
         /// Whether a version's server is whole and of the same release as the emulator: they are the same code and read
@@ -85,7 +94,7 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static bool ServerReady(GameVersion game)
         {
-            if (game == GameVersion.Stable) return true;
+            if (IsRootVersion(game)) return File.Exists(LayoutOf(game).ServerExecutable);
             var layout = LayoutOf(game);
             if (!File.Exists(layout.ServerExecutable)) return false;
             string installed = layout.Load().Version;
