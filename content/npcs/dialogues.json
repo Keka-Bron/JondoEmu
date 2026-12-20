@@ -90791,7 +90791,7 @@
         {
           "message": 9262,
           "choices": [
-            { "reply": 9175, "startsQuest": 738, "params": [[34, 738]], "next": 9268 }
+            { "reply": 9175, "startsQuest": 738, "criterion": "Qf=737", "params": [[34, 738]], "next": 9268 }
           ]
         },
         {
@@ -90803,7 +90803,7 @@
         {
           "message": 9263,
           "choices": [
-            { "reply": 9176, "startsQuest": 739, "params": [[34, 739]], "next": 9269 }
+            { "reply": 9176, "startsQuest": 739, "criterion": "Qf=738", "params": [[34, 739]], "next": 9269 }
           ]
         },
         {
@@ -90815,14 +90815,15 @@
         {
           "message": 9266,
           "choices": [
-            { "reply": 9177, "startsQuest": 740, "params": [[34, 740]], "next": 9270 }
+            { "reply": 9177, "startsQuest": 740, "criterion": "Qf=739", "params": [[34, 740]], "next": 9270 }
           ]
         },
         {
           "message": 9270,
           "choices": [
-            { "reply": 9511, "quest": 740, "criterion": "(Qo=4794|Qo=4795|Qo=4796|Qo=4797|Qo=4798)", "completesAll": [4794, 4795, 4796, 4797, 4798], "partial": true, "params": [[30, 4794]], "next": 9271 },
-            { "reply": 10064, "quest": 740, "criterion": "Qo=4799", "completes": 4799, "completesAll": [4799, 4800, 4801, 4802], "takesAll": [12560, 12561, 12562, 12563, 12564, 12565, 12566, 12567, 12568, 12569, 12570, 12571, 12572, 12573, 12574, 12575, 12576, 12577, 12578, 12579], "params": [[30, 4799]], "next": 9572 }
+            { "reply": 9511, "quest": 740, "criterion": "(Qo=4794|Qo=4795|Qo=4796|Qo=4797|Qo=4798)", "completesAll": [4794, 4795, 4796, 4797, 4798, 4799, 4800, 4801, 4802], "partial": true, "params": [[30, 4794]], "next": 9271 },
+            { "reply": 9511, "quest": 740, "criterion": "Qo>4794&Qo>4795&Qo>4796&Qo>4797&Qo>4798&Qo=4799", "completesAll": [4799, 4800, 4801, 4802], "params": [[30, 4799]], "next": 9271 },
+            { "reply": 10064, "quest": 740, "completes": 4802, "completesAll": [4794, 4795, 4796, 4797, 4798, 4799, 4800, 4801, 4802], "giftStacks": [{"item": 9690, "count": 5}, {"item": 1557, "count": 1}, {"item": 1558, "count": 1}], "takesAll": [12560, 12561, 12562, 12563, 12564, 12565, 12566, 12567, 12568, 12569, 12570, 12571, 12572, 12573, 12574, 12575, 12576, 12577, 12578, 12579], "params": [[30, 4802]], "next": 9572 }
           ]
         },
         {
@@ -90882,7 +90883,7 @@
           ]
         }
       ],
-      "why": "«Caza de cascasaurios» (742) and its four repeatable tiers (743-746, by level; Dofus pour les noobs («Chasse aux Krokilles»)): Nevark's warning (9036) and «Averiguar más cosas» (9166) lead to his offer (9037, the step's own line); «Asentir» (9167-9170, one per tier, INFERRED) starts 742 and shows the tier's task (9038-9044 even): «Ir a cazar cascasaurios» (9171-9174, INFERRED) starts the tier's hunt, which runs alongside 742 («Cette quête se lance en même temps que la quête répétable»). Back with the 30 tongues, «Darle las lenguas de cascasaurio» (9179/9180) hands them over (the engine's bring objective) and he seals the passport (9047); 742 ends on that same reply (objectives.json). «El safari de las almas» (737-740; Dofus pour les noobs («Le Safari des âmes»)): after the tongues, «Perdirle una actividad digna de un verdadero cazador» (9500, INFERRED id) leads to his safari (9260, 9267) and «Irte a cazar cascasaurios raros» (82804) starts 737 (9261: the young rare ones). The five full soul stones are handed over by «Darle las almas de los cascasaurios jóvenes especiales» (9508, partial, the engine's soul hand-over); 9262 and «Ir a cazar cascasaurios» (9175, INFERRED) start 738, and so on (9509/9176, 9510/9177, 9268-9270). «El safari de las almas» 740 (Dofus pour les noobs («Le Safari des âmes»)): the last tier. The five full soul stones go by 9511 (partial); the four optional steps (the laska of each rare krokille, items 12560-12579, INFERRED order 3178-3197) by 10064, which takes the twenty. Lines 9270/9271/9572 INFERRED ids. «A la rescousse des magypus» (1853, Dofus pour les noobs («A la rescousse des magypus»)): with the register page (12323) «Ponerle delante de sus narices la página firmada de su puño y letra.» (32978) is 12325 and 27174 (he laughs: the page is a forgery), 32977 -> 27176 (he asks for it), 32976 -> 27177 (it looks like his signature), «¿Quién es el culpable?» (32975) is 12326 and 27178 sends the character to Madrestam. INFERRED order and tier of the replies (the three copies of the lines 27173..27188 are the same text). Safari 737/738: the lines after a handed-over tier (9262, 9263) are also offered as the opening while the next tier is not started, as 9266 already is after 739, so a hunter who left the talk after the hand-over is not stuck (content_738a)."
+      "why": "«Caza de cascasaurios» (742) and its four repeatable tiers (743-746, by level; Dofus pour les noobs («Chasse aux Krokilles»)): Nevark's warning (9036) and «Averiguar más cosas» (9166) lead to his offer (9037, the step's own line); «Asentir» (9167-9170, one per tier, INFERRED) starts 742 and shows the tier's task (9038-9044 even): «Ir a cazar cascasaurios» (9171-9174, INFERRED) starts the tier's hunt, which runs alongside 742 («Cette quête se lance en même temps que la quête répétable»). Back with the 30 tongues, «Darle las lenguas de cascasaurio» (9179/9180) hands them over (the engine's bring objective) and he seals the passport (9047); 742 ends on that same reply (objectives.json). «El safari de las almas» (737-740; Dofus pour les noobs («Le Safari des âmes»)): after the tongues, «Perdirle una actividad digna de un verdadero cazador» (9500, INFERRED id) leads to his safari (9260, 9267) and «Irte a cazar cascasaurios raros» (82804) starts 737 (9261: the young rare ones). The five full soul stones are handed over by «Darle las almas de los cascasaurios jóvenes especiales» (9508, partial, the engine's soul hand-over); 9262 and «Ir a cazar cascasaurios» (9175, INFERRED) start 738, and so on (9509/9176, 9510/9177, 9268-9270). «El safari de las almas» 740 (Dofus pour les noobs («Le Safari des âmes»)): the last tier. 9511 accepts partial deliveries and closes the optional objectives after the fifth soul, including saved games with all five already delivered. 10064 requires every outstanding soul and all twenty shards (12560-12579). The bonus is five giant stones and one of each rune (DPLN, 2022 and later). Lines 9270/9271/9572 INFERRED ids. «A la rescousse des magypus» (1853, Dofus pour les noobs («A la rescousse des magypus»)): with the register page (12323) «Ponerle delante de sus narices la página firmada de su puño y letra.» (32978) is 12325 and 27174 (he laughs: the page is a forgery), 32977 -> 27176 (he asks for it), 32976 -> 27177 (it looks like his signature), «¿Quién es el culpable?» (32975) is 12326 and 27178 sends the character to Madrestam. INFERRED order and tier of the replies (the three copies of the lines 27173..27188 are the same text). Safari 737/738: the lines after a handed-over tier (9262, 9263) are also offered as the opening while the next tier is not started, as 9266 already is after 739, so a hunter who left the talk after the hand-over is not stuck (content_738a)."
     },
   {
       "npc": 1442,
