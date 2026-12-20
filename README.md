@@ -658,7 +658,7 @@ played through.
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
 | Bonta Alignment | `███░░░░░░░` **26%** | 30/115 |
-| Kwismas | `████░░░░░░` **37%** | 29/79 |
+| Kwismas | `██████████` **100%** | 79/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
 | Brakmar Alignment | `█░░░░░░░░░` **8%** | 10/120 |
 | Eliocalypse | `███░░░░░░░` **30%** | 9/30 |
@@ -675,11 +675,11 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **75.8%** | **1497/1976** |
+| **All quests** | **78.3%** | **1547/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
-[Kwismas quest validation](docs/kwismas-quest-validation.md) covers 19 additional client runs, rewards and test limits.
+[Kwismas quest validation](docs/kwismas-quest-validation.md) covers 69 additional client runs, rewards and test limits.
 World Quests is complete at 145/145. See the [native runs, rewards and count reconciliation](docs/world-quests-native-validation.md).
 
 [Ecaflipus client replays and reward checks](docs/ecaflipus-quest-validation.md) document the 24th entry and the corrected routes.
