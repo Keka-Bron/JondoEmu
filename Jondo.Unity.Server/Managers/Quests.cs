@@ -2501,13 +2501,13 @@ namespace Jondo.Unity.Server.Managers
             {
                 // A return to Malikila before victory changes the chosen fight. Keep prior
                 // victories intact and remove only an unfinished attempt at another tier.
-                var previous = log.Doing().Where(q => q.QuestId != questId && QuestLog.IsVulkaniaDen(q.QuestId)).ToList();
-                foreach (var other in previous)
+                var otherDens = log.Doing().Where(q => q.QuestId != questId && QuestLog.IsVulkaniaDen(q.QuestId)).ToList();
+                foreach (var other in otherDens)
                 {
                     Forget(other.QuestId);
                     FollowedQuests.Unfollow(session.State.CharacterId, other.QuestId);
                 }
-                if (previous.Count != 0 && session.HasTransport) await SendJournalAsync(session);
+                if (otherDens.Count != 0 && session.HasTransport) await SendJournalAsync(session);
             }
 
             await TellAsync(session, QuestStartedMessage, questId);
