@@ -162,6 +162,54 @@ namespace Jondo.Unity.Tests.Social
             }
         }
 
+        /// <summary>
+        /// The two contact warnings of Options' game category, kpb { 1 enable } and koc { 2 enable }: kept
+        /// per account, as koe is, and nothing goes back -- the real server answers neither. The
+        /// login capture's frames carry both empty, that is off; koc's f1 is not the switch.
+        /// </summary>
+        [Fact]
+        public async Task The_options_contact_warnings_are_kept_per_account()
+        {
+            // «desde eleccion servidor a eleccion personaje y carga en world»: kpb and koc, empty, id -1.
+            static byte[] Captured(string op) => Convert.FromHexString(
+                "12220a150a13" + Convert.ToHexString(System.Text.Encoding.ASCII.GetBytes("type.ankama.com/" + op)) + "10ffffffffffffffffff01");
+            try
+            {
+                await using var b = await ClientPipe.OpenAsync(AccountB, 8_870_100_002, Map, "Amigo-Dos");
+                using (SessionContext.Push(b.Session))
+                {
+                    FriendsHandler.SetAchievementWarnings(ConnectionProtocol.Push("kpb", Pb.New().Var(1, 1).Build()));
+                    FriendsHandler.SetPermanentDeathWarnings(ConnectionProtocol.Push("koc", Pb.New().Var(2, 1).Build()));
+                }
+                Assert.True(Contacts.WarnsOnAchievement(AccountB));
+                Assert.True(Contacts.WarnsOnPermanentDeath(AccountB));
+                Assert.False(Contacts.WarnsOnAchievement(AccountC));
+                Assert.False(Contacts.WarnsOnConnection(AccountB));   // three settings, apart
+                await b.Quiet();
+
+                using (SessionContext.Push(b.Session))
+                {
+                    FriendsHandler.SetAchievementWarnings(Captured("kpb"));
+                    FriendsHandler.SetPermanentDeathWarnings(ConnectionProtocol.Push("koc", Pb.New().Str(1, "x").Build()));
+                }
+                Assert.False(Contacts.WarnsOnAchievement(AccountB));
+                Assert.False(Contacts.WarnsOnPermanentDeath(AccountB));
+
+                using (SessionContext.Push(b.Session))
+                    FriendsHandler.SetPermanentDeathWarnings(ConnectionProtocol.Push("koc", Pb.New().Var(2, 1).Build()));
+                Assert.True(Contacts.WarnsOnPermanentDeath(AccountB));
+                using (SessionContext.Push(b.Session))
+                    FriendsHandler.SetPermanentDeathWarnings(Captured("koc"));
+                Assert.False(Contacts.WarnsOnPermanentDeath(AccountB));
+                await b.Quiet();
+            }
+            finally
+            {
+                Contacts.SetWarnsOnAchievement(AccountB, false);
+                Contacts.SetWarnsOnPermanentDeath(AccountB, false);
+            }
+        }
+
         private static ProtoMessage Parse(byte[] payload) => ProtoMessage.Parse(payload);
 
         private static ProtoMessage Sub(ProtoMessage message, int field)

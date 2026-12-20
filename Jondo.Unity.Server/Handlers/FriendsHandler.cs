@@ -267,6 +267,36 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// Options' game category: «warn me when a contact completes an achievement» (kpb,
+        /// ContactWarnOnAchievementCompleteSetRequest { 1 enable }) and «... dies for good» (koc,
+        /// ContactWarnOnPermanentDeathSetRequest { 2 enable }; the client's social frame fhf fills f2
+        /// alone). The client keeps both in its own options and sends them at every login, empty when
+        /// off; the real server answers nothing to either (login capture), so they are kept per
+        /// account, as koe is, and nothing goes back. This server tells nobody of a contact's
+        /// achievement and has no permanent death, so neither has a warning to gate yet.
+        /// </summary>
+        public static void SetAchievementWarnings(byte[] payload)
+        {
+            if (ReadSwitch(payload, Op.Kpb, 1) is not { } on) return;
+            Contacts.SetWarnsOnAchievement(SessionContext.Current.AccountId, on);
+        }
+
+        /// <inheritdoc cref="SetAchievementWarnings"/>
+        public static void SetPermanentDeathWarnings(byte[] payload)
+        {
+            if (ReadSwitch(payload, Op.Koc, 2) is not { } on) return;
+            Contacts.SetWarnsOnPermanentDeath(SessionContext.Current.AccountId, on);
+        }
+
+        /// <summary>A request's boolean field, false when absent; null when the frame does not carry it or nobody is logged in.</summary>
+        private static bool? ReadSwitch(byte[] payload, string opcode, int field)
+        {
+            byte[]? message = ConnectionProtocol.ReadPayload(payload, opcode);
+            if (message == null || SessionContext.Current.AccountId <= 0) return null;
+            return ProtoMessage.Parse(message).Fields.Any(f => f.FieldNumber == field && f.WireType == 0 && f.VarIntValue != 0);
+        }
+
+        /// <summary>
         /// A character entering the world: each mutual friend playing who asked to be warned hears
         /// «Pseudo (Personnage) est en ligne» -- only mutual friends see each other playing.
         /// </summary>

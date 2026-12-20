@@ -84,6 +84,13 @@ namespace Jondo.Unity.Server.Managers
             return local < start ? start.AddDays(-7) : start;
         }
 
+        /// <summary>When the season of that moment started: the Monday 8:00 in Paris before it.</summary>
+        public static DateTimeOffset SeasonStart(DateTimeOffset moment)
+        {
+            var start = WeekStart(moment);
+            return new DateTimeOffset(start, Paris.GetUtcOffset(start));
+        }
+
         /// <summary>The week a moment falls in, counted from the first Naissance.</summary>
         public static long WeekOf(DateTimeOffset moment) => (long)Math.Round((WeekStart(moment) - Anchor).TotalDays / 7);
 

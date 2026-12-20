@@ -310,6 +310,14 @@ namespace Jondo.Unity.Server.Network
                 // The friends window's «Avertir quand mes amis se connectent».
                 else if (isAuthenticated && payloadStr == Op.Uri("koe"))
                     Handlers.FriendsHandler.SetConnectionWarnings(payload);
+                // Options' game category: the warnings on a contact's achievement and permanent death.
+                else if (isAuthenticated && payloadStr == Op.Uri(Op.Kpb))
+                    Handlers.FriendsHandler.SetAchievementWarnings(payload);
+                else if (isAuthenticated && payloadStr == Op.Uri(Op.Koc))
+                    Handlers.FriendsHandler.SetPermanentDeathWarnings(payload);
+                // The Calendar window's week (key X): its festivities and krosmic events.
+                else if (isAuthenticated && payloadStr == Op.Uri(Op.Mdm))
+                    await Handlers.CalendarHandler.AskAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mes)))
                     await Handlers.AllianceHandler.AvaSwitchAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Mba)))
