@@ -113,6 +113,7 @@ namespace Jondo.Unity.Server.Handlers
             // If there is already a pair on the table, the same one is sent again.
             if (fight.ChallengesOffered.Count > 0)
             {
+                await SendSlotsAsync(update => session.SendAsync(update), fight);
                 await SendOfferAsync(session, fight);
                 return;
             }
@@ -126,9 +127,23 @@ namespace Jondo.Unity.Server.Handlers
             fight.ChallengeMarked = 0;
             fight.ChallengesOffered.AddRange(pair.Select(c => c.Id));
             fight.ChallengeOfferDeadlineMs = Environment.TickCount64 + FightProtocol.ChallengeTimer * 1000L;
+            await SendSlotsAsync(update => FightHandler.SendChallengeUpdateAsync(fight, update), fight);
             await FightHandler.SendChallengeUpdateAsync(fight, Proposal(fight));
             Console.WriteLine($"[Challenges] {Names(pair)} offered in fight #{fight.FightId}.");
         }
+
+        /// <summary>
+        /// The challenge slots (kxa), sent again right before the first proposal. The client's fight hub
+        /// empties its slot group («no_boss_bound») when the fight map finishes rendering, and a local
+        /// server's placement burst can beat that render: the proposal then found no slots and the picker
+        /// threw in UIChallengeChoiceDisplay.OnChallengeProposal, never showing. The count rebuilds the
+        /// empty slots. Once a challenge is locked the render is long over, and repeating its kww would
+        /// show it twice to whoever joined, so later proposals go as they are.
+        /// </summary>
+        private static Task SendSlotsAsync(Func<Game.GameEvent, Task> send, FightInstance fight)
+            => fight.ChallengesFixed.Count == 0
+                ? send(new Game.ChallengeNumberEvent(fight.ChallengesToPick))
+                : Task.CompletedTask;
 
         private static Game.ChallengeProposalEvent Proposal(FightInstance fight)
             => new(Math.Max(0, fight.ChallengeOfferDeadlineMs - Environment.TickCount64 + 999) / 1000,
