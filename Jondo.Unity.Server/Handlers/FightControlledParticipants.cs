@@ -116,6 +116,28 @@ public static partial class FightHandler
         => SessionRegistry.FindByCharacter(fighter.Id)
            ?? (_controlledCharacters.TryGetValue(fighter, out var participant) ? participant.Session : null);
 
+    /// <summary>
+    /// A hero's followed lineage earns his own winning share too. Settle it before the end screens,
+    /// so the controller sees that hero's lineage on his row, not just the controller's progress.
+    /// The rest of the hero's rewards and return position are still settled after the controllers.
+    /// EndFightAsync's settlement claim guards both paths against a repeated confirmation.
+    /// </summary>
+    private static async Task SettleControlledLineagesAsync(FightInstance fight)
+    {
+        foreach (var fighter in fight.Azul.Concat(fight.Rojo))
+        {
+            if (!_controlledCharacters.TryGetValue(fighter, out var participant)
+                || participant.Session.State.FightId != fight.FightId
+                || SessionRegistry.FindByCharacter(fighter.Id) != null
+                || !fight.HaGanado(fighter.Id)
+                || RewardOf(fight, fighter.Id) is not { Xp: > 0 } reward)
+                continue;
+
+            using var context = SessionContext.Push(participant.Session);
+            reward.Lineage = await LineageHandler.EarnAsync(participant.Session, reward.Xp);
+        }
+    }
+
     private static void SettleControlledParticipants(FightInstance fight)
     {
         foreach (var fighter in fight.Azul.Concat(fight.Rojo).ToList())

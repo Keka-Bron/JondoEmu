@@ -46,6 +46,7 @@ namespace Jondo.Unity.Server.Handlers
             public Dictionary<int, int> Loot { get; set; } = new();
             public bool SoulCaptureSettled { get; set; }
             public int? CapturedSoulStone { get; set; }
+            public Jondo.Unity.Protocol.Game.FightLineageExperienceData? Lineage { get; set; }
 
             /// <summary>The perfect pieces of the random loot inside <see cref="Loot"/>, with their exo.</summary>
             public List<RandomLoot.Drop> Perfect { get; set; } = new();

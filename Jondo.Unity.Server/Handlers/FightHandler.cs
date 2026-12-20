@@ -14134,6 +14134,7 @@ namespace Jondo.Unity.Server.Handlers
             await SettleSoulCapturesAsync(fight);
             AlignmentWar.Plan(fight, azulGana);
             RecordLadder(fight);
+            await SettleControlledLineagesAsync(fight);
             await ACadaUnoAsync(fight, sesion =>
             {
                 return TerminarParaUnoAsync(sesion, fight,
@@ -14221,6 +14222,7 @@ namespace Jondo.Unity.Server.Handlers
                     Xp = ExperienceTable.LevelFloor(nivel) + (suyo?.Xp ?? 0),
                     XpGained = suyo?.Xp ?? 0,
                     Spoils = gano && suyo != null ? SpoilsOf(suyo) : null,
+                    Lineage = suyo?.Lineage,
                 };
             }
 

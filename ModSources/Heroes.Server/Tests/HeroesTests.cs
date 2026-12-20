@@ -1605,6 +1605,107 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        [Theory]
+        [InlineData(21, true, false, 1000)]
+        [InlineData(8, true, false, 1000)]
+        [InlineData(21, true, true, 1000)]
+        [InlineData(21, false, false, 1000)]
+        [InlineData(21, true, false, 0)]
+        public async Task A_Bellaphone_hero_earns_his_own_lineage_once_and_persists_it(
+            int mastersBreed, bool victory, bool disconnect, int monsterExperience)
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Lignee-M" + tag, mastersBreed);
+            long hero = Character(Account, "Lignee-H" + tag, 21);
+            const int mastersLineage = 5, herosLineage = 6;
+            Assert.NotEmpty(Lineages.OfBreed(21));
+            Assert.True(Lineages.Follow(hero, 21, mastersLineage));
+            Lineages.Earn(hero, 21, 123);
+            Assert.True(Lineages.Follow(hero, 21, herosLineage));
+            long before = Lineages.Of(herosLineage).Experience[1] - 1;
+            Lineages.Earn(hero, 21, before);
+            if (mastersBreed == 21) Assert.True(Lineages.Follow(master, 21, mastersLineage));
+
+            var codec = new Recording();
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Lignee-M" + tag, codec);
+            using (SessionContext.Push(pipe.Session)) DatabaseManager.LoadCharacter(master);
+            using var reading = new System.Threading.CancellationTokenSource();
+            var drain = Task.Run(async () =>
+            {
+                var buffer = new byte[65536];
+                try { while (await pipe.FromServer.ReadAsync(buffer, reading.Token) > 0) { } }
+                catch (OperationCanceledException) { }
+            });
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                var participant = CompanionSessions.SessionOf(hero)!;
+                long characterXp = participant.State.Experience;
+                long mastersCharacterXp = pipe.Session.State.Experience;
+                var fight = await OpenFightAsync(pipe);
+                Assert.Equal(2, fight.PeopleIn(FightInstance.Azules));
+                if (disconnect)
+                {
+                    _package.Groups.MasterLeft(pipe.Session);
+                    _package.Groups.Regroup(pipe.Session);
+                }
+                fight.CancelPlacementTimer();
+                fight.StartFight();
+                var monster = Assert.Single(fight.Rojo);
+                monster.XpReward = monsterExperience;
+                if (victory) monster.CurrentHP = 0;
+                else foreach (var fighter in fight.Azul) fighter.CurrentHP = 0;
+
+                using var context = SessionContext.Push(pipe.Session);
+                Assert.True(await FightHandler.CheckFightOverAsync(pipe.ToClient, fight));
+                await FightHandler.HandleCombatConfirmationAsync(pipe.Session, new FightTurnReadyRequest(false));
+                Assert.Null(FightHandler.FightById(fight.FightId));
+                long paid = participant.State.Experience - characterXp;
+                if (victory && monsterExperience > 0) Assert.True(paid > 0);
+                else Assert.Equal(0, paid);
+
+                long expected = before + paid;
+                Assert.Equal(expected, Lineages.For(hero, 21).ExperienceOf(herosLineage));
+                Assert.Equal(123, Lineages.For(hero, 21).ExperienceOf(mastersLineage));
+                Assert.Equal(herosLineage, Lineages.FollowedBy(hero, 21));
+                if (paid > 0) Assert.Equal(2, Lineages.For(hero, 21).Level);
+
+                var end = Assert.Single(codec.Frames.Select(f => f.Content).OfType<FightEndEvent>());
+                var row = Assert.Single(end.Results, r => r.Fighter.FighterId == hero);
+                var sheet = Assert.IsType<FighterListEntryCaseCharacter>(row.Fighter.FighterCase).Value;
+                var experience = Assert.Single(sheet.Additional.Select(a => a.AdditionalData)
+                    .OfType<FightResultAdditionalDataCaseExperienceData>()).Value;
+                Assert.Equal(paid, experience.ExperienceFightDelta);
+                if (paid > 0)
+                {
+                    Assert.NotNull(experience.Lineage);
+                    Assert.Equal(herosLineage, experience.Lineage.LineageId);
+                    Assert.Equal(before, experience.Lineage.PreviousExperience);
+                    Assert.Equal(expected, experience.Lineage.Experience);
+                }
+                else Assert.Null(experience.Lineage);
+
+                // Reload from SQLite, not just the lineage cache, then repeat settlement requests.
+                Lineages.Forget(hero);
+                Assert.Equal(expected, Lineages.For(hero, 21).ExperienceOf(herosLineage));
+                long masterPaid = pipe.Session.State.Experience;
+                await FightHandler.HandleCombatConfirmationAsync(pipe.Session, new FightTurnReadyRequest(false));
+                Assert.True(await FightHandler.CheckFightOverAsync(pipe.ToClient, fight));
+                Assert.Equal(expected, Lineages.For(hero, 21).ExperienceOf(herosLineage));
+                Assert.Equal(characterXp + paid, participant.State.Experience);
+                Assert.Equal(masterPaid, pipe.Session.State.Experience);
+                if (mastersBreed == 21)
+                    Assert.Equal(masterPaid - mastersCharacterXp, Lineages.For(master, 21).ExperienceOf(mastersLineage));
+            }
+            finally
+            {
+                await RemoveFightAsync(pipe);
+                _package.Groups.DisconnectAll(master);
+                reading.Cancel();
+                await drain;
+            }
+        }
+
         private static async Task<FightInstance> OpenFightAsync(ClientPipe pipe, bool solo = false)
         {
             using var context = SessionContext.Push(pipe.Session);
