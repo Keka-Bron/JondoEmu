@@ -2,7 +2,7 @@
 
 ## Native runs on 20 December 2026
 
-The starting register contained 29 of the 60 quests in category 29. Six new entries bring it to 35/60. The World Quests category stays at 145/145.
+The starting register contained 29 of the 60 quests in category 29. The first six completions brought it to 35/60. Five shell quests and ten investigation quests bring it to 50/60. The World Quests category stays at 145/145.
 
 A separate, muted launcher and game client used a private local server, test character and database. QA travel moved the character between maps. Dialogue choices, combat spell casts and reward claims went through the client. The test tools assisted with positioning, turns and combat stats. No quest completion, reward or kill count was assigned by a test command. The runs measure objective credit and payouts. They do not measure encounter difficulty.
 
@@ -31,6 +31,44 @@ The character completed prerequisites 742 and 746 with 30 prepared tongues, then
 
 Quest 740 unlocked achievement 980, Trophée de chasse. Claiming it in the rewards window granted one Dokille (10907), 4,231,542 XP and 43,980 kamas. The Dokille count changed from zero to one. The bonus for turning in twenty shards was tested separately in the dialogue handler.
 
+### Thomas Coque and the passport stamp
+
+The character spoke to Thomas in the village, accepted the level-appropriate hunt, clicked shells on the beaches, traded complete sets and single shells, and claimed the result in the client. The expert attempt ran for fifteen real minutes. A restart of the private server and client preserved all 86 finds, the two open quests, and the original start time. Thomas refused early settlement before and after the restart. His next greeting after payment refused another entry. Only the private test clock was advanced for the three subsequent cooldowns and collection deadlines. The level was set separately before each run.
+
+| Quest | Level | Cards handed in | XP gained | Extra resources |
+| --- | ---: | ---: | ---: | --- |
+| 727 · Touriste | 44 | 43 | 89,808 | None |
+| 728 · Amateur | 84 | 80 | 348,417 | 12429 |
+| 729 · Spécialiste | 129 | 120 | 954,789 | 12430, 12446 |
+| 730 · Expert and 726 · Cueillette estivale | 185 | 204 | 5,149,176 combined | 12431 × 2, 12447 |
+
+A later zero-point attempt paid nothing. The ticket still blocked the next attempt until the simulated cooldown elapsed. All four successful turn-ins left kamas unchanged, consumed all cards and removed the discarded footwear. The 204-point hand-in completed both journal entries. The stamp did not pay again in later runs. The measured XP excludes fights. Tests exercise scores either side of the thresholds, the four level brackets, the shared twenty-hour ticket and repeat settlement.
+
+[Collection guide](https://www.dofuspourlesnoobs.com/cueillette-de-coquillages-pour-touristeamateurspeacutecialisteexpert.html) · [Passport stamp](https://www.dofuspourlesnoobs.com/cueillette-estivale.html) · [Reward thresholds](https://dofus.jeuxonline.info/article/14643/quetes-vulkania)
+
+The client catalogue and map placements identify 81 distinct sites on 11 maps. Rates are provisional. The implementation uses equal weights for the five finds, a separate 5% ambush chance, two minutes for regrowth and a draw from five families of Krokille materials in the accepted bracket. The exact live-server probabilities, rare extras and complete loot pool still need confirmation.
+
+### Régisse's investigation and the medal
+
+The client ran this sequence at level 186. Only the previously registered prerequisites 723, 725 and 741 were set with the test administrator command. The character had already completed 724 and 742, and earned 726 during the expert hunt above. Each row below measures the final dialogue payout. The investigator kept the five samples until using the analyser.
+
+| ID | Quest and client check | XP gained | Result |
+| --- | --- | ---: | --- |
+| 755 | [Souvenirs perdus](https://www.dofuspourlesnoobs.com/souvenirs-perdus.html). Asked Matt, read the poster, interviewed Dina and Jeanne, returned the code to Otto. | 2,828,130 | Sample 12516 |
+| 752 | [La Technique des plaques](https://www.dofuspourlesnoobs.com/la-technique-des-plaques.html). Read six graves, tried a wrong answer and repeated the six epitaphs without revisiting the cemetery. | 2,828,130 | Sample 12517 |
+| 753 | [Savez-vous boucher les trous ?](https://www.dofuspourlesnoobs.com/savez-vous-boucher-les-trous.html). The tree refused a bare-handed click. Equipped the gloves in the inventory and collected three gums and the pumice stone. | 2,828,130 | Sample 12518 |
+| 754 | [Ça manque de sel !](https://www.dofuspourlesnoobs.com/ccedila-manque-de-sel.html). Gathered three salts. Discovered the broken mill, consulted Stok, Stak and Juju, repaired it and ground the three crystals. | 2,828,130 | Sample 12519 |
+| 751 | [L'Amère Liselle a perdu son Chacha](https://www.dofuspourlesnoobs.com/lamegravere-liselle-a-perdu-son-chacha.html). Interviewed both witnesses, inspected the cage and basket, fought the tourist mice, swapped the captured mouse for Dekster and brought him back. | 2,828,130 | Sample 12515 |
+| 747 | [Investigation](https://www.dofuspourlesnoobs.com/une-enquecircte-alambiqueacutee---investigation.html). Each sample credited its own objective. Régisse accepted all five. | 5,656,262 | All five retained for analysis |
+| 748 | [Identification](https://www.dofuspourlesnoobs.com/une-enquecircte-alambiqueacutee---identification.html). Spoke to Régisse inside, used the alambic, showed the result. | 707,032 | Five samples consumed, one answer (12534) |
+| 749 | [Confrontation](https://www.dofuspourlesnoobs.com/une-enquecircte-alambiqueacutee---confrontation.html). Questioned Liselle about the ADC result, then reported her alibi. | 1,414,065 | Answer retained |
+| 750 | [Résolution](https://www.dofuspourlesnoobs.com/une-enquecircte-alambiqueacutee---reacutesolution.html). Chose Seb, heard the confession, identified him to Régisse. | 1,414,065 | Answer removed |
+| 756 | [Ce n'est qu'un au revoir](https://www.dofuspourlesnoobs.com/ce-nest-quun-au-revoir.html). Returned for the medal. | 707,032 | One Médaille du Parfait Vacancier (12490) |
+
+The first run of 753 exposed two reversed forest names. The test character turned in the materials, reset the unfinished quest before the sample, then collected all four again with the corrected bindings. The second run credited Espartiate (4762), Etraktopel (4761), Strates Igraphies (4763) and pumice (4764) in that order. The mouse fight in 751 yielded one captured mouse (12510). All ten quest payouts left kamas unchanged.
+
+QA travel was used between locations. Separate native clicks verified the hut door in both directions and all three pirogue round trips at 100 kamas each way. Some NPC cells are inferred from walkable cells. The paid transport choices are covered. Fare evasion, fighting the operators, the exact dialogue order on unobserved branches and the seasonal expiry of the medal remain unverified. Only the Liselle to Seb branch was played in the client. Integration tests exercise all five ADC results and both ways to report the investigation.
+
 ## Server checks outside the played count
 
 - Both clan leaders accept expert tasks. Level boundaries 50/51, 100/101 and 150/151 select the matching crater tier. Fourteen kills or four samples of one type leave the reward unpaid.
@@ -41,10 +79,9 @@ Quest 740 unlocked achievement 980, Trophée de chasse. Claiming it in the rewar
 
 ## Remaining coverage
 
-The 25 unplayed quests are grouped below by the next dependency to verify. Only a completed client run moves an entry into the played register.
+The 10 unplayed quests are grouped below by the next dependency to verify. Only a completed client run moves an entry into the played register.
 
 | Quest IDs | Count | Next check |
 | --- | ---: | --- |
-| 726–730 | 5 | Restore the [shell collection](https://www.dofuspourlesnoobs.com/cueillette-de-coquillages-pour-touristeamateurspeacutecialisteexpert.html) for the four level brackets. The activity lasts 15 minutes. A score of 40 passes the bracket quest, while [80 earns the passport stamp](https://www.dofuspourlesnoobs.com/cueillette-estivale.html). |
-| 747–758, 936 | 13 | With the stamp from 726 and the other passport tasks complete, [start the investigation](https://www.dofuspourlesnoobs.com/une-enquecircte-alambiqueacutee---investigation.html) with Régisse. Check all five sample quests (751–755) before the analysis and subsequent story branches. |
+| 757, 758, 936 | 3 | Verify the Tarad Bay branch, the [weekly weigh-in](https://www.dofuspourlesnoobs.com/les-bons-comptes-font-les-bons-amis.html) and the two routes through Des Kœurs du tonnerre. |
 | 731, 732, 921–924, 1566 | 7 | Verify the full lair route, each difficulty, emote rewards, daily lock and blood collection on eligible monsters. |
