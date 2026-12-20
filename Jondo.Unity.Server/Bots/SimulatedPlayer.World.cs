@@ -338,7 +338,9 @@ namespace Jondo.Unity.Server.Bots
         {
             long map = session.State.MapId;
             var ripe = Resources.On(map)
-                .Where(r => Resources.StateOf(map, r.ElementId) == ResourceState.Full
+                // A neighbour's plant drawn over the border: its cell is of its own map, not of this one.
+                .Where(r => !r.IsCopy
+                            && Resources.StateOf(map, r.ElementId) == ResourceState.Full
                             && session.State.JobLevel(r.JobId) >= r.LevelMin)
                 .ToList();
             if (ripe.Count == 0) return false;

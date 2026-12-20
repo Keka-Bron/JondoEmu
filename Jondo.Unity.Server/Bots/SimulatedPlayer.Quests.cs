@@ -33,7 +33,8 @@ internal sealed partial class SimulatedPlayer
             .GroupBy(npc => npc.NpcId)
             .ToDictionary(group => group.Key, group => group.Select(npc => npc.MapId).Distinct().ToArray()));
     private static readonly Lazy<Dictionary<int, Resources.Resource[]>> QuestResources = new(() =>
-        Interactives.MapIds.SelectMany(map => Resources.On(map))
+        // A neighbour's plant drawn over a border is gathered on its own map, where its cell is.
+        Interactives.MapIds.SelectMany(map => Resources.On(map)).Where(resource => !resource.IsCopy)
             .GroupBy(resource => resource.ItemId)
             .ToDictionary(group => group.Key, group => group.ToArray()));
 
@@ -547,6 +548,7 @@ internal sealed partial class SimulatedPlayer
         {
             before = Equipment.HowMany(plan.Item);
             resource = Resources.On(map).FirstOrDefault(candidate => candidate.ItemId == plan.Item
+                && !candidate.IsCopy
                 && session.State.JobLevel(candidate.JobId) >= candidate.LevelMin
                 && Resources.StateOf(map, candidate.ElementId) == ResourceState.Full);
         }

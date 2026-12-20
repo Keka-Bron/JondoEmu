@@ -78,6 +78,22 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>How many it always gives, where its row says so; 0 for what the profession's level draws.</summary>
             public int Yield { get; init; }
+
+            /// <summary>
+            /// For a neighbour's resource drawn over this map's border (<see cref="Interactives.Element.IsCopy"/>):
+            /// its own map, how many maps right and down of <see cref="MapId"/> that lies, and the cell of that
+            /// map's grid it stands on. <see cref="Cell"/> is the one the client clamped onto this map.
+            /// </summary>
+            public long HomeMapId { get; init; }
+            public int HomeCell { get; init; }
+            public int HomeDx { get; init; }
+            public int HomeDy { get; init; }
+
+            /// <summary>Whether this is a neighbour's resource drawn over this map's border.</summary>
+            public bool IsCopy => HomeDx != 0 || HomeDy != 0;
+
+            /// <summary>Where its state is kept: a copy shares its home map's, being the same plant.</summary>
+            internal (long, int) StateKey => (HomeMapId != 0 ? HomeMapId : MapId, ElementId);
         }
 
         private sealed class Kind
@@ -114,6 +130,9 @@ namespace Jondo.Unity.Server.Managers
         private static readonly Dictionary<long, List<Resource>> _byMap = new();
         private static readonly Dictionary<(long, int), Resource> _byElement = new();
 
+        /// <summary>A plant drawn on several maps (its own and the neighbours it hangs over): every map's entry.</summary>
+        private static readonly Dictionary<(long, int), List<Resource>> _sameOnMaps = new();
+
         /// <summary>When each depleted resource is full again. No entry = full.</summary>
         private static readonly object HarvestGate = new();
         private static readonly Dictionary<(long, int), DateTime> _spent = new();
@@ -126,7 +145,7 @@ namespace Jondo.Unity.Server.Managers
         {
             internal Resource Resource { get; } = resource;
             internal long CharacterId { get; } = characterId;
-            internal (long, int) Key => (Resource.MapId, Resource.ElementId);
+            internal (long, int) Key => Resource.StateKey;
         }
 
         public static int Count => _byElement.Count;
@@ -137,6 +156,7 @@ namespace Jondo.Unity.Server.Managers
             _byElementKind.Clear();
             _byMap.Clear();
             _byElement.Clear();
+            _sameOnMaps.Clear();
             lock (HarvestGate) { _spent.Clear(); _busy.Clear(); }
 
             string path = Paths.Resolve("recursos_3.6.10.10.json");
@@ -204,6 +224,10 @@ namespace Jondo.Unity.Server.Managers
                         ItemId = kind.ItemId,
                         LevelMin = kind.LevelMin,
                         Yield = kind.Yield,
+                        HomeMapId = element.HomeMapId,
+                        HomeCell = element.HomeCell,
+                        HomeDx = element.HomeDx,
+                        HomeDy = element.HomeDy,
                     };
 
                     var clave = (mapId, element.Id);
@@ -225,6 +249,17 @@ namespace Jondo.Unity.Server.Managers
                 deposits++;
             }
             if (deposits > 0) Console.WriteLine($"[Resources] {deposits} salt deposits in the Gigalodón's abyss.");
+
+            foreach (var r in _byElement.Values)
+            {
+                if (r.HomeMapId == 0) continue;
+                if (!_sameOnMaps.TryGetValue(r.StateKey, out var same))
+                {
+                    _sameOnMaps[r.StateKey] = same = new List<Resource>();
+                    if (_byElement.TryGetValue(r.StateKey, out var home)) same.Add(home);
+                }
+                same.Add(r);
+            }
 
             var oficios = new SortedDictionary<int, int>();
             foreach (var r in _byElement.Values)
@@ -346,7 +381,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     if (plant.ItemId != itemId) continue;
                     found = true;
-                    if (StateLocked((mapId, plant.ElementId)) != ResourceState.Depleted) return false;
+                    if (StateLocked(plant.StateKey) != ResourceState.Depleted) return false;
                 }
                 return found;
             }
@@ -363,13 +398,24 @@ namespace Jondo.Unity.Server.Managers
         public static bool Is(long mapId, int elementId) => _byElement.ContainsKey((mapId, elementId));
 
         /// <summary>
+        /// The same plant on every map that draws it: a tree and the copies of it its neighbours draw over their
+        /// border share one state, so whoever stands on any of those maps sees it taken. Just itself for most.
+        /// </summary>
+        public static IReadOnlyList<Resource> SameOnMaps(Resource resource)
+            => _sameOnMaps.TryGetValue(resource.StateKey, out var same) ? same : [resource];
+
+        /// <summary>
         /// What state it is in. A depleted resource comes back on its own when the regrowth passes, so no
         /// timer is needed: the time is checked when someone asks.
         /// </summary>
         public static ResourceState StateOf(long mapId, int elementId)
         {
-            lock (HarvestGate) return StateLocked((mapId, elementId));
+            lock (HarvestGate) return StateLocked(KeyOf(mapId, elementId));
         }
+
+        /// <summary>Where the state of a map's element is kept: a copy of a neighbour's resource keeps its home's.</summary>
+        private static (long, int) KeyOf(long mapId, int elementId)
+            => _byElement.TryGetValue((mapId, elementId), out var resource) ? resource.StateKey : (mapId, elementId);
 
         private static ResourceState StateLocked((long, int) clave)
         {
@@ -382,7 +428,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>When a depleted resource comes back; null when it is not depleted.</summary>
         internal static DateTime? RegrowsAt(long mapId, int elementId)
         {
-            lock (HarvestGate) return _spent.TryGetValue((mapId, elementId), out var when) ? when : null;
+            lock (HarvestGate) return _spent.TryGetValue(KeyOf(mapId, elementId), out var when) ? when : null;
         }
 
         /// <summary>
@@ -396,7 +442,7 @@ namespace Jondo.Unity.Server.Managers
         {
             lock (HarvestGate)
             {
-                var key = (mapId, elementId);
+                var key = KeyOf(mapId, elementId);
                 if (!_spent.TryGetValue(key, out var when) || when != at || now < when) return false;
                 _spent.Remove(key);
                 return true;
@@ -408,7 +454,7 @@ namespace Jondo.Unity.Server.Managers
         {
             lock (HarvestGate)
             {
-                var key = (resource.MapId, resource.ElementId);
+                var key = resource.StateKey;
                 return StateLocked(key) == ResourceState.Full ? _busy[key] = new(resource, characterId) : null;
             }
         }

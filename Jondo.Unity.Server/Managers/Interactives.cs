@@ -79,12 +79,44 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static readonly int[] DepartureOnlyGfx = { 37493 };
 
+        /// <summary>
+        /// An interactive element as a map lists it.
+        ///
+        /// A map also lists the elements of its neighbours that hang over its border (the top of a tree growing
+        /// on the map below): a copy. The client clamps a copy's <see cref="Cell"/> onto this map (to 559, 0 or a
+        /// row's end), and that clamped cell is what the passages and placements of this map were built on, so it
+        /// stays. Where the element really stands is <see cref="HomeCell"/>, a cell of the map
+        /// <see cref="HomeDx"/> maps right and <see cref="HomeDy"/> down of this one (<see cref="HomeMapId"/>); it is
+        /// the cell the official server sends for it (AssetImport/element_copies.py).
+        /// </summary>
         public readonly struct Element
         {
-            public Element(int id, int cell, int gfx) { Id = id; Cell = cell; Gfx = gfx; }
+            public Element(int id, int cell, int gfx, long homeMapId = 0, int homeDx = 0, int homeDy = 0, int? homeCell = null)
+            {
+                Id = id; Cell = cell; Gfx = gfx; HomeMapId = homeMapId; HomeDx = homeDx; HomeDy = homeDy;
+                HomeCell = homeCell ?? cell;
+            }
             public int Id { get; }
+
+            /// <summary>The cell this map's client data gives it; clamped onto this map for a copy.</summary>
             public int Cell { get; }
             public int Gfx { get; }
+
+            /// <summary>The cell it stands on, on its own map's grid: <see cref="Cell"/> but for a copy.</summary>
+            public int HomeCell { get; }
+
+            /// <summary>The map a copy belongs to; 0 for an element of its own map, or a copy whose home map
+            /// the client does not list.</summary>
+            public long HomeMapId { get; }
+
+            /// <summary>Maps right (negative: left) of this one where a copy's element stands.</summary>
+            public int HomeDx { get; }
+
+            /// <summary>Maps down (negative: up) of this one where a copy's element stands.</summary>
+            public int HomeDy { get; }
+
+            /// <summary>Whether this is a neighbour's element drawn over this map's border.</summary>
+            public bool IsCopy => HomeDx != 0 || HomeDy != 0;
         }
 
         public sealed class Waypoint
@@ -255,7 +287,11 @@ namespace Jondo.Unity.Server.Managers
                         elements.Add(new Element(
                             element.TryGetProperty("e", out var id) ? id.GetInt32() : 0,
                             element.TryGetProperty("c", out var cell) ? cell.GetInt32() : 0,
-                            element.TryGetProperty("g", out var gfx) ? gfx.GetInt32() : 0));
+                            element.TryGetProperty("g", out var gfx) ? gfx.GetInt32() : 0,
+                            element.TryGetProperty("h", out var home) ? home.GetInt64() : 0,
+                            element.TryGetProperty("dx", out var dx) ? dx.GetInt32() : 0,
+                            element.TryGetProperty("dy", out var dy) ? dy.GetInt32() : 0,
+                            element.TryGetProperty("hc", out var homeCell) ? homeCell.GetInt32() : null));
                     }
                     if (elements.Count > 0) _byMap[mapId] = elements;
                 }

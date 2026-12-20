@@ -61,23 +61,40 @@ def map_elements(row):
     elements of mapData; 3.8 has no mapData and no such field: its elements are references of class
     ClientInteractiveMapElement or ClientInteractiveMapAnimatedElement, the id in their interactiveId. An
     animated one carries its cell; a still one stands on the cell of the middleground entry that lists it.
+    The cell of an element drawn for a neighbouring map is clamped; element_copies.resolve() adds its real one.
     """
-    refs = {ref['rid']: ref for ref in row.get('references', {}).get('RefIds', [])}
-    found = {}
+    found, _ = _read_elements(row)
+    return sorted(found.values(), key=lambda element: element['e'])
 
-    def put(element, cell, gfx):
+
+def map_positions(row):
+    """{element id: (x, y)}: where each element of map_elements(row) is drawn, when the map says it."""
+    return _read_elements(row)[1]
+
+
+def _read_elements(row):
+    from element_copies import drawn_at
+    refs = {ref['rid']: ref for ref in row.get('references', {}).get('RefIds', [])}
+    found, positions = {}, {}
+
+    def put(element, cell, gfx, data):
         # An element listed twice keeps the entry that has a cell.
         if element in found and not cell:
             return
         found[element] = dict(e=int(element), c=int(cell or 0), g=int(gfx or 0))
+        at = drawn_at(data)
+        if at is None:
+            positions.pop(int(element), None)
+        else:
+            positions[int(element)] = at
 
     if 'mapData' in row:
         for name in ELEMENT_LISTS:
             for entry in row['mapData'].get(name) or []:
                 data = (refs.get(entry['rid'], {}).get('data') or {}) if set(entry) == {'rid'} else entry
                 if data.get('m_interactionId'):
-                    put(data['m_interactionId'], data.get('cellId'), data.get('gfxId'))
-        return sorted(found.values(), key=lambda element: element['e'])
+                    put(data['m_interactionId'], data.get('cellId'), data.get('gfxId'), data)
+        return found, positions
     owner = {}
     for layer in ('backgroundMapElements', 'middlegroundMapElements', 'foregroundMapElements'):
         for entry in row.get(layer) or []:
@@ -86,13 +103,15 @@ def map_elements(row):
     for rid, ref in refs.items():
         data = ref.get('data') or {}
         if 'Interactive' in ref['type']['class'] and data.get(INTERACTIVE_ID):
-            put(data[INTERACTIVE_ID], data['cellId'] if data.get('cellId') is not None else owner.get(rid), data.get('gfxId'))
-    return sorted(found.values(), key=lambda element: element['e'])
+            put(data[INTERACTIVE_ID], data['cellId'] if data.get('cellId') is not None else owner.get(rid), data.get('gfxId'),
+                data)
+    return found, positions
 
 
 def read_maps(directory, expected):
     import UnityPy
-    maps = {}
+    import element_copies
+    maps, positions = {}, {}
     for path in sorted(directory.glob('mapdata_assets_*.bundle')):
         for name, pointer in UnityPy.load(str(path)).container.items():
             match = re.fullmatch(r'map_(\d+)\.asset', name)
@@ -102,9 +121,13 @@ def read_maps(directory, expected):
             row = pointer.deref().read_typetree()
             if key in maps or key != str(row['id']):
                 raise ValueError(f'Duplicate or mismatched map {name} in {path}')
-            maps[key] = dict(map_geometry(row), elements=map_elements(row))
+            found, drawn = _read_elements(row)
+            maps[key] = dict(map_geometry(row), elements=sorted(found.values(), key=lambda element: element['e']))
+            positions.update(((key, element), at) for element, at in drawn.items())
     if maps.keys() != expected:
         raise ValueError('Map geometry IDs differ from the client metadata catalogue')
+    # The elements a map draws for its neighbours get their home cell too, the one the official server sends.
+    element_copies.resolve({key: row['elements'] for key, row in maps.items()}, positions)
     return maps
 
 
