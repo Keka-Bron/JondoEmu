@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Reflection;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Bots;
@@ -32,7 +31,8 @@ public sealed class PlayerbotEntryTests
         await using var h = await WireHarness.Create(resumable: true);
         await h.Begin();
         Assert.False(h.Backend.WelcomeHadList);
-        Assert.Equal(new[] { "kvi", "kvd" }, h.Events.Select(Opcode));
+        Assert.Collection(h.Events, list => Assert.IsType<CharacterListEvent>(Codec.Decode(list).Content),
+            force => Assert.IsType<CharacterForceSelectionEvent>(Codec.Decode(force).Content));
         await h.Deliver(h.Events[0]);
 
         // A list continuation can run before the reader reaches Kvd, or after it.
@@ -52,8 +52,8 @@ public sealed class PlayerbotEntryTests
         await h.Deliver(h.Events[1]);
 
         var selection = await h.Read();
-        Assert.Equal("kwb", Opcode(selection));
-        Assert.Equal(GameEntryResult.Handled, await h.Service.HandleAsync(Codec.Decode(selection)));
+        Assert.IsType<CharacterForceSelectionReadyRequest>(Codec.Decode(selection).Content);
+        await h.Dispatch(selection);
         Assert.True(h.Session.IsInWorld);
         Assert.True(h.Session.State.IsInFight);
         Assert.Equal(1, h.Backend.Resumes);
@@ -72,16 +72,15 @@ public sealed class PlayerbotEntryTests
         if (fallenFighter) h.Fight!.Buscar(h.Character.Id)!.CurrentHP = 0;
         await h.Begin();
         Assert.True(h.Backend.WelcomeHadList);
-        Assert.Equal(new[] { "kvi" }, h.Events.Select(Opcode));
+        Assert.IsType<CharacterListEvent>(Codec.Decode(Assert.Single(h.Events)).Content);
         await h.Deliver(h.Events[0]);
         await h.Select();
         await h.Select();
 
         var selection = await h.Read();
-        Assert.Equal("kvw", Opcode(selection));
         var request = Assert.IsType<CharacterSelectionRequest>(Codec.Decode(selection).Content);
         Assert.Equal(h.Character.Id, request.CharacterId);
-        Assert.Equal(GameEntryResult.Handled, await h.Service.HandleAsync(Codec.Decode(selection)));
+        await h.Dispatch(selection);
         Assert.True(h.Session.IsInWorld);
         Assert.False(h.Session.State.IsInFight);
         Assert.Equal(0, h.Backend.Resumes);
@@ -89,13 +88,11 @@ public sealed class PlayerbotEntryTests
         await h.AssertNoExtraSelection();
     }
 
-    private static string Opcode(byte[] frame) => ConnectionProtocol.ReadOpcode(frame)!;
-
     private sealed class WireHarness : IAsyncDisposable
     {
         private readonly TcpClient _client;
         private readonly TcpClient _server;
-        private readonly SimulatedPlayer _bot;
+        private readonly ClientGameProtocol _game;
         public GameSession Session { get; }
         public GameEntryService Service { get; }
         public EntryBackend Backend { get; }
@@ -109,9 +106,7 @@ public sealed class PlayerbotEntryTests
             _server = server;
             long id = Interlocked.Increment(ref _identity);
             Character = new() { Id = id, AccountId = id + 100_000, ServerId = 290, Name = "Jondobot-Iv" };
-            _bot = new SimulatedPlayer(230, Character.AccountId);
-            typeof(SimulatedPlayer).GetField("_stream", BindingFlags.Instance | BindingFlags.NonPublic)!
-                .SetValue(_bot, client.GetStream());
+            _game = new(bytes => Jondo.Protocol.NetworkMessage.WriteFrameAsync(client.GetStream(), bytes));
             Session = new GameSession(Codec, packet => { Events.Add(packet); return Task.CompletedTask; });
             Backend = new EntryBackend(Character);
             Service = new GameEntryService(Session, Backend);
@@ -139,29 +134,35 @@ public sealed class PlayerbotEntryTests
             finally { listener.Stop(); }
         }
 
-        private Task Invoke(string method, params object[] args)
-            => (Task)typeof(SimulatedPlayer).GetMethod(method, BindingFlags.Instance | BindingFlags.NonPublic)!
-                .Invoke(_bot, args)!;
+        public async Task Dispatch(byte[] bytes)
+        {
+            Assert.Equal(-1, Codec.ReadEnvelope(bytes).Uid);
+            Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(Session, bytes, Service,
+                () => throw new InvalidOperationException("Unexpected raw fallback")));
+        }
 
         public async Task Begin()
         {
             var ticket = SessionRegistry.Issue(Character.AccountId, Character.ServerId, "fr");
-            await Invoke("BeginGameEntryAsync", ticket.Value);
+            await _game.BeginAsync(ticket.Value);
             var identify = await Read();
-            Assert.Equal("kqz", Opcode(identify));
-            Assert.Equal(GameEntryResult.Handled, await Service.HandleAsync(Codec.Decode(identify)));
-            Assert.Equal("krt", Opcode(await Read()));
+            Assert.Equal(new IdentificationRequest(ticket.Value, "es"), Codec.Decode(identify).Content);
+            await Dispatch(identify);
+            var flag = await Read();
+            Assert.IsType<ModdedClientFlagRequest>(Codec.Decode(flag).Content);
+            await Dispatch(flag);
             var list = await Read();
-            Assert.Equal("kvc", Opcode(list));
-            Assert.Equal(GameEntryResult.Handled, await Service.HandleAsync(Codec.Decode(list)));
+            Assert.IsType<CharacterListRequest>(Codec.Decode(list).Content);
+            await Dispatch(list);
         }
 
-        public Task Select() => Invoke("SelectGameEntryAsync", Character.Id);
-        public Task Deliver(byte[] frame)
+        public async Task Select()
         {
-            string opcode = Opcode(frame);
-            return Invoke("OnFrameAsync", opcode, ConnectionProtocol.ReadPayload(frame, opcode) ?? []);
+            var card = Assert.Single(await _game.Characters.WaitAsync(Timeout));
+            Assert.Equal((Character.Id, Character.Name), card);
+            await _game.SelectAsync(card.Id);
         }
+        public Task Deliver(byte[] frame) => _game.HandleAsync(ClientGameProtocol.Read(frame)!);
 
         public async Task<byte[]> Read()
             => await Jondo.Protocol.NetworkMessage.ReadFrameAsync(_server.GetStream()).WaitAsync(Timeout);
@@ -170,8 +171,10 @@ public sealed class PlayerbotEntryTests
         {
             // A sentinel travels through the same guarded writer. If Kvw or a second Kwb
             // escaped, it will be read here before the heartbeat, without timing guesses.
-            await Invoke("SendAsync", Op.Kqo, Pb.New().Var(1, 1).Build());
-            Assert.Equal("kqo", Opcode(await Read()));
+            await Deliver(Events.Last());
+            Assert.Equal(Character.Id, await _game.Selected.WaitAsync(Timeout));
+            await _game.SendAsync(new PingRequest(true));
+            Assert.Equal(new GameFrame(new PingRequest(true), -1), Codec.Decode(await Read()));
         }
 
         public ValueTask DisposeAsync()
@@ -187,6 +190,8 @@ public sealed class PlayerbotEntryTests
     // welcome-list suppression and force-selection policy use the production service.
     private sealed class EntryBackend(DbCharacter character) : IGameEntryBackend
     {
+        private static readonly EntityLook Look = new([], 0, 1, [], [], []);
+        private static readonly CharacterListMessages Cards = new(_ => Look);
         public bool WelcomeHadList { get; private set; }
         public int Resumes { get; private set; }
         public int Abandons { get; private set; }
@@ -215,14 +220,15 @@ public sealed class PlayerbotEntryTests
         public Task SendWelcomeAsync(GameSession session, IReadOnlyList<DbCharacter> characters, bool withList)
         {
             WelcomeHadList = withList;
-            return withList ? session.SendAsync(new CharacterListEvent([])) : Task.CompletedTask;
+            return withList ? session.SendAsync(Cards.Snapshot(characters)) : Task.CompletedTask;
         }
         public Task SendCharacterListAsync(GameSession session, IReadOnlyList<DbCharacter> characters, bool withInitialization)
-            => session.SendAsync(new CharacterListEvent([]));
+            => session.SendAsync(Cards.Snapshot(characters));
         public DbCharacter? FindCharacter(long characterId) => characterId == character.Id ? character : null;
         public void LoadCharacterState(GameSession session, DbCharacter selected) { }
         public Task AnnounceMapPresenceAsync(GameSession session, DbCharacter selected) => Task.CompletedTask;
-        public Task SendInitialStateAsync(GameSession session, DbCharacter selected) => Task.CompletedTask;
+        public Task SendInitialStateAsync(GameSession session, DbCharacter selected)
+            => session.SendAsync(CharacterSelectionMessages.Success(selected, Look));
         public Task RestoreGuildRaidAsync(GameSession session) => Task.CompletedTask;
         public Task NotifyGuildConnectionAsync(long characterId) => Task.CompletedTask;
         public Task NotifyFriendsAsync(long accountId) => Task.CompletedTask;

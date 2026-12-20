@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -72,51 +73,30 @@ namespace Jondo.Unity.Server.Handlers
         /// Creating a guild (jjg): f1 the emblem {symbol, symbol colour, background, background colour},
         /// f2 the name, as the editor leaves them. It goes through <see cref="FoundAsync"/>.
         /// </summary>
-        public static async Task CreateAsync(GameSession session, byte[] frame)
+        public static async Task CreateAsync(GameSession session, Game.GuildCreationValidRequest request)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream!;
-            byte[] jjg = ConnectionProtocol.ReadPayload(frame, Op.Jjg);
-            if (jjg == null) return;
+            string name = request.Name;
+            var emblem = request.Emblem ?? new Game.SocialEmblem(0, 0, 0, 0);
 
             // The editor's «both» mode of a potion sends the founding's own jjg (fgc builds it for
             // dml as for dln): with a potion in use it is the guild's new name and emblem.
             if (_potions.ContainsKey(SessionContext.State.CharacterId))
             {
-                var (newName, newEmblem) = ReadNameAndEmblem(jjg);
-                await ModifyAsync(stream, newName, newEmblem);
+                await ModifyAsync(stream, name, [emblem.SymbolShapeId, emblem.BackgroundShapeId,
+                    emblem.BackgroundColor, emblem.SymbolColor]);
                 return;
             }
 
-            string name = "";
-            int symbol = 0, symbolColor = 0, background = 0, symbolRgb = 0;
-            foreach (var field in ProtoMessage.Parse(jjg).Fields)
-            {
-                if (field.FieldNumber == 2 && field.WireType == 2)
-                {
-                    name = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                }
-                else if (field.FieldNumber == 1 && field.WireType == 2)
-                {
-                    foreach (var e in ProtoMessage.Parse(field.BytesValue).Fields)
-                    {
-                        if (e.WireType != 0) continue;
-                        if (e.FieldNumber == 1) symbol = (int)e.VarIntValue;
-                        else if (e.FieldNumber == 2) symbolColor = (int)e.VarIntValue;
-                        else if (e.FieldNumber == 3) background = (int)e.VarIntValue;
-                        else if (e.FieldNumber == 5) symbolRgb = (int)e.VarIntValue;
-                    }
-                }
-            }
-
-            string fallo = await FoundAsync(session, name,
-                                            symbol, symbolColor, background, symbolRgb);
+            string fallo = await FoundAsync(session, name, emblem.SymbolShapeId, emblem.BackgroundShapeId,
+                emblem.BackgroundColor, emblem.SymbolColor);
             if (fallo != null)
             {
                 // The editor is told no in the capture's own jhq, its f1 the reason: the client's
                 // guild frame (fft) words each with its own text and leaves the editor open.
                 Console.WriteLine($"[Guild] Founding of «{name}» rejected: {fallo}.");
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Jhq, BuildResult(fallo switch
+                await session.SendAsync(ConnectionProtocol.Push(Op.Jhq, BuildResult(fallo switch
                 {
                     "guild.create.invalidname" => ResultInvalidName,
                     "guild.create.hasguild" => ResultAlreadyInGuild,
@@ -214,18 +194,6 @@ namespace Jondo.Unity.Server.Handlers
             if (jhz == null) return;
             var lld = ProtoMessage.Parse(jhz).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
             await ModifyAsync(stream, null, ReadEmblem(lld?.BytesValue ?? System.Array.Empty<byte>()));
-        }
-
-        private static (string Name, int[] Emblem) ReadNameAndEmblem(byte[] jjg)
-        {
-            string name = "";
-            int[] emblem = new int[4];
-            foreach (var field in ProtoMessage.Parse(jjg).Fields)
-            {
-                if (field.FieldNumber == 2 && field.WireType == 2) name = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-                else if (field.FieldNumber == 1 && field.WireType == 2) emblem = ReadEmblem(field.BytesValue);
-            }
-            return (name, emblem);
         }
 
         /// <summary>The lld's symbol (f1), symbol colour (f2), background (f3) and symbol RGB (f5).</summary>
@@ -674,20 +642,14 @@ namespace Jondo.Unity.Server.Handlers
         /// given, f4 the preferences' two lists. The capture of choosing tier 1: "jet {f1 1, f4 {}}"
         /// and back "jdb {f2 {f1 {}, f2 {f1 1, f3 250}, f3 {the missions}}}".
         /// </remarks>
-        public static async Task ChooseTierAsync(NetworkStream stream, byte[] frame)
+        public static async Task ChooseTierAsync(GameSession session, Game.GuildActivityTierSelectRequest request, int uid)
         {
-            byte[] jet = ConnectionProtocol.ReadPayload(frame, Op.Jet);
-            long who = SessionContext.State.CharacterId;
-            var guild = jet == null || who == 0 ? null : GuildStore.GuildOf(who);
+            long who = session.CharacterId;
+            var guild = who == 0 ? null : GuildStore.GuildOf(who);
             if (guild == null) return;
 
-            int tier = 0;
-            byte[] preferences = Array.Empty<byte>();
-            foreach (var field in ProtoMessage.Parse(jet).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) tier = (int)field.VarIntValue;
-                if (field.FieldNumber == 4 && field.WireType == 2) preferences = field.BytesValue ?? Array.Empty<byte>();
-            }
+            int tier = request.TierId;
+            byte[] preferences = GuildProtocol.StoredPreferences(request.Preferences);
 
             var now = DateTimeOffset.UtcNow;
             var was = GuildActivity.Of(guild.Id, now);
@@ -703,11 +665,10 @@ namespace Jondo.Unity.Server.Handlers
             week ??= GuildActivity.Of(guild.Id, now);
             if (!week.HasActivity) return;
 
-            await WriteAsync(stream, ConnectionProtocol.Answer(Op.Jdb,
+            await session.SendAsync(ConnectionProtocol.Answer(Op.Jdb,
                 GuildProtocol.BuildTierChosen(week, GuildActivity.TokenCapOf(guild), GuildActivity.TokensOf(who, now),
                                               GuildMissions.Of(guild.Id, now), GuildMissions.StandingsOf(guild.Id, who, now),
-                                              GuildMissionWatcher.SubscribersOf(guild.Id, now)),
-                ConnectionProtocol.RequestId(frame)));
+                                              GuildMissionWatcher.SubscribersOf(guild.Id, now)), uid));
         }
 
         /// <summary>
@@ -1277,33 +1238,29 @@ namespace Jondo.Unity.Server.Handlers
         /// time and the leader filled in. Measured in the capture of founding «Jondo» and again in the
         /// contributing one, with the same sheet.
         /// </summary>
-        public static async Task SetProfileAsync(NetworkStream stream, byte[] frame)
+        public static async Task SetProfileAsync(GameSession session, Game.GuildRecruitmentUpdateRequest request)
         {
-            byte[] jcc = ConnectionProtocol.ReadPayload(frame, Op.Jcc);
-            if (jcc == null) return;
-            var guild = GuildIfLeader(SessionContext.State.CharacterId);
+            if (request.Recruitment is not { } recruitment) return;
+            var guild = GuildIfLeader(session.CharacterId);
             if (guild == null) return;
 
-            var body = ProtoMessage.Parse(jcc).Fields.Find(f => f.FieldNumber == 2 && f.WireType == 2);
-            if (body == null) return;
-
-            var profile = new GuildStore.Profile { GuildId = guild.Id, WhenMs = System.DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() };
-            foreach (var field in ProtoMessage.Parse(body.BytesValue).Fields)
+            var profile = new GuildStore.Profile
             {
-                switch (field.FieldNumber)
+                GuildId = guild.Id, WhenMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                Description = recruitment.Text, Title = recruitment.Title, MinLevel = recruitment.MinLevel,
+                MaxLevel = recruitment.MinSuccess, // Historical column name for the achievement threshold.
+                Tags = GuildProtocol.StoredIds(recruitment.SelectedCriterion),
+                F6 = GuildProtocol.StoredIds(recruitment.SelectedLanguages),
+                F5 = recruitment.RecruitmentType switch
                 {
-                    case 2 when field.WireType == 2: profile.Description = System.Text.Encoding.UTF8.GetString(field.BytesValue); break;
-                    case 3 when field.WireType == 0: profile.MinLevel = (int)field.VarIntValue; break;
-                    case 4 when field.WireType == 2: profile.Tags = field.BytesValue; break;
-                    case 5 when field.WireType == 0: profile.F5 = (int)field.VarIntValue; break;
-                    case 6 when field.WireType == 2: profile.F6 = field.BytesValue; break;
-                    case 9 when field.WireType == 0: profile.MaxLevel = (int)field.VarIntValue; break;
-                    case 13 when field.WireType == 2: profile.Title = System.Text.Encoding.UTF8.GetString(field.BytesValue); break;
-                }
-            }
+                    Game.SocialRecruitmentType.Automatic => AutomaticRecruitment,
+                    Game.SocialRecruitmentType.Manual => 2,
+                    _ => 0,
+                },
+            };
 
             GuildStore.SaveProfile(profile);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jci, ProfileOf(guild)));
+            await session.SendAsync(ConnectionProtocol.Push(Op.Jci, ProfileOf(guild)));
             Console.WriteLine($"[Guild] Profile of «{guild.Name}» written: «{profile.Title}».");
         }
 
@@ -1625,8 +1582,10 @@ namespace Jondo.Unity.Server.Handlers
         /// Only with a tier chosen, as the client has it: without one its button says to choose a
         /// tier in the missions tab first.
         /// </remarks>
-        public static async Task ContributeAsync(GameSession session, byte[] frame)
+        public static async Task ContributeAsync(GameSession session, Game.GuildContributionRequest request)
         {
+            // The old empty request and an explicit single unit both buy one. Never partially charge a batch.
+            if (request.ContributionCount is not (0 or 1)) return;
             using var context = SessionContext.Push(session);
             long who = session.CharacterId;
             var guild = who == 0 ? null : GuildStore.GuildOf(who);
@@ -1900,18 +1859,17 @@ namespace Jondo.Unity.Server.Handlers
         /// capture of receiving it, where on accepting the whole guild and the jij arrive; and in the
         /// inviter's, the lqn 1423 and the jin at 3.
         /// </summary>
-        public static async Task AnswerInvitationAsync(NetworkStream stream, byte[] frame)
+        public static async Task AnswerInvitationAsync(GameSession session, Game.GuildInvitationAnswerRequest request)
         {
-            long who = SessionContext.State.CharacterId;
+            var stream = session.Stream!;
+            long who = session.CharacterId;
             (long Guild, long Inviter) invitation;
             lock (_invitations)
             {
                 if (who == 0 || !_invitations.Remove(who, out invitation)) return;
             }
 
-            byte[] jiz = ConnectionProtocol.ReadPayload(frame, Op.Jiz);
-            bool accepts = jiz != null && FieldValue(jiz, 1) == 1;
-            if (!accepts) return;
+            if (!request.Accepted) return;
             if (GuildStore.GuildOf(who) != null) return;
             // Filled up since the invitation.
             if (GuildStore.IsFull(invitation.Guild))
@@ -1949,16 +1907,16 @@ namespace Jondo.Unity.Server.Handlers
         /// the two things the client's card checks (GuildCardUI.CanJoinGuild). His applications
         /// elsewhere go; the guild arrives as on accepting an invitation.
         /// </summary>
-        public static async Task JoinDirectlyAsync(NetworkStream stream, byte[] frame)
+        public static async Task JoinDirectlyAsync(GameSession session, Game.GuildJoinAutomaticallyRequest request)
         {
-            byte[] jhn = ConnectionProtocol.ReadPayload(frame, Op.Jhn);
-            long who = SessionContext.State.CharacterId;
-            if (jhn == null || who == 0 || GuildStore.GuildOf(who) != null) return;
-            var guild = GuildStore.ById(FieldValue(jhn, 4));
+            var stream = session.Stream!;
+            long who = session.CharacterId;
+            if (request.GuildId <= 0 || who == 0 || GuildStore.GuildOf(who) != null) return;
+            var guild = GuildStore.ById(request.GuildId);
             var profile = guild == null ? null : GuildStore.ProfileOf(guild.Id);
             if (guild == null || profile == null || profile.WhenMs == 0 || profile.F5 != AutomaticRecruitment)
             {
-                Console.WriteLine($"[Guild] {SessionContext.State.CharacterName} may not join guild {FieldValue(jhn, 4)} directly.");
+                Console.WriteLine($"[Guild] {session.State.CharacterName} may not join guild {request.GuildId} directly.");
                 return;
             }
             if (SessionContext.State.CharacterLevel < profile.MinLevel) return;

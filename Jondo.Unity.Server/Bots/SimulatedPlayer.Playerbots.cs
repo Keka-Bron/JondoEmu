@@ -4,7 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -180,7 +180,7 @@ internal sealed partial class SimulatedPlayer
 
             if (_queuedSince is DateTime since && (!options.EnableKoliseum || DateTime.UtcNow - since > TimeSpan.FromMinutes(6)))
             {
-                await SendAsync(Op.Lsi);
+                await SendAsync(new Game.ArenaUnregisterRequest());
                 _queuedSince = null;
             }
             long started = Stopwatch.GetTimestamp();

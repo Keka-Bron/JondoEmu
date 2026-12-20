@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -61,36 +60,23 @@ internal sealed partial class SimulatedPlayer
 
     internal string QuestGoalDescription => _questGoalText;
     internal int QuestProgressCount => Volatile.Read(ref _questProgress);
+    internal bool TakeQuestChange() => Interlocked.Exchange(ref _questChanged, 0) != 0;
 
-    // Called by the socket reader, never by the planner to fabricate a completion. A step's
-    // last objective produces idz instead of ieb. The count describes progress this connection.
-    private Task OnQuestFrameAsync(string op, byte[] payload)
+    // The last objective emits a step validation instead of an objective validation.
+    private void OnQuestFrame(Game.GamePayload content)
     {
-        if (!IsPlayerbotManaged) return Task.CompletedTask;
-        var frame = QuestFrameKind(Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion, op);
-        if (frame.Progress) Interlocked.Increment(ref _questProgress);
-        if (frame.Changed) Interlocked.Exchange(ref _questChanged, 1);
-        return Task.CompletedTask;
+        if (content is Game.QuestObjectiveValidatedEvent or Game.QuestStepValidatedEvent)
+            Interlocked.Increment(ref _questProgress);
+        else if (content is not (Game.QuestStartedEvent or Game.QuestValidatedEvent)) return;
+        Interlocked.Exchange(ref _questChanged, 1);
     }
-
-    internal static (bool Progress, bool Changed) QuestFrameKind(string profile, string opcode)
-        => (profile, opcode) switch
-        {
-            ("3.6.10.10", "ieb" or "idz") => (true, true),
-            ("3.6.10.10", "ief" or "ied") => (false, true),
-            ("3.8.1.2", "ifb" or "iff") => (true, true),
-            ("3.8.1.2", "iek" or "ifi") => (false, true),
-            ("3.8.2.5", "ieb" or "iex") => (true, true),
-            ("3.8.2.5", "iej" or "idq") => (false, true),
-            _ => (false, false),
-        };
 
     private async Task<bool> TryQuestAsync(GameSession session, CancellationToken stop)
     {
         if (!IsPlayerbotManaged || PlayerbotOptions?.EnableQuests != true || session.State.IsInFight || HasPartyCommitment)
             return false;
 
-        if (Interlocked.Exchange(ref _questChanged, 0) != 0)
+        if (TakeQuestChange())
         {
             _questBlocked.Clear();
             _questAttempts.Clear();
@@ -579,7 +565,7 @@ internal sealed partial class SimulatedPlayer
             uid = Equipment.All(session).FirstOrDefault(item => item.Template == plan.Item && item.Quantity > 0)?.Uid ?? 0;
         if (uid <= 0 || uid > int.MaxValue || HasPartyCommitment || session.State.IsInFight) return false;
         if (plan.Binding?.SpawnsAttack == true && !MayStartAutonomousFight()) return false;
-        await WriteFrameAsync(GameCodec.Encode(new(new Game.ObjectUseRequest((int)uid), -1)));
+        await SendAsync(new Game.ObjectUseRequest(checked((int)uid)));
         await Task.Delay(400, stop);
         await QuestCloseReadingAsync(session, plan, stop);
         return true;
@@ -599,11 +585,11 @@ internal sealed partial class SimulatedPlayer
         // from a numerical first reply, and other NPC dialogues cannot be answered behind it.
         if (accept > 0 && !HasPartyCommitment)
         {
-            await WriteFrameAsync(GameCodec.Encode(new(new Game.NpcDialogReplyRequest(accept), -1)));
+            await SendAsync(new Game.NpcDialogReplyRequest(accept));
             await Task.Delay(300, stop);
         }
         else if (open)
-            await WriteFrameAsync(GameCodec.Encode(new(new Game.DialogLeaveRequest(), -1)));
+            await SendAsync(new Game.DialogLeaveRequest());
     }
 
     private async Task<bool> QuestEmoteAsync(GameSession session, QuestPlan plan, CancellationToken stop)
@@ -612,7 +598,7 @@ internal sealed partial class SimulatedPlayer
         bool learned;
         using (await session.EnterTurnAsync()) learned = session.State.Emotes.Contains(plan.Item);
         if (!learned || !QuestAtDestination(session.State.MapId, plan) || session.State.IsInFight || HasPartyCommitment) return false;
-        await SendAsync(Op.Khl, Pb.New().Var(1, plan.Item).Build());
+        await SendAsync(new Game.EmotePlayRequest(plan.Item, false));
         await Task.Delay(400, stop);
         return true;
     }
@@ -632,7 +618,7 @@ internal sealed partial class SimulatedPlayer
         if (group == null || HasPartyCommitment) return false;
         await WalkNextToAsync(session, group.CellId, stop);
         if (session.State.MapId != map || session.State.IsInFight || HasPartyCommitment || !MayStartAutonomousFight()) return false;
-        await SendAsync(Op.Hqa, Pb.New().Var(1, group.MobId).Build());
+        await SendAsync(new Game.AttackMonsterRequest(group.MobId));
         for (int i = 0; i < 40 && !session.State.IsInFight; i++) await Task.Delay(100, stop);
         return session.State.IsInFight;
     }
@@ -669,7 +655,7 @@ internal sealed partial class SimulatedPlayer
         if (session.State.MapId != map || session.State.IsInFight || HasPartyCommitment) return false;
         if (session.State.OpenDialogueNpcId != npc.NpcId || session.State.OpenDialogueMapId != map)
         {
-            await WriteFrameAsync(GameCodec.Encode(new(new Game.NpcGenericActionRequest(Npcs.Talk, map, (int)npc.ContextualId), -1)));
+            await SendAsync(new Game.NpcGenericActionRequest(Npcs.Talk, map, checked((int)npc.ContextualId)));
             await Task.Delay(400, stop);
         }
 
@@ -699,7 +685,7 @@ internal sealed partial class SimulatedPlayer
             if (completed)
             {
                 if (session.State.OpenDialogueNpcId != 0)
-                    await WriteFrameAsync(GameCodec.Encode(new(new Game.DialogLeaveRequest(), -1)));
+                    await SendAsync(new Game.DialogLeaveRequest());
                 return true;
             }
             if (reply == 0 || reply > int.MaxValue || reply < int.MinValue
@@ -712,7 +698,7 @@ internal sealed partial class SimulatedPlayer
                     && session.State.OpenDialogueMapId == map && session.State.LastNpcQuestion == question
                     && session.State.LastNpcReplies.Contains(reply);
             if (!stillOffered || HasPartyCommitment) break;
-            await WriteFrameAsync(GameCodec.Encode(new(new Game.NpcDialogReplyRequest((int)reply), -1)));
+            await SendAsync(new Game.NpcDialogReplyRequest(checked((int)reply)));
             await Task.Delay(400, stop);
             sent++;
         }
@@ -724,7 +710,7 @@ internal sealed partial class SimulatedPlayer
             return true;
         }
         if (session.State.OpenDialogueNpcId != 0 && !session.State.IsInFight)
-            await WriteFrameAsync(GameCodec.Encode(new(new Game.DialogLeaveRequest(), -1)));
+            await SendAsync(new Game.DialogLeaveRequest());
         if (HasPartyCommitment) return false;
         if (session.State.IsInFight) return true;
         using (await session.EnterTurnAsync())

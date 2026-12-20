@@ -214,11 +214,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
                 }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjg)))
-                {
-                    // Creating a guild.
-                    await Handlers.GuildHandler.CreateAsync(session, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jho)))
                 {
                     // Leaving the guild.
@@ -381,8 +376,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildHandler.CollectWeeklyRewardsAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jgr)))
                     await Handlers.GuildHandler.MissionPreferencesAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jet)))
-                    await Handlers.GuildHandler.ChooseTierAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjz)))
                     await Handlers.GuildHallHandler.ChooseHallAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjw)))
@@ -391,8 +384,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildHandler.WarnConnectionsAsync(true);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jhf)))
                     await Handlers.GuildHandler.WarnConnectionsAsync(false);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jhn)))
-                    await Handlers.GuildHandler.JoinDirectlyAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jhp)))
                     await Handlers.GuildHandler.ShowGuildAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jey)))
@@ -499,10 +490,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     await Handlers.GuildHandler.LogAsync(stream, payload);
                 }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jcc)))
-                {
-                    await Handlers.GuildHandler.SetProfileAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjm)))
                 {
                     await Handlers.GuildHandler.SearchAsync(stream, payload);
@@ -542,11 +529,6 @@ namespace Jondo.Unity.Server.Network
                     // One's own pending application, on opening the directory.
                     await Handlers.GuildHandler.OwnApplicationAsync(stream);
                 }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jiz)))
-                {
-                    // Answering a guild invitation.
-                    await Handlers.GuildHandler.AnswerInvitationAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jki)))
                 {
                     // Opening the guild shop.
@@ -561,11 +543,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // Activarlo.
                     await Handlers.GuildHandler.ActivateOracleAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jlb)))
-                {
-                    // Contributing to the guild.
-                    await Handlers.GuildHandler.ContributeAsync(session, payload);
                 }
                 else
                 {
@@ -711,6 +688,7 @@ namespace Jondo.Unity.Server.Network
             if (await BreedingDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await AppearanceDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await SocialDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await GuildDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LadderHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;

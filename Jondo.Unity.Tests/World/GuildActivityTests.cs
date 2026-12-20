@@ -161,8 +161,7 @@ namespace Jondo.Unity.Tests.World
             await using var wire = await global::Jondo.Unity.Tests.Combat.PortalTests.Wire.Open(7003);
             using (SessionContext.Push(wire.Session))
             {
-                await Jondo.Unity.Server.Handlers.GuildHandler.ChooseTierAsync(wire.Session.Stream!,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jet, new byte[] { 0x08, 0x01, 0x22, 0x00 }));
+                await GuildRequestTests.Dispatch(wire.Session, new Jondo.Unity.Protocol.Game.GuildActivityTierSelectRequest(1, new([], [])));
                 await Jondo.Unity.Server.Handlers.GuildHandler.WeekAsync(wire.Session.Stream!,
                     ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Jfp, Array.Empty<byte>()));
             }

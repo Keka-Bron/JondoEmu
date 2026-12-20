@@ -14,6 +14,20 @@ namespace Jondo.Unity.Server.Network
     /// </summary>
     public static class GuildProtocol
     {
+        // Existing saves and the remaining guild writers use the canonical packed storage format,
+        // independent of the profile the member used to edit the guild.
+        internal static byte[] StoredIds(IReadOnlyList<int> ids)
+        {
+            using var bytes = new MemoryStream();
+            foreach (int id in ids) NetworkEnvelope.WriteVarInt(bytes, unchecked((ulong)id));
+            return bytes.ToArray();
+        }
+
+        internal static byte[] StoredPreferences(Jondo.Unity.Protocol.Game.GuildMissionPreferences? preferences)
+            => preferences == null ? [] : Pb.New()
+                .BytesIfNotEmpty(1, StoredIds(preferences.SuperCategoryIds))
+                .BytesIfNotEmpty(2, StoredIds(preferences.Ranks)).Build();
+
         /// <summary>
         /// The guild block shared by the jgw, the jhe and the map actor: the emblem, the
         /// id, the name and the level. In the capture of creating «Jondo»: f1{f3 emblem}, f2 42043,

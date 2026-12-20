@@ -185,7 +185,7 @@ public sealed class GuildStateFlowTests : IDisposable
             using var context = SessionContext.Push(wrong);
             using var turn = await pipe.Session.EnterTurnAsync();
 
-            var action = GuildHandler.ContributeAsync(pipe.Session, ConnectionProtocol.Push(Op.Jlb, []));
+            var action = GuildHandler.ContributeAsync(pipe.Session, new GuildContributionRequest(0));
             if (fail) Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => action));
             else await action.WaitAsync(TimeSpan.FromSeconds(5));
 
@@ -314,7 +314,7 @@ public sealed class GuildStateFlowTests : IDisposable
             else
             {
                 pipe.Session.State.Kamas = GuildStore.ContributionKamas * 2;
-                await GuildHandler.ContributeAsync(pipe.Session, ConnectionProtocol.Push(Op.Jlb, []));
+                await pipe.DispatchAsync(new GuildContributionRequest(1), uid: -1);
             }
             var prefix = new List<byte[]>();
             GuildGeneralInformationEvent? header = null;

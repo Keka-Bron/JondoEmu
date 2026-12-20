@@ -56,8 +56,8 @@ namespace Jondo.Unity.Tests.World
             var path = MapGeometry.FindShortestPath(arrival, inland, floor);
             Assert.True(path.Count > 1, $"No route from native arrival {map}:{arrival} to {inland}");
             Assert.All(path, cell => Assert.Contains(cell, MapManager.GetStandable(map)));
-            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
-            Assert.Equal(path, DecodeNative(keys.Select(key => (long)key)));
+            var keys = SimulatedPlayer.Corners(path).ToArray();
+            Assert.Equal(path, DecodeNative(keys));
 
             var frames = new List<GameFrame>();
             var session = new GameSession(new CombatRecordingCodec(frames.Add), _ => Task.CompletedTask);
@@ -99,8 +99,8 @@ namespace Jondo.Unity.Tests.World
             Assert.All(doors, cell => Assert.NotEmpty(MapGeometry.FindShortestPath(arrival, cell, floor)));
 
             var path = MapGeometry.FindShortestPath(arrival, doors[0], floor);
-            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
-            Assert.Equal(path, DecodeNative(keys.Select(key => (long)key)));
+            var keys = SimulatedPlayer.Corners(path).ToArray();
+            Assert.Equal(path, DecodeNative(keys));
             var frames = new List<GameFrame>();
             await using var pipe = await ClientPipe.OpenAsync(9_900_300_003, 9_900_300_004, from,
                 codec: new CombatRecordingCodec(frames.Add));
@@ -214,10 +214,10 @@ namespace Jondo.Unity.Tests.World
 
         // Invoke the actual production decoder, not a second implementation of its rules.
         // Keeping its visibility private avoids adding a gameplay API only for a regression test.
-        private static List<int> DecodeNative(IEnumerable<long> keys)
+        private static List<int> DecodeNative(IEnumerable<int> keys)
             => (List<int>)typeof(WorldMoveHandler)
                 .GetMethod("ExpandRoleplayPath", BindingFlags.Static | BindingFlags.NonPublic)!
-                .Invoke(null, new object[] { keys.Select(checkedKey => checked((int)checkedKey)).ToArray() })!;
+                .Invoke(null, new object[] { keys.ToArray() })!;
 
         private static readonly (int X, int Y)[] ScreenDirections =
             [(1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1)];

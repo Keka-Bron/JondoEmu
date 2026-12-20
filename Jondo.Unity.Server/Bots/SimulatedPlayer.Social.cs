@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Concurrent;
 using System.Linq;
-using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -50,7 +49,7 @@ internal sealed partial class SimulatedPlayer
                 if (GuildStore.Members(home.Id).Count >= 32 || profile?.F5 != GuildHandler.AutomaticRecruitment)
                     return false;
                 ThrowIfAutonomousPartyPriority();
-                await SendAsync(Op.Jhn, Pb.New().Var(4, home.Id).Build());
+                await SendAsync(new Game.GuildJoinAutomaticallyRequest(checked((int)home.Id)));
                 await Task.Delay(600, stop);
                 return GuildStore.GuildOf(_characterId)?.Id == home.Id;
             }
@@ -75,10 +74,9 @@ internal sealed partial class SimulatedPlayer
             ThrowIfAutonomousPartyPriority();
             await UseInteractiveAsync(action.SkillInstanceId, altar.Element.Id);
             await Task.Delay(400, stop);
-            var emblem = Pb.New().Var(1, 165).Var(2, 8).Var(3, 16744448)
-                .Var(5, 0x304060 + GuildCohort * 7919 % 0xA0A0A0);
+            var emblem = new Game.SocialEmblem(165, 8, 16744448, 0x304060 + GuildCohort * 7919 % 0xA0A0A0);
             ThrowIfAutonomousPartyPriority();
-            await SendAsync(Op.Jjg, Pb.New().Msg(1, emblem).Str(2, CohortGuildName).Build());
+            await SendAsync(new Game.GuildCreationValidRequest(emblem, CohortGuildName));
             for (int wait = 0; wait < 15 && GuildStore.GuildOf(_characterId) == null; wait++)
                 await Task.Delay(200, stop);
             guild = GuildStore.GuildOf(_characterId);
@@ -91,17 +89,19 @@ internal sealed partial class SimulatedPlayer
             if (profile == null || profile.WhenMs == 0)
             {
                 ThrowIfAutonomousPartyPriority();
-                await SendAsync(Op.Jcc, Pb.New().Msg(2, Pb.New()
-                    .Str(2, "Compagnons autonomes : exploration, artisanat et entraide en donjon.")
-                    .Var(3, 1).Var(5, GuildHandler.AutomaticRecruitment).Var(9, 200)
-                    .Str(13, "Explorer le Monde des Douze ensemble")).Build());
+                await SendAsync(new Game.GuildRecruitmentUpdateRequest(new(
+                    LastEditDate: 0, Text: "Compagnons autonomes : exploration, artisanat et entraide en donjon.",
+                    MinLevel: 1, SelectedCriterion: [], RecruitmentType: Game.SocialRecruitmentType.Automatic,
+                    SelectedLanguages: [], AutoLocked: false, LastEditPlayerName: "", MinSuccess: 200, SocialId: 0,
+                    MinSuccessFacultative: false, MinLevelFacultative: false,
+                    Title: "Explorer le Monde des Douze ensemble", TextInError: false)));
             }
             if (!GuildActivity.Of(guild.Id, DateTimeOffset.UtcNow).HasActivity)
             {
                 var tier = GuildActivity.Tiers.Where(t => t.Level <= guild.Level)
                     .OrderBy(t => t.RecommendedPlayers).FirstOrDefault();
                 ThrowIfAutonomousPartyPriority();
-                if (tier != null) await SendAsync(Op.Jet, Pb.New().Var(1, tier.Id).Msg(4, Pb.New()).Build());
+                if (tier != null) await SendAsync(new Game.GuildActivityTierSelectRequest(tier.Id, new([], [])));
             }
         }
         if (session.State.Kamas >= GuildStore.ContributionKamas * 20L
@@ -109,50 +109,50 @@ internal sealed partial class SimulatedPlayer
             && GuildActivity.Of(guild.Id, DateTimeOffset.UtcNow).HasActivity && _number % 4 == 0)
         {
             ThrowIfAutonomousPartyPriority();
-            await SendAsync(Op.Jlb);
+            await SendAsync(new Game.GuildContributionRequest(1));
             return true;
         }
         return false;
     }
 
-    private Task<bool> OnSocialFrameAsync(string op, byte[] payload)
+    private bool OnSocialFrame(Game.GamePayload content)
     {
-        if (!IsPlayerbotManaged) return Task.FromResult(false);
-        if (op == Op.Jiq)
+        if (content is Game.GuildInvitedEvent)
         {
             if (Interlocked.CompareExchange(ref _guildAnswerPending, 1, 0) == 0)
                 _ = AnswerGuildInvitationAsync();
-            return Task.FromResult(true);
+            return true;
         }
-        if (op != Op.Kqp || PlayerbotOptions?.EnableChat != true || DateTime.UtcNow < _nextChatAt)
-            return Task.FromResult(false);
-        long who = Var(payload, 7);
-        if (who == 0 || who == _characterId || Var(payload, 8) != 0) return Task.FromResult(false);
+        if (content is not Game.ChatChannelMessageEvent { Channel: Game.ChatChannel.General } chat
+            || PlayerbotOptions?.EnableChat != true || DateTime.UtcNow < _nextChatAt) return false;
+        long who = chat.SenderCharacterId;
+        if (who == 0 || who == _characterId) return false;
         var sender = SessionRegistry.FindByCharacter(who);
         var me = Session;
         if (sender == null || me == null || sender.State.MapId != me.State.MapId
             || IsEconomicActor(sender.AccountId) || me.State.IsInFight
             || Contacts.Shuts(sender.AccountId, _accountId) || Contacts.Shuts(_accountId, sender.AccountId))
-            return Task.FromResult(false);
-        string text = StringField(payload, 9);
-        if (!text.Contains(_name, StringComparison.OrdinalIgnoreCase)
-            || !(text.Contains("salut", StringComparison.OrdinalIgnoreCase)
-                 || text.Contains("bonjour", StringComparison.OrdinalIgnoreCase)
-                 || text.Contains("hello", StringComparison.OrdinalIgnoreCase)
-                 || text.Contains("hola", StringComparison.OrdinalIgnoreCase)))
-            return Task.FromResult(false);
+            return false;
+        if (!IsGreeting(chat.Content, me.State.CharacterName)) return false;
         var now = DateTime.UtcNow;
         lock (GreetingGate)
         {
-            if (MapGreetings.TryGetValue(me.State.MapId, out var until) && until > now) return Task.FromResult(false);
-            if (Interlocked.CompareExchange(ref _chatAnswerPending, 1, 0) != 0) return Task.FromResult(false);
+            if (MapGreetings.TryGetValue(me.State.MapId, out var until) && until > now) return false;
+            if (Interlocked.CompareExchange(ref _chatAnswerPending, 1, 0) != 0) return false;
             _nextChatAt = now.AddMinutes(Math.Max(5, PlayerbotOptions?.SocialCooldownMinutes ?? 15));
             if (MapGreetings.Count >= 2048) MapGreetings.Clear();
             MapGreetings[me.State.MapId] = now.AddMinutes(1);
         }
         _ = GreetAsync(sender.CharacterId, me.State.MapId);
-        return Task.FromResult(true);
+        return true;
     }
+
+    internal static bool IsGreeting(string text, string name)
+        => !string.IsNullOrEmpty(name) && text.Contains(name, StringComparison.OrdinalIgnoreCase)
+            && (text.Contains("salut", StringComparison.OrdinalIgnoreCase)
+                || text.Contains("bonjour", StringComparison.OrdinalIgnoreCase)
+                || text.Contains("hello", StringComparison.OrdinalIgnoreCase)
+                || text.Contains("hola", StringComparison.OrdinalIgnoreCase));
 
     private async Task AnswerGuildInvitationAsync()
     {
@@ -161,7 +161,7 @@ internal sealed partial class SimulatedPlayer
             await Task.Delay(Random.Shared.Next(1000, 3001));
             if (_closed) return;
             bool accept = PlayerbotOptions?.EnableGuilds == true && GuildStore.GuildOf(_characterId) == null;
-            await SendAsync(Op.Jiz, accept ? Pb.New().Var(1, 1).Build() : Array.Empty<byte>());
+            await SendAsync(new Game.GuildInvitationAnswerRequest(accept));
         }
         catch (Exception ex) { SimulatedPlayers.Journal($"{_name}'s guild invitation: {ex.Message}"); }
         finally { Interlocked.Exchange(ref _guildAnswerPending, 0); }
@@ -184,15 +184,11 @@ internal sealed partial class SimulatedPlayer
                 "es" => $"¡Hola {other.State.CharacterName}!",
                 _ => $"Salut {other.State.CharacterName} !"
             };
-            await SendAsync("kqn", Pb.New().Str(3, greeting).Build());
+            await SendAsync(new Game.ChatChannelMessageRequest(greeting, Game.ChatChannel.General));
         }
         catch (Exception ex) { SimulatedPlayers.Journal($"{_name}'s greeting: {ex.Message}"); }
         finally { Interlocked.Exchange(ref _chatAnswerPending, 0); }
     }
-
-    private static string StringField(byte[] payload, int number)
-        => ProtoMessage.Parse(payload).Fields.FirstOrDefault(f => f.FieldNumber == number && f.WireType == 2) is { } field
-            ? Encoding.UTF8.GetString(field.BytesValue) : "";
 
     private async Task RememberCompanionAsync(GameSession other)
     {
@@ -201,7 +197,8 @@ internal sealed partial class SimulatedPlayer
         if (Contacts.Shuts(_accountId, other.AccountId) || Contacts.Shuts(other.AccountId, _accountId)
             || Contacts.IsContact(_accountId, other.AccountId) || Contacts.ContactsOf(_accountId).Count >= 32)
             return;
-        await SendAsync("koq", Pb.New().Msg(2, Pb.New().Msg(4, Pb.New().Str(1, other.State.CharacterName))).Build());
+        await SendAsync(new Game.FriendAddRequest(new(new Game.PlayerSearchCaseSearchByCharacterName(
+            new(other.State.CharacterName)))));
     }
 
     private async Task<bool> TryAcquireDungeonKeyAsync(GameSession session, int templateId, int count, CancellationToken stop)
