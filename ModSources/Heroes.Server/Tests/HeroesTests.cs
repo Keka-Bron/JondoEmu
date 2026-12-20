@@ -398,6 +398,184 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
+        /// With a recipient set, what the heroes win goes to him: the Piwi set's pieces too, whose
+        /// drop rows carry a level band («(SC!5|ST!5)&amp;PL&gt;0&amp;PL&lt;60») and were taken for a
+        /// quest's item and kept by the hero. Only what is bound to its winner stays.
+        /// </summary>
+        [Fact]
+        public async Task A_recipient_takes_the_heroes_set_items_and_resources_and_a_quest_item_stays()
+        {
+            const int piwiAmulet = 8213, piwiBoots = 8225, seed = 287, blueFeather = 6900, pinkFeather = 6903;
+            const int incarnamQuestItem = 16540, astrubQuestItem = 19649, curse = 9577;
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Botin-" + tag, 8);
+            long first = Character(Account, "Primero-" + tag, 9);
+            long second = Character(Account, "Segundo-" + tag, 1);
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Botin-" + tag);
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, first));
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, second));
+
+                // The rows' criteria as the client's tables have them for the Piwis.
+                Assert.False(FightHandler.CriterionBindsToWinner("(SC!5|ST!5)&PL>0&PL<60", piwiAmulet));
+                Assert.False(FightHandler.CriterionBindsToWinner("Pj>41,9&CU>0", 17123));
+                Assert.False(FightHandler.CriterionBindsToWinner("PL<21&DD<30,21172&Sc=944", 21171));
+                Assert.True(FightHandler.CriterionBindsToWinner("Qo=13820&PO!19649&PB=95&Pj>41,0&CU>0", astrubQuestItem));
+                Assert.True(FightHandler.CriterionBindsToWinner("Qa=1198", 1));
+                Assert.True(FightHandler.CriterionBindsToWinner("PO!9577", curse));
+                Assert.False(FightHandler.CriterionBindsToWinner("PO!95770", curse));
+                Assert.True(FightHandler.StaysWithWinner(incarnamQuestItem));
+                Assert.True(FightHandler.StaysWithWinner(astrubQuestItem));
+                Assert.False(FightHandler.StaysWithWinner(piwiAmulet));
+                Assert.False(FightHandler.StaysWithWinner(seed));
+                Assert.False(FightHandler.StaysWithWinner(blueFeather));
+                Assert.False(FightHandler.StaysWithWinner(JondoCoin.TemplateId));   // an event's item, but the server's pay
+
+                Assert.True(_package.Groups.SetLootTo(master, master));
+                var plan = new System.Collections.Generic.Dictionary<long, FightHandler.Reward>
+                {
+                    [master] = new() { Xp = 100, Kamas = 10, Loot = new() { [seed] = 1 } },
+                    [first] = new() { Xp = 90, Kamas = 9, Loot = new() { [piwiAmulet] = 1, [seed] = 2, [blueFeather] = 1, [incarnamQuestItem] = 1 } },
+                    [second] = new()
+                    {
+                        Xp = 80, Kamas = 8,
+                        Loot = new() { [piwiBoots] = 1, [pinkFeather] = 3, [astrubQuestItem] = 1, [curse] = 1 },
+                        Own = new() { [curse] = 1 },
+                    },
+                };
+                FightHandler.RouteSharedLoot(plan);
+
+                Assert.Equal(new System.Collections.Generic.Dictionary<int, int>
+                {
+                    [seed] = 3, [piwiAmulet] = 1, [blueFeather] = 1, [piwiBoots] = 1, [pinkFeather] = 3,
+                }, plan[master].Loot);
+                Assert.Equal(new System.Collections.Generic.Dictionary<int, int> { [incarnamQuestItem] = 1 }, plan[first].Loot);
+                Assert.Equal(new System.Collections.Generic.Dictionary<int, int> { [astrubQuestItem] = 1, [curse] = 1 }, plan[second].Loot);
+                // Each keeps his experience and kamas.
+                Assert.Equal((100L, 10L), (plan[master].Xp, plan[master].Kamas));
+                Assert.Equal((90L, 9L), (plan[first].Xp, plan[first].Kamas));
+                Assert.Equal((80L, 8L), (plan[second].Xp, plan[second].Kamas));
+
+                // Without a recipient nothing moves.
+                Assert.True(_package.Groups.SetLootTo(master, master));
+                Assert.Equal(0, _package.Groups.LootTo(master));
+                plan = new System.Collections.Generic.Dictionary<long, FightHandler.Reward>
+                {
+                    [master] = new() { Loot = new() { [seed] = 1 } },
+                    [first] = new() { Loot = new() { [piwiAmulet] = 1, [seed] = 2 } },
+                    [second] = new() { Loot = new() { [pinkFeather] = 3, [astrubQuestItem] = 1 } },
+                };
+                FightHandler.RouteSharedLoot(plan);
+                Assert.Equal(new System.Collections.Generic.Dictionary<int, int> { [seed] = 1 }, plan[master].Loot);
+                Assert.Equal(new System.Collections.Generic.Dictionary<int, int> { [piwiAmulet] = 1, [seed] = 2 }, plan[first].Loot);
+                Assert.Equal(new System.Collections.Generic.Dictionary<int, int> { [pinkFeather] = 3, [astrubQuestItem] = 1 }, plan[second].Loot);
+            }
+            finally
+            {
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                foreach (long id in new[] { second, first, master }) DatabaseManager.DeleteCharacter(id, Account);
+            }
+        }
+
+        /// <summary>
+        /// A whole fight of a three-character group: with a recipient, every item the heroes won is
+        /// drawn on his line of the end screen and lands in his bag, their lines left with nothing
+        /// of it; without one, each is shown and given his own. The Jondo coin, which every monster
+        /// pays every winner without a roll, is what each of them wins.
+        /// </summary>
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public async Task The_end_screen_shows_the_groups_loot_on_the_line_of_who_receives_it(bool withRecipient)
+        {
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long master = Character(Account, "Cofre-" + tag, 8);
+            long first = Character(Account, "Alforja-" + tag, 9);
+            long second = Character(Account, "Morral-" + tag, 1);
+            await using var pipe = await ClientPipe.OpenAsync(Account, master, Map, "Cofre-" + tag);
+            var ends = new System.Collections.Concurrent.ConcurrentQueue<FightEndEvent>();
+            using var stop = new System.Threading.CancellationTokenSource();
+            var reader = Task.Run(async () =>
+            {
+                var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+                while (!stop.IsCancellationRequested)
+                {
+                    byte[] frame;
+                    try { frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(stop.Token); }
+                    catch { return; }
+                    if (frame == null) return;
+                    try { if (codec.Decode(frame).Content is FightEndEvent end) ends.Enqueue(end); }
+                    catch { /* a frame this codec does not read is no end screen */ }
+                }
+            });
+            try
+            {
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, first));
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, second));
+                if (withRecipient) Assert.True(_package.Groups.SetLootTo(master, master));
+                var sessions = new System.Collections.Generic.Dictionary<long, GameSession>
+                {
+                    [master] = pipe.Session,
+                    [first] = CompanionSessions.SessionOf(first)!,
+                    [second] = CompanionSessions.SessionOf(second)!,
+                };
+                int Coins(long id) => Equipment.HowMany(sessions[id], JondoCoin.TemplateId);
+                var before = sessions.Keys.ToDictionary(id => id, Coins);
+
+                var fight = await OpenFightAsync(pipe);
+                Assert.Equal(3, fight.PeopleIn(FightInstance.Azules));
+                fight.CancelPlacementTimer();
+                fight.StartFight();
+                var monster = Assert.Single(fight.Rojo);
+                monster.CurrentHP = 0;
+                int each = JondoCoin.RewardFor(monster.Level);
+
+                using (SessionContext.Push(pipe.Session))
+                {
+                    Assert.True(await FightHandler.CheckFightOverAsync(pipe.ToClient, fight));
+                    await FightHandler.HandleCombatConfirmationAsync(pipe.Session, new FightTurnReadyRequest(false));
+                }
+                Assert.Null(FightHandler.FightById(fight.FightId));
+                for (int n = 0; n < 100 && ends.IsEmpty; n++) await Task.Delay(50);
+                Assert.True(ends.TryDequeue(out var screen));
+
+                System.Collections.Generic.IEnumerable<FightLootObject> Shown(long id)
+                    => Assert.Single(screen!.Results, r => r.Fighter.FighterId == id).Rewards.LootGroups.SelectMany(g => g.Objects);
+                int ShownCoins(long id) => Shown(id).Where(o => o.Id == JondoCoin.TemplateId).Sum(o => o.Quantity);
+
+                if (withRecipient)
+                {
+                    Assert.Equal(3 * each, ShownCoins(master));
+                    Assert.Equal(before[master] + 3 * each, Coins(master));
+                    foreach (long hero in new[] { first, second })
+                    {
+                        // Nothing on a hero's line but what is bound to him, and nothing more in his bag.
+                        Assert.All(Shown(hero), o => Assert.True(FightHandler.StaysWithWinner(o.Id), $"{o.Id} on hero {hero}'s line"));
+                        Assert.Equal(before[hero], Coins(hero));
+                    }
+                }
+                else
+                {
+                    foreach (long id in sessions.Keys)
+                    {
+                        Assert.Equal(each, ShownCoins(id));
+                        Assert.Equal(before[id] + each, Coins(id));
+                    }
+                }
+            }
+            finally
+            {
+                stop.Cancel();
+                await RemoveFightAsync(pipe);
+                _package.Groups.DisconnectAll(master);
+                await reader;
+                foreach (long id in new[] { second, first, master }) DatabaseManager.DeleteCharacter(id, Account);
+            }
+        }
+
+        /// <summary>
         /// Taking a hero in hand is changing character: the client leaves and comes back with him,
         /// and the group is his then, the one who led it a hero of his, the switches kept.
         /// </summary>

@@ -15213,9 +15213,9 @@ namespace Jondo.Unity.Server.Handlers
         /// The roll alone, for the player of this session, delivering nothing: what
         /// <see cref="PlanRewards"/> rolls for each winner before anybody is shown the end.
         /// The random loot's perfect pieces, which are in the loot too, are also listed in
-        /// <paramref name="perfect"/>, so the delivery gives them their exo. What fell off a row with
-        /// a criterion he met -- a quest's item -- is also counted in <paramref name="own"/>: his
-        /// alone, which are kept by the character who earned them.
+        /// <paramref name="perfect"/>, so the delivery gives them their exo. What fell off a row whose
+        /// criterion makes it his alone -- a quest's item (<see cref="CriterionBindsToWinner"/>) -- is
+        /// also counted in <paramref name="own"/>: kept by the character who earned it.
         /// </summary>
         private static Dictionary<int, int> RollLoot(FightInstance fight, int extra,
                                                      List<Managers.RandomLoot.Drop> perfect = null,
@@ -15224,7 +15224,7 @@ namespace Jondo.Unity.Server.Handlers
             var loot = new Dictionary<int, int>();
             void Own(string criterion, int item)
             {
-                if (own == null || string.IsNullOrWhiteSpace(criterion)) return;
+                if (own == null || !CriterionBindsToWinner(criterion, item)) return;
                 own.TryGetValue(item, out int had);
                 own[item] = had + 1;
             }
