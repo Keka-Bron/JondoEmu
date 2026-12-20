@@ -131,8 +131,8 @@ namespace Jondo.Unity.Launcher.Setup
             plan.Remove.AddRange(installed.Files.Keys.Where(p => !kept.Contains(p)));
 
             // A file that cannot be had on its own -- neither raw nor an asset of its own -- comes
-            // only in the full zip.
-            bool alone = plan.Fetch.All(f => f.Raw || f.Asset.Length > 0);
+            // only in the full zip. An empty one is made, not fetched: a release holds no empty asset.
+            bool alone = plan.Fetch.All(f => f.Raw || f.Asset.Length > 0 || f.Size == 0);
             plan.Full = installed.Files.Count == 0
                         || !alone
                         || plan.Fetch.Count > MaxSingleFiles

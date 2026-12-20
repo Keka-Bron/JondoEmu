@@ -132,6 +132,13 @@ namespace Jondo.Unity.Launcher.Setup
                 long total = Math.Max(1, plan.BytesToFetch), before = 0;
                 foreach (var file in plan.Fetch)
                 {
+                    if (file.Size == 0 && !file.Raw && file.Asset.Length == 0)
+                    {
+                        string empty = Path.Combine(staging, file.Path);
+                        Directory.CreateDirectory(Path.GetDirectoryName(empty)!);
+                        File.WriteAllBytes(empty, []);
+                        continue;
+                    }
                     string url = file.Asset.Length > 0
                         ? (release.Asset(file.Asset) ?? throw Fail(step, $"Release {release.Tag} has no {file.Asset}.")).Url
                         : feed.RawUrl(release.Tag, file.Path);
