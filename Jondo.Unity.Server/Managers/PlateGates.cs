@@ -414,7 +414,9 @@ namespace Jondo.Unity.Server.Managers
                             };
                             // A gate shuts cells, or is itself the passage (its elements): the
                             // Kralamoure's has no cell behind it to walk.
-                            if (gate.MapId > 0 && gate.Plates.Length > 0 && (gate.Obstacles.Length > 0 || gate.Elements.Length > 0 || (gate.Marks != 0 && gate.MarkCriterion.Length > 0)))
+                            // A class-specific tap, such as the Pandawa spring, can be
+                            // operated by its puller alone. Never load an empty unguarded gate.
+                            if (gate.MapId > 0 && (gate.Plates.Length > 0 || (gate.Lever > 0 && !string.IsNullOrWhiteSpace(gate.LeverCriterion))) && (gate.Obstacles.Length > 0 || gate.Elements.Length > 0 || (gate.Marks != 0 && gate.MarkCriterion.Length > 0)))
                                 gates[gate.MapId] = gate;
                         }
                     }

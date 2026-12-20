@@ -17,6 +17,16 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public sealed class PlateGateLeverTests
     {
+        [Theory]
+        [InlineData(0, false, false, 2)]
+        [InlineData(1, false, false, 1)]
+        [InlineData(2, false, false, 0)]
+        [InlineData(1, true, false, 0)]
+        [InlineData(0, false, true, 1)]
+        [InlineData(1, false, true, 0)]
+        public void Sacred_water_has_a_portion_for_each_delivery(int carried, bool transmuted, bool forged, int missing)
+            => Assert.Equal(missing, Jondo.Unity.Server.Managers.Quests.SacredWaterNeeded(carried, transmuted, forged));
+
         [Fact]
         public void A_letter_only_counts_on_its_own_plate()
         {

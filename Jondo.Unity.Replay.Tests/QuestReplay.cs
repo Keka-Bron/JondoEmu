@@ -370,7 +370,16 @@ namespace Jondo.Unity.Replay.Tests
             if (Trees.Value.GetValueOrDefault((npc, map)) is not { } tree) return;
             var from = new Queue<(long Line, List<DialogueChoice> Path, DialogueOpening? Opening)>();
             from.Enqueue((tree.Opening, new(), null));
-            foreach (var opening in tree.Openings) from.Enqueue((opening.Message, new(), opening));
+            // The same line can be both an unrelated quest's greeting and the next
+            // line of a reply for our quest. In that case prefer the current reply:
+            // it can require a particular cell, with no need to start the other quest.
+            foreach (var opening in tree.Openings)
+            {
+                if (tree.Line(tree.Opening)?.Choices.Any(c => c.Next == opening.Message
+                        && c.Quest == _playing && c.Cells.Count > 0) == true
+                    && !Ways(opening.Criterion).Any(way => way.All(Holds))) continue;
+                from.Enqueue((opening.Message, new(), opening));
+            }
             var seen = new HashSet<long>();
             while (from.TryDequeue(out var here))
             {
@@ -959,7 +968,20 @@ namespace Jondo.Unity.Replay.Tests
             {
                 var joint = choice.Objectives().Distinct().Select(Book.Objective)
                     .Where(o => o is { TypeId: 3, ItemId: > 0 }).ToList();
-                if (joint.Count < 2 || !joint.All(o => Fought(o!.ItemId) || Gatherable.Value.Contains(o.ItemId))) continue;
+                if (joint.Count < 2) continue;
+                // Food and potions may also be crafted in batches for one reply.
+                // Remain bounded and require every craft to add the actual product.
+                foreach (var part in joint)
+                {
+                    if (Fought(part!.ItemId) || Gatherable.Value.Contains(part.ItemId)
+                        || part.ItemCount > 6 || !RecipeManager.TryGetByResult(part.ItemId, out var product)) continue;
+                    for (int j = Equipment.HowMany(part.ItemId); j < part.ItemCount; ++j)
+                    {
+                        if (!await MakeAsync(product, new HashSet<int>())) break;
+                        fetched = true;
+                    }
+                }
+                if (!joint.All(o => Fought(o!.ItemId) || Gatherable.Value.Contains(o.ItemId))) continue;
                 foreach (var group in joint.GroupBy(o => o!.ItemId))
                 {
                     int missing = group.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(group.Key);
@@ -989,6 +1011,39 @@ namespace Jondo.Unity.Replay.Tests
 
         // As for shops and monster drops, source the raw materials only. The server checks
         // the recipe and consumes the ingredients. Never create the requested product here.
+        private static readonly Lazy<ILookup<int, int>> IngredientBags = new(() =>
+        {
+            var found = new List<(int Ingredient, int Bag)>();
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Id FROM ItemTemplates WHERE Type = 184;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                int bag = reader.GetInt32(0);
+                if (!Fought(bag)) continue;
+                var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(bag));
+                if (effects.Count == 1 && effects[0].EffectId == BonusItemHandler.GainItems && effects[0].Value != bag)
+                    found.Add((checked((int)effects[0].Value), bag));
+            }
+            return found.ToLookup(p => p.Ingredient, p => p.Bag);
+        });
+
+        // Some ingredients (resin, for example) only drop in packets. Open the
+        // actual dropped packet, and check its contents before going to a bench.
+        private async Task<bool> OpenIngredientBagAsync(int item, int missing)
+        {
+            int bag = IngredientBags.Value[item].FirstOrDefault();
+            if (bag == 0) return false;
+            int before = Equipment.HowMany(item);
+            if (!await Equipment.GiveAsync(_session, bag, 1)) return false;
+            var held = Equipment.All.FirstOrDefault(i => i.Template == bag && i.Quantity > 0);
+            if (held == null) return false;
+            await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)held.Uid)));
+            return Equipment.HowMany(item) >= before + missing;
+        }
+
         private async Task<bool> MakeAsync(RecipeDefinition recipe, HashSet<int> path)
         {
             if (path.Count >= 5 || !Benches.Value.TryGetValue(recipe.SkillId, out var bench)
@@ -1003,8 +1058,9 @@ namespace Jondo.Unity.Replay.Tests
                     {
                         if (!await Equipment.GiveAsync(_session, part.ItemId, missing)) return false;
                     }
-                    else if (missing != 1 || !RecipeManager.TryGetByResult(part.ItemId, out var sub)
-                             || !await MakeAsync(sub, path)) return false;
+                    else if (!await OpenIngredientBagAsync(part.ItemId, missing)
+                             && (missing != 1 || !RecipeManager.TryGetByResult(part.ItemId, out var sub)
+                                 || !await MakeAsync(sub, path))) return false;
                 }
 
                 var map = State.MapId;

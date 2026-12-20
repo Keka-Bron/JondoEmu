@@ -1721,6 +1721,12 @@ namespace Jondo.Unity.Server.Managers
             // them again itself (TickAsync, StartAsync), as the captures do after every ieb.
         }
 
+        // Bonta 79. Surivitna's reply 40510 splits the water in two.
+        // Nibé transmutes one half; the other is needed for the final delivery.
+        // Filling the two portions does not itself finish Surivitna's instruction.
+        internal static int SacredWaterNeeded(int carried, bool transmuted, bool forged)
+            => Math.Max(0, (transmuted || forged ? 1 : 2) - carried);
+
         /// <summary>
         /// The character has finished a walk on a map: an objective bound as «walk» there is done.
         /// The guided tutorial's 19534 closes this way, server-side, after the client's jqi.
@@ -1730,6 +1736,14 @@ namespace Jondo.Unity.Server.Managers
             using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null || mapId == 0) return;
+
+            if (mapId == 207622156 && cellId == 373 && log.Active(456)
+                && log.ObjectiveDone(3103) && !log.ObjectiveDone(3104))
+            {
+                int portions = SacredWaterNeeded(Equipment.HowMany(10206),
+                    Equipment.HowMany(10221) > 0, Equipment.HowMany(10223) > 0);
+                if (portions > 0) await Equipment.GiveAsync(session, 10206, portions);
+            }
 
             foreach (var run in new List<QuestRun>(log.Doing()))
             {

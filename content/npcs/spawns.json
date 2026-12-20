@@ -54,6 +54,7 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"npc": 1159, "map": 73401345, "cell": 270, "orientation": 3, "criterion": "Qa=456&Qo>3104", "why": "INFERRED links, cells and timer. DPLN Pense-bête. Dialogue 40510 splits the water in half. Nibé keeps one half, the other is for Surivitna. Native recipe 10223 requires a level 179 smith."},
     {"npc": 1157, "map": 216531204, "cell": 274, "orientation": 3, "criterion": "Qa=451&Qo>3092&Qo<3094", "why": "INFERRED links, cells and passage. DPLN La mémoire en lambeaux, native objective ids and client map elements. Use the plant again, read the torn note, free Pouere, find Nyangaspar and use a climbing rope."},
     {"npc": 1157, "map": 84937223, "cell": 341, "orientation": 3, "criterion": "Qa=451&Qo>3094", "why": "INFERRED links, cells and passage. DPLN La mémoire en lambeaux, native objective ids and client map elements. Use the plant again, read the torn note, free Pouere, find Nyangaspar and use a climbing rope."},
     {"npc": 3045, "map": 126093079, "cell": 325, "orientation": 3, "criterion": "Qa=451&Qo>3095&Qo<3097", "why": "INFERRED links, cells and passage. DPLN La mémoire en lambeaux, native objective ids and client map elements. Use the plant again, read the torn note, free Pouere, find Nyangaspar and use a climbing rope."},
