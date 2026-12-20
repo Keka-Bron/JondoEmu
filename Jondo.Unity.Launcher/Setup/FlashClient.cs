@@ -199,19 +199,23 @@ namespace Jondo.Unity.Launcher.Setup
             {
                 try
                 {
-                    var deadline = DateTime.UtcNow.AddSeconds(60);
+                    // The runtime's own splash ("Adobe AIR") comes first: the game's window is the one called Dofus.
+                    var deadline = DateTime.UtcNow.AddSeconds(90);
                     while (DateTime.UtcNow < deadline && !client.HasExited)
                     {
                         client.Refresh();
-                        if (client.MainWindowHandle != IntPtr.Zero)
-                        {
-                            // The client sizes its window as it starts; done before, it would be undone.
-                            await Task.Delay(1500);
-                            client.Refresh();
-                            if (!client.HasExited && client.MainWindowHandle != IntPtr.Zero) Fit(client.MainWindowHandle);
-                            return;
-                        }
+                        if (client.MainWindowHandle != IntPtr.Zero && client.MainWindowTitle.StartsWith("Dofus", StringComparison.Ordinal))
+                            break;
                         await Task.Delay(250);
+                    }
+                    // The client sizes its window as it starts, and once more when it has loaded: what is done
+                    // before is undone, so it is looked at again for a few seconds.
+                    for (int look = 0; look < 6 && !client.HasExited; look++)
+                    {
+                        await Task.Delay(1500);
+                        client.Refresh();
+                        var window = client.MainWindowHandle;
+                        if (window != IntPtr.Zero && !IsZoomed(window)) Fit(window);
                     }
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception)
@@ -265,6 +269,7 @@ namespace Jondo.Unity.Launcher.Setup
 
         [DllImport("user32.dll")] private static extern bool SetWindowPlacement(IntPtr window, ref WindowPlacement placement);
         [DllImport("user32.dll")] private static extern bool ShowWindow(IntPtr window, int command);
+        [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr window);
         [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr window, uint flags);
         [DllImport("user32.dll")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
     }
