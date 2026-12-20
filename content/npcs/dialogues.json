@@ -138037,8 +138037,10 @@
             { "reply": 13037, "quest": 931, "completes": 8624, "completesAll": [8622, 8624], "params": [[30, 8624]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11684 },
             { "reply": 13036, "quest": 926, "completes": 8631, "completesAll": [5661, 8631], "params": [[30, 8631]], "next": 11683 },
             { "reply": 13036, "quest": 928, "completes": 8630, "completesAll": [5659, 8630], "params": [[30, 8630]], "next": 11683 },
+            { "reply": 13036, "quest": 929, "afterObjective": 5622, "completes": 8629, "completesAll": [5657, 8629], "params": [[30, 8629]], "next": 11683 },
             { "reply": 13037, "quest": 930, "completes": 8618, "completesAll": [8616, 8618], "params": [[30, 8618]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11684 },
             { "reply": 13037, "quest": 932, "completes": 8621, "completesAll": [8619, 8621], "params": [[30, 8621]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11684 },
+            { "reply": 13037, "quest": 933, "completes": 8627, "completesAll": [8625, 8627], "params": [[30, 8627]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11684 },
             { "reply": 68508, "next": 51061 },
             { "reply": 68510, "quest": 2457, "completes": 18604, "completesAll": [18596, 18604], "params": [[30, 18604]], "next": 51068 },
             { "reply": 68512, "quest": 2458, "completes": 18609, "completesAll": [18597, 18609], "params": [[30, 18609]], "next": 51069 },
@@ -138064,7 +138066,8 @@
             { "reply": 13028, "startsQuest": 927, "params": [[34, 927]], "criterion": "PL>50&PL<101&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11680 },
             { "reply": 13029 },
             { "reply": 13028, "startsQuest": 926, "params": [[34, 926]], "criterion": "PL<51&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11680 },
-            { "reply": 13028, "startsQuest": 928, "params": [[34, 928]], "criterion": "PL>100&PL<151&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11680 }
+            { "reply": 13028, "startsQuest": 928, "params": [[34, 928]], "criterion": "PL>100&PL<151&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11680 },
+            { "reply": 13028, "startsQuest": 929, "params": [[34, 929]], "criterion": "PL>150&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11680 }
           ]
         },
         {
@@ -138077,7 +138080,8 @@
             { "reply": 13030, "startsQuest": 931, "params": [[34, 931]], "criterion": "PL>50&PL<101&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11681 },
             { "reply": 13031 },
             { "reply": 13030, "startsQuest": 930, "params": [[34, 930]], "criterion": "PL<51&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11681 },
-            { "reply": 13030, "startsQuest": 932, "params": [[34, 932]], "criterion": "PL>100&PL<151&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11681 }
+            { "reply": 13030, "startsQuest": 932, "params": [[34, 932]], "criterion": "PL>100&PL<151&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11681 },
+            { "reply": 13030, "startsQuest": 933, "params": [[34, 933]], "criterion": "PL>150&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11681 }
           ]
         },
         {
@@ -138198,8 +138202,10 @@
             { "reply": 13014, "quest": 931, "completes": 8624, "completesAll": [8623, 8624], "params": [[30, 8624]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11669 },
             { "reply": 13013, "quest": 926, "completes": 8631, "completesAll": [5662, 8631], "params": [[30, 8631]], "next": 11668 },
             { "reply": 13013, "quest": 928, "completes": 8630, "completesAll": [5660, 8630], "params": [[30, 8630]], "next": 11668 },
+            { "reply": 13013, "quest": 929, "afterObjective": 5622, "completes": 8629, "completesAll": [5658, 8629], "params": [[30, 8629]], "next": 11668 },
             { "reply": 13014, "quest": 930, "completes": 8618, "completesAll": [8617, 8618], "params": [[30, 8618]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11669 },
             { "reply": 13014, "quest": 932, "completes": 8621, "completesAll": [8620, 8621], "params": [[30, 8621]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11669 },
+            { "reply": 13014, "quest": 933, "completes": 8627, "completesAll": [8626, 8627], "params": [[30, 8627]], "takesAll": [13309, 13310, 13311, 13312, 13313], "takesCount": 5, "next": 11669 },
             { "reply": 68508, "next": 51081 },
             { "reply": 68510, "quest": 2457, "completes": 18604, "completesAll": [18603, 18604], "params": [[30, 18604]], "next": 51087 },
             { "reply": 68512, "quest": 2458, "completes": 18609, "completesAll": [18605, 18609], "params": [[30, 18609]], "next": 51088 },
@@ -138225,7 +138231,8 @@
             { "reply": 13005, "startsQuest": 927, "params": [[34, 927]], "criterion": "PL>50&PL<101&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11665 },
             { "reply": 13006 },
             { "reply": 13005, "startsQuest": 926, "params": [[34, 926]], "criterion": "PL<51&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11665 },
-            { "reply": 13005, "startsQuest": 928, "params": [[34, 928]], "criterion": "PL>100&PL<151&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11665 }
+            { "reply": 13005, "startsQuest": 928, "params": [[34, 928]], "criterion": "PL>100&PL<151&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11665 },
+            { "reply": 13005, "startsQuest": 929, "params": [[34, 929]], "criterion": "PL>150&Qa!926&Qa!927&Qa!928&Qa!929", "next": 11665 }
           ]
         },
         {
@@ -138238,7 +138245,8 @@
             { "reply": 13008, "startsQuest": 931, "params": [[34, 931]], "criterion": "PL>50&PL<101&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11666 },
             { "reply": 13009 },
             { "reply": 13008, "startsQuest": 930, "params": [[34, 930]], "criterion": "PL<51&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11666 },
-            { "reply": 13008, "startsQuest": 932, "params": [[34, 932]], "criterion": "PL>100&PL<151&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11666 }
+            { "reply": 13008, "startsQuest": 932, "params": [[34, 932]], "criterion": "PL>100&PL<151&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11666 },
+            { "reply": 13008, "startsQuest": 933, "params": [[34, 933]], "criterion": "PL>150&Qa!930&Qa!931&Qa!932&Qa!933", "next": 11666 }
           ]
         },
         {
