@@ -8,6 +8,24 @@ namespace Jondo.Unity.Tests.World;
 public sealed class BontaTrialsTests
 {
     [Fact]
+    public void Skull_opens_only_the_local_gate_until_timeout()
+    {
+        var engine = InteractiveTriggers.Engine.Parse("""{"triggers":[]}""",
+            """{"gates":[{"map":137371652,"element":511196,"cells":[319,305]}]}""");
+        Assert.Null(engine.GateOpening(137371651, 511196));
+        Assert.Null(engine.GateOpening(137371652, 511197));
+        Assert.True(engine.IsBlocked(137371652, 305));
+        var opening = engine.GateOpening(137371652, 511196);
+        Assert.NotNull(opening);
+        var change = Assert.Single(engine.Apply(opening));
+        Assert.False(engine.IsBlocked(137371652, 319));
+        Assert.False(engine.IsBlocked(137371652, 305));
+        Assert.Equal(60, change.TimeoutSeconds);
+        Assert.NotNull(engine.Expire(change));
+        Assert.True(engine.IsBlocked(137371652, 319));
+    }
+
+    [Fact]
     public async System.Threading.Tasks.Task Ilyzaelle_can_retreat_again_after_the_immunity_expires()
     {
         if (SpellEffects.De(9047, 1).Count == 0) return;

@@ -164,6 +164,9 @@ namespace Jondo.Unity.World.Content
         /// <summary>A timed gate on the speaker's map that must still be open when the player replies.</summary>
         public int RequiresOpenElement { get; init; }
 
+        /// <summary>Temporarily open a shared gate on the speaker's map.</summary>
+        public int OpensGate { get; init; }
+
         /// <summary>A second player must be standing here, outside combat, when the reply is chosen.</summary>
         public int? OtherPlayerCell { get; init; }
 
@@ -1753,6 +1756,7 @@ namespace Jondo.Unity.World.Content
                             AfterObjectives = Numbers(choice, "afterObjectives").Select(o => (int)o).ToArray(),
                             BeforeObjective = (int)Number(choice, "beforeObjective"),
                             RequiresOpenElement = (int)Number(choice, "requiresOpenElement"),
+                            OpensGate = (int)Number(choice, "opensGate"),
                             OtherPlayerCell = choice.TryGetProperty("otherPlayerCell", out var helperCell) ? helperCell.GetInt32() : null,
                             Waited = Numbers(choice, "waited").Select(o => (int)o).ToArray(),
                             StillWaiting = Numbers(choice, "stillWaiting").Select(o => (int)o).ToArray(),
@@ -2004,6 +2008,8 @@ namespace Jondo.Unity.World.Content
                                 writer.WriteNumber("beforeObjective", choice.BeforeObjective);
                             if (choice.RequiresOpenElement != 0)
                                 writer.WriteNumber("requiresOpenElement", choice.RequiresOpenElement);
+                            if (choice.OpensGate != 0)
+                                writer.WriteNumber("opensGate", choice.OpensGate);
                             if (choice.OtherPlayerCell is int helperCell)
                                 writer.WriteNumber("otherPlayerCell", helperCell);
                             if (choice.Waited.Count > 0)
