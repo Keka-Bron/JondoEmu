@@ -15,11 +15,13 @@ namespace Jondo.Unity.Launcher.UI
 
         public static string Name(Language i, GameVersion game) => game == GameVersion.Stable
             ? T(i, "Estable", "Stable", "Stable", "Estável")
+            : game.IsFlash ? T(i, "Clásica", "Classic", "Classique", "Clássica")
             : T(i, "Experimental", "Experimental", "Expérimentale", "Experimental");
 
         /// <summary>What it is in two words, beside its number.</summary>
         public static string Tagline(Language i, GameVersion game) => game == GameVersion.Stable
             ? T(i, "la más completa", "the most complete", "la plus complète", "a mais completa")
+            : game.IsFlash ? T(i, "el cliente Flash", "the Flash client", "le client Flash", "o cliente Flash")
             : T(i, "nueva raza y mapas", "new class and maps", "nouvelle classe et cartes", "nova classe e mapas");
 
         /// <summary>The call beside the dropdown while the newer version has never been set up.</summary>
@@ -28,10 +30,38 @@ namespace Jondo.Unity.Launcher.UI
 
         /// <summary>What to know before choosing it; empty for the usual one.</summary>
         public static string Note(Language i, GameVersion game) => game == GameVersion.Stable ? "" :
+            game.IsFlash ? T(i, "En construcción: se entra, se camina y se habla; aún no hay PNJ, monstruos ni combates. Tus cuentas son las mismas; los personajes van aparte. El cliente pide tu cuenta y contraseña.",
+                                "Under construction: you can log in, walk and talk; there are no NPCs, monsters or fights yet. Your accounts are the same; the characters are separate. The client asks for your account and password.",
+                                "En construction : on peut entrer, marcher et parler ; pas encore de PNJ, de monstres ni de combats. Tes comptes sont les mêmes ; les personnages sont à part. Le client demande ton compte et ton mot de passe.",
+                                "Em construção: dá para entrar, andar e conversar; ainda não há NPCs, monstros nem combates. Suas contas são as mesmas; os personagens são separados. O cliente pede sua conta e senha.") :
             T(i, "En pruebas: algunas cosas pueden fallar. Tus cuentas son las mismas; los personajes van aparte.",
                  "Being tried out: some things may fail. Your accounts are the same; the characters are separate.",
                  "En test : certaines choses peuvent échouer. Tes comptes sont les mêmes ; les personnages sont à part.",
                  "Em testes: algumas coisas podem falhar. Suas contas são as mesmas; os personagens são separados.");
+
+        /// <summary>What the card says while the Flash client is not pointed at: Ankama no longer serves it.</summary>
+        public static string FlashClientHow(Language i) => T(i,
+            "Ankama ya no sirve este cliente: elige la carpeta de tu copia del cliente 2.07 (la que tiene DofusInvoker.swf). No se modifica.",
+            "Ankama no longer serves this client: choose the folder of your copy of the 2.07 client (the one with DofusInvoker.swf). It is not modified.",
+            "Ankama ne distribue plus ce client : choisis le dossier de ta copie du client 2.07 (celui avec DofusInvoker.swf). Il n'est pas modifié.",
+            "A Ankama não distribui mais este cliente: escolha a pasta da sua cópia do cliente 2.07 (a que tem DofusInvoker.swf). Ela não é modificada.");
+
+        /// <summary>The card's title while the AIR it runs on is missing.</summary>
+        public static string FlashRuntimeMissing(Language i) => T(i, "Falta el motor del cliente Flash", "The Flash client's engine is missing",
+            "Il manque le moteur du client Flash", "Falta o motor do cliente Flash");
+
+        public static string FlashRuntimeHow(Language i) => T(i,
+            "El lanzador descarga AIR (8 MB) para que no tengas que instalar nada.",
+            "The launcher downloads AIR (8 MB) so that you do not have to install anything.",
+            "Le lanceur télécharge AIR (8 Mo) pour que tu n'aies rien à installer.",
+            "O launcher baixa o AIR (8 MB) para que você não precise instalar nada.");
+
+        public static string FlashRunsOnlyOnWindows(Language i) => T(i,
+            "Por ahora el cliente 2.07 solo se juega en Windows.", "For now the 2.07 client plays only on Windows.",
+            "Pour l'instant le client 2.07 ne se joue que sous Windows.", "Por enquanto o cliente 2.07 só roda no Windows.");
+
+        public static string StepFlashRuntime(Language i) => T(i, "Motor del cliente Flash (AIR)", "Flash client engine (AIR)",
+            "Moteur du client Flash (AIR)", "Motor do cliente Flash (AIR)");
 
         public static string Ready(Language i) => T(i, "Lista", "Ready", "Prête", "Pronta");
         public static string ToDownload(Language i) => T(i, "Por descargar", "To download", "À télécharger", "Para baixar");

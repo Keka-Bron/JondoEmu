@@ -32,6 +32,8 @@ namespace Jondo.Unity.Launcher.Setup
             // The usual one was never asked this, and a check of it cut short leaves the same folder in a whole client.
             bool halfway = root.Length > 0 && !game.UsesClientMods && Directory.Exists(Path.Combine(root, ClientCdn.WorkFolder));
             string version = client.Length > 0 ? Packs.ClientVersion.Read(root) ?? "" : "";
+            // Any server plays the Flash client; what it may lack besides its client is the AIR it runs on.
+            if (game.IsFlash) return new VersionState(game, client, version, FlashClient.RuntimeThere, FlashClient.RuntimeThere);
             bool there = !serverIsLocal || VersionSetup.ServerThere(game);
             return new VersionState(game, client, version, there, there && (!serverIsLocal || VersionSetup.ServerReady(game)), halfway);
         }
@@ -61,7 +63,7 @@ namespace Jondo.Unity.Launcher.Setup
         public static InstallLayout LayoutOf(GameVersion game, string? emulatorRoot = null)
         {
             string root = emulatorRoot ?? EmulatorRoot;
-            return new InstallLayout(game == GameVersion.Stable ? root : Path.Combine(root, FolderName(game)));
+            return new InstallLayout(game == GameVersion.Stable || game.IsFlash ? root : Path.Combine(root, FolderName(game)));
         }
 
         /// <summary>
@@ -77,7 +79,7 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>The usual version's is the emulator itself: that one is always there.</summary>
         public static bool ServerThere(GameVersion game)
-            => game == GameVersion.Stable || File.Exists(LayoutOf(game).ServerExecutable);
+            => game == GameVersion.Stable || game.IsFlash || File.Exists(LayoutOf(game).ServerExecutable);
 
         /// <summary>
         /// Whether a version's server is whole and of the same release as the emulator: they are the same code and read
@@ -85,7 +87,7 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static bool ServerReady(GameVersion game)
         {
-            if (game == GameVersion.Stable) return true;
+            if (game == GameVersion.Stable || game.IsFlash) return true;
             var layout = LayoutOf(game);
             if (!File.Exists(layout.ServerExecutable)) return false;
             string installed = layout.Load().Version;
@@ -98,7 +100,13 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static async Task<bool> OpenServerAsync(GameVersion game, CancellationToken cancel = default)
         {
-            foreach (var other in GameVersion.Offered.Where(v => v != game))
+            // Whichever is open plays the Flash client too; with none, the usual one is opened for it.
+            if (game.IsFlash)
+            {
+                if (Network.ControlClient.ServidorVivo()) return true;
+                game = GameVersion.Stable;
+            }
+            foreach (var other in GameVersion.Offered.Where(v => v != game && !v.IsFlash))
                 await Updater.StopServerAsync(LayoutOf(other), cancel);
 
             if (Network.ControlClient.ServidorVivo()) return LauncherService.GetStatus().Protocol == game.Protocol;
@@ -149,12 +157,14 @@ namespace Jondo.Unity.Launcher.Setup
             _server = server;
             _client = client;
             _lang = language;
+            if (game.IsFlash && !FlashClient.RuntimeThere)
+                Steps.Add(new("flash-runtime", UI.VersionTexts.StepFlashRuntime(language), 4, TimeSpan.FromMinutes(1)));
             if (server) Steps.Add(new("version-files", UI.VersionTexts.StepFiles(language, game.Client), 3, TimeSpan.FromMinutes(1)));
             if (client is { } c)
                 Steps.Add(new("client-download", c.There ? UI.SetupTexts.StepClient(language) : UI.SetupTexts.StepClientDownload(language),
                               30, TimeSpan.FromMinutes(c.There ? 10 : 40)));
             // Where MelonLoader runs by itself; elsewhere the player puts it in, as with the usual version.
-            if (OperatingSystem.IsWindows() && !game.UsesClientMods)
+            if (OperatingSystem.IsWindows() && !game.UsesClientMods && !game.IsFlash)
                 Steps.Add(new("version-mod", UI.SetupTexts.StepMods(language), 8, TimeSpan.FromMinutes(5)));
             if (startServer) Steps.Add(new("version-server", UI.SetupTexts.StepServer(language), 2, TimeSpan.FromSeconds(40)));
         }
@@ -200,6 +210,7 @@ namespace Jondo.Unity.Launcher.Setup
                         "version-files" => await FilesAsync(step, cancel),
                         "client-download" => await ClientAsync(step, _client!.Value, cancel),
                         "version-mod" => await ModAsync(step, cancel),
+                        "flash-runtime" => await FlashRuntimeAsync(step, cancel),
                         _ => await ServerAsync(step, cancel),
                     };
                     step.Finish(done);
@@ -373,6 +384,12 @@ namespace Jondo.Unity.Launcher.Setup
             {
                 if (Directory.Exists(downloads)) Directory.Delete(downloads, recursive: true);
             }
+        }
+
+        private static async Task<string> FlashRuntimeAsync(SetupStep step, CancellationToken cancel)
+        {
+            await FlashClient.DownloadRuntimeAsync(step, cancel);
+            return FlashClient.Folder;
         }
 
         private async Task<string> ServerAsync(SetupStep step, CancellationToken cancel)

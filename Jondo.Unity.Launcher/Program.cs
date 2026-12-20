@@ -194,7 +194,7 @@ namespace Jondo.Unity.Launcher
             // The version chosen last time, when its server is there to be started; else the usual one, so that the
             // accounts are not left waiting while the window says what the other lacks.
             var game = UI.LauncherPreferences.GameVersion;
-            if (game != GameVersion.Stable && Setup.VersionSetup.ServerReady(game))
+            if (game != GameVersion.Stable && !game.IsFlash && Setup.VersionSetup.ServerReady(game))
             {
                 var own = Setup.VersionSetup.LayoutOf(game);
                 Console.WriteLine($"[Launcher] No server listening; starting the {game.Client} one.");

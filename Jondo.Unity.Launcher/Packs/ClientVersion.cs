@@ -36,7 +36,7 @@ namespace Jondo.Unity.Launcher.Packs
             try
             {
                 string path = Path.Combine(clientRoot, RelativePath);
-                if (!File.Exists(path)) return null;
+                if (!File.Exists(path)) return FlashVersion(clientRoot);
 
                 foreach (string line in File.ReadLines(path))
                 {
@@ -54,6 +54,17 @@ namespace Jondo.Unity.Launcher.Packs
             }
 
             return null;
+        }
+
+        /// <summary>
+        /// The 2.07 Flash client has no version file: its updater's list names the build, 2.7.6.62571 for the
+        /// one of August 2012. Only that build is known, so only it answers "2.07".
+        /// </summary>
+        private static string? FlashVersion(string clientRoot)
+        {
+            string list = Path.Combine(clientRoot, "uplauncherComponents.xml");
+            if (!File.Exists(Path.Combine(clientRoot, GameVersion.FlashContent)) || !File.Exists(list)) return null;
+            return File.ReadAllText(list).Contains("2.7.6.", StringComparison.Ordinal) ? GameVersion.Flash.Client : null;
         }
     }
 }
