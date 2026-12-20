@@ -88,7 +88,7 @@ namespace Jondo.Unity.Tests.Quests
         }
 
         [Fact]
-        public void Only_the_ten_calendar_activities_and_documented_Kwismas_exceptions_override_repetition()
+        public void Only_the_ten_calendar_activities_and_documented_Kwismas_and_Vulkania_exceptions_override_repetition()
         {
             if (!File.Exists(Paths.QuestsJson)) return;
             var book = new QuestCatalogue();
@@ -102,8 +102,9 @@ namespace Jondo.Unity.Tests.Quests
                 int limit = row.TryGetProperty("repeatLimit", out var rl) ? rl.GetInt32() : 0;
                 // 496 follows the daily orders, 712 waits 24 hours and 857 is a repeatable race.
                 Assert.Equal(quest.Id == 496 ? 1 : type, quest.RepeatType);
+                bool clanTask = quest.Id is 926 or 927 or 928 or 929 or 930 or 931 or 932 or 933 or 937;
                 Assert.Equal(type > 0 || limit > 1 || activities.Contains(quest.Id)
-                    || quest.Id is 496 or 712 or 857, quest.Repeatable);
+                    || clanTask || quest.Id is 496 or 712 or 857, quest.Repeatable);
             }
             foreach (int id in activities)
             {

@@ -161,11 +161,15 @@ namespace Jondo.Unity.World.Quests
         /// <summary>When true, the entire specified encounter must be beaten in one fight, not any one of its members.</summary>
         public bool AllMonsters { get; init; }
 
+        /// <summary>Another complete roster for a beat objective. Never mix members across difficulties.</summary>
+        public IReadOnlyList<int> AlternativeMonsters { get; init; } = Array.Empty<int>();
+
         /// <summary>Whether the specified monster or set of monsters matches the encounter.</summary>
         public bool NamesOneOf(System.Func<int, bool> beaten)
             => MonsterId != 0 ? beaten(MonsterId)
                 : AnyOfMonsters.Count > 0 && (AllMonsters
-                    ? System.Linq.Enumerable.All(AnyOfMonsters, beaten)
+                    ? AnyOfMonsters.All(beaten) || (Kind == QuestBindingKind.Beat
+                        && AlternativeMonsters.Count > 0 && AlternativeMonsters.All(beaten))
                     : System.Linq.Enumerable.Any(AnyOfMonsters, beaten));
 
         /// <summary>
@@ -1186,6 +1190,7 @@ namespace Jondo.Unity.World.Quests
                         System.Linq.Enumerable.Where(anyOf.EnumerateArray(), m => m.ValueKind == JsonValueKind.Number),
                         m => m.GetInt32()))
                     : System.Array.Empty<int>(),
+                AlternativeMonsters = Ints(row, "alternativeMonsters"),
                 AllMonsters = row.TryGetProperty("allMonsters", out var allMonsters) && allMonsters.ValueKind == JsonValueKind.True,
                 ClickOutcomes = ReadClickOutcomes(row),
                 Elements = elements,

@@ -378,6 +378,7 @@ namespace Jondo.Unity.Server.Managers
 
         private static bool Revealed(QuestLog? log, QuestStep step, QuestObjective objective, QuestRun run)
         {
+            if (!run.IncludesObjective(objective.Id)) return false;
             // What its binding asks to come first: the castle's gate of «Jamais deux sans trois» is
             // gone to once the three wabbits have been heard out, though the catalogue lists it
             // after three conversations, which never hold anything back -- a walk past the castle
@@ -391,7 +392,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var before in step.Objectives)
             {
                 if (before.Id == objective.Id) return true;
-                if (run.Done.Contains(before.Id)) continue;
+                if (!run.IncludesObjective(before.Id) || run.Done.Contains(before.Id)) continue;
                 if (anyOrder && Bindings.Of(before.Id)?.AnyOrder == true) continue;
                 if (objective.TypeId == QuestCatalogue.GoBackToSee) return false;
                 if (before.TypeId != QuestCatalogue.GoToSee) return false;
@@ -1465,7 +1466,10 @@ namespace Jondo.Unity.Server.Managers
             // step already in hand.
             bool talkFirst = binding.Kind == QuestBindingKind.Talk || binding.Kind == QuestBindingKind.Reply;
             if (talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-            foreach (var (item, count) in binding.Gives)
+            var gifts = binding.QuestId == 748 && binding.ObjectiveId == 4731
+                ? VulkaniaInvestigation.Analysis(log.Run(748)!.Seed, Equipment.HowMany)
+                : binding.Gives;
+            foreach (var (item, count) in gifts)
             {
                 if (await QuestFollowers.GiveAsync(stream, item, count))
                 {
@@ -2437,14 +2441,29 @@ namespace Jondo.Unity.Server.Managers
             }
 
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
-            var previous = log.Run(questId);
+            int interview = questId == 750 ? VulkaniaInvestigation.Interview(Equipment.HowMany) : 0;
+            if (questId == 750 && interview == 0 && !ignoreCriteria) return false;
+
+            // Do not replace a previous, completed hunt if the new ticket cannot be issued.
+            if (QuestLog.IsShellHunt(questId) && !await VulkaniaShells.IssueTicketAsync(session)) return false;
+            var wagerTime = questId == VulkaniaWager.Quest ? QuestLog.Clock() : default;
+            if (questId == VulkaniaWager.Quest && !await VulkaniaWager.PrepareAsync(session, wagerTime)) return false;
+            var previousRun = log.Run(questId);
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
+            if (interview != 0) run.Seed = interview;
+            // Catalogue 936: a retained Broken Heart selects Matt, otherwise Régisse.
+            if (questId == 936) run.Seed = Equipment.HowMany(12524) > 0 ? 1453 : 1451;
+            if (questId == VulkaniaWager.Quest)
+            {
+                run.Seed = VulkaniaWager.Sheet(wagerTime);
+                run.AttemptStartedAt = new DateTimeOffset(wagerTime).ToUnixTimeSeconds();
+            }
             if (questId is SnowmanContestQuest or KwismasRace.Quest || KwismasOrders.IsOrder(questId))
             {
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
-                if (previous is { Finished: true } && previous.FinishedAt != default)
-                    run.PreviousCompletion = new DateTimeOffset(previous.FinishedAt).ToUnixTimeSeconds();
+                if (previousRun is { Finished: true } && previousRun.FinishedAt != default)
+                    run.PreviousCompletion = new DateTimeOffset(previousRun.FinishedAt).ToUnixTimeSeconds();
             }
             // 2528's only pick is the recipe. Keep the actual choice, including an
             // operator's season override. Zero is reserved for old saves. The season is read on
@@ -2478,6 +2497,19 @@ namespace Jondo.Unity.Server.Managers
 
             Save(questId, run);
 
+            if (QuestLog.IsVulkaniaDen(questId))
+            {
+                // A return to Malikila before victory changes the chosen fight. Keep prior
+                // victories intact and remove only an unfinished attempt at another tier.
+                var previous = log.Doing().Where(q => q.QuestId != questId && QuestLog.IsVulkaniaDen(q.QuestId)).ToList();
+                foreach (var other in previous)
+                {
+                    Forget(other.QuestId);
+                    FollowedQuests.Unfollow(session.State.CharacterId, other.QuestId);
+                }
+                if (previous.Count != 0 && session.HasTransport) await SendJournalAsync(session);
+            }
+
             await TellAsync(session, QuestStartedMessage, questId);
             await QuestStateService.SendProgressAsync(session, new Game.QuestStartedEvent(questId));
 
@@ -2490,6 +2522,8 @@ namespace Jondo.Unity.Server.Managers
                 await KwismasRace.StartAsync(session);
             if (questId == KwismasOrders.Daily)
                 await KwismasOrders.IssueAsync(session, exchange: false);
+            if (QuestLog.IsShellHunt(questId) && MayTake(VulkaniaShells.Stamp))
+                await StartAsync(session, VulkaniaShells.Stamp);
 
             // Companion quests that launch automatically alongside this one
             // (content/quests/objectives.json, kind "quests" with "starts"): each obeys its own
@@ -2630,8 +2664,8 @@ namespace Jondo.Unity.Server.Managers
                 previousListed = isListed;
             }
 
-            var shown = objectives.Where(listed.Contains).ToList();
-            return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.ToList();
+            var shown = objectives.Where(run.IncludesObjective).Where(listed.Contains).ToList();
+            return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.Where(run.IncludesObjective).ToList();
         }
 
         /// <summary>
@@ -2837,7 +2871,8 @@ namespace Jondo.Unity.Server.Managers
         /// the same one be taken again the moment it was handed in.
         /// </summary>
         private static bool OfferedAlreadyToday(int questId)
-            => Almanax.IsOffering(questId) && Almanax.OfferedToday(SessionContext.State.AchievementTallies, questId);
+            => QuestLog.IsShellHunt(questId) ? VulkaniaShells.TicketCoolingDown()
+                : Almanax.IsOffering(questId) && Almanax.OfferedToday(SessionContext.State.AchievementTallies, questId);
 
         /// <summary>Whether this character may take that quest now: not in hand, allowed, and not an offering already made today.</summary>
         public static bool MayTake(int questId)
@@ -3381,6 +3416,21 @@ namespace Jondo.Unity.Server.Managers
             if (run == null || run.Finished || !run.Done.Remove(objectiveId)) return false;
             Save(questId, run);
             return true;
+        }
+
+        internal static async Task RenewWagerAsync(GameSession session)
+        {
+            var run = Log?.Run(VulkaniaWager.Quest);
+            var now = QuestLog.Clock();
+            if (run == null || run.Finished || VulkaniaWager.Current(run, now)) return;
+            if (!await VulkaniaWager.PrepareAsync(session, now)) return;
+            run.Done.Clear();
+            run.DoneAt.Clear();
+            run.Counted.Clear();
+            run.Seed = VulkaniaWager.Sheet(now);
+            run.AttemptStartedAt = new DateTimeOffset(now).ToUnixTimeSeconds();
+            Save(run.QuestId, run);
+            await SendStepAsync(session, run.QuestId, progressUpdate: true);
         }
 
         private const int SnowmanContestQuest = 642;

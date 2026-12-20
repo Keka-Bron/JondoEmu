@@ -43,6 +43,9 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task FightEndedAsync(GameSession session, FightInstance fight, bool won)
         {
             using var context = SessionContext.Push(session);
+            // The description of Clé du Destin says a fight breaks the blessing.
+            if (Equipment.HowMany(12581) > 0)
+                await Equipment.TakeAsync(session, 12581, 1);
             if (!won)
             {
                 await CreditDefeatAsync(session, fight);
@@ -329,7 +332,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var before in step.Objectives)
             {
                 if (before.Id == objective.Id) return false;
-                if (run.Done.Contains(before.Id)) continue;
+                if (!run.IncludesObjective(before.Id) || run.Done.Contains(before.Id)) continue;
                 if (before.TypeId == QuestCatalogue.GoToSee || before.MonsterId != 0) continue;
                 if (anyOrder && Quests.Bindings?.Of(before.Id)?.AnyOrder == true) continue;
                 return true;

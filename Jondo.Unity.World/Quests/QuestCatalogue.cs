@@ -728,7 +728,8 @@ namespace Jondo.Unity.World.Quests
                     // The sunflower order omits the daily flag of its 33 siblings.
                     // Oranges pressées is immediately repeatable (twenty runs for 874).
                     Repeatable = id is 496 or 712 or 857 || Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
-                                 || AlmanaxActivities.RepeatsDuringEvent(id),
+                                 || AlmanaxActivities.RepeatsDuringEvent(id)
+                    || id is >= 926 and <= 933 or 937,
                     RepeatType = id == 496 ? 1 : (int)Long(row, "repeatType"),
                     Criterion = criterion,
                     CatalogueCriterion = catalogueCriterion,
