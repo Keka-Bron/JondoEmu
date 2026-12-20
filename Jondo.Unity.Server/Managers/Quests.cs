@@ -378,6 +378,7 @@ namespace Jondo.Unity.Server.Managers
 
         private static bool Revealed(QuestLog? log, QuestStep step, QuestObjective objective, QuestRun run)
         {
+            if (!run.IncludesObjective(objective.Id)) return false;
             // What its binding asks to come first: the castle's gate of «Jamais deux sans trois» is
             // gone to once the three wabbits have been heard out, though the catalogue lists it
             // after three conversations, which never hold anything back -- a walk past the castle
@@ -391,7 +392,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var before in step.Objectives)
             {
                 if (before.Id == objective.Id) return true;
-                if (run.Done.Contains(before.Id)) continue;
+                if (!run.IncludesObjective(before.Id) || run.Done.Contains(before.Id)) continue;
                 if (anyOrder && Bindings.Of(before.Id)?.AnyOrder == true) continue;
                 if (objective.TypeId == QuestCatalogue.GoBackToSee) return false;
                 if (before.TypeId != QuestCatalogue.GoToSee) return false;
@@ -1463,7 +1464,10 @@ namespace Jondo.Unity.Server.Managers
             // step already in hand.
             bool talkFirst = binding.Kind == QuestBindingKind.Talk || binding.Kind == QuestBindingKind.Reply;
             if (talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
-            foreach (var (item, count) in binding.Gives)
+            var gifts = binding.QuestId == 748 && binding.ObjectiveId == 4731
+                ? VulkaniaInvestigation.Analysis(log.Run(748)!.Seed, Equipment.HowMany)
+                : binding.Gives;
+            foreach (var (item, count) in gifts)
             {
                 if (await QuestFollowers.GiveAsync(stream, item, count))
                 {
@@ -2431,8 +2435,14 @@ namespace Jondo.Unity.Server.Managers
             }
 
             await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
+            int interview = questId == 750 ? VulkaniaInvestigation.Interview(Equipment.HowMany) : 0;
+            if (questId == 750 && interview == 0 && !ignoreCriteria) return false;
+
+            // Do not replace a previous, completed hunt if the new ticket cannot be issued.
+            if (QuestLog.IsShellHunt(questId) && !await VulkaniaShells.IssueTicketAsync(session)) return false;
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
+            if (interview != 0) run.Seed = interview;
             if (questId == SnowmanContestQuest)
                 run.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
             // 2528's only pick is the recipe. Keep the actual choice, including an
@@ -2487,6 +2497,9 @@ namespace Jondo.Unity.Server.Managers
             // (SendStepAsync writes nothing without a stream): «Consejo de clase» started for a
             // companion by his master's talk asks his own class's master only.
             await SendStepAsync(session, questId, progressUpdate: true);
+
+            if (QuestLog.IsShellHunt(questId) && MayTake(VulkaniaShells.Stamp))
+                await StartAsync(session, VulkaniaShells.Stamp);
 
             // Companion quests that launch automatically alongside this one
             // (content/quests/objectives.json, kind "quests" with "starts"): each obeys its own
@@ -2627,8 +2640,8 @@ namespace Jondo.Unity.Server.Managers
                 previousListed = isListed;
             }
 
-            var shown = objectives.Where(listed.Contains).ToList();
-            return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.ToList();
+            var shown = objectives.Where(run.IncludesObjective).Where(listed.Contains).ToList();
+            return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.Where(run.IncludesObjective).ToList();
         }
 
         /// <summary>
@@ -2834,7 +2847,8 @@ namespace Jondo.Unity.Server.Managers
         /// the same one be taken again the moment it was handed in.
         /// </summary>
         private static bool OfferedAlreadyToday(int questId)
-            => Almanax.IsOffering(questId) && Almanax.OfferedToday(SessionContext.State.AchievementTallies, questId);
+            => QuestLog.IsShellHunt(questId) ? VulkaniaShells.TicketCoolingDown()
+                : Almanax.IsOffering(questId) && Almanax.OfferedToday(SessionContext.State.AchievementTallies, questId);
 
         /// <summary>Whether this character may take that quest now: not in hand, allowed, and not an offering already made today.</summary>
         public static bool MayTake(int questId)

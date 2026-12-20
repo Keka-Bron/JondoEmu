@@ -177,6 +177,7 @@
     "client's dungeon data gives as the lair's entrance cell, which this client's map does not walk."
   ],
   "passages": [
+    {"map": 76288010, "element": 461801, "cell": 273, "gfx": 31695, "type": 0, "skill": 114, "toMap": 76811776, "toCell": 400, "why": "Régisse Kardestin, Identification. The hut door at [-47,44] matches both measured exits 504959 and 504960 from the ADC room to cell 273."},
     {"map": 160956929, "element": 502542, "cell": 345, "gfx": 51027, "type": 0, "skill": 114, "toMap": 163316738, "toCell": 199,
      "insteadWhen": "Qa=1699&Qo>10614&Qo=10616", "insteadToMap": 163315714, "insteadToCell": 213,
      "why": "Sanctuaire de famille. The [1,1] door has two measured destinations. Retain WorldGraph 2.73 normally and use the exact Giny 2.68 match while the guardian is pending. https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html"},

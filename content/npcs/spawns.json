@@ -54,6 +54,14 @@
     "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"map": 76288257, "npc": 1476, "cell": 416, "orientation": 3, "criterion": "Sc=979", "why": "Return pirogue. Walkable cell inferred on the destination island."},
+    {"map": 76289546, "npc": 1474, "cell": 344, "orientation": 3, "criterion": "Sc=979", "why": "Return pirogue. Walkable cell inferred on the destination island."},
+    {"map": 76811776, "npc": 1451, "cell": 327, "orientation": 3, "criterion": "Sc=979&Qf=747", "why": "Régisse inside his hut. Cell inferred, quest 748."},
+    {"map": 76283914, "npc": 1475, "cell": 300, "orientation": 3, "criterion": "Sc=979", "why": "Paid pirogue to Zamodasse. Cell inferred from the beach."},
+    {"map": 76286978, "npc": 1476, "cell": 330, "orientation": 3, "criterion": "Sc=979", "why": "Vulkania paid pirogue. Cell inferred from the walkable pier."},
+    {"map": 76288522, "npc": 1474, "cell": 482, "orientation": 3, "criterion": "Sc=979", "why": "Vulkania paid pirogue. Cell inferred from the walkable pier."},
+    {"map": 76288010, "npc": 1451, "cell": 343, "orientation": 3, "criterion": "Sc=979", "why": "Régisse Kardestin, Investigation. Client map [-47,44]. Walkable cell inferred."},
+    { "map": 76286986, "npc": 1460, "cell": 500, "remove": true, "why": "Thomas Coque is already present on cell 487 on this map." },
     {"npc": 1468, "map": 74979841, "cell": 302, "orientation": 1, "why": "Exit of 923. Malikila offers to leave on line 11973. Cell inferred from the open floor."},
     {"npc": 1468, "map": 74979843, "cell": 302, "orientation": 1, "why": "Exit of 732. Malikila offers to leave on line 11973. Cell inferred from the open floor."},
     {"npc": 1468, "map": 74979845, "cell": 302, "orientation": 1, "why": "Exit of 922. Malikila offers to leave on line 11973. Cell inferred from the open floor."},

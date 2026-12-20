@@ -63,6 +63,1312 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {
+      "npc": 1474,
+      "map": 76289546,
+      "opening": 9284,
+      "openings": [
+        {"message": 9284}
+      ],
+      "lines": [
+        {
+          "message": 9284,
+          "choices": [
+            {"reply": 9523, "teleport": 76288522, "cell": 340, "buyPrice": 100}
+          ]
+        }
+      ],
+      "why": "Return trip to Vulkania. The pirogue operator quotes the 100 kamas fare in this greeting."
+    },
+    {
+      "npc": 1475,
+      "map": 76416012,
+      "opening": 9288,
+      "openings": [
+        {"message": 9288}
+      ],
+      "lines": [
+        {
+          "message": 9288,
+          "choices": [
+            {"reply": 9529, "teleport": 76283914, "cell": 312, "buyPrice": 100}
+          ]
+        }
+      ],
+      "why": "Return trip to Vulkania. The pirogue operator quotes the 100 kamas fare in this greeting."
+    },
+    {
+      "npc": 1476,
+      "map": 76288257,
+      "opening": 9292,
+      "openings": [
+        {"message": 9292}
+      ],
+      "lines": [
+        {
+          "message": 9292,
+          "choices": [
+            {"reply": 9535, "teleport": 76286978, "cell": 325, "buyPrice": 100}
+          ]
+        }
+      ],
+      "why": "Return trip to Vulkania. The pirogue operator quotes the 100 kamas fare in this greeting."
+    },
+    {
+      "npc": 1451,
+      "map": 76811776,
+      "opening": 9061,
+      "openings": [
+        {"canStart": 748, "message": 9060},
+        {"quest": 748, "objective": 4731, "message": 9062},
+        {"quest": 748, "message": 9061},
+        {"canStart": 749, "message": 9068},
+        {"message": 9061}
+      ],
+      "lines": [
+        {
+          "message": 9061,
+          "choices": [
+            {"reply": 9198, "quest": 748, "beforeObjective": 4730, "completes": 4730, "afterObjective": 4729}
+          ]
+        },
+        {
+          "message": 9062,
+          "choices": [
+            {"reply": 9199, "next": 9063, "quest": 748, "beforeObjective": 4732, "completes": 4732, "criterion": "PO=12534", "afterObjective": 4731},
+            {"reply": 9200, "next": 9064, "quest": 748, "beforeObjective": 4732, "completes": 4732, "criterion": "PO=12535", "afterObjective": 4731},
+            {"reply": 9201, "next": 9065, "quest": 748, "beforeObjective": 4732, "completes": 4732, "criterion": "PO=12536", "afterObjective": 4731},
+            {"reply": 9202, "next": 9066, "quest": 748, "beforeObjective": 4732, "completes": 4732, "criterion": "PO=12537", "afterObjective": 4731},
+            {"reply": 9203, "next": 9067, "quest": 748, "beforeObjective": 4732, "completes": 4732, "criterion": "PO=12539", "afterObjective": 4731}
+          ]
+        },
+        {
+          "message": 9063,
+          "choices": [
+            {"reply": 9204, "startsQuest": 749, "params": [[34, 749]], "criterion": "PO=12534"}
+          ]
+        },
+        {
+          "message": 9064,
+          "choices": [
+            {"reply": 9205, "startsQuest": 749, "params": [[34, 749]], "criterion": "PO=12535"}
+          ]
+        },
+        {
+          "message": 9065,
+          "choices": [
+            {"reply": 9206, "startsQuest": 749, "params": [[34, 749]], "criterion": "PO=12536"}
+          ]
+        },
+        {
+          "message": 9066,
+          "choices": [
+            {"reply": 9207, "startsQuest": 749, "params": [[34, 749]], "criterion": "PO=12537"}
+          ]
+        },
+        {
+          "message": 9067,
+          "choices": [
+            {"reply": 9208, "startsQuest": 749, "params": [[34, 749]], "criterion": "PO=12539"}
+          ]
+        },
+        {
+          "message": 9068,
+          "choices": [
+            {"reply": 9209, "criterion": "PO=12534", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9210, "criterion": "PO=12535", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9211, "criterion": "PO=12536", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9212, "criterion": "PO=12537", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9213, "criterion": "PO=12539", "startsQuest": 749, "params": [[34, 749]]}
+          ]
+        },
+        {
+          "message": 9060,
+          "choices": [
+            {"reply": 9197, "next": 9061, "startsQuest": 748, "completes": 4729, "params": [[34, 748]]}
+          ]
+        }
+      ],
+      "why": "Identification. Régisse explains the alambic inside the hut. Each possible answer has its own confrontation."
+    },
+    {
+      "npc": 1446,
+      "map": 76289036,
+      "opening": 9080,
+      "openings": [
+        {"quest": 749, "criterion": "PO=12534", "message": 9079},
+        {"quest": 750, "criterion": "PO=12535", "message": 9079},
+        {"quest": 751, "objective": 4737, "message": 9074},
+        {"quest": 751, "objective": 4736, "message": 9073},
+        {"quest": 751, "message": 9070},
+        {"after": 751, "message": 9079},
+        {"message": 9080}
+      ],
+      "lines": [
+        {
+          "message": 9080,
+          "choices": [
+            {"reply": 9231, "next": 9085, "criterion": "Qa=747&Qf!751"},
+            {"reply": 9232}
+          ]
+        },
+        {
+          "message": 9085,
+          "choices": [
+            {"reply": 9230, "next": 9086}
+          ]
+        },
+        {
+          "message": 9086,
+          "choices": [
+            {"reply": 9229, "next": 9087}
+          ]
+        },
+        {
+          "message": 9087,
+          "choices": [
+            {"reply": 9228, "next": 9088}
+          ]
+        },
+        {
+          "message": 9088,
+          "choices": [
+            {"reply": 9227, "next": 9089}
+          ]
+        },
+        {
+          "message": 9089,
+          "choices": [
+            {"reply": 9226, "startsQuest": 751, "params": [[34, 751]]}
+          ]
+        },
+        {
+          "message": 9070,
+          "choices": [
+            {"reply": 9216, "next": 9071, "quest": 751, "beforeObjective": 4734, "completes": 4734, "afterObjective": 4733},
+            {"reply": 9214}
+          ]
+        },
+        {
+          "message": 9071,
+          "choices": [
+            {"reply": 9215}
+          ]
+        },
+        {
+          "message": 9073,
+          "choices": [
+            {"reply": 9221, "next": 9074, "quest": 751, "beforeObjective": 4737, "completes": 4737, "afterObjective": 4736}
+          ]
+        },
+        {
+          "message": 9074,
+          "choices": [
+            {"reply": 9220, "next": 9075}
+          ]
+        },
+        {
+          "message": 9075,
+          "choices": [
+            {"reply": 9219, "next": 9076}
+          ]
+        },
+        {
+          "message": 9076,
+          "choices": [
+            {"reply": 9218, "next": 9077}
+          ]
+        },
+        {
+          "message": 9077,
+          "choices": [
+            {"reply": 9217, "next": 9078, "quest": 751, "beforeObjective": 4741, "completes": 4741, "gives": 12515, "afterObjective": 4740}
+          ]
+        },
+        {"message": 9078, "choices": []},
+        {
+          "message": 9079,
+          "choices": [
+            {"reply": 9514, "next": 9321, "quest": 749, "beforeObjective": 4803, "criterion": "PO=12534"},
+            {"reply": 9604, "next": 9351, "quest": 750, "afterObjective": 4810, "beforeObjective": 4811, "criterion": "PO=12535"}
+          ]
+        },
+        {
+          "message": 9321,
+          "choices": [
+            {"reply": 9578, "next": 9322}
+          ]
+        },
+        {
+          "message": 9322,
+          "choices": [
+            {"reply": 9577, "next": 9323}
+          ]
+        },
+        {
+          "message": 9323,
+          "choices": [
+            {"reply": 9576, "next": 9324}
+          ]
+        },
+        {
+          "message": 9324,
+          "choices": [
+            {"reply": 9575, "next": 9325}
+          ]
+        },
+        {
+          "message": 9325,
+          "choices": [
+            {"reply": 9573, "quest": 749, "beforeObjective": 4803, "completes": 4803, "criterion": "PO=12534"}
+          ]
+        },
+        {
+          "message": 9351,
+          "choices": [
+            {"reply": 9603, "next": 9352}
+          ]
+        },
+        {
+          "message": 9352,
+          "choices": [
+            {"reply": 9602, "next": 9353}
+          ]
+        },
+        {
+          "message": 9353,
+          "choices": [
+            {"reply": 9605, "quest": 750, "beforeObjective": 4811, "completes": 4811, "criterion": "PO=12535", "afterObjective": 4810}
+          ]
+        }
+      ],
+      "why": "L'Amère Liselle a perdu son Chacha. The tourist mouse (3172) already drops item 12510 for this stage. The basket exchanges it for Dekster. Objective 4737 returns him to Liselle."
+    },
+    {
+      "npc": 1475,
+      "map": 76283914,
+      "opening": 9286,
+      "openings": [
+        {"message": 9286}
+      ],
+      "lines": [
+        {
+          "message": 9286,
+          "choices": [
+            {"reply": 9526, "teleport": 76416012, "cell": 396, "buyPrice": 100}
+          ]
+        }
+      ],
+      "why": "Paid pirogue to Zamodasse. DPLN and the client fare in this greeting agree on the destination and 100 kamas."
+    },
+    {
+      "npc": 1448,
+      "map": 76286475,
+      "opening": 9252,
+      "openings": [
+        {"quest": 749, "criterion": "PO=12536", "message": 9247},
+        {"quest": 750, "criterion": "PO=12537", "message": 9247},
+        {"quest": 754, "objective": 4771, "message": 9249},
+        {"quest": 754, "message": 9248},
+        {"after": 754, "message": 9247},
+        {"message": 9252}
+      ],
+      "lines": [
+        {
+          "message": 9252,
+          "choices": [
+            {"reply": 9492, "next": 9255, "criterion": "Qa=747&Qf!754"}
+          ]
+        },
+        {
+          "message": 9255,
+          "choices": [
+            {"reply": 9495, "next": 9256}
+          ]
+        },
+        {
+          "message": 9256,
+          "choices": [
+            {"reply": 9494, "next": 9257}
+          ]
+        },
+        {
+          "message": 9257,
+          "choices": [
+            {"reply": 9493, "startsQuest": 754, "params": [[34, 754]]}
+          ]
+        },
+        {
+          "message": 9248,
+          "choices": [
+            {"reply": 9497, "next": 9258, "quest": 754, "beforeObjective": 4776, "completes": 4776, "afterObjective": 4775},
+            {"reply": 9489, "next": 9249, "quest": 754, "beforeObjective": 4771, "completes": 4771, "afterObjective": 4770, "criterion": "PO=12523"},
+            {"reply": 9485}
+          ]
+        },
+        {
+          "message": 9258,
+          "choices": [
+            {"reply": 9496}
+          ]
+        },
+        {
+          "message": 9249,
+          "choices": [
+            {"reply": 9488, "next": 9250, "quest": 754, "afterObjective": 4771, "criterion": "PO=12523"}
+          ]
+        },
+        {
+          "message": 9250,
+          "choices": [
+            {"reply": 9487, "next": 9251, "quest": 754, "beforeObjective": 4772, "completes": 4772, "afterObjective": 4771, "takes": 12523, "gives": 12519}
+          ]
+        },
+        {"message": 9251, "choices": []},
+        {
+          "message": 9247,
+          "choices": [
+            {"reply": 9560, "next": 9306, "quest": 749, "beforeObjective": 4803, "criterion": "PO=12536"},
+            {"reply": 9617, "next": 9360, "quest": 750, "afterObjective": 4810, "beforeObjective": 4813, "criterion": "PO=12537"}
+          ]
+        },
+        {
+          "message": 9306,
+          "choices": [
+            {"reply": 9559, "next": 9307}
+          ]
+        },
+        {
+          "message": 9307,
+          "choices": [
+            {"reply": 9558, "next": 9308}
+          ]
+        },
+        {
+          "message": 9308,
+          "choices": [
+            {"reply": 9557, "next": 9309}
+          ]
+        },
+        {
+          "message": 9309,
+          "choices": [
+            {"reply": 9556, "next": 9310}
+          ]
+        },
+        {
+          "message": 9310,
+          "choices": [
+            {"reply": 9555, "quest": 749, "beforeObjective": 4803, "completes": 4803, "criterion": "PO=12536"}
+          ]
+        },
+        {
+          "message": 9360,
+          "choices": [
+            {"reply": 9616, "next": 9361}
+          ]
+        },
+        {
+          "message": 9361,
+          "choices": [
+            {"reply": 9615, "next": 9362}
+          ]
+        },
+        {
+          "message": 9362,
+          "choices": [
+            {"reply": 9613, "next": 9363}
+          ]
+        },
+        {
+          "message": 9363,
+          "choices": [
+            {"reply": 9614, "next": 9364}
+          ]
+        },
+        {
+          "message": 9364,
+          "choices": [
+            {"reply": 9618, "quest": 750, "beforeObjective": 4813, "completes": 4813, "criterion": "PO=12537", "afterObjective": 4810}
+          ]
+        }
+      ],
+      "why": "Ça manque de sel ! DPLN, ccedila-manque-de-sel.html. Examine the mill, consult Stok then Stak and obtain the cleaning drink from Juju. The last reply trades the salt for the sample."
+    },
+    {
+      "npc": 1474,
+      "map": 76288522,
+      "opening": 9282,
+      "openings": [
+        {"message": 9282}
+      ],
+      "lines": [
+        {
+          "message": 9282,
+          "choices": [
+            {"reply": 9520, "teleport": 76289546, "cell": 316, "buyPrice": 100}
+          ]
+        }
+      ],
+      "why": "Paid pirogue. DPLN and the client fare in this greeting agree on the destination and 100 kamas."
+    },
+    {
+      "npc": 1476,
+      "map": 76286978,
+      "opening": 9290,
+      "openings": [
+        {"message": 9290}
+      ],
+      "lines": [
+        {
+          "message": 9290,
+          "choices": [
+            {"reply": 9532, "teleport": 76288257, "cell": 300, "buyPrice": 100}
+          ]
+        }
+      ],
+      "why": "Paid pirogue. DPLN and the client fare in this greeting agree on the destination and 100 kamas."
+    },
+    {
+      "npc": 1450,
+      "map": 76284934,
+      "opening": 9128,
+      "openings": [
+        {"quest": 749, "criterion": "PO=12539", "message": 9128},
+        {"quest": 750, "criterion": "PO=12534", "message": 9128},
+        {"quest": 752, "objective": 4755, "message": 9133},
+        {"quest": 752, "message": 9127},
+        {"message": 9128}
+      ],
+      "lines": [
+        {
+          "message": 9128,
+          "choices": [
+            {"reply": 9572, "next": 9315, "quest": 749, "beforeObjective": 4803, "criterion": "PO=12539"},
+            {"reply": 9629, "next": 9371, "quest": 750, "afterObjective": 4810, "beforeObjective": 4815, "criterion": "PO=12534"},
+            {"reply": 9298, "next": 9129, "criterion": "Qa=747&Qf!752"}
+          ]
+        },
+        {
+          "message": 9129,
+          "choices": [
+            {"reply": 9297, "next": 9130}
+          ]
+        },
+        {
+          "message": 9130,
+          "choices": [
+            {"reply": 9296, "next": 9131}
+          ]
+        },
+        {
+          "message": 9131,
+          "choices": [
+            {"reply": 9295, "next": 9132}
+          ]
+        },
+        {
+          "message": 9132,
+          "choices": [
+            {"reply": 9294, "startsQuest": 752, "params": [[34, 752]]}
+          ]
+        },
+        {
+          "message": 9127,
+          "choices": [
+            {"reply": 9293, "next": 9133, "quest": 752, "beforeObjective": 4755, "completes": 4755, "afterObjectives": [4749, 4750, 4751, 4752, 4753, 4754]},
+            {"reply": 9292}
+          ]
+        },
+        {
+          "message": 9133,
+          "choices": [
+            {"reply": 9299, "next": 9135}
+          ]
+        },
+        {
+          "message": 9147,
+          "choices": [
+            {"reply": 9323, "next": 9151}
+          ]
+        },
+        {
+          "message": 9148,
+          "choices": [
+            {"reply": 9327, "next": 9133},
+            {"reply": 9328}
+          ]
+        },
+        {
+          "message": 9151,
+          "choices": [
+            {"reply": 9330, "next": 9152}
+          ]
+        },
+        {
+          "message": 9152,
+          "choices": [
+            {"reply": 9329, "next": 9153, "quest": 752, "beforeObjective": 4756, "completes": 4756, "gives": 12517, "afterObjective": 4755}
+          ]
+        },
+        {"message": 9153, "choices": []},
+        {
+          "message": 9135,
+          "choices": [
+            {"reply": 9305, "next": 9148},
+            {"reply": 9306, "next": 9148},
+            {"reply": 9307, "next": 9148},
+            {"reply": 9308, "next": 9148},
+            {"reply": 9309, "next": 9136},
+            {"reply": 9310, "next": 9148}
+          ]
+        },
+        {
+          "message": 9136,
+          "choices": [
+            {"reply": 9311, "next": 9142}
+          ]
+        },
+        {
+          "message": 9142,
+          "choices": [
+            {"reply": 9305, "next": 9137},
+            {"reply": 9306, "next": 9148},
+            {"reply": 9307, "next": 9148},
+            {"reply": 9308, "next": 9148},
+            {"reply": 9309, "next": 9148},
+            {"reply": 9310, "next": 9148}
+          ]
+        },
+        {
+          "message": 9137,
+          "choices": [
+            {"reply": 9312, "next": 9143}
+          ]
+        },
+        {
+          "message": 9143,
+          "choices": [
+            {"reply": 9305, "next": 9148},
+            {"reply": 9306, "next": 9148},
+            {"reply": 9307, "next": 9138},
+            {"reply": 9308, "next": 9148},
+            {"reply": 9309, "next": 9148},
+            {"reply": 9310, "next": 9148}
+          ]
+        },
+        {
+          "message": 9138,
+          "choices": [
+            {"reply": 9313, "next": 9144}
+          ]
+        },
+        {
+          "message": 9144,
+          "choices": [
+            {"reply": 9305, "next": 9148},
+            {"reply": 9306, "next": 9139},
+            {"reply": 9307, "next": 9148},
+            {"reply": 9308, "next": 9148},
+            {"reply": 9309, "next": 9148},
+            {"reply": 9310, "next": 9148}
+          ]
+        },
+        {
+          "message": 9139,
+          "choices": [
+            {"reply": 9314, "next": 9145}
+          ]
+        },
+        {
+          "message": 9145,
+          "choices": [
+            {"reply": 9305, "next": 9148},
+            {"reply": 9306, "next": 9148},
+            {"reply": 9307, "next": 9148},
+            {"reply": 9308, "next": 9148},
+            {"reply": 9309, "next": 9148},
+            {"reply": 9310, "next": 9140}
+          ]
+        },
+        {
+          "message": 9140,
+          "choices": [
+            {"reply": 9315, "next": 9146}
+          ]
+        },
+        {
+          "message": 9146,
+          "choices": [
+            {"reply": 9305, "next": 9148},
+            {"reply": 9306, "next": 9148},
+            {"reply": 9307, "next": 9148},
+            {"reply": 9308, "next": 9147},
+            {"reply": 9309, "next": 9148},
+            {"reply": 9310, "next": 9148}
+          ]
+        },
+        {
+          "message": 9315,
+          "choices": [
+            {"reply": 9571, "next": 9316}
+          ]
+        },
+        {
+          "message": 9316,
+          "choices": [
+            {"reply": 9570, "next": 9317}
+          ]
+        },
+        {
+          "message": 9317,
+          "choices": [
+            {"reply": 9569, "next": 9318}
+          ]
+        },
+        {
+          "message": 9318,
+          "choices": [
+            {"reply": 9568, "next": 9319}
+          ]
+        },
+        {
+          "message": 9319,
+          "choices": [
+            {"reply": 9567, "next": 9320}
+          ]
+        },
+        {
+          "message": 9320,
+          "choices": [
+            {"reply": 9566, "quest": 749, "beforeObjective": 4803, "completes": 4803, "criterion": "PO=12539"}
+          ]
+        },
+        {
+          "message": 9371,
+          "choices": [
+            {"reply": 9628, "next": 9372}
+          ]
+        },
+        {
+          "message": 9372,
+          "choices": [
+            {"reply": 9627, "next": 9373}
+          ]
+        },
+        {
+          "message": 9373,
+          "choices": [
+            {"reply": 9626, "next": 9374}
+          ]
+        },
+        {
+          "message": 9374,
+          "choices": [
+            {"reply": 9630, "quest": 750, "beforeObjective": 4815, "completes": 4815, "criterion": "PO=12534", "afterObjective": 4810}
+          ]
+        }
+      ],
+      "why": "La Technique des plaques. After six inscriptions, match the six epitaphs to the names in order. A mistake lets the player retry without rereading the graves. DPLN, la-technique-des-plaques.html."
+    },
+    {
+      "npc": 1451,
+      "map": 76288010,
+      "opening": 9048,
+      "openings": [
+        {"quest": 756, "message": 9388},
+        {"quest": 750, "objective": 4810, "message": 9327},
+        {"quest": 750, "message": 9332},
+        {"quest": 749, "message": 9326},
+        {"canStart": 756, "message": 9048},
+        {"canStart": 750, "message": 9327},
+        {"canStart": 749, "message": 9068},
+        {"canStart": 748, "message": 9060},
+        {"quest": 747, "message": 9058},
+        {"message": 9048}
+      ],
+      "lines": [
+        {
+          "message": 9048,
+          "choices": [
+            {"reply": 9646, "next": 9388, "startsQuest": 756, "params": [[34, 756]]},
+            {"reply": 9192, "next": 9050, "criterion": "Sc=979&Qf!747&(Qf=720|Qf=721|Qf=722|Qf=723)&Qf=724&Qf=725&Qf=726&Qf=741&Qf=742"},
+            {"reply": 9181, "next": 9049}
+          ]
+        },
+        {
+          "message": 9049,
+          "choices": [
+            {"reply": 9182}
+          ]
+        },
+        {
+          "message": 9050,
+          "choices": [
+            {"reply": 9191, "next": 9051},
+            {"reply": 9190, "next": 9052}
+          ]
+        },
+        {
+          "message": 9051,
+          "choices": [
+            {"reply": 9189, "next": 9052},
+            {"reply": 9183}
+          ]
+        },
+        {
+          "message": 9052,
+          "choices": [
+            {"reply": 9188, "next": 9053}
+          ]
+        },
+        {
+          "message": 9053,
+          "choices": [
+            {"reply": 9187, "next": 9054}
+          ]
+        },
+        {
+          "message": 9054,
+          "choices": [
+            {"reply": 9186, "next": 9055}
+          ]
+        },
+        {
+          "message": 9055,
+          "choices": [
+            {"reply": 9185, "next": 9056}
+          ]
+        },
+        {
+          "message": 9056,
+          "choices": [
+            {"reply": 9188, "next": 9057}
+          ]
+        },
+        {
+          "message": 9057,
+          "choices": [
+            {"reply": 9184, "startsQuest": 747, "params": [[34, 747]]}
+          ]
+        },
+        {
+          "message": 9058,
+          "choices": [
+            {"reply": 9196, "next": 9059, "quest": 747, "beforeObjective": 4723, "completes": 4723, "afterObjectives": [4718, 4719, 4720, 4721, 4722], "criterion": "PO=12515&PO=12516&PO=12517&PO=12518&PO=12519"},
+            {"reply": 9194}
+          ]
+        },
+        {
+          "message": 9059,
+          "choices": [
+            {"reply": 9195, "startsQuest": 748, "params": [[34, 748]], "next": 9061}
+          ]
+        },
+        {
+          "message": 9060,
+          "choices": [
+            {"reply": 9197, "startsQuest": 748, "params": [[34, 748]], "next": 9061}
+          ]
+        },
+        {
+          "message": 9068,
+          "choices": [
+            {"reply": 9209, "criterion": "PO=12534", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9210, "criterion": "PO=12535", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9211, "criterion": "PO=12536", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9212, "criterion": "PO=12537", "startsQuest": 749, "params": [[34, 749]]},
+            {"reply": 9213, "criterion": "PO=12539", "startsQuest": 749, "params": [[34, 749]]}
+          ]
+        },
+        {
+          "message": 9326,
+          "choices": [
+            {"reply": 9581, "next": 9328, "quest": 749, "beforeObjective": 4804, "completes": 4804, "afterObjective": 4803},
+            {"reply": 9601}
+          ]
+        },
+        {
+          "message": 9328,
+          "choices": [
+            {"reply": 9580, "next": 9329, "startsQuest": 750, "params": [[34, 750]]}
+          ]
+        },
+        {
+          "message": 9329,
+          "choices": [
+            {"reply": 9579, "next": 9341, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12535"},
+            {"reply": 9584, "next": 9342, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12539"},
+            {"reply": 9586, "next": 9343, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12537"},
+            {"reply": 9588, "next": 9344, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12536"},
+            {"reply": 9590, "next": 9345, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12534"}
+          ]
+        },
+        {
+          "message": 9332,
+          "choices": [
+            {"reply": 9591, "next": 9341, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12535"},
+            {"reply": 9592, "next": 9342, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12539"},
+            {"reply": 9593, "next": 9343, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12537"},
+            {"reply": 9594, "next": 9344, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12536"},
+            {"reply": 9595, "next": 9345, "quest": 750, "beforeObjective": 4810, "completes": 4810, "criterion": "PO=12534"}
+          ]
+        },
+        {
+          "message": 9341,
+          "choices": [
+            {"reply": 9596}
+          ]
+        },
+        {
+          "message": 9342,
+          "choices": [
+            {"reply": 9597}
+          ]
+        },
+        {
+          "message": 9343,
+          "choices": [
+            {"reply": 9598}
+          ]
+        },
+        {
+          "message": 9344,
+          "choices": [
+            {"reply": 9599}
+          ]
+        },
+        {
+          "message": 9345,
+          "choices": [
+            {"reply": 9600}
+          ]
+        },
+        {
+          "message": 9327,
+          "choices": [
+            {"reply": 9581, "next": 9328, "criterion": "Qf=749&Qa!750&Qf!750"},
+            {"reply": 9640, "next": 9377, "quest": 750, "afterObjective": 4810},
+            {"reply": 9601}
+          ]
+        },
+        {
+          "message": 9377,
+          "choices": [
+            {"reply": 9634, "next": 9378, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4811, "criterion": "PO=12535", "takes": 12535},
+            {"reply": 9635, "next": 9380, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4812, "criterion": "PO=12539", "takes": 12539},
+            {"reply": 9636, "next": 9381, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4813, "criterion": "PO=12537", "takes": 12537},
+            {"reply": 9637, "next": 9382, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4814, "criterion": "PO=12536", "takes": 12536},
+            {"reply": 9638, "next": 9383, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4815, "criterion": "PO=12534", "takes": 12534},
+            {"reply": 9639, "next": 9379, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4811, "criterion": "PO=12535", "takes": 12535},
+            {"reply": 9639, "next": 9379, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4812, "criterion": "PO=12539", "takes": 12539},
+            {"reply": 9639, "next": 9379, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4813, "criterion": "PO=12537", "takes": 12537},
+            {"reply": 9639, "next": 9379, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4814, "criterion": "PO=12536", "takes": 12536},
+            {"reply": 9639, "next": 9379, "quest": 750, "beforeObjective": 4816, "completes": 4816, "afterObjective": 4815, "criterion": "PO=12534", "takes": 12534}
+          ]
+        },
+        {
+          "message": 9378,
+          "choices": [
+            {"reply": 9633}
+          ]
+        },
+        {
+          "message": 9379,
+          "choices": [
+            {"reply": 9641}
+          ]
+        },
+        {
+          "message": 9380,
+          "choices": [
+            {"reply": 9642}
+          ]
+        },
+        {
+          "message": 9381,
+          "choices": [
+            {"reply": 9643}
+          ]
+        },
+        {
+          "message": 9382,
+          "choices": [
+            {"reply": 9644}
+          ]
+        },
+        {
+          "message": 9383,
+          "choices": [
+            {"reply": 9645}
+          ]
+        },
+        {
+          "message": 9388,
+          "choices": [
+            {"reply": 9657, "next": 9389, "quest": 756, "beforeObjective": 4817, "completes": 4817}
+          ]
+        },
+        {"message": 9389, "choices": []},
+        {"message": 9061, "choices": []}
+      ],
+      "why": "Investigation. Dofus pour les Noobs, Une enquête alambiquée, plus the 3.6.10.10 prerequisites. Régisse checks the five vials but leaves them for the analyser. The ADC result determines which alibi and subsequent confession to seek. DPLN, Confrontation and Résolution. The medal is the catalogue reward for 756."
+    },
+    {
+      "npc": 1447,
+      "map": 76808704,
+      "opening": 9090,
+      "openings": [
+        {"quest": 749, "criterion": "PO=12535", "message": 9090},
+        {"quest": 750, "criterion": "PO=12539", "message": 9090},
+        {"quest": 751, "pending": 4739, "message": 9090},
+        {"quest": 755, "objective": 4747, "message": 9111},
+        {"quest": 755, "message": 9105},
+        {"message": 9090}
+      ],
+      "lines": [
+        {
+          "message": 9091,
+          "choices": [
+            {"reply": 9234}
+          ]
+        },
+        {
+          "message": 9090,
+          "choices": [
+            {"reply": 9554, "next": 9302, "quest": 749, "beforeObjective": 4803, "criterion": "PO=12535"},
+            {"reply": 9610, "next": 9356, "quest": 750, "afterObjective": 4810, "beforeObjective": 4812, "criterion": "PO=12539"},
+            {"reply": 9233, "next": 9091, "quest": 751, "beforeObjective": 4739, "completes": 4739},
+            {"reply": 9251, "next": 9096, "criterion": "Qa=747&Qf!755"}
+          ]
+        },
+        {
+          "message": 9096,
+          "choices": [
+            {"reply": 9250, "next": 9097}
+          ]
+        },
+        {
+          "message": 9097,
+          "choices": [
+            {"reply": 9249, "next": 9098}
+          ]
+        },
+        {
+          "message": 9098,
+          "choices": [
+            {"reply": 9248, "next": 9099}
+          ]
+        },
+        {
+          "message": 9099,
+          "choices": [
+            {"reply": 9247, "next": 9100, "startsQuest": 755, "params": [[34, 755]]}
+          ]
+        },
+        {
+          "message": 9100,
+          "choices": [
+            {"reply": 9242, "next": 9101},
+            {"reply": 9243, "next": 9102},
+            {"reply": 9244, "next": 9103},
+            {"reply": 9245, "next": 9104},
+            {"reply": 9246}
+          ]
+        },
+        {
+          "message": 9101,
+          "choices": [
+            {"reply": 9252, "next": 9100},
+            {"reply": 9256}
+          ]
+        },
+        {
+          "message": 9102,
+          "choices": [
+            {"reply": 9253, "next": 9100},
+            {"reply": 9257}
+          ]
+        },
+        {
+          "message": 9103,
+          "choices": [
+            {"reply": 9254, "next": 9100},
+            {"reply": 9258}
+          ]
+        },
+        {
+          "message": 9104,
+          "choices": [
+            {"reply": 9255, "next": 9100},
+            {"reply": 9259}
+          ]
+        },
+        {
+          "message": 9105,
+          "choices": [
+            {"reply": 9278, "next": 9111, "quest": 755, "beforeObjective": 4747, "completes": 4747, "afterObjectives": [4743, 4744, 4745, 4746]},
+            {"reply": 9261, "next": 9106}
+          ]
+        },
+        {
+          "message": 9106,
+          "choices": [
+            {"reply": 9265, "next": 9107},
+            {"reply": 9268, "next": 9108},
+            {"reply": 9271, "next": 9109},
+            {"reply": 9274, "next": 9110},
+            {"reply": 9275}
+          ]
+        },
+        {
+          "message": 9107,
+          "choices": [
+            {"reply": 9263, "next": 9106},
+            {"reply": 9264}
+          ]
+        },
+        {
+          "message": 9108,
+          "choices": [
+            {"reply": 9266, "next": 9106},
+            {"reply": 9267}
+          ]
+        },
+        {
+          "message": 9109,
+          "choices": [
+            {"reply": 9269, "next": 9106},
+            {"reply": 9270}
+          ]
+        },
+        {
+          "message": 9110,
+          "choices": [
+            {"reply": 9272, "next": 9106},
+            {"reply": 9273}
+          ]
+        },
+        {
+          "message": 9111,
+          "choices": [
+            {"reply": 9277, "next": 9112},
+            {"reply": 9279, "next": 9114}
+          ]
+        },
+        {
+          "message": 9112,
+          "choices": [
+            {"reply": 9276, "next": 9113, "quest": 755, "beforeObjective": 4748, "completes": 4748, "gives": 12516, "afterObjective": 4747}
+          ]
+        },
+        {"message": 9113, "choices": []},
+        {
+          "message": 9114,
+          "choices": [
+            {"reply": 9280, "next": 9115, "quest": 755, "beforeObjective": 4748, "completes": 4748, "gives": 12516, "afterObjective": 4747}
+          ]
+        },
+        {"message": 9115, "choices": []},
+        {
+          "message": 9302,
+          "choices": [
+            {"reply": 9553, "next": 9303}
+          ]
+        },
+        {
+          "message": 9303,
+          "choices": [
+            {"reply": 9552, "next": 9304}
+          ]
+        },
+        {
+          "message": 9304,
+          "choices": [
+            {"reply": 9551, "next": 9305}
+          ]
+        },
+        {
+          "message": 9305,
+          "choices": [
+            {"reply": 9550, "quest": 749, "beforeObjective": 4803, "completes": 4803, "criterion": "PO=12535"}
+          ]
+        },
+        {
+          "message": 9356,
+          "choices": [
+            {"reply": 9609, "next": 9357}
+          ]
+        },
+        {
+          "message": 9357,
+          "choices": [
+            {"reply": 9608, "next": 9358}
+          ]
+        },
+        {
+          "message": 9358,
+          "choices": [
+            {"reply": 9611, "quest": 750, "beforeObjective": 4812, "completes": 4812, "criterion": "PO=12539", "afterObjective": 4810}
+          ]
+        }
+      ],
+      "why": "Souvenirs perdus. The four clues unlock the combination. Either vial dialogue gives one Brikenbrok sample. DPLN, souvenirs-perdus.html."
+    },
+    {
+      "npc": 1454,
+      "map": 76288522,
+      "opening": 9119,
+      "openings": [
+        {"message": 9119}
+      ],
+      "lines": [
+        {
+          "message": 9119,
+          "choices": [
+            {"reply": 9287, "next": 9120, "quest": 755, "beforeObjective": 4745}
+          ]
+        },
+        {
+          "message": 9120,
+          "choices": [
+            {"reply": 9286, "next": 9121, "quest": 755, "beforeObjective": 4745, "completes": 4745}
+          ]
+        },
+        {
+          "message": 9121,
+          "choices": [
+            {"reply": 9285}
+          ]
+        }
+      ],
+      "why": "Dina supplies the year of the first Krokilles in Amakna. Souvenirs perdus, clue 3."
+    },
+    {
+      "npc": 1449,
+      "map": 76283913,
+      "opening": 9240,
+      "openings": [
+        {"quest": 749, "criterion": "PO=12537", "message": 9234},
+        {"quest": 750, "criterion": "PO=12536", "message": 9234},
+        {"quest": 753, "objective": 4765, "message": 9237},
+        {"quest": 753, "message": 9235},
+        {"quest": 754, "objective": 4776, "pending": 4777, "message": 9234},
+        {"after": 753, "message": 9234},
+        {"message": 9240}
+      ],
+      "lines": [
+        {
+          "message": 9240,
+          "choices": [
+            {"reply": 9481, "next": 9241, "criterion": "Qa=747&Qf!753"}
+          ]
+        },
+        {
+          "message": 9241,
+          "choices": [
+            {"reply": 9480, "next": 9242}
+          ]
+        },
+        {
+          "message": 9242,
+          "choices": [
+            {"reply": 9479, "next": 9243}
+          ]
+        },
+        {
+          "message": 9243,
+          "choices": [
+            {"reply": 9478, "next": 9244}
+          ]
+        },
+        {
+          "message": 9244,
+          "choices": [
+            {"reply": 9477, "startsQuest": 753, "params": [[34, 753]], "gives": 12512}
+          ]
+        },
+        {
+          "message": 9235,
+          "choices": [
+            {"reply": 9476, "next": 9237, "quest": 753, "beforeObjective": 4765, "completes": 4765, "afterObjectives": [4761, 4762, 4763, 4764], "takesAll": [12514, 12514, 12514, 12513], "criterion": "PO>12514,2&PO=12513"},
+            {"reply": 9473, "next": 9236, "quest": 753, "criterion": "PO!12512", "gives": 12512},
+            {"reply": 9472}
+          ]
+        },
+        {"message": 9236, "choices": []},
+        {
+          "message": 9237,
+          "choices": [
+            {"reply": 9475, "next": 9238}
+          ]
+        },
+        {
+          "message": 9238,
+          "choices": [
+            {"reply": 9474, "next": 9239, "quest": 753, "beforeObjective": 4766, "completes": 4766, "gives": 12518, "afterObjective": 4765}
+          ]
+        },
+        {"message": 9239, "choices": []},
+        {
+          "message": 9234,
+          "choices": [
+            {"reply": 9565, "next": 9311, "quest": 749, "beforeObjective": 4803, "criterion": "PO=12537"},
+            {"reply": 9622, "next": 9366, "quest": 750, "afterObjective": 4810, "beforeObjective": 4814, "criterion": "PO=12536"},
+            {"reply": 9499, "next": 9259, "quest": 754, "beforeObjective": 4777, "completes": 4777, "afterObjective": 4776, "criterion": "Qa!753"}
+          ]
+        },
+        {
+          "message": 9259,
+          "choices": [
+            {"reply": 9498}
+          ]
+        },
+        {
+          "message": 9311,
+          "choices": [
+            {"reply": 9564, "next": 9312}
+          ]
+        },
+        {
+          "message": 9312,
+          "choices": [
+            {"reply": 9563, "next": 9313}
+          ]
+        },
+        {
+          "message": 9313,
+          "choices": [
+            {"reply": 9562, "next": 9314}
+          ]
+        },
+        {
+          "message": 9314,
+          "choices": [
+            {"reply": 9561, "quest": 749, "beforeObjective": 4803, "completes": 4803, "criterion": "PO=12537"}
+          ]
+        },
+        {
+          "message": 9366,
+          "choices": [
+            {"reply": 9621, "next": 9367}
+          ]
+        },
+        {
+          "message": 9367,
+          "choices": [
+            {"reply": 9620, "next": 9368}
+          ]
+        },
+        {
+          "message": 9368,
+          "choices": [
+            {"reply": 9623, "quest": 750, "beforeObjective": 4814, "completes": 4814, "criterion": "PO=12536", "afterObjective": 4810}
+          ]
+        }
+      ],
+      "why": "Stak. DPLN, savez-vous-boucher-les-trous.html. Gloves must be worn for the three trees only. The hand-in checks three balls of gum and one pumice stone."
+    },
     {"npc": 1468, "map": 74977795, "opening": 9093, "lines": [{"message": 9093, "choices": [{"reply": 9237, "next": 9094}, {"reply": 9240, "teleport": 74973185, "cell": 301}]}, {"message": 9094, "choices": [{"reply": 9238, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 9238, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12961, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12961, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12960, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12960, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12959, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12959, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12958, "next": 11632}, {"reply": 9241, "teleport": 74973185, "cell": 301}]}, {"message": 11632, "choices": [{"reply": 12965, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12965, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12964, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12964, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12963, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12963, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12962, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12962, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12966, "teleport": 74973185, "cell": 301}]}], "why": "Malikila lets any admitted visitor choose one of four difficulties. The return pads lead back here. Lines and reply IDs from NPC 1468, order inferred. Dofus pour les noobs, Grozilla et Grasmera."},
     {"npc": 1468, "map": 74979841, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the normal pair. Reply 13467 leaves the dungeon."},
     {"npc": 1468, "map": 74979843, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the tired pair. Reply 13467 leaves the dungeon."},
@@ -56758,10 +58064,12 @@
         {
           "message": 9264,
           "choices": [
+            {"reply": 9506, "next": 9265, "quest": 754, "beforeObjective": 4785, "completes": 4785, "afterObjective": 4777, "gives": 12559},
             { "reply": 9513, "quest": 759, "next": 9273, "completes": 4805, "params": [[30, 4805]] },
             { "reply": 9505 }
           ]
         },
+        {"message": 9265, "choices": [{"reply": 9505}]},
         {
           "message": 9273,
           "choices": []
@@ -71208,10 +72516,11 @@
       "map": 0,
       "opening": 8989,
       "lines": [
-        { "message": 8989, "choices": [] }
+        {"message": 8989, "choices": [{"reply": 9289, "next": 9122, "quest": 755, "beforeObjective": 4746}]},
+        {"message": 9122, "choices": [{"reply": 9288, "next": 9123, "quest": 755, "beforeObjective": 4746, "completes": 4746}]},
+        {"message": 9123, "choices": []}
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "The captured greeting remains when the fourth clue of Souvenirs perdus is not pending."
     },
   {
       "npc": 6817,
@@ -90704,9 +92013,11 @@
         { "message": 9036 }
       ],
       "lines": [
+        {"message": 9092, "choices": [{"reply": 9235}]},
         {
           "message": 9036,
           "choices": [
+            {"reply": 9236, "next": 9092, "quest": 751, "beforeObjective": 4740, "completes": 4740},
             { "reply": 9166, "next": 9037 }
           ]
         },
@@ -138329,6 +139640,140 @@
       "why": "Elmo Ostaza (Robintomai): the weekly Lantamai entry quest 935, Dofus pour les noobs «Survivant !». Wiring of the replies from the guide's wording. Elmo Ostaza (Robintomai): the weekly Lantamai entry quest 935, Dofus pour les noobs «Survivant !». Wiring of the replies from the guide's wording. 937: the crystal task of the Lantamai chief (Dofus pour les noobs «Cristal Rasha»). 927: the crater task of the Lantamai chief. 931: the forest task of the Lantamai chief. 2457-2461: daily Vulkania resource tasks (Dofus 3.6 client text ids 51081-51091)."
     },
     {
+      "npc": 1460,
+      "map": 76286986,
+      "opening": 8993,
+      "openings": [
+        {"quest": 727, "criterion": "Qt<727,900", "message": 8996},
+        {"quest": 728, "criterion": "Qt<728,900", "message": 8996},
+        {"quest": 729, "criterion": "Qt<729,900", "message": 8996},
+        {"quest": 730, "criterion": "Qt<730,900", "message": 8996},
+        {"quest": 727, "message": 8998},
+        {"quest": 728, "message": 8998},
+        {"quest": 729, "message": 8998},
+        {"quest": 730, "message": 8998},
+        {"criterion": "DH<20,12487", "message": 8997},
+        {"message": 8993}
+      ],
+      "lines": [
+        {
+          "message": 8993,
+          "choices": [
+            {"reply": 9099, "criterion": "Qf=724&Sc=979", "next": 8994}
+          ]
+        },
+        {
+          "message": 8994,
+          "choices": [
+            {"reply": 9100, "criterion": "Qf!726&Sc=979", "next": 8995},
+            {"reply": 9101, "criterion": "Qf=726&Sc=979", "startsQuest": 727, "params": [[34, 727]], "next": 8996},
+            {"reply": 9101, "criterion": "Qf=726&Sc=979", "startsQuest": 728, "params": [[34, 728]], "next": 8996},
+            {"reply": 9101, "criterion": "Qf=726&Sc=979", "startsQuest": 729, "params": [[34, 729]], "next": 8996},
+            {"reply": 9101, "criterion": "Qf=726&Sc=979", "startsQuest": 730, "params": [[34, 730]], "next": 8996}
+          ]
+        },
+        {
+          "message": 8995,
+          "choices": [
+            {"reply": 9102, "criterion": "Qf!726&Sc=979&PL<51", "startsQuest": 727, "params": [[34, 727]], "next": 8996, "alsoStartsQuests": [726]},
+            {"reply": 9102, "criterion": "Qf!726&Sc=979&PL>50&PL<101", "startsQuest": 728, "params": [[34, 728]], "next": 8996, "alsoStartsQuests": [726]},
+            {"reply": 9102, "criterion": "Qf!726&Sc=979&PL>100&PL<151", "startsQuest": 729, "params": [[34, 729]], "next": 8996, "alsoStartsQuests": [726]},
+            {"reply": 9102, "criterion": "Qf!726&Sc=979&PL>150", "startsQuest": 730, "params": [[34, 730]], "next": 8996, "alsoStartsQuests": [726]}
+          ]
+        },
+        {"message": 8996, "choices": []},
+        {"message": 8997, "choices": []},
+        {
+          "message": 8998,
+          "choices": [
+            {"reply": 9104, "criterion": "PO=12471&PO=12472&PO=12473&PO=12474", "next": 8999},
+            {"reply": 9105, "criterion": "PO=12474", "next": 9000},
+            {"reply": 9106, "criterion": "PO=12473", "next": 9001},
+            {"reply": 9107, "criterion": "PO=12472", "next": 9002},
+            {"reply": 9108, "criterion": "PO=12471", "next": 9003},
+            {"reply": 12683, "quest": 727, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 727, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 727, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"},
+            {"reply": 12683, "quest": 728, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 728, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 728, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"},
+            {"reply": 12683, "quest": 729, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 729, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 729, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"},
+            {"reply": 12683, "quest": 730, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 730, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 730, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"}
+          ]
+        },
+        {
+          "message": 8999,
+          "choices": [
+            {"reply": 9109, "takesAll": [12471, 12472, 12473, 12474], "takesCount": 1, "giftStacks": [{"item": 12527, "count": 15}], "next": 9004},
+            {"reply": 9110, "takesAll": [12471, 12472, 12473, 12474], "takesCount": 5, "giftStacks": [{"item": 12527, "count": 75}], "next": 9004},
+            {"reply": 9111, "takesAll": [12471, 12472, 12473, 12474], "takesCount": 10, "giftStacks": [{"item": 12527, "count": 150}], "next": 9004}
+          ]
+        },
+        {
+          "message": 9000,
+          "choices": [
+            {"reply": 9112, "takesAll": [12474], "takesCount": 1, "giftStacks": [{"item": 12527, "count": 5}], "next": 9004},
+            {"reply": 9113, "takesAll": [12474], "takesCount": 5, "giftStacks": [{"item": 12527, "count": 25}], "next": 9004},
+            {"reply": 9114, "takesAll": [12474], "takesCount": 10, "giftStacks": [{"item": 12527, "count": 50}], "next": 9004}
+          ]
+        },
+        {
+          "message": 9001,
+          "choices": [
+            {"reply": 9115, "takesAll": [12473], "takesCount": 1, "giftStacks": [{"item": 12527, "count": 3}], "next": 9004},
+            {"reply": 9116, "takesAll": [12473], "takesCount": 5, "giftStacks": [{"item": 12527, "count": 15}], "next": 9004},
+            {"reply": 9117, "takesAll": [12473], "takesCount": 10, "giftStacks": [{"item": 12527, "count": 30}], "next": 9004}
+          ]
+        },
+        {
+          "message": 9002,
+          "choices": [
+            {"reply": 9118, "takesAll": [12472], "takesCount": 1, "giftStacks": [{"item": 12527, "count": 2}], "next": 9004},
+            {"reply": 9119, "takesAll": [12472], "takesCount": 5, "giftStacks": [{"item": 12527, "count": 10}], "next": 9004},
+            {"reply": 9120, "takesAll": [12472], "takesCount": 10, "giftStacks": [{"item": 12527, "count": 20}], "next": 9004}
+          ]
+        },
+        {
+          "message": 9003,
+          "choices": [
+            {"reply": 9121, "takesAll": [12471], "takesCount": 1, "giftStacks": [{"item": 12527, "count": 1}], "next": 9004},
+            {"reply": 9122, "takesAll": [12471], "takesCount": 5, "giftStacks": [{"item": 12527, "count": 5}], "next": 9004},
+            {"reply": 9123, "takesAll": [12471], "takesCount": 10, "giftStacks": [{"item": 12527, "count": 10}], "next": 9004}
+          ]
+        },
+        {
+          "message": 9004,
+          "choices": [
+            {"reply": 9124, "criterion": "PO=12471&PO=12472&PO=12473&PO=12474", "next": 8999},
+            {"reply": 9125, "criterion": "PO=12474", "next": 9000},
+            {"reply": 9126, "criterion": "PO=12473", "next": 9001},
+            {"reply": 9127, "criterion": "PO=12472", "next": 9002},
+            {"reply": 9128, "criterion": "PO=12471", "next": 9003},
+            {"reply": 12683, "quest": 727, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 727, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 727, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"},
+            {"reply": 12683, "quest": 728, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 728, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 728, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"},
+            {"reply": 12683, "quest": 729, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 729, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 729, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"},
+            {"reply": 12683, "quest": 730, "next": 11436, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO<12527,40"},
+            {"reply": 12684, "quest": 730, "next": 11435, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,39&PO<12527,80"},
+            {"reply": 9129, "quest": 730, "next": 9005, "criterion": "PO!12471&PO!12472&PO!12473&PO!12474&PO>12527,79"}
+          ]
+        },
+        {"message": 9005, "choices": []},
+        {"message": 11435, "choices": []},
+        {"message": 11436, "choices": []}
+      ],
+      "why": "Thomas Coque. Client NPC 1460, quests 726-730, ticket 12487. DPLN and JeuxOnline describe the 15 minute collection, batches and scoring. Reply ordering within the identical numeric labels is inferred. VulkaniaShells settles the tier and stamp together."
+    },
+    {
       "npc": 1462,
       "map": 0,
       "opening": 9494,
@@ -139951,9 +141396,13 @@
         { "quest": 741, "pending": 4711, "message": 9020 }
       ],
       "lines": [
+        {"message": 9116, "choices": [{"reply": 9284, "next": 9117}]},
+        {"message": 9117, "choices": [{"reply": 9283, "next": 9118, "quest": 755, "beforeObjective": 4743, "completes": 4743}]},
+        {"message": 9118, "choices": [{"reply": 9282}]},
         {
           "message": 9006,
           "choices": [
+            {"reply": 9281, "next": 9116, "quest": 755, "beforeObjective": 4743},
             { "reply": 9134, "next": 9010, "beforeQuest": 741 },
             { "reply": 9137, "next": 9007 },
             { "reply": 9982, "next": 9505, "beforeQuest": 757 },
