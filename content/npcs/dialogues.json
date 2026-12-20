@@ -5679,7 +5679,7 @@
       "map": 0,
       "opening": 30473,
       "openings": [
-        { "quest": 1999, "objective": 13815, "pending": 13816, "message": 30492 }
+        { "quest": 1999, "objective": 13815, "pending": 13816, "message": 30492, "criterion": "Pm=192677894" }
       ],
       "lines": [
         {
@@ -5690,8 +5690,9 @@
             { "reply": 36762, "next": 30483, "quest": 1999, "afterObjective": 13808, "beforeObjective": 13809 },
             { "reply": 36766, "next": 30486, "quest": 1999, "afterObjective": 13810, "beforeObjective": 13811 },
             { "reply": 36771, "next": 30489, "quest": 1999, "afterObjective": 13812, "beforeObjective": 13813 },
+            { "reply": 36771, "next": 30489, "quest": 1999, "afterObjective": 13813, "beforeObjective": 13816, "criterion": "Pm=120062982" },
             { "reply": 36782, "next": 30494, "quest": 1999, "afterObjective": 13816, "beforeObjective": 13817 },
-            { "reply": 36780, "teleport": 120062982, "quest": 1999, "afterObjective": 13813, "beforeObjective": 13816 }
+            { "reply": 36780, "teleport": 120062982, "quest": 1999, "afterObjective": 13813, "beforeObjective": 13816, "criterion": "Pm=192677894" }
           ]
         },
         {
@@ -5757,6 +5758,7 @@
           "message": 30489,
           "choices": [
             { "reply": 36769, "quest": 1999, "completes": 13813, "params": [[30, 13813]], "teleport": 192677894 },
+            { "reply": 36769, "quest": 1999, "afterObjective": 13813, "teleport": 192677894 },
             { "reply": 36770 }
           ]
         },
@@ -15332,6 +15334,7 @@
           "message": 30614,
           "choices": [
             { "reply": 36951, "params": [905], "quest": 2008, "completes": 14195, "afterObjective": 14190 },
+            { "reply": 36951, "params": [905], "quest": 2008, "afterObjective": 14195, "beforeObjective": 14191 },
             { "reply": 36952 }
           ]
         },
@@ -15355,7 +15358,8 @@
       "map": 0,
       "opening": 30487,
       "openings": [
-        { "quest": 1999, "objective": 13813, "pending": 13814, "message": 30490 }
+        { "quest": 1999, "objective": 13813, "pending": 13814, "message": 30490 },
+        { "quest": 1999, "objective": 13814, "pending": 13815, "message": 30490 }
       ],
       "lines": [
         {
@@ -15374,6 +15378,7 @@
           "message": 30490,
           "choices": [
             { "reply": 36773, "params": [905], "quest": 1999, "completes": 13814 },
+            { "reply": 36773, "params": [905], "quest": 1999, "afterObjective": 13814 },
             { "reply": 36774 }
           ]
         }
@@ -15509,8 +15514,7 @@
           "message": 31353,
           "choices": [
             { "reply": 37869, "quest": 2000, "completes": 14091, "params": [[30, 14091]], "next": 31354 },
-            { "reply": 37870, "quest": 2000, "completes": 14091, "params": [[30, 14091]] },
-            { "reply": 37870, "quest": 2000, "afterObjective": 14091, "beforeObjective": 14092 }
+            { "reply": 37869, "quest": 2000, "afterObjective": 14091, "beforeObjective": 14092, "next": 31354 }
           ]
         },
         {

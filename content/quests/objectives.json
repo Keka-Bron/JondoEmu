@@ -1177,6 +1177,13 @@
    "why": "«Utiliza el agua bendita»: the third holy water, at [-3,-9]: Klaus Konbah."
   },
   {
+   "objective": 14191,
+   "quest": 2008,
+   "kind": "order",
+   "afterObjectives": [14195],
+   "why": "«Defeat 1 Klaus Konbatt in a single fight» can only start battle after talking to him; Dofus pour les noobs: «Un combat se lance contre l’esprit»"
+  },
+  {
    "objective": 13807,
    "quest": 1999,
    "elements": [{"map": 120062470, "element": 528804}],
@@ -1191,6 +1198,41 @@
    "why": "«Sigue las pistas»: the footprints at [-2,-29] (element 515507, cell 113)."
   },
   {
+   "objective": 13810,
+   "quest": 1999,
+   "kind": "order",
+   "afterObjectives": [13809],
+   "why": "«Talk to Unterix Unter» only accessible after talking to Corrie Dale; Dofus pour les noobs: «Allez voir Unterix Unter en [1,-23] pour Expliquer la situation d’Éléanor Mande»"
+  },
+  {
+   "objective": 13811,
+   "quest": 1999,
+   "kind": "order",
+   "afterObjectives": [13810],
+   "why": "«Talk to Corrie Dale» only accessible after talking to Unterix Unter; Dofus pour les noobs: «MRetournez auprès d’Éléanor Mande en [1,-29] pour lui apprendre qu’un expert va venir sur place.»"
+  },
+  {
+   "objective": 13812,
+   "quest": 1999,
+   "kind": "order",
+   "afterObjectives": [13811],
+   "why": "«Talk to Maurice Shus» the trap expert mentioned to Corrie Dale; Dofus pour les noobs: «Allez donc sur la map de gauche en [0,-29] pour parler à Khalil Moris»"
+  },
+  {
+   "objective": 13813,
+   "quest": 1999,
+   "kind": "order",
+   "afterObjectives": [13812],
+   "why": "«Talk to Corrie Dale» explain how Maurice Shus will setup the trap; Dofus pour les noobs: «Retournez auprès d’Éléanor Mande en [1,-29]»"
+  },
+  {
+   "objective": 13814,
+   "quest": 1999,
+   "kind": "order",
+   "afterObjectives": [13813],
+   "why": "«Talk to Maurice Shus» to start the fight; Dofus pour les noobs: «Vous êtes téléportée sur une map. Parlez à Khalil Moris qui vous annonce que les voleurs se trouvent devant vox yeux»"
+  },
+  {
    "objective": 13815,
    "quest": 1999,
    "kind": "beat",
@@ -1198,6 +1240,13 @@
    "map": 192677894,
    "afterObjectives": [13814],
    "why": "«Vence a los ladrones puerkazos»: the two porkasses of the cave."
+  },
+  {
+   "objective": 13817,
+   "quest": 1999,
+   "kind": "order",
+   "afterObjectives": [13816],
+   "why": "«Talk to Corrie Dale» conclude the quest once you're out of the lair; Dofus pour les noobs: «Retournez auprès d’Éléanor Mande en [1,-29] pour savoir si tout c’est arrangé.»"
   },
   {
    "objective": 14090,
@@ -1319,6 +1368,27 @@
    "afterObjectives": [13924],
    "overridesMap": true,
    "why": "«Trata de forzar la cerradura de la reja con las herramientas»: the gate forced and the vault entered (193463296); the gate's route opens once Finney has led the character to it (Qo>13924, the client's own)."
+  },
+  {
+   "objective": 13927,
+   "quest": 2007,
+   "kind": "order",
+   "afterObjectives": [13926],
+   "why": "«Talk to Selim Llenneb» only accessible after talking to Becky Gorr; Dofus pour les noobs: «Malheureusement les pilleurs reviennent. Parlez à Selim Llenneb qui ne compte pas vous laisser repartir d’ici vivant.»"
+  },
+  {
+   "objective": 13928,
+   "quest": 2007,
+   "kind": "order",
+   "afterObjectives": [13927],
+   "why": "«Defeat Selim Llenneb» only accessible after talking to him; Dofus pour les noobs: «Un combat se lance, il peut se faire à plusieurs et vous êtes accompagnés des créatures en colère combattues précédemment.»"
+  },
+  {
+   "objective": 13930,
+   "quest": 2007,
+   "kind": "order",
+   "afterObjectives": [13929],
+   "why": "«Talk to Becky Gorr» concludes the quest, available after talking to Selim Llenneb after the fight; Dofus pour les noobs: «Puis reparlez à Becky Gorr qui vous remercie pour votre aide.»"
   },
   {
    "objective": 4666,
