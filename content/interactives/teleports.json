@@ -177,6 +177,11 @@
     "client's dungeon data gives as the lair's entrance cell, which this client's map does not walk."
   ],
   "passages": [
+    {"map": 66192129, "element": 465287, "cell": 185, "gfx": 34662, "type": 0, "skill": 114, "toMap": 85985794, "toCell": 481, "criterion": "Qf=870|(Qa=870&Qo>5447&PO=12973)", "why": "DPLN Eau courante. Require Adrienne's key on the first visit and preserve access for Oogie Betty's daily."},
+    {"map": 66192897, "element": 465286, "cell": 430, "gfx": 34663, "type": 0, "skill": 114, "toMap": 85983746, "toCell": 382, "criterion": "Qf=867|(Qa=867&Qo>5432&PO=12955)", "why": "DPLN Métamorphoooose ! Require Znarfak Fak's key on the first visit and preserve access for the attic daily."},
+    {"map": 66061059, "element": 465288, "cell": 303, "gfx": 34654, "type": 0, "skill": 114, "toMap": 85984770, "toCell": 381, "criterion": "Qf=864|(Qa=864&Qo>5416&PO=12948)", "why": "DPLN Fraîcheur de l’ivre. Require Docker's key on the first visit and preserve access for Redolphe's daily quest."},
+    {"map": 66063360, "element": 465292, "cell": 185, "gfx": 34662, "type": 0, "skill": 114, "toMap": 85985792, "toCell": 484, "criterion": "Qf=861|(Qa=861&Qo>5404&PO=12935)", "why": "DPLN La clef de la réussite, open the cave with Glutilitayr's lockpick. Keep the existing route for return visits."},
+    {"map": 85986816, "element": 465306, "cell": 175, "gfx": 34665, "type": 0, "skill": 114, "toMap": 85983744, "toCell": 369, "criterion": "Qf=858", "why": "DPLN Les boutiques de Nowel. Keep the existing left door destination but require Nicolas’s approval. The right workshop door stays open."},
     {"map": 160956929, "element": 502542, "cell": 345, "gfx": 51027, "type": 0, "skill": 114, "toMap": 163316738, "toCell": 199,
      "insteadWhen": "Qa=1699&Qo>10614&Qo=10616", "insteadToMap": 163315714, "insteadToCell": 213,
      "why": "Sanctuaire de famille. The [1,1] door has two measured destinations. Retain WorldGraph 2.73 normally and use the exact Giny 2.68 match while the guardian is pending. https://www.dofuspourlesnoobs.com/sanctuaire-de-famille.html"},
