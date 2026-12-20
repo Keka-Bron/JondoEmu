@@ -257,6 +257,11 @@ namespace Jondo.Unity.Replay.Tests
         {
             var done = new Dictionary<int, How>();
             _playing = quest.Id;
+            // Later order quests specify only Pr and Pa. Those criteria can
+            // prepare an earlier rank and level only after choosing its side.
+            if (_character != 0 && Alignments.CriterionSide(_character) == 0 &&
+                Alignments.Index().Ranks.TryGetValue(quest.Id, out var apprenticeship))
+                Alignments.Set(_character, Alignments.Neutral + apprenticeship.Side, 0);
             _handed = false;
             // Accepting a quest can start and finish a real fight before TakeAsync returns.
             // Finished steps no longer carry their list of checked objectives.

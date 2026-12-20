@@ -63,6 +63,13 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 6425, "map": 182193153, "opening": 48737, "lines": [{"message": 48737, "choices": [{"reply": 64923, "next": 48739, "quest": 425, "beforeObjective": 10356, "afterObjective": 1712}]}, {"message": 48739, "choices": [{"reply": 64922, "next": 48740, "quest": 425, "beforeObjective": 10356, "afterObjective": 1712}]}, {"message": 48740, "choices": [{"reply": 64921, "next": 48741, "quest": 425, "beforeObjective": 10356, "afterObjective": 1712}]}, {"message": 48741, "choices": [{"reply": 64920, "next": 48742, "quest": 425, "beforeObjective": 10356, "afterObjective": 1712}]}, {"message": 48742, "choices": [{"reply": 64919, "quest": 425, "beforeObjective": 10356, "completes": 10356, "params": [[30, 10356]], "afterObjective": 1712}]}], "why": "DPLN Assassin Suprême and Dofuserie. INFERRED links, cells and guard count. Find the object on reaching the campsite. The rock launches the solo battle. Dike is in the Ougah exit room. Pay Ichassi once and defeat the Chaos champions for their native statuette drop."},
+    {"npc": 1052, "map": 215876870, "opening": 5730, "lines": [{"message": 5730, "choices": [{"reply": 4932, "quest": 425, "afterObjective": 1714, "beforeObjective": 1715, "criterion": "PO!9532"}]}], "why": "DPLN Assassin Suprême and Dofuserie. INFERRED links, cells and guard count. Find the object on reaching the campsite. The rock launches the solo battle. Dike is in the Ougah exit room. Pay Ichassi once and defeat the Chaos champions for their native statuette drop."},
+    {"npc": 3019, "map": 97256983, "opening": 21951, "lines": [{"message": 21951, "choices": [{"reply": 26420, "next": 21952, "quest": 122, "afterObjective": 10183, "beforeObjective": 10184, "criterion": "PO=17265"}]}, {"message": 21952, "choices": [{"reply": 26419, "next": 21953}]}, {"message": 21953, "choices": [{"reply": 26418, "next": 22056}]}, {"message": 22056, "choices": [{"reply": 26562, "next": 22057, "quest": 122, "beforeObjective": 10184, "completes": 10184, "params": [[30, 10184]], "afterObjective": 10183}]}, {"message": 22057, "choices": [{"reply": 26561, "next": 22058}, {"reply": 26559, "quest": 122, "afterObjective": 10184, "beforeObjective": 10185, "criterion": "PO!17264"}, {"reply": 26560}]}, {"message": 22058, "choices": [{"reply": 26421, "quest": 122, "afterObjective": 10184, "beforeObjective": 10185, "criterion": "PO!17264"}, {"reply": 26563}]}], "why": "DPLN Chasseur de Renégats and Dofuserie. INFERRED links, cells and grades. Use the existing six passages of the Sacrier maze. Roidébur drops 17264 for the chest. The meal is handed over just once.", "openings": [{"criterion": "Qa=122&Qo>10184&Qo<10185&PO!17264", "message": 22057}]},
+    {"npc": 1050, "map": 72619522, "opening": 5618, "openings": [{"criterion": "PS=1", "message": 5617}], "lines": [{"message": 5618, "choices": [{"reply": 4814, "quest": 110, "afterObjective": 1667, "beforeObjective": 1669}]},
+        {"message": 5617, "choices": [{"reply": 4814, "quest": 110, "afterObjective": 1667, "beforeObjective": 1669}]}], "why": "DPLN Espion Silencieux and Dofuserie. INFERRED links, cells and grades. Two separate groups of three deserters. Only the last leader awards badge 9539 via the client drop."},
+    {"npc": 1050, "map": 88211971, "opening": 5672, "lines": [{"message": 5672, "choices": [{"reply": 4816, "quest": 110, "afterObjective": 1669, "beforeObjective": 1671}]}], "why": "DPLN Espion Silencieux and Dofuserie. INFERRED links, cells and grades. Two separate groups of three deserters. Only the last leader awards badge 9539 via the client drop."},
+    {"npc": 1129, "map": 88087298, "opening": 6727, "lines": [{"message": 6727, "choices": [{"reply": 6112, "quest": 110, "afterObjective": 1671, "beforeObjective": 1673}]}], "why": "DPLN Espion Silencieux and Dofuserie. INFERRED links, cells and grades. Two separate groups of three deserters. Only the last leader awards badge 9539 via the client drop."},
     {"npc": 4118, "map": 134351108, "opening": 28863, "lines": [{"message": 28863, "choices": [{"reply": 34624, "next": 28864}]}, {"message": 28864, "choices": [{"reply": 34623, "quest": 1903, "beforeObjective": 13188, "completes": 13188, "params": [[30, 13188]], "afterObjective": 13187}]}], "why": "INFERRED links, cells and roster from DPLN L'exorciste and JOL. Cour Sombre purses use native drops. Polish three skulls in any order. Keep the cloth and elixir until Euph takes them. The skull opens the passage, then use a lever, button and cross. Only Erazal's defeat allows the documents. Reward 5667 grants emote 167."},
     {"npc": 2463, "map": 137371652, "opening": 18965, "lines": [{"message": 18965, "choices": [{"reply": 34648, "quest": 1903, "afterObjective": 13196, "marks": -190301, "opensGate": 511196}]}], "why": "INFERRED links, cells and roster from DPLN L'exorciste and JOL. Cour Sombre purses use native drops. Polish three skulls in any order. Keep the cloth and elixir until Euph takes them. The skull opens the passage, then use a lever, button and cross. Only Erazal's defeat allows the documents. Reward 5667 grants emote 167."},
     {"npc": 4119, "map": 184943617, "opening": 28880, "lines": [{"message": 28880, "choices": [{"reply": 34649, "quest": 1903, "beforeObjective": 13198, "completes": 13198, "params": [[30, 13198]], "afterObjective": 13197}]}], "why": "INFERRED links, cells and roster from DPLN L'exorciste and JOL. Cour Sombre purses use native drops. Polish three skulls in any order. Keep the cloth and elixir until Euph takes them. The skull opens the passage, then use a lever, button and cross. Only Erazal's defeat allows the documents. Reward 5667 grants emote 167."},
@@ -23522,7 +23529,7 @@
         { "quest": 158, "step": 311, "message": 3443 }
       ],
       "lines": [
-        {"message": 3444, "choices": [{"reply": 28429, "next": 23667, "quest": 1728, "beforeObjective": 10933, "completes": 10933, "params": [[30, 10933]], "afterObjective": 10931, "gives": 9313}, {"reply": 6077, "next": 4747, "quest": 321, "beforeObjective": 2942, "completes": 2942, "params": [[30, 2942]], "afterObjective": 1205, "gives": 10071}, {"reply": 53394, "next": 41003, "quest": 2150, "afterElement": -2150003, "beforeElement": -2150002, "criterion": "PO<23148,1&Qf=158"}, {"reply": 53394, "next": 41004, "quest": 2150, "afterElement": -2150003, "beforeElement": -2150002, "criterion": "PO<23148,1&Qf!158"}, {"reply": 36310, "next": 30172, "quest": 1953, "afterObjective": 13706, "beforeObjective": 13707}]},
+        {"message": 3444, "choices": [{"reply": 26416, "next": 21950, "quest": 122, "beforeObjective": 10181, "completesAll": [10181, 10182, 10183], "params": [[30, 10183]], "afterObjective": 10180, "criterion": "PO>17148,1&PO>537,15&PO>6671,1", "gives": 17265}, {"reply": 26415, "next": 21949, "quest": 122, "afterObjective": 10179, "beforeObjective": 10180}, {"reply": 28429, "next": 23667, "quest": 1728, "beforeObjective": 10933, "completes": 10933, "params": [[30, 10933]], "afterObjective": 10931, "gives": 9313}, {"reply": 6077, "next": 4747, "quest": 321, "beforeObjective": 2942, "completes": 2942, "params": [[30, 2942]], "afterObjective": 1205, "gives": 10071}, {"reply": 53394, "next": 41003, "quest": 2150, "afterElement": -2150003, "beforeElement": -2150002, "criterion": "PO<23148,1&Qf=158"}, {"reply": 53394, "next": 41004, "quest": 2150, "afterElement": -2150003, "beforeElement": -2150002, "criterion": "PO<23148,1&Qf!158"}, {"reply": 36310, "next": 30172, "quest": 1953, "afterObjective": 13706, "beforeObjective": 13707}]},
         {
           "message": 3443,
           "choices": []
@@ -23559,7 +23566,10 @@
           ]
         },
         {"message": 4747, "choices": []},
-        {"message": 23667, "choices": []}
+        {"message": 23667, "choices": []},
+        {"message": 21949, "choices": [{"reply": 26558, "next": 22055, "quest": 122, "beforeObjective": 10180, "completes": 10180, "params": [[30, 10180]], "afterObjective": 10179}]},
+        {"message": 22055, "choices": []},
+        {"message": 21950, "choices": []}
       ],
       "why": "Argui Ñaño, cook of the Amakna tavern [-2,-1]: want something to eat? (3444). «Ça est frugal, une fois» of Dofus pour les noobs: a unique dish, the filtunga, Mus Buf has the recipe (3443: 640), the recipe, find the ingredients (3448), he cooks, wait (3449), the filtunga done (3452: the warm dish 8508, and one for the character). «En la encrucijada de los mundos» (2150): once Ghao Zuo has spoken of the hungry yokais (mark -2150003), «Tengo un hambre insaciable. ¿Qué es lo más sustancioso que tienes por ahí?» (53394): to whoever has finished «Muy frugal, sí señor» (158) his overdosed filtunga, free (41003, «Gracias por tu generosidad.», 53391, item 23148); to anyone else the winning menu of the year 649 (41004), «Comprar 100 burgregs y 100 patatas fritas de golpe por 50 000 kamas.» (53392: 100 × 20799 bought, 100 × 6670 with them) or «Pensártelo antes de gastarte semejante suma.» (53393). Dofus pour les noobs («À la croisée des mondes»): «Soit Bol Pokus vous offre une Filtounga revisitée gratuitement soit il vous demande de payer 50 000 kamas pour un lot de 100 frites et burger (la proposition gratuite doit être proposée si vous avez terminé la quête Ça est frugal, une fois.)». 1953: negotiating the food for Berkle's men (13707). Dofus pour les noobs («Battre le fer tant qu'il est chaud»)."
     },
@@ -31766,7 +31776,7 @@
         { "criterion": "Qa=80&Qo>1517&Qo<1513", "message": 48263 }
       ],
       "lines": [
-        {"message": 48041, "choices": [{"reply": 64200, "next": 48242, "quest": 343, "beforeObjective": 10707, "completes": 10707, "params": [[30, 10707]], "afterObjective": 10706, "criterion": "Ue=-80001&Ue=-34301", "cells": [397, 398]}, {"reply": 64210, "next": 48241, "quest": 343, "beforeObjective": 1332, "afterObjectives": [1328, 1330, 1331], "criterion": "Ue=-80001", "cells": [397, 398]}, {"reply": 64208, "next": 48240, "quest": 343, "beforeObjective": 1322, "afterObjectives": [1319, 1320, 3186, 1321], "criterion": "Ue=-80001", "cells": [397, 398]}, {"reply": 64206, "next": 48237, "beforeQuest": 343, "criterion": "Qf=337&Ue=-80001", "cells": [397, 398]}, {"reply": 64202, "next": 48236, "quest": 337, "beforeObjective": 1349, "completes": 1349, "params": [[30, 1349]], "afterObjective": 3184, "criterion": "PO=17752&Ue=-80001", "cells": [397, 398]}, {"reply": 64191, "next": 48230, "beforeQuest": 457, "criterion": "Qf=456", "cells": [397, 398]}, {"reply": 64193, "next": 48231, "quest": 457, "beforeObjective": 3112, "completes": 3112, "params": [[30, 3112]], "afterObjective": 3111, "criterion": "PO=10274", "cells": [397, 398], "gives": 9215}, {"reply": 64196, "next": 48232, "quest": 457, "beforeObjective": 3116, "completes": 3116, "params": [[30, 3116]], "afterObjective": 10370, "criterion": "PO=10283", "cells": [397, 398]}, {"reply": 64186, "next": 48226, "beforeQuest": 456, "criterion": "Qf=451", "cells": [397, 398]}, {"reply": 64187, "next": 48228, "quest": 456, "beforeObjective": 3107, "completes": 3107, "params": [[30, 3107]], "afterObjective": 3106, "cells": [397, 398], "criterion": "PO=10224"}, {"reply": 64181, "next": 48223, "beforeQuest": 451, "criterion": "Qf=328", "cells": [397, 398]}, {"reply": 64183, "next": 48225, "quest": 451, "beforeObjective": 3098, "completes": 3098, "params": [[30, 3098]], "afterObjective": 10289, "cells": [397, 398], "criterion": "PO=10205"}, {"reply": 64166, "next": 48214, "quest": 328, "beforeObjective": 3079, "cells": [397, 398]}, {"reply": 64174, "next": 48220, "quest": 328, "beforeObjective": 10282, "completes": 10282, "params": [[30, 10282]], "afterObjective": 10281, "cells": [397, 398]}, {"reply": 64176, "next": 48221, "quest": 328, "afterObjective": 10286, "beforeObjective": 3088, "criterion": "PO=10202", "cells": [397, 398]}, {"reply": 64228, "next": 48251, "quest": 326, "beforeObjective": 1235}, {"reply": 64220, "next": 48246, "quest": 298, "afterObjective": 1138, "beforeObjective": 1139, "criterion": "PO=9106&Ue!-29801", "takesAll": [9105, 9106], "givesKamas": 5000, "marks": -29801}, {"reply": 64166, "next": 48211, "quest": 289, "beforeObjective": 1117}, {"reply": 64163, "next": 48212, "quest": 289, "beforeObjective": 2865, "completes": 2865, "params": [[30, 2865]], "afterObjective": 2864, "criterion": "PO=10024", "givesKamas": 2000}, {"reply": 64162, "next": 48248, "quest": 286, "beforeObjective": 1112}, {"reply": 64160, "next": 48209, "quest": 286, "beforeObjective": 2857, "completes": 2857, "params": [[30, 2857]], "afterObjective": 2856, "criterion": "PO=10022"}, {"reply": 64157, "next": 48208, "quest": 281, "beforeObjective": 2812, "completes": 2812, "params": [[30, 2812]], "afterObjective": 2811, "criterion": "PO=10016"}, {"reply": 64237, "next": 48257, "quest": 88, "beforeObjective": 1527, "completes": 1527, "params": [[30, 1527]], "criterion": "Ue=-80001"}, {"reply": 64240, "next": 48259, "quest": 88, "beforeObjective": 1530, "completes": 1530, "params": [[30, 1530]], "afterObjective": 9759, "criterion": "Ue=-80001&PO=2362"}, {"reply": 64235, "next": 48256, "beforeQuest": 89, "criterion": "Qf=88&Ue=-80001"}, {"reply": 64233, "next": 48253, "quest": 82, "beforeObjective": 9731, "criterion": "Ue=-80001"}, {"reply": 64233, "next": 48262, "quest": 82, "beforeObjective": 9733, "completes": 9733, "params": [[30, 9733]], "afterObjective": 9732, "criterion": "Ue=-80001", "gives": 2146}, {"reply": 67111, "next": 50311, "quest": 2433, "afterObjective": 18449, "beforeObjective": 18450}, {"reply": 67116, "next": 50316, "quest": 2433, "afterObjective": 18454, "beforeObjective": 18455}, {"reply": 63957, "next": 48043, "quest": 1424, "afterObjective": 7906, "beforeObjective": 7907}, {"reply": 63959, "next": 48045, "quest": 1477, "afterObjective": 8278}]},
+        {"message": 48041, "choices": [{"reply": 64241, "next": 48261, "quest": 122, "beforeObjective": 10177, "completes": 10177, "params": [[30, 10177]], "afterObjective": 10176}, {"reply": 64200, "next": 48242, "quest": 343, "beforeObjective": 10707, "completes": 10707, "params": [[30, 10707]], "afterObjective": 10706, "criterion": "Ue=-80001&Ue=-34301", "cells": [397, 398]}, {"reply": 64210, "next": 48241, "quest": 343, "beforeObjective": 1332, "afterObjectives": [1328, 1330, 1331], "criterion": "Ue=-80001", "cells": [397, 398]}, {"reply": 64208, "next": 48240, "quest": 343, "beforeObjective": 1322, "afterObjectives": [1319, 1320, 3186, 1321], "criterion": "Ue=-80001", "cells": [397, 398]}, {"reply": 64206, "next": 48237, "beforeQuest": 343, "criterion": "Qf=337&Ue=-80001", "cells": [397, 398]}, {"reply": 64202, "next": 48236, "quest": 337, "beforeObjective": 1349, "completes": 1349, "params": [[30, 1349]], "afterObjective": 3184, "criterion": "PO=17752&Ue=-80001", "cells": [397, 398]}, {"reply": 64191, "next": 48230, "beforeQuest": 457, "criterion": "Qf=456", "cells": [397, 398]}, {"reply": 64193, "next": 48231, "quest": 457, "beforeObjective": 3112, "completes": 3112, "params": [[30, 3112]], "afterObjective": 3111, "criterion": "PO=10274", "cells": [397, 398], "gives": 9215}, {"reply": 64196, "next": 48232, "quest": 457, "beforeObjective": 3116, "completes": 3116, "params": [[30, 3116]], "afterObjective": 10370, "criterion": "PO=10283", "cells": [397, 398]}, {"reply": 64186, "next": 48226, "beforeQuest": 456, "criterion": "Qf=451", "cells": [397, 398]}, {"reply": 64187, "next": 48228, "quest": 456, "beforeObjective": 3107, "completes": 3107, "params": [[30, 3107]], "afterObjective": 3106, "cells": [397, 398], "criterion": "PO=10224"}, {"reply": 64181, "next": 48223, "beforeQuest": 451, "criterion": "Qf=328", "cells": [397, 398]}, {"reply": 64183, "next": 48225, "quest": 451, "beforeObjective": 3098, "completes": 3098, "params": [[30, 3098]], "afterObjective": 10289, "cells": [397, 398], "criterion": "PO=10205"}, {"reply": 64166, "next": 48214, "quest": 328, "beforeObjective": 3079, "cells": [397, 398]}, {"reply": 64174, "next": 48220, "quest": 328, "beforeObjective": 10282, "completes": 10282, "params": [[30, 10282]], "afterObjective": 10281, "cells": [397, 398]}, {"reply": 64176, "next": 48221, "quest": 328, "afterObjective": 10286, "beforeObjective": 3088, "criterion": "PO=10202", "cells": [397, 398]}, {"reply": 64228, "next": 48251, "quest": 326, "beforeObjective": 1235}, {"reply": 64220, "next": 48246, "quest": 298, "afterObjective": 1138, "beforeObjective": 1139, "criterion": "PO=9106&Ue!-29801", "takesAll": [9105, 9106], "givesKamas": 5000, "marks": -29801}, {"reply": 64166, "next": 48211, "quest": 289, "beforeObjective": 1117}, {"reply": 64163, "next": 48212, "quest": 289, "beforeObjective": 2865, "completes": 2865, "params": [[30, 2865]], "afterObjective": 2864, "criterion": "PO=10024", "givesKamas": 2000}, {"reply": 64162, "next": 48248, "quest": 286, "beforeObjective": 1112}, {"reply": 64160, "next": 48209, "quest": 286, "beforeObjective": 2857, "completes": 2857, "params": [[30, 2857]], "afterObjective": 2856, "criterion": "PO=10022"}, {"reply": 64157, "next": 48208, "quest": 281, "beforeObjective": 2812, "completes": 2812, "params": [[30, 2812]], "afterObjective": 2811, "criterion": "PO=10016"}, {"reply": 64237, "next": 48257, "quest": 88, "beforeObjective": 1527, "completes": 1527, "params": [[30, 1527]], "criterion": "Ue=-80001"}, {"reply": 64240, "next": 48259, "quest": 88, "beforeObjective": 1530, "completes": 1530, "params": [[30, 1530]], "afterObjective": 9759, "criterion": "Ue=-80001&PO=2362"}, {"reply": 64235, "next": 48256, "beforeQuest": 89, "criterion": "Qf=88&Ue=-80001"}, {"reply": 64233, "next": 48253, "quest": 82, "beforeObjective": 9731, "criterion": "Ue=-80001"}, {"reply": 64233, "next": 48262, "quest": 82, "beforeObjective": 9733, "completes": 9733, "params": [[30, 9733]], "afterObjective": 9732, "criterion": "Ue=-80001", "gives": 2146}, {"reply": 67111, "next": 50311, "quest": 2433, "afterObjective": 18449, "beforeObjective": 18450}, {"reply": 67116, "next": 50316, "quest": 2433, "afterObjective": 18454, "beforeObjective": 18455}, {"reply": 63957, "next": 48043, "quest": 1424, "afterObjective": 7906, "beforeObjective": 7907}, {"reply": 63959, "next": 48045, "quest": 1477, "afterObjective": 8278}]},
         {
           "message": 50311,
           "choices": [
@@ -31928,7 +31938,8 @@
         {"message": 48239, "choices": [{"reply": 64203, "startsQuest": 343, "params": [[34, 343]]}]},
         {"message": 48240, "choices": [{"reply": 64207, "quest": 343, "beforeObjective": 1322, "completes": 1322, "params": [[30, 1322]], "afterObjective": 1321, "gives": 9295, "alsoGives": [9227], "takesAll": [9286, 9287, 9288]}]},
         {"message": 48241, "choices": [{"reply": 64209, "quest": 343, "beforeObjective": 1332, "completes": 1332, "params": [[30, 1332]], "afterObjective": 1328}]},
-        {"message": 48242, "choices": [{"reply": 64212}]}
+        {"message": 48242, "choices": [{"reply": 64212}]},
+        {"message": 48261, "choices": []}
       ],
       "why": "Danathor, Bonta's intendant, in the palace room right of the throne room [-36,-60]: Dofus pour les noobs, «[!] Le pacte des profondeurs (2433)», he signed the pact of the depths and sends you to Captain Tymo for presents (18450); after Tymo's ambush, «Mention the ambush.» and he blames Tymo alone (18455). «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (63957) gets why he signed, pushed by Amayiro (48043), «Keep listening.» (63956) the law calling to arms against a Brakmarian invasion (48044) and «Leave.» (63955) is 7907. «Not So Tough Now, Are You?» (1477), for whoever refused Lalat's kamas: «Explain that slave traffickers are targeting the citizens of Bonta.» -- he will have judge Satirev Novini look into it, and a reward for the trouble (48045) --, «Take the reward.» does 8279 (Dofus pour les noobs, «Niera bien qui niera le dernier»). Quest 80: Danathor in the palace's right-hand room (client 48214 'summoned you', 48263 'come back with all the items on this list', 48264 the Rimaraf deal, 48272 'are you really sure', 48273 'I'll find someone else'; replies 64228, 64245, 64262 'Show ingredients.', 64260 'Refuse.', 64258 'Confirm this decision.'). Dofus pour les noobs («Au service de Danathor», Alignement 26). Only the refusal branch is authored. INFERRED: pairing; the five blop reineta chunks, the 3 cherries and the bowl are only shown («Show ingredients.»), since the guide's shopping list counts them once and the poisoned cake is baked with the same ones. DPLN Le décès de Rimaraf (poison branch), quest 82 objectives 10123–10125 and client lines 21447–21449 (refusal). INFERRED split from the decision in 80 and lines 47220–47225. DPLN La lettre anonyme. Reply 64254 in quest 80 selects Danathor. Larry otherwise. Client 939013 and Paro's lines 1543/20754 require the dust and 200 kamas. INFERRED reply links. DPLN Tabi t'a fleuri and lines 47851–47853, 49051 and 1584–1585. The giver depends on the earlier decision. INFERRED reply links."
     },
@@ -67204,7 +67215,7 @@
       }
     ],
     "lines": [
-      {"message": 21452, "choices": [{"reply": 28471, "next": 23711, "quest": 1730, "beforeObjective": 10964, "afterObjective": 10963}, {"reply": 28485, "next": 23722, "quest": 1730, "afterObjective": 10968, "beforeObjective": 10969}, {"reply": 34462, "next": 28734, "quest": 1906, "beforeObjective": 13026}, {"reply": 25747, "next": 21453, "quest": 433, "completes": 10090, "params": [[30, 10090]], "gives": 17051, "afterObjective": 10089, "beforeObjective": 10090}, {"reply": 25747, "next": 21453, "quest": 434, "completes": 10093, "params": [[30, 10093]], "gives": 17051, "afterObjective": 10092, "beforeObjective": 10093}, {"reply": 25747, "next": 21453, "quest": 435, "completes": 10096, "params": [[30, 10096]], "gives": 17051, "afterObjective": 10095, "beforeObjective": 10096}, {"reply": 70092, "quest": 2480, "next": 52286, "afterObjective": 18842, "beforeObjective": 18843, "beforeElement": -24800020}, {"reply": 39815, "next": 32767, "quest": 2040, "afterObjective": 14496, "beforeObjective": 14497}]},
+      {"message": 21452, "choices": [{"reply": 26413, "next": 21947, "quest": 122, "beforeObjective": 10178, "completes": 10178, "params": [[30, 10178]], "afterObjective": 10177}, {"reply": 28471, "next": 23711, "quest": 1730, "beforeObjective": 10964, "afterObjective": 10963}, {"reply": 28485, "next": 23722, "quest": 1730, "afterObjective": 10968, "beforeObjective": 10969}, {"reply": 34462, "next": 28734, "quest": 1906, "beforeObjective": 13026}, {"reply": 25747, "next": 21453, "quest": 433, "completes": 10090, "params": [[30, 10090]], "gives": 17051, "afterObjective": 10089, "beforeObjective": 10090}, {"reply": 25747, "next": 21453, "quest": 434, "completes": 10093, "params": [[30, 10093]], "gives": 17051, "afterObjective": 10092, "beforeObjective": 10093}, {"reply": 25747, "next": 21453, "quest": 435, "completes": 10096, "params": [[30, 10096]], "gives": 17051, "afterObjective": 10095, "beforeObjective": 10096}, {"reply": 70092, "quest": 2480, "next": 52286, "afterObjective": 18842, "beforeObjective": 18843, "beforeElement": -24800020}, {"reply": 39815, "next": 32767, "quest": 2040, "afterObjective": 14496, "beforeObjective": 14497}]},
       {
         "message": 28734,
         "choices": [
@@ -67385,7 +67396,8 @@
         {"message": 23723, "choices": [{"reply": 28483, "next": 23724}]},
         {"message": 23724, "choices": [{"reply": 28482, "next": 23725}]},
         {"message": 23725, "choices": [{"reply": 28481, "next": 23726}]},
-        {"message": 23726, "choices": [{"reply": 28480, "quest": 1730, "beforeObjective": 10969, "completes": 10969, "params": [[30, 10969]], "afterObjective": 10968}]}
+        {"message": 23726, "choices": [{"reply": 28480, "quest": 1730, "beforeObjective": 10969, "completes": 10969, "params": [[30, 10969]], "afterObjective": 10968}]},
+        {"message": 21947, "choices": []}
     ],
     "why": "King Galdarion (Roi Beldarion) in his throne room, for 'Passing Test' (1906), objective 13026. Dofus pour les noobs: 'You must first go and see King Beldarion in Bonta at [-36,-60] ... so that he shows you a passage to the dimension of the dead'. Sent by Dardondakal (34462), he feels the white fire on you (28734), names Nas Orazal's wound and its story (28735-28737), says only a soul marked by death crossed it and points to that hero's friend, the sram ghost Oscar Kasa gone to Incarnam (28738, 28739); thanking him (34456) is 13026 and leads to his farewell (28740). Spoken to again, he repeats where to go (28741). King Galdarion: 'I want a royal certificate to join an order' (25747) -> 21453 hands over the royal certificate 17051 for apprenticeships 433/434/435 (client message order, INFERRED). Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit."
   },
@@ -75727,8 +75739,10 @@
       "map": 0,
       "opening": 48574,
       "lines": [
-        {"message": 48574, "choices": [{"reply": 64645, "next": 48577, "quest": 333, "beforeObjective": 1263, "completes": 1263, "params": [[30, 1263]]}]},
-        {"message": 48577, "choices": []}
+        {"message": 48574, "choices": [{"reply": 64643, "next": 48575, "quest": 425, "beforeObjective": 1709}, {"reply": 64645, "next": 48577, "quest": 333, "beforeObjective": 1263, "completes": 1263, "params": [[30, 1263]]}]},
+        {"message": 48577, "choices": []},
+        {"message": 48575, "choices": [{"reply": 64642, "next": 48576, "quest": 425, "beforeObjective": 1709}]},
+        {"message": 48576, "choices": [{"reply": 64641, "quest": 425, "beforeObjective": 1709, "completes": 1709, "params": [[30, 1709]]}]}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -76668,7 +76682,8 @@
       "map": 0,
       "opening": 21389,
       "lines": [
-        { "message": 21389, "choices": [] }
+        {"message": 21389, "choices": [{"reply": 26409, "next": 21943, "quest": 122, "beforeObjective": 10175, "completes": 10175, "params": [[30, 10175]], "afterObjective": 10122}]},
+        {"message": 21943, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -76678,7 +76693,7 @@
       "map": 0,
       "opening": 48923,
       "lines": [
-        {"message": 48923, "choices": [{"reply": 65219, "next": 48930, "quest": 1885, "beforeObjective": 12733, "afterObjective": 12732, "criterion": "Pm=217065480&SH>18"}, {"reply": 65214, "next": 48926, "quest": 1885, "beforeObjective": 12733, "afterObjective": 12732, "criterion": "Pm=219153408&SH<19"}, {"reply": 65222, "next": 48937, "quest": 325, "afterObjective": 3021, "beforeObjective": 3022, "criterion": "Pm=217065480&(SH>18|SH<7)"}, {"reply": 73773, "next": 54952, "quest": 325, "afterObjective": 3021, "beforeObjective": 3022, "criterion": "Pm=219153408&Ue=-32501"}]},
+        {"message": 48923, "choices": [{"reply": 65208, "next": 48924, "quest": 122, "beforeObjective": 10176, "completes": 10176, "params": [[30, 10176]], "afterObjective": 10175}, {"reply": 65219, "next": 48930, "quest": 1885, "beforeObjective": 12733, "afterObjective": 12732, "criterion": "Pm=217065480&SH>18"}, {"reply": 65214, "next": 48926, "quest": 1885, "beforeObjective": 12733, "afterObjective": 12732, "criterion": "Pm=219153408&SH<19"}, {"reply": 65222, "next": 48937, "quest": 325, "afterObjective": 3021, "beforeObjective": 3022, "criterion": "Pm=217065480&(SH>18|SH<7)"}, {"reply": 73773, "next": 54952, "quest": 325, "afterObjective": 3021, "beforeObjective": 3022, "criterion": "Pm=219153408&Ue=-32501"}]},
         {"message": 48937, "choices": [{"reply": 65224, "next": 48938}]},
         {"message": 48938, "choices": [{"reply": 65223, "quest": 325, "beforeObjective": 3022, "completes": 3022, "params": [[30, 3022]], "afterObjective": 3021}]},
         {"message": 54952, "choices": [{"reply": 73772, "quest": 325, "beforeObjective": 3022, "completes": 3022, "params": [[30, 3022]], "afterObjective": 3021}]},
@@ -76689,7 +76704,8 @@
         {"message": 48930, "choices": [{"reply": 65218, "next": 48931, "quest": 1885, "beforeObjective": 12733, "afterObjective": 12732, "criterion": "Pm=217065480&SH>18"}]},
         {"message": 48931, "choices": [{"reply": 65217, "next": 48932, "quest": 1885, "beforeObjective": 12733, "afterObjective": 12732, "criterion": "Pm=217065480&SH>18"}]},
         {"message": 48932, "choices": [{"reply": 65216, "next": 48933, "quest": 1885, "beforeObjective": 12733, "afterObjective": 12732, "criterion": "Pm=217065480&SH>18"}]},
-        {"message": 48933, "choices": [{"reply": 65215, "quest": 1885, "beforeObjective": 12733, "completes": 12733, "params": [[30, 12733]], "afterObjective": 12732, "criterion": "Pm=217065480&SH>18"}]}
+        {"message": 48933, "choices": [{"reply": 65215, "quest": 1885, "beforeObjective": 12733, "completes": 12733, "params": [[30, 12733]], "afterObjective": 12732, "criterion": "Pm=217065480&SH>18"}]},
+        {"message": 48924, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -77036,7 +77052,7 @@
       "opening": 46976,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        {"message": 46976, "choices": [{"reply": 62265, "next": 46982, "quest": 1730, "beforeObjective": 10956, "afterObjective": 10955}, {"reply": 62259, "next": 46979, "quest": 335, "afterObjective": 1288, "beforeObjective": 1289, "criterion": "PO=10200"}, {"reply": 62291, "next": 46998, "quest": 335, "beforeObjective": 1277, "completes": 1277, "params": [[30, 1277]]}, {"reply": 62268, "next": 46985, "quest": 334, "beforeObjective": 1268}, {"reply": 62256, "next": 46978, "quest": 334, "beforeObjective": 1275, "completes": 1275, "params": [[30, 1275]], "afterObjective": 3067, "criterion": "PO=9268"}, {"reply": 62350, "next": 47034}, {"reply": 62271, "next": 46987}, {"reply": 62278, "next": 46992}, {"reply": 62269}, {"reply": 62276, "next": 46994, "criterion": "Qa!435&Qf!435&Pr=1&Pa>19"}, {"reply": 62282, "next": 46995, "quest": 435, "completes": 10095, "params": [[30, 10095]]}, {"reply": 62279, "next": 46993, "quest": 435, "completes": 10097, "params": [[30, 10097]]}]},
+        {"message": 46976, "choices": [{"reply": 62336, "next": 47026, "quest": 425, "beforeObjective": 1715, "afterObjective": 1714, "criterion": "PO=9532"}, {"reply": 62327, "next": 47020, "quest": 425, "beforeObjective": 10357, "afterObjective": 10356}, {"reply": 62326, "next": 47019, "quest": 425, "beforeObjective": 1712, "afterObjective": 1711, "criterion": "PO=9563"}, {"reply": 62304, "next": 47005, "beforeQuest": 425, "criterion": "Pr=15&Qf=122&Pa>79"}, {"reply": 62317, "next": 47016, "quest": 122, "beforeObjective": 10186, "afterObjective": 10185, "criterion": "PO=17263"}, {"reply": 62308, "next": 47006, "beforeQuest": 122, "criterion": "Pr=14&Qf=110&Pa>59"}, {"reply": 62312, "next": 47011, "quest": 110, "beforeObjective": 2967, "afterObjective": 1673, "criterion": "PO=9539"}, {"reply": 62297, "next": 47000, "beforeQuest": 110, "criterion": "Pr=13&Qf=435&Pa>39"}, {"reply": 62265, "next": 46982, "quest": 1730, "beforeObjective": 10956, "afterObjective": 10955}, {"reply": 62259, "next": 46979, "quest": 335, "afterObjective": 1288, "beforeObjective": 1289, "criterion": "PO=10200"}, {"reply": 62291, "next": 46998, "quest": 335, "beforeObjective": 1277, "completes": 1277, "params": [[30, 1277]]}, {"reply": 62268, "next": 46985, "quest": 334, "beforeObjective": 1268}, {"reply": 62256, "next": 46978, "quest": 334, "beforeObjective": 1275, "completes": 1275, "params": [[30, 1275]], "afterObjective": 3067, "criterion": "PO=9268"}, {"reply": 62350, "next": 47034}, {"reply": 62271, "next": 46987}, {"reply": 62278, "next": 46992}, {"reply": 62269}, {"reply": 62276, "next": 46994, "criterion": "Qa!435&Qf!435&Pr=1&Pa>19"}, {"reply": 62282, "next": 46995, "quest": 435, "completes": 10095, "params": [[30, 10095]]}, {"reply": 62279, "next": 46993, "quest": 435, "completes": 10097, "params": [[30, 10097]]}]},
         {
           "message": 47034,
           "choices": [
@@ -77096,7 +77112,27 @@
         {"message": 46980, "choices": []},
         {"message": 46982, "choices": [{"reply": 62264, "next": 46983}]},
         {"message": 46983, "choices": [{"reply": 62263, "next": 46984}]},
-        {"message": 46984, "choices": [{"reply": 62262, "quest": 1730, "beforeObjective": 10956, "completes": 10956, "params": [[30, 10956]], "afterObjective": 10955}]}
+        {"message": 46984, "choices": [{"reply": 62262, "quest": 1730, "beforeObjective": 10956, "completes": 10956, "params": [[30, 10956]], "afterObjective": 10955}]},
+        {"message": 47000, "choices": [{"reply": 62296, "next": 47001}]},
+        {"message": 47001, "choices": [{"reply": 62295, "next": 47013}]},
+        {"message": 47013, "choices": [{"reply": 62315, "startsQuest": 110, "params": [[34, 110]]}]},
+        {"message": 47011, "choices": [{"reply": 62313, "next": 47012, "quest": 110, "beforeObjective": 2967, "completes": 2967, "params": [[30, 2967]], "afterObjective": 1673, "criterion": "PO=9539"}]},
+        {"message": 47012, "choices": []},
+        {"message": 47006, "choices": [{"reply": 62307, "next": 47007}]},
+        {"message": 47007, "choices": [{"reply": 62306, "next": 47008}]},
+        {"message": 47008, "choices": [{"reply": 62305, "startsQuest": 122, "params": [[34, 122]]}]},
+        {"message": 47016, "choices": [{"reply": 62322, "next": 47017, "quest": 122, "beforeObjective": 10186, "completes": 10186, "params": [[30, 10186]], "afterObjective": 10185, "criterion": "PO=17263"}]},
+        {"message": 47017, "choices": [{"reply": 62321}]},
+        {"message": 47005, "choices": [{"reply": 62303, "next": 47018}]},
+        {"message": 47018, "choices": [{"reply": 62325, "startsQuest": 425, "params": [[34, 425]]}]},
+        {"message": 47019, "choices": [{"reply": 62331, "next": 47021}]},
+        {"message": 47021, "choices": [{"reply": 62329, "quest": 425, "beforeObjective": 1712, "completes": 1712, "params": [[30, 1712]], "afterObjective": 1711, "takesAll": [9562, 9563]}, {"reply": 62330, "next": 47022}]},
+        {"message": 47022, "choices": [{"reply": 62329, "quest": 425, "beforeObjective": 1712, "completes": 1712, "params": [[30, 1712]], "afterObjective": 1711, "takesAll": [9562, 9563]}, {"reply": 62328, "next": 47024}]},
+        {"message": 47024, "choices": [{"reply": 62334, "next": 47025}]},
+        {"message": 47025, "choices": [{"reply": 62335, "quest": 425, "beforeObjective": 1712, "completes": 1712, "params": [[30, 1712]], "afterObjective": 1711, "takesAll": [9562, 9563]}]},
+        {"message": 47020, "choices": [{"reply": 62337, "quest": 425, "beforeObjective": 10357, "completes": 10357, "params": [[30, 10357]], "afterObjective": 10356}]},
+        {"message": 47026, "choices": [{"reply": 62339, "next": 47027, "quest": 425, "beforeObjective": 1715, "afterObjective": 1714, "criterion": "PO=9532"}]},
+        {"message": 47027, "choices": [{"reply": 62338, "quest": 425, "beforeObjective": 1715, "completes": 1715, "params": [[30, 1715]], "afterObjective": 1714, "takes": 9532, "criterion": "PO=9532"}]}
       ],
       "why": "As the official server says it, with no quest under way. Apprenticeship 435 (Disciple of Silvosse (Onidal, Order of the Watchful Eye; secretary Aigurraf)): join 62276 -> 46994, confirm 62280 starts it -> 46988; insignia 62282 -> 46995; royal certificate 62279 -> 46993. Dofus pour les noobs has no page; reply/line pairing INFERRED from the client's own message order."
     },
@@ -77440,17 +77476,7 @@
       "opening": 48909,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        {
-          "message": 48909,
-          "choices": [
-            { "reply": 65190, "next": 48912, "quest": 91, "beforeObjective": 1536 },
-            { "reply": 65192, "next": 48915, "quest": 91, "afterObjective": 1536, "beforeObjective": 1537, "criterion": "PO=2354&PO>16376,2" },
-            { "reply": 65205, "next": 48921, "quest": 78, "afterObjective": 0, "beforeObjective": 1510 },
-            { "reply": 65207, "next": 48922, "quest": 78, "afterObjective": 1510, "beforeObjective": 9904, "completes": 9904, "completesAll": [9902, 9903, 9904], "params": [[30, 9904]] },
-            { "reply": 67146, "next": 50349, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516 },
-            { "reply": 65201, "next": 48919, "quest": 80, "afterObjective": 1516, "beforeObjective": 9725, "completes": 9725, "params": [[30, 9725]], "givesKamas": 5000 }
-          ]
-        },
+        {"message": 48909, "choices": [{"reply": 65188, "next": 48911, "quest": 122, "beforeObjective": 10179, "completes": 10179, "params": [[30, 10179]], "afterObjective": 10178}, {"reply": 65190, "next": 48912, "quest": 91, "beforeObjective": 1536}, {"reply": 65192, "next": 48915, "quest": 91, "afterObjective": 1536, "beforeObjective": 1537, "criterion": "PO=2354&PO>16376,2"}, {"reply": 65205, "next": 48921, "quest": 78, "afterObjective": 0, "beforeObjective": 1510}, {"reply": 65207, "next": 48922, "quest": 78, "afterObjective": 1510, "beforeObjective": 9904, "completes": 9904, "completesAll": [9902, 9903, 9904], "params": [[30, 9904]]}, {"reply": 67146, "next": 50349, "quest": 80, "afterObjective": 1515, "beforeObjective": 1516}, {"reply": 65201, "next": 48919, "quest": 80, "afterObjective": 1516, "beforeObjective": 9725, "completes": 9725, "params": [[30, 9725]], "givesKamas": 5000}]},
         {
           "message": 48921,
           "choices": [
@@ -77473,7 +77499,8 @@
         },
         {"message": 48912, "choices": [{"reply": 65191, "next": 48913}]},
         {"message": 48913, "choices": [{"reply": 65189, "quest": 91, "beforeObjective": 1536, "completes": 1536, "params": [[30, 1536]]}]},
-        {"message": 48915, "choices": [{"reply": 65198}]}
+        {"message": 48915, "choices": [{"reply": 65198}]},
+        {"message": 48911, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way. Quest 78: Kooc Fehc, the militia's cook (client name; Rei Nisuc in the guide). «Ask what's needed.» (65205) -> 48921 (take potatoes from the pile, peel them at the table at the back: 250 pods, plus 4 Almond and 4 Ginger Dragoturkey wings) -> «Note down the ingredients.» (65204) ticks 1510. «Hand over the potatoes and the dragoturkey wings.» (65207, bring objectives 9902 Peeled Potatoes 538 x25, 9903 wing 2588 x4, 9904 Wild Ginger wing 2586 x4) -> 48922 (he is not happy with the peeling; the guide says so). INFERRED: the pairing. Dofus pour les noobs («Corvée de patate», Alignement 24). Quest 80, for whoever refused Danathor: offer to help (67146) -> 50349, he needs rancid meat for tonight -> agree (67147) is 1516; back with the five meats (65201, objective 9725) -> 48919, where he names the 5,000 kamas he pays. INFERRED: the pairing, from the texts (67146, 67147 and 50349 were written together); his turtle brains (65191, 48912 to 48915) are another errand. DPLN Leçon de cuisine, lines 48912 and 48913. The turtle brain lasts five minutes. All four ingredients must reach Rei together."
     },
@@ -77711,12 +77738,9 @@
       "map": 0,
       "opening": 5727,
       "lines": [
-        {
-          "message": 5727,
-          "choices": [
-            { "reply": 65407 }
-          ]
-        }
+        {"message": 5727, "choices": [{"reply": 4931, "next": 5729, "quest": 425, "beforeObjective": 1714, "afterObjective": 1713}, {"reply": 65407}]},
+        {"message": 5729, "choices": [{"reply": 4930, "next": 5728, "quest": 425, "beforeObjective": 1714, "completes": 1714, "params": [[30, 1714]], "afterObjective": 1713, "buyPrice": 1000}]},
+        {"message": 5728, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -77935,7 +77959,7 @@
       "opening": 1080,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        {"message": 1080, "choices": [{"reply": 5909, "next": 6604, "quest": 290, "beforeObjective": 1119, "completes": 1119, "params": [[30, 1119]]}, {"reply": 3844, "next": 4404, "quest": 265, "beforeObjective": 1070, "completes": 1070, "params": [[30, 1070]]}, {"reply": 5782, "next": 6489, "quest": 263, "beforeObjective": 1067, "completes": 1067, "params": [[30, 1067]], "afterObjective": 1065}, {"reply": 3842, "next": 4402, "quest": 67, "beforeObjective": 1495}]},
+        {"message": 1080, "choices": [{"reply": 4929, "next": 5726, "quest": 425, "beforeObjective": 1713, "completes": 1713, "params": [[30, 1713]], "afterObjective": 10357}, {"reply": 4813, "next": 5669, "quest": 110, "beforeObjective": 1667, "completes": 1667, "params": [[30, 1667]]}, {"reply": 5909, "next": 6604, "quest": 290, "beforeObjective": 1119, "completes": 1119, "params": [[30, 1119]]}, {"reply": 3844, "next": 4404, "quest": 265, "beforeObjective": 1070, "completes": 1070, "params": [[30, 1070]]}, {"reply": 5782, "next": 6489, "quest": 263, "beforeObjective": 1067, "completes": 1067, "params": [[30, 1067]], "afterObjective": 1065}, {"reply": 3842, "next": 4402, "quest": 67, "beforeObjective": 1495}]},
         {
           "message": 4402,
           "choices": [
@@ -77954,7 +77978,9 @@
         },
         {"message": 6489, "choices": []},
         {"message": 4404, "choices": []},
-        {"message": 6604, "choices": []}
+        {"message": 6604, "choices": []},
+        {"message": 5669, "choices": []},
+        {"message": 5726, "choices": []}
       ],
       "why": "As the official server says it, with no quest under way. Quest 67: Warrior Bishom Pot of Brakmar's Anvil district [-28,32]: «Ask for a spy report.» (3842) -> 4402 (Password?) -> «Brakmar is a putrid city at this time of year.» (3844) -> 1095 (Amayiro's report, handed over; the special shipment at the port) ticks 1495 and gives the spy report (1937); «Brakmar's a lovely place to be this time of year.» (3843) is the wrong word (4403). INFERRED: the 3843/3844 pairing and the wrong word's line. Dofus pour les noobs («Pot l'agent double», Alignement 13)."
     },
