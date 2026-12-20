@@ -1,6 +1,31 @@
 {
  "_": ["The content rows each played quest stands on (written by quest_rows.py lock).", "A test checks each is still there: an edit that drops another quest's row fails the suite.", "Remove a row here only when the quest was replayed without it. The proposed Frigost review migration is separately recorded in docs/frigost-targeted-revalidation.json; it retains the historical rows and names the focused server/protocol replay tests (not new full native-client playthroughs)."],
  "quests": {
+  "296": [
+    {"file":"npcs/dialogues.json","npc":1102,"map":88085764,"line":6377,"reply":5643},
+    {"file":"npcs/dialogues.json","npc":1102,"map":88085764,"line":6377,"reply":5644},
+    {"file":"npcs/dialogues.json","npc":145,"map":0,"line":471,"reply":3954},
+    {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":47058,"reply":66307},
+    {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":49681,"reply":66306},
+    {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":49682,"reply":66305},
+    {"file":"npcs/dialogues.json","npc":297,"map":0,"line":1150,"reply":5642},
+    {"file":"npcs/dialogues.json","npc":297,"map":0,"line":1150,"reply":5645},
+    {"file":"npcs/dialogues.json","npc":297,"map":0,"line":6378,"reply":5646},
+    {"file":"quests/objectives.json","_list":"bindings","objective":2871,"quest":296,"kind":"objectives"},
+    {"file":"fights/npc_fights.json","_list":"fights","npc":1102,"map":88085764,"reply":5643},
+    {"file":"npcs/spawns.json","_list":"spawns","npc":1102,"map":88085764}
+  ],
+  "302": [
+    {"file":"npcs/dialogues.json","npc":315,"map":0,"line":1245,"reply":5920},
+    {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":47058,"reply":63226},
+    {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":47058,"reply":63228},
+    {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":47604,"reply":63225},
+    {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":47605,"reply":63227},
+    {"file":"npcs/dialogues.json","npc":133,"map":0,"line":459,"reply":5921},
+    {"file":"npcs/dialogues.json","npc":133,"map":0,"line":459,"reply":5922},
+    {"file":"npcs/dialogues.json","npc":133,"map":0,"line":459,"reply":5923},
+    {"file":"quests/objectives.json","_list":"bindings","objective":1144,"quest":302,"kind":"beat"}
+  ],
   "289": [
     {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":47058,"reply":63128},
     {"file":"npcs/dialogues.json","npc":6309,"map":0,"line":47533,"reply":63127},
