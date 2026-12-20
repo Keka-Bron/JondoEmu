@@ -7462,8 +7462,12 @@ namespace Jondo.Unity.Server.Handlers
                                                             int desdeFila = 0, int hastaFila = int.MaxValue)
         {
             if (invocado == null || hechizo == 0 || !invocado.IsAlive) return;
+            // 6671 pairs each possible spider with a different grade of the
+            // split-on-death spell. Only arm the family that was rolled.
+            if (hechizo is 6671 or 6673 or 6675) conducta = true;
             var filas = Managers.SpellEffects.De(hechizo, grado)
                 .Where((f, i) => i >= desdeFila && i < hastaFila
+                                 && (hechizo != 6671 || f.DiceNum != 6672 || ArakneFamily(invocado.MonsterId, f.DiceSide))
                                  && (f.TargetMask ?? "").Split(',').Any(t => t.Trim() == "U")
                                  && f.Disparadores().Any(d => string.Equals(d, Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
@@ -12610,6 +12614,11 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
+        internal static bool EggHatches(int round) => (round - FirstRound) % 8 == 0;
+
+        internal static bool ArakneFamily(int monster, int grade)
+            => monster is >= 4404 and <= 4419 && grade == (monster - 4404) / 4 + 1;
+
         /// <summary>
         /// A monster's turn: <see cref="Managers.MonsterTactics"/> decides, this sends. While there
         /// is something worth doing it walks where it has to and casts; then it places itself.
@@ -12617,6 +12626,26 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task MonsterTurnAsync(NetworkStream stream, FightInstance fight,
                                                    Fighter monster)
         {
+            // The giant spider egg has only a zero-AP summon. Use its own
+            // random family draw and death spells (6671–77). It hatches
+            // every eight rounds while the previous brood is still alive.
+            if (monster.MonsterId == 4402 && !monster.EsInvocado)
+            {
+                bool brood = fight.Rojo.Any(s => s.IsAlive && s.MonsterId is >= 4404 and <= 4419);
+                if (!brood && fight.Rojo.Any(s => s.MonsterId is >= 4404 and <= 4419))
+                {
+                    await SideFallsAsync(stream, fight, players: false);
+                    return;
+                }
+                if (!brood || EggHatches(fight.RoundNumber))
+                {
+                    var cell = CasillaLibreCerca(fight, monster.CellId);
+                    if (cell >= 0) await CastAtAsync(stream, fight, monster, 6671, 1, cell);
+                }
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
+
             // A monster a guide keeps still (the small Llamas of 2048, the curse of Crâ of 1793)
             // passes its turn at once: one with no spell of its own to cast would still place itself.
             if (Coffiot.Still(fight, monster) || (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId)))

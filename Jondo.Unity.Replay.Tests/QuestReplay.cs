@@ -213,6 +213,12 @@ namespace Jondo.Unity.Replay.Tests
                 Equipment.LoadFrom(character);
                 Achievements.LoadFrom(character);
                 QuestEngine.LoadFrom(character);
+                // A fresh run of the treasure hunt must present all five stones.
+                // Play their sources on this same inventory: just marking the
+                // prerequisite quests finished loses the three earlier stones.
+                if (questId == 1721 && !last)
+                    foreach (int previous in new[] { 1715, 1717, 1719 })
+                        await new QuestReplay(session, character).PlayAsync(Book.Of(previous)!);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
                 return await replay.PlayAsync(Book.Of(questId)!);
             }

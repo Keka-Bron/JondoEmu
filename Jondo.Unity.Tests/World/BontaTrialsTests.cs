@@ -6,6 +6,16 @@ namespace Jondo.Unity.Tests.World;
 
 public sealed class BontaTrialsTests
 {
+    [Fact]
+    public void The_egg_draws_one_family_and_renews_a_live_brood_every_eight_turns()
+    {
+        for (int round = 1; round <= 17; round++)
+            Assert.Equal(round is 1 or 9 or 17, FightHandler.EggHatches(round));
+        foreach (var (monster, grade) in new[] { (4404, 1), (4408, 2), (4412, 3), (4416, 4) })
+            for (int g = 1; g <= 4; g++)
+                Assert.Equal(g == grade, FightHandler.ArakneFamily(monster, g));
+    }
+
     [Theory]
     [InlineData(278)]
     [InlineData(277)]
