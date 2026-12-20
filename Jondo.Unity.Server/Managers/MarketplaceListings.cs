@@ -832,16 +832,22 @@ namespace Jondo.Unity.Server.Managers
 
         // ─── Buying ─────────────────────────────────────────────────────────────────────────
 
-        public enum Refusal { None, NoSuchOffer, PriceChanged }
+        public enum Refusal { None, NoSuchOffer, PriceChanged, OwnLot }
 
         /// <summary>
         /// Buys the cheapest lot of a size in an offer, if its price is still the one the buyer
         /// was shown. The lot leaves the book here and the sale is recorded; paying and handing
         /// the item over is the caller's.
         /// </summary>
+        /// <remarks>
+        /// The buyer's own lot is refused (<see cref="Refusal.OwnLot"/>): bought back it only cost the
+        /// tax, and its sale went into the averages, so a player could set an item's average price at will.
+        /// It stays in the offer as the buyer sees it: the real server sends the seller his own lot
+        /// in the offer (kgp, E 257), and an offer is the cheapest lot of each size, whoever sells it.
+        /// </remarks>
         public static (Listing Listing, OfferView Offer)? Buy(Marketplaces.House house, int offerId, int lot,
-                                                              long price, long buyerCharacterId, DateTime nowUtc,
-                                                              out Refusal refusal)
+                                                              long price, long buyerCharacterId, long buyerAccountId,
+                                                              DateTime nowUtc, out Refusal refusal)
         {
             refusal = Refusal.None;
             lock (Gate)
@@ -862,6 +868,11 @@ namespace Jondo.Unity.Server.Managers
                 if (cheapest.Price != price)
                 {
                     refusal = Refusal.PriceChanged;
+                    return null;
+                }
+                if (cheapest.SellerAccountId == buyerAccountId)
+                {
+                    refusal = Refusal.OwnLot;
                     return null;
                 }
                 if (!Delete(cheapest.Id))
@@ -908,6 +919,7 @@ namespace Jondo.Unity.Server.Managers
                     command.Parameters.AddWithValue("$x", new DateTimeOffset(listing.ExpiresUtc).ToUnixTimeSeconds());
                     command.Parameters.AddWithValue("$b", buyerCharacterId);
                     command.ExecuteNonQuery();
+                    System.Threading.Interlocked.Increment(ref _salesVersion);
                     Index(listing);
                 }
                 catch (Exception ex)
@@ -1068,6 +1080,14 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        private static long _salesVersion;
+
+        /// <summary>
+        /// Goes up with every sale recorded or undone, so whoever keeps a copy of the average prices
+        /// (<see cref="AveragePrices"/>, the client's ivi table) can tell it is out of date.
+        /// </summary>
+        public static long SalesVersion => System.Threading.Interlocked.Read(ref _salesVersion);
+
         private static void WriteSale(SqliteConnection connection, SqliteTransaction? transaction, Listing listing, long buyerCharacterId, DateTime nowUtc)
         {
             using var command = connection.CreateCommand();
@@ -1083,6 +1103,8 @@ namespace Jondo.Unity.Server.Managers
             command.Parameters.AddWithValue("$b", buyerCharacterId);
             command.Parameters.AddWithValue("$t", new DateTimeOffset(nowUtc).ToUnixTimeSeconds());
             command.ExecuteNonQuery();
+            // After the row: a copy reckoned before it then reads as out of date, never the other way.
+            System.Threading.Interlocked.Increment(ref _salesVersion);
         }
     }
 }

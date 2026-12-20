@@ -224,6 +224,14 @@ namespace Jondo.Unity.Server.Managers
         public const int MarketplaceSoldOut = 72;
 
         /// <summary>
+        /// «No puedes realizar esta acción: el objetivo no es válido.» Warning, to whoever tries to buy
+        /// his own lot. The client has no marketplace sentence for it -- its «No puedes comprar tu propia
+        /// oferta» (ui.bak.errorCantBuyOwn) is the kamas and ogrines exchange's, a window of its own --
+        /// and kcx carries only whether the purchase went through, so this generic refusal is INFERRED.
+        /// </summary>
+        public const int MarketplaceOwnLot = 238;
+
+        /// <summary>
         /// «Banco: + $quantity{0} kamas (venta: $quantity{3} $item{2}).» Info, to the seller of a
         /// lot. Its twin <see cref="MarketplaceSoldLinked"/> is the one sent now.
         /// </summary>

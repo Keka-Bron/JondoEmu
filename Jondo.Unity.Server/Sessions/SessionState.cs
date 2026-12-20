@@ -444,6 +444,12 @@ namespace Jondo.Unity.Server
         public Handlers.MarketplaceWindow? Marketplace { get; set; }
 
         /// <summary>
+        /// Which <see cref="Managers.MarketplaceListings.SalesVersion"/> the average prices this client
+        /// last got (ivi) were reckoned at; -1 until it gets any.
+        /// </summary>
+        public long AveragePricesVersion { get; set; } = -1;
+
+        /// <summary>
         /// This character's settings as an artisan, job by job: the minimum level asked of a
         /// customer, whether they craft for free, and whether they are in the public list.
         /// </summary>
