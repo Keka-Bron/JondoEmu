@@ -2,7 +2,7 @@
 
 ## Native runs on 20 December 2026
 
-The starting register contained 29 of the 60 quests in category 29. The first six completions brought it to 35/60. Five shell quests and ten investigation quests bring it to 50/60. The World Quests category stays at 145/145.
+The starting register contained 29 of the 60 quests in category 29. The first six completions brought it to 35/60. Five shell quests and ten investigation quests brought it to 50/60. The final ten runs bring it to 60/60. The World Quests category stays at 145/145.
 
 A separate, muted launcher and game client used a private local server, test character and database. QA travel moved the character between maps. Dialogue choices, combat spell casts and reward claims went through the client. The test tools assisted with positioning, turns and combat stats. No quest completion, reward or kill count was assigned by a test command. The runs measure objective credit and payouts. They do not measure encounter difficulty.
 
@@ -73,15 +73,32 @@ QA travel was used between locations. Separate native clicks verified the hut do
 
 - Both clan leaders accept expert tasks. Level boundaries 50/51, 100/101 and 150/151 select the matching crater tier. Fourteen kills or four samples of one type leave the reward unpaid.
 - Nevark accepts partial deliveries. The last tier supports saves with five previously delivered souls. With all twenty shards the bonus is five giant stones (9690), one Ga Pa rune (1557) and one Ga Pme rune (1558).
-- Cortek's two hero quests (731 and 924) each accept either of the two corresponding complete boss pairs in a single victory. Mixed pairs, losses and separate kills give no credit. The tests verify learned emotes and persisted completion. [Hero guide](https://www.dofuspourlesnoobs.com/ecirctre-un-heacuteros--question-dattitude.html) · [Second hero guide](https://www.dofuspourlesnoobs.com/devenir-un-heacuteros--question-dhabitude.html)
-- Malikila's four choices (921, 922, 732 and 923) lead to boss rooms, with a different token payout for each exit. Tests inject fight results, verify the exit association and check the shared 07:00 reset. The direct links to boss rooms are a partial implementation. The cooperative puzzle, preceding rooms and a native boss playthrough remain outstanding. [Grozilla and Grasmera guide](https://www.dofuspourlesnoobs.com/grozilla-et-grasmera.html)
-- For [Prise de sang](https://www.dofuspourlesnoobs.com/prise-de-sang.html) (1566), the monster catalogue already defines 25% serum rolls and one guaranteed blood sample per eligible boss. Removing duplicate quest rolls preserves the level, quantity and arena restrictions in those rows. This quest still needs a native playthrough.
 
-## Remaining coverage
+## Lair and blood samples
 
-The 10 unplayed quests are grouped below by the next dependency to verify. Only a completed client run moves an entry into the played register.
+The level 186–188 character approached from the expert side. A sign for another bracket refused entry. The player crossed the expert passage and fought two groups of five Krokilles before choosing a pair with Malikila. The first normal encounter ended in defeat. The repeat run cleared the approach again and defeated both bosses on the same turn. The other three runs used successive days on the private clock to cross the shared 07:00 reset. The table separates quest XP from combat XP.
 
-| Quest IDs | Count | Next check |
-| --- | ---: | --- |
-| 757, 758, 936 | 3 | Verify the Tarad Bay branch, the [weekly weigh-in](https://www.dofuspourlesnoobs.com/les-bons-comptes-font-les-bons-amis.html) and the two routes through Des Kœurs du tonnerre. |
-| 731, 732, 921–924, 1566 | 7 | Verify the full lair route, each difficulty, emote rewards, daily lock and blood collection on eligible monsters. |
+| Quest | Victory or exchange | Quest XP | Reward |
+| --- | --- | ---: | --- |
+| 731 | Cortek, normal pair | 1,235,545 | Attitude 51 |
+| 923 | Grozilla and Grasmera | 1,213,165 | 4 Dragouf tokens |
+| 924 | Cortek, sleepwalking pair | 132,446 | Attitude 65 |
+| 921 | Sleepwalking pair | 112,070 | 1 Kroliméa token |
+| 922 | Exhausted pair | 563,062 | 4 Kroliméa tokens |
+| 732 | Tired pair | 1,068,875 | 1 Dragouf token |
+| 1566 | 40 Sérums de Krokille and 2 Sangs de Dragon handed to the assistant | 5,814,392 | 78,168 kamas and 100 Orichors |
+
+The test account has administrator attitudes by default. The native run verifies both quest completions and XP. Separate integration tests on characters without those attitudes verify that each pair teaches the correct attitude once and that mixed pairs, losses and separate kills give no credit. The four entrance brackets have server tests. Only the expert path was played. These runs assume an open seasonal lair. The server-wide heart collection and cooperative tile puzzle remain outside this implementation.
+
+[Boss guide](https://www.dofuspourlesnoobs.com/grozilla-et-grasmera.html) · [Crater and cooperative puzzle](https://dofus.jeuxonline.info/article/14677/antre-grozilla-grasmera-cratere-minus) · [Attitude](https://www.dofuspourlesnoobs.com/ecirctre-un-heacuteros--question-dattitude.html) · [Habitude](https://www.dofuspourlesnoobs.com/devenir-un-heacuteros--question-dhabitude.html) · [Prise de sang](https://www.dofuspourlesnoobs.com/prise-de-sang.html)
+
+## Tarad Bay, the wager and the delivery
+
+- [Le Secret de la baie Tarad](https://www.dofuspourlesnoobs.com/le-secret-de-la-baie-tarad.html) (757). The character found the broken heart, questioned the three witnesses, bought a black stone and offered it to Avotte. Clicking the bowl gave the key. After reading the papers, the player deciphered the message with Matt, searched the plate, used the flare on its designated map and fled the confrontation. Régisse took the broken heart and paid 75,000 kamas. Step 1383 paid 5,814,392 XP. The scroll alternative was not played. An integration test covers the optional victory against all three smugglers, a loss, a partial group and the dialogue escape. The trio (3170, 3169, 3171) is inferred from the guide and the [Vulkania quest family](https://dofusdb.com/d2/familles-de-monstres/monstres-de-quete-de-vulkania).
+- [Les Bons Comptes font les bons amis](https://www.dofuspourlesnoobs.com/les-bons-comptes-font-les-bons-amis.html) (758). The player questioned seven NPCs and supplied the stone, figurine and relic bought in the village. Bo rejected Juju, Pikie and Cortek. On retry Pikie (62), Nevark (146) and Seb (7) made 215. The reward was 2,459,934 XP, 195,420 kamas and one Boulet Bronzé. The three weight sets come from client notes 375693, 375697 and 375701. The weekly rotation and mapping to card items are inferred. Tests enumerate every subset for all three sheets.
+- [Des Kœurs du tonnerre !](https://www.dofuspourlesnoobs.com/des-koeurs-du-tonnerre.html) (936, [second walkthrough](https://www.dofuserie.com/quetes/des-koeurs-du-tonnerre/)). At level 188 the player accepted from Régisse and used the password to collect the crate. The first harbour victory dropped the message but waited on Matt's objective. After fixing the branch check, the player won again and read the message. Loopine, the three prison doors, Rose's picnic, the hidden mine and the crate led to Nitrô. His defeat dropped the plans and another crate. Five successful group fights gave ten Skorilles (1, 1, 4, 3, 1). The player abandoned a separate encounter with Draguisla Bonita, which paid nothing.
+- The mercenary took 50 kamas and accepted the same card on the return visit. The table sent element 515316. After correcting that binding, the click consumed the parcel, advanced the objective and also exited the cellar. The final binding suppresses the incidental teleport on delivery. A server test checks this for both employers. Thélène gave the fuse. Régisse inspected the three parts, then Hanniboul took the plans, ten Skorilles, the Boulet Bronzé and the fuse. Step 1552 paid 5,894,543 XP, 157,924 kamas and one Puissant Parchemin de Sagesse (805) at level 189. The extra crate and agency message remained in the bag. Only the Régisse route was played end to end.
+
+After a server restart and client reconnection, all ten completions were still present. The character retained 5 tokens of each kind, 100 Orichors and the wisdom scroll. No second payment occurred.
+
+The register measures one completed route per quest. It does not certify every dialogue branch, combat mechanic or seasonal world state. The weekly card dialogue was reordered after the run to mention the third card only after the third choice.
