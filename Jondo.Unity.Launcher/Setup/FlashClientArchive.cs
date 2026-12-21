@@ -52,16 +52,34 @@ namespace Jondo.Unity.Launcher.Setup
         public static void OpenArchivePage()
             => Process.Start(new ProcessStartInfo(ArchivePage) { UseShellExecute = true })?.Dispose();
 
-        /// <summary>The archive in the player's downloads folder, if it is there.</summary>
+        /// <summary>
+        /// The archive in the player's downloads folder, if it is there: browsers save it as «Release_2.7.6.rar»,
+        /// «Release 2.7.6.rar» or, downloaded again, «Release_2.7.6 (1).rar»; the newest one wins.
+        /// </summary>
         public static string? DownloadedArchive()
         {
             string home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             foreach (string folder in new[] { Path.Combine(home, "Downloads"), Path.Combine(home, "Descargas"), Path.Combine(home, "Téléchargements") })
             {
-                string archive = Path.Combine(folder, ArchiveName);
-                if (File.Exists(archive)) return archive;
+                if (!Directory.Exists(folder)) continue;
+                string? archive = Directory.EnumerateFiles(folder, "*.rar")
+                    .Where(f => IsArchiveName(Path.GetFileName(f)))
+                    .OrderByDescending(File.GetLastWriteTimeUtc)
+                    .FirstOrDefault();
+                if (archive is not null) return archive;
             }
             return null;
+        }
+
+        /// <summary>Whether a file name is the archive's, however the browser saved it.</summary>
+        internal static bool IsArchiveName(string name)
+        {
+            string plain = name.Replace('_', ' ').Trim();
+            if (!plain.EndsWith(".rar", StringComparison.OrdinalIgnoreCase)) return false;
+            plain = plain[..^4].Trim();
+            int copy = plain.LastIndexOf(" (", StringComparison.Ordinal);
+            if (copy > 0 && plain.EndsWith(')') && int.TryParse(plain[(copy + 2)..^1], out _)) plain = plain[..copy];
+            return plain.Equals(Path.GetFileNameWithoutExtension(ArchiveName).Replace('_', ' '), StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>

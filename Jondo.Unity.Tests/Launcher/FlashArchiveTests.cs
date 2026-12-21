@@ -26,6 +26,39 @@ public class FlashArchiveTests
         Assert.True(FlashClient.ClientSize > 1_000_000_000);
     }
 
+    [Theory]
+    [InlineData("Release_2.7.6.rar", true)]
+    [InlineData("Release 2.7.6.rar", true)]
+    [InlineData("Release_2.7.6 (1).rar", true)]
+    [InlineData("release 2.7.6 (12).RAR", true)]
+    [InlineData("Release_2.7.6.zip", false)]
+    [InlineData("Release_2.7.5.rar", false)]
+    [InlineData("Release_2.7.6 copy.rar", false)]
+    public void The_downloaded_archive_is_known_however_the_browser_named_it(string name, bool known) =>
+        Assert.Equal(known, FlashClient.IsArchiveName(name));
+
+    /// <summary>
+    /// The real archive, when JONDO_FLASH_ARCHIVE names it (it is a 1 GB download, so only on request): every file of
+    /// the build comes out and checks.
+    /// </summary>
+    [Fact]
+    public void The_real_archive_unpacks_into_the_whole_client()
+    {
+        string? archive = Environment.GetEnvironmentVariable("JONDO_FLASH_ARCHIVE");
+        if (string.IsNullOrEmpty(archive) || !File.Exists(archive)) return;
+        string folder = Path.Combine(Path.GetTempPath(), "jondo-flash-unpack-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            string invoker = FlashClient.Unpack(archive, folder, null, CancellationToken.None);
+            Assert.True(File.Exists(invoker));
+            Assert.Equal(FlashClient.Known.Count, Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories).Count());
+        }
+        finally
+        {
+            if (Directory.Exists(folder)) Directory.Delete(folder, true);
+        }
+    }
+
     [Fact]
     public void The_client_is_found_at_any_depth_of_the_archive()
     {
