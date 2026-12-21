@@ -626,6 +626,20 @@ namespace Jondo.Unity.Server.Managers
             foreach (var binding in Bindings.At(mapId, elementId))
             {
                 if (binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)) continue;
+                // Lucius Drago. The ritual summons a speaking NPC. Only winning
+                // his fight closes the objective, so retreat and defeat can be retried.
+                if (binding.QuestId == 125 && binding.ObjectiveId == 10190)
+                {
+                    if (log.Run(125) == null || !log.ObjectiveDone(10189) || log.ObjectiveDone(10190)
+                        || !ItemCriteria.Holds("PO=17269")) continue;
+                    if (!session.State.ElementsUsed.Contains(-12501))
+                    {
+                        if (!DragoCircleReady(session) ||
+                            !await Equipment.TakeAndRememberUseAsync(session, 17268, 1, -12501)) return false;
+                    }
+                    await Handlers.NpcHandler.ComesInAsync(session, binding.ShowsNpc, includeQuestActors: true);
+                    return true;
+                }
                 // A random pick («pick»): a candidate the draw left out does nothing for the quest,
                 // the dud traps of «The Hunt Is On!».
                 if (!PickCounts(binding, QuestPicks.ElementKey(mapId, elementId))) continue;
@@ -1292,6 +1306,40 @@ namespace Jondo.Unity.Server.Managers
             => binding == null || !binding.MapCleared || binding.Kind is not (QuestBindingKind.Reply or QuestBindingKind.Order)
                 || (binding.MapId != 0 && binding.MapId == mapId && !hasGroups(mapId));
 
+        // A separate Osamodas with Soul Capture and an alchemist stand
+        // either side of the altar. Evaluate skills in each helper's session.
+        private static bool TerraCircleReady(GameSession owner)
+        {
+            bool osa = false, alchemist = false;
+            var cells = new HashSet<int>();
+            foreach (var member in SessionRegistry.OnMap(owner.MapId))
+            {
+                if (member.CharacterId == owner.CharacterId || member.State.IsInFight ||
+                    member.State.CharacterLevel < 60 || member.State.CellId is not (341 or 343) ||
+                    !cells.Add(member.State.CellId)) continue;
+                using var scope = SessionContext.Push(member);
+                bool captures = member.State.Breed == 2 && ItemCriteria.KnowsSpell(SoulCapture.Spell);
+                bool mixes = member.State.JobLevel(26) > 100;
+                if ((captures && alchemist) || (mixes && osa)) return true;
+                osa |= captures;
+                alchemist |= mixes;
+            }
+            return false;
+        }
+
+        private static bool DragoCircleReady(GameSession owner)
+        {
+            var cells = new HashSet<int>();
+            foreach (var member in SessionRegistry.OnMap(owner.MapId))
+            {
+                if (member.CharacterId == owner.CharacterId || member.State.IsInFight ||
+                    member.State.CellId is not (354 or 395 or 428 or 480)) continue;
+                using var scope = SessionContext.Push(member);
+                if (PlayerCriteria.Met("Ps=2", owner.MapId)) cells.Add(member.State.CellId);
+            }
+            return cells.Count == 4;
+        }
+
         private static async Task<bool> CloseAsync(GameSession session, QuestBinding binding,
                                                    Func<Task<bool>>? team = null)
         {
@@ -1300,6 +1348,7 @@ namespace Jondo.Unity.Server.Managers
             if (log == null || _book == null) return false;
 
             if (!MapClearForReply(binding, session.MapId, MobSpawnManager.HasGroups)) return false;
+            if (binding.QuestId == 113 && binding.ObjectiveId == 2961 && !TerraCircleReady(session)) return false;
 
             // This opt-in is a personal deposit, never a reward, quest start or combat action.
             // A single required entry keeps a failed debit from marking a partially spent recipe.

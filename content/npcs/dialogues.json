@@ -63,6 +63,24 @@
     "                players of the character's party, one for who goes alone (the bird of time)."
   ],
   "dialogues": [
+    {"npc": 1052, "map": 182193153, "opening": 5707, "lines": [{"message": 5707, "choices": [{"reply": 4869, "quest": 424, "criterion": "PO=17486", "completes": 1698, "params": [[30, 1698]], "afterObjective": 3135, "beforeObjective": 1698, "gives": 9532, "takes": 17486, "holds": 17486}]}], "why": "DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library."},
+    {"npc": 1167, "map": 134223876, "opening": 7084, "lines": [{"message": 7084, "choices": [{"reply": 6657, "quest": 424, "beforeObjective": 3133, "afterObjective": 1693, "next": 7085}]}, {"message": 7085, "choices": [{"reply": 26759, "quest": 424, "completes": 3133, "params": [[30, 3133]], "afterObjective": 1693, "beforeObjective": 3133, "next": 22230}]}, {"message": 22230, "choices": []}], "why": "DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library."},
+    {"npc": 1046, "map": 216531208, "opening": 5550, "lines": [
+        {"message": 5696, "choices": [{"reply": 4857, "quest": 424, "beforeObjective": 10355, "afterObjective": 3133, "next": 5697}]},
+        {"message": 5697, "choices": [{"reply": 4858, "quest": 424, "beforeObjective": 10355, "afterObjective": 3133, "next": 5698}]},
+        {"message": 5698, "choices": [{"reply": 4859, "quest": 424, "beforeObjective": 10355, "afterObjective": 3133, "next": 5699}]},
+        {"message": 5699, "choices": [{"reply": 4860, "quest": 424, "beforeObjective": 10355, "afterObjective": 3133, "next": 5700}]},
+        {"message": 5700, "choices": [{"reply": 4861, "quest": 424, "beforeObjective": 10355, "afterObjective": 3133, "next": 5701}]},
+        {"message": 5701, "choices": [{"reply": 4862, "quest": 424, "beforeObjective": 10355, "afterObjective": 3133, "next": 5702}]},
+        {"message": 5702, "choices": [{"quest": 424, "reply": 4863, "completesAll": [1694, 1695, 1696, 10353, 10354, 10355], "params": [[30, 1694], [30, 1695], [30, 1696], [30, 10353], [30, 10354], [30, 10355]], "criterion": "PO=441&PO=7032&PO=313&PO=7035&PO=1433&PO=785,2", "beforeObjective": 10355, "afterObjective": 3133, "next": 5703}]},
+        {"message": 5703, "choices": [{"reply": 4866, "next": 5704}]},
+        {"message": 5704, "choices": []},
+        {"message": 5692, "choices": []},{"message": 5550, "choices": [
+            {"reply": 4855, "quest": 424, "beforeObjective": 10355, "afterObjective": 3133, "next": 5696, "criterion": "PO=441&PO=7032&PO=313&PO=7035&PO=1433&PO=785,2"},
+            {"reply": 4848, "quest": 424, "completes": 1693, "params": [[30, 1693]], "beforeObjective": 1693, "next": 5692},{"reply": 4795, "quest": 124, "beforeObjective": 434, "next": 5651}, {"reply": 4796, "quest": 124, "beforeObjective": 434, "next": 5652}, {"reply": 4801, "quest": 124, "completes": 2969, "params": [[30, 2969]], "afterObjective": 2968, "beforeObjective": 2969, "next": 5657, "holds": 9531, "takes": 9531}]}, {"message": 5651, "choices": [{"reply": 4798, "quest": 124, "beforeObjective": 434, "next": 5652}]}, {"message": 5652, "choices": [{"reply": 4799, "quest": 124, "completes": 434, "params": [[30, 434]], "beforeObjective": 434, "next": 5654}]}, {"message": 5654, "choices": []}, {"message": 5657, "choices": []}], "why": "DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion."},
+    {"npc": 1043, "map": 216531208, "opening": 5547, "lines": [{"message": 5547, "choices": [{"reply": 4711, "quest": 114, "beforeObjective": 1637, "afterObjective": 1636, "next": 5588}, {"reply": 4710, "quest": 114, "completes": 1637, "params": [[30, 1637]], "afterObjective": 1636, "beforeObjective": 1637, "next": 5591, "holds": 9529, "takes": 9529}]}, {"message": 5588, "choices": [{"reply": 4710, "quest": 114, "completes": 1637, "params": [[30, 1637]], "afterObjective": 1636, "beforeObjective": 1637, "next": 5591, "holds": 9529, "takes": 9529}]}, {"message": 5591, "choices": []}], "why": "DPLN Apprenti Sombre. INFERRED dialogue links. Read the library book and take notes, collect Lear's amulet from a Gloutovore and brew the resurrection potion with Divad before visiting the prison."},
+    {"npc": 1052, "map": 213910028, "opening": 5712, "lines": [{"message": 5712, "choices": [{"reply": 4876, "quest": 426, "beforeObjective": 10359, "afterObjective": 10358, "criterion": "PO=9559"}, {"reply": 6658}]}], "why": "DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul."},
+    {"npc": 3023, "map": 178258944, "opening": 21900, "lines": [{"message": 21900, "choices": [{"reply": 26354, "quest": 125, "criterion": "Ue=-12501", "beforeObjective": 10190, "afterObjective": 10189}, {"reply": 26355}]}], "why": "DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted."},
     {"npc": 4133, "map": 215744780, "opening": 29265, "lines": [
         {"message": 29274, "choices": [{"reply": 35112, "quest": 1920, "completes": 13359, "params": [[30, 13359]], "afterObjective": 13358, "beforeObjective": 13359, "next": 29275, "criterion": "Qo>13344&Qo>13351&Qo>13358"}]},
         {"message": 29275, "choices": []},{"message": 29265, "choices": [
@@ -174,6 +192,10 @@
         {"message": 23485, "choices": [{"reply": 28213, "quest": 1724, "completes": 10873, "params": [[30, 10873]], "afterObjective": 10872, "beforeObjective": 10873}]},{"message": 23286, "choices": [
             {"reply": 28215, "quest": 1724, "beforeObjective": 10873, "afterObjective": 10872, "next": 23484},{"reply": 28001, "quest": 1716, "beforeObjective": 10768, "afterObjective": 10767, "next": 23287}]}, {"message": 23287, "choices": [{"reply": 28000, "quest": 1716, "completes": 10768, "params": [[30, 10768]], "afterObjective": 10767, "beforeObjective": 10768, "gives": 17761}]}], "why": "DPLN L'habit ne fait pas le moine. INFERRED links. Divad returns the same book to show Oz, Prim and Henri before Uk keeps it. Blok at the guild replaces the Bonta route through Musa. DPLN Gemme les joyaux and JeuxOnline 61–100. INFERRED placements, dialogue and encounter distribution. Both Astrub exits collect miniatures. The palace requires the Rikiki wand or reducer. Ramoga gives the key. Recover the glove before claiming documents."},
     {"npc": 1013, "map": 176820481, "opening": 23311, "lines": [
+        {"message": 23740, "choices": [{"reply": 28509, "quest": 424, "beforeObjective": 3139, "afterObjective": 1699, "next": 23744, "holds": 9532}, {"reply": 28506, "quest": 424, "beforeObjective": 3139, "afterObjective": 1699, "next": 23741, "holds": 9532, "criterion": "Qa=474|Qf=474"}]},
+        {"message": 23744, "choices": [{"reply": 6670, "quest": 424, "completes": 3139, "params": [[30, 3139]], "afterObjective": 1699, "beforeObjective": 3139, "next": 23745, "gives": 10318, "holds": 9532}]},
+        {"message": 23745, "choices": []},
+        {"message": 23741, "choices": [{"reply": 28504, "quest": 424, "completes": 3139, "params": [[30, 3139]], "afterObjective": 1699, "beforeObjective": 3139, "gives": 10318, "holds": 9532, "criterion": "Qa=474|Qf=474"}]},
         {"message": 23597, "choices": [{"reply": 28337, "quest": 1727, "completes": 10908, "params": [[30, 10908]], "beforeObjective": 10908, "next": 23598, "gives": 17803}]},
         {"message": 23598, "choices": []},
         {"message": 23567, "choices": [{"reply": 28306, "next": 23568}]},
@@ -185,11 +207,12 @@
         {"message": 23536, "choices": [{"reply": 28270, "quest": 1725, "completes": 10883, "params": [[30, 10883]], "afterObjective": 10882, "beforeObjective": 10883}]},
         {"message": 23551, "choices": [{"reply": 28289, "quest": 1725, "completes": 10890, "params": [[30, 10890]], "afterObjective": 10889, "beforeObjective": 10890, "next": 23552}]},
         {"message": 23552, "choices": []},{"message": 23311, "choices": [
+            {"reply": 28513, "quest": 424, "beforeObjective": 3139, "afterObjective": 1699, "next": 23740, "holds": 9532, "criterion": "Qa=474|Qf=474"},
             {"reply": 28338, "quest": 1727, "beforeObjective": 10908, "next": 23597},
             {"reply": 28307, "quest": 1726, "beforeObjective": 10895, "afterObjective": 10894, "next": 23567},
             {"reply": 28316, "quest": 1726, "completes": 10902, "params": [[30, 10902]], "afterObjective": 10901, "beforeObjective": 10902, "next": 23577},
             {"reply": 28273, "quest": 1725, "beforeObjective": 10883, "afterObjective": 10882, "next": 23534},
-            {"reply": 28290, "quest": 1725, "beforeObjective": 10890, "afterObjective": 10889, "next": 23551},{"reply": 28024, "quest": 474, "beforeObjective": 10738, "next": 23312}, {"reply": 28039, "quest": 474, "completes": 10741, "params": [[30, 10741]], "afterObjective": 3288, "beforeObjective": 10741, "next": 23327}, {"reply": 28040, "quest": 474, "completes": 3291, "params": [[30, 3291]], "afterObjective": 3290, "beforeObjective": 3291, "next": 23334}]}, {"message": 23312, "choices": [{"reply": 28028, "next": 23313}]}, {"message": 23313, "choices": [{"reply": 28025, "next": 23314}]}, {"message": 23314, "choices": [{"reply": 28026, "quest": 474, "completes": 10738, "params": [[30, 10738]], "beforeObjective": 10738, "next": 23315}]}, {"message": 23315, "choices": []}, {"message": 23327, "choices": []}, {"message": 23334, "choices": []}], "why": "DPLN La vengeance est un plat qui se mange froid. INFERRED routes, markers and lab encounter. Show five items; use the fragment on the robot. Native Perkü drop 34223. Require the lockpick and equip 17809 to free Uk. DPLN Chaud devant ! and JOL. INFERRED links, cells and Rafnif encounter. Use Gisgoul's adjacent chamber. Require rope and mask on the native descent. Jacques charges 150000, Lako takes both resources. The lockpick is shown only. DPLN Les clefs du malheur. INFERRED links, Rob gate and skiff. Read book 12789. The audience requires Ça sent le gaz (1960). Tek charges 40 for the beer. Recipe 17792 is hunter 188. DPLN Gaspiller l'énergie ensemble. INFERRED routes, placements and links. Astrub uses Saketsu's current workshop. Defeat 2725 and the mercenary for follower 10408, then return Hydale. The catalyst is 510895."},
+            {"reply": 28290, "quest": 1725, "beforeObjective": 10890, "afterObjective": 10889, "next": 23551},{"reply": 28024, "quest": 474, "beforeObjective": 10738, "next": 23312}, {"reply": 28039, "quest": 474, "completes": 10741, "params": [[30, 10741]], "afterObjective": 3288, "beforeObjective": 10741, "next": 23327}, {"reply": 28040, "quest": 474, "completes": 3291, "params": [[30, 3291]], "afterObjective": 3290, "beforeObjective": 3291, "next": 23334}]}, {"message": 23312, "choices": [{"reply": 28028, "next": 23313}]}, {"message": 23313, "choices": [{"reply": 28025, "next": 23314}]}, {"message": 23314, "choices": [{"reply": 28026, "quest": 474, "completes": 10738, "params": [[30, 10738]], "beforeObjective": 10738, "next": 23315}]}, {"message": 23315, "choices": []}, {"message": 23327, "choices": []}, {"message": 23334, "choices": []}], "why": "DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN La vengeance est un plat qui se mange froid. INFERRED routes, markers and lab encounter. Show five items; use the fragment on the robot. Native Perkü drop 34223. Require the lockpick and equip 17809 to free Uk. DPLN Chaud devant ! and JOL. INFERRED links, cells and Rafnif encounter. Use Gisgoul's adjacent chamber. Require rope and mask on the native descent. Jacques charges 150000, Lako takes both resources. The lockpick is shown only. DPLN Les clefs du malheur. INFERRED links, Rob gate and skiff. Read book 12789. The audience requires Ça sent le gaz (1960). Tek charges 40 for the beer. Recipe 17792 is hunter 188. DPLN Gaspiller l'énergie ensemble. INFERRED routes, placements and links. Astrub uses Saketsu's current workshop. Defeat 2725 and the mercenary for follower 10408, then return Hydale. The catalyst is 510895."},
     {"npc": 1176, "map": 166725120, "opening": 7214, "lines": [{"message": 7214, "choices": [{"reply": 6911, "quest": 474, "beforeObjective": 3284, "afterObjective": 3283, "next": 7218}, {"reply": 6920, "quest": 474, "beforeObjective": 3288, "afterObjective": 10740, "next": 7230}]}, {"message": 7218, "choices": [{"reply": 28029, "quest": 474, "completes": 3284, "params": [[30, 3284]], "afterObjective": 3283, "beforeObjective": 3284, "next": 23316}]}, {"message": 23316, "choices": []}, {"message": 7230, "choices": [{"reply": 6921, "quest": 474, "completes": 3288, "params": [[30, 3288]], "afterObjective": 10740, "beforeObjective": 3288, "next": 7231}]}, {"message": 7231, "choices": []}], "why": "DPLN Gaspiller l'énergie ensemble. INFERRED routes, placements and links. Astrub uses Saketsu's current workshop. Defeat 2725 and the mercenary for follower 10408, then return Hydale. The catalyst is 510895."},
     {"npc": 1177, "map": 166725120, "opening": 7215, "lines": [
         {"message": 23527, "choices": [{"reply": 28262, "quest": 1724, "completes": 10876, "params": [[30, 10876]], "afterObjective": 10875, "beforeObjective": 10876}]},
@@ -20712,9 +20735,11 @@
       "map": 0,
       "opening": 98,
       "lines": [
+        {"message": 21896, "choices": []},
         {
           "message": 98,
           "choices": [
+            {"reply": 26350, "quest": 125, "completes": 10187, "params": [[30, 10187]], "afterObjective": 10126, "beforeObjective": 10187, "next": 21896, "holds": 848, "gives": 17267},
             { "reply": 153, "next": 185, "quest": 208, "beforeObjective": 826 },
             { "reply": 10141, "quest": 773, "afterObjective": 4888, "completes": 4889, "params": [[30, 4889]], "next": 9662 },
             { "reply": 52956, "quest": 2194, "beforeObjective": 16292, "criterion": "PG=4", "next": 40655 },
@@ -20772,7 +20797,7 @@
           "choices": []
         }
       ],
-      "why": "Rigal Mano Ganchuda, a sram of the rogues' brotherhood in the Sram temple [-4,0]: respected by all (98). «Le Guide du Roublard»: the vilest of beings, the brotherhood (185), its lair surrounded by water in a dangerous place, only the cruellest get in (191: 826). And the class temple's devotion: «Faire preuve de son dévouement» (quest 773, objective 4889), then the line about the book. «Protección divina» (2194), for the class-4 temple's own: «Estoy de camino al Bosque Maléfico» (52956), madness to go without protection, train against a dopeul and pray to the statue (40655); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40656); then Trimpize at the forest's edge (40657), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52953) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36199), the towers' lair (30094), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36195) starts the quest and sends the character to pray before the class statue (30095, «Encontrar la estatua»); under level 50 he is told to wait (30096) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
+      "why": "DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted. Rigal Mano Ganchuda, a sram of the rogues' brotherhood in the Sram temple [-4,0]: respected by all (98). «Le Guide du Roublard»: the vilest of beings, the brotherhood (185), its lair surrounded by water in a dangerous place, only the cruellest get in (191: 826). And the class temple's devotion: «Faire preuve de son dévouement» (quest 773, objective 4889), then the line about the book. «Protección divina» (2194), for the class-4 temple's own: «Estoy de camino al Bosque Maléfico» (52956), madness to go without protection, train against a dopeul and pray to the statue (40655); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40656); then Trimpize at the forest's edge (40657), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52953) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36199), the towers' lair (30094), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36195) starts the quest and sends the character to pray before the class statue (30095, «Encontrar la estatua»); under level 50 he is told to wait (30096) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
     },
   {
       "npc": 894,
@@ -23165,9 +23190,13 @@
         { "quest": 217, "step": 400, "message": 3944 }
       ],
       "lines": [
+        {"message": 22243, "choices": [{"quest": 426, "reply": 26773, "completesAll": [1702, 10360, 10361, 10362, 10363], "params": [[30, 1702], [30, 10360], [30, 10361], [30, 10362], [30, 10363]], "next": 22244, "takes": 10316, "gives": 10317, "afterObjective": 3137, "beforeObjective": 10363}]},
+        {"message": 22244, "choices": []},
         {
           "message": 620,
-          "choices": []
+          "choices": [
+            {"reply": 26774, "quest": 426, "beforeObjective": 10363, "afterObjective": 3137, "next": 22243, "criterion": "PO=10316&PO=430,6&PO=2278,2&PO=16456,14&PO=16469,7&PO=17510,2"}
+          ]
         },
         {
           "message": 3942,
@@ -23213,7 +23242,7 @@
           "choices": []
         }
       ],
-      "why": "Uba Teseo, the alchemist of the workshop [1,16]: what can the great alchemist do for you? (620). «Usuwpation d'identité» of Dofus pour les noobs: a wabbit transformation potion, too hard alone, his colleagues of Amakna (3942: 861 on a hello), the formula not complete yet (3944), the formula, now the ingredients (3945, «Buscar los ingredientes», 10768), the potion done, ready to become a wabbit? (4093), «it works» (10804: the wabbit transformation, 8548, lost in the first fight). «Qui veut la peau du Wabbit ?»: the second one today to ask for the wabbit potion, the formula did not work (4026: 915), wabbit teeth! his stock used up, the ingredients (4033), the potion, ready? (4093, the disguise)."
+      "why": "DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul. Uba Teseo, the alchemist of the workshop [1,16]: what can the great alchemist do for you? (620). «Usuwpation d'identité» of Dofus pour les noobs: a wabbit transformation potion, too hard alone, his colleagues of Amakna (3942: 861 on a hello), the formula not complete yet (3944), the formula, now the ingredients (3945, «Buscar los ingredientes», 10768), the potion done, ready to become a wabbit? (4093), «it works» (10804: the wabbit transformation, 8548, lost in the first fight). «Qui veut la peau du Wabbit ?»: the second one today to ask for the wabbit potion, the formula did not work (4026: 915), wabbit teeth! his stock used up, the ingredients (4033), the potion, ready? (4093, the disguise)."
     },
   {
       "npc": 168,
@@ -35900,9 +35929,11 @@
       "map": 0,
       "opening": 103,
       "lines": [
+        {"message": 5662, "choices": []},
         {
           "message": 103,
           "choices": [
+            {"quest": 113, "reply": 4807, "completesAll": [433, 1674, 1675], "params": [[30, 433], [30, 1674], [30, 1675]], "beforeObjective": 1675, "next": 5662},
             { "reply": 10133, "quest": 765, "afterObjective": 4856, "completes": 4857, "params": [[30, 4857]], "next": 9654 },
             { "reply": 52973, "quest": 2194, "beforeObjective": 16292, "criterion": "PG=3", "next": 40670 },
             { "reply": 36217, "next": 30103, "criterion": "PL>49&Qa!1938&Qf!1938" },
@@ -35949,12 +35980,14 @@
           "choices": []
         }
       ],
-      "why": "Setag, master of the class-3 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 765, objective 4857). «Protección divina» (2194), for the class-3 temple's own: «Estoy de camino al Bosque Maléfico» (52973), madness to go without protection, train against a dopeul and pray to the statue (40670); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40671); then Trimpize at the forest's edge (40672), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52970) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36217), the towers' lair (30103), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36213) starts the quest and sends the character to pray before the class statue (30104, «Encontrar la estatua»); under level 50 he is told to wait (30105) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
+      "why": "DPLN Espion Sombre and quest 113. INFERRED cells and links. Setag takes all three gifts. Divad needs a large soul stone and Moritov. An Osamodas with Soul Capture and an alchemist stand on separate plates, then the owner visits the river bridge. Setag, master of the class-3 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 765, objective 4857). «Protección divina» (2194), for the class-3 temple's own: «Estoy de camino al Bosque Maléfico» (52973), madness to go without protection, train against a dopeul and pray to the statue (40670); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40671); then Trimpize at the forest's edge (40672), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52970) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36217), the towers' lair (30103), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36213) starts the quest and sends the character to pray before the class statue (30104, «Encontrar la estatua»); under level 50 he is told to wait (30105) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»)."
     },
   {
       "lines": [
+        {"message": 7086, "choices": []},
         {
           "choices": [
+            {"reply": 6662, "quest": 426, "completes": 3136, "params": [[30, 3136]], "afterObjective": 10359, "beforeObjective": 3136, "next": 7086},
             {
               "afterObjective": 4892,
               "completes": 4893,
@@ -36283,7 +36316,7 @@
           "quest": 2488
         }
       ],
-      "why": "Amino, master of the class-5 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 774, objective 4893). «Lo que el tiempo se llevó» (1769): «Eludir la cuestión y hablarle del problema de Juan Luis Erra», not enough to go on (24613); «Presentarle el esqueleto de baglitch…», offered with the intact skeleton in the bag (18158, the baglitchs' drop while 11316 is pending), a remote time manipulation (24614); «¿Conoces a alguien que sepa más?», Marty Makzap at the Cania lakes zaap (24978); «Gracias, ¡hasta luego!» (11316). He only looks: the skeleton is for Marty. «Protección divina» (2194), for the class-5 temple's own: «Estoy de camino al Bosque Maléfico» (52901), madness to go without protection, train against a dopeul and pray to the statue (40614); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40615); then Trimpize at the forest's edge (40616), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52902) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36127), the towers' lair (30058), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36123) starts the quest and sends the character to pray before the class statue (30059, «Encontrar la estatua»); under level 50 he is told to wait (30060) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»). «La encargada de los zaaps» (1571; Dofus pour les noobs («Le maître des zaaps»)): «Quiero ver a la encargada de los zaaps» (22894) after the Commander's errand; «Tiene que ver con la Orden de los Viajeros Dimensionales» (22889) is the answer that sends the player on (19208-19209, «Gracias, me voy a la isla de Otomai» 22895 = 9089). INFERRED order of the replies: the client carries sentences and answers but not which go together."
+      "why": "DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul. Amino, master of the class-5 temple: «Faire preuve de son dévouement» (Dofus pour les noobs, Dévotion) once the Envoyée has sent the character, and the line that sends the character to the temple's book (quest 774, objective 4893). «Lo que el tiempo se llevó» (1769): «Eludir la cuestión y hablarle del problema de Juan Luis Erra», not enough to go on (24613); «Presentarle el esqueleto de baglitch…», offered with the intact skeleton in the bag (18158, the baglitchs' drop while 11316 is pending), a remote time manipulation (24614); «¿Conoces a alguien que sepa más?», Marty Makzap at the Cania lakes zaap (24978); «Gracias, ¡hasta luego!» (11316). He only looks: the skeleton is for Marty. «Protección divina» (2194), for the class-5 temple's own: «Estoy de camino al Bosque Maléfico» (52901), madness to go without protection, train against a dopeul and pray to the statue (40614); the creatures' aggressiveness the blessing lowers and Wally Oluconom's notes (40615); then Trimpize at the forest's edge (40616), and «Tomar buena nota y marcharte a ver al adiestrador de dopeuls» (52902) is 16292 (Dofus pour les noobs, «Protection divine»). «La colère des dieux» (1938): the temple master's «Hablar de las torres de la Hermandad de los Olvidados.» (36127), the towers' lair (30058), «Estoy listo para enfrentarme a los soldados de la Hermandad.» (36123) starts the quest and sends the character to pray before the class statue (30059, «Encontrar la estatua»); under level 50 he is told to wait (30060) (Dofus pour les noobs («La colère des dieux»): «La quête se lance auprès du maître de votre temple de classe en lui parlant Évoquer les Tours de la Fratrie des Oubliés puis Répondre que vous êtes prêt»). «La encargada de los zaaps» (1571; Dofus pour les noobs («Le maître des zaaps»)): «Quiero ver a la encargada de los zaaps» (22894) after the Commander's errand; «Tiene que ver con la Orden de los Viajeros Dimensionales» (22889) is the answer that sends the player on (19208-19209, «Gracias, me voy a la isla de Otomai» 22895 = 9089). INFERRED order of the replies: the client carries sentences and answers but not which go together."
     },
   {
       "npc": 40,
@@ -80198,6 +80231,8 @@
       "map": 0,
       "opening": 5123,
       "lines": [
+        {"message": 7090, "choices": [{"reply": 6668, "quest": 424, "beforeObjective": 3139, "afterObjective": 1699, "next": 7091, "holds": 9532, "criterion": "Qa!474&Qf!474"}]},
+        {"message": 7091, "choices": [{"reply": 6670, "quest": 424, "completes": 3139, "params": [[30, 3139]], "afterObjective": 1699, "beforeObjective": 3139, "gives": 10318, "holds": 9532, "criterion": "Qa!474&Qf!474"}]},
         {"message": 5124, "choices": []},
         {"message": 22438, "choices": []},
         {"message": 4733, "choices": []},
@@ -80206,6 +80241,7 @@
         {"message": 22191, "choices": [{"reply": 26721, "quest": 322, "completes": 10293, "params": [[30, 10293]], "afterObjective": 10292, "beforeObjective": 10293, "next": 22192}]},
         {"message": 22192, "choices": []},
         { "message": 5123, "choices": [
+            {"reply": 6666, "quest": 424, "beforeObjective": 3139, "afterObjective": 1699, "next": 7090, "holds": 9532, "criterion": "Qa!474&Qf!474"},
             {"reply": 4328, "quest": 352, "completes": 3392, "params": [[30, 3392]], "afterObjective": 1371, "beforeObjective": 3392, "gives": 9320, "next": 5124},
             {"reply": 27013, "quest": 332, "completes": 10376, "params": [[30, 10376]], "afterObjective": 10375, "beforeObjective": 10376, "next": 22438},
             {"reply": 5994, "quest": 323, "completes": 2914, "params": [[30, 2914]], "beforeObjective": 2914, "next": 4733},
@@ -80213,7 +80249,7 @@
             {"reply": 26723, "quest": 322, "afterObjective": 10292, "beforeObjective": 10293, "criterion": "PO=10060", "next": 22190}
           ] }
       ],
-      "why": "DPLN Le trou d'Uk. INFERRED investigators, skull tile, dialogue links, contracts and their answers. Class and sex determine Sacri Zo's terms. Current Ledrob placement. Native drops from 106, 301, 150 and 1156. DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424. DPLN Le Marteau des Chus. INFERRED links, cells and placements. Three guards, native alchemy recipe, two distinct qualifying order members, a four-player cap and an optional visit to Domen. DPLN Poignée d'amour. INFERRED links, potion targets in Oli's workshop and route through fountain 502282 with wand 17460. Recipe, combat drop and objectives from the client. The dark hornbeam encounter uses standard combat. As the official server says it, with no quest under way.",
+      "why": "DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN Le trou d'Uk. INFERRED investigators, skull tile, dialogue links, contracts and their answers. Class and sex determine Sacri Zo's terms. Current Ledrob placement. Native drops from 106, 301, 150 and 1156. DPLN Le roi Estitch and Tofus. INFERRED links, cells, mask route, final ritual and trooll encounter. The current pier is 167381514. Keep the mask. Vial 17528 precedes the clover and ritual. Trooll 1162 drops sample 10424. DPLN Le Marteau des Chus. INFERRED links, cells and placements. Three guards, native alchemy recipe, two distinct qualifying order members, a four-player cap and an optional visit to Domen. DPLN Poignée d'amour. INFERRED links, potion targets in Oli's workshop and route through fountain 502282 with wand 17460. Recipe, combat drop and objectives from the client. The dark hornbeam encounter uses standard combat. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -80695,6 +80731,10 @@
       "map": 0,
       "opening": 1126,
       "lines": [
+        {"message": 21898, "choices": [{"reply": 26353, "quest": 125, "completes": 10189, "params": [[30, 10189]], "afterObjective": 10188, "beforeObjective": 10189, "next": 21899, "criterion": "PO=449,12", "gives": 17268, "alsoGives": [17269]}]},
+        {"message": 21899, "choices": []},
+        {"message": 21897, "choices": []},
+        {"message": 21895, "choices": []},
         {"message": 23570, "choices": [{"reply": 28308, "quest": 1726, "completes": 10896, "params": [[30, 10896]], "afterObjective": 10895, "beforeObjective": 10896}]},
         {"message": 23575, "choices": []},
         {"message": 4773, "choices": [{"reply": 6063, "quest": 324, "completes": 2937, "params": [[30, 2937]], "afterObjective": 2936, "beforeObjective": 2937, "buyPrice": 2000, "gives": 10067, "next": 6695}, {"reply": 6063, "quest": 324, "afterObjective": 2937, "beforeObjective": 2938, "buyPrice": 2000, "gives": 10067, "next": 6695}, {"reply": 6064}]},
@@ -80706,6 +80746,9 @@
         {"message": 21130, "choices": []},
         {"message": 21131, "choices": []},
         { "message": 1126, "choices": [
+            {"reply": 26352, "quest": 125, "beforeObjective": 10189, "afterObjective": 10188, "next": 21898, "criterion": "PO=449,12"},
+            {"reply": 26351, "quest": 125, "completes": 10188, "params": [[30, 10188]], "afterObjective": 10187, "beforeObjective": 10188, "next": 21897, "holds": 17267},
+            {"reply": 26349, "quest": 125, "completes": 10126, "params": [[30, 10126]], "beforeObjective": 10126, "next": 21895, "holds": 17266},
             {"reply": 28309, "quest": 1726, "beforeObjective": 10896, "afterObjective": 10895, "next": 23570},
             {"quest": 1726, "reply": 28314, "completesAll": [10898, 10899], "params": [[30, 10898], [30, 10899]], "afterObjective": 10897, "beforeObjective": 10899, "criterion": "PO=467&PO=11919", "gives": 17793, "next": 23575},
             {"reply": 6062, "quest": 324, "afterObjective": 2936, "beforeObjective": 2938, "next": 4773},
@@ -80715,7 +80758,7 @@
             {"reply": 25418, "quest": 408, "afterObjective": 9907, "beforeObjective": 9908, "completesAll": [9908, 9909], "criterion": "PO=16875&PO=2355", "next": 21131}
           ] }
       ],
-      "why": "DPLN Chaud devant ! and JOL. INFERRED links, cells and Rafnif encounter. Use Gisgoul's adjacent chamber. Require rope and mask on the native descent. Jacques charges 150000, Lako takes both resources. The lockpick is shown only. DPLN Plus, plus de puissance ! and Tofus. INFERRED links, ladder, smithmagus cell, opening conditions and blade progression. The supplied objective references retired map 8912934. Use the actual interior at [-22,36], map 214436872. One key per admission. Allow giving up after the first nightmare. DPLN L'épée, ça sent mauvais. INFERRED links, assisting cells, Ax's bench and passage timing. Water 9231 drops on Hordemons. Giny route 515665 to Ax's hidden workshop. Client recipe 10065. The giver may purify the water via Domen. DPLN Un assassin... à Bonta ? and Un dentier pour l'ami Mak. INFERRED links from client messages 48502-09, 21129-31. The poison is the sole prop of the exit room. The plants are 489545 at the lake, excluding resources and edge arrows. As the official server says it, with no quest under way.",
+      "why": "DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted. DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted. DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted. DPLN Chaud devant ! and JOL. INFERRED links, cells and Rafnif encounter. Use Gisgoul's adjacent chamber. Require rope and mask on the native descent. Jacques charges 150000, Lako takes both resources. The lockpick is shown only. DPLN Plus, plus de puissance ! and Tofus. INFERRED links, ladder, smithmagus cell, opening conditions and blade progression. The supplied objective references retired map 8912934. Use the actual interior at [-22,36], map 214436872. One key per admission. Allow giving up after the first nightmare. DPLN L'épée, ça sent mauvais. INFERRED links, assisting cells, Ax's bench and passage timing. Water 9231 drops on Hordemons. Giny route 515665 to Ax's hidden workshop. Client recipe 10065. The giver may purify the water via Domen. DPLN Un assassin... à Bonta ? and Un dentier pour l'ami Mak. INFERRED links from client messages 48502-09, 21129-31. The poison is the sole prop of the exit room. The plants are 489545 at the lake, excluding resources and edge arrows. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -80881,6 +80924,17 @@
         { "criterion": "Ps=2&Pr=18&Pa>19", "message": 47975 }
       ],
       "lines": [
+        {"message": 47992, "choices": [{"reply": 63857, "quest": 426, "completes": 1700, "params": [[30, 1700]], "afterObjective": 1701, "beforeObjective": 1700}]},
+        {"message": 47991, "choices": [{"reply": 63855, "quest": 426, "completes": 10359, "params": [[30, 10359]], "afterObjective": 10358, "beforeObjective": 10359, "holds": 9532}]},
+        {"message": 47990, "choices": [{"reply": 63853, "startsQuest": 426, "params": [[34, 426]]}]},
+        {"message": 47989, "choices": [{"reply": 63851, "quest": 125, "completes": 10191, "params": [[30, 10191]], "afterObjective": 10190, "beforeObjective": 10191, "holds": 17270, "takes": 17269}]},
+        {"message": 47987, "choices": [{"reply": 63849, "next": 47988}]},
+        {"message": 47988, "choices": [{"reply": 63848, "startsQuest": 125, "params": [[34, 125]], "gives": 17266}]},
+        {"message": 47986, "choices": [{"reply": 63846, "quest": 113, "completes": 1679, "params": [[30, 1679]], "afterObjective": 1678, "beforeObjective": 1679}]},
+        {"message": 47985, "choices": [{"reply": 63844, "quest": 113, "completes": 1676, "params": [[30, 1676]], "afterObjective": 1675, "beforeObjective": 1676}]},
+        {"message": 47982, "choices": [{"reply": 63842, "next": 47983}]},
+        {"message": 47983, "choices": [{"reply": 63841, "next": 47984}]},
+        {"message": 47984, "choices": [{"reply": 63840, "startsQuest": 113, "params": [[34, 113]]}]},
         {"message": 47995, "choices": [{"reply": 63862, "quest": 1921, "completes": 13386, "params": [[30, 13386]], "afterObjective": 13385, "beforeObjective": 13386}]},
         {"message": 47993, "choices": [{"reply": 63860, "next": 47994}]},
         {"message": 47994, "choices": [{"reply": 63859, "startsQuest": 1921, "params": [[34, 1921]]}]},
@@ -80893,6 +80947,16 @@
         {
           "message": 47880,
           "choices": [
+            {"reply": 63858, "quest": 426, "beforeObjective": 1700, "afterObjective": 1701, "next": 47992},
+            {"reply": 63856, "quest": 426, "beforeObjective": 10359, "afterObjective": 10358, "next": 47991, "holds": 9532},
+            {"reply": 63854, "next": 47990, "beforeQuest": 426, "criterion": "Ps=2&Pr=31&QF>125,0&Pa>79"},
+            {"reply": 63852, "quest": 125, "beforeObjective": 10191, "afterObjective": 10190, "next": 47989, "holds": 17270},
+            {"reply": 63850, "next": 47987, "beforeQuest": 125, "criterion": "Ps=2&Pr=30&Qf=113&Pa>59"},
+            {"reply": 63847, "quest": 113, "beforeObjective": 1679, "afterObjective": 1678, "next": 47986},
+            {"reply": 63845, "quest": 113, "beforeObjective": 1676, "afterObjective": 1675, "next": 47985},
+            {"reply": 63843, "next": 47982, "beforeQuest": 113, "criterion": "Ps=2&Pr=29&Qf=438&Pa>39"},
+            {"reply": 63863, "quest": 1921, "beforeObjective": 13386, "afterObjective": 13385, "next": 47995},
+            {"reply": 63861, "next": 47993, "beforeQuest": 1921, "criterion": "Ps=2&Pr=32&Qf=426&Pa>99"},
             {"reply": 63872, "quest": 474, "completes": 3275, "params": [[30, 3275]], "afterObjective": 3274, "beforeObjective": 3275, "next": 48000},
             {"reply": 63874, "quest": 474, "completes": 3280, "params": [[30, 3280]], "afterObjective": 3279, "beforeObjective": 3280, "next": 48001},
             {"reply": 63875, "quest": 474, "beforeObjective": 3281, "afterObjective": 3280, "next": 47999},
@@ -80904,8 +80968,6 @@
         {
           "message": 47975,
           "choices": [
-            {"reply": 63863, "quest": 1921, "beforeObjective": 13386, "afterObjective": 13385, "next": 47995},
-            {"reply": 63861, "next": 47993, "beforeQuest": 1921, "criterion": "Pr=32&Qf=426&Pa>99"},
             { "reply": 63830, "next": 47977 },
             { "reply": 63832, "next": 47978 },
             { "reply": 63834, "next": 47979, "beforeQuest": 438, "criterion": "Qa!438&Qf!438&Ps=2&Pr=18&Pa>19" },
@@ -80939,7 +81001,7 @@
           "choices": []
         }
       ],
-      "why": "DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN Gaspiller l'énergie ensemble. INFERRED routes, placements and links. Astrub uses Saketsu's current workshop. Defeat 2725 and the mercenary for follower 10408, then return Hydale. The catalyst is 510895. DPLN Le trou d'Uk. INFERRED investigators, skull tile, dialogue links, contracts and their answers. Class and sex determine Sacri Zo's terms. Current Ledrob placement. Native drops from 106, 301, 150 and 1156. DPLN L'épée, ça sent mauvais. INFERRED links, assisting cells, Ax's bench and passage timing. Water 9231 drops on Hordemons. Giny route 515665 to Ax's hidden workshop. Client recipe 10065. The giver may purify the water via Domen. As the official server says it, with no quest under way. Apprenticeship 438 (Disciple of Brumario (Order of the Rotten Eye, Alse Tocreto; the documents from Paul Itico)): ready line 47975 (Ps=2&Pr=18&Pa>19); ask 63830 -> 47977, about 63832 -> 47978, join 63834 -> 47979, start 63833; hand-over 63837 -> 47980; palace report 63839 -> 47981. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
+      "why": "DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul. DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul. DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul. DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted. DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted. DPLN Espion Sombre and quest 113. INFERRED cells and links. Setag takes all three gifts. Divad needs a large soul stone and Moritov. An Osamodas with Soul Capture and an alchemist stand on separate plates, then the owner visits the river bridge. DPLN Espion Sombre and quest 113. INFERRED cells and links. Setag takes all three gifts. Divad needs a large soul stone and Moritov. An Osamodas with Soul Capture and an alchemist stand on separate plates, then the owner visits the river bridge. DPLN Espion Sombre and quest 113. INFERRED cells and links. Setag takes all three gifts. Divad needs a large soul stone and Moritov. An Osamodas with Soul Capture and an alchemist stand on separate plates, then the owner visits the river bridge. DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN Gaspiller l'énergie ensemble. INFERRED routes, placements and links. Astrub uses Saketsu's current workshop. Defeat 2725 and the mercenary for follower 10408, then return Hydale. The catalyst is 510895. DPLN Le trou d'Uk. INFERRED investigators, skull tile, dialogue links, contracts and their answers. Class and sex determine Sacri Zo's terms. Current Ledrob placement. Native drops from 106, 301, 150 and 1156. DPLN L'épée, ça sent mauvais. INFERRED links, assisting cells, Ax's bench and passage timing. Water 9231 drops on Hordemons. Giny route 515665 to Ax's hidden workshop. Client recipe 10065. The giver may purify the water via Domen. As the official server says it, with no quest under way. Apprenticeship 438 (Disciple of Brumario (Order of the Rotten Eye, Alse Tocreto; the documents from Paul Itico)): ready line 47975 (Ps=2&Pr=18&Pa>19); ask 63830 -> 47977, about 63832 -> 47978, join 63834 -> 47979, start 63833; hand-over 63837 -> 47980; palace report 63839 -> 47981. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 1011,
@@ -81093,6 +81155,23 @@
         { "criterion": "Ps=2&Pr=18&Pa>19", "message": 47930 }
       ],
       "lines": [
+        {"message": 47972, "choices": [{"reply": 63823, "quest": 424, "completes": 3140, "params": [[30, 3140]], "afterObjective": 3139, "beforeObjective": 3140, "criterion": "PO=9532&PO=10318", "takesAll": [9532, 10318]}]},
+        {"message": 47971, "choices": [{"reply": 63821, "quest": 424, "completes": 1699, "params": [[30, 1699]], "afterObjective": 1698, "beforeObjective": 1699, "holds": 9532}]},
+        {"message": 47969, "choices": [{"reply": 63819, "quest": 424, "beforeObjective": 1697, "afterObjective": 10355, "next": 47970}]},
+        {"message": 47970, "choices": [{"reply": 63818, "quest": 424, "completes": 1697, "params": [[30, 1697]], "afterObjective": 10355, "beforeObjective": 1697, "gives": 9558}]},
+        {"message": 47966, "choices": [{"reply": 63811, "startsQuest": 424, "params": [[34, 424]]}]},
+        {"message": 47967, "choices": [{"reply": 63813, "startsQuest": 424, "params": [[34, 424]]}]},
+        {"message": 47968, "choices": [{"reply": 63815}]},
+        {"message": 47948, "choices": [{"reply": 63779, "quest": 124, "completes": 1666, "params": [[30, 1666]], "afterObjective": 2969, "beforeObjective": 1666}]},
+        {"message": 47946, "choices": [{"reply": 63776, "quest": 124, "beforeObjective": 1664, "afterObjective": 434, "next": 47947}]},
+        {"message": 47947, "choices": [{"reply": 63778, "quest": 124, "completes": 1664, "params": [[30, 1664]], "afterObjective": 434, "beforeObjective": 1664, "gives": 9530}]},
+        {"message": 47945, "choices": [{"reply": 63774, "startsQuest": 124, "params": [[34, 124]]}]},
+        {"message": 47943, "choices": [{"reply": 63773, "quest": 114, "completes": 1638, "params": [[30, 1638]], "afterObjective": 1637, "beforeObjective": 1638}]},
+        {"message": 47944, "choices": [{"reply": 63772}]},
+        {"message": 47941, "choices": [{"reply": 63768, "next": 47942}]},
+        {"message": 47942, "choices": [{"reply": 63767, "startsQuest": 114, "params": [[34, 114]]}]},
+        {"message": 48008, "choices": [{"reply": 63889}]},
+        {"message": 48007, "choices": [{"reply": 63888, "quest": 113, "completes": 1677, "params": [[30, 1677]], "afterObjective": 1676, "beforeObjective": 1677}]},
         {"message": 48005, "choices": [{"reply": 63882, "quest": 1920, "completes": 13360, "params": [[30, 13360]], "afterObjective": 13359, "beforeObjective": 13360}]},
         {"message": 48003, "choices": [{"reply": 63880, "next": 48004}]},
         {"message": 48004, "choices": [{"reply": 63879, "startsQuest": 1920, "params": [[34, 1920]]}]},
@@ -81112,6 +81191,22 @@
         {
           "message": 47926,
           "choices": [
+            {"reply": 63824, "quest": 424, "beforeObjective": 3140, "afterObjective": 3139, "next": 47972, "criterion": "PO=9532&PO=10318"},
+            {"reply": 63822, "quest": 424, "beforeObjective": 1699, "afterObjective": 1698, "next": 47971, "holds": 9532},
+            {"reply": 63820, "quest": 424, "beforeObjective": 1697, "afterObjective": 10355, "next": 47969},
+            {"reply": 63812, "next": 47966, "beforeQuest": 424, "criterion": "Ps=2&Pr=26&QF>124,0&Pa>79&PS=0"},
+            {"reply": 63814, "next": 47967, "beforeQuest": 424, "criterion": "Ps=2&Pr=26&QF>124,0&Pa>79&PS=1"},
+            {"reply": 63816, "quest": 424, "beforeObjective": 3133, "afterObjective": 1693, "next": 47968},
+            {"reply": 63780, "quest": 124, "beforeObjective": 1666, "afterObjective": 2969, "next": 47948},
+            {"reply": 63777, "quest": 124, "beforeObjective": 1664, "afterObjective": 434, "next": 47946},
+            {"reply": 63775, "next": 47945, "beforeQuest": 124, "criterion": "Ps=2&Pr=25&Qf=114&Pa>59"},
+            {"reply": 63770, "quest": 114, "beforeObjective": 1638, "afterObjective": 1637, "next": 47943},
+            {"quest": 114, "reply": 63771, "completesAll": [1634, 1635, 1636], "params": [[30, 1634], [30, 1635], [30, 1636]], "beforeObjective": 1636, "afterObjective": 415, "next": 47944, "gives": 9529, "takes": 10091, "criterion": "PO=10091&PO=14443&PO=519,5&PO=9528"},
+            {"reply": 63769, "next": 47941, "beforeQuest": 114, "criterion": "Ps=2&Pr=24&Qf=437&Pa>39"},
+            {"quest": 113, "reply": 63890, "completesAll": [2957, 2972], "params": [[30, 2957], [30, 2972]], "criterion": "PO=9688&PO=10082", "afterObjective": 1677, "beforeObjective": 2972, "takes": 10082, "next": 48008},
+            {"reply": 63887, "quest": 113, "beforeObjective": 1677, "afterObjective": 1676, "next": 48007},
+            {"reply": 63883, "quest": 1920, "beforeObjective": 13360, "afterObjective": 13359, "next": 48005},
+            {"reply": 63881, "next": 48003, "beforeQuest": 1920, "criterion": "Ps=2&Pr=27&Qf=424&Pa>99"},
             {"reply": 63897, "quest": 1724, "beforeObjective": 10868, "afterObjective": 10867, "next": 48011},
             {"reply": 63940, "quest": 324, "afterObjective": 10296, "beforeObjective": 2936, "next": 48033},
             {"reply": 63932, "quest": 327, "completes": 1239, "params": [[30, 1239]], "afterObjective": 1237, "beforeObjective": 1239, "next": 48030},
@@ -81127,8 +81222,6 @@
         {
           "message": 47930,
           "choices": [
-            {"reply": 63883, "quest": 1920, "beforeObjective": 13360, "afterObjective": 13359, "next": 48005},
-            {"reply": 63881, "next": 48003, "beforeQuest": 1920, "criterion": "Pr=27&Qf=424&Pa>99"},
             { "reply": 63750, "next": 47932 },
             { "reply": 63756, "next": 47935 },
             { "reply": 63760, "next": 47936, "beforeQuest": 437, "criterion": "Qa!437&Qf!437&Ps=2&Pr=18&Pa>19" },
@@ -81161,7 +81254,7 @@
           "choices": []
         }
       ],
-      "why": "DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN L'habit ne fait pas le moine. INFERRED links. Divad returns the same book to show Oz, Prim and Henri before Uk keeps it. Blok at the guild replaces the Bonta route through Musa. DPLN Plus, plus de puissance ! and Tofus. INFERRED links, ladder, smithmagus cell, opening conditions and blade progression. The supplied objective references retired map 8912934. Use the actual interior at [-22,36], map 214436872. One key per admission. Allow giving up after the first nightmare. DPLN L'épée, ça sent mauvais. INFERRED links, assisting cells, Ax's bench and passage timing. Water 9231 drops on Hordemons. Giny route 515665 to Ax's hidden workshop. Client recipe 10065. The giver may purify the water via Domen. DPLN Allez, ce fer and Tofus 71-80. INFERRED links, cells and station assignments. Ritual requires another Brakmarian of rank 26-28 and ten iron. Actual recipes 17442-44 and 10046, curse and spirit from native drops. DPLN L'épée maudite and Tofus 71-80. Client 47569-75, 48031, 48776-78. INFERRED links, alternate Divad hand-in and chest 502024 in the mine. The container from recipe 10041 is spent once. DPLN Le puits sans fond. Client 48614-17, 48016-19. INFERRED links. The six native crusher recipes supply the three stones. Divad takes three cubitus. As the official server says it, with no quest under way. Apprenticeship 437 (Disciple of Hecate (Order of the Insane Spirit, Divad Dleifrepok; the golden snake from Gangsterist)): ready line 47930 (Ps=2&Pr=18&Pa>19); ask 63750 -> 47932, about 63756 -> 47935, join 63760 -> 47936, start 63758; hand-over 63764 -> 47939; palace report 63766 -> 47940. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
+      "why": "DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN Maitre des Sevices. INFERRED placements and links. Commit the materials together after the dialogue to avoid charging twice on interruption. The left spring treats the potion. Grassimore is at Gisgoul after mission 64, otherwise use the library. DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion. DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion. DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion. DPLN Apprenti Sombre. INFERRED dialogue links. Read the library book and take notes, collect Lear's amulet from a Gloutovore and brew the resurrection potion with Divad before visiting the prison. DPLN Apprenti Sombre. INFERRED dialogue links. Read the library book and take notes, collect Lear's amulet from a Gloutovore and brew the resurrection potion with Divad before visiting the prison. DPLN Apprenti Sombre. INFERRED dialogue links. Read the library book and take notes, collect Lear's amulet from a Gloutovore and brew the resurrection potion with Divad before visiting the prison. DPLN Espion Sombre and quest 113. INFERRED cells and links. Setag takes all three gifts. Divad needs a large soul stone and Moritov. An Osamodas with Soul Capture and an alchemist stand on separate plates, then the owner visits the river bridge. DPLN Espion Sombre and quest 113. INFERRED cells and links. Setag takes all three gifts. Divad needs a large soul stone and Moritov. An Osamodas with Soul Capture and an alchemist stand on separate plates, then the owner visits the river bridge. DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help. DPLN L'habit ne fait pas le moine. INFERRED links. Divad returns the same book to show Oz, Prim and Henri before Uk keeps it. Blok at the guild replaces the Bonta route through Musa. DPLN Plus, plus de puissance ! and Tofus. INFERRED links, ladder, smithmagus cell, opening conditions and blade progression. The supplied objective references retired map 8912934. Use the actual interior at [-22,36], map 214436872. One key per admission. Allow giving up after the first nightmare. DPLN L'épée, ça sent mauvais. INFERRED links, assisting cells, Ax's bench and passage timing. Water 9231 drops on Hordemons. Giny route 515665 to Ax's hidden workshop. Client recipe 10065. The giver may purify the water via Domen. DPLN Allez, ce fer and Tofus 71-80. INFERRED links, cells and station assignments. Ritual requires another Brakmarian of rank 26-28 and ten iron. Actual recipes 17442-44 and 10046, curse and spirit from native drops. DPLN L'épée maudite and Tofus 71-80. Client 47569-75, 48031, 48776-78. INFERRED links, alternate Divad hand-in and chest 502024 in the mine. The container from recipe 10041 is spent once. DPLN Le puits sans fond. Client 48614-17, 48016-19. INFERRED links. The six native crusher recipes supply the three stones. Divad takes three cubitus. As the official server says it, with no quest under way. Apprenticeship 437 (Disciple of Hecate (Order of the Insane Spirit, Divad Dleifrepok; the golden snake from Gangsterist)): ready line 47930 (Ps=2&Pr=18&Pa>19); ask 63750 -> 47932, about 63756 -> 47935, join 63760 -> 47936, start 63758; hand-over 63764 -> 47939; palace report 63766 -> 47940. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 4197,
@@ -90754,9 +90847,14 @@
       "map": 0,
       "opening": 5155,
       "lines": [
-        { "message": 5155, "choices": [] }
+        {"message": 7088, "choices": []},
+        {"message": 7087, "choices": []},
+        { "message": 5155, "choices": [
+            {"reply": 6664, "quest": 426, "completes": 3138, "params": [[30, 3138]], "afterObjective": 10363, "beforeObjective": 3138, "next": 7088, "criterion": "PO=9532&PO=10317"},
+            {"reply": 6663, "quest": 426, "completes": 3137, "params": [[30, 3137]], "afterObjective": 3136, "beforeObjective": 3137, "next": 7087, "gives": 10316}
+          ] }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul. DPLN Psychopathe and GuideDofus. INFERRED placement, three Bonta guards and dialogue links. Find the note at Ougah, defeat the tower guards, show the statuette, learn the oil recipe, gather two Brouture drops and place the treated statuette at Gisgoul. As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {

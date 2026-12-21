@@ -660,7 +660,7 @@ played through.
 | Bonta Alignment | `███░░░░░░░` **26%** | 30/115 |
 | Kwismas | `██████████` **100%** | 79/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
-| Brakmar Alignment | `█░░░░░░░░░` **8%** | 10/120 |
+| Brakmar Alignment | `██████████` **100%** | 120/120 |
 | Eliocalypse | `███░░░░░░░` **30%** | 9/30 |
 | Koalak Mountain | `██████████` **100%** | 7/7 |
 | Osavora | `██████████` **100%** | 21/21 |
@@ -675,7 +675,9 @@ played through.
 | Nimaltopia | `██████████` **100%** | 7/7 |
 | Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **79.9%** | **1578/1976** |
+| **All quests** | **85.4%** | **1688/1976** |
+
+[Brakmar alignment](docs/brakmar-alignment-quest-validation.md) covers 120 client completions across the missions, mutually exclusive choices and three orders. The report lists final payments and explains the test assistance used.
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.

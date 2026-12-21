@@ -902,7 +902,7 @@ namespace Jondo.Unity.World.Quests
             // A beat binding's element brings its monsters out (the old stump of «Restauración rápida»),
             // or takes the character to where they are fought (the Purple Dofus's stele).
             if (binding.Kind != QuestBindingKind.Click
-                && !(binding.Kind == QuestBindingKind.Beat && (binding.SpawnsMonster != 0 || binding.Fight != null)))
+                && !(binding.Kind == QuestBindingKind.Beat && (binding.SpawnsMonster != 0 || binding.Fight != null || binding.ShowsNpc != 0)))
             {
                 IndexProps(binding);
                 return;

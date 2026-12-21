@@ -28,6 +28,15 @@ namespace Jondo.Unity.Tests.World
             => Assert.Equal(job, Jondo.Unity.Server.Handlers.InteractiveActionHandler.CauldronStationJob(element));
 
         [Fact]
+        public void Underground_plates_require_both_helpers_to_stay_above()
+        {
+            var gate = new PlateGates.Gate { MapId = 12, Plates = [1, 2, 3, 4], RemoteMap = 34, RemotePlates = [1, 2] };
+            Assert.False(gate.Covered([(12,1,1), (12,2,2), (12,3,3), (12,4,4), (34,1,5)]));
+            Assert.False(gate.Covered([(12,1,1), (12,2,2), (12,3,3), (12,4,4), (34,1,5), (34,2,4)]));
+            Assert.True(gate.Covered([(12,1,1), (12,2,2), (12,3,3), (12,4,4), (34,1,5), (34,2,6)]));
+        }
+
+        [Fact]
         public void A_letter_only_counts_on_its_own_plate()
         {
             var gate = new PlateGates.Gate { Plates = [352, 270, 414, 426], PlateCriteria = ["PO=17277", "PO=17278", "PO=17279", "PO=17278"] };

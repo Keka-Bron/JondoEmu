@@ -48,6 +48,9 @@
     }
   ],
   "passages": [
+    {"map": 85721601, "cell": 481, "toMap": 75500290, "toCell": 150, "why": "DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion."},
+    {"map": 85721603, "cell": 479, "toMap": 85721601, "toCell": 116, "why": "DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion."},
+    {"map": 85722625, "cell": 478, "toMap": 85721601, "toCell": 164, "why": "DPLN Adepte des Douleurs and Maitre des Sevices. INFERRED cells and links. Founoroshi drops the tongue only with the enchanted rod. Two people above and four rope holders below must stand together. The right spring treats the tongue, the left one the potion."},
     {"map": 184811527, "cell": 406, "toMap": 184943623, "toCell": 376, "why": "DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help."},
     {"map": 184811527, "cell": 420, "toMap": 184943623, "toCell": 376, "why": "DPLN order 5 (Heros de l'Apocalypse, Gardien des Tortures, Maitre des Ombres). INFERRED transitions, cells, grades, timings and secondary rosters. Three independent wells. The solo fight is personal, then three different orders must coordinate, either faction may help."},
     {"map": 184943617, "cell": 353, "toMap": 177209344, "toCell": 431, "why": "DPLN La danse macabre. INFERRED locations of the spike holes in the first room and destination at the portal."},

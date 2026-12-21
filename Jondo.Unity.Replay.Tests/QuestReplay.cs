@@ -509,6 +509,9 @@ namespace Jondo.Unity.Replay.Tests
             if (missing > 0 && await Equipment.GiveAsync(_session, item, missing) && !Fought(item)) _handed = true;
         }
 
+        private static readonly Lazy<HashSet<int>> Gatherable = new(() =>
+            Interactives.MapIds.SelectMany(Resources.On).Select(r => r.ItemId).ToHashSet());
+
         private static bool Fought(int item) => item == 0 || Dropped.Value.Contains(item) || Sold.Value.Contains(item);
 
         /// <summary>
@@ -1097,6 +1100,26 @@ namespace Jondo.Unity.Replay.Tests
                                     choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
                 }
+            // The resurrection mixture combines drops with a crafted healer potion.
+            if (quest.Id == 114 && objective.Id is 1634 or 1635 or 1636 && Equipment.HowMany(_session, 14443) == 0)
+                fetched |= await CraftQuestItemAsync(14443, 23, 26, 50, 192937988, 515516);
+            // Joint deliveries can mix drops with harvests. Source the actual quantities
+            // for the whole reply before trying it, as for crafting ingredients below.
+            // Leave anything without a drop, shop or harvest node to HandOverAsync.
+            foreach (var (_, _, choice) in RepliesFor(objective.Id))
+            {
+                var joint = choice.Objectives().Distinct().Select(Book.Objective)
+                    .Where(o => o is { TypeId: 3, ItemId: > 0 }).ToList();
+                if (joint.Count < 2) continue;
+                // A finished craft can share the reply with a drop (Ougah and
+                // the potion). Require a source only for the stacks still missing.
+                var remaining = joint.GroupBy(o => o!.ItemId)
+                    .Select(g => (Item: g.Key, Missing: g.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(_session, g.Key)))
+                    .Where(part => part.Missing > 0).ToArray();
+                if (!remaining.All(part => Fought(part.Item) || Gatherable.Value.Contains(part.Item))) continue;
+                foreach (var part in remaining)
+                    fetched |= await Equipment.GiveAsync(_session, part.Item, part.Missing);
+            }
             return fetched;
         }
 

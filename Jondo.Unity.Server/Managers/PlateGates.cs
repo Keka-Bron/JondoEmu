@@ -62,6 +62,20 @@ namespace Jondo.Unity.Server.Managers
             /// the slabs the shape is laid on.
             /// </summary>
             public int[] Plates { get; init; } = Array.Empty<int>();
+            public long RemoteMap { get; init; }
+            public int[] RemotePlates { get; init; } = Array.Empty<int>();
+
+            // The rope holders below and the helpers above have to be present
+            // together. A reconnect must not let one character hold two places.
+            internal bool Covered(IEnumerable<(long Map, int Cell, long Character)> people)
+            {
+                var occupied = people.Where(p => p.Character > 0).GroupBy(p => p.Character)
+                    .Where(g => g.Count() == 1).Select(g => g.Single())
+                    .Select(p => (p.Map, p.Cell)).ToHashSet();
+                return RemoteMap > 0 && RemoteMap != MapId && RemotePlates.Length > 0
+                    && Plates.All(c => occupied.Contains((MapId, c)))
+                    && RemotePlates.All(c => occupied.Contains((RemoteMap, c)));
+            }
 
             /// <summary>Optional individual requirements in the same order as Plates.</summary>
             public string[] PlateCriteria { get; init; } = Array.Empty<string>();
@@ -246,7 +260,26 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task SteppedAsync(long mapId, int cell)
         {
-            if (On(mapId) is not { } gate || gate.Lever != 0 || !gate.Plates.Contains(cell) || IsOpen(mapId)) return;
+            // Either floor can be the last one filled.
+            foreach (var linked in Load().Values)
+            {
+                if (linked.RemoteMap == 0 || linked.Lever != 0) continue;
+                if (!(mapId == linked.MapId && linked.Plates.Contains(cell))
+                    && !(mapId == linked.RemoteMap && linked.RemotePlates.Contains(cell))) continue;
+                if (IsOpen(linked.MapId)) continue;
+                var present = new List<(long Map, int Cell, long Character)>();
+                foreach (long floor in new[] { linked.MapId, linked.RemoteMap })
+                foreach (var player in SessionRegistry.OnMap(floor))
+                {
+                    if (player.State.IsInFight || !player.IsInWorld || player.MapId != floor) continue;
+                    int at = player.State.CellId;
+                    using var context = SessionContext.Push(player);
+                    if (floor == linked.MapId && !linked.Accepts(at, condition => PlayerCriteria.Met(condition, floor))) continue;
+                    present.Add((floor, at, player.State.CharacterId));
+                }
+                if (linked.Covered(present)) await OpenAsync(linked, "both floors occupied");
+            }
+            if (On(mapId) is not { } gate || gate.RemoteMap != 0 || gate.Lever != 0 || !gate.Plates.Contains(cell) || IsOpen(mapId)) return;
 
             var standing = new Dictionary<int, string>();
             foreach (var session in SessionRegistry.OnMap(mapId))
@@ -369,6 +402,8 @@ namespace Jondo.Unity.Server.Managers
                                 Elements = Ints(entry, "elements"),
                                 Obstacles = Ints(entry, "obstacles"),
                                 Plates = Ints(entry, "plates"),
+                                RemoteMap = entry.TryGetProperty("remoteMap", out var remote) ? remote.GetInt64() : 0,
+                                RemotePlates = Ints(entry, "remotePlates"),
                                 PlateCriteria = entry.TryGetProperty("plateCriteria", out var conditions)
                                     ? conditions.EnumerateArray().Select(c => c.GetString() ?? "").ToArray() : [],
                                 Lever = entry.TryGetProperty("lever", out var l) ? l.GetInt32() : 0,
@@ -384,6 +419,15 @@ namespace Jondo.Unity.Server.Managers
                                 Announce = Ints(entry, "announce") is { Length: 2 } said ? (said[0], said[1]) : null,
                                 DrawsState = !entry.TryGetProperty("drawsState", out var ds) || ds.ValueKind != JsonValueKind.False,
                             };
+                            if (gate.RemoteMap != 0 || gate.RemotePlates.Length > 0)
+                            {
+                                if (gate.RemoteMap <= 0 || gate.RemoteMap == gate.MapId || gate.Lever != 0
+                                    || gate.RemotePlates.Length == 0 || gate.Plates.Length == 0
+                                    || gate.RemotePlates.Distinct().Count() != gate.RemotePlates.Length
+                                    || gate.Plates.Distinct().Count() != gate.Plates.Length
+                                    || gate.RemotePlates.Concat(gate.Plates).Any(cell => cell is < 0 or >= 560))
+                                    throw new InvalidDataException($"Invalid linked plates on map {gate.MapId}");
+                            }
                             // A gate shuts cells, or is itself the passage (its elements): the
                             // Kralamoure's has no cell behind it to walk.
                             if (gate.MapId > 0 && gate.Plates.Length > 0 && (gate.Obstacles.Length > 0 || gate.Elements.Length > 0))
