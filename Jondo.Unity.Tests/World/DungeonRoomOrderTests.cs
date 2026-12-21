@@ -272,7 +272,14 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(140776448, DungeonManager.Get(84)?.LastRoom);   // Belly of the Whale - Heart Room
             Assert.Equal(152834048, DungeonManager.Get(90)?.LastRoom);   // Kardorim's Crypt - Kardorim's Tomb
             Assert.Equal(157028352, DungeonManager.Get(91)?.LastRoom);   // LeChouque's Boat - LeChouque's Cabin
-            Assert.Equal(182456320, DungeonManager.Get(96)?.LastRoom);   // Cursed Araknas Temple - Araknas Altar
+            // Client objectives 10839/10849 put Qu'Tan's fight in the Third Room;
+            // 10840/10850 put the following NPC dialogue on the separate altar map.
+            Assert.Equal(182455296, DungeonManager.Get(96)?.LastRoom);
+            var altar = DungeonExitRooms.AfterBoss(182455296);
+            Assert.NotNull(altar);
+            Assert.Equal(96, altar.Dungeon);
+            Assert.Equal(182456320, altar.MapId);
+            Assert.Equal(3225, altar.Npc);
             Assert.Equal(174330368, DungeonManager.Get(100)?.LastRoom);  // Mastodon Cemetery - Final Room
             Assert.Equal(62135816, DungeonManager.Get(61)?.LastRoom);    // Bearbarian Antichamber - Celestial Bearbarian's Chamber
         }

@@ -4,7 +4,7 @@
 
 # JondoEmu 3.8.2.5 — ce qu’il reste à compléter et à valider
 
-**Installation suivie au 21 décembre :** TestRepo utilise le serveur, le launcher et Studio Release **`929906bd`**, après fusion de `upstream/main` (`dedad02c`). Protocole **3.8.2.5**, données La Source et profil portable conservés ; JondoFix v3 inchangé. Les observations natives des 19/20 décembre restent limitées aux builds explicitement indiqués dans leurs preuves : cette publication ne rejoue ni ne ferme leurs parcours. Les contrôles techniques du 21 décembre sont consignés dans [le rapport de synchronisation](docs/main-sync-20261221.md).
+**Installation suivie au 21 décembre au soir :** serveur, launcher et Studio Release **`a7f9e66a`**, fusionnant upstream `d62a623e`. TestRepo conserve le protocole **3.8.2.5**, son client sur D: et son profil portable. Les observations natives restent attachées aux builds indiqués dans leurs preuves ; cette publication ne valide aucun nouveau parcours en jeu. [Rapport de publication et nettoyage](docs/main-sync-20261221-evening.md).
 
 **État vérifié de la nouvelle Release du 19 décembre 2026 :** branche `3.8-experimental`, commit **`a474fe47`**, intégrant main `20c6ab43` et upstream `64c9c1ec`. Installation : `TestRepo-3.8.2.5/Serveur`. Client : `D:\Dragonlord\Jeux\dofus-Client-3.8.2.5`.
 
