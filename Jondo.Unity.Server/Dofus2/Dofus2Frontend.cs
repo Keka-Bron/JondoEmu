@@ -9,14 +9,37 @@ public static class Dofus2Frontend
 {
     public static bool Running { get; private set; }
 
+    /// <summary>How often a server started before the client was installed looks for it again.</summary>
+    internal static readonly TimeSpan LookAgainEvery = TimeSpan.FromSeconds(20);
+
     public static void Start(string? clientFolder = null)
     {
         var client = clientFolder ?? Dofus2Maps.FindClient();
         if (client is null)
         {
-            Dofus2Log.Info("frontend", "no Dofus 2.07 client found (set JONDO_FLASH_CLIENT to its folder): 2.x frontend off");
+            // The launcher installs the 2.07 client while the server is already running, so a
+            // missing client is waited for instead of leaving the 2.x ports shut until a restart.
+            Dofus2Log.Info("frontend", "no Dofus 2.07 client found yet (set JONDO_FLASH_CLIENT to its folder): 2.x frontend waits for it");
+            _ = Task.Run(WaitForClientAsync);
             return;
         }
+        Open(client);
+    }
+
+    private static async Task WaitForClientAsync()
+    {
+        while (!Running)
+        {
+            await Task.Delay(LookAgainEvery);
+            // A client still being unpacked can fail to open: it is tried again on the next round.
+            if (Dofus2Maps.FindClient() is { } client && Open(client, quiet: _warned)) return;
+        }
+    }
+
+    private static bool _warned;
+
+    private static bool Open(string client, bool quiet = false)
+    {
         try
         {
             Dofus2Maps.Open(client);
@@ -37,7 +60,9 @@ public static class Dofus2Frontend
         }
         catch (Exception ex)
         {
-            Dofus2Log.Warn("frontend", $"2.x frontend off: {ex.Message}");
+            if (!quiet) Dofus2Log.Warn("frontend", $"2.x frontend off: {ex.Message}");
+            _warned = true;
         }
+        return Running;
     }
 }

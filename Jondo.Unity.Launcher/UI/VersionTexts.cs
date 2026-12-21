@@ -30,10 +30,10 @@ namespace Jondo.Unity.Launcher.UI
 
         /// <summary>What to know before choosing it; empty for the usual one.</summary>
         public static string Note(Language i, GameVersion game) => game == GameVersion.Stable ? "" :
-            game.IsFlash ? T(i, "En construcción: se entra, se camina y se habla; aún no hay PNJ, monstruos ni combates. Tus cuentas son las mismas; los personajes van aparte. El cliente pide tu cuenta y contraseña.",
-                                "Under construction: you can log in, walk and talk; there are no NPCs, monsters or fights yet. Your accounts are the same; the characters are separate. The client asks for your account and password.",
-                                "En construction : on peut entrer, marcher et parler ; pas encore de PNJ, de monstres ni de combats. Tes comptes sont les mêmes ; les personnages sont à part. Le client demande ton compte et ton mot de passe.",
-                                "Em construção: dá para entrar, andar e conversar; ainda não há NPCs, monstros nem combates. Suas contas são as mesmas; os personagens são separados. O cliente pede sua conta e senha.") :
+            game.IsFlash ? T(i, "En construcción: hay PNJ, misiones, monstruos, mazmorras, combates, zaaps, tiendas, grupos e intercambios; aún falta contenido. Tus cuentas son las mismas; los personajes van aparte. El cliente pide tu cuenta y contraseña.",
+                                "Under construction: NPCs, quests, monsters, dungeons, fights, zaaps, shops, parties and trades are in; some content is still missing. Your accounts are the same; the characters are separate. The client asks for your account and password.",
+                                "En construction : PNJ, quêtes, monstres, donjons, combats, zaaps, boutiques, groupes et échanges sont là ; il manque encore du contenu. Tes comptes sont les mêmes ; les personnages sont à part. Le client demande ton compte et ton mot de passe.",
+                                "Em construção: já há NPCs, missões, monstros, masmorras, combates, zaaps, lojas, grupos e trocas; ainda falta conteúdo. Suas contas são as mesmas; os personagens são separados. O cliente pede sua conta e senha.") :
             T(i, "En pruebas: algunas cosas pueden fallar. Tus cuentas son las mismas; los personajes van aparte.",
                  "Being tried out: some things may fail. Your accounts are the same; the characters are separate.",
                  "En test : certaines choses peuvent échouer. Tes comptes sont les mêmes ; les personnages sont à part.",

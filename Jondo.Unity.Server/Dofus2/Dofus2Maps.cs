@@ -32,7 +32,8 @@ internal static class Dofus2Maps
         return null;
     }
 
-    private static readonly string[] ClientFolderNames = ["Cliente 2.07", "Client 2.07", "Cliente 2.7.6"];
+    // "Dofus 2.07" is where the launcher puts the client beside the server of an installation.
+    private static readonly string[] ClientFolderNames = ["Dofus 2.07", "Cliente 2.07", "Client 2.07", "Cliente 2.7.6"];
 
     private static bool HasMaps(string folder) => File.Exists(Path.Combine(folder, "content", "maps", "maps0.d2p"));
 
