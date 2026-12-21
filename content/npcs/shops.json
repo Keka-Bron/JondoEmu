@@ -63,6 +63,10 @@
     "purchaseConditions": "An optional item criterion gates both catalogue visibility and purchase, scoped to that vendor."
   },
   "shops": [
+    {"npc": 314, "currency": 0, "source": "https://matrix-hub.app/dofus/quetes/au-service-de-danathor", "items": [{"gid": 1732, "price": 6}]},
+    {"npc": 6571, "currency": 0, "source": "https://www.dofuspourlesnoobs.com/la-danse-de-la-dissonance.html", "items": [{"gid": 26059, "price": 2000}]},
+    {"npc": 6572, "currency": 0, "source": "https://www.dofuspourlesnoobs.com/la-danse-de-la-dissonance.html", "items": [{"gid": 26061, "price": 2000}]},
+    {"npc": 6221, "currency": 0, "source": "https://www.dofuspourlesnoobs.com/un-vrai-petit-garcon.html", "items": [{"gid": 25281, "price": 20}]},
     {"npc": 1524, "currency": 12838, "items": [{"gid": 29476, "price": 100}], "why": "DPLN Île de Nowel, Récompenses et Cosmétiques. Confirmed offers only. Each title costs 100 of the corresponding chocolate coin. Gluciol also offers the Hirsute pattern after Des chants de Nowel and Gowelan after all three special achievements."},
     {"npc": 1525, "currency": 12839, "items": [{"gid": 29477, "price": 100}], "why": "DPLN Île de Nowel, Récompenses et Cosmétiques. Confirmed offers only. Each title costs 100 of the corresponding chocolate coin. Gluciol also offers the Hirsute pattern after Des chants de Nowel and Gowelan after all three special achievements."},
     {"npc": 1526, "currency": 12840, "items": [{"gid": 29478, "price": 100}, {"gid": 20669, "price": 100, "criterion": "OA=2005"}, {"gid": 29456, "price": 200, "criterion": "OA=6271&OA=6272&OA=6273"}], "why": "DPLN Île de Nowel, Récompenses et Cosmétiques. Confirmed offers only. Each title costs 100 of the corresponding chocolate coin. Gluciol also offers the Hirsute pattern after Des chants de Nowel and Gowelan after all three special achievements."},

@@ -29,6 +29,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (action.Kind == InteractiveActionKind.PassageMarker) return;
                 elementId = interactive.Element.Id;
             }
+            if (mapId == PandamoniumRitual.Map && elementId == PandamoniumRitual.Statue
+                && PandamoniumRitual.Refusal(session, DateTimeOffset.UtcNow) is { } message)
+            {
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage,
+                    InfoMessages.FreeText, [CommandTexts.Get(session.State.Language, message)]));
+                return;
+            }
             if (resolved && action.Kind == InteractiveActionKind.Offering)
             {
                 await OfferingHandler.UseAsync(session, interactive, action);

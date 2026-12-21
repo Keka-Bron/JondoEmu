@@ -45,6 +45,7 @@ namespace Jondo.Unity.Replay.Tests
             foreach (int season in SeasonalEvents.Events) SeasonalEvents.ForcedOn[season] = true;
             DatabaseManager.Initialize();
             DungeonManager.Initialize();
+            MobSpawnManager.EnsureMonsterData(); // NPC battles need templates even with no wild groups spawned.
             MapManager.Initialize();
             ExperienceTable.Initialize();
             SpellTable.Initialize();

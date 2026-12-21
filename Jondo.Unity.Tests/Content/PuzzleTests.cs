@@ -121,6 +121,43 @@ namespace Jondo.Unity.Tests.Content
             }
         }
 
+        [Theory]
+        [InlineData(-2421011, 6, 18259)]
+        [InlineData(-2421021, 3, 18261)]
+        public void Every_investigation_lead_can_be_the_last(int first, int count, int objective)
+        {
+            var marks = Enumerable.Range(0, count).Select(i => first - i).ToHashSet();
+            foreach (int last in marks)
+            {
+                Assert.Equal(0, NightmareInvestigation.Resolved(last, m => m != last && marks.Contains(m)));
+                Assert.Equal(objective, NightmareInvestigation.Resolved(last, marks.Contains));
+            }
+            Assert.Equal(0, NightmareInvestigation.Resolved(-2421001, marks.Contains));
+        }
+
+        [Fact]
+        public void All_twelve_classes_may_be_players_volunteers_or_a_mix()
+        {
+            var standing = PandamoniumRitual.Circles.Select((cell, index) => (cell, index + 1)).ToArray();
+            Assert.Equal(12, standing.Select(p => p.cell).Distinct().Count());
+            Assert.True(PandamoniumRitual.Ready(_ => false, standing));
+            Assert.True(PandamoniumRitual.Ready(_ => true, standing.Take(0)));
+            Assert.True(PandamoniumRitual.Ready(mark => mark == -2424001, standing.Skip(1)));
+            Assert.False(PandamoniumRitual.Ready(mark => mark == -2424002, standing.Skip(1)));
+            standing[0] = (standing[0].cell, 2);
+            Assert.False(PandamoniumRitual.Ready(_ => false, standing));
+        }
+
+        [Fact]
+        public void The_console_reveals_a_different_prophecy_only_during_the_later_quest()
+        {
+            var console = Readables.Of(148638209, 488059)!;
+            Assert.Equal(618, console.DocumentFor(123));
+            Assert.Equal(618, console.DocumentFor(123, q => q == 2120));
+            Assert.Equal(649, console.DocumentFor(123, q => q == 2413));
+            Assert.Equal(618, console.DocumentFor(123, _ => false));
+        }
+
         [Fact]
         public void A_character_always_reads_the_same_scroll()
         {

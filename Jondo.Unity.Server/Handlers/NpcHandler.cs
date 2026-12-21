@@ -1680,7 +1680,14 @@ namespace Jondo.Unity.Server.Handlers
                 // step leaves none: Mériana's branch (2039) keeps its twig when its protector comes.
                 if (fightChoice != null && fightChoice.Completes != 0)
                 {
-                    await Managers.Quests.CompleteByReplyAsync(session, fightChoice.Quest, fightChoice.Completes);
+                    bool advanced = await Managers.Quests.CompleteByReplyAsync(session, fightChoice.Quest, fightChoice.Completes);
+                    // A trade attached to a fight reply happens before the first turn.
+                    // Throwing the cannonball earns proof even if the sentries win.
+                    if (advanced && fightChoice.Takes != 0 && fightChoice.Gives != 0)
+                    {
+                        await TakeFromReplyAsync(session, fightChoice);
+                        await GiveFromReplyAsync(session, fightChoice);
+                    }
                     if (fightChoice.Marks != 0 && session.State.ElementsUsed.Add(fightChoice.Marks))
                     {
                         DatabaseManager.RememberElement(session.State.CharacterId, fightChoice.Marks);
@@ -2011,6 +2018,7 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
+                await Managers.NightmareInvestigation.AfterMarkAsync(session, elegidaAhora.Marks);
             }
 
             // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,

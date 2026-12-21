@@ -152,7 +152,7 @@ namespace Jondo.Unity.Server.Handlers
                         await DungeonHandler.EnterByItemAsync(session, dungeon, item.Uid, cellId);
                     else
                         await GoAsync(session, item.Uid, mapId, cellId,
-                            consume: !effects.Any(e => GivesItselfBack(e, item.Template)));
+                            consume: !effects.Any(e => GivesItselfBack(e, item.Template)), usedItem: item.Template);
                     break;
                 case HouseEffect:
                     await HomeAsync(session, item, guildHouse: travel.Value == GuildHouse);
@@ -195,12 +195,16 @@ namespace Jondo.Unity.Server.Handlers
         /// after. Nothing is spent when the map change does not happen (a prisoner, a closed raid floor,
         /// a map the client does not have).
         /// </summary>
-        private static async Task GoAsync(GameSession session, long itemUid, long mapId, int cellId, bool consume = true)
+        private static async Task GoAsync(GameSession session, long itemUid, long mapId, int cellId, bool consume = true, int usedItem = 0)
         {
             long from = session.MapId;
             int landed = await TeleportHandler.ToMapAsync(session, mapId, cellId);
             if (landed < 0) return;
             if (consume) await ItemUseHandler.SpendOneAsync(session, itemUid);
+            // Quest keys with a map reference (e.g. the prison on the Atoll)
+            // go through this handler before ordinary quest items. Notify only
+            // once the destination has accepted the move.
+            if (usedItem > 0) await Quests.OnItemUsedAsync(session, usedItem);
             Console.WriteLine($"[Travel] {session.State.CharacterName}: {from} -> {mapId}, cell {landed}.");
         }
 

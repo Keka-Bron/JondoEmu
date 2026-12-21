@@ -103,7 +103,7 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(InteractiveUseMessages.Started(session, element, Readables.Skill));
             if (!notice.Asks)
             {
-                await OpenAsync(session, notice.DocumentFor(session.CharacterId));
+                await OpenAsync(session, notice.DocumentFor(session.CharacterId, q => session.State.Quests?.Active(q) == true));
                 await Quests.OnReadAsync(session, map, element);
                 await InteractiveWaysHandler.RefreshAsync(session, map);
                 return;

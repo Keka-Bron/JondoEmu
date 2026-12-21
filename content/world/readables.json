@@ -16,6 +16,7 @@
     "comes the afterElement condition of the NPCs' replies."
   ],
   "readables": [
+    {"map": 214696964, "element": 522245, "document": 650, "why": "DPLN «Le début de la fin». INFERRED cells and links from native step 3070. Abecedarius Daemonica on the far left of the first floor."},
     {"map": 183762958, "element": 517948, "document": 605, "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Kikimaîtreur, folded paper on the floor by the left shelves of the Iop temple."},
     {"map": 99092993, "element": 517919, "document": 606, "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Birth register on the rear shelf upstairs in Amakna's library."},
     {"map": 95685121, "element": 517921, "document": 607, "why": "DPLN «Au-delà de la gloire», client step 2770. INFERRED links from the native replies. Noblesse Vagabonde on the royal library shelf behind the librarian."},
@@ -830,6 +831,8 @@
    "map": 148638209,
    "element": 488059,
    "document": 618,
+   "activeQuest": 2413,
+   "questDocument": 649,
    "why": "«Lee la transcripción de la profecía selotrop» (2120, 15937): the transcription the bibliomancy leaves, document 618. Dofus pour les noobs («Rêves translucides»): «Félicitations le sortilège a fonctionné et vous pouvez enfin lire correctement la suite des notes». INFERRED: the lectern 488059 (graphic 48817, cell 191) carries it; the guide names no element."
   },
     {"map": 146146562, "element": 486831, "document": 389, "why": "The Historibúho Compendium (document 389, client documents data) of the museum's Hall of the Past: 1584 «Lee el compendio en el museo» (Dofus pour les noobs, «Les origines du mal»)."},

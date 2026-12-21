@@ -6160,6 +6160,13 @@ namespace Jondo.Unity.Server.Handlers
                                                int efectoQueInvoca = Network.FightProtocol.Invoca,
                                                int windFragmentLife = 0)
         {
+            // The Ritual has five fixed arm positions. A player on the rune
+            // controls the arms and an existing arm is boosted there. Neither
+            // case may also create a duplicate in an adjacent free cell.
+            if (quienInvoca.MonsterId == 6654 && plantilla == 6689
+                && fight.Todos.Any(f => f.IsAlive && f.CellId == celdaApuntada))
+                return null;
+
             // Jeanne already faces the authored hostile elemental in her cave.
             // Her native opening must not add an unrelated allied family.
             if (Managers.WindElemental.InitialElementalAlreadyPlaced(fight, quienInvoca, plantilla))
@@ -7423,10 +7430,17 @@ namespace Jondo.Unity.Server.Handlers
                 await LanzarLaConductaAsync(stream, fight, jugador, hechizo);
         }
 
+        internal static int RitualGrade(int players) => players switch { <= 4 => 1, 5 => 2, _ => 3 };
+
         internal static async Task LanzarLaConductaAsync(NetworkStream stream, FightInstance fight, Fighter quien,
                                                          (int Spell, int Grade)? otra = null)
         {
             var (hechizo, grado) = otra ?? quien.Conducta;
+            // The Ritual's 19797 grants 2357, 2358 or 2359. These select the
+            // number of black runes for loot 4 / 5 / 6+, independent of level.
+            // Grade 4 is a separate behaviour and has no loot state.
+            if (quien.MonsterId == 6654 && hechizo == 19797 && grado is >= 1 and <= 3)
+                grado = RitualGrade(fight.Azul.Count(f => f != null && !f.EsInvocado));
             if (hechizo == 0 || !quien.IsAlive) return;
             int nivelId = LimitesDeGrado(hechizo, grado).LevelId;
 
@@ -14262,7 +14276,10 @@ namespace Jondo.Unity.Server.Handlers
             // And the mark an NPC's fight leaves on whoever wins it (npc_fights.json «marks»):
             // the moguis of a heap of filings beaten, the heap lets its handful be taken.
             if (won && fight.WinMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.WinMarks))
+            {
                 DatabaseManager.RememberElement(GameState.CharacterId, fight.WinMarks);
+                await Managers.NightmareInvestigation.AfterMarkAsync(session, fight.WinMarks);
+            }
             // Or the one a lost fight leaves («loseMarks»): the hunter gone back to be fetched.
             if (!won && fight.LoseMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.LoseMarks))
                 DatabaseManager.RememberElement(GameState.CharacterId, fight.LoseMarks);
