@@ -1047,32 +1047,36 @@ namespace Jondo.Unity.Replay.Tests
         /// </summary>
         // Treat raw materials as fixtures. Exercise the workshop and refuse to
         // count the hand-in as played unless the bench actually produced the dye.
-        private async Task<bool> CraftDyeAsync()
+        private async Task<bool> CraftQuestItemAsync(int item, int skill, int job, int level, long map, int station)
         {
-            if (Equipment.HowMany(_session, 10062) == 0 ||
-                !CraftHandler.TryResolveRecipe(23, 10064, out var recipe, out _)) return false;
-            await GoAsync(192937988);
-            State.Jobs[26] = new Jondo.Unity.Server.Managers.JobExperience.Progress
-                { JobId = 26, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(174) };
+            if (!CraftHandler.TryResolveRecipe(skill, item, out var recipe, out _)) return false;
+            await GoAsync(map);
+            State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress
+                { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(level) };
             foreach (var ingredient in recipe.Ingredients)
             {
                 int missing = ingredient.Quantity - Equipment.HowMany(_session, ingredient.ItemId);
                 if (missing > 0 && !await Equipment.GiveAsync(_session, ingredient.ItemId, missing)) return false;
             }
-            await WorkshopHandler.OpenAsync(_session, 515516, 23);
+            await WorkshopHandler.OpenAsync(_session, station, skill);
             try
             {
-                await WorkshopHandler.SelectRecipeAsync(_session, 10064);
+                await WorkshopHandler.SelectRecipeAsync(_session, item);
                 await WorkshopHandler.CraftAsync(_session, true);
             }
             finally { await WorkshopHandler.CloseAsync(_session); }
-            return Equipment.HowMany(_session, 10064) > 0 && Equipment.HowMany(_session, 10062) == 0;
+            return Equipment.HowMany(_session, item) > 0;
         }
 
         private async Task<bool> FetchAsync(Quest quest, QuestObjective objective, QuestBinding? binding)
         {
             if (objective.Id == 2923 && Equipment.HowMany(_session, 10064) == 0)
-                return await CraftDyeAsync();
+                return Equipment.HowMany(_session, 10062) > 0
+                    && await CraftQuestItemAsync(10064, 23, 26, 174, 192937988, 515516)
+                    && Equipment.HowMany(_session, 10062) == 0;
+            if (quest.Id == 422 && objective.Id == 1723 && Equipment.HowMany(_session, 9571) == 0)
+                return Equipment.HowMany(_session, 9574) > 0 && Fought(10314)
+                    && await CraftQuestItemAsync(9571, 27, 28, 180, 99353600, 474447);
             var wanted = new List<int>();
             if (objective.ItemId > 0) wanted.Add(objective.ItemId);
             if (binding != null) wanted.AddRange(binding.Requires.Select(need => need.Item));

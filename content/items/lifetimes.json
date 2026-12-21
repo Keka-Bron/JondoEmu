@@ -11,6 +11,7 @@
     "PO!marker, so it is gone for whoever holds the marker until the marker wears off."
   ],
   "lifetimes": [
+    {"item": 9571, "minutes": 60, "why": "DPLN Champion du Chaos. INFERRED hiding place and dialogue links. Defend Sumens alone, show the badge, learn the recipe and return both cake and recipe within one hour. Milone needs a lunar shard from Ougah's exit."},
     {
       "item": 23631,
       "minutes": 60,

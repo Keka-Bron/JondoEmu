@@ -12,6 +12,7 @@
     "Levers and their target states are defined separately in interactive_triggers.json."
   ],
   "gates": [
+    {"map": 97258011, "element": 472352, "cells": [296, 282], "why": "DPLN Chevalier du Desespoir. INFERRED plate, tunnel cells and enemy counts. The temple mine now uses the 97255963 chain instead of legacy map 88212763. Each entrant feeds Nibor. Only the key holder gets powder."},
     {"map": 137371652, "element": 511196, "cells": [319, 305], "why": "DPLN La danse macabre and JoL. INFERRED routes, roster and gate timings. Turn in ten native purses, obtain the elixir and scarf, polish the three skulls, follow Seville, Jimmy, Henri and the Djaulian to Erazal, hand his papers to Oto. Reward 5668 grants emote 168."},
     {"map": 184943617, "element": 511228, "cells": [193, 181], "why": "DPLN La danse macabre and JoL. INFERRED routes, roster and gate timings. Turn in ten native purses, obtain the elixir and scarf, polish the three skulls, follow Seville, Jimmy, Henri and the Djaulian to Erazal, hand his papers to Oto. Reward 5668 grants emote 168."},
     {"map": 184811521, "element": 511229, "cells": [221, 208], "why": "DPLN La danse macabre and JoL. INFERRED routes, roster and gate timings. Turn in ten native purses, obtain the elixir and scarf, polish the three skulls, follow Seville, Jimmy, Henri and the Djaulian to Erazal, hand his papers to Oto. Reward 5668 grants emote 168."},

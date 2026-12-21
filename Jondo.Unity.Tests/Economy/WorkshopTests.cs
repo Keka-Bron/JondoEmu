@@ -31,6 +31,19 @@ namespace Jondo.Unity.Tests.Economy
 
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
 
+        [Fact]
+        public void Weischelcreme_has_one_hour_from_the_time_it_was_baked()
+        {
+            var template = new Forgemagic.Template { Gid = 9571, Lines = [new(805, 0, 0, 0)] };
+            long before = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var effects = Forgemagic.Roll(template, new Random(422));
+            var stamp = Assert.Single(effects);
+            Assert.Equal(Equipment.ReceivedOn, stamp.Effect);
+            Assert.InRange(stamp.Value, before, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            Assert.False(FollowerLifetimes.Ended(60, effects, stamp.Value + 3599));
+            Assert.True(FollowerLifetimes.Ended(60, effects, stamp.Value + 3600));
+        }
+
         private static Effect E(int effect, int value) => new Effect(effect, value, 0, 0);
 
         // ─── The tutorial's ring: kgq, kfb, kfs, itf, kdr and isz ───────────────────────────
