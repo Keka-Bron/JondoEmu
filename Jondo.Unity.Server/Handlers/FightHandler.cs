@@ -14274,6 +14274,14 @@ namespace Jondo.Unity.Server.Handlers
             {
                 foreach (int item in fight.WinItems)
                 {
+                    // Lagren's nightmares advance the same blade by one circle.
+                    // A loss leaves the current blade intact for another attempt.
+                    if (item is >= 9221 and <= 9225)
+                    {
+                        if (session.State.Quests?.ObjectivePending(1222) != true) continue;
+                        int previous = item == 9221 ? 10068 : item - 1;
+                        if (!await Managers.Equipment.TakeAsync(session, previous, 1)) continue;
+                    }
                     if (item > 0 && Managers.Equipment.HowMany(session, item) == 0) await Managers.Equipment.GiveAsync(session, item, 1);
                 }
             }

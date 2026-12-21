@@ -251,6 +251,9 @@ namespace Jondo.Unity.Replay.Tests
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
                 using var partner = questId is 320 or 323 ? RitualHelper() : null;
                 using var hunter = questId == 323 ? RitualHelper(hunter: true) : null;
+                if (questId == 324)
+                    session.State.Jobs[44] = new Jondo.Unity.Server.Managers.JobExperience.Progress
+                        { JobId = 44, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(176) };
                 return await replay.PlayAsync(Book.Of(questId)!);
             }
             finally
@@ -280,6 +283,11 @@ namespace Jondo.Unity.Replay.Tests
             _playing = quest.Id;
             _handed = false;
             bool taken = await TakeAsync(quest);
+            // The previous mission hands over the unfinished blade. Replays
+            // restore completed prerequisites but do not inherit their bags.
+            if (taken && quest.Id == 324 && Equipment.HowMany(_session, 10068) == 0 &&
+                NpcDialogues.For(365, 214435844)?.Line(6687)?.Choices.Any(c => c.Quest == 327 && c.Gives == 10068) == true)
+                await Equipment.GiveAsync(_session, 10068, 1);
             if (!taken) Trouble("not taken: " + await WhyNotTakenAsync(quest));
             // What the hand-over itself does: «A Torturous Enquiry - Identification» (748) is handed over in Tony
             // Bleurgh's Barnacabin, which is objective 4729, reaching it, done at once.
@@ -942,6 +950,19 @@ namespace Jondo.Unity.Replay.Tests
             // First with what the quest has given; then with what it asks for put in the bag.
             // And then with the way to each of its replies opened, whatever it looks for.
             var replies = RepliesFor(objective.Id).Take(4).ToList();
+            // Walk all five nightmare fights. A synthetic final fight would
+            // skip the four earlier upgrades and never yield the fifth blade.
+            if (objective.Id == 1222)
+            {
+                int circle = 0;
+                foreach (int reply in new[] { 26653, 4071, 4072, 4073, 4075 })
+                {
+                    int blade = 9221 + circle++;
+                    if (!await TalkAsync(988, new long[] { 216530946 }, (_, c) => c.Reply == reply, quest.Id,
+                        () => Equipment.HowMany(_session, blade) > 0)) return null;
+                }
+                return Closed() ? How.Played : null;
+            }
             // The guard outside Sabine's prison only speaks after the indoor ambush.
             // Visit the map and let the normal encounter earn the mark before trying
             // the conversation. Never grant a victory on a missing or lost fight.
@@ -1227,7 +1248,7 @@ namespace Jondo.Unity.Replay.Tests
                 for (int talk = 0; talk < 3; talk++)
                 {
                     if (State.MapId != map) await GoAsync(map);
-                    State.CellId = _stand != 0 ? _stand : spawn.Cell;
+                    State.CellId = quest == 324 && npcId == 280 && map == 214436872 ? 330 : _stand != 0 ? _stand : spawn.Cell;
                     await NpcHandler.InteractAsync(_session, new NpcGenericActionRequest(Npcs.Talk, map, checked((int)spawn.ContextualId)));
                     if (closed()) { await NpcHandler.CloseAsync(_session); return true; }
                     var visited = new HashSet<(long, long)>();

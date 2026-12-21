@@ -1203,6 +1203,11 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            // The quest holder can also be the smithmagus.
+            if (choice.Quest == 324 && choice.Reply == 6066 &&
+                !SessionRegistry.OnMap(session.State.MapId).Any(p =>
+                    p.State.CellId == 330 && !p.State.IsInFight && p.State.JobLevel(44) >= 176))
+                return "missing smithmagus";
             if (choice.Quest == 323 && choice.Reply == 63596)
             {
                 var circle = SessionRegistry.OnMap(session.State.MapId)
