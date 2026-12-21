@@ -21798,6 +21798,7 @@
     },
     {
      "npc": 600,
+     "criterion": "Qa!446|Qo<2687",
      "cell": 443,
      "orientation": 5,
      "name": "Latem Sa"

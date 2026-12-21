@@ -246,7 +246,15 @@ namespace Jondo.Unity.Replay.Tests
             // What the hand-over itself does: «A Torturous Enquiry - Identification» (748) is handed over in Tony
             // Bleurgh's Barnacabin, which is objective 4729, reaching it, done at once.
             if (taken && Log.Run(quest.Id) is { } begun)
+            {
                 foreach (int id in begun.Done.ToList()) Note(done, id, _handed ? How.WithItems : How.Played);
+                // A fight launched by the offer can already have finished the first
+                // step. The new step's Done set no longer contains that victory.
+                foreach (var first in quest.Steps.TakeWhile(s => s.Id != begun.StepId))
+                    foreach (var objective in first.Objectives)
+                        if (objective.MonsterId != 0 && Log.ObjectiveDone(objective.Id))
+                            Note(done, objective.Id, _handed ? How.WithItems : How.Played);
+            }
             if (!taken && Log.Run(quest.Id) is null && !await QuestEngine.StartAsync(_session, quest.Id, ignoreCriteria: true))
             {
                 Trouble("cannot be started at all");

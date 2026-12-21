@@ -11,6 +11,14 @@ namespace Jondo.Unity.Server.Handlers
     /// <summary>Single door for the <c>iwo</c> requests the client sends.</summary>
     public static class InteractiveActionHandler
     {
+        internal static bool CanPullHideoutLever(long map, int element, int breed) => (map, element) switch
+        {
+            (214436864, 539675) => breed is 4 or 13 or 3,  // Sram, Rogue, Enutrof
+            (214436866, 539677) => breed is 10 or 5 or 14, // Sadida, Xelor, Masqueraider
+            (214436868, 539698) => breed is 2 or 18 or 12, // Osamodas, Ouginak, Pandawa
+            _ => true,
+        };
+
         private static int KainStationJob(int element) => element switch
         {
             539704 => 63, // jewelmagus
@@ -63,6 +71,21 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Interactives] Unresolved selection: map {mapId}, element {elementId}, instance {skillInstanceId}.");
                 return;
             }
+
+            // The thieves' hideout shares its first floors with Gromeo's investigation.
+            // Anyone of a suitable class can pull a lever for another player. Only the
+            // jewel hunt needs the first two locks, the library conceals the final room.
+            int lever = (mapId, elementId) switch
+            {
+                (214436864, 523134) => 539675,
+                (214436866, 523137) => 539677,
+                (214436868, 539074) => 539698,
+                _ => 0,
+            };
+            if (lever != 0 && (lever == 539698 || session.State.Quests?.ObjectivePending(2666) == true)
+                && !InteractiveTriggers.TargetsOn(mapId).Any(t =>
+                    t.Target.Element == lever && t.State == InteractiveTriggers.OpenState)) return;
+            if (!CanPullHideoutLever(mapId, elementId, session.State.Breed)) return;
 
             // The three stations may be operated by one artisan or by several.
             // Only a qualified pull opens its own timed trigger. Check all three

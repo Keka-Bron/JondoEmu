@@ -2022,6 +2022,13 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora != null && (elegidaAhora.TakesAll.Count > 0 || elegidaAhora.TradeCosts.Count > 0) && elegidaAhora.Door.Length == 0)
                 await TakeAllAsync(session, elegidaAhora);
 
+            // The keeper grants a single wish. A different wish sends the player
+            // outside with the ingredients and makes the guard fight available again.
+            if (elegidaAhora is { Reply: 5544 or 5545 or 5549 } && session.MapId == 38535170
+                && session.State.Quests?.ObjectivePending(2680) == true
+                && session.State.ElementsUsed.Remove(-445001))
+                DatabaseManager.ForgetElements(session.CharacterId, -445001, -445001);
+
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
             // Who comes and goes by the mark alone is drawn here, as a quest step draws whom it
             // brings: Maewin the gull bowed to is the goddess at once («Nordalie»), with no step

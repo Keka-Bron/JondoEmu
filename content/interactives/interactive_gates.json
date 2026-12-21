@@ -12,6 +12,7 @@
     "Levers and their target states are defined separately in interactive_triggers.json."
   ],
   "gates": [
+    {"map": 30672658, "element": 496929, "cells": [264, 277], "why": "DPLN Le forgeron and La panoplie du milicien. Shared Porco cave. INFERRED patrols, grades, entrance cells and timers. One character per plate with pieces N, A, R, A."},
     {
       "map": 34340864,
       "element": 442571,

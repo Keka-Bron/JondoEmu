@@ -63,6 +63,17 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public int[] Plates { get; init; } = Array.Empty<int>();
 
+            /// <summary>Optional individual requirements in the same order as Plates.</summary>
+            public string[] PlateCriteria { get; init; } = Array.Empty<string>();
+
+            internal bool Accepts(int cell, Func<string, bool> met)
+            {
+                int index = Array.IndexOf(Plates, cell);
+                if (index < 0 || (Criterion.Length != 0 && !met(Criterion))) return false;
+                return PlateCriteria.Length == 0 || (PlateCriteria.Length == Plates.Length
+                    && !string.IsNullOrWhiteSpace(PlateCriteria[index]) && met(PlateCriteria[index]));
+            }
+
             /// <summary>The element that opens it, or 0 when the plates open it on their own.</summary>
             public int Lever { get; init; }
 
@@ -215,7 +226,7 @@ namespace Jondo.Unity.Server.Managers
                 if (!gate.Plates.Contains(at) || held.ContainsKey(at)) continue;
                 bool counts;
                 using (SessionContext.Push(session))
-                    counts = gate.Criterion.Length == 0 || PlayerCriteria.Met(gate.Criterion, mapId);
+                    counts = gate.Accepts(at, condition => PlayerCriteria.Met(condition, mapId));
                 if (counts) held[at] = session.State.CharacterName;
             }
 
@@ -245,7 +256,7 @@ namespace Jondo.Unity.Server.Managers
                 if (session.State.IsInFight) continue;
                 bool counts;
                 using (SessionContext.Push(session))
-                    counts = (gate.Criterion.Length == 0 || PlayerCriteria.Met(gate.Criterion, mapId))
+                    counts = gate.Accepts(at, condition => PlayerCriteria.Met(condition, mapId))
                         && (mapId != KwismasPrison.Hall || KwismasPrison.MeetsPlate(session, at));
                 if (counts) standing[at] = session.State.CharacterName;
             }
@@ -358,6 +369,8 @@ namespace Jondo.Unity.Server.Managers
                                 Elements = Ints(entry, "elements"),
                                 Obstacles = Ints(entry, "obstacles"),
                                 Plates = Ints(entry, "plates"),
+                                PlateCriteria = entry.TryGetProperty("plateCriteria", out var conditions)
+                                    ? conditions.EnumerateArray().Select(c => c.GetString() ?? "").ToArray() : [],
                                 Lever = entry.TryGetProperty("lever", out var l) ? l.GetInt32() : 0,
                                 Shape = Ints(entry, "shape"),
                                 Drawn = entry.TryGetProperty("drawn", out _) ? Ints(entry, "drawn") : null,
