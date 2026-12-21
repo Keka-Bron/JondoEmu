@@ -248,6 +248,17 @@ namespace Jondo.Unity.Replay.Tests
                 Equipment.LoadFrom(session);
                 Achievements.LoadFrom(character);
                 QuestEngine.LoadFrom(character);
+                // Uk hands out two stones. Collect the other three on the same inventory.
+                // Get the book from its source and earn Archie's audience in Astrub.
+                int[] preparation = questId switch
+                {
+                    1722 => new[] { 1716, 1718, 1720 },
+                    1725 => new[] { 1988, 1960 },
+                    _ => Array.Empty<int>()
+                };
+                if (!last)
+                    foreach (int previous in preparation)
+                        await new QuestReplay(session, character).PlayAsync(Book.Of(previous)!);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
                 using var partner = questId is 320 or 323 ? RitualHelper() : null;
                 using var hunter = questId == 323 ? RitualHelper(hunter: true) : null;
@@ -927,6 +938,13 @@ namespace Jondo.Unity.Replay.Tests
             _handed = false;
             _stand = 0;
             AgeWaits();
+
+            // Equip the hammer received from Hel before asking Uk about his chains.
+            if (objective.Id == 10927 && Equipment.All(_session).FirstOrDefault(i => i.Template == 17809) is { } hammer)
+            {
+                foreach (var held in Equipment.All(_session).Where(i => i.Position == 1)) held.Position = 63;
+                hammer.Position = 1;
+            }
 
             // The Was Mages' star now waits for the conversation after G.O. Vans.
             // Replay the linked quest through its fight and last reply. Never tick a
