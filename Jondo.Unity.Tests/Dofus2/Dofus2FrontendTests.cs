@@ -110,6 +110,7 @@ public sealed class Dofus2FrontendTests(ITestOutputHelper output)
             return;
         }
 
+        DatabaseManager.EnsureAuthDatabase(); // A fresh base, as the CI's, has no auth.db yet.
         string login = "f2test" + Convert.ToHexString(RandomNumberGenerator.GetBytes(4)).ToLowerInvariant();
         string password = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
         Assert.True(DatabaseManager.RegisterNewAccount(login, password, login, "127.0.0.1", out var error), error);
