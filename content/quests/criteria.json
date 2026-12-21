@@ -8,6 +8,7 @@
     "huele a gas» (1960) gives each class in its own criterion, (Qf=<class quest>&PG=<class>&Pm=<map>)."
   ],
   "criteria": [
+    {"quest": 2546, "criterion": "Sc=979", "why": "DPLN «Chasse à l'ambre fossile» and native step 3229. INFERRED links, cells and daily rotation. Daily reset handled by quest recurrence in place of Nf!508."},
     {
       "quest": 1632,
       "criterion": "Qf=1631",

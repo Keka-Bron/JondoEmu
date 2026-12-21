@@ -21,6 +21,12 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {"quest": 2091, "objective": 15177, "kind": "order", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Report after all seven journal entries for chapter three.", "afterObjectives": [15172, 15173, 15174, 19107, 15175, 15176, 19132], "anyOrder": true},
+    {"quest": 2091, "objective": 15178, "kind": "order", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Inspect the keypad and learn the code from the temple.", "afterObjectives": [15177], "anyOrder": true},
+    {"quest": 2091, "objective": 15179, "kind": "beat", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Win the friendly challenge.", "afterObjectives": [15178], "map": 200804352, "monsters": [5914, 5915], "allMonsters": true, "anyOrder": true},
+    {"quest": 2091, "objective": 15180, "kind": "order", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Speak to Draconiros about the candles.", "afterObjectives": [15179], "anyOrder": true},
+    {"quest": 2091, "objective": 15181, "kind": "order", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Light the final candle.", "afterObjectives": [15180], "anyOrder": true},
+    {"quest": 2091, "objective": 15182, "kind": "order", "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Talk to Leonzi after he wakes up.", "afterObjectives": [15181], "anyOrder": true},
     {"quest": 2498, "objective": 19121, "kind": "order", "why": "DPLN «Simulations infinies». INFERRED cells and links from native step 3155. The three components are shown, then consumed by the recipe. A report requires the assembled analyzer."},
     {"quest": 2498, "objective": 19122, "kind": "order", "why": "DPLN «Simulations infinies». INFERRED cells and links from native step 3155. The three components are shown, then consumed by the recipe. A report requires the assembled analyzer.", "afterObjectives": [19121]},
     {"quest": 2498, "objective": 19123, "kind": "order", "why": "DPLN «Simulations infinies». INFERRED cells and links from native step 3155. The three components are shown, then consumed by the recipe. A report requires the assembled analyzer.", "afterObjectives": [19122]},

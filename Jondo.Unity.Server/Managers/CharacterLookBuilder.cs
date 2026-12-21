@@ -174,6 +174,13 @@ public static class CharacterLookBuilder
         if (purpose == CharacterLookPurpose.Map && Phantoms.Is(character.Id))
             return MonsterMessages.Look(Phantoms.LookOf(character.Sex), false);
         if (purpose is not (CharacterLookPurpose.Normal or CharacterLookPurpose.Map)) return null;
+        // The ten chocolates turn the visitor into the gull (NPC 3718)
+        // until the toy at the bar identifies Droupik's hiding place.
+        var visitor = session ?? SessionContext.Actual;
+        if (purpose == CharacterLookPurpose.Map && visitor?.CharacterId == character.Id
+            && visitor.State.Quests?.Active(2091) == true && visitor.State.ElementsUsed.Contains(-2091034)
+            && !visitor.State.ElementsUsed.Contains(-2091035))
+            return MonsterMessages.Look("{1291}", false);
         if (Mutations.OfCharacter(session, character.Id) is { } mutation)
             return MonsterMessages.Look(mutation.Look, false);
         if (purpose == CharacterLookPurpose.Map)

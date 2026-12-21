@@ -727,11 +727,11 @@ namespace Jondo.Unity.World.Quests
                     Event = Long(row, "event") != 0,
                     // The sunflower order omits the daily flag of its 33 siblings.
                     // Oranges pressées is immediately repeatable (twenty runs for 874).
-                    Repeatable = id is 496 or 712 or 857 || id is 2096 or 2100 or 2102 or 2103 or 2104 or 2105 or 2501 or 2514 || Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
+                    Repeatable = id is 496 or 712 or 857 || id is 2096 or 2100 or 2102 or 2103 or 2104 or 2105 or 2501 or 2514 or 2546 || Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
                                  || AlmanaxActivities.RepeatsDuringEvent(id)
                                  // Both clan leaders offer another crater, forest or crystal task immediately.
                                  || id is >= 926 and <= 933 or 937,
-                    RepeatType = id == 496 ? 1 : (int)Long(row, "repeatType"),
+                    RepeatType = id is 496 or 2546 ? 1 : (int)Long(row, "repeatType"),
                     Criterion = criterion,
                     CatalogueCriterion = catalogueCriterion,
                     Givers = givers,

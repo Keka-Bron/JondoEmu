@@ -3187,6 +3187,7 @@ namespace Jondo.Unity.Server.Handlers
             // And the spells a monster of the fight lends its enemies (MonsterLentSpells): the
             // Crujidor de hielo's Grieta, before the bursts that carry each bar.
             Managers.MonsterLentSpells.OnFightStarts(fight);
+            StartDebugArena(fight);
 
             // On Zuhul's summit the launch spends a Revancha for each reinforcement a fighter bears,
             // before the bursts that carry the fighters' attitudes (ZuhulAltar).
@@ -4027,6 +4028,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Belladona's chess ends as her fourth turn begins (GuildRaidEfedra).
             if (await Managers.GuildRaidEfedra.QueenTurnAsync(stream, fight, fighter)) return;
+            if (await DebugTurnAsync(stream, fight, fighter)) return;
 
             // The Flor Maldita's purple glyph, at its turn in the Princesa's phase II.
             await Managers.GuildRaidPrincesa.OnTurnStartAsync(stream, fight, fighter);
@@ -6012,7 +6014,11 @@ namespace Jondo.Unity.Server.Handlers
             fight.CastLanded = spell != 0 ? new FightInstance.CastSnapshot(caster.Id, spell, CellsOfEverybody(fight)) : null;
             try
             {
-                if (Managers.ForgelanceCombat.Is(caster) && spell != 0)
+                if (await DebugSpellAsync(stream, fight, caster, spell, victim, cell))
+                {
+                    // The arena resolved the spell. Still settle the cast, turn and rewards below.
+                }
+                else if (Managers.ForgelanceCombat.Is(caster) && spell != 0)
                 {
                     // The Forgelance's retrieval and script actions precede its damage in the captures.
                     await AplicarEfectosAsync(stream, fight, caster, spell, grade, victim,
@@ -6566,7 +6572,11 @@ namespace Jondo.Unity.Server.Handlers
         /// For the test harness: one fighter struck down as a blow strikes down -- its "on dying"
         /// first (a Sadida's doll turns back into its tree), told dead, its summons with it.
         /// </summary>
-        internal static async Task TestKillAsync(NetworkStream stream, FightInstance fight, Fighter victim, Fighter killer)
+        internal static Task TestKillAsync(NetworkStream stream, FightInstance fight, Fighter victim, Fighter killer)
+            => DefeatAsync(stream, fight, victim, killer);
+
+        // A scripted instant defeat still runs death triggers, removes summons and updates the turn order.
+        private static async Task DefeatAsync(NetworkStream stream, FightInstance fight, Fighter victim, Fighter killer)
         {
             await InASequenceAsync(fight, killer.Id, async () =>
             {

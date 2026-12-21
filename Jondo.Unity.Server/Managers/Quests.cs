@@ -2261,6 +2261,7 @@ namespace Jondo.Unity.Server.Managers
         private static async Task AfterQuestFinishedAsync(GameSession session, int finishedQuestId)
         {
             if (finishedQuestId == 2501) await Handlers.Minawax.ClearAsync(session);
+            if (finishedQuestId == 2546) await FossilAmber.FinishAsync(session);
             using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null) return;

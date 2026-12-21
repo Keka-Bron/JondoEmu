@@ -134,6 +134,7 @@ namespace Jondo.Unity.Replay.Tests
         private bool _handed;
         private int _stand;   // the cell a reply wants him on
         private int _playing;
+        private int _parentQuest;
         private bool _owed;   // past the quest's own start condition: no other quest is owed from here on
         private readonly HashSet<string> _leans = new();
         private readonly HashSet<(int Objective, int Npc, long Map)> _guessed = new();
@@ -664,7 +665,7 @@ namespace Jondo.Unity.Replay.Tests
         private void Finish(int questId, int depth = 0)
         {
             var quest = Book.Of(questId);
-            if (quest == null || Log.Finished(questId) || depth > 60 || questId == _playing) return;
+            if (quest == null || Log.Finished(questId) || depth > 60 || questId == _playing || questId == _parentQuest) return;
             if (_owed && depth == 0) _leans.Add(questId.ToString());
             Log.Restore(questId, quest.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
             foreach (int before in quest.Requires) Finish(before, depth + 1);
@@ -679,7 +680,7 @@ namespace Jondo.Unity.Replay.Tests
         {
             var quest = Book.Of(questId);
             if (quest == null || Log.Finished(questId) || (included && Log.ObjectiveDone(objectiveId))) return;
-            if (questId == _playing) return;   // the one being played goes its own way
+            if (questId == _playing || questId == _parentQuest) return;   // never replace the run being played
             var step = quest.Steps.FirstOrDefault(s => s.Objectives.Any(o => o.Id == objectiveId)) ?? quest.Steps.FirstOrDefault();
             if (step == null) return;
             if (_owed) _leans.Add(questId.ToString());
@@ -734,6 +735,8 @@ namespace Jondo.Unity.Replay.Tests
                 case "PL" when one.Operator == '<': State.CharacterLevel = Math.Max(1, value - 1); break;
                 case "PG" when one.Operator == '=': State.Breed = value; break;
                 case "PS" when one.Operator == '=': State.Sex = value; break;
+                case "Dk" when one.Operator == '=' && Log.Run(2091) is { } hunt && _pretended != null:
+                    hunt.Seed = value - 1; break;
                 case "Ue" when one.Operator == '=': State.ElementsUsed.Add(value); break;
                 case "PK" when one.Operator == '>': State.Kamas = Math.Max(State.Kamas, value + 1L); break;
                 case "PO" when one.Operator is '=' or '>' && _character != 0:
@@ -965,6 +968,91 @@ namespace Jondo.Unity.Replay.Tests
                 foreach (var (map, npc, reply) in conversations)
                     if (!await Survey(position++, map, npc, reply)) return null;
                 if (Closed()) return How.Played;
+            }
+            if (quest.Id == 2546 && objective.Id == 19540)
+            {
+                var tools = Equipment.All(_session);
+                var compass = tools.FirstOrDefault(x => x.Template is >= 34450 and <= 34459);
+                var shovel = tools.FirstOrDefault(x => x.Template is >= 34445 and <= 34449);
+                if (compass == null || shovel == null) return null;
+                var site = FossilAmber.Sites[compass.Template - 34450];
+                await GoAsync(site.Map);
+                await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)compass.Uid)));
+                foreach (int cell in site.Cells)
+                {
+                    State.CellId = cell;
+                    await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)shovel.Uid)));
+                    if (Equipment.HowMany(_session, 34467) > 0) break;
+                }
+                return Equipment.HowMany(_session, 34467) == 1
+                    && await TalkAsync(8014, new[] { 76286986L }, c => c.Reply == 83270, Closed)
+                    && Equipment.HowMany(_session, 34467) == 0 ? How.Played : null;
+            }
+            if (quest.Id == 2091 && objective.Id is 15166 or 15169 or 19131 or 15172 or 15173 or 15174 or 19107)
+            {
+                int id = objective.Id switch
+                {
+                    15166 => 2101, 15169 => 2107, 19131 => 2501, 15172 => 2108,
+                    15173 => 2100, 15174 => 2109, _ => 2498
+                };
+                // Keep 2091 as the live parent: the journal preconditions of a
+                // child must not re-create it at an earlier objective. Play the
+                // fair prerequisite too, before hunting the purple goblins.
+                How achieved = How.Played;
+                foreach (int missionId in id == 2101 ? new[] { 1770, id } : new[] { id })
+                {
+                    using var restoreParent = new Undo(() => { _playing = quest.Id; _parentQuest = 0; });
+                    _parentQuest = quest.Id;
+                    _playing = missionId;
+                    var mission = Book.Of(missionId)!;
+                    if (!Log.Active(missionId) && !Log.Finished(missionId) && !await TakeAsync(mission)) return null;
+                    foreach (var stage in mission.Steps)
+                    foreach (var goal in stage.Objectives)
+                    {
+                        if (Done(missionId, stage.Id, goal.Id) || Log.Run(missionId)?.IncludesObjective(goal.Id) == false) continue;
+                        if (await DoAsync(mission, stage, goal) is not { } result) return null;
+                        if (result < achieved) achieved = result;
+                    }
+                    if (!Log.Finished(missionId)) return null;
+                }
+                return Closed() ? achieved : null;
+            }
+            if (objective.Id == 15176)
+            {
+                await GoAsync(207624196);
+                var vendor = Npcs.OnMap(207624196).First(n => n.NpcId == 681);
+                State.CellId = vendor.Cell;
+                await NpcHandler.InteractAsync(_session, new NpcGenericActionRequest(Npcs.Trade, 207624196, checked((int)vendor.ContextualId)));
+                await NpcHandler.BuyAsync(_session, new ExchangeBuyRequest(7147, 10));
+                await NpcHandler.CloseAsync(_session);
+                if (!await TalkAsync(3718, new[] { 176556032L }, c => c.Reply == 32196,
+                    () => State.ElementsUsed.Contains(-2091034))) return null;
+                if (!await TalkAsync(5158, new[] { 200803330L }, c => c.Reply == 50176 || c.Reply is >= 50178 and <= 50217,
+                    () => State.ElementsUsed.Contains(-2091035))) return null;
+                var places = MapsFor(5253, 0).Where(m => m != 88212759).ToArray();
+                if (!await TalkAsync(5253, places, c => c.Reply == 50171,
+                    () => State.ElementsUsed.Contains(-2091036))) return null;
+                return await TalkAsync(5253, new[] { 88212759L }, c => c.Reply == 50149, Closed) ? How.Played : null;
+            }
+            if (objective.Id == 19132)
+            {
+                foreach (var (npc, map, answer, mark) in new[]
+                {
+                    (5220, 200803328L, 74725, 40), (7459, 200803334L, 74740, 41),
+                    (7461, 200804358L, 74744, 42), (7463, 200805382L, 74748, 43),
+                    (7463, 200802310L, 74750, 45), (7464, 200802310L, 74753, 44)
+                })
+                    if (!await TalkAsync(npc, new[] { map }, c => c.Reply == answer,
+                        () => State.ElementsUsed.Contains(-2091000 - mark))) return null;
+                return await TalkAsync(5220, new[] { 200803328L }, c => c.Reply == 74733, Closed) ? How.Played : null;
+            }
+            if (objective.Id == 15178)
+            {
+                if (!await TalkAsync(5126, new[] { 200802304L }, c => c.Reply == 49944,
+                    () => State.ElementsUsed.Contains(-2091046))) return null;
+                if (!await TalkAsync(5245, new[] { 148638211L }, c => c.Reply == 50121,
+                    () => State.ElementsUsed.Contains(-2091047))) return null;
+                return await TalkAsync(5126, new[] { 200802304L }, c => c.Reply == 47982, Closed) ? How.Played : null;
             }
             if (quest.Id == 2091 && objective.Id is 15156 or 15161 or 19130)
             {
