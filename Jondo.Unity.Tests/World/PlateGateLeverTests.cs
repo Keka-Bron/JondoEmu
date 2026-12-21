@@ -27,6 +27,16 @@ namespace Jondo.Unity.Tests.World
         public void Sacred_water_has_a_portion_for_each_delivery(int carried, bool transmuted, bool forged, int missing)
             => Assert.Equal(missing, Jondo.Unity.Server.Managers.Quests.SacredWaterNeeded(carried, transmuted, forged));
 
+        [Theory]
+        [InlineData(539599, 2)]
+        [InlineData(539605, 36)]
+        [InlineData(539609, 41)]
+        [InlineData(539612, 28)]
+        [InlineData(539615, 26)]
+        [InlineData(501591, 0)]
+        public void The_cauldron_needs_five_distinct_trades(int element, int job)
+            => Assert.Equal(job, Jondo.Unity.Server.Handlers.InteractiveActionHandler.CauldronStationJob(element));
+
         [Fact]
         public void Underground_plates_require_both_helpers_to_stay_above()
         {

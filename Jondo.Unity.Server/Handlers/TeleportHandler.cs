@@ -124,6 +124,9 @@ namespace Jondo.Unity.Server.Handlers
             bool allowBorderLanding = route.AllowBorderLanding && toMap == route.DestinationMapId
                 && toCell == route.DestinationCellId;
             int landed = await ToMapAsync(session, toMap, toCell, admitted: null, allowBorderLanding: allowBorderLanding);
+            // Sotsiah's single-use workshop key is spent only after admission.
+            if (landed >= 0 && sourceMapId == 212864003 && elementId == 523697 && toMap == 214436872)
+                await Managers.Equipment.TakeAsync(session, 10067, 1);
             if (landed >= 0)
                 Console.WriteLine($"[Teleport] Element {elementId}: {sourceMapId} -> " +
                                   $"{toMap}, cell {landed}.");

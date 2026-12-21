@@ -445,6 +445,12 @@ namespace Jondo.Unity.Server.Managers
                                   .Where(objectives.Contains).ToList();
         }
 
+        // The client uses Poolay ticks for both outcomes. The spy actually gives
+        // stolen documents. Existing characters who received ticks instead can still turn them in.
+        private static int DeliveryItem(GameSession session, QuestObjective objective)
+            => objective.Id == 2738 && objective.ItemId == 9978 && Equipment.HowMany(session, 9113) > 0
+                ? 9113 : objective.ItemId;
+
         /// <summary>
         /// Whether what an objective asks to hand over is carried: true for one that asks for no
         /// item nor soul. A reply that does a «bring» objective is offered only then -- Cindy Cato's
@@ -459,7 +465,7 @@ namespace Jondo.Unity.Server.Managers
             if (objective == null) return true;
             if (objective.SoulMonster != 0) return SoulsCarried(objective.SoulMonster) >= objective.SoulCount;
             if (objective.ItemId == 0) return true;
-            return Equipment.HowMany(SessionContext.Current, objective.ItemId) >= Math.Max(1, objective.ItemCount);
+            return Equipment.HowMany(SessionContext.Current, DeliveryItem(SessionContext.Current, objective)) >= Math.Max(1, objective.ItemCount);
         }
 
         /// <summary>How many souls of a monster the full soul stones carried hold.</summary>
@@ -483,24 +489,25 @@ namespace Jondo.Unity.Server.Managers
                 if (objective == null) return false;
                 if (objective.SoulMonster != 0) return SoulsCarried(objective.SoulMonster) >= objective.SoulCount;
                 return objective.ItemId != 0
-                       && Equipment.HowMany(SessionContext.Current, objective.ItemId) >= Math.Max(1, objective.ItemCount);
+                       && Equipment.HowMany(SessionContext.Current, DeliveryItem(SessionContext.Current, objective)) >= Math.Max(1, objective.ItemCount);
             });
         }
 
         private static async Task<bool> HandOverAsync(GameSession session, QuestObjective objective)
         {
             var stream = session.Stream;
+            int itemId = DeliveryItem(session, objective);
             int wanted = Math.Max(1, objective.ItemCount);
-            if (Equipment.HowMany(session, objective.ItemId) < wanted) return false;
+            if (Equipment.HowMany(session, itemId) < wanted) return false;
 
             if (!objective.ConsumesItems) return true;
 
             // A follower handed over leaves his slot and the character is drawn without him:
             // Mimicandy given to Riberico («Tesorfanato») kept walking behind the player.
-            bool taken = await QuestFollowers.TakeAsync(stream, objective.ItemId, wanted);
+            bool taken = await QuestFollowers.TakeAsync(stream, itemId, wanted);
             if (!taken)
             {
-                Console.WriteLine($"[Quests] Could not collect {wanted}x{objective.ItemId} " +
+                Console.WriteLine($"[Quests] Could not collect {wanted}x{itemId} " +
                                   $"for objective {objective.Id}; it is left unmarked.");
             }
 
@@ -619,6 +626,20 @@ namespace Jondo.Unity.Server.Managers
             foreach (var binding in Bindings.At(mapId, elementId))
             {
                 if (binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)) continue;
+                // Lucius Drago. The ritual summons a speaking NPC. Only winning
+                // his fight closes the objective, so retreat and defeat can be retried.
+                if (binding.QuestId == 125 && binding.ObjectiveId == 10190)
+                {
+                    if (log.Run(125) == null || !log.ObjectiveDone(10189) || log.ObjectiveDone(10190)
+                        || !ItemCriteria.Holds("PO=17269")) continue;
+                    if (!session.State.ElementsUsed.Contains(-12501))
+                    {
+                        if (!DragoCircleReady(session) ||
+                            !await Equipment.TakeAndRememberUseAsync(session, 17268, 1, -12501)) return false;
+                    }
+                    await Handlers.NpcHandler.ComesInAsync(session, binding.ShowsNpc, includeQuestActors: true);
+                    return true;
+                }
                 // A random pick («pick»): a candidate the draw left out does nothing for the quest,
                 // the dud traps of «The Hunt Is On!».
                 if (!PickCounts(binding, QuestPicks.ElementKey(mapId, elementId))) continue;
@@ -1285,6 +1306,40 @@ namespace Jondo.Unity.Server.Managers
             => binding == null || !binding.MapCleared || binding.Kind is not (QuestBindingKind.Reply or QuestBindingKind.Order)
                 || (binding.MapId != 0 && binding.MapId == mapId && !hasGroups(mapId));
 
+        // A separate Osamodas with Soul Capture and an alchemist stand
+        // either side of the altar. Evaluate skills in each helper's session.
+        private static bool TerraCircleReady(GameSession owner)
+        {
+            bool osa = false, alchemist = false;
+            var cells = new HashSet<int>();
+            foreach (var member in SessionRegistry.OnMap(owner.MapId))
+            {
+                if (member.CharacterId == owner.CharacterId || member.State.IsInFight ||
+                    member.State.CharacterLevel < 60 || member.State.CellId is not (341 or 343) ||
+                    !cells.Add(member.State.CellId)) continue;
+                using var scope = SessionContext.Push(member);
+                bool captures = member.State.Breed == 2 && ItemCriteria.KnowsSpell(SoulCapture.Spell);
+                bool mixes = member.State.JobLevel(26) > 100;
+                if ((captures && alchemist) || (mixes && osa)) return true;
+                osa |= captures;
+                alchemist |= mixes;
+            }
+            return false;
+        }
+
+        private static bool DragoCircleReady(GameSession owner)
+        {
+            var cells = new HashSet<int>();
+            foreach (var member in SessionRegistry.OnMap(owner.MapId))
+            {
+                if (member.CharacterId == owner.CharacterId || member.State.IsInFight ||
+                    member.State.CellId is not (354 or 395 or 428 or 480)) continue;
+                using var scope = SessionContext.Push(member);
+                if (PlayerCriteria.Met("Ps=2", owner.MapId)) cells.Add(member.State.CellId);
+            }
+            return cells.Count == 4;
+        }
+
         private static async Task<bool> CloseAsync(GameSession session, QuestBinding binding,
                                                    Func<Task<bool>>? team = null)
         {
@@ -1293,6 +1348,7 @@ namespace Jondo.Unity.Server.Managers
             if (log == null || _book == null) return false;
 
             if (!MapClearForReply(binding, session.MapId, MobSpawnManager.HasGroups)) return false;
+            if (binding.QuestId == 113 && binding.ObjectiveId == 2961 && !TerraCircleReady(session)) return false;
 
             // This opt-in is a personal deposit, never a reward, quest start or combat action.
             // A single required entry keeps a failed debit from marking a partially spent recipe.
@@ -1654,6 +1710,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var starter in Bindings.StartedOn(mapId))
                 {
                     if (log.Run(starter.Starts) != null) continue;
+                    if (starter.Starts is 311 or 312) continue; // Only after the journey closes below.
                     if (!await StartSharedAsync(session, starter.Starts, () => Log?.Run(starter.Starts) == null)) continue;
                     Console.WriteLine($"[Quests] Quest {starter.Starts} starts on arriving on {mapId}.");
                 }
@@ -1730,6 +1787,15 @@ namespace Jondo.Unity.Server.Managers
                         await BringOutAsync(session, binding);
                     }
                 }
+            }
+
+            // The arrival itself completes 310. Pick just one of the two mutually
+            // exclusive follow-ups, including when a player reconnects on the map.
+            if (log != null && mapId == 164103171 && log.WoundedSpyFollowup() is 311 or 312)
+            {
+                int next = log.WoundedSpyFollowup();
+                if (Bindings.StartedOn(mapId).Any(b => b.Starts == next))
+                    await StartSharedAsync(session, next, () => Log?.WoundedSpyFollowup() == next);
             }
 
             // The marks for this map went out BEFORE the actor list, which is where the captures
@@ -2090,6 +2156,14 @@ namespace Jondo.Unity.Server.Managers
             var closed = new List<int>();
             var log = Log;
             if (log == null || _book == null || reply <= 0) return closed;
+            // Puja's father sends the winner away for thirteen hours. Start the
+            // persisted Qt clock here, not at acceptance or when the duel ends.
+            if (reply == 64481 && log.Run(404) is { Finished: false, StepId: 755, AttemptStartedAt: 0 } duel
+                && duel.Done.Contains(1577) && SessionContext.State.ElementsUsed.Contains(-404001))
+            {
+                duel.AttemptStartedAt = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+                Save(404, duel);
+            }
             foreach (var run in new List<QuestRun>(log.Doing()))
             {
                 var step = _book.Step(run.StepId);

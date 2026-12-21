@@ -264,6 +264,13 @@ namespace Jondo.Unity.Server.Managers
             var effects = new List<Equipment.ItemEffect>();
             foreach (var line in template.Lines)
             {
+                // A fresh time-limited craft (e.g. quest 422) needs an actual
+                // receipt date on every roll, even when its template is cached.
+                if (line.Effect == Equipment.ReceivedOn && template.Gid == 9571)
+                {
+                    effects.Add(new Equipment.ItemEffect(line.Effect, DateTimeOffset.UtcNow.ToUnixTimeSeconds(), 0, 0));
+                    continue;
+                }
                 var info = InfoOf(line.Effect);
                 if (info.IsWeaponDamage && line.Max != line.Min)
                 {

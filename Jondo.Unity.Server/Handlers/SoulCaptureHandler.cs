@@ -23,6 +23,21 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static volatile bool AlwaysSucceeds;
 
+        // A single small stone can bind only one missing bandit soul for step 903.
+        // The monster rows enforce the step, pending objective and inventory checks.
+        internal static int BanditSoul(IEnumerable<SoulCapture.Soul> souls, bool seeking,
+            Func<int, IEnumerable<(int ObjectId, string Criterion)>> rows,
+            Func<int, string, bool> eligible, Random random)
+        {
+            if (!seeking) return 0;
+            var items = new List<int>();
+            foreach (int monster in souls.Select(s => s.Monster).Distinct().Where(m => m is 118 or 119 or 153))
+                foreach (var (item, criterion) in rows(monster))
+                    if (item is >= 34234 and <= 34236 && criterion.Length > 0 && eligible(monster, criterion))
+                        items.Add(item);
+            return items.Count == 0 ? 0 : items[random.Next(items.Count)];
+        }
+
         // A Hordemon yields a quest item, not a stone that can be released at the
         // arena. Follow the monster's own row (including the not-carried check).
         // One eligible soul per fight, even for groups with several different kinds.
@@ -72,6 +87,10 @@ namespace Jondo.Unity.Server.Handlers
             int questItem = HordemonSoul(souls, maxLevel, me.Buffs.TieneEstado(SoulCapture.SeekerState),
                 DatabaseManager.GetMonsterSouls, (monster, criterion) =>
                     FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster));
+            if (questItem == 0 && !souls.Any(s => s.Guardian || s.Archmonster))
+                questItem = BanditSoul(souls, me.Buffs.TieneEstado(SoulCapture.SeekerState),
+                    DatabaseManager.GetMonsterSouls, (monster, criterion) =>
+                        FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster), _dice);
             var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice, questItem);
             if (stones.Count == 0)
             {
@@ -124,7 +143,7 @@ namespace Jondo.Unity.Server.Handlers
             if (questItem != 0)
             {
                 await Quests.OnGatheredAsync(session, questItem, roleplayMap);
-                Console.WriteLine($"[Souls] Captured one Hordemon for item {questItem}.");
+                Console.WriteLine($"[Souls] Captured one quest soul for item {questItem}.");
                 return questItem;
             }
 

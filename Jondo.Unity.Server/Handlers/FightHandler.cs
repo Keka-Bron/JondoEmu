@@ -533,8 +533,8 @@ namespace Jondo.Unity.Server.Handlers
         // Caveau 6631 grade 3 targets its own caster. The four grades of
         // Épitaphe's follow-up (6637) put one distinct state on the tomb
         // per stele reached at turn end. Count those states on that tomb.
-        internal static bool LeorictusReleased(FightInstance fight)
-            => fight.RoleplayMapId == 163840002 && fight.Todos.Any(tomb => tomb.TeamId == 1 &&
+        internal static bool RoyalTombReleased(FightInstance fight)
+            => (fight.RoleplayMapId is 163840002 or 178521090) && fight.Todos.Any(tomb => tomb.TeamId == 1 &&
                 tomb.MonsterId == 4383 && tomb.IsAlive && tomb.Buffs.TieneEstado(278)
                 && tomb.Buffs.TieneEstado(277) && tomb.Buffs.TieneEstado(276)
                 && tomb.Buffs.TieneEstado(341));
@@ -14327,6 +14327,14 @@ namespace Jondo.Unity.Server.Handlers
             {
                 foreach (int item in fight.WinItems)
                 {
+                    // Lagren's nightmares advance the same blade by one circle.
+                    // A loss leaves the current blade intact for another attempt.
+                    if (item is >= 9221 and <= 9225)
+                    {
+                        if (session.State.Quests?.ObjectivePending(1222) != true) continue;
+                        int previous = item == 9221 ? 10068 : item - 1;
+                        if (!await Managers.Equipment.TakeAsync(session, previous, 1)) continue;
+                    }
                     if (item > 0 && Managers.Equipment.HowMany(session, item) == 0) await Managers.Equipment.GiveAsync(session, item, 1);
                 }
             }
@@ -14575,6 +14583,15 @@ namespace Jondo.Unity.Server.Handlers
             // brought down (lzp), the slots' items (iuj, or ium when spent), and the lzo with its
             // «Has perdido la alteración» for each spent -- the larva race's order, before the kub.
             await AlterationHandler.AfterFightAsync(SessionContext.Current, gane);
+
+            // Mulic's loan (Brakmar 32) lasts one fight, including a defeat.
+            // Only the equipped copy breaks. A spare in the bag must survive.
+            if (Managers.Equipment.InSlot(session, 1) is { Template: 2361 } bow &&
+                DatabaseManager.DestroyCharacterItem(session.CharacterId, bow.Uid, 1))
+            {
+                Managers.Equipment.Remove(session, bow.Uid, 1);
+                await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)bow.Uid)));
+            }
 
             Program.LogDebug($"[Fight] Share: {xpGained} experience (total {GameState.Experience}, " +
                              $"level {GameState.CharacterLevel}), {kamas} kamas and {loot.Count} kind(s) of item.");
@@ -15123,7 +15140,7 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
 
-                if (LeorictusReleased(fight))
+                if (RoyalTombReleased(fight))
                 {
                     await SideFallsAsync(stream, fight, players: false);
                     return;
@@ -15544,6 +15561,18 @@ namespace Jondo.Unity.Server.Handlers
 
             foreach (var kv in loot)
             {
+                // The turtle brain in 91 and 411 has a five-minute lifetime. The ordinary
+                // stack path discards its native receipt date (805), so even a new drop
+                // would be rejected by Sbab. Keep that date through a reconnect.
+                if (kv.Key == 2354 && DatabaseManager.TryGetItemTemplateEffects(kv.Key, out var dated))
+                {
+                    for (int n = 0; n < kv.Value; n++)
+                    {
+                        var brain = DatabaseManager.AddPieceToInventory(GameState.CharacterId, kv.Key, dated);
+                        if (brain != null) pieces.Add(brain);
+                    }
+                    continue;
+                }
                 var template = Managers.Forgemagic.TemplateOf(kv.Key);
                 if (template == null || template.Lines.Count == 0 || !Managers.RandomLoot.IsWorn(template.Type))
                 {

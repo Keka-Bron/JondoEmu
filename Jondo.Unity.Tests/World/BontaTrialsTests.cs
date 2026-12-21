@@ -87,10 +87,10 @@ public sealed class BontaTrialsTests
         fight.AddMonster(tomb);
         foreach (var state in new[] { 278, 277, 276, 341 })
             if (state != last) tomb.Buffs.PonerEstado(state);
-        Assert.False(FightHandler.LeorictusReleased(fight));
+        Assert.False(FightHandler.RoyalTombReleased(fight));
         tomb.Buffs.PonerEstado(last);
-        Assert.True(FightHandler.LeorictusReleased(fight));
+        Assert.True(FightHandler.RoyalTombReleased(fight));
         fight.RoleplayMapId = 163841026;
-        Assert.False(FightHandler.LeorictusReleased(fight));
+        Assert.False(FightHandler.RoyalTombReleased(fight));
     }
 }

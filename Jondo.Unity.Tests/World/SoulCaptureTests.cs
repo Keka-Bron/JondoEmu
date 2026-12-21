@@ -44,6 +44,29 @@ namespace Jondo.Unity.Tests.World
             Assert.Empty(captured.Effects);
         }
 
+        [Fact]
+        public void A_bandit_stone_binds_only_one_missing_soul_during_the_ritual()
+        {
+            SoulCapture.Soul[] group = [
+                new(118, 1, 44, false, false), new(119, 1, 44, false, false),
+                new(153, 1, 44, false, false), new(153, 1, 44, false, false),
+            ];
+            int Pick(bool seeking, int missing) => SoulCaptureHandler.BanditSoul(group, seeking,
+                m => new[] { (m switch { 118 => 34236, 119 => 34235, _ => 34234 }, "Qs=903") },
+                (m, criterion) => criterion == "Qs=903" && (missing == -1 || m == missing), new Random(2));
+            Assert.Equal(0, Pick(false, -1));
+            Assert.Equal(0, Pick(true, 0));
+            Assert.Equal(34236, Pick(true, 118));
+            Assert.Equal(34235, Pick(true, 119));
+            Assert.Equal(34234, Pick(true, 153));
+            int item = Pick(true, -1);
+            Assert.InRange(item, 34234, 34236);
+            Assert.Empty(SoulCapture.Capture(group, 40, 100, new Random(1), item));
+            var captured = Assert.Single(SoulCapture.Capture(group, 50, 100, new Random(1), item));
+            Assert.Equal(item, captured.Item);
+            Assert.Empty(captured.Effects);
+        }
+
         private static readonly Equipment.ItemEffect[] Small =
         {
             new(SoulCapture.PowerEffect, 50, 100, 0),

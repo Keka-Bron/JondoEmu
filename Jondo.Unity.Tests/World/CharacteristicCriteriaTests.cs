@@ -31,6 +31,20 @@ namespace Jondo.Unity.Tests.World
             return session;
         }
 
+        [Theory]
+        [InlineData(8, true)]
+        [InlineData(2, false)]
+        [InlineData(11, true)]
+        [InlineData(18, false)]
+        public void Sacri_Zo_workplace_depends_on_breed(int breed, bool office)
+        {
+            var session = Session();
+            session.State.Breed = (byte)breed;
+            using var context = SessionContext.Push(session);
+            Assert.Equal(office, ItemCriteria.Holds("PG=1|PG=6|PG=7|PG=8|PG=9|PG=11"));
+            Assert.Equal(!office, ItemCriteria.Holds("PG!1&PG!6&PG!7&PG!8&PG!9&PG!11"));
+        }
+
         [Fact]
         public void Ludrunes_Barbarbe_requires_the_portal_cell()
         {

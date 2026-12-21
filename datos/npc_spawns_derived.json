@@ -4653,13 +4653,6 @@
 "why": "wanted by quest 72"
 },
 {
-"map": 139993605,
-"npc": 1573,
-"cell": 399,
-"orientation": 1,
-"why": "wanted by quest 395"
-},
-{
 "map": 140509187,
 "npc": 2634,
 "cell": 300,
@@ -6026,13 +6019,6 @@
 "why": "wanted by quest 1768"
 },
 {
-"map": 166725120,
-"npc": 1176,
-"cell": 328,
-"orientation": 1,
-"why": "wanted by quest 474"
-},
-{
 "map": 166855168,
 "npc": 1230,
 "cell": 371,
@@ -6066,13 +6052,6 @@
 "cell": 272,
 "orientation": 1,
 "why": "wanted by quest 2135"
-},
-{
-"map": 167510020,
-"npc": 3230,
-"cell": 328,
-"orientation": 1,
-"why": "wanted by quest 1727"
 },
 {
 "map": 168558592,
@@ -7219,20 +7198,6 @@
 "cell": 398,
 "orientation": 1,
 "why": "wanted by quest 1883"
-},
-{
-"map": 176820481,
-"npc": 3231,
-"cell": 342,
-"orientation": 1,
-"why": "wanted by quest 1727"
-},
-{
-"map": 176820481,
-"npc": 1011,
-"cell": 343,
-"orientation": 1,
-"why": "wanted by quest 1726"
 },
 {
 "map": 176820481,
@@ -11159,13 +11124,6 @@
 "cell": 413,
 "orientation": 1,
 "why": "wanted by quest 309"
-},
-{
-"map": 214435846,
-"npc": 357,
-"cell": 371,
-"orientation": 1,
-"why": "wanted by quest 404"
 },
 {
 "map": 214695936,

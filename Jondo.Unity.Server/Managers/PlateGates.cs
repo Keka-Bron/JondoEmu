@@ -137,6 +137,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         private static Dictionary<long, Gate>? _gates;
+        // A map can hold one gate per quest line sharing the same lever and elements (Bonta 263 and
+        // Brakmar 330 at 214434824): every variant is kept, and the one last opened answers On().
+        private static Dictionary<long, List<Gate>> _variants = new();
+        private static readonly Dictionary<long, Gate> _opened = new();
         private static readonly object _lock = new();
         private static readonly Dictionary<long, DateTime> _openUntil = new();
 
@@ -148,11 +152,27 @@ namespace Jondo.Unity.Server.Managers
             lock (_lock)
             {
                 _gates = null;
+                _variants = new();
+                _opened.Clear();
                 _openUntil.Clear();
             }
         }
 
-        public static Gate? On(long mapId) => Load().TryGetValue(mapId, out var gate) ? gate : null;
+        public static Gate? On(long mapId)
+        {
+            var gates = Load();
+            lock (_lock)
+                if (_opened.TryGetValue(mapId, out var opened)) return opened;
+            return gates.TryGetValue(mapId, out var gate) ? gate : null;
+        }
+
+        /// <summary>Every gate of the map, the first loaded first.</summary>
+        public static IReadOnlyList<Gate> AllOn(long mapId)
+        {
+            Load();
+            lock (_lock)
+                return _variants.TryGetValue(mapId, out var all) ? all : On(mapId) is { } one ? [one] : [];
+        }
 
         public static bool IsOpen(long mapId)
         {
@@ -224,12 +244,22 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task<bool> PulledAsync(GameSession puller, long mapId, int elementId)
         {
-            if (On(mapId) is not { } gate || gate.Lever == 0 || gate.Lever != elementId) return false;
+            var levers = AllOn(mapId).Where(g => g.Lever != 0 && g.Lever == elementId).ToList();
+            if (levers.Count == 0) return false;
+            // With several gates on one lever, the first whose puller and plates qualify opens.
+            foreach (var gate in levers)
+                if (await TriesAsync(puller, mapId, gate)) return true;
+            await TellShutAsync(puller, mapId);
+            return true;
+        }
+
+        /// <summary>True when the pull opened the gate (or found it open).</summary>
+        private static async Task<bool> TriesAsync(GameSession puller, long mapId, Gate gate)
+        {
             using (SessionContext.Push(puller))
                 if (gate.LeverCriterion.Length > 0 && !PlayerCriteria.Met(gate.LeverCriterion, mapId))
                 {
-                    await TellShutAsync(puller, mapId);
-                    return true;
+                    return false;
                 }
             if (IsOpen(mapId)) return true;
 
@@ -248,8 +278,7 @@ namespace Jondo.Unity.Server.Managers
             if (!Reproduces(gate, held.Keys))
             {
                 Console.WriteLine($"[PlateGates] The lever of {mapId} gives nothing: plates held {string.Join(", ", held.Keys.OrderBy(c => c))}.");
-                await TellShutAsync(puller, mapId);
-                return true;
+                return false;
             }
             await OpenAsync(gate, $"its lever, with {string.Join(", ", held.Values)} on its plates");
             return true;
@@ -318,6 +347,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (_openUntil.TryGetValue(gate.MapId, out var until) && until > DateTime.UtcNow) return false;
                 _openUntil[gate.MapId] = expires = DateTime.UtcNow + gate.OpenFor;
+                _opened[gate.MapId] = gate;
             }
 
             Console.WriteLine($"[PlateGates] The gate of {gate.MapId} opens: {cause}.");
@@ -416,6 +446,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (_gates != null) return _gates;
                 var gates = new Dictionary<long, Gate>();
+                var variants = new Dictionary<long, List<Gate>>();
                 try
                 {
                     string path = Paths.ContentFile(AuthoredFile);
@@ -462,7 +493,11 @@ namespace Jondo.Unity.Server.Managers
                             // A class-specific tap, such as the Pandawa spring, can be
                             // operated by its puller alone. Never load an empty unguarded gate.
                             if (gate.MapId > 0 && (gate.Plates.Length > 0 || (gate.Lever > 0 && !string.IsNullOrWhiteSpace(gate.LeverCriterion))) && (gate.Obstacles.Length > 0 || gate.Elements.Length > 0 || (gate.Marks != 0 && gate.MarkCriterion.Length > 0)))
-                                gates[gate.MapId] = gate;
+                            {
+                                if (!variants.TryGetValue(gate.MapId, out var list)) variants[gate.MapId] = list = new();
+                                list.Add(gate);
+                                gates.TryAdd(gate.MapId, gate);
+                            }
                         }
                     }
                 }
@@ -471,6 +506,7 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Content] {AuthoredFile} is unreadable: {ex.Message}");
                 }
                 _gates = gates;
+                _variants = variants;
                 return gates;
             }
         }

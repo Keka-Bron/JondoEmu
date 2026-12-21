@@ -30,12 +30,16 @@ namespace Jondo.Unity.Tests.Content
         }
 
         /// <summary>Every settable property of <paramref name="target"/> to something that is not its default.</summary>
-        private static T Filled<T>(T target, int seed)
+        private static T Filled<T>(T target, int seed, bool stack = false)
         {
             int n = seed;
             foreach (var property in typeof(T).GetProperties(BindingFlags.Public | BindingFlags.Instance))
             {
                 if (property.SetMethod == null) continue;
+                // A stack and a fixed hand-in are mutually exclusive. Exercise both in this tree.
+                if (target is DialogueChoice && (stack
+                    ? property.Name is nameof(DialogueChoice.TakesCount) or nameof(DialogueChoice.TakesAll)
+                    : property.Name == nameof(DialogueChoice.TakesStack))) continue;
                 var type = property.PropertyType;
                 object? value =
                     type == typeof(long) ? (object)(long)++n :
@@ -60,7 +64,7 @@ namespace Jondo.Unity.Tests.Content
         private static NpcDialogue EverythingSet()
         {
             var choice = Filled(new DialogueChoice(), 1000);
-            var other = Filled(new DialogueChoice(), 2000);
+            var other = Filled(new DialogueChoice(), 2000, stack: true);
             var line = Filled(new DialogueLine(), 3000);
             var opening = Filled(new DialogueOpening { ByBreed = new Dictionary<int, long> { [3] = 12 } }, 5000);
             var push = Filled(new DialoguePush { Line = Filled(new DialogueOpening(), 6000) }, 7000);
