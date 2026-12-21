@@ -11,6 +11,9 @@
     "bosses' 5 %, per flavour and per monster."
   ],
   "drops": [
+    {"item": 34238, "percent": 100, "monsters": [106], "criterion": "Qa=352&Qo>10733&Qo=10734&PO!34238", "why": "DPLN Le trou d'Uk. Native 100% entry excludes a pending hand-in (Qo!); cover only the pending case, once per follower."},
+    {"item": 34239, "percent": 100, "monsters": [301], "criterion": "Qa=352&Qo>10733&Qo=10735&PO!34239", "why": "DPLN Le trou d'Uk. Native 100% entry excludes a pending hand-in (Qo!); cover only the pending case, once per follower."},
+    {"item": 34240, "percent": 100, "monsters": [150], "criterion": "Qa=352&Qo>10733&Qo=10736&PO!34240", "why": "DPLN Le trou d'Uk. Native 100% entry excludes a pending hand-in (Qo!); cover only the pending case, once per follower."},
     {"item": 12954, "percent": 50, "monsters": [840], "criterion": "Qa=866&PO<27840,2&PO!12954&Qo<5427&(PO=12950|Qo>5423)", "why": "DPLN Souvenirs entomologiques and native winter Kanigrou 840. INFERRED fallback only below the native 27840 counter threshold. The emulator has no source for that hidden counter. Keep page 3 native and require the first three readings for pages 17 and 15."},
     {"item": 12951, "percent": 50, "monsters": [840], "criterion": "Qa=866&PO<27840,3&PO!12951&Qo<5424&(PO=12950|Qo>5423)&(PO=12954|Qo>5427)", "why": "DPLN Souvenirs entomologiques and native winter Kanigrou 840. INFERRED fallback only below the native 27840 counter threshold. The emulator has no source for that hidden counter. Keep page 3 native and require the first three readings for pages 17 and 15."},
     {"item": 12953, "percent": 50, "monsters": [840], "criterion": "Qa=866&PO<27840,4&PO!12953&Qo<5426&Qo>5423&Qo>5427&Qo>5424", "why": "DPLN Souvenirs entomologiques and native winter Kanigrou 840. INFERRED fallback only below the native 27840 counter threshold. The emulator has no source for that hidden counter. Keep page 3 native and require the first three readings for pages 17 and 15."},
