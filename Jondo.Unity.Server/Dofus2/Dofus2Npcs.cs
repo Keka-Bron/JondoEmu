@@ -227,7 +227,7 @@ internal static class Dofus2Npcs
         return true;
     }
 
-    /// <summary>An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N, dungeon.enter:D.</summary>
+    /// <summary>An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N, dungeon.enter:D, balloon.astrub.</summary>
     private static async Task DoAsync(Dofus2Player player, string action)
     {
         var parts = action.Split(':');
@@ -239,6 +239,10 @@ internal static class Dofus2Npcs
                 break;
             case "quest.objective":
                 await Dofus2Quests.ValidateObjectiveAsync(player, Arg(1), Arg(2));
+                break;
+            case "balloon.astrub" when Dofus2Interactives.StatueOf(player.Character.Breed) is { } statue:
+                // The balloon lands by the statue of the character's god.
+                await Dofus2World.TeleportAsync(player, statue.Map, Dofus2Maps.NearestWalkable(statue.Map, statue.Cell));
                 break;
             case "dungeon.enter":
                 await Dofus2Dungeons.EnterAsync(player, Arg(1));

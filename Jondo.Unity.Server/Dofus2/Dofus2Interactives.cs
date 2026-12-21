@@ -43,6 +43,11 @@ internal static class Dofus2Interactives
     /// <summary>A map's place on the world map (MapPositions.d2o), (0, 0) when the client has none.</summary>
     public static (int X, int Y) PositionOf(long mapId) => _positions.GetValueOrDefault(mapId);
 
+    private static Dictionary<int, (long Map, int Cell)> _statues = [];
+
+    /// <summary>The map and cell of a class's statue in Astrub, where the balloon from Incarnam lands.</summary>
+    public static (long Map, int Cell)? StatueOf(int breed) => _statues.TryGetValue(breed, out var statue) ? statue : null;
+
     private static HashSet<long> _outdoor = [];
 
     /// <summary>Whether a map is out of doors (MapPositions.d2o): not a house, a shop, a cave or a dungeon room.</summary>
@@ -280,9 +285,11 @@ internal static class Dofus2Interactives
             if (skill <= 0 || !Dofus2Maps.Exists(toMap) || !SameElement(map, element, cell)) return;
             warps.TryAdd((map, element), new Warp(skill, toMap, Math.Clamp(toCell, 0, 559)));
         }
+        var statues = new Dictionary<int, (long, int)>();
         try
         {
             // The 2.07 world's own passages come first: the later world's doors only fill in where it has none.
+            // A warp with a breed is that class's statue in Astrub.
             var own = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/teleporters.json"))).RootElement;
             if (own.TryGetProperty("warps", out var list))
                 foreach (var w in list.EnumerateArray())
@@ -291,6 +298,7 @@ internal static class Dofus2Interactives
                     int element = w.GetProperty("element").GetInt32();
                     Add(map, element, CellOf(map, element), w.GetProperty("skill").GetInt32(),
                         w.GetProperty("toMap").GetInt64(), w.GetProperty("toCell").GetInt32());
+                    if (w.TryGetProperty("breed", out var breed)) statues[breed.GetInt32()] = (map, CellOf(map, element));
                 }
         }
         catch (Exception ex)
@@ -334,6 +342,7 @@ internal static class Dofus2Interactives
             Dofus2Log.Warn(Tag, $"the authored passages could not be read: {ex.Message}");
         }
         _warps = warps;
+        _statues = statues;
         _floorWarps = floor;
         Dofus2Log.Info(Tag, $"{warps.Count} doors and stairs, {floor.Count} floor passages");
     }

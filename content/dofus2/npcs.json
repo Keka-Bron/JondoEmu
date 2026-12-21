@@ -182,6 +182,13 @@
    "cell": 287,
    "direction": 1,
    "why": "Guardian of dungeon 48 (Mazmorra de los Tofus) on its entrance map; the later world keeps it elsewhere, so the cell is a visible walkable one near the middle, INFERRED."
+  },
+  {
+   "npc": 888,
+   "map": 80220676,
+   "cell": 456,
+   "direction": 1,
+   "why": "Master Anemé, keeper of the balloon to Astrub, on the map the 2.07 client marks 'Transport to Astrub' (Hints.d2o picture 412). The later world has him on the rebuilt Incarnam; INFERRED: the cell, left of the balloon's basket, facing the player."
   }
  ]
 }

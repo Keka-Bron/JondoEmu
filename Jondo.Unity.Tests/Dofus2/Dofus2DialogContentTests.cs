@@ -87,6 +87,7 @@ public sealed class Dofus2DialogContentTests
                             case "quest.start": Assert.True(quests.ContainsKey(int.Parse(parts[1])), $"{name}: {action}"); break;
                             case "quest.objective": Assert.True(ObjectiveOf(int.Parse(parts[1]), int.Parse(parts[2])), $"{name}: {action}"); break;
                             case "xp": Assert.True(int.Parse(parts[1]) > 0, $"{name}: {action}"); break;
+                            case "balloon.astrub": break;
                             case "dungeon.enter": Assert.True(dungeons.Contains(int.Parse(parts[1])), $"{name}: {action}"); break;
                             default: Assert.Fail($"{name}: unknown action {action}"); break;
                         }
