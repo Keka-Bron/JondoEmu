@@ -192,6 +192,42 @@ namespace Jondo.Unity.Replay.Tests
                     Log.Restore(other.Id, other.Steps.LastOrDefault()?.Id ?? 0, "", finished: true, finishedAt: DateTime.Now.AddDays(-40));
         }
 
+        // A separate Adepte des Douleurs stands at the altar during the ritual.
+        // Leave the live NPC gate in charge of checking the order and position.
+        private static IDisposable RitualHelper(bool hunter = false)
+        {
+            long account = Account + (hunter ? 110 : 100);
+            string name = hunter ? "Ritual-Hunter" : "Ritual-Adept";
+            var helper = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+            helper.BindAccount(account, 1);
+            long id = DatabaseManager.CreateCharacter(account, 1, name, 8, 0, 1, new long[] { -1, -1, -1, -1, -1 },
+                                                      215744518, 200, 0, 0, Array.Empty<(int, int)>());
+            helper.State.CharacterId = id;
+            helper.State.CharacterName = name;
+            helper.State.CharacterLevel = 200;
+            helper.State.MapId = 215744518;
+            helper.State.CellId = hunter ? 343 : 341;
+            helper.EnterWorld();
+            SessionRegistry.Register(helper);
+            var cleanup = new Undo(() =>
+            {
+                SessionRegistry.Unregister(helper);
+                DatabaseManager.DeleteCharacter(id, account);
+            });
+            try
+            {
+                using var push = SessionContext.Push(helper);
+                Alignments.Set(id, Alignments.Brakmar, 0);
+                Equipment.LoadFrom(helper);
+                Achievements.LoadFrom(id);
+                QuestEngine.LoadFrom(id);
+                var partner = new QuestReplay(helper, id);
+                foreach (int q in hunter ? new[] { 438, 113, 125 } : new[] { 437, 114, 124 }) partner.Sworn(q);
+                return cleanup;
+            }
+            catch { cleanup.Dispose(); throw; }
+        }
+
         public static async Task<Outcome> PlayAsync(int questId, long character, bool last = false, int breed = 8)
         {
             var session = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
@@ -213,6 +249,8 @@ namespace Jondo.Unity.Replay.Tests
                 Achievements.LoadFrom(character);
                 QuestEngine.LoadFrom(character);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
+                using var partner = questId is 320 or 323 ? RitualHelper() : null;
+                using var hunter = questId == 323 ? RitualHelper(hunter: true) : null;
                 return await replay.PlayAsync(Book.Of(questId)!);
             }
             finally
@@ -967,8 +1005,34 @@ namespace Jondo.Unity.Replay.Tests
         /// over: Ecalice follows as an item another reply of «A Gamockery of Justice» (1701) gives
         /// (27699) before the refuge is reached with her. True when something was fetched.
         /// </summary>
+        // Treat raw materials as fixtures. Exercise the workshop and refuse to
+        // count the hand-in as played unless the bench actually produced the dye.
+        private async Task<bool> CraftDyeAsync()
+        {
+            if (Equipment.HowMany(_session, 10062) == 0 ||
+                !CraftHandler.TryResolveRecipe(23, 10064, out var recipe, out _)) return false;
+            await GoAsync(192937988);
+            State.Jobs[26] = new Jondo.Unity.Server.Managers.JobExperience.Progress
+                { JobId = 26, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(174) };
+            foreach (var ingredient in recipe.Ingredients)
+            {
+                int missing = ingredient.Quantity - Equipment.HowMany(_session, ingredient.ItemId);
+                if (missing > 0 && !await Equipment.GiveAsync(_session, ingredient.ItemId, missing)) return false;
+            }
+            await WorkshopHandler.OpenAsync(_session, 515516, 23);
+            try
+            {
+                await WorkshopHandler.SelectRecipeAsync(_session, 10064);
+                await WorkshopHandler.CraftAsync(_session, true);
+            }
+            finally { await WorkshopHandler.CloseAsync(_session); }
+            return Equipment.HowMany(_session, 10064) > 0 && Equipment.HowMany(_session, 10062) == 0;
+        }
+
         private async Task<bool> FetchAsync(Quest quest, QuestObjective objective, QuestBinding? binding)
         {
+            if (objective.Id == 2923 && Equipment.HowMany(_session, 10064) == 0)
+                return await CraftDyeAsync();
             var wanted = new List<int>();
             if (objective.ItemId > 0) wanted.Add(objective.ItemId);
             if (binding != null) wanted.AddRange(binding.Requires.Select(need => need.Item));

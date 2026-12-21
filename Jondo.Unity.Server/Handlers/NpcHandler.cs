@@ -1176,6 +1176,21 @@ namespace Jondo.Unity.Server.Handlers
                 ? (HasTradeCurrency(choice) ? null : "trade (currency unavailable)")
                 : ChoiceBlocker(SessionContext.Current, choice, npcId);
 
+        // A second character, at least an Adepte des Douleurs. The side and
+        // order rank are read from the helper's own record.
+        private static bool IsRitualAdept(GameSession speaker, GameSession helper)
+        {
+            if (speaker.CharacterId == helper.CharacterId || helper.State.CellId is not (341 or 343) || helper.State.IsInFight)
+                return false;
+            return HasRitualRank(helper, "Ps=2&(Pr=26|Pr=27|Pr=28)");
+        }
+
+        private static bool HasRitualRank(GameSession helper, string criterion)
+        {
+            using var context = SessionContext.Push(helper);
+            return Managers.PlayerCriteria.Met(criterion, helper.State.MapId);
+        }
+
         // A separate Brakmarian must be standing opposite Oto. Evaluate side and
         // rank in the guard's session rather than using the quest owner's alignment.
         private static bool IsSabineGuard(GameSession speaker, GameSession guard)
@@ -1188,6 +1203,17 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            if (choice.Quest == 323 && choice.Reply == 63596)
+            {
+                var circle = SessionRegistry.OnMap(session.State.MapId)
+                    .Where(p => p.State.CellId is 341 or 343 && !p.State.IsInFight).ToArray();
+                if (!circle.Any(p => HasRitualRank(p, "Ps=2&(Pr=26|Pr=27|Pr=28)")) ||
+                    !circle.Any(p => HasRitualRank(p, "Ps=2&(Pr=31|Pr=32|Pr=33)")))
+                    return "missing exorcist";
+            }
+            if (choice.Quest == 320 && choice.Reply == 63926 &&
+                !SessionRegistry.OnMap(session.State.MapId).Any(player => IsRitualAdept(session, player)))
+                return "missing ritual adept";
             if (choice.Quest == 252 && choice.Reply == 64626 &&
                 !SessionRegistry.OnMap(session.State.MapId).Any(player => IsSabineGuard(session, player)))
                 return "missing Brakmar guard";

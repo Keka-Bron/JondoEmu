@@ -23,6 +23,9 @@ namespace Jondo.Unity.Tests.Economy
         [InlineData(9975, 13, 9974)]
         [InlineData(9976, 65, 9974)]
         [InlineData(9977, 0, 0)]
+        [InlineData(17442, 11, 9972)]
+        [InlineData(17443, 13, 9974)]
+        [InlineData(17444, 65, 9974)]
         public void Mulic_requires_the_right_specialist_and_tool_for_each_component(int result, int job, int tool)
             => Assert.Equal((job, tool), WorkshopHandler.MulicRequirements(result));
 
