@@ -42,7 +42,7 @@ internal static class Dofus2Looks
     /// A character: its class's look from Breeds.d2o (bones, skin, scale), and five colours -- the ones chosen at
     /// creation, the class's default for any left as "default".
     /// </summary>
-    public static EntityLook Character(int breed, bool female, CharacterColors colors)
+    public static EntityLook Character(int breed, bool female, CharacterColors colors, IEnumerable<int>? worn = null)
     {
         var (text, defaults) = Dofus2Spells.BreedLook(breed, female);
         var look = Parse(text);
@@ -53,6 +53,8 @@ internal static class Dofus2Looks
             int? rgb = colors[slot] ?? (slot <= defaults.Length ? defaults[slot - 1] : null);
             if (rgb is int color) look.IndexedColors.Add(slot << 24 | (color & 0xFFFFFF));
         }
+        // Each worn item with an appearance is one more skin.
+        foreach (int skin in worn ?? []) look.Skins.Add((uint)skin);
         return look;
     }
 }

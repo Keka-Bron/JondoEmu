@@ -15,10 +15,27 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public bool InWorld { get; set; }
     public int ActorId { get; } = Dofus2Ids.Of(character.Id);
     public Dofus2Progress Progress { get; } = Dofus2Progress.Of(character);
+    public List<Dofus2Item> Inventory { get; } = Dofus2Items.Load(character.Id);
     public int Level => Math.Max(1, Character.Level);
-    public int MaxLife => 50 + 5 * (Level - 1) + Progress.Vitality;
-    public int ActionPoints => Level >= 100 ? 7 : 6;
-    public int MovementPoints => 3;
+
+    /// <summary>What the worn items add, per characteristic.</summary>
+    public Dictionary<string, int> Gear => Dofus2Stats.Of(Inventory);
+
+    public int BaseActionPoints => Level >= 100 ? 7 : 6;
+    public const int BaseMovementPoints = 3;
+    public int MaxLife => 50 + 5 * (Level - 1) + Progress.Vitality + Gear.GetValueOrDefault("vitality");
+    public int ActionPoints => BaseActionPoints + Gear.GetValueOrDefault("ap");
+    public int MovementPoints => BaseMovementPoints + Gear.GetValueOrDefault("mp");
+
+    /// <summary>A characteristic with what the worn items add to it.</summary>
+    public int Total(string stat) => Gear.GetValueOrDefault(stat) + stat switch
+    {
+        "vitality" => Progress.Vitality, "wisdom" => Progress.Wisdom, "strength" => Progress.Strength,
+        "intelligence" => Progress.Intelligence, "chance" => Progress.Chance, "agility" => Progress.Agility,
+        "prospecting" => 100, _ => 0,
+    };
+
+    public int WeightMax => 1000 + 5 * Math.Max(0, Total("strength"));
 
     /// <summary>Life left after the last fight; it is back to full when the character logs in again.</summary>
     public int Life { get; set; }
@@ -63,7 +80,12 @@ internal static class Dofus2World
         }).ToList();
         var bar = known.Select((id, slot) => (Shortcut)new ShortcutSpell { Slot = (uint)slot, SpellId = (uint)id }).ToList();
         return connection.SendAsync(
-            new InventoryContentMessage { Kamas = (uint)Math.Clamp(player.Progress.Kamas, 0, uint.MaxValue) },
+            new InventoryContentMessage
+            {
+                Kamas = (uint)Math.Clamp(player.Progress.Kamas, 0, uint.MaxValue),
+                Objects = player.Inventory.Select(i => i.ToObjectItem()).ToList(),
+            },
+            WeightOf(player),
             new SpellListMessage { SpellPrevisualization = true, Spells = spells },
             new ShortcutBarContentMessage { BarType = 1, Shortcuts = bar },
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
@@ -86,8 +108,22 @@ internal static class Dofus2World
             });
     }
 
+    public static InventoryWeightMessage WeightOf(Dofus2Player player) =>
+        new() { Weight = (uint)Dofus2Items.Weight(player.Inventory), WeightMax = (uint)player.WeightMax };
+
+    /// <summary>The character's look with what it wears that has an appearance (anything but a pet).</summary>
+    public static EntityLook LookOf(Dofus2Player player) =>
+        Dofus2Looks.Character(player.Character.Breed, player.Character.Sex == 1, player.Character.Colors,
+            player.Inventory.Where(i => i.Position != Dofus2Items.Bag && i.Position != 8)
+                .Select(i => Dofus2Items.SkinOf(i.Gid)).Where(a => a > 0));
+
+    private static CharacterBaseCharacteristic Characteristic(int value, int gear) =>
+        new() { Base = value, ObjectsAndMountBonus = gear };
+
     /// <summary>The character sheet: life, AP and MP now (in a fight, what is left of them this turn).</summary>
-    public static CharacterStatsListMessage StatsOf(Dofus2Player player, int life, int ap, int mp) => new()
+    public static CharacterStatsListMessage StatsOf(Dofus2Player player, int life, int ap, int mp) => StatsOf(player, life, ap, mp, player.Gear);
+
+    private static CharacterStatsListMessage StatsOf(Dofus2Player player, int life, int ap, int mp, Dictionary<string, int> gear) => new()
     {
         Stats = new CharacterCharacteristicsInformations
         {
@@ -97,27 +133,32 @@ internal static class Dofus2World
             Kamas = (uint)Math.Clamp(player.Progress.Kamas, 0, uint.MaxValue),
             StatsPoints = (uint)player.Progress.StatsPoints,
             SpellsPoints = (uint)player.Progress.SpellsPoints,
-            Vitality = new CharacterBaseCharacteristic { Base = player.Progress.Vitality },
-            Wisdom = new CharacterBaseCharacteristic { Base = player.Progress.Wisdom },
-            Strength = new CharacterBaseCharacteristic { Base = player.Progress.Strength },
-            Intelligence = new CharacterBaseCharacteristic { Base = player.Progress.Intelligence },
-            Chance = new CharacterBaseCharacteristic { Base = player.Progress.Chance },
-            Agility = new CharacterBaseCharacteristic { Base = player.Progress.Agility },
+            Vitality = Characteristic(player.Progress.Vitality, gear.GetValueOrDefault("vitality")),
+            Wisdom = Characteristic(player.Progress.Wisdom, gear.GetValueOrDefault("wisdom")),
+            Strength = Characteristic(player.Progress.Strength, gear.GetValueOrDefault("strength")),
+            Intelligence = Characteristic(player.Progress.Intelligence, gear.GetValueOrDefault("intelligence")),
+            Chance = Characteristic(player.Progress.Chance, gear.GetValueOrDefault("chance")),
+            Agility = Characteristic(player.Progress.Agility, gear.GetValueOrDefault("agility")),
+            Range = Characteristic(0, gear.GetValueOrDefault("range")),
+            CriticalHit = Characteristic(0, gear.GetValueOrDefault("critical")),
+            HealBonus = Characteristic(0, gear.GetValueOrDefault("heal")),
+            AllDamagesBonus = Characteristic(0, gear.GetValueOrDefault("damage")),
+            DamagesBonusPercent = Characteristic(0, gear.GetValueOrDefault("power")),
             // Initiative: the four element characteristics added up (the client scales it by life left).
-            Initiative = new CharacterBaseCharacteristic
-            {
-                Base = player.Progress.Strength + player.Progress.Intelligence + player.Progress.Chance + player.Progress.Agility,
-            },
+            Initiative = Characteristic(
+                player.Progress.Strength + player.Progress.Intelligence + player.Progress.Chance + player.Progress.Agility,
+                gear.GetValueOrDefault("strength") + gear.GetValueOrDefault("intelligence") + gear.GetValueOrDefault("chance")
+                + gear.GetValueOrDefault("agility") + gear.GetValueOrDefault("initiative")),
             LifePoints = (uint)Math.Max(0, life),
             MaxLifePoints = (uint)player.MaxLife,
             EnergyPoints = 10000,
             MaxEnergyPoints = 10000,
             ActionPointsCurrent = ap,
             MovementPointsCurrent = mp,
-            ActionPoints = new CharacterBaseCharacteristic { Base = player.ActionPoints },
-            MovementPoints = new CharacterBaseCharacteristic { Base = player.MovementPoints },
-            Prospecting = new CharacterBaseCharacteristic { Base = 100 },
-            SummonableCreaturesBoost = new CharacterBaseCharacteristic { Base = 1 },
+            ActionPoints = Characteristic(player.BaseActionPoints, gear.GetValueOrDefault("ap")),
+            MovementPoints = Characteristic(Dofus2Player.BaseMovementPoints, gear.GetValueOrDefault("mp")),
+            Prospecting = Characteristic(100, gear.GetValueOrDefault("prospecting")),
+            SummonableCreaturesBoost = Characteristic(1, gear.GetValueOrDefault("summons")),
         },
     };
 
@@ -137,6 +178,8 @@ internal static class Dofus2World
             ChatClientMultiMessage chat => ChatAsync(player, chat),
             StatsUpgradeRequestMessage boost => BoostStatAsync(player, (int)boost.StatId, (int)boost.BoostPoint),
             SpellUpgradeRequestMessage upgrade => UpgradeSpellAsync(player, (int)upgrade.SpellId),
+            ObjectSetPositionMessage set => Dofus2Inventory.SetPositionAsync(player, (long)set.ObjectUID, (int)set.Position, (int)set.Quantity),
+            ObjectDeleteMessage delete => Dofus2Inventory.DestroyAsync(player, (long)delete.ObjectUID, (int)delete.Quantity),
             _ => Task.CompletedTask,
         };
     }
@@ -182,7 +225,7 @@ internal static class Dofus2World
     private static GameRolePlayActorInformations Actor(Dofus2Player player) => new GameRolePlayCharacterInformations
     {
         ContextualId = player.ActorId,
-        Look = Dofus2Looks.Character(player.Character.Breed, player.Character.Sex == 1, player.Character.Colors),
+        Look = LookOf(player),
         Disposition = new EntityDispositionInformations { CellId = player.CellId, Direction = (uint)player.Direction },
         Name = player.Character.Name,
         HumanoidInfo = new HumanInformations { Restrictions = new ActorRestrictionsInformations() },
@@ -366,6 +409,12 @@ internal static class Dofus2World
         };
         return BroadcastAsync(player.MapId, message);
     }
+
+    /// <summary>Every 2.x character in the world.</summary>
+    public static IEnumerable<Dofus2Player> Online => MapActors.Values.SelectMany(a => a.Values);
+
+    public static Task ShowLookAsync(Dofus2Player player) =>
+        BroadcastAsync(player.MapId, new GameContextRefreshEntityLookMessage { Id = player.ActorId, Look = LookOf(player) });
 
     private static async Task BroadcastAsync(long mapId, NetworkMessage message, Dofus2Player? except = null)
     {

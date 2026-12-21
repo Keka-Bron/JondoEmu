@@ -278,6 +278,16 @@ namespace Jondo.Unity.Server.Network
         /// closed by hand leaves behind. { item, souls: [monster, ...] }: a full soul stone holding
         /// those souls, as a capture leaves it -- the Professor's soul of Thor Pestruz.
         /// </summary>
+        private static Respuesta TestDofus2Give(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            int item = (int)Numero(cuerpo, "item");
+            int quantity = Math.Max(1, (int)Numero(cuerpo, "quantity"));
+            bool given = Dofus2.Dofus2Inventory.GiveAsync(player, item, quantity).GetAwaiter().GetResult();
+            return given ? Bien(new { item, quantity }) : Mal(404, $"item {item}");
+        }
+
         private static Respuesta TestGive(string cuerpo)
         {
             var session = TestSessionOnline();

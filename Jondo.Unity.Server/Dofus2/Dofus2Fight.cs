@@ -98,7 +98,7 @@ internal sealed class Dofus2Fight
         _fighters.Add(new Dofus2Fighter
         {
             Id = player.ActorId, Team = 0, Player = player, Level = level,
-            Look = Dofus2Looks.Character(player.Character.Breed, player.Character.Sex == 1, player.Character.Colors),
+            Look = Dofus2World.LookOf(player),
             Cell = _challengerCells[0], Life = Math.Max(1, player.Life), MaxLife = player.MaxLife,
             Ap = player.ActionPoints, MaxAp = player.ActionPoints, Mp = player.MovementPoints, MaxMp = player.MovementPoints,
         });
@@ -375,9 +375,9 @@ internal sealed class Dofus2Fight
                 // fire, chance water, agility air (base damage * (100 + characteristic) / 100).
                 if (caster.Player is { } attacker)
                 {
-                    var p = attacker.Progress;
-                    int stat = damage.EffectId switch { 96 => p.Chance, 98 => p.Agility, 99 => p.Intelligence, _ => p.Strength };
-                    roll = roll * (100 + Math.Max(0, stat)) / 100;
+                    int stat = attacker.Total(damage.EffectId switch { 96 => "chance", 98 => "agility", 99 => "intelligence", _ => "strength" });
+                    roll = roll * (100 + Math.Max(0, stat + attacker.Gear.GetValueOrDefault("power"))) / 100
+                           + attacker.Gear.GetValueOrDefault("damage");
                 }
                 int resist = damage.EffectId switch
                 {
@@ -474,13 +474,18 @@ internal sealed class Dofus2Fight
         // A win gives the monsters' experience (their grade's, from the client's data), raised by wisdom.
         long experience = won
             ? _fighters.Where(f => f.Team == 1).Sum(f => Dofus2Monsters.GradeOf(f.Kind!, f.Grade).Experience)
-              * (100 + Math.Max(0, _player.Progress.Wisdom)) / 100
+              * (100 + Math.Max(0, _player.Total("wisdom"))) / 100
             : 0;
         int levels = Dofus2World.AddExperience(_player, experience);
+        var loot = won
+            ? Dofus2Inventory.Roll(_player, _fighters.Where(f => f.Team == 1 && f.Kind is not null).Select(f => (f.Kind!.Id, f.Grade)))
+            : [];
         int level = _player.Level;
         var me = new FightResultPlayerListEntry
         {
-            Outcome = (uint)(won ? 2 : 0), Rewards = new FightLoot(), Id = Me.Id, Alive = Me.Alive,
+            Outcome = (uint)(won ? 2 : 0), Id = Me.Id, Alive = Me.Alive,
+            // The loot as the results window lists it: item, quantity, item, quantity...
+            Rewards = new FightLoot { Objects = loot.SelectMany(l => new[] { (uint)l.Key, (uint)l.Value }).ToList() },
             Level = (uint)Math.Clamp(level, 1, 200),
         };
         me.Additional.Add(new FightResultExperienceData
@@ -495,7 +500,8 @@ internal sealed class Dofus2Fight
         {
             Outcome = (uint)(won ? 0 : 2), Rewards = new FightLoot(), Id = f.Id, Alive = f.Alive,
         }));
-        Dofus2Log.Info(Tag, $"{_player.Character.Name} {(won ? "wins" : "loses")} on {MapId} after {_round} rounds, +{experience} xp");
+        Dofus2Log.Info(Tag, $"{_player.Character.Name} {(won ? "wins" : "loses")} on {MapId} after {_round} rounds, +{experience} xp"
+                            + (loot.Count > 0 ? ", loot " + string.Join(' ', loot.Select(l => $"{l.Key}x{l.Value}")) : ""));
         await _player.Connection.SendAsync(
             new GameFightEndMessage
             {
@@ -507,6 +513,7 @@ internal sealed class Dofus2Fight
             new CurrentMapMessage { MapId = (uint)MapId, MapKey = Dofus2World.MapKey },
             // The client spent AP and MP on its own side during the fight: the sheet comes back full.
             Dofus2World.StatsOf(_player, _player.Life, _player.ActionPoints, _player.MovementPoints));
+        foreach (var (gid, quantity) in loot) await Dofus2Inventory.GiveAsync(_player, gid, quantity);
         if (levels > 0)
         {
             await _player.Connection.SendAsync(new CharacterLevelUpMessage { NewLevel = (uint)level });
