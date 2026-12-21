@@ -221,6 +221,24 @@ internal static class Dofus2Items
         return (item, true);
     }
 
+    /// <summary>
+    /// Puts items that come from another character in a bag as they are, effects and all: onto an identical stack
+    /// when the bag has one. Returns the stack that changed and whether it is new.
+    /// </summary>
+    public static (Dofus2Item Item, bool Created) Receive(long characterId, List<Dofus2Item> inventory, Dofus2Item from, int quantity)
+    {
+        var same = inventory.FirstOrDefault(i => i.Gid == from.Gid && i.Position == Bag && i.Effects.SequenceEqual(from.Effects));
+        if (same is not null)
+        {
+            same.Quantity += quantity;
+            Update(same);
+            return (same, false);
+        }
+        var item = Insert(characterId, from.Gid, quantity, Bag, [.. from.Effects]);
+        inventory.Add(item);
+        return (item, true);
+    }
+
     public static int Weight(IEnumerable<Dofus2Item> items) =>
         items.Sum(i => (Template(i.Gid)?.Weight ?? 0) * i.Quantity);
 }

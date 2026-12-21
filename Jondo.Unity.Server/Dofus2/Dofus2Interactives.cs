@@ -39,6 +39,9 @@ internal static class Dofus2Interactives
     private static Dictionary<string, int> _typeOfDrawing = [];
     private static Dictionary<int, List<(int Skill, int Job)>> _skillsOfType = [];
     private static Dictionary<long, (int X, int Y)> _positions = [];
+
+    /// <summary>A map's place on the world map (MapPositions.d2o), (0, 0) when the client has none.</summary>
+    public static (int X, int Y) PositionOf(long mapId) => _positions.GetValueOrDefault(mapId);
     private static Dictionary<int, int> _areaOfSubArea = [];
     private static Dictionary<(long Map, int Element), Warp> _warps = [];
     private static Dictionary<(long Map, int Cell), (long Map, int Cell)> _floorWarps = [];
