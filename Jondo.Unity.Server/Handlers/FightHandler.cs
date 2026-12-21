@@ -262,6 +262,28 @@ namespace Jondo.Unity.Server.Handlers
                 inFront.Add(monster);
                 fight.AddMonster(monster);
             }
+            // The two trainers watch the duel. Native 14819 normally calls the plush,
+            // cancels the trainer's turns and protects it. Here the two plush fighters
+            // are placed explicitly so the client gets control from the first round.
+            if (besideHim.Count == 1 && besideHim[0].MonsterId is >= 5919 and <= 5923
+                && inFront.Count == 2 && inFront[0].MonsterId is >= 5924 and <= 5927 or 5931
+                && inFront[1].MonsterId is >= 5919 and <= 5923)
+            {
+                var trainer = inFront[0];
+                trainer.Conducta = default;
+                foreach (var watcher in new[] { playerFighter, trainer })
+                {
+                    for (int spell = 14812; spell <= 14816; spell++) watcher.Buffs.QuitarActitud(spell);
+                    watcher.Buffs.PonerEstado(InvulnerableState);
+                    watcher.Buffs.PonerEstado(95);
+                }
+                // The data for the summoned templates give zero base life. INFERRED
+                // fixed duel life, independent of the character's own vitality.
+                foreach (var plush in new[] { besideHim[0], inFront[1] })
+                    plush.CurrentHP = plush.MaxHP = 100;
+                // Zero-life templates were excluded when AddMonster built the initiative order.
+                fight.UpdateTurnOrder();
+            }
             StandWhereTheirBehaviourTakesThem(fight, inFront);
 
             // And where a quest's fight says each one starts (npc_fights «playerCell», «allyCells»,
@@ -4099,6 +4121,14 @@ namespace Jondo.Unity.Server.Handlers
                 && !Managers.MonsterFlags.AllowsPlay(fighter.MonsterId))
             {
                 Program.LogDebug($"[Fight] {fighter.Id} (template {fighter.MonsterId}) does not play: the turn is passed.");
+                await PassTurnAsync(stream);
+                return;
+            }
+
+            if (fight.WinOnFall is >= 5919 and <= 5923 && fight.AlliesMustLive
+                && fight.TurnOrder.Any(p => p.MonsterId is >= 5919 and <= 5923 && p.IsAlive)
+                && fighter.MonsterId is not (>= 5919 and <= 5923))
+            {
                 await PassTurnAsync(stream);
                 return;
             }
@@ -9772,6 +9802,8 @@ namespace Jondo.Unity.Server.Handlers
                     if (c.Sobre.IsAlive) await RefrescarLaVidaAsync(stream, fight, c.Sobre, quienLanza);
                 }
 
+                if (c.Cuanto < 0 && c.Caracteristica is ActionPointsCharacteristic or MovementPointsCharacteristic or AlcanceCaracteristica)
+                    Minawax.Slow(c.Sobre, quienLanza);
                 if (c.Caracteristica == ActionPointsCharacteristic || c.Caracteristica == MovementPointsCharacteristic)
                 {
                     // The points in his hand change only while he is the one playing: outside

@@ -1713,6 +1713,21 @@ namespace Jondo.Unity.Server.Managers
                         // receptáculo de los dofus» (16271), reached by the Pandala zaap before the
                         // bridge is crossed and the palace seen, ticked ahead of both.
                         if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                        // An "all" itinerary (the Trool Fair survey) records distinct visits
+                        // across logins. Its negative marks start at the configured base.
+                        if (binding.AllMaps && binding.Marks < 0 && binding.PickMaps.Count > 0)
+                        {
+                            var visited = SessionContext.State.ElementsUsed;
+                            int mark = binding.Marks;
+                            bool complete = true;
+                            foreach (long stop in binding.PickMaps)
+                            {
+                                if (stop == mapId && visited.Add(mark))
+                                    DatabaseManager.RememberElement(GameState.CharacterId, mark);
+                                complete &= visited.Contains(mark--);
+                            }
+                            if (!complete) continue;
+                        }
                         // An arrival at the end of a trail counts only with its last clue fresh: the
                         // White Shadow's cave, reached with the Second Clue under two minutes old.
                         if (Bindings.TrailOf(objective.Id) is { } trail && !trail.TrailWarm(gid => Equipment.HowMany(session, gid),
@@ -2203,6 +2218,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task AfterQuestFinishedAsync(GameSession session, int finishedQuestId)
         {
+            if (finishedQuestId == 2501) await Handlers.Minawax.ClearAsync(session);
             using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null) return;

@@ -223,6 +223,16 @@ namespace Jondo.Unity.Server.Handlers
             // Something that only speaks (InteractiveMessages): a tombstone's epitaph, a statue, the
             // hourglass that sends you back out. After the quests, which take the element first when
             // it is one of their objectives; as the official server does it: in use, then the message.
+            // The bowl on Zamodasse can grant a key or lead to the red zaap.
+            // Keep the handout first when both are eligible.
+            if (said is { Gives.Length: > 0, Criterion.Length: > 0 }
+                && !ItemCriteria.Holds(said.Criterion)
+                && TeleportManager.TryGet(mapId, elementId, out var passage)
+                && passage.Criterion.Length > 0 && ItemCriteria.Holds(passage.Criterion))
+            {
+                await TeleportHandler.UseAsync(session, elementId, action.SkillId);
+                return;
+            }
             if (said != null)
             {
                 if (said.ShowsNpc > 0 && said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))

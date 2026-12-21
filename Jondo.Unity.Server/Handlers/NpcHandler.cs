@@ -1969,6 +1969,9 @@ namespace Jondo.Unity.Server.Handlers
 
             if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply))
                 await FleasterHideAndSeek.OnReplyAsync(session, SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
+            if (elegidaAhora != null && SessionContext.State.OpenDialogueNpcId == 7467
+                && SessionContext.State.LastNpcReplies.Contains(reply))
+                await Minawax.ThrowAsync(session, reply);
 
             // Does the answer buy something? Before the quest, takesAll consumption and marks, because
             // a purchase that fails must not leave marks, take items or start the quest.
@@ -2466,6 +2469,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // A conquest role taken (Hal Ylanza): its certificate, or the line that says not yet.
             long next = elegida.Next;
+            if (estado.OpenDialogueNpcId == 5149 && estado.OpenDialogueMapId == 200803330)
+                next = AnkabarQuiz.Next(session, estado.OpenDialogueMessage, reply, next);
             if (estado.OpenDialogueNpcId == 7716 && estado.OpenDialogueMapId == 234753031
                 && Managers.Quests.Log?.Run(2536) is { } recipe)
                 next = Managers.OsavoraRecipe.Next(recipe, estado.OpenDialogueMessage, reply, next, elegida.OtherwiseNext);

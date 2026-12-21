@@ -1656,6 +1656,7 @@
     {
       "npc": 4344,
       "items": [
+        {"gid": 21747, "price": 1000, "criterion": "Qa=2101&Qo>15317&Qo=15318"},
         {"gid": 1459, "price": 5},
         {"gid": 1460, "price": 10},
         {"gid": 1468, "price": 100}
@@ -1868,6 +1869,9 @@
     {
       "currency": 0,
       "items": [
+        {
+          "gid": 23543, "price": 100
+        },
         {
           "criterion": "Qf=2159",
           "gid": 24145,

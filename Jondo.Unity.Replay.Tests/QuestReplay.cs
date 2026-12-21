@@ -312,6 +312,15 @@ namespace Jondo.Unity.Replay.Tests
             if (quest.Id == 2138) Finish(2133);
             // The ritual can predate the conversation on Rok.
             if (quest.Id == 2421) Finish(2424);
+            if (quest.Id == 2101)
+            {
+                Finish(1770);
+                if (!Log.Active(2091)) UpTo(15164);
+                await CarryAsync(30071, 1);
+                await GoAsync(200802304);
+                await ClickAsync(200802304, 517503);
+                return Log.Active(2101);
+            }
             if (quest.Id == 2425 && !Log.Active(2423)) UpTo(18283);
             // Volkaragnar will only accept a request after Le fléau de Burin.
             // Set up the prerequisites, then actually play 1869 at the forge.
@@ -893,9 +902,68 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
-            if (quest.Id == 2091 && objective.Id is 15156 or 15161)
+            if (quest.Id == 2501 && !Done(2501, 3159, 19144))
             {
-                var (id, npc, map, reply) = objective.Id == 15161
+                bool Rolled(int start, int count) => Enumerable.Range(start, count).Any(id => Alterations.Has(_character, id));
+                if (!await TalkAsync(7467, new[] { 200807426L }, c => c.Reply == 74773, () => Rolled(529, 10))) return null;
+                if (!await TalkAsync(7467, new[] { 200807426L }, c => c.Reply == 74772, () => Rolled(539, 5))) return null;
+                if (!await TalkAsync(7467, new[] { 200807426L }, c => c.Reply == 74781,
+                        () => Done(2501, 3159, 19144))) return null;
+                if (Closed()) return How.Played;
+            }
+            if (quest.Id == 2501 && objective.Id == 19143)
+            {
+                var regions = new[] { (54153530L, 2845), (152576L, 208), (128974848L, 3658), (204997120L, 2510),
+                    (130941441L, 47), (156499968L, 215), (99614720L, 64), (223085057L, 7214), (214958081L, 6650), (59245572L, 4615) };
+                int location = Array.FindIndex(regions, pair => Alterations.Has(_character,
+                    Minawax.Region(Interactives.AreaOfSubArea(DatabaseManager.SubAreaOfMap(pair.Item1)))));
+                if (location < 0) return null;
+                var (site, creature) = regions[location];
+                await GoAsync(site);
+                for (int batch = 0; batch < 2; batch++)
+                {
+                    var fight = new FightInstance(8_907_000_000 + objective.Id + batch, site) { RoleplayMapId = site };
+                    var hero = new Fighter { Id = _character, Breed = 1, TeamId = 0, MaxHP = 500, CurrentHP = 500 };
+                    fight.AddPlayer(hero);
+                    for (int slot = 1; slot <= 5; slot++)
+                    {
+                        var foe = new Fighter { Id = -slot, TeamId = 1, IsMonster = true, MonsterId = creature, MaxHP = 100 };
+                        fight.AddMonster(foe);
+                        Minawax.Move(foe, hero);
+                        Minawax.Slow(foe, hero);
+                        Minawax.Death(foe, hero, true);
+                    }
+                    await QuestWatcher.FightEndedAsync(_session, fight, true);
+                    if (Equipment.HowMany(_session, 30169) != 5 * (batch + 1)) return null;
+                }
+                return await TalkAsync(7467, new[] { 200807426L }, c => c.Reply == 74782, Closed)
+                    && Equipment.HowMany(_session, 30169) == 0 ? How.Played : null;
+            }
+            if (quest.Id == 2500 && objective.Id is 19147 or 19149 or 19152 or 19154)
+            {
+                async Task<bool> Survey(int position, long map, int npc, int reply)
+                {
+                    bool Recorded() => State.ElementsUsed.Contains(-2500000 - position);
+                    return Recorded() || await TalkAsync(npc, new[] { map }, c => c.Reply == reply, () => Recorded() || Closed());
+                }
+                (long Map, int Npc, int Reply)[] conversations = objective.Id switch
+                {
+                    19147 => new[] { (139724293L, 7516, 75214), (139724292L, 401, 74825), (139724291L, 398, 74831),
+                        (139724804L, 397, 74823), (139725317L, 3367, 74829), (139725315L, 7637, 77967) },
+                    19149 => Enumerable.Range(74843, 6).Concat(Enumerable.Range(74909, 10)).Select(r => (200807424L, 7453, r)).ToArray(),
+                    19152 => new[] { (139724293L, 3381, 74980), (139723780L, 3381, 74980), (139992581L, 3389, 75015),
+                        (139723265L, 3395, 74985), (139723779L, 3395, 74995), (139725315L, 3392, 75009) },
+                    _ => new[] { (200807426L, 7477, 74801), (200807426L, 7479, 74796), (200807426L, 7478, 74798),
+                        (200807426L, 7481, 74792), (200807426L, 7480, 74794) }
+                };
+                int position = objective.Id switch { 19147 => 1, 19149 => 11, 19152 => 31, _ => 41 };
+                foreach (var (map, npc, reply) in conversations)
+                    if (!await Survey(position++, map, npc, reply)) return null;
+                if (Closed()) return How.Played;
+            }
+            if (quest.Id == 2091 && objective.Id is 15156 or 15161 or 19130)
+            {
+                var (id, npc, map, reply) = objective.Id == 19130 ? (2500, 7451, 200807424L, 74803) : objective.Id == 15161
                     ? (2106, 5211, 200803332L, 48966) : (2096, 5106, 200802304L, 47918);
                 if (!Log.Active(id) && !await TalkAsync(npc, new[] { map }, c => c.Reply == reply, () => Log.Active(id)))
                     return null;
@@ -908,7 +976,19 @@ namespace Jondo.Unity.Replay.Tests
                 }
                 return Closed() ? How.Played : null;
             }
-            if (quest.Id is 2106 or 2096 && objective.TypeId == QuestCatalogue.CraftItem)
+            if (objective.Id == 15618)
+            {
+                int position = 0;
+                foreach (long at in new[] { 95684099L, 95684097L, 95687169L, 95685123L })
+                {
+                    int mark = -2107001 - position++;
+                    if (!await TalkAsync(5123, new[] { at }, c => c.Reply == 50057,
+                            () => State.ElementsUsed.Contains(mark))) return null;
+                }
+                if (!await TalkAsync(5123, new[] { 95683075L }, c => c.Reply == 50058, Closed)) return null;
+                return Equipment.HowMany(_session, 21749) == 1 ? How.Played : null;
+            }
+            if (quest.Id is 2106 or 2096 or 2107 && objective.TypeId == QuestCatalogue.CraftItem)
             {
                 if (objective.Id == 15184)
                 {
@@ -2011,6 +2091,14 @@ namespace Jondo.Unity.Replay.Tests
                 foreach (int beast in beasts.Distinct())
                     for (int i = 0; i < Math.Min(each, 30); i++)
                         fight.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = beast, MaxHP = 100, CurrentHP = lose ? 100 : 0 });
+                if (objective.Id == 19140 && lose)
+                {
+                    // Simulate each defeat through the production watcher. The first is too early.
+                    await QuestWatcher.FightEndedAsync(_session, fight, won: false);
+                    if (closed()) throw new InvalidOperationException("The cauldron was never summoned.");
+                    fight.AddMonster(new Fighter { Id = id, TeamId = 1, IsMonster = true, MonsterId = 7937,
+                        Invocador = -1, MaxHP = 100000, CurrentHP = 100000 });
+                }
                 await QuestWatcher.FightEndedAsync(_session, fight, won: !lose);
             }
             if (objective.UnderAlteration != 0) Alterations.Lose(_character, objective.UnderAlteration);

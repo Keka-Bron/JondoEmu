@@ -71,6 +71,8 @@ namespace Jondo.Unity.Server.Handlers
                                  e.DiceSide == 0 && e.Value == 0))
                 return travel;
             return effects.All(e => ReferenceEquals(e, travel) || Markers.Contains(e.EffectId)
+                || (template == 21488 && directTravel && travel.Value == 349 &&
+                    e.EffectId == RecoveryItemHandler.EnergyEffect && e.DiceNum == 1)
                 || (directTravel && GivesItselfBack(e, template, groupOf))) ? travel : null;
         }
 
@@ -201,6 +203,12 @@ namespace Jondo.Unity.Server.Handlers
             int landed = await TeleportHandler.ToMapAsync(session, mapId, cellId);
             if (landed < 0) return;
             if (consume) await ItemUseHandler.SpendOneAsync(session, itemUid);
+            // Ankama beer returns to the cafeteria and restores one energy on arrival.
+            if (consume && usedItem == 21488)
+            {
+                Energy.Set(session.CharacterId, Energy.Of(session.CharacterId) + 1);
+                await CharacteristicsMessages.Live.SendAsync(session);
+            }
             // Quest keys with a map reference (e.g. the prison on the Atoll)
             // go through this handler before ordinary quest items. Notify only
             // once the destination has accepted the move.

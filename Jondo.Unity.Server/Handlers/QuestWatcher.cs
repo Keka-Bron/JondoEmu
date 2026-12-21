@@ -56,6 +56,8 @@ namespace Jondo.Unity.Server.Handlers
             var book = Quests.Book;
             if (log == null || book == null) return;
 
+            await Minawax.WonAsync(session, fight);
+
             // How many of each kind were beaten. Grouped by the template rather than by the
             // fighter, because a quest asks for "three Jalatós" and does not care which three.
             var beaten = new Dictionary<int, int>();
@@ -146,6 +148,12 @@ namespace Jondo.Unity.Server.Handlers
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
                     if (binding.Worn.Any(w => Equipment.HowManyWorn(session, w.Item) < w.Count)) continue;
                     if (!binding.AllowsFightParty(alone)) continue;
+                    // A surrender before the lost Leprechaun calls his cauldron earns nothing.
+                    if (run.QuestId == 2101 && objective.Id == 19140 &&
+                        !fight.Rojo.Where(f => f.MonsterId == 7936 && !f.EsInvocado)
+                            .Any(boss => fight.Rojo.Concat(fight.Muertos)
+                                .Any(f => f.MonsterId == 7937 && f.Invocador == boss.Id)))
+                        continue;
                     if (run.QuestId == 2471 && objective.Id == 18704 && !NascheriteOrdealEarned(session, fight))
                         continue;
 
