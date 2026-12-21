@@ -692,6 +692,11 @@ namespace Jondo.Unity.World.Quests
                     }
                 }
 
+                // Anniversary 2024: the employee opens the tent. Shaking the
+                // sleeping Trool inside starts 2091 (reply 74527, line 55333).
+                if (id == 2091 && !givers.Exists(g => g.NpcId == 7429))
+                    givers.Add(new QuestGiver(7429, 139990533));
+
                 // In the order the quest declares, which is the order they are played.
                 var steps = new List<QuestStep>();
                 foreach (int stepId in Numbers(row, "steps"))
