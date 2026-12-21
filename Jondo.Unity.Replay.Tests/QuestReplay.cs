@@ -309,6 +309,9 @@ namespace Jondo.Unity.Replay.Tests
             // The sword in 2115 is gated by Légende d'automne. Prepare the library
             // series through 1990 only. Play 1991 itself when we reach the sword.
             if (quest.Id == 2115) Finish(1990);
+            // Volkaragnar will only accept a request after Le fléau de Burin.
+            // Set up the prerequisites, then actually play 1869 at the forge.
+            if (quest.Id == 2113) Finish(1868);
             // A guardian hands his quest over with the door he opens: the key to it.
             foreach (var giver in quest.Givers)
                 foreach (var (key, count) in DungeonManager.AtEntrance(giver.MapId, giver.NpcId)?.Required ?? new())
@@ -870,52 +873,38 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
-            if (objective.Id == 16006 && !Log.Finished(1991))
+            int prerequisite = objective.Id switch { 16006 => 1991, 15763 => 1869, _ => 0 };
+            if (prerequisite != 0 && !Log.Finished(prerequisite))
             {
-                if (Book.Of(1991) is not { } autumn || !await TakeAsync(autumn)) return null;
-                foreach (var part in autumn.Steps)
+                if (Book.Of(prerequisite) is not { } prior || !await TakeAsync(prior)) return null;
+                foreach (var part in prior.Steps)
                 foreach (var goal in part.Objectives)
-                    if (!Done(autumn.Id, part.Id, goal.Id) && await DoAsync(autumn, part, goal) == null)
+                    if (!Done(prior.Id, part.Id, goal.Id) && await DoAsync(prior, part, goal) == null)
                         return null;
-                if (!Log.Finished(1991)) return null;
+                if (!Log.Finished(prerequisite)) return null;
             }
 
-            // The restored book goes straight back to Harry. Run the station so
-            // both the craft event and the actual copy come from the same recipe.
+            // Volkaragnar takes all four materials in one transaction. Prepare the
+            // two crafted products, not their quest replacements, at real stations.
+            if (objective.Id == 15764)
+            {
+                foreach (var goal in step.Objectives.Where(o => o.Id is >= 15764 and <= 15768))
+                    if (!await MaterialAsync(goal.ItemId, Math.Max(1, goal.ItemCount))) return null;
+            }
+            if (objective.Id == 15771)
+            {
+                if (Equipment.All(_session).FirstOrDefault(x => x.Template == 22027) is not { } hammer) return null;
+                await EquipmentHandler.MoveAsync(_session, new ObjectSetPositionRequest(1, checked((int)hammer.Uid), 1));
+                if (Equipment.HowManyWorn(_session, 22027) == 0) return null;
+            }
+
+            // Harry gives the damaged copy. Both the oil and the restored book
+            // must be made, and the original must be gone when the bench closes.
             if (objective.Id == 15833)
             {
-                if (Equipment.HowMany(_session, 21982) == 0) return null;
-                State.Jobs[28] = new Jondo.Unity.Server.Managers.JobExperience.Progress { JobId = 28, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
-                var mill = Interactives.MapIds.SelectMany(map => Workshops.On(map)
-                    .Where(w => w.Station.Skills.Contains(47)).Select(w => (Map: map, w.Element.Id))).FirstOrDefault();
-                if (mill.Id == 0 || !await Produce(mill.Map, mill.Id, 47, 11497, 5)
-                    || !await Produce(99094017, 517920, 381, 21983, 1)
+                if (Equipment.HowMany(_session, 21982) == 0 || !await MaterialAsync(21983, 1)
                     || !Closed() || Equipment.HowMany(_session, 21982) != 0) return null;
                 return _handed ? How.WithItems : How.Played;
-
-                async Task<bool> Produce(long map, int element, int skill, int item, int amount)
-                {
-                    if (!CraftHandler.TryResolveRecipe(skill, item, out var recipe, out _)) return false;
-                    foreach (var part in recipe.Ingredients)
-                    {
-                        int needed = part.Quantity * amount - Equipment.HowMany(_session, part.ItemId);
-                        if (needed <= 0) continue;
-                        if (!Fought(part.ItemId) && !Interactives.MapIds.Any(m => Resources.On(m).Any(res => res.ItemId == part.ItemId)))
-                            return false;
-                        if (!await Equipment.GiveAsync(_session, part.ItemId, needed)) return false;
-                    }
-                    await GoAsync(map);
-                    await ClickAsync(map, element);
-                    if (!WorkshopHandler.IsOpen) return false;
-                    try
-                    {
-                        await WorkshopHandler.SelectRecipeAsync(_session, item);
-                        await WorkshopHandler.CountAsync(_session, amount);
-                        if (!await WorkshopHandler.CraftAsync(_session, true)) return false;
-                    }
-                    finally { await WorkshopHandler.CloseAsync(_session); }
-                    return Equipment.HowMany(_session, item) >= amount;
-                }
             }
 
             // The head is a regular drop, but merely carrying it does not fool the pumpkin.
@@ -1080,6 +1069,39 @@ namespace Jondo.Unity.Replay.Tests
             foreach (var run in Log.Runs.Values)
                 foreach (int objective in run.DoneAt.Keys.ToList())
                     run.DoneAt[objective] = DateTime.Now.AddDays(-30);
+        }
+
+        // The replay models gathering the same way it models a normal drop:
+        // the source must exist. Intermediate products go through workshop code.
+        private async Task<bool> MaterialAsync(int item, int amount, int depth = 0)
+        {
+            int missing = amount - Equipment.HowMany(_session, item);
+            if (missing <= 0) return true;
+            if (depth > 6) return false;
+            if (Fought(item) || Interactives.MapIds.Any(m => Resources.On(m).Any(res => res.ItemId == item)))
+                return await Equipment.GiveAsync(_session, item, missing);
+            if (!RecipeManager.TryGetByResult(item, out var recipe)) return false;
+            foreach (var part in recipe.Ingredients)
+                if (!await MaterialAsync(part.ItemId, missing * part.Quantity, depth + 1)) return false;
+            if (recipe.JobId > 0)
+                State.Jobs[recipe.JobId] = new Jondo.Unity.Server.Managers.JobExperience.Progress
+                {
+                    JobId = recipe.JobId, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200)
+                };
+            var bench = Interactives.MapIds.SelectMany(map => Workshops.On(map)
+                .Where(w => w.Station.Skills.Contains(recipe.SkillId)).Select(w => (Map: map, w.Element.Id))).FirstOrDefault();
+            if (bench.Id == 0) return false;
+            await GoAsync(bench.Map);
+            await ClickAsync(bench.Map, bench.Id);
+            if (!WorkshopHandler.IsOpen) return false;
+            try
+            {
+                await WorkshopHandler.SelectRecipeAsync(_session, item);
+                await WorkshopHandler.CountAsync(_session, missing);
+                if (!await WorkshopHandler.CraftAsync(_session, true)) return false;
+            }
+            finally { await WorkshopHandler.CloseAsync(_session); }
+            return Equipment.HowMany(_session, item) >= amount;
         }
 
         private async Task<bool> HandOverAsync(QuestObjective objective, QuestBinding? binding)
