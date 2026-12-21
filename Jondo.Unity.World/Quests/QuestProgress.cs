@@ -28,6 +28,13 @@ namespace Jondo.Unity.World.Quests
         public bool IncludesObjective(int id)
             => QuestId switch
             {
+                // A simulation displays its assigned guardian and the return to its Tiwabbit.
+                2103 when Seed is >= 15508 and <= 15534 or 15709 or 15710 or >= 19102 and <= 19106 => id == Seed || id == 15535,
+                2104 when Seed is >= 15361 and <= 15387 or 15711 or >= 19096 and <= 19101 => id == Seed || id == 15388,
+                2105 when Seed is >= 15478 and <= 15504 or 15712 or 15713 or >= 19091 and <= 19095 => id == Seed || id == 15505,
+                // Lired's note points to one of four sculptors, each with a matching
+                // bouquet, drink and local workbench. Keep that choice on reconnect.
+                2108 when id is >= 15644 and <= 15663 => (id - 15644) / 5 == (Seed & 3),
                 750 => id is < 4811 or > 4815 || Seed is < 4811 or > 4815 || Seed == id,
                 // The two employers in 936 ask to see the same supplies. The prior
                 // choice in Tarad Bay determines which half of each pair is listed.
@@ -219,7 +226,8 @@ namespace Jondo.Unity.World.Quests
                 if (step == null) continue;
                 foreach (var objective in step.Objectives)
                 {
-                    if (objective.Id == objectiveId) return true;
+                    if (objective.Id == objectiveId)
+                        return run.QuestId is not (2103 or 2104 or 2105 or 2108) || run.IncludesObjective(objectiveId);
                 }
             }
             return false;

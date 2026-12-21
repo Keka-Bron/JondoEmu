@@ -6,6 +6,12 @@
     "  { map, element, gfx, type, skills, why }"
   ],
   "stations": [
+    {"map": 200803328, "element": 535726, "gfx": 403039, "type": -1, "skills": [419], "why": "DPLN «Simulations infinies». INFERRED cells and links from native step 3155. Dedicated workbench beside the dream researcher."},
+    {"map": 192413704, "element": 517690, "gfx": 40615, "type": -1, "skills": [378], "why": "DPLN «En manque d'inspiration». INFERRED links from native step 2763. Sirea and the four local sculptors use their makeshift benches."},
+    {"map": 88088322, "element": 517686, "gfx": 7400, "type": -1, "skills": [378], "why": "DPLN «En manque d'inspiration». INFERRED links from native step 2763. Sirea and the four local sculptors use their makeshift benches."},
+    {"map": 84541960, "element": 517687, "gfx": 22518, "type": -1, "skills": [378], "why": "DPLN «En manque d'inspiration». INFERRED links from native step 2763. Sirea and the four local sculptors use their makeshift benches."},
+    {"map": 183109639, "element": 517688, "gfx": 56430, "type": -1, "skills": [378], "why": "DPLN «En manque d'inspiration». INFERRED links from native step 2763. Sirea and the four local sculptors use their makeshift benches."},
+    {"map": 126617600, "element": 517689, "gfx": 44513, "type": -1, "skills": [378], "why": "DPLN «En manque d'inspiration». INFERRED links from native step 2763. Sirea and the four local sculptors use their makeshift benches."},
     {"map": 95687169, "element": 517682, "gfx": 32736, "type": -1, "skills": [377], "why": "DPLN «Une boufette nommée Blanquette». INFERRED cells and links from native step 2762. Amakna castle oven, five portions of the native recipe 21751."},
     {"map": 104072451, "element": 517501, "gfx": 33401, "type": -1, "skills": [375], "why": "DPLN «Le monde à l'envers». INFERRED cells and links from native step 2748. Goblin cauldron for Haché parlé. Skill 375, sweat and blood."},
     {"map": 163055618, "element": 502536, "gfx": 50987, "type": -1, "skills": [399], "why": "DPLN «Un héritage tourmenté». INFERRED cells and links from native step 3080. The crusher on Rok offers the harmony rune. Native item 25809 checks the worn totem."},

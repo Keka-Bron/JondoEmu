@@ -1973,6 +1973,18 @@ namespace Jondo.Unity.Server.Handlers
                 && SessionContext.State.LastNpcReplies.Contains(reply))
                 await Minawax.ThrowAsync(session, reply);
 
+            // DPLN «Le serveur est actuellement en cours de maintenance». Selecting
+            // the original resets the attempt. The pessimistic second report only
+            // repeats the second circuit. Never act on a stale or forged reply.
+            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply)
+                && Quests.Log?.Active(2109) == true)
+            {
+                if (elegidaAhora.TeleportsTo == 200802308 && reply is 49945 or 49947 or 49949 or 49951 or 49953 or 49955 or 64264)
+                    await Quests.AbandonAttemptAsync(session, 2109);
+                else if (reply == 50016 && SessionContext.State.OpenDialogueNpcId == 5138)
+                    await Quests.RepeatMarketCircuitAsync(session);
+            }
+
             // Does the answer buy something? Before the quest, takesAll consumption and marks, because
             // a purchase that fails must not leave marks, take items or start the quest.
             bool sinPagar = false;
@@ -2469,6 +2481,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // A conquest role taken (Hal Ylanza): its certificate, or the line that says not yet.
             long next = elegida.Next;
+            if (estado.OpenDialogueNpcId is 5175 or 5178 or 5181)
+                next = await Managers.Quests.ChangeTiwabbitAsync(session, next, reply);
             if (estado.OpenDialogueNpcId == 5149 && estado.OpenDialogueMapId == 200803330)
                 next = AnkabarQuiz.Next(session, estado.OpenDialogueMessage, reply, next);
             if (estado.OpenDialogueNpcId == 7716 && estado.OpenDialogueMapId == 234753031

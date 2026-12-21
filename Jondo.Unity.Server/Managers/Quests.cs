@@ -67,6 +67,48 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Ankama's catalogue. Null until <see cref="Load"/> has run.</summary>
         public static QuestCatalogue? Book => _book;
 
+        // DPLN «Simulations périlleuses». Each native list is a set of alternatives.
+        // Match the dungeon catalogue to the character's level. The exact widths of
+        // the level bands are inferred, so use the nearest pair if a band is sparse.
+        private static int DrawTiwabbit(QuestRun run, int level, int previous = 0)
+        {
+            var step = _book?.Step(run.StepId);
+            if (step == null) return 0;
+            var options = step.Objectives.Where(o => o.MonsterId > 0)
+                .Select(o => (o.Id, Level: DungeonManager.All.Values
+                    .Where(d => d.Bosses.Contains(o.MonsterId) && d.OptimalLevel > 0)
+                    .Select(d => d.OptimalLevel).DefaultIfEmpty(0).Min()))
+                .Where(o => o.Level > 0 && o.Id != previous)
+                .OrderBy(o => Math.Abs(o.Level - level)).ToList();
+            var pool = options.Where(o => o.Level >= level - 20 && o.Level <= level + 10).ToList();
+            if (pool.Count == 0) pool = options.Take(2).ToList();
+            return pool.Count == 0 ? 0 : pool[Random.Shared.Next(pool.Count)].Id;
+        }
+
+        internal static async Task<long> ChangeTiwabbitAsync(GameSession session, long next, long reply)
+        {
+            var (quest, refusal) = reply switch
+            {
+                50163 => (2103, 38477),
+                50238 => (2104, 38533),
+                50223 => (2105, 38526),
+                _ => (0, 0)
+            };
+            if (quest == 0) return next;
+            var run = Log?.Run(quest);
+            long now = new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds();
+            if (run == null || run.Finished || run.Done.Contains(run.Seed)
+                || (run.AttemptStartedAt > 0 && now - run.AttemptStartedAt < 86400)) return refusal;
+            int pick = DrawTiwabbit(run, session.State.CharacterLevel, run.Seed);
+            if (pick == 0) return refusal;
+            run.Seed = pick;
+            run.AttemptStartedAt = now;
+            Save(quest, run);
+            await SendStepAsync(session, quest, progressUpdate: true);
+            return next;
+        }
+
+
         /// <summary>This character's log. Null before entering the world.</summary>
         public static QuestLog? Log => SessionContext.State.Quests;
 
@@ -2477,6 +2519,8 @@ namespace Jondo.Unity.Server.Managers
             var run = log.Start(questId, ignoreCriteria);
             if (run == null) return false;
             if (interview != 0) run.Seed = interview;
+            if (questId is >= 2103 and <= 2105)
+                run.Seed = DrawTiwabbit(run, session.State.CharacterLevel);
             // Catalogue 936: a retained Broken Heart selects Matt, otherwise Régisse.
             if (questId == 936) run.Seed = Equipment.HowMany(session, 12524) > 0 ? 1453 : 1451;
             if (questId == VulkaniaWager.Quest)
@@ -3383,6 +3427,17 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (levelled) await Achievements.AfterLevelAsync(session);
+        }
+
+        internal static async Task RepeatMarketCircuitAsync(GameSession session)
+        {
+            if (Log?.Run(2109) is not { Finished: false } run || !run.Done.Contains(15674)) return;
+            run.Done.RemoveWhere(id => id >= 15675 && id <= 15680);
+            // The six second-pass markets own the nine marks numbered 11 to 19.
+            if (SessionContext.State.ElementsUsed.RemoveWhere(e => e >= -2109019 && e <= -2109011) > 0)
+                DatabaseManager.ForgetElements(SessionContext.State.CharacterId, -2109019, -2109011);
+            Save(2109, run);
+            await SendJournalAsync(session);
         }
 
         internal static async Task AbandonAttemptAsync(GameSession session, int questId)
