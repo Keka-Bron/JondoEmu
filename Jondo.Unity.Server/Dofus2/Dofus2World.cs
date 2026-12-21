@@ -166,7 +166,7 @@ internal static class Dofus2World
     {
         var player = connection.Player;
         if (player is null) return Task.CompletedTask;
-        if (player.Fight is { } fight) return fight.HandleAsync(message);
+        if (player.Fight is { } fight) return fight.HandleAsync(player, message);
         return message switch
         {
             GameContextCreateRequestMessage => EnterAsync(player),
@@ -180,6 +180,9 @@ internal static class Dofus2World
             SpellUpgradeRequestMessage upgrade => UpgradeSpellAsync(player, (int)upgrade.SpellId),
             ObjectSetPositionMessage set => Dofus2Inventory.SetPositionAsync(player, (long)set.ObjectUID, (int)set.Position, (int)set.Quantity),
             ObjectDeleteMessage delete => Dofus2Inventory.DestroyAsync(player, (long)delete.ObjectUID, (int)delete.Quantity),
+            GameRolePlayArenaRegisterMessage => Dofus2Arena.RegisterAsync(player),
+            GameRolePlayArenaUnregisterMessage => Dofus2Arena.UnregisterAsync(player),
+            GameRolePlayArenaFightAnswerMessage answer => Dofus2Arena.AnswerAsync(player, answer.FightId, answer.Accept),
             _ => Task.CompletedTask,
         };
     }
@@ -190,7 +193,8 @@ internal static class Dofus2World
             new GameContextDestroyMessage(),
             new GameContextCreateMessage { Context = GameContextEnum.ROLE_PLAY },
             // The banner shows life, AP and MP from the sheet it gets once it exists, not the one sent at selection.
-            StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
+            StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints),
+            Dofus2Arena.InfosOf(player));
         await SendCurrentMapAsync(player);
     }
 
@@ -268,6 +272,16 @@ internal static class Dofus2World
     /// Adds experience; each level reached gives 5 characteristic points and 1 spell point, and the character's
     /// level is saved with it. Returns how many levels were gained.
     /// </summary>
+    /// <summary>Experience outside a fight (the test route): the sheet, and the level and spells if it went up.</summary>
+    public static async Task GainExperienceAsync(Dofus2Player player, long amount)
+    {
+        int levels = AddExperience(player, amount);
+        await player.Connection.SendAsync(StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
+        if (levels <= 0) return;
+        await player.Connection.SendAsync(new CharacterLevelUpMessage { NewLevel = (uint)player.Level });
+        await SendSpellsAsync(player);
+    }
+
     public static int AddExperience(Dofus2Player player, long amount)
     {
         var progress = player.Progress;
@@ -360,6 +374,9 @@ internal static class Dofus2World
         await BroadcastAsync(player.MapId, new GameContextRemoveElementMessage { Id = group.Id });
     }
 
+    /// <summary>A Kolizeum fight takes the player away from its map.</summary>
+    public static void LeaveMapForArena(Dofus2Player player) => RemoveFromMap(player);
+
     private static Task CancelMoveAsync(Dofus2Player player, int cell)
     {
         player.PendingCell = -1;
@@ -439,6 +456,8 @@ internal static class Dofus2World
     public static void Leave(Dofus2Connection connection)
     {
         if (connection.Player is not { } player) return;
+        Dofus2Arena.Forget(player);
+        if (player.Fight is { } fight) fight.LeaveAsync(player).GetAwaiter().GetResult();
         RemoveFromMap(player);
         Save(player);
     }

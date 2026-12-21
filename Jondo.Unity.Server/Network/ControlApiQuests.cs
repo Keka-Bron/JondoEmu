@@ -288,6 +288,15 @@ namespace Jondo.Unity.Server.Network
             return given ? Bien(new { item, quantity }) : Mal(404, $"item {item}");
         }
 
+        private static Respuesta TestDofus2Experience(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            long amount = Math.Max(0, Numero(cuerpo, "amount"));
+            Dofus2.Dofus2World.GainExperienceAsync(player, amount).GetAwaiter().GetResult();
+            return Bien(new { amount, level = player.Level });
+        }
+
         private static Respuesta TestGive(string cuerpo)
         {
             var session = TestSessionOnline();

@@ -158,7 +158,8 @@ public sealed class Dofus2FrontendTests(ITestOutputHelper output)
         Assert.Equal(CharacterCreationResultEnum.OK, (await game.ExpectAsync<CharacterCreationResultMessage>()).Result);
         var character = Assert.Single((await game.ExpectAsync<CharactersListMessage>()).Characters);
         Assert.Equal(name, character.Name);
-        Assert.Equal(new uint[] { 80 }, character.EntityLook.Skins);
+        // The Iop's skin first; with a 2.07 client installed, Breeds.d2o adds the class's own second skin.
+        Assert.Equal(80u, character.EntityLook.Skins[0]);
 
         try
         {

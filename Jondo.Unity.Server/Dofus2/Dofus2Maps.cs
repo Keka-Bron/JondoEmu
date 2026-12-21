@@ -58,6 +58,12 @@ internal static class Dofus2Maps
     public static bool IsWalkableInFight(long mapId, int cellId) =>
         Get(mapId) is { } map && cellId is >= 0 and < 560 && map.Cells[cellId] is { Mov: true, NonWalkableDuringFight: false };
 
+    /// <summary>The placement cells the map itself draws: red for the challengers, blue for the defenders.</summary>
+    public static (List<int> Red, List<int> Blue) PlacementCells(long mapId) =>
+        Get(mapId) is { } map
+            ? (map.Cells.Where(c => c.Red).Select(c => c.CellId).ToList(), map.Cells.Where(c => c.Blue).Select(c => c.CellId).ToList())
+            : ([], []);
+
     /// <summary>A cell that leads to another map.</summary>
     public static bool IsMapChange(long mapId, int cellId) =>
         Get(mapId) is { } map && cellId is >= 0 and < 560 && map.Cells[cellId].MapChangeData != 0;

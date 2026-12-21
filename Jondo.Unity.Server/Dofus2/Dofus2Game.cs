@@ -67,7 +67,8 @@ internal static partial class Dofus2Game
                 Timestamp = (uint)DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
                 TimezoneOffset = (int)TimeZoneInfo.Local.GetUtcOffset(DateTime.UtcNow).TotalMinutes,
             },
-            new ServerOptionalFeaturesMessage(),
+            // OptionalFeatures.d2o: 2 is «pvp.arena», which the banner needs to offer the Kolizeum.
+            new ServerOptionalFeaturesMessage { Features = [2] },
             new AccountCapabilitiesMessage
             {
                 AccountId = (int)ticket.AccountId,

@@ -125,6 +125,7 @@ namespace Jondo.Unity.Server.Network
                 "give" => TestGive(cuerpo),
                 // Items into the bag of the 2.x character in the world (drops, as for 3.x).
                 "dofus2/give" => TestDofus2Give(cuerpo),
+                "dofus2/experience" => TestDofus2Experience(cuerpo),
                 "quests" => TestQuests(),
                 "quest" => TestQuest(cuerpo),
                 "achievement" => TestAchievement(cuerpo),
