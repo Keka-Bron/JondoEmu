@@ -17,6 +17,16 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public sealed class PlateGateLeverTests
     {
+        [Theory]
+        [InlineData(539599, 2)]
+        [InlineData(539605, 36)]
+        [InlineData(539609, 41)]
+        [InlineData(539612, 28)]
+        [InlineData(539615, 26)]
+        [InlineData(501591, 0)]
+        public void The_cauldron_needs_five_distinct_trades(int element, int job)
+            => Assert.Equal(job, Jondo.Unity.Server.Handlers.InteractiveActionHandler.CauldronStationJob(element));
+
         [Fact]
         public void A_letter_only_counts_on_its_own_plate()
         {

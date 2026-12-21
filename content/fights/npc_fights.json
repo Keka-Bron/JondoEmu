@@ -61,6 +61,7 @@
     "«playerPassives»: spells cast on the player as the fight starts, as «passives» are on a monster."
   ],
   "fights": [
+    {"map": 156762627, "npc": 984, "reply": 4014, "solo": true, "monsters": [{"monster": 1144, "grade": 0}], "why": "DPLN Affrontement, Tofus 61-70. Client 4671, 4673-74, 48751-52 and 2.73 cave graph. INFERRED landings, grade and links. The hideaway is a different room this time. The solo fight must be won before the search."},
     {"map": 164103171, "npc": 979, "reply": 3997, "solo": false, "monsters": [{"monster": 1143, "grade": 0}, {"monster": 1143, "grade": 0}], "marks": -311001, "why": "DPLN Les documents avant tout, Les ordres sont-ils les ordres and On m'appelle l'Escargot. INFERRED ten-minute deadline, spy dialogue, pursuers and grades. Documents 9113 on time. Late arrivals must recover ticks 9978 from Poolay. Keep legacy runs carrying 9978 playable."},
     {"map": 88085764, "npc": 1102, "reply": 5644, "solo": false, "monsters": [{"monster": 155, "grade": 0}, {"monster": 155, "grade": 0}], "why": "DPLN Retour aux origines. INFERRED reply links, placements, bandit grades and rope kept. The pier cells are from the client view at [11,19]. Victory rescues the Bwak."},
     {"map": 165151759, "npc": 1101, "reply": 5603, "solo": false, "monsters": [{"monster": 2644, "grade": 0}, {"monster": 2645, "grade": 0}, {"monster": 2646, "grade": 0}, {"monster": 2643, "grade": 0}], "why": "DPLN À la manière des Brâkmariens. INFERRED convoy placement, grades and answer links. A helper can already have loot from monster 2643."},

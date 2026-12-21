@@ -19,6 +19,17 @@ namespace Jondo.Unity.Server.Handlers
             _ => true,
         };
 
+        // [−14,−9] Map artwork: logs, fish, meat, grain and herbs respectively.
+        internal static int CauldronStationJob(int element) => element switch
+        {
+            539599 => 2,
+            539605 => 36,
+            539609 => 41,
+            539612 => 28,
+            539615 => 26,
+            _ => 0,
+        };
+
         private static int KainStationJob(int element) => element switch
         {
             539704 => 63, // jewelmagus
@@ -101,6 +112,21 @@ namespace Jondo.Unity.Server.Handlers
                         if (state == InteractiveTriggers.OpenState && KainStationJob(target.Element) != 0)
                             active.Add(target.Element);
                     if (active.Count != 3) return;
+                }
+            }
+
+            // The five trades can be supplied by the same character or by helpers.
+            if (mapId == 148112899)
+            {
+                int job = CauldronStationJob(elementId);
+                if (job != 0 && session.State.JobLevel(job) < 158) return;
+                if (elementId == 501591)
+                {
+                    var jobs = new HashSet<int>();
+                    foreach (var (target, state) in InteractiveTriggers.TargetsOn(mapId))
+                        if (state == InteractiveTriggers.OpenState && CauldronStationJob(target.Element) is > 0 and var artisan)
+                            jobs.Add(artisan);
+                    if (jobs.Count != 5) return;
                 }
             }
 
