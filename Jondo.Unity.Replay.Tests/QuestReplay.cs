@@ -677,6 +677,13 @@ namespace Jondo.Unity.Replay.Tests
         private void Grant(Condition one, int forQuest)
         {
             int value = (int)one.Value;
+            if (_pretended != null && one.Code == "PO" && one.Operator == 'E')
+            {
+                int itemId = one.Args.Count > 0 && int.TryParse(one.Args[0], out int id) ? id : value;
+                _pretended[("POE", itemId)] = 1;
+                _pretended[("PO", itemId)] = Math.Max(1L, _pretended.GetValueOrDefault(("PO", itemId)));
+                return;
+            }
             if (_pretended != null && one.Code is "PO" or "HA" or "WE" && one.Operator is '=' or '>')
             {
                 bool counted = one.Code == "PO" && one.Args.Count > 1;
@@ -1345,7 +1352,14 @@ namespace Jondo.Unity.Replay.Tests
         private async Task<bool> ByUsingAsync(QuestObjective objective, QuestBinding? binding, Func<bool> closed)
         {
             if (objective.TypeId == QuestCatalogue.CraftItem && objective.ItemId > 0)
-                await QuestEngine.OnCraftedAsync(_session, new Dictionary<int, int> { [objective.ItemId] = Math.Max(1, objective.ItemCount) });
+            {
+                // WorkshopHandler delivers the product before it reports the craft on close.
+                // Keep it for a later show/bring objective in the same step.
+                int made = Math.Max(1, objective.ItemCount);
+                if (Equipment.HowMany(_session, objective.ItemId) < made)
+                    await Equipment.GiveAsync(_session, objective.ItemId, made - Equipment.HowMany(_session, objective.ItemId));
+                await QuestEngine.OnCraftedAsync(_session, new Dictionary<int, int> { [objective.ItemId] = made });
+            }
             // An item whose use is the objective: the urn filled, the recipe read.
             foreach (int item in UsedFor.Value[objective.Id])
             {

@@ -6,7 +6,7 @@ The QA run used assisted travel including access to boss rooms, supplied materia
 
 Mission 55 branches into three exclusive quests. The QA character forgot the completed branch and its opener between trials, replayed the ambush and made a fresh choice. The opener has no XP or kamas payment in the catalogue. The paid route includes a separate reimbursement.
 
-The mission links point to Dofus pour les Noobs. Additional reference for early quests comes from [JeuxOnline](https://dofus.jeuxonline.info/article/2668/quetes-alignement-brakmar-1-60).
+The mission links point to Dofus pour les Noobs. Additional reference for early quests comes from [JeuxOnline](https://dofus.jeuxonline.info/article/2668/quetes-alignement-brakmar-1-60). See also [Tofus, missions 61–70](https://www.tofus.fr/quete/quetes-alignement/alignement-brakmarien/alignement-brakmar-61-a-70).
 
 | Rank | ID | Quest | Final XP | Kamas | Client checks |
 | --- | --- | --- | ---: | ---: | --- |
@@ -71,3 +71,14 @@ The mission links point to Dofus pour les Noobs. Additional reference for early 
 | 56 | 275 | [Supermilicien](https://www.dofuspourlesnoobs.com/supermilicien.html) | 2,260,092 | 0 | Defeated a Truchmuche for the follower, brought it to Oto, climbed the ladder and checked that only the spyglass advanced the journal. Fought the guard with the trained bird. Verified the badge on the first run. |
 | 57 | 276 | [Le forgeron](https://www.dofuspourlesnoobs.com/le-forgeron.html) | 4,533,143 | 0 | Questioned Norb, operated the lever and fought two patrols. Won the solo N room. Three simulated helpers carried the other pieces on the N A R A plates. Checked the locked and open gate and spoke to Nara. |
 | 58 | 277 | [Paranoïa aigüe](https://www.dofuspourlesnoobs.com/paranoiumla-aiguumle.html) | 2,273,127 | 0 | Handed over four stacks, fought Nara and delivered his hammer to Oto. |
+| 59 | 278 | [À la manière des Brâkmariens](https://www.dofuspourlesnoobs.com/agrave-la-maniegravere-des-bracirckmariens.html) | 4,611,783 | 0 | Fought the four convoy guards. Received one stack of loot, gave it to Piétinor and reported to Oto. |
+| 60 | 279 | [Le trésor de La Descemer](https://www.dofuspourlesnoobs.com/le-treacutesor-de-la-descemer.html) | 2,312,603 | 0 | Questioned Lily and all four witnesses out of order. Paid 500 kamas to sail to Ghezen, then made the report. |
+| 61 | 305 | [Une rumeur alléchante](https://www.dofuspourlesnoobs.com/une-rumeur-alleacutechante.html) | 2,391,722 | 0 | Gave all four Phorreur remains, heard Harry Stote and Laura Soho, got the Gloutoburg instructions and reported. |
+| 62 | 306 | [Enquête à Moon](https://www.dofuspourlesnoobs.com/enquecircte-agrave-moon.html) | 2,399,407 | 0 | Drank Gloutoburg. Checked blocked passage without the Fourbacoiffe, then entered with the hat and spoke to Turorte. |
+| 63 | 307 | [Manière forte](https://www.dofuspourlesnoobs.com/maniegravere-forte.html) | 2,407,177 | 0 | Threatened Turorte, got Gropinson's recipe, handed over the supplied dish and reported. |
+| 64 | 308 | [Retour aux origines](https://www.dofuspourlesnoobs.com/retour-aux-origines.html) | 1,207,514 | 0 | Tried the rope on shore and then from the jetty. Defeated both bandits, reported to Oshimo and spoke to Lelievwe. |
+| 65 | 309 | [Une faille dans sa carapace](https://www.dofuspourlesnoobs.com/une-faille-dans-sa-carapace.html) | 4,845,940 | 0 | Defeated Sphincter Cell after the turtles reduced its resistance. Returned the key. Verified a level refusal, made parts 9975, 9973 and 9976 with their tools at level 155 and assembled 9977. Kept it after Oto inspected it. |
+| 66 | 310 | [Les documents avant tout](https://www.dofuspourlesnoobs.com/les-documents-avant-tout.html) | 0 | 0 | Visited the spy map on time and after advancing the isolated quest clock by 601 seconds. The journey itself pays no XP or kamas. |
+| 66 | 311 | [Les ordres sont-ils les ordres ?](https://www.dofuspourlesnoobs.com/les-ordres-sont-ils-les-ordres.html) | 1,215,496 | 0 | Replayed the departure after forgetting the late route and opener on the QA character. Aided the spy, fought the pursuers, collected 9113 and handed it over to Oto. |
+| 66 | 312 | [On m'appelle l'Escargot](https://www.dofuspourlesnoobs.com/on-m-appelle-l-escargot.html) | 1,215,496 | 0 | Confirmed absence of the spy after the deadline. Reported the delay and defeated Poolays until item 9978 dropped. Returned it to Oto. |
+| 67 | 313 | [Contre-espion](https://www.dofuspourlesnoobs.com/contre-espion.html) | 2,439,104 | 0 | Recovered the papers, delivered the decoys, returned the originals, visited Roshi and Selma and reported to Oto. |

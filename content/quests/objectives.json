@@ -21,6 +21,16 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {"quest": 307, "objective": 2726, "kind": "reply", "replies": [5638], "afterObjectives": [1157], "gives": [{"item": 9970, "count": 1}], "why": "DPLN Manière forte. Gropinson's existing recipe line 6374 hands over 9970 once when asked after the threats."},
+    {"objective": -312, "quest": 312, "kind": "enter", "starts": 312, "map": 164103171, "why": "DPLN Les documents avant tout, Les ordres sont-ils les ordres and On m'appelle l'Escargot. INFERRED ten-minute deadline, spy dialogue, pursuers and grades. Documents 9113 on time. Late arrivals must recover ticks 9978 from Poolay. Keep legacy runs carrying 9978 playable."},
+    {"quest": 309, "objective": 10263, "kind": "beat", "map": 102760963, "monster": 943, "afterObjectives": [2731], "why": "DPLN Une faille dans sa carapace. INFERRED links, passage and four station assignments on the objective map. Sphincter Cell drops key 9971. Recipes 9973, 9975-77 have their own skills 329-332. Showing the completed tool keeps it."},
+    {"quest": 308, "objective": 2728, "kind": "beat", "map": 88085764, "monster": 155, "afterObjectives": [1159], "requires": [{"item": 9935, "count": 1}], "why": "DPLN Retour aux origines. INFERRED reply links, placements, bandit grades and rope kept. The pier cells are from the client view at [11,19]. Victory rescues the Bwak."},
+    {"quest": 279, "objective": 1100, "kind": "order", "anyOrder": true, "why": "DPLN Le trésor de La Descemer. INFERRED quest links and disembarkation cell. Question the four witnesses in any order, then ask Lily for passage."},
+    {"quest": 279, "objective": 2717, "kind": "order", "anyOrder": true, "why": "DPLN Le trésor de La Descemer. INFERRED quest links and disembarkation cell. Question the four witnesses in any order, then ask Lily for passage."},
+    {"quest": 279, "objective": 2718, "kind": "order", "anyOrder": true, "why": "DPLN Le trésor de La Descemer. INFERRED quest links and disembarkation cell. Question the four witnesses in any order, then ask Lily for passage."},
+    {"quest": 279, "objective": 2719, "kind": "order", "anyOrder": true, "why": "DPLN Le trésor de La Descemer. INFERRED quest links and disembarkation cell. Question the four witnesses in any order, then ask Lily for passage."},
+    {"quest": 278, "objective": 1097, "kind": "enter", "map": 165151759, "why": "DPLN À la manière des Brâkmariens. INFERRED convoy placement, grades and answer links. A helper can already have loot from monster 2643."},
+    {"quest": 278, "objective": 2714, "kind": "enter", "map": 165151759, "afterObjectives": [1097], "requires": [{"item": 9966, "count": 1}], "why": "DPLN À la manière des Brâkmariens. INFERRED convoy placement, grades and answer links. A helper can already have loot from monster 2643."},
     {"quest": 276, "objective": 2708, "kind": "enter", "map": 30673925, "afterObjectives": [1093], "why": "DPLN Le forgeron and Paranoia aigue. INFERRED links from client 48666-67, 4469-71, 4476-79 and 6347-49. Shared Porco automata route and N A R A plates. Native mechanical parts and hammer drops. INFERRED escort group."},
     {"quest": 275, "objective": 2705, "kind": "click", "afterObjectives": [1091], "elements": [{"map": 165154319, "element": 507433}], "why": "DPLN Supermilicien. Client 48661-65, 4463. INFERRED links, guard position and combat grade. Native Truchmuche drop 34229. The whistle and trained follower accompany the player until the report. Fighting grants the badge, fleeing does not."},
     {"quest": 273, "objective": 2698, "kind": "click", "afterObjectives": [1089], "elements": [{"map": 217063424, "element": 522830}], "why": "DPLN Un maitre es pion, Le magnanime, Les kamas resolvent tout, Assassinat effectue. Client 48650-58, 48703-36, 6327-34. INFERRED links and seat. The book is in room four (DungeonRooms 80, position 3), not at the entrance named in the catalogue. The two Truchmushes attack outside. Three exclusive choices. Item 9096 follows the player to Oto. Only the paid route refunds 51000."},
@@ -16487,8 +16497,8 @@
    "quest": 311,
    "kind": "reply",
    "replies": [3996],
-   "gives": [{"item": 9978, "count": 1}],
-   "why": "'Talk to the spy' (888082): the wounded spy's 'Take the documents.' (3996) after his 4647 ('Here, take the damn documents and get out of here.'). INFERRED: the item handed over is 9978, the one the client's own bring objective 2738 asks Oto for (the documents' real item may be 9113)."
+   "gives": [{"item": 9113, "count": 1}],
+   "why": "DPLN Les documents avant tout, Les ordres sont-ils les ordres and On m'appelle l'Escargot. INFERRED ten-minute deadline, spy dialogue, pursuers and grades. Documents 9113 on time. Late arrivals must recover ticks 9978 from Poolay. Keep legacy runs carrying 9978 playable."
   },
   {
    "objective": 1161,
@@ -16503,7 +16513,7 @@
    "kind": "enter",
    "starts": 311,
    "map": 164103171,
-   "why": "'The quest starts right after the previous one at [-27,-31]' (Dofus pour les noobs): 311 begins on the same map, with the spy still there. The 5-10 minute timer that picks 312 instead is not run."
+   "why": "'The quest starts right after the previous one at [-27,-31]' (Dofus pour les noobs): 311 begins on the same map, with the spy still there. QuestLog chooses the follow-up from the journey time."
   },
   {
    "objective": 14888,

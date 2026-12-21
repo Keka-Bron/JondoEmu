@@ -1011,8 +1011,26 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether the result's own craft criterion holds: the idols of Harmonie Daule's bench ask
         /// «Qa=1660&amp;PO!28444», their blessing under way and none in hand. Most recipes ask nothing.
         /// </summary>
+        // Mulic's three component recipes are filed under Base. The artisan may
+        // be helping another player and need not be the quest holder.
+        internal static (int Job, int Tool) MulicRequirements(int resultId) => resultId switch
+        {
+            9973 => (11, 9972),
+            9975 => (13, 9974),
+            9976 => (65, 9974),
+            _ => (0, 0)
+        };
+
         private static bool CraftAllowed(int resultId, out string criterion)
         {
+            var (job, tool) = MulicRequirements(resultId);
+            if (job != 0)
+            {
+                criterion = $"POE{tool}";
+                if (!Managers.ItemCriteria.Holds(criterion)) return false;
+                criterion = $"PJ>{job},154";
+                if (!SessionContext.State.ForgeGod && SessionContext.State.JobLevel(job) < 155) return false;
+            }
             criterion = DatabaseManager.GetItemTemplateCriterion(resultId, "craftFeasibleCriterion");
             // «Qo!X» on an objective that wants an item brought reads as that item not carried, as
             // for a soul: the bamboo pieces of «La desglaciación» ask «Qa=582&Qo<3821&Qo!3821&PO!34206»,

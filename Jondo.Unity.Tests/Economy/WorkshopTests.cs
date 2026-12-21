@@ -18,6 +18,14 @@ namespace Jondo.Unity.Tests.Economy
     [Collection("forgemagic")]
     public class WorkshopTests
     {
+        [Theory]
+        [InlineData(9973, 11, 9972)]
+        [InlineData(9975, 13, 9974)]
+        [InlineData(9976, 65, 9974)]
+        [InlineData(9977, 0, 0)]
+        public void Mulic_requires_the_right_specialist_and_tool_for_each_component(int result, int job, int tool)
+            => Assert.Equal((job, tool), WorkshopHandler.MulicRequirements(result));
+
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
 
         private static Effect E(int effect, int value) => new Effect(effect, value, 0, 0);

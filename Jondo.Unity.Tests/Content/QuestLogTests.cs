@@ -23,6 +23,25 @@ namespace Jondo.Unity.Tests.Content
         private static bool Available => File.Exists(Paths.QuestsJson);
 
         [Theory]
+        [InlineData(599, 311)]
+        [InlineData(600, 312)]
+        [InlineData(750, 312)]
+        public void Spy_deadline_uses_the_saved_departure_and_first_arrival(int seconds, int expected)
+        {
+            if (!Available) return;
+            var log = LogAt(200, out _);
+            var trip = log.Start(310, ignoreCriteria: true)!;
+            Assert.True(trip.AttemptStartedAt > 0);
+            Assert.Equal(0, log.WoundedSpyFollowup());
+            var arrival = System.DateTimeOffset.FromUnixTimeSeconds(trip.AttemptStartedAt + seconds);
+            var back = LogAt(200, out _);
+            back.Restore(310, 0, QuestLog.Pack(trip), true, arrival.LocalDateTime);
+            Assert.Equal(expected, back.WoundedSpyFollowup());
+            back.Start(expected, ignoreCriteria: true);
+            Assert.Equal(0, back.WoundedSpyFollowup());
+        }
+
+        [Theory]
         [InlineData(9713, 9714)]
         [InlineData(9714, 9713)]
         public void Sbab_accepts_one_delivery_then_waits_for_the_report(int chosen, int other)
