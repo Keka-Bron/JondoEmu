@@ -1020,6 +1020,49 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
+            // NPC 1042 also serves quest 112. Only ask for this story once
+            // reply 17166 is available, without opening the other customer's path.
+            if (quest.Id == 1318 && objective.Id == 7231)
+                return Log.ObjectiveDone(7230)
+                    && await TalkAsync(1042, new long[] { 188745729 }, c => c.Reply == 17172, Closed)
+                    && Closed() ? How.Played : null;
+            if (quest.Id == 1318 && objective.Id == 7214)
+            {
+                if (!Benches.Value.TryGetValue(13, out var bench)
+                    || !await CraftQuestItemAsync(11850, 13, 15, 178, bench.Map, bench.Element)) return null;
+                if (Equipment.All(_session).FirstOrDefault(i => i.Template == 11850) is not { } belt) return null;
+                await EquipmentHandler.MoveAsync(_session, new ObjectSetPositionRequest(3, checked((int)belt.Uid), 1));
+                if (Equipment.HowManyWorn(_session, 11850) == 0) return null;
+                QuestCriterion.ShiftClockTo(Night);
+                using var morning = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+                return await TalkAsync(1377, new long[] { 57279745 }, c => c.Reply == 17120, Closed)
+                    && Closed() ? How.Played : null;
+            }
+            // The journal lists delivery before the contact. Wait for the contact
+            // and buy the oil in the same conversation that reveals the smuggler.
+            if (quest.Id == 1318 && objective.Id is 7215 or 7218 && !Log.ObjectiveDone(7217)) return null;
+            if (quest.Id == 1318 && objective.Id == 7215)
+            {
+                if (Equipment.HowMany(_session, 14024) < 1 || !Dropped.Value.Contains(14023)) return null;
+                if (!await MaterialAsync(14023, 10)) return null;
+                QuestCriterion.ShiftClockTo(Night);
+                using var morning = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+                if (!await TalkAsync(1377, new long[] { 57279745 }, c => c.Reply == 17142, Closed)) return null;
+                return Closed() && Equipment.HowMany(_session, 14023) == 0 &&
+                    Equipment.HowMany(_session, 14024) == 0 ? How.Played : null;
+            }
+            if (quest.Id == 1318 && objective.Id == 7217)
+            {
+                if (!Log.ObjectiveDone(7216)) return null;
+                QuestCriterion.ShiftClockTo(Night);
+                using var morning = new Undo(() => QuestCriterion.ShiftClockTo(Noon));
+                long priceBefore = State.Kamas;
+                int oilBefore = Equipment.HowMany(_session, 14024);
+                bool Bought() => Equipment.HowMany(_session, 14024) == oilBefore + 1;
+                if (!await TalkAsync(2021, new long[] { 54790159 }, c => c.Reply == 17132, Bought)) return null;
+                return Closed() && Bought() && priceBefore - State.Kamas == 30000 ? How.Played : null;
+            }
+
             if (quest.Id == 2501 && !Done(2501, 3159, 19144))
             {
                 bool Rolled(int start, int count) => Enumerable.Range(start, count).Any(id => Alterations.Has(_character, id));
