@@ -161,6 +161,7 @@ namespace Jondo.Unity.Server.Managers
                 // The character's sex, 0 a man and 1 a woman; an attitude he knows; the pods he has free
                 // (what he carries weighs nothing here, so his capacity): the guardian of the bridge of
                 // death's questions.
+                case "PG": return facts.State == null ? Answer.Unknown : Compare(facts.State.Breed, op, value);
                 case "PS": return facts.State == null ? Answer.Unknown : Compare(facts.State.Sex, op, value);
                 case "PE": return facts.State == null ? Answer.Unknown : Truth(facts.State.Emotes.Contains((int)value), op);
                 case "Pw": return facts.State == null ? Answer.Unknown : Compare(Jondo.Unity.Server.Network.ConnectionProtocol.Capacity(facts.State), op, value);

@@ -28,6 +28,9 @@ namespace Jondo.Unity.World.Quests
         public bool IncludesObjective(int id)
             => QuestId switch
             {
+                // Sbab accepts either delivery. The handed-in one persists across reconnects.
+                399 when id == 9713 => !Done.Contains(9714),
+                399 when id == 9714 => !Done.Contains(9713),
                 750 => id is < 4811 or > 4815 || Seed is < 4811 or > 4815 || Seed == id,
                 // The two employers in 936 ask to see the same supplies. The prior
                 // choice in Tarad Bay determines which half of each pair is listed.
@@ -289,6 +292,17 @@ namespace Jondo.Unity.World.Quests
 
         public static bool IsShellHunt(int questId) => questId is >= 727 and <= 730;
         public const int ShellHuntSeconds = 15 * 60;
+
+        // DPLN Les documents avant tout. INFERRED ten-minute limit. Compare arrival with
+        // acceptance, so a reconnect or a second visit cannot change the chosen branch.
+        // Old saves without a timestamp keep the original on-time route.
+        public int WoundedSpyFollowup()
+        {
+            if (Run(310) is not { Finished: true } trip || Run(311) != null || Run(312) != null) return 0;
+            return trip.AttemptStartedAt > 0 && trip.FinishedAt != default &&
+                   new DateTimeOffset(trip.FinishedAt).ToUnixTimeSeconds() - trip.AttemptStartedAt >= 600
+                ? 312 : 311;
+        }
         public const int ShellTicketSeconds = 20 * 60 * 60;
 
         public static bool IsVulkaniaDen(int questId) => questId is 732 or 921 or 922 or 923;
@@ -363,7 +377,7 @@ namespace Jondo.Unity.World.Quests
 
             var quest = _book.Of(questId)!;
             var run = new QuestRun(questId, quest.Steps[0].Id) { Seed = SeedSource() };
-            if (IsShellHunt(questId)) run.AttemptStartedAt = new DateTimeOffset(Clock()).ToUnixTimeSeconds();
+            if (questId == 310 || IsShellHunt(questId)) run.AttemptStartedAt = new DateTimeOffset(Clock()).ToUnixTimeSeconds();
             _runs[questId] = run;
             return run;
         }

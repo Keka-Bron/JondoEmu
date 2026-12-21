@@ -62,6 +62,32 @@ namespace Jondo.Unity.Server.Managers
             /// the slabs the shape is laid on.
             /// </summary>
             public int[] Plates { get; init; } = Array.Empty<int>();
+            public long RemoteMap { get; init; }
+            public int[] RemotePlates { get; init; } = Array.Empty<int>();
+
+            // The rope holders below and the helpers above have to be present
+            // together. A reconnect must not let one character hold two places.
+            internal bool Covered(IEnumerable<(long Map, int Cell, long Character)> people)
+            {
+                var occupied = people.Where(p => p.Character > 0).GroupBy(p => p.Character)
+                    .Where(g => g.Count() == 1).Select(g => g.Single())
+                    .Select(p => (p.Map, p.Cell)).ToHashSet();
+                return RemoteMap > 0 && RemoteMap != MapId && RemotePlates.Length > 0
+                    && Plates.All(c => occupied.Contains((MapId, c)))
+                    && RemotePlates.All(c => occupied.Contains((RemoteMap, c)));
+            }
+
+            /// <summary>Optional individual requirements in the same order as Plates.</summary>
+            public string[] PlateCriteria { get; init; } = Array.Empty<string>();
+            public string MarkCriterion { get; init; } = "";
+
+            internal bool Accepts(int cell, Func<string, bool> met)
+            {
+                int index = Array.IndexOf(Plates, cell);
+                if (index < 0 || (Criterion.Length != 0 && !met(Criterion))) return false;
+                return PlateCriteria.Length == 0 || (PlateCriteria.Length == Plates.Length
+                    && !string.IsNullOrWhiteSpace(PlateCriteria[index]) && met(PlateCriteria[index]));
+            }
 
             /// <summary>The element that opens it, or 0 when the plates open it on their own.</summary>
             public int Lever { get; init; }
@@ -111,6 +137,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         private static Dictionary<long, Gate>? _gates;
+        // A map can hold one gate per quest line sharing the same lever and elements (Bonta 263 and
+        // Brakmar 330 at 214434824): every variant is kept, and the one last opened answers On().
+        private static Dictionary<long, List<Gate>> _variants = new();
+        private static readonly Dictionary<long, Gate> _opened = new();
         private static readonly object _lock = new();
         private static readonly Dictionary<long, DateTime> _openUntil = new();
 
@@ -122,11 +152,27 @@ namespace Jondo.Unity.Server.Managers
             lock (_lock)
             {
                 _gates = null;
+                _variants = new();
+                _opened.Clear();
                 _openUntil.Clear();
             }
         }
 
-        public static Gate? On(long mapId) => Load().TryGetValue(mapId, out var gate) ? gate : null;
+        public static Gate? On(long mapId)
+        {
+            var gates = Load();
+            lock (_lock)
+                if (_opened.TryGetValue(mapId, out var opened)) return opened;
+            return gates.TryGetValue(mapId, out var gate) ? gate : null;
+        }
+
+        /// <summary>Every gate of the map, the first loaded first.</summary>
+        public static IReadOnlyList<Gate> AllOn(long mapId)
+        {
+            Load();
+            lock (_lock)
+                return _variants.TryGetValue(mapId, out var all) ? all : On(mapId) is { } one ? [one] : [];
+        }
 
         public static bool IsOpen(long mapId)
         {
@@ -198,12 +244,22 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task<bool> PulledAsync(GameSession puller, long mapId, int elementId)
         {
-            if (On(mapId) is not { } gate || gate.Lever == 0 || gate.Lever != elementId) return false;
+            var levers = AllOn(mapId).Where(g => g.Lever != 0 && g.Lever == elementId).ToList();
+            if (levers.Count == 0) return false;
+            // With several gates on one lever, the first whose puller and plates qualify opens.
+            foreach (var gate in levers)
+                if (await TriesAsync(puller, mapId, gate)) return true;
+            await TellShutAsync(puller, mapId);
+            return true;
+        }
+
+        /// <summary>True when the pull opened the gate (or found it open).</summary>
+        private static async Task<bool> TriesAsync(GameSession puller, long mapId, Gate gate)
+        {
             using (SessionContext.Push(puller))
                 if (gate.LeverCriterion.Length > 0 && !PlayerCriteria.Met(gate.LeverCriterion, mapId))
                 {
-                    await TellShutAsync(puller, mapId);
-                    return true;
+                    return false;
                 }
             if (IsOpen(mapId)) return true;
 
@@ -215,15 +271,14 @@ namespace Jondo.Unity.Server.Managers
                 if (!gate.Plates.Contains(at) || held.ContainsKey(at)) continue;
                 bool counts;
                 using (SessionContext.Push(session))
-                    counts = gate.Criterion.Length == 0 || PlayerCriteria.Met(gate.Criterion, mapId);
+                    counts = gate.Accepts(at, condition => PlayerCriteria.Met(condition, mapId));
                 if (counts) held[at] = session.State.CharacterName;
             }
 
             if (!Reproduces(gate, held.Keys))
             {
                 Console.WriteLine($"[PlateGates] The lever of {mapId} gives nothing: plates held {string.Join(", ", held.Keys.OrderBy(c => c))}.");
-                await TellShutAsync(puller, mapId);
-                return true;
+                return false;
             }
             await OpenAsync(gate, $"its lever, with {string.Join(", ", held.Values)} on its plates");
             return true;
@@ -235,7 +290,26 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task SteppedAsync(long mapId, int cell)
         {
-            if (On(mapId) is not { } gate || gate.Lever != 0 || !gate.Plates.Contains(cell) || IsOpen(mapId)) return;
+            // Either floor can be the last one filled.
+            foreach (var linked in Load().Values)
+            {
+                if (linked.RemoteMap == 0 || linked.Lever != 0) continue;
+                if (!(mapId == linked.MapId && linked.Plates.Contains(cell))
+                    && !(mapId == linked.RemoteMap && linked.RemotePlates.Contains(cell))) continue;
+                if (IsOpen(linked.MapId)) continue;
+                var present = new List<(long Map, int Cell, long Character)>();
+                foreach (long floor in new[] { linked.MapId, linked.RemoteMap })
+                foreach (var player in SessionRegistry.OnMap(floor))
+                {
+                    if (player.State.IsInFight || !player.IsInWorld || player.MapId != floor) continue;
+                    int at = player.State.CellId;
+                    using var context = SessionContext.Push(player);
+                    if (floor == linked.MapId && !linked.Accepts(at, condition => PlayerCriteria.Met(condition, floor))) continue;
+                    present.Add((floor, at, player.State.CharacterId));
+                }
+                if (linked.Covered(present)) await OpenAsync(linked, "both floors occupied");
+            }
+            if (On(mapId) is not { } gate || gate.RemoteMap != 0 || gate.Lever != 0 || !gate.Plates.Contains(cell) || IsOpen(mapId)) return;
 
             var standing = new Dictionary<int, string>();
             foreach (var session in SessionRegistry.OnMap(mapId))
@@ -245,7 +319,7 @@ namespace Jondo.Unity.Server.Managers
                 if (session.State.IsInFight) continue;
                 bool counts;
                 using (SessionContext.Push(session))
-                    counts = (gate.Criterion.Length == 0 || PlayerCriteria.Met(gate.Criterion, mapId))
+                    counts = gate.Accepts(at, condition => PlayerCriteria.Met(condition, mapId))
                         && (mapId != KwismasPrison.Hall || KwismasPrison.MeetsPlate(session, at));
                 if (counts) standing[at] = session.State.CharacterName;
             }
@@ -273,14 +347,24 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (_openUntil.TryGetValue(gate.MapId, out var until) && until > DateTime.UtcNow) return false;
                 _openUntil[gate.MapId] = expires = DateTime.UtcNow + gate.OpenFor;
+                _opened[gate.MapId] = gate;
             }
 
             Console.WriteLine($"[PlateGates] The gate of {gate.MapId} opens: {cause}.");
             await ShowAsync(gate, open: true);
             if (gate.Marks != 0)
                 foreach (var session in SessionRegistry.OnMap(gate.MapId))
-                    if (!session.State.IsInFight && session.State.ElementsUsed.Add(gate.Marks))
+                {
+                    if (session.State.IsInFight) continue;
+                    if (gate.MarkCriterion.Length > 0)
+                    {
+                        // A ritual can also reward a bystander. Do not wait on another player's
+                        // turn while holding the last plate holder's turn.
+                        if (session.HasTransport) _ = MarkParticipantAsync(gate, session);
+                    }
+                    else if (session.State.ElementsUsed.Add(gate.Marks))
                         DatabaseManager.RememberElement(session.State.CharacterId, gate.Marks);
+                }
             if (gate.Announce is { } announce)
             {
                 await SessionRegistry.SendToAsync(SessionRegistry.InWorld(), new TextInformationEvent((TextInformationType)announce.Type, announce.Id, []));
@@ -338,12 +422,31 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        private static async Task MarkParticipantAsync(Gate gate, GameSession session)
+        {
+            try
+            {
+                using var turn = await session.EnterTurnAsync();
+                using var context = SessionContext.Push(session);
+                if (!session.IsInWorld || session.State.IsInFight || session.MapId != gate.MapId
+                    || !PlayerCriteria.Met(gate.MarkCriterion, gate.MapId)) return;
+                if (session.State.ElementsUsed.Add(gate.Marks))
+                    DatabaseManager.RememberElement(session.State.CharacterId, gate.Marks);
+                await Quests.AfterObjectivesAsync(session);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[PlateGates] Failed to credit ritual on {gate.MapId}: {ex.Message}");
+            }
+        }
+
         private static Dictionary<long, Gate> Load()
         {
             lock (_lock)
             {
                 if (_gates != null) return _gates;
                 var gates = new Dictionary<long, Gate>();
+                var variants = new Dictionary<long, List<Gate>>();
                 try
                 {
                     string path = Paths.ContentFile(AuthoredFile);
@@ -358,6 +461,11 @@ namespace Jondo.Unity.Server.Managers
                                 Elements = Ints(entry, "elements"),
                                 Obstacles = Ints(entry, "obstacles"),
                                 Plates = Ints(entry, "plates"),
+                                RemoteMap = entry.TryGetProperty("remoteMap", out var remote) ? remote.GetInt64() : 0,
+                                RemotePlates = Ints(entry, "remotePlates"),
+                                PlateCriteria = entry.TryGetProperty("plateCriteria", out var conditions)
+                                    ? conditions.EnumerateArray().Select(c => c.GetString() ?? "").ToArray() : [],
+                                MarkCriterion = Text(entry, "markCriterion"),
                                 Lever = entry.TryGetProperty("lever", out var l) ? l.GetInt32() : 0,
                                 Shape = Ints(entry, "shape"),
                                 Drawn = entry.TryGetProperty("drawn", out _) ? Ints(entry, "drawn") : null,
@@ -371,10 +479,25 @@ namespace Jondo.Unity.Server.Managers
                                 Announce = Ints(entry, "announce") is { Length: 2 } said ? (said[0], said[1]) : null,
                                 DrawsState = !entry.TryGetProperty("drawsState", out var ds) || ds.ValueKind != JsonValueKind.False,
                             };
+                            if (gate.RemoteMap != 0 || gate.RemotePlates.Length > 0)
+                            {
+                                if (gate.RemoteMap <= 0 || gate.RemoteMap == gate.MapId || gate.Lever != 0
+                                    || gate.RemotePlates.Length == 0 || gate.Plates.Length == 0
+                                    || gate.RemotePlates.Distinct().Count() != gate.RemotePlates.Length
+                                    || gate.Plates.Distinct().Count() != gate.Plates.Length
+                                    || gate.RemotePlates.Concat(gate.Plates).Any(cell => cell is < 0 or >= 560))
+                                    throw new InvalidDataException($"Invalid linked plates on map {gate.MapId}");
+                            }
                             // A gate shuts cells, or is itself the passage (its elements): the
                             // Kralamoure's has no cell behind it to walk.
-                            if (gate.MapId > 0 && gate.Plates.Length > 0 && (gate.Obstacles.Length > 0 || gate.Elements.Length > 0))
-                                gates[gate.MapId] = gate;
+                            // A class-specific tap, such as the Pandawa spring, can be
+                            // operated by its puller alone. Never load an empty unguarded gate.
+                            if (gate.MapId > 0 && (gate.Plates.Length > 0 || (gate.Lever > 0 && !string.IsNullOrWhiteSpace(gate.LeverCriterion))) && (gate.Obstacles.Length > 0 || gate.Elements.Length > 0 || (gate.Marks != 0 && gate.MarkCriterion.Length > 0)))
+                            {
+                                if (!variants.TryGetValue(gate.MapId, out var list)) variants[gate.MapId] = list = new();
+                                list.Add(gate);
+                                gates.TryAdd(gate.MapId, gate);
+                            }
                         }
                     }
                 }
@@ -383,6 +506,7 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Content] {AuthoredFile} is unreadable: {ex.Message}");
                 }
                 _gates = gates;
+                _variants = variants;
                 return gates;
             }
         }

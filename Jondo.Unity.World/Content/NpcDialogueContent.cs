@@ -161,6 +161,18 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public int BeforeObjective { get; init; }
 
+        /// <summary>A timed gate on the speaker's map that must still be open when the player replies.</summary>
+        public int RequiresOpenElement { get; init; }
+
+        /// <summary>Temporarily open a shared gate on the speaker's map.</summary>
+        public int OpensGate { get; init; }
+
+        /// <summary>A second player must be standing here, outside combat, when the reply is chosen.</summary>
+        public int OtherPlayerCell { get; init; } = -1;
+
+        /// <summary>Each listed cell must have a player carrying this item, including the speaker.</summary>
+        public int PlateItem { get; init; }
+
         /// <summary>
         /// An objective and a number of minutes: the reply is offered once the objective is done
         /// and that long has gone by. Trimpize's «¿Está listo el péndulo?» hands the pendulum over
@@ -740,6 +752,11 @@ namespace Jondo.Unity.World.Content
         /// of each kind.
         /// </summary>
         public int TakesCount { get; init; } = 1;
+
+        /// <summary>Hand in every copy of a single item, including excess quest drops.</summary>
+        public bool TakesStack { get; init; }
+
+        public int HandInCount(int carried) => TakesStack ? carried : TakesCount;
 
         /// <summary>
         /// Items the reply hands to the NPC, one of each (or «takesCount»), all or none: Nibe Lula's five contaminated
@@ -1603,6 +1620,10 @@ namespace Jondo.Unity.World.Content
 
         private static void ValidateCounts(JsonElement choice)
         {
+            if (choice.TryGetProperty("takesStack", out var stack) && stack.ValueKind == JsonValueKind.True
+                && (Number(choice, "takes") <= 0 || choice.TryGetProperty("takesCount", out _)
+                    || choice.TryGetProperty("takesAll", out _)))
+                throw new JsonException("takesStack requires one item in takes and no fixed count.");
             foreach (var name in new[] { "buyCount", "tradeCount", "givesCount", "holdsCount", "takesCount" })
             {
                 if (!choice.TryGetProperty(name, out _)) continue;
@@ -1746,6 +1767,10 @@ namespace Jondo.Unity.World.Content
                             AfterObjective = (int)Number(choice, "afterObjective"),
                             AfterObjectives = Numbers(choice, "afterObjectives").Select(o => (int)o).ToArray(),
                             BeforeObjective = (int)Number(choice, "beforeObjective"),
+                            RequiresOpenElement = (int)Number(choice, "requiresOpenElement"),
+                            OpensGate = (int)Number(choice, "opensGate"),
+                            OtherPlayerCell = choice.TryGetProperty("otherPlayerCell", out var helperCell) ? helperCell.GetInt32() : -1,
+                            PlateItem = (int)Number(choice, "plateItem"),
                             Waited = Numbers(choice, "waited").Select(o => (int)o).ToArray(),
                             StillWaiting = Numbers(choice, "stillWaiting").Select(o => (int)o).ToArray(),
                             BeforeQuest = (int)Number(choice, "beforeQuest"),
@@ -1812,6 +1837,7 @@ namespace Jondo.Unity.World.Content
                             MinLevel = (int)Number(choice, "minLevel"),
                             BelowLevel = (int)Number(choice, "belowLevel"),
                             Takes = (int)Number(choice, "takes"),
+                            TakesStack = choice.TryGetProperty("takesStack", out var stack) && stack.ValueKind == JsonValueKind.True,
                             TakesCount = Math.Max(1, (int)Number(choice, "takesCount")),
                             TakesAll = Numbers(choice, "takesAll").Select(o => (int)o).ToArray(),
                             Holds = (int)Number(choice, "holds"),
@@ -1994,6 +2020,14 @@ namespace Jondo.Unity.World.Content
                             }
                             if (choice.BeforeObjective != 0)
                                 writer.WriteNumber("beforeObjective", choice.BeforeObjective);
+                            if (choice.RequiresOpenElement != 0)
+                                writer.WriteNumber("requiresOpenElement", choice.RequiresOpenElement);
+                            if (choice.OpensGate != 0)
+                                writer.WriteNumber("opensGate", choice.OpensGate);
+                            if (choice.OtherPlayerCell >= 0)
+                                writer.WriteNumber("otherPlayerCell", choice.OtherPlayerCell);
+                            if (choice.PlateItem != 0)
+                                writer.WriteNumber("plateItem", choice.PlateItem);
                             if (choice.Waited.Count > 0)
                             {
                                 writer.WriteStartArray("waited");
@@ -2150,6 +2184,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.MinLevel != 0) writer.WriteNumber("minLevel", choice.MinLevel);
                             if (choice.BelowLevel != 0) writer.WriteNumber("belowLevel", choice.BelowLevel);
                             if (choice.Takes != 0) writer.WriteNumber("takes", choice.Takes);
+                            if (choice.TakesStack) writer.WriteBoolean("takesStack", true);
                             if ((choice.Takes != 0 || choice.TakesAll.Count > 0) && choice.TakesCount != 1) writer.WriteNumber("takesCount", choice.TakesCount);
                             if (choice.TakesAll.Count > 0)
                             {
@@ -2417,7 +2452,7 @@ namespace Jondo.Unity.World.Content
 
         private static readonly HashSet<string> KnownChoiceFields = new(StringComparer.Ordinal)
         {
-            "giftPicks",
+            "giftPicks", "plateItem", "requiresOpenElement", "opensGate", "otherPlayerCell",
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves", "alsoStartsQuests",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cell", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door", "dungeon",
@@ -2425,7 +2460,7 @@ namespace Jondo.Unity.World.Content
             "qualityTrade", "giftStacks", "givesCount", "givesKamas", "givesOneOf", "giftWeights", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "sizeOnMap", "stagings", "walksOff",
-            "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
+            "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "takesStack", "teaches",
             "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "title", "trade", "tradeCount", "verdict",
             "waited"
         };
@@ -2471,7 +2506,7 @@ namespace Jondo.Unity.World.Content
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
         {
             "afterQuest", "dreamFavor", "leaves", "shop", "teleportBack", "duel", "verdict",
-            "endsMutation", "dies", "partial", "restoresLife", "walksOff",
+            "endsMutation", "dies", "partial", "restoresLife", "walksOff", "takesStack",
         };
         private static readonly HashSet<string> ChoiceNullable = new(StringComparer.Ordinal) { "next", "afterObjective" };
 

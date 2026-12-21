@@ -1977,9 +1977,11 @@ namespace Jondo.Unity.Server.Managers
 
                     if (id is KillsAndReplaces or KillsAndReplacesBySummon)
                     {
-                        // A creature of its own side turned into another (EffectEngine, MataYReemplaza):
-                        // the Sadida's tree made a doll. A summon where the tree stood.
-                        var replaced = ReachOf(board, row, caster, castFrom, castAim).FirstOrDefault(w => w.TeamId == monster.TeamId && w.EsInvocado);
+                        // Most replacements transform a friendly summon. The Dark Hornbeam's
+                        // Invocation de Pousse (6383) explicitly needs an enemy summon (J).
+                        bool enemySummon = row.TargetMask == "J";
+                        var replaced = ReachOf(board, row, caster, castFrom, castAim)
+                            .FirstOrDefault(w => w.EsInvocado && (w.TeamId != monster.TeamId) == enemySummon);
                         if (replaced != null && !summoned && row.DiceNum > 0 && EffectEngine.CasterMeets(caster, row))
                         {
                             value += p * (SummonStanding(monster, caster, row) + 15 * (Nearest(castFrom) - Nearest(replaced.CellId)));
@@ -2956,7 +2958,8 @@ namespace Jondo.Unity.Server.Managers
                 if (!inside.Contains(cell)) continue;
                 bool mine = who.TeamId == caster.TeamId;
                 bool takes = parts.Count == 0 ? cell == aim
-                           : (own && mine) || (other && !mine) || (mates && mine && who != caster);
+                           : (own && mine) || (other && !mine) || (mates && mine && who != caster)
+                             || (parts.Contains("J") && !mine && who.EsInvocado);
                 if (templates.Count > 0 && (!who.IsMonster || !templates.Contains(who.MonsterId))) takes = false;
                 if (takes) reached.Add(who);
             }

@@ -153,6 +153,11 @@ internal static class Dofus2Npcs
     public static async Task ActAsync(Dofus2Player player, int actorId, int action)
     {
         var npc = On(player.MapId).FirstOrDefault(n => n.ActorId == actorId);
+        if (npc is not null && action == Dofus2Shops.BuySellAction && Dofus2Shops.Sells(player.MapId, npc.NpcId))
+        {
+            await Dofus2Shops.OpenAsync(player, npc);
+            return;
+        }
         if (npc is null || action != TalkAction) return;
         if (!_templates.TryGetValue(npc.NpcId, out var template) || !template.Actions.Contains(TalkAction)) return;
         int message = _dialogs.TryGetValue(npc.NpcId, out var dialog)
@@ -198,7 +203,7 @@ internal static class Dofus2Npcs
 
     /// <summary>
     /// A condition: terms joined by "&amp;", each one possibly negated with "!": quest.active:Q, quest.finished:Q,
-    /// quest.canStart:Q, objective.done:Q:O. No condition always holds.
+    /// quest.canStart:Q, objective.done:Q:O, dungeon.keys:D (the dungeon's keys in the bag). No condition always holds.
     /// </summary>
     private static bool Holds(Dofus2Player player, string? condition)
     {
@@ -214,6 +219,7 @@ internal static class Dofus2Npcs
                 "quest.finished" => Dofus2Quests.IsFinished(player, Arg(1)),
                 "quest.canStart" => Dofus2Quests.CanStart(player, Arg(1)),
                 "objective.done" => Dofus2Quests.IsObjectiveDone(player, Arg(1), Arg(2)),
+                "dungeon.keys" => Dofus2Dungeons.HasKeys(player, Arg(1)),
                 _ => false,
             };
             if (value == negated) return false;
@@ -221,7 +227,7 @@ internal static class Dofus2Npcs
         return true;
     }
 
-    /// <summary>An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N.</summary>
+    /// <summary>An action of a reply: quest.start:Q, quest.objective:Q:O, xp:N, dungeon.enter:D, balloon.astrub.</summary>
     private static async Task DoAsync(Dofus2Player player, string action)
     {
         var parts = action.Split(':');
@@ -233,6 +239,13 @@ internal static class Dofus2Npcs
                 break;
             case "quest.objective":
                 await Dofus2Quests.ValidateObjectiveAsync(player, Arg(1), Arg(2));
+                break;
+            case "balloon.astrub" when Dofus2Interactives.StatueOf(player.Character.Breed) is { } statue:
+                // The balloon lands by the statue of the character's god.
+                await Dofus2World.TeleportAsync(player, statue.Map, Dofus2Maps.NearestWalkable(statue.Map, statue.Cell));
+                break;
+            case "dungeon.enter":
+                await Dofus2Dungeons.EnterAsync(player, Arg(1));
                 break;
             case "xp" when Arg(1) > 0:
                 await Dofus2World.GainExperienceAsync(player, Arg(1));

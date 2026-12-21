@@ -15731,7 +15731,7 @@
      "npc": 4045,
      "cell": 384,
      "orientation": 1,
-     "criterion": "Qa=1893|Qa=1894",
+     "criterion": "(Qa=1893&Qo>12885)|(Qa=1894&Qo>12900)",
      "name": "Lacame Arilla",
      "kept": "quest [1893, 1894] sends the player to it on this map"
     }
@@ -15886,7 +15886,7 @@
      "npc": 342,
      "cell": 299,
      "orientation": 1,
-     "criterion": "Qa=1726",
+     "criterion": "Qa=1726|(Qa=1893&Qo>12881&Qo<12884)|(Qa=400&Qo>1572&Qo<9716)|(Qa=320&Qo>2900&Qo<2901)|(Qa=1894&Qo>12896&Qo<12899)",
      "name": "Raaga",
      "kept": "quest [1726] sends the player to it on this map"
     }
@@ -21798,6 +21798,7 @@
     },
     {
      "npc": 600,
+     "criterion": "Qa!446|Qo<2687",
      "cell": 443,
      "orientation": 5,
      "name": "Latem Sa"

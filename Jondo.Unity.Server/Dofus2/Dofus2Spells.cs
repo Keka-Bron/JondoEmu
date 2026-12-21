@@ -8,7 +8,20 @@ internal sealed record Dofus2Damage(int EffectId, int Min, int Max);
 
 /// <summary>One level of a spell (SpellLevels.d2o): what it costs, how far it reaches, what it hits for.</summary>
 internal sealed record Dofus2SpellLevel(int Id, int SpellId, int Level, int ApCost, int MinRange, int Range,
-                                        int MinPlayerLevel, IReadOnlyList<Dofus2Damage> Damages);
+                                        int MinPlayerLevel, IReadOnlyList<Dofus2Damage> Damages)
+{
+    /// <summary>The level's rows as the client writes them (EffectInstanceDice), normal and critical.</summary>
+    public IReadOnlyList<Dictionary<string, object?>> Effects { get; init; } = [];
+    public IReadOnlyList<Dictionary<string, object?>> Criticals { get; init; } = [];
+
+    /// <summary>How many times the spell's lasting effects pile up on one fighter; 0 or less, no cap.</summary>
+    public int MaxStack { get; init; }
+
+    /// <summary>One cast in this many is a critical hit, or a critical failure; 0, never.</summary>
+    public int CriticalHit { get; init; }
+    public int CriticalFailure { get; init; }
+    public bool CriticalFailureEndsTurn { get; init; }
+}
 
 /// <summary>The 2.07 client's spells: the classes' own, and the punch everyone has.</summary>
 internal static class Dofus2Spells
@@ -54,7 +67,14 @@ internal static class Dofus2Spells
                         return new Dofus2Damage(Convert.ToInt32(e["effectId"]), min, Math.Max(min, max));
                     }).ToList();
                 list.Add(new Dofus2SpellLevel(levelId, id, level, Convert.ToInt32(l["apCost"]), Convert.ToInt32(l["minRange"]),
-                                              Convert.ToInt32(l["range"]), Convert.ToInt32(l["minPlayerLevel"]), damages));
+                                              Convert.ToInt32(l["range"]), Convert.ToInt32(l["minPlayerLevel"]), damages)
+                {
+                    Effects = Rows(l["effects"]), Criticals = Rows(l["criticalEffect"]),
+                    MaxStack = Convert.ToInt32(l["maxStack"]),
+                    CriticalHit = Convert.ToInt32(l["criticalHitProbability"]),
+                    CriticalFailure = Convert.ToInt32(l["criticalFailureProbability"]),
+                    CriticalFailureEndsTurn = Convert.ToBoolean(l["criticalFailureEndsTurn"]),
+                });
             }
             if (list.Count > 0) spells[id] = list;
         }
@@ -79,6 +99,15 @@ internal static class Dofus2Spells
             MaleColors: ColorsOf(b["maleColors"]), FemaleColors: ColorsOf(b["femaleColors"])));
         Dofus2Log.Info(Tag, $"{spells.Count} spells, {_breedSpells.Count} classes");
     }
+
+    private static List<Dictionary<string, object?>> Rows(object? value) =>
+        value is IList list ? list.Cast<Dictionary<string, object?>>().ToList() : [];
+
+    /// <summary>Every spell of the client, the monsters' too, with its levels.</summary>
+    public static IReadOnlyDictionary<int, List<Dofus2SpellLevel>> All => _spells;
+
+    /// <summary>The classes' own spells.</summary>
+    public static IEnumerable<int> ClassSpells => _breedSpells.Values.SelectMany(ids => ids);
 
     /// <summary>What one more step of a characteristic costs at its current base value, for a class.</summary>
     public static (int Cost, int Gain) StatCost(int breed, int stat, int current)

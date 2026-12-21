@@ -38,6 +38,11 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static bool Open(FightInstance fight, Fighter monster, int spell)
         {
+            // The solo fight with Lacame Arilla has two competing melee spells.
+            // 8954 clears both blood states. While Gorgé de Sang is present,
+            // let 8951 consume it first or the resistance penalty never fires.
+            if (spell == 8954 && monster.MonsterId == 4954 && fight != null)
+                return !Open(fight, monster, 8951);
             int state = StateFor(spell);
             if (state == 0 || fight == null) return true;
             return fight.Todos.Any(f => f != null && f.IsAlive && f.TeamId != monster.TeamId

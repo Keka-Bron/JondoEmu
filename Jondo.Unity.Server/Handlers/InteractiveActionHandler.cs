@@ -11,6 +11,33 @@ namespace Jondo.Unity.Server.Handlers
     /// <summary>Single door for the <c>iwo</c> requests the client sends.</summary>
     public static class InteractiveActionHandler
     {
+        internal static bool CanPullHideoutLever(long map, int element, int breed) => (map, element) switch
+        {
+            (214436864, 539675) => breed is 4 or 13 or 3,  // Sram, Rogue, Enutrof
+            (214436866, 539677) => breed is 10 or 5 or 14, // Sadida, Xelor, Masqueraider
+            (214436868, 539698) => breed is 2 or 18 or 12, // Osamodas, Ouginak, Pandawa
+            _ => true,
+        };
+
+        // [−14,−9] Map artwork: logs, fish, meat, grain and herbs respectively.
+        internal static int CauldronStationJob(int element) => element switch
+        {
+            539599 => 2,
+            539605 => 36,
+            539609 => 41,
+            539612 => 28,
+            539615 => 26,
+            _ => 0,
+        };
+
+        private static int KainStationJob(int element) => element switch
+        {
+            539704 => 63, // jewelmagus
+            539705 => 26, // alchemist
+            539706 => 24, // miner
+            _ => 0,
+        };
+
         public static async Task UseAsync(GameSession session, InteractiveUseRequest request)
         {
             using var context = SessionContext.Push(session);
@@ -56,6 +83,53 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // The thieves' hideout shares its first floors with Gromeo's investigation.
+            // Anyone of a suitable class can pull a lever for another player. Only the
+            // jewel hunt needs the first two locks, the library conceals the final room.
+            int lever = (mapId, elementId) switch
+            {
+                (214436864, 523134) => 539675,
+                (214436866, 523137) => 539677,
+                (214436868, 539074) => 539698,
+                _ => 0,
+            };
+            if (lever != 0 && (lever == 539698 || session.State.Quests?.ObjectivePending(2666) == true)
+                && !InteractiveTriggers.TargetsOn(mapId).Any(t =>
+                    t.Target.Element == lever && t.State == InteractiveTriggers.OpenState)) return;
+            if (!CanPullHideoutLever(mapId, elementId, session.State.Breed)) return;
+
+            // The three stations may be operated by one artisan or by several.
+            // Only a qualified pull opens its own timed trigger. Check all three
+            // before the quest can consume the crystal and reagents at the square.
+            if (mapId == 214435842)
+            {
+                int job = KainStationJob(elementId);
+                if (job != 0 && session.State.JobLevel(job) < 116) return;
+                if (elementId == 539597)
+                {
+                    var active = new HashSet<int>();
+                    foreach (var (target, state) in InteractiveTriggers.TargetsOn(mapId))
+                        if (state == InteractiveTriggers.OpenState && KainStationJob(target.Element) != 0)
+                            active.Add(target.Element);
+                    if (active.Count != 3) return;
+                }
+            }
+
+            // The five trades can be supplied by the same character or by helpers.
+            if (mapId == 148112899)
+            {
+                int job = CauldronStationJob(elementId);
+                if (job != 0 && session.State.JobLevel(job) < 158) return;
+                if (elementId == 501591)
+                {
+                    var jobs = new HashSet<int>();
+                    foreach (var (target, state) in InteractiveTriggers.TargetsOn(mapId))
+                        if (state == InteractiveTriggers.OpenState && CauldronStationJob(target.Element) is > 0 and var artisan)
+                            jobs.Add(artisan);
+                    if (jobs.Count != 5) return;
+                }
+            }
+
             if (await VulkaniaShells.TryGatherAsync(session, mapId, elementId)) return;
 
             // A configured encounter harvest owns its click before any quest/scenery credit.
@@ -67,7 +141,24 @@ namespace Jondo.Unity.Server.Handlers
 
             var lectura = Readables.Of(mapId, elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
+            // A quest interior can share an owned house's street door (1730).
+            // Only Enter can inspect the lock or return to the quest map.
+            // Let the usual instance and owner checks handle all other uses.
+            if (resolved && action.Kind == InteractiveActionKind.HouseDoor && said is { ToMap: > 0 })
+            {
+                if (action.SkillId != Houses.EnterSkill)
+                {
+                    await HouseHandler.UseDoorAsync(session, interactive, action, specificInstanceId ?? 0);
+                    return;
+                }
+                if (said.Criterion.Length == 0 || !ItemCriteria.Holds(said.Criterion)) said = null;
+            }
             session.State.CloseDocument();
+
+            // The Maimane pedestal also teaches an emote. Before its book is unlocked
+            // keep the normal pedestal interaction, including the first quest click.
+            if (said is { Emote: > 0 } && lectura is { Criterion.Length: > 0 }
+                && !ItemCriteria.Holds(lectura.Criterion)) lectura = null;
 
             if (lectura is { Criterion.Length: > 0 } && !ItemCriteria.Holds(lectura.Criterion))
             {
@@ -218,6 +309,15 @@ namespace Jondo.Unity.Server.Handlers
             // it is one of their objectives; as the official server does it: in use, then the message.
             if (said != null)
             {
+                if (said.DepositMark != 0)
+                {
+                    if (said.DepositMark >= 0 || said.Takes.Length != 1 || said.Gives.Length != 0
+                        || string.IsNullOrWhiteSpace(said.Criterion) || !ItemCriteria.Holds(said.Criterion)) return;
+                    var (item, quantity) = said.Takes[0];
+                    if (await Equipment.TakeAndRememberUseAsync(session, item, quantity, said.DepositMark))
+                        await session.SendAsync(InteractiveUseMessages.Started(session, elementId, said.Skill));
+                    return;
+                }
                 if (said.ShowsNpc > 0 && said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))
                 {
                     await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,

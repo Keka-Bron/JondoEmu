@@ -160,6 +160,141 @@
    "toMap": 80216068,
    "toCell": 283,
    "why": "The light at the end of the Incarnam temple (map -2,2) is its only way out; the temple's three maps have no neighbour towards the rest of the island. It leads to the first map of the temple's exit (0,3), where later emulators of this version also put new characters (cell 283). Skill 187 is the base 'Exit' skill of the generic interactive 129."
+  },
+  {
+   "map": 84674048,
+   "element": 465366,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 4,
+   "why": "Estatua de Sram in Astrub (4): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84673025,
+   "element": 465372,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 7,
+   "why": "Estatua de Aniripsa in Astrub (7): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84676097,
+   "element": 472553,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 15,
+   "why": "Estatua steamer in Astrub (15): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84673538,
+   "element": 465373,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 9,
+   "why": "Estatua de Ocra in Astrub (9): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84672515,
+   "element": 465381,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 5,
+   "why": "Estatua de Xelor in Astrub (5): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84674051,
+   "element": 465380,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 10,
+   "why": "Estatua de Sadida in Astrub (10): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84676101,
+   "element": 465395,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 12,
+   "why": "Estatua de Pandawa in Astrub (12): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84674054,
+   "element": 465398,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 1,
+   "why": "Estatua de Feca in Astrub (1): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84675590,
+   "element": 465400,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 6,
+   "why": "Estatua de Zurcarák in Astrub (6): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84675075,
+   "element": 465378,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 8,
+   "why": "Estatua de Yopuka in Astrub (8): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84804101,
+   "element": 465397,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 2,
+   "why": "Estatua de Osamodas in Astrub (2): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84676103,
+   "element": 465401,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 14,
+   "why": "Estatua zobal in Astrub (14): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84673536,
+   "element": 465416,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 13,
+   "why": "Estatua tymadora in Astrub (13): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84804104,
+   "element": 465402,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 11,
+   "why": "Estatua de Sacrógrito in Astrub (11): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
+  },
+  {
+   "map": 84675586,
+   "element": 465376,
+   "skill": 183,
+   "toMap": 80220676,
+   "toCell": 485,
+   "breed": 3,
+   "why": "Estatua de Anutrof in Astrub (3): praying at one's class statue takes one back up to Incarnam (JeuxOnline Astrub guide, 2011). The 2.07 client marks each statue on its world map (Hints.d2o, picture = breed x 10) and has skill 183 'Ir a Incarnam' on the class statue interactive; the element is the only statue drawing on the map. INFERRED: the landing, in front of the balloon's basket on the map of the balloon to Astrub (cell 485), the way the statue's prayer and the balloon link the two."
   }
  ]
 }

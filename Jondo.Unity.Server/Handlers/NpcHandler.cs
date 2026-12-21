@@ -1176,8 +1176,59 @@ namespace Jondo.Unity.Server.Handlers
                 ? (HasTradeCurrency(choice) ? null : "trade (currency unavailable)")
                 : ChoiceBlocker(SessionContext.Current, choice, npcId);
 
+        // A second character, at least an Adepte des Douleurs. The side and
+        // order rank are read from the helper's own record.
+        private static bool IsRitualAdept(GameSession speaker, GameSession helper)
+        {
+            if (speaker.CharacterId == helper.CharacterId || helper.State.CellId is not (341 or 343) || helper.State.IsInFight)
+                return false;
+            return HasRitualRank(helper, "Ps=2&(Pr=26|Pr=27|Pr=28)");
+        }
+
+        private static bool HasRitualRank(GameSession helper, string criterion)
+        {
+            using var context = SessionContext.Push(helper);
+            return Managers.PlayerCriteria.Met(criterion, helper.State.MapId);
+        }
+
+        // A separate Brakmarian must be standing opposite Oto. Evaluate side and
+        // rank in the guard's session rather than using the quest owner's alignment.
+        private static bool IsSabineGuard(GameSession speaker, GameSession guard)
+        {
+            if (speaker.CharacterId == guard.CharacterId || guard.State.CellId != 388 || guard.State.IsInFight)
+                return false;
+            using var context = SessionContext.Push(guard);
+            return Managers.PlayerCriteria.Met("Ps=2&Pa>9", guard.State.MapId);
+        }
+
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            // The quest holder can also be the smithmagus.
+            if (choice.Quest == 324 && choice.Reply == 6066 &&
+                !SessionRegistry.OnMap(session.State.MapId).Any(p =>
+                    p.State.CellId == 330 && !p.State.IsInFight && p.State.JobLevel(44) >= 176))
+                return "missing smithmagus";
+            if (choice.Quest == 323 && choice.Reply == 63596)
+            {
+                var circle = SessionRegistry.OnMap(session.State.MapId)
+                    .Where(p => p.State.CellId is 341 or 343 && !p.State.IsInFight).ToArray();
+                if (!circle.Any(p => HasRitualRank(p, "Ps=2&(Pr=26|Pr=27|Pr=28)")) ||
+                    !circle.Any(p => HasRitualRank(p, "Ps=2&(Pr=31|Pr=32|Pr=33)")))
+                    return "missing exorcist";
+            }
+            if (choice.Quest == 320 && choice.Reply == 63926 &&
+                !SessionRegistry.OnMap(session.State.MapId).Any(player => IsRitualAdept(session, player)))
+                return "missing ritual adept";
+            if (choice.Quest == 252 && choice.Reply == 64626 &&
+                !SessionRegistry.OnMap(session.State.MapId).Any(player => IsSabineGuard(session, player)))
+                return "missing Brakmar guard";
+            if (choice.RequiresOpenElement != 0 && !Managers.InteractiveTriggers.TargetsOn(session.State.MapId)
+                .Any(target => target.Target.Element == choice.RequiresOpenElement && target.State == Managers.InteractiveTriggers.OpenState))
+                return "gate closed";
+            if (choice.OtherPlayerCell >= 0 && !SessionRegistry.OnMap(session.State.MapId)
+                .Any(other => other.State.CharacterId != session.State.CharacterId &&
+                    !other.State.IsInFight && other.State.CellId == choice.OtherPlayerCell))
+                return "another player must stand on cell " + choice.OtherPlayerCell;
             if (!VulkaniaWager.Available(session, choice)) return "Vulkania wager";
             if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(session, choice))
                 return "shell collection unavailable";
@@ -1211,6 +1262,20 @@ namespace Jondo.Unity.Server.Handlers
             // A colour dungeon's boss room only for the colours won (the Gelatinous Dimension's puddles).
             if (choice.TeleportsTo != 0 && !Managers.DungeonPuddles.Opens(session.CharacterId, choice.TeleportsTo)) return $"teleport {choice.TeleportsTo} (dungeon conditions)";
             if (choice.Cells.Count > 0 && !choice.Cells.Contains(state.CellId)) return $"cells {string.Join(",", choice.Cells)} (current {state.CellId})";
+            if (choice.PlateItem > 0)
+            {
+                // Check the speaker and every other plate again at reply time. Use persisted
+                // inventory for helpers rather than enumerating another session's mutable bag.
+                var occupants = SessionRegistry.OnMap(state.MapId)
+                    .Where(player => !player.State.IsInFight && choice.Cells.Contains(player.State.CellId))
+                    .Select(player => (player.State.CharacterId, player.State.CellId)).ToArray();
+                bool Carries(long id) => DatabaseManager.LoadInventory(id)
+                    .Any(item => item.ItemId == choice.PlateItem && item.Quantity > 0);
+                if (choice.Cells.Count == 0 || !Carries(state.CharacterId) ||
+                    choice.Cells.Any(cell => cell != state.CellId && !occupants.Any(person =>
+                        person.CellId == cell && person.CharacterId != state.CharacterId && Carries(person.CharacterId))))
+                    return "missing player or item on a plate";
+            }
             if (!choice.MarksAllow(state.ElementsUsed)) return $"marksBelow {string.Join(",", choice.MarksBelow)} / marksReached {string.Join(",", choice.MarksReached)}";
             if (NotItsTurnYet(choice)) return $"objective not yet revealed: {string.Join(",", choice.Objectives())}";
             if (!ItsQuestIsOpenToHim(choice))
@@ -1468,8 +1533,10 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>What a reply hands to the NPC («takes»), with the «Has perdido» line after it.</summary>
         private static async Task TakeFromReplyAsync(GameSession session, DialogueChoice choice)
         {
-            await Managers.QuestFollowers.TakeAsync(session.Stream, choice.Takes, choice.TakesCount);
-            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, choice.TakesCount, choice.Takes));
+            int quantity = choice.HandInCount(Managers.Equipment.HowMany(session, choice.Takes));
+            if (quantity <= 0) return;
+            await Managers.QuestFollowers.TakeAsync(session.Stream, choice.Takes, quantity);
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, choice.Takes));
         }
 
         private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
@@ -1990,6 +2057,13 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora != null && (elegidaAhora.TakesAll.Count > 0 || elegidaAhora.TradeCosts.Count > 0) && elegidaAhora.Door.Length == 0)
                 await TakeAllAsync(session, elegidaAhora);
 
+            // The keeper grants a single wish. A different wish sends the player
+            // outside with the ingredients and makes the guard fight available again.
+            if (elegidaAhora is { Reply: 5544 or 5545 or 5549 } && session.MapId == 38535170
+                && session.State.Quests?.ObjectivePending(2680) == true
+                && session.State.ElementsUsed.Remove(-445001))
+                DatabaseManager.ForgetElements(session.CharacterId, -445001, -445001);
+
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
             // Who comes and goes by the mark alone is drawn here, as a quest step draws whom it
             // brings: Maewin the gull bowed to is the goddess at once («Nordalie»), with no step
@@ -2004,6 +2078,9 @@ namespace Jondo.Unity.Server.Handlers
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
             }
+
+            if (elegidaAhora is { OpensGate: > 0 })
+                await Managers.InteractiveTriggers.OpenGateAsync(session.State.MapId, elegidaAhora.OpensGate);
 
             // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,
             // so the actors leave while the original conversation remains open.

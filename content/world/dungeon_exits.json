@@ -19,6 +19,10 @@
     "  doors     { dungeon, map, cells }: stopping on one of those cells leaves that dungeon"
   ],
   "exits": [
+    {"dungeon": 107, "bossRoom": 184686337, "room": 184685313, "cell": 316, "npc": 4057, "replies": [34512], "why": "INFERRED links, cells and post-boss landing from DPLN Fée d'hiver, JOL and the client. Nikos takes the Estitch pass, the plant opens the gate, Jiva sends the player to Ilyzaelle. Only the victory on 184686337 opens her quest dialogue."},
+    {"dungeon": 96, "bossRoom": 182455296, "room": 182456320, "cell": 356, "npc": 3225, "replies": [28178], "why": "INFERRED links, cells and consumption time from DPLN L'ascension de Qu'Tan and JOL 61–100. The lever unseals the temple. The five stones pay once for the quest route. Other adventurers need the crafted key. Dungeon 96 and native reply 28174."},
+    {"dungeon": 107, "bossRoom": 184686337, "room": 184685313, "cell": 316, "npc": 4057, "replies": [34512], "why": "DPLN Lettre a Ilyz and JoL. INFERRED routes. Buy or present an Estitch ticket to Nikos, use the leaf and ask Rob. Visit Brumaire at the top of the tower, win the Belvedere and deliver his request to Ilyzaelle."},
+    {"dungeon": 96, "bossRoom": 182455296, "room": 182456320, "cell": 356, "npc": 3225, "replies": [28178], "why": "DPLN L'essor de Qu'Tan and JeuxOnline 61–100. INFERRED links, cells and consumption time. The three previous stones and Uk's two other stones unlock the hunt. Chest 17857 yields the manual. The five stones pay once for dungeon 96."},
     {"dungeon": 9016, "bossRoom": 74978817, "room": 74979841, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 923 ends on this map after the normal pair. Exit to the crater, landing cell inferred."},
     {"dungeon": 9017, "bossRoom": 74978819, "room": 74979843, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 732 ends on this map after the tired pair. Exit to the crater, landing cell inferred."},
     {"dungeon": 9018, "bossRoom": 74978821, "room": 74979845, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 922 ends on this map after the exhausted pair. Exit to the crater, landing cell inferred."},

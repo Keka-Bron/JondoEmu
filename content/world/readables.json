@@ -16,6 +16,9 @@
     "comes the afterElement condition of the NPCs' replies."
   ],
   "readables": [
+    {"map": 104861187, "element": 479308, "document": 517, "criterion": "(Qa=1895&Qo>12926&Qo<12927)|(Qa=1896&Qo>12949&Qo<12950)", "why": "INFERRED links, cells and roster. DPLN Enigma and JOL. Four artefacts for the sphere. The breeze carries it between green spots. Bojawa costs 2,000. Use 19133, 10530 and 19135 through client effects. Read Hogmeiser document 517 after defeating all four guardians. DPLN Cryptomane, JoL and step 2536. INFERRED routes, roster and cells. Trade four artefacts, imbue the sphere, disperse the ashes on Grobe. Use Bojawa, grain juice and its altered form before reading the document at the pedestal."},
+    {"map": 217062400, "element": 522832, "document": 515, "why": "INFERRED links, cells and Chafer mix. DPLN L'aube des morts-vivants (2024) and JOL. Two ordered trails, seven jailers, then 6/5/4/3 old Chafers. End when only the invulnerable hooded man remains. Library title 734703 is document 515 in the client."},
+    {"map": 214695940, "element": 522247, "document": 515, "why": "DPLN Le crepuscule des morts-vivants and JoL. INFERRED routes, encounter mix and document. Enter the ruin along the first trail, rescue Jamal, follow the second trail and survive 6/5/4/3 undead beside 5049. Read the book to the right of the carpet."},
     {
       "map": 153878787,
       "element": 489412,

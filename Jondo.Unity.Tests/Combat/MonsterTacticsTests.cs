@@ -15,6 +15,26 @@ namespace Jondo.Unity.Tests.Combat
     {
         private const int Centre = 300;
 
+        [Fact]
+        public void Dark_hornbeam_replaces_only_an_enemy_summon()
+        {
+            var tree = Monster(mp: 0);
+            var player = Player(1, CellAt(Centre, 2));
+            var ally = Player(-2, CellAt(Centre, 2, 1));
+            ally.TeamId = tree.TeamId;
+            ally.Invocador = tree.Id;
+            var target = Player(-3, CellAt(Centre, 2, 2));
+            target.Invocador = player.Id;
+            var spell = new MonsterTactics.Spell
+            {
+                Id = 6383, Grade = 1, Cost = 2, MinRange = 1, MaxRange = 8,
+                Rows = new[] { new SpellEffect { EffectId = 405, DiceNum = 4306, DiceSide = 1, TargetMask = "J", Forma = 'P' } }
+            };
+            Assert.Null(MonsterTactics.Next(Board(tree, player, ally), tree, new[] { spell }));
+            var action = MonsterTactics.Next(Board(tree, player, ally, target), tree, new[] { spell });
+            Assert.Equal(target.CellId, action!.TargetCell);
+        }
+
         private static int CellAt(int from, int distance, int skip = 0)
         {
             foreach (int cell in Enumerable.Range(0, 560))

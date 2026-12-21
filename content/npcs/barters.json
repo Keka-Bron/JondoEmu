@@ -7,6 +7,7 @@
     "  { npc, recipes: [ { gives: [ { item, count } ], takes: [ { item, count } ] } ], why }"
   ],
   "barters": [
+    {"npc": 129, "recipes": [{"takes": [{"item": 847, "count": 10}], "gives": [{"item": 848, "count": 1}]}], "why": "DPLN Chasseur d'Ames and Papycha. INFERRED plate cells, dialogue links and placement. Trade ten eggs, enchant the bone and bring ebony. Four Brakmarians must stand around the statue when the owner uses the bones. Lucius must fall before the skull is accepted."},
     {
       "npc": 836,
       "recipes": [

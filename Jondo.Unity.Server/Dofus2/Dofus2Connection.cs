@@ -33,6 +33,9 @@ internal sealed class Dofus2Connection
     public long AccountId { get; set; }
     public string AccountLogin { get; set; } = "";
     public string AccountNickname { get; set; } = "";
+
+    /// <summary>The client's language, as it gives it with its ticket ("es", "en", "fr", "pt").</summary>
+    public string Language { get; set; } = "es";
     public long CharacterId { get; set; }
     public Dofus2Player? Player { get; set; }
     public bool Closed { get; private set; }

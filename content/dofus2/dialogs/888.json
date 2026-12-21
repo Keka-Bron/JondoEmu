@@ -1,0 +1,13 @@
+{
+  "npc": 888,
+  "why": "The keeper of the balloon to Astrub on Incarnam's 'Transport to Astrub' map (Hints.d2o picture 412, map 80220676). Message 9828 is his own 2.07 line ('the keeper of the celestial balloon that flies to Astrub... do you want to leave Incarnam?'); reply 3362 'Yes! I want to go to Astrub.' flies there, landing by the statue of one's class (JeuxOnline Astrub guide, 2011: the balloon lands by one's god's statue), and 3365 'I will stay a while longer in Incarnam.' closes the talk.",
+  "start": [
+    { "message": 9828 }
+  ],
+  "messages": {
+    "9828": [
+      { "reply": 3362, "do": ["balloon.astrub"] },
+      { "reply": 3365 }
+    ]
+  }
+}
