@@ -37,6 +37,10 @@ internal sealed class Dofus2Connection
     public Dofus2Player? Player { get; set; }
     public bool Closed { get; private set; }
 
+    /// <summary>How many messages went out so far: tells whether handling a request answered it.</summary>
+    public long Sent => Interlocked.Read(ref _sent);
+    private long _sent;
+
     public async Task SendAsync(params NetworkMessage[] messages)
     {
         if (Closed) return;
@@ -47,6 +51,7 @@ internal sealed class Dofus2Connection
             {
                 var frame = MessageFraming.Pack(message);
                 await _stream.WriteAsync(frame);
+                Interlocked.Increment(ref _sent);
                 Dofus2Log.Out(_tag, message, frame.Length);
             }
         }

@@ -14,6 +14,15 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public int PendingCell { get; set; } = -1;
     public bool InWorld { get; set; }
     public int ActorId { get; } = Dofus2Ids.Of(character.Id);
+    public int Level => Math.Max(1, Character.Level);
+    public int MaxLife => 50 + 5 * (Level - 1);
+    public int ActionPoints => Level >= 100 ? 7 : 6;
+    public int MovementPoints => 3;
+
+    /// <summary>Life left after the last fight; it is back to full when the character logs in again.</summary>
+    public int Life { get; set; } = 50 + 5 * (Math.Max(1, character.Level) - 1);
+
+    public Dofus2Fight? Fight { get; set; }
 }
 
 /// <summary>
@@ -42,33 +51,41 @@ internal static class Dofus2World
     public static Task SendCharacterStateAsync(Dofus2Connection connection)
     {
         var player = connection.Player!;
-        int level = Math.Max(1, player.Character.Level);
-        int life = 50 + 5 * (level - 1);
+        // Position 63 is "in the spell book" (the client refuses anything lower); the spell bar is its own message,
+        // with the class spells from its first slot.
+        var known = Dofus2Spells.Known(player.Character.Breed, player.Level);
+        var spells = known.Select(id => new SpellItem { Position = 63, SpellId = id, SpellLevel = 1 }).ToList();
+        var bar = known.Select((id, slot) => (Shortcut)new ShortcutSpell { Slot = (uint)slot, SpellId = (uint)id }).ToList();
         return connection.SendAsync(
             new InventoryContentMessage { Kamas = 0 },
-            new SpellListMessage { SpellPrevisualization = true },
-            new CharacterStatsListMessage
-            {
-                Stats = new CharacterCharacteristicsInformations
-                {
-                    LifePoints = (uint)life,
-                    MaxLifePoints = (uint)life,
-                    EnergyPoints = 10000,
-                    MaxEnergyPoints = 10000,
-                    ActionPointsCurrent = level >= 100 ? 7 : 6,
-                    MovementPointsCurrent = 3,
-                    ActionPoints = new CharacterBaseCharacteristic { Base = level >= 100 ? 7 : 6 },
-                    MovementPoints = new CharacterBaseCharacteristic { Base = 3 },
-                    Prospecting = new CharacterBaseCharacteristic { Base = 100 },
-                    SummonableCreaturesBoost = new CharacterBaseCharacteristic { Base = 1 },
-                },
-            });
+            new SpellListMessage { SpellPrevisualization = true, Spells = spells },
+            new ShortcutBarContentMessage { BarType = 1, Shortcuts = bar },
+            StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
     }
+
+    /// <summary>The character sheet: life, AP and MP now (in a fight, what is left of them this turn).</summary>
+    public static CharacterStatsListMessage StatsOf(Dofus2Player player, int life, int ap, int mp) => new()
+    {
+        Stats = new CharacterCharacteristicsInformations
+        {
+            LifePoints = (uint)Math.Max(0, life),
+            MaxLifePoints = (uint)player.MaxLife,
+            EnergyPoints = 10000,
+            MaxEnergyPoints = 10000,
+            ActionPointsCurrent = ap,
+            MovementPointsCurrent = mp,
+            ActionPoints = new CharacterBaseCharacteristic { Base = player.ActionPoints },
+            MovementPoints = new CharacterBaseCharacteristic { Base = player.MovementPoints },
+            Prospecting = new CharacterBaseCharacteristic { Base = 100 },
+            SummonableCreaturesBoost = new CharacterBaseCharacteristic { Base = 1 },
+        },
+    };
 
     public static Task HandleAsync(Dofus2Connection connection, NetworkMessage message)
     {
         var player = connection.Player;
         if (player is null) return Task.CompletedTask;
+        if (player.Fight is { } fight) return fight.HandleAsync(message);
         return message switch
         {
             GameContextCreateRequestMessage => EnterAsync(player),
@@ -106,10 +123,16 @@ internal static class Dofus2World
             SubAreaId = (uint)Dofus2Maps.SubAreaOf(player.MapId),
             MapId = (uint)player.MapId,
             SubareaAlignmentSide = 0,
-            Actors = [Actor(player), .. others.Select(Actor)],
+            Actors = [Actor(player), .. others.Select(Actor), .. Groups(player.MapId)],
         };
         await player.Connection.SendAsync(info);
         await BroadcastAsync(player.MapId, new GameRolePlayShowActorMessage { Informations = Actor(player) }, except: player);
+    }
+
+    private static List<GameRolePlayActorInformations> Groups(long mapId)
+    {
+        var groups = Dofus2Monsters.On(mapId);
+        lock (groups) return groups.Select(g => (GameRolePlayActorInformations)Dofus2Monsters.Actor(g)).ToList();
     }
 
     private static GameRolePlayActorInformations Actor(Dofus2Player player) => new GameRolePlayCharacterInformations
@@ -144,13 +167,21 @@ internal static class Dofus2World
 
     private static Task ConfirmMoveAsync(Dofus2Player player)
     {
-        if (player.PendingCell >= 0)
-        {
-            player.CellId = player.PendingCell;
-            player.PendingCell = -1;
-            Save(player);
-        }
-        return Task.CompletedTask;
+        if (player.PendingCell < 0) return Task.CompletedTask;
+        player.CellId = player.PendingCell;
+        player.PendingCell = -1;
+        Save(player);
+        // Walking onto a group of monsters is how a fight starts in the 2012 client.
+        return Dofus2Monsters.At(player.MapId, player.CellId) is { } group
+            ? Dofus2Fight.StartAsync(player, group)
+            : Task.CompletedTask;
+    }
+
+    /// <summary>The player and the group it attacked leave the role-play map for the fight.</summary>
+    public static async Task LeaveMapForFightAsync(Dofus2Player player, Dofus2MonsterGroup group)
+    {
+        RemoveFromMap(player);
+        await BroadcastAsync(player.MapId, new GameContextRemoveElementMessage { Id = group.Id });
     }
 
     private static Task CancelMoveAsync(Dofus2Player player, int cell)

@@ -22,7 +22,18 @@ internal static partial class Dofus2Game
         new ProtocolRequired { RequiredVersion = Dofus2Settings.ProtocolBuild, CurrentVersion = Dofus2Settings.ProtocolBuild },
         new HelloGameMessage());
 
-    private static Task HandleAsync(Dofus2Connection connection, NetworkMessage message)
+    /// <summary>
+    /// The 2012 client shows its lag hourglass when a message it sent gets nothing back within two seconds, so
+    /// a request that needs no answer gets an empty one, as Ankama's servers did.
+    /// </summary>
+    private static async Task HandleAsync(Dofus2Connection connection, NetworkMessage message)
+    {
+        long sent = connection.Sent;
+        await DispatchAsync(connection, message);
+        if (connection.Sent == sent) await connection.SendAsync(new BasicNoOperationMessage());
+    }
+
+    private static Task DispatchAsync(Dofus2Connection connection, NetworkMessage message)
     {
         if (message is AuthenticationTicketMessage ticket) return TicketAsync(connection, ticket);
         if (connection.AccountId <= 0) return Task.CompletedTask;

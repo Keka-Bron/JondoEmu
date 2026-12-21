@@ -54,6 +54,53 @@ internal static class Dofus2Maps
     public static bool IsWalkable(long mapId, int cellId) =>
         Get(mapId) is { } map && cellId is >= 0 and < 560 && map.Cells[cellId] is { Mov: true, NonWalkableDuringRP: false };
 
+    /// <summary>A cell a fighter can stand on.</summary>
+    public static bool IsWalkableInFight(long mapId, int cellId) =>
+        Get(mapId) is { } map && cellId is >= 0 and < 560 && map.Cells[cellId] is { Mov: true, NonWalkableDuringFight: false };
+
+    /// <summary>A cell that leads to another map.</summary>
+    public static bool IsMapChange(long mapId, int cellId) =>
+        Get(mapId) is { } map && cellId is >= 0 and < 560 && map.Cells[cellId].MapChangeData != 0;
+
+    /// <summary>
+    /// A cell's coordinates as the client's MapPoint has them: x grows down-right and y up-right, so the four
+    /// neighbours a fighter can step to are (x±1, y) and (x, y±1).
+    /// </summary>
+    public static (int X, int Y) Point(int cellId)
+    {
+        int row = cellId / 28, rest = cellId % 28;
+        return rest < 14 ? (row + rest, -row + rest) : (row + 1 + rest - 14, -row + rest - 14);
+    }
+
+    /// <summary>The cell at MapPoint coordinates, or -1 off the map.</summary>
+    public static int CellAt(int x, int y)
+    {
+        int twiceRow = x - y;
+        if (twiceRow < 0) return -1;
+        int row = twiceRow >> 1, column = y + row;
+        if (column is < 0 or >= 14 || row >= 20) return -1;
+        return row * 28 + ((twiceRow & 1) == 1 ? 14 : 0) + column;
+    }
+
+    public static int Distance(int a, int b)
+    {
+        var (ax, ay) = Point(a);
+        var (bx, by) = Point(b);
+        return Math.Abs(ax - bx) + Math.Abs(ay - by);
+    }
+
+    /// <summary>The direction from one cell to the next, as the client numbers them (0 right ... 7 up-right).</summary>
+    public static int Direction(int from, int to)
+    {
+        var (ax, ay) = Point(from);
+        var (bx, by) = Point(to);
+        return (Math.Sign(bx - ax), Math.Sign(by - ay)) switch
+        {
+            (1, 1) => 0, (1, 0) => 1, (1, -1) => 2, (0, -1) => 3,
+            (-1, -1) => 4, (-1, 0) => 5, (-1, 1) => 6, _ => 7,
+        };
+    }
+
     /// <summary>The walkable cell closest to <paramref name="cellId"/> on the 14 x 40 grid.</summary>
     public static int NearestWalkable(long mapId, int cellId)
     {

@@ -20,6 +20,8 @@ public static class Dofus2Frontend
         try
         {
             Dofus2Maps.Open(client);
+            Dofus2Spells.Open(client);
+            Dofus2Monsters.Open(client);
             Dofus2Auth.Listener.Start();
             Dofus2Game.Listener.Start();
             Running = true;
