@@ -177,6 +177,7 @@
     "client's dungeon data gives as the lair's entrance cell, which this client's map does not walk."
   ],
   "passages": [
+    {"map": 201851137, "element": 517958, "cell": 189, "gfx": 3507, "type": 0, "skill": 114, "toMap": 201851139, "toCell": 453, "criterion": "Qo>15854|Qf=2117", "why": "DPLN «Le vent se lève». INFERRED cells and links from native step 2772. Cave entrance after the blast. The reverse passage uses 517960."},
     {"map": 66191876, "element": 458845, "cell": 355, "gfx": 403635, "type": 0, "skill": 114, "toMap": 67633152, "toCell": 452, "criterion": "Sc=90001", "why": "INFERRED from the client 3.6 map and DPLN Esprit de Nowel, 40 simultaneous participants, 30 minutes. Special plates in KwismasPrison. The gift and the emote are required on all plates."},
     {"map": 67633152, "element": 458848, "cell": 206, "gfx": 859, "type": 0, "skill": 114, "toMap": 67634176, "toCell": 284, "criterion": "POE8333&POE8334&PO=27734&PE=56&PL>19", "why": "INFERRED from the client 3.6 map and DPLN Esprit de Nowel, 40 simultaneous participants, 30 minutes. Special plates in KwismasPrison. The gift and the emote are required on all plates."},
     {"map": 67633152, "element": 504948, "cell": 463, "gfx": 3507, "type": 0, "skill": 114, "toMap": 66191876, "toCell": 296, "criterion": "", "why": "INFERRED from the client 3.6 map and DPLN Esprit de Nowel, 40 simultaneous participants, 30 minutes. Special plates in KwismasPrison. The gift and the emote are required on all plates."},

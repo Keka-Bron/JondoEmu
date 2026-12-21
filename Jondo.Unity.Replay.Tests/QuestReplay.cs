@@ -884,6 +884,34 @@ namespace Jondo.Unity.Replay.Tests
                 if (!Log.Finished(prerequisite)) return null;
             }
 
+            // The tax list is displayed after three of the visits it unlocks.
+            if (objective.Id == 15878 && !Done(quest.Id, step.Id, 15881))
+            {
+                var list = step.Objectives.Single(x => x.Id == 15881);
+                if (await DoAsync(quest, step, list) == null || !Done(quest.Id, step.Id, list.Id)) return null;
+            }
+            if (objective.Id == 15879 && binding != null)
+            {
+                // Use both harvests of each site. Only the test clock for regrowth advances.
+                for (int pass = 0; pass < 2; pass++)
+                foreach (var (map, element) in binding.Elements)
+                {
+                    await GoAsync(map);
+                    if (Resources.RegrowsAt(map, element) is { } at)
+                        await QuestHarvests.RegrowAsync(map, element, at, at);
+                    await ClickAsync(map, element);
+                    for (int wait = 0; wait < 60 && State.Harvest != null; wait++) await Task.Delay(100);
+                }
+                if (Equipment.HowMany(_session, 22111) < 6) return null;
+            }
+            if (objective.Id == 15888)
+            {
+                await GoAsync(201851907);
+                await ClickAsync(201851907, 518007);
+                if (!await MaterialAsync(22113, 3) || !Closed()) return null;
+                return _handed ? How.WithItems : How.Played;
+            }
+
             // Volkaragnar takes all four materials in one transaction. Prepare the
             // two crafted products, not their quest replacements, at real stations.
             if (objective.Id == 15764)
@@ -1002,7 +1030,7 @@ namespace Jondo.Unity.Replay.Tests
         /// <summary>The replies that hand an item over, by the item.</summary>
         private static readonly Lazy<ILookup<int, (int Npc, long Map, DialogueChoice Choice)>> Handing = new(() =>
             Written.Value.SelectMany(row => row.Tree.Lines.SelectMany(line => line.Choices)
-                    .SelectMany(choice => choice.AlsoGives.Prepend(choice.Gives).Where(item => item > 0).Select(item => (item, one: (row.NpcId, row.MapId, choice)))))
+                    .SelectMany(choice => choice.AlsoGives.Prepend(choice.Gives).Prepend(choice.BuysItem).Where(item => item > 0).Select(item => (item, one: (row.NpcId, row.MapId, choice)))))
                 .ToLookup(p => p.item, p => p.one));
 
         /// <summary>
@@ -1029,7 +1057,7 @@ namespace Jondo.Unity.Replay.Tests
                 {
                     bool Holds() => Equipment.HowMany(_session, item) > 0;
                     await TalkAsync(npc, map != 0 ? new[] { map } : MapsFor(npc, 0),
-                                    choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
+                                    choice => choice.Gives == item || choice.BuysItem == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
                 }
             return fetched;

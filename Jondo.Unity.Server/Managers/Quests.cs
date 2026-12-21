@@ -2153,7 +2153,10 @@ namespace Jondo.Unity.Server.Managers
                     // After what comes before it: the cake made before the recipe is read does not
                     // count (Dofus pour les noobs warns of exactly that).
                     if (!Revealed(step, objective, run)) continue;
-                    if (!made.TryGetValue(objective.ItemId, out int count) || count < objective.ItemCount) continue;
+                    if (run.Done.Contains(objective.Id) || !made.TryGetValue(objective.ItemId, out int count) || count <= 0) continue;
+                    // Count bench output across batches. Materials already owned when the recipe
+                    // becomes available must not count towards this objective.
+                    if (!CountTowards(run, objective.Id, objective.ItemCount, count)) continue;
                     await TickAsync(session, run.QuestId, objective.Id);
                 }
             }
