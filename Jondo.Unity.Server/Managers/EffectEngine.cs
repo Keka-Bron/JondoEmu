@@ -1615,6 +1615,18 @@ namespace Jondo.Unity.Server.Managers
         public const string DanoDeInvocacion = "DI";
 
         /// <summary>
+        /// The bit a fighter stands for in a Dofus 2 mask, seen from the caster: 1 itself (32768 too, the
+        /// mask of the caster alone), then the allies -- 2 characters, 4 monsters, 8 summons that play,
+        /// 16 summons that stay still -- and the enemies the same eight bits higher. 32767 is everyone.
+        /// </summary>
+        internal static int Dofus2MaskBit(Fighter desde, Fighter quien)
+        {
+            if (quien == desde) return 1 | 32768;
+            int bit = quien.NamedAsSummon ? (quien.JuegaTurno ? 8 : 16) : quien.IsMonster ? 4 : 2;
+            return quien.TeamId == desde.TeamId ? bit : bit << 8;
+        }
+
+        /// <summary>
         /// Whether <paramref name="quien"/> is what a mask names, seen from <paramref name="desde"/>:
         /// its sides and kinds -- any of them -- and its conditions -- all of them. For the
         /// triggers that carry a mask, "EK:a,F2992" (an ally of template 2992 died) and
@@ -1637,6 +1649,14 @@ namespace Jondo.Unity.Server.Managers
 
                 // PR: somebody in a prison -- the Reina's jails' (GuildRaidReina.Jailed).
                 if (t == "PR") { if (!GuildRaidReina.Jailed(quien)) return false; continue; }
+
+                // #bits: the Dofus 2 masks (SpellLevels targetId), one bit a side and kind of fighter.
+                if (t.Length > 1 && t[0] == '#' && int.TryParse(t.AsSpan(1), out int bits))
+                {
+                    hayLado = true;
+                    loNombra |= (bits & Dofus2MaskBit(desde, quien)) != 0;
+                    continue;
+                }
 
                 bool? lado = t switch
                 {

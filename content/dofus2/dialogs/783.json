@@ -1,0 +1,20 @@
+{
+  "npc": 783,
+  "why": "Guardian of dungeon 53 (Laberinto del Minotot): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3201
+    }
+  ],
+  "messages": {
+    "3201": [
+      {
+        "reply": 2837,
+        "if": "dungeon.keys:53",
+        "do": [
+          "dungeon.enter:53"
+        ]
+      }
+    ]
+  }
+}

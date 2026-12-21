@@ -18,7 +18,31 @@ namespace Jondo.Unity.Tests.Economy
     [Collection("forgemagic")]
     public class WorkshopTests
     {
+        [Theory]
+        [InlineData(9973, 11, 9972)]
+        [InlineData(9975, 13, 9974)]
+        [InlineData(9976, 65, 9974)]
+        [InlineData(9977, 0, 0)]
+        [InlineData(17442, 11, 9972)]
+        [InlineData(17443, 13, 9974)]
+        [InlineData(17444, 65, 9974)]
+        public void Mulic_requires_the_right_specialist_and_tool_for_each_component(int result, int job, int tool)
+            => Assert.Equal((job, tool), WorkshopHandler.MulicRequirements(result));
+
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
+
+        [Fact]
+        public void Weischelcreme_has_one_hour_from_the_time_it_was_baked()
+        {
+            var template = new Forgemagic.Template { Gid = 9571, Lines = [new(805, 0, 0, 0)] };
+            long before = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            var effects = Forgemagic.Roll(template, new Random(422));
+            var stamp = Assert.Single(effects);
+            Assert.Equal(Equipment.ReceivedOn, stamp.Effect);
+            Assert.InRange(stamp.Value, before, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            Assert.False(FollowerLifetimes.Ended(60, effects, stamp.Value + 3599));
+            Assert.True(FollowerLifetimes.Ended(60, effects, stamp.Value + 3600));
+        }
 
         private static Effect E(int effect, int value) => new Effect(effect, value, 0, 0);
 

@@ -97,6 +97,8 @@ namespace Jondo.Unity.Server.Managers
                     if (row.Criterion.Length == 0 || holds(row.Criterion)) return row;
                 return this;
             }
+            /// <summary>A negative, personal mark committed with the one stack deposited here.</summary>
+            public int DepositMark { get; init; }
 
             // SkillNamesDataRoot label, separate from the action's Skills ID.
             public int SkillName { get; init; }
@@ -230,6 +232,7 @@ namespace Jondo.Unity.Server.Managers
                         RevealMark = (int)Number(row, "revealMark"),
                         EarlierReveal = fresh.GetValueOrDefault((map, element)) is { ShowsNpc: > 0 } previous
                             && previous.ShowsNpc == Number(row, "showsNpc") ? previous : null,
+                        DepositMark = (int)Number(row, "depositMark"),
                         SkillName = (int)Number(row, "skillName"),
                         AfterElement = (int)Number(row, "afterElement"),
                         OfferingItem = (int)Number(row, "offeringItem"),

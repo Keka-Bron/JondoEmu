@@ -1011,8 +1011,39 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether the result's own craft criterion holds: the idols of Harmonie Daule's bench ask
         /// «Qa=1660&amp;PO!28444», their blessing under way and none in hand. Most recipes ask nothing.
         /// </summary>
+        // Mulic's component recipes are filed under Base. The artisan may
+        // be helping another player and need not be the quest holder.
+        internal static (int Job, int Tool) MulicRequirements(int resultId) => resultId switch
+        {
+            9973 or 17442 => (11, 9972),
+            9975 or 17443 => (13, 9974),
+            9976 or 17444 => (65, 9974),
+            _ => (0, 0)
+        };
+
         private static bool CraftAllowed(int resultId, out string criterion)
         {
+            // The lotion is made in Ax's secret workshop. Recheck both
+            // assistants when crafting, even after the ingredients were placed.
+            if (resultId == 10065)
+            {
+                criterion = "PO!1334&PO!29669";
+                var state = SessionContext.State;
+                if (state.MapId != 192940036 || !Managers.ItemCriteria.Holds(criterion)) return false;
+                var helpers = SessionRegistry.OnMap(state.MapId)
+                    .Where(p => p.CharacterId != state.CharacterId && !p.State.IsInFight)
+                    .Select(p => p.State.CellId).ToHashSet();
+                if (!helpers.Contains(316) || !helpers.Contains(346)) return false;
+            }
+            var (job, tool) = MulicRequirements(resultId);
+            if (job != 0)
+            {
+                criterion = $"POE{tool}";
+                if (!Managers.ItemCriteria.Holds(criterion)) return false;
+                int minimum = resultId is 17442 or 17443 or 17444 ? 172 : 155;
+                criterion = $"PJ>{job},{minimum - 1}";
+                if (!SessionContext.State.ForgeGod && SessionContext.State.JobLevel(job) < minimum) return false;
+            }
             criterion = DatabaseManager.GetItemTemplateCriterion(resultId, "craftFeasibleCriterion");
             // «Qo!X» on an objective that wants an item brought reads as that item not carried, as
             // for a soul: the bamboo pieces of «La desglaciación» ask «Qa=582&Qo<3821&Qo!3821&PO!34206»,

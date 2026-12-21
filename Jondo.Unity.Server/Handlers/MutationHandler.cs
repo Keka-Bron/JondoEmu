@@ -35,6 +35,7 @@ namespace Jondo.Unity.Server.Handlers
             if (expected != 0 && current != expected)
                 await GiveAsync(session.Stream, expected);
             else if (expected == 0 && (current is 11897 or 11898
+                     || (current == 17811 && session.MapId is not (149946372 or 149947396 or 149948420))
                      || (current == 11404 && session.MapId is not (59244544 or 59245568))))
                 await EndAsync(session);
         }

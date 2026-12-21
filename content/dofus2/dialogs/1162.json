@@ -1,0 +1,20 @@
+{
+  "npc": 1162,
+  "why": "Guardian of dungeon 21 (Mazmorra de los Herreros): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 7069
+    }
+  ],
+  "messages": {
+    "7069": [
+      {
+        "reply": 6632,
+        "if": "dungeon.keys:21",
+        "do": [
+          "dungeon.enter:21"
+        ]
+      }
+    ]
+  }
+}

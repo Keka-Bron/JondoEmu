@@ -17,6 +17,49 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public sealed class PlateGateLeverTests
     {
+        [Theory]
+        [InlineData(0, false, false, 2)]
+        [InlineData(1, false, false, 1)]
+        [InlineData(2, false, false, 0)]
+        [InlineData(1, true, false, 0)]
+        [InlineData(0, false, true, 1)]
+        [InlineData(1, false, true, 0)]
+        public void Sacred_water_has_a_portion_for_each_delivery(int carried, bool transmuted, bool forged, int missing)
+            => Assert.Equal(missing, Jondo.Unity.Server.Managers.Quests.SacredWaterNeeded(carried, transmuted, forged));
+
+        [Theory]
+        [InlineData(539599, 2)]
+        [InlineData(539605, 36)]
+        [InlineData(539609, 41)]
+        [InlineData(539612, 28)]
+        [InlineData(539615, 26)]
+        [InlineData(501591, 0)]
+        public void The_cauldron_needs_five_distinct_trades(int element, int job)
+            => Assert.Equal(job, Jondo.Unity.Server.Handlers.InteractiveActionHandler.CauldronStationJob(element));
+
+        [Fact]
+        public void Underground_plates_require_both_helpers_to_stay_above()
+        {
+            var gate = new PlateGates.Gate { MapId = 12, Plates = [1, 2, 3, 4], RemoteMap = 34, RemotePlates = [1, 2] };
+            Assert.False(gate.Covered([(12,1,1), (12,2,2), (12,3,3), (12,4,4), (34,1,5)]));
+            Assert.False(gate.Covered([(12,1,1), (12,2,2), (12,3,3), (12,4,4), (34,1,5), (34,2,4)]));
+            Assert.True(gate.Covered([(12,1,1), (12,2,2), (12,3,3), (12,4,4), (34,1,5), (34,2,6)]));
+        }
+
+        [Fact]
+        public void A_letter_only_counts_on_its_own_plate()
+        {
+            var gate = new PlateGates.Gate { Plates = [352, 270, 414, 426], PlateCriteria = ["PO=17277", "PO=17278", "PO=17279", "PO=17278"] };
+            bool HasA(string condition) => condition == "PO=17278";
+            Assert.True(gate.Accepts(270, HasA));
+            Assert.True(gate.Accepts(426, HasA));
+            Assert.False(gate.Accepts(352, HasA));
+            Assert.False(gate.Accepts(414, HasA));
+            Assert.False(gate.Accepts(1, HasA));
+            Assert.False(new PlateGates.Gate { Plates = [1, 2], PlateCriteria = ["PO=17278"] }.Accepts(1, HasA));
+            Assert.True(new PlateGates.Gate { Plates = [1] }.Accepts(1, _ => false));
+        }
+
         private readonly ITestOutputHelper _out;
         public PlateGateLeverTests(ITestOutputHelper output) => _out = output;
 

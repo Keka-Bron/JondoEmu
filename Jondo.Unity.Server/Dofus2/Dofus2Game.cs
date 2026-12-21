@@ -60,6 +60,7 @@ internal static partial class Dofus2Game
         connection.AccountId = ticket.AccountId;
         connection.AccountLogin = ticket.Login;
         connection.AccountNickname = ticket.Nickname;
+        if (message.Lang.Length > 0) connection.Language = message.Lang;
         await connection.SendAsync(
             new AuthenticationTicketAcceptedMessage(),
             new BasicTimeMessage

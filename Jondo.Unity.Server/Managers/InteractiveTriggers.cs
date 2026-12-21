@@ -46,6 +46,12 @@ internal static class InteractiveTriggers
         internal static Engine Parse(string json, string? gatesJson = null)
             => new(InteractiveTriggerContent.Parse(json, gatesJson ?? """{"gates":[]}"""));
 
+        internal Trigger? GateOpening(long map, int element)
+        {
+            var gate = TargetsOn(map).FirstOrDefault(t => t.Element == element && t.Cells.Length > 0);
+            return gate == null ? null : new Trigger(map, element, [new(gate, OpenState, 60)]);
+        }
+
         internal Trigger? Find(long map, int element) => _triggers.GetValueOrDefault((map, element));
         internal Trigger[] TriggersOn(long map) => _triggersByMap.GetValueOrDefault(map) ?? [];
         internal Target[] TargetsOn(long map) => _targetsByMap.GetValueOrDefault(map) ?? [];
@@ -146,7 +152,13 @@ internal static class InteractiveTriggers
         lock (Sync) return Current().IsOpenedObstacle(map, cell);
     }
 
-    internal static async Task<bool> ActivateAsync(long map, int element)
+    internal static Task<bool> ActivateAsync(long map, int element)
+        => ApplyAsync(map, element, false);
+
+    internal static Task<bool> OpenGateAsync(long map, int element)
+        => ApplyAsync(map, element, true);
+
+    private static async Task<bool> ApplyAsync(long map, int element, bool fromDialogue)
     {
         await Changes.WaitAsync();
         try
@@ -156,7 +168,7 @@ internal static class InteractiveTriggers
             lock (Sync)
             {
                 engine = Current();
-                var trigger = engine.Find(map, element);
+                var trigger = fromDialogue ? engine.GateOpening(map, element) : engine.Find(map, element);
                 if (trigger == null) return false;
                 changes = engine.Apply(trigger);
             }

@@ -1,0 +1,20 @@
+{
+  "npc": 941,
+  "why": "Guardian of dungeon 25 (Gruta Grut'Hesqua): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 4190
+    }
+  ],
+  "messages": {
+    "4190": [
+      {
+        "reply": 3668,
+        "if": "dungeon.keys:25",
+        "do": [
+          "dungeon.enter:25"
+        ]
+      }
+    ]
+  }
+}

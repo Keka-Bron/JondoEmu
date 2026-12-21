@@ -1,0 +1,373 @@
+{
+ "_comment": "Dofus 2.07 NPC shops. Each sells every item of its item types (ItemTypes.d2o) at the Items.d2o price; a big list is split among sellers with parts and part. The sellers stand where content/dofus2/npcs.json puts them.",
+ "shops": [
+  {
+   "npc": 23,
+   "map": 88212234,
+   "itemTypes": [
+    1,
+    9
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the amulets and rings, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 26,
+   "map": 88212234,
+   "itemTypes": [
+    10,
+    11
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the belts and boots, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 37,
+   "map": 88212234,
+   "itemTypes": [
+    16,
+    17,
+    81
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the hats, cloaks and backpacks, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 38,
+   "map": 88212234,
+   "itemTypes": [
+    82,
+    18,
+    121,
+    23,
+    151,
+    113
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the shields, pets, Dofus, trophies and living items, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 41,
+   "map": 88212234,
+   "itemTypes": [
+    2
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the bows, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 42,
+   "map": 88212234,
+   "itemTypes": [
+    3
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the wands, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 43,
+   "map": 88212234,
+   "itemTypes": [
+    4
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the staves, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 45,
+   "map": 88212234,
+   "itemTypes": [
+    5
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the daggers, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 46,
+   "map": 88212234,
+   "itemTypes": [
+    6
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the swords, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 47,
+   "map": 88212234,
+   "itemTypes": [
+    7
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the hammers, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 51,
+   "map": 88212234,
+   "itemTypes": [
+    8
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the shovels, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 52,
+   "map": 88212234,
+   "itemTypes": [
+    19,
+    20,
+    21,
+    22,
+    83,
+    99,
+    114
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the axes, tools, pickaxes, scythes, soul stones, capture nets and magic weapons, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 53,
+   "map": 88212234,
+   "itemTypes": [
+    12,
+    13,
+    14,
+    43,
+    44,
+    45,
+    75,
+    76,
+    86,
+    87,
+    116,
+    122,
+    26
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the potions, forgetting potions, scrolls, gift items, pet potions and smithmagic potions, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 57,
+   "map": 88212234,
+   "itemTypes": [
+    33,
+    37,
+    42,
+    49,
+    69,
+    79,
+    28
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the bread, drinks, sweets, edible fish and meat, and boost food, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 58,
+   "map": 88212234,
+   "itemTypes": [
+    25,
+    70,
+    72,
+    73,
+    74,
+    77,
+    80,
+    85,
+    88,
+    89,
+    93,
+    94,
+    97,
+    100,
+    112,
+    115,
+    118,
+    123
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the documents, dyes, eggs, domains, fairyworks, certificates, filled soul stones, magic stones, presents, breeding items and the other usable items, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 59,
+   "map": 88212234,
+   "itemTypes": [
+    15,
+    34,
+    35,
+    36,
+    38,
+    39,
+    40,
+    41,
+    46,
+    47,
+    48,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    68,
+    71,
+    78,
+    84,
+    90,
+    95,
+    96,
+    98,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    119,
+    124,
+    125,
+    152,
+    153,
+    154
+   ],
+   "parts": 2,
+   "part": 1,
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the resources, part 1 of 2, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 61,
+   "map": 88212234,
+   "itemTypes": [
+    15,
+    34,
+    35,
+    36,
+    38,
+    39,
+    40,
+    41,
+    46,
+    47,
+    48,
+    50,
+    51,
+    52,
+    53,
+    54,
+    55,
+    56,
+    57,
+    58,
+    59,
+    60,
+    61,
+    62,
+    63,
+    64,
+    65,
+    66,
+    68,
+    71,
+    78,
+    84,
+    90,
+    95,
+    96,
+    98,
+    103,
+    104,
+    105,
+    106,
+    107,
+    108,
+    109,
+    110,
+    111,
+    119,
+    124,
+    125,
+    152,
+    153,
+    154
+   ],
+   "parts": 2,
+   "part": 2,
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the resources, part 2 of 2, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 62,
+   "map": 88212234,
+   "itemTypes": [
+    24,
+    126,
+    127,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    155
+   ],
+   "parts": 2,
+   "part": 1,
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the quest items, part 1 of 2, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 63,
+   "map": 88212234,
+   "itemTypes": [
+    24,
+    126,
+    127,
+    129,
+    130,
+    131,
+    132,
+    133,
+    134,
+    137,
+    138,
+    139,
+    140,
+    141,
+    142,
+    143,
+    144,
+    145,
+    146,
+    147,
+    148,
+    149,
+    150,
+    155
+   ],
+   "parts": 2,
+   "part": 2,
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the quest items, part 2 of 2, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  },
+  {
+   "npc": 79,
+   "map": 88212234,
+   "itemTypes": [
+    27,
+    29,
+    30,
+    31,
+    32
+   ],
+   "why": "Test shop the owner asked for (21/12): every 2.07 item for sale beside the Amakna village zaap; this one sells the mutation items, blessings, curses, roleplay buffs and followers, at the Items.d2o price. The NPC is a seller of the client's data (action 1)."
+  }
+ ]
+}

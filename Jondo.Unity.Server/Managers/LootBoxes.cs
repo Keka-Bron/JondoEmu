@@ -84,7 +84,16 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>What an item opens into, as its template says: the group and the draws, or null.</summary>
         public static (Group Group, int Draws)? BoxOf(int gid)
         {
-            foreach (var effect in DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(gid)))
+            var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(gid));
+            // Araknas' chest combines two fixed grants (209) with a purse
+            // (194). Treat it as a box so the purse does not eat the items.
+            if (gid == 17857)
+            {
+                var items = effects.Where(e => e.EffectId == 209 && e.Value > 0 && e.DiceSide > 0)
+                    .Select(e => new DropItem(e.Value, -1, e.DiceSide, e.DiceSide)).ToList();
+                if (items.Count > 0) return (new Group(gid, false, items), 1);
+            }
+            foreach (var effect in effects)
             {
                 if (effect.EffectId != OpensIntoEffect) continue;
                 var group = GroupOf(effect.Value);

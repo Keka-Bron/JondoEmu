@@ -1,0 +1,20 @@
+{
+  "npc": 781,
+  "why": "Guardian of dungeon 45 (Mazmorra de los Escarahojas): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 3179
+    }
+  ],
+  "messages": {
+    "3179": [
+      {
+        "reply": 2803,
+        "if": "dungeon.keys:45",
+        "do": [
+          "dungeon.enter:45"
+        ]
+      }
+    ]
+  }
+}

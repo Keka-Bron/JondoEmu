@@ -1,0 +1,20 @@
+{
+  "npc": 1358,
+  "why": "Guardian of dungeon 57 (Hipogeo del Obsidiantre): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 8109
+    }
+  ],
+  "messages": {
+    "8109": [
+      {
+        "reply": 8218,
+        "if": "dungeon.keys:57",
+        "do": [
+          "dungeon.enter:57"
+        ]
+      }
+    ]
+  }
+}

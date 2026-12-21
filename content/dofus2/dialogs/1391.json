@@ -1,0 +1,20 @@
+{
+  "npc": 1391,
+  "why": "Guardian of dungeon 59 (Antro del Cil): its opening message and its own reply that hands over the key and enters (2.07 Npcs.d2o); shown only with the keys in the bag.",
+  "start": [
+    {
+      "message": 8427
+    }
+  ],
+  "messages": {
+    "8427": [
+      {
+        "reply": 8449,
+        "if": "dungeon.keys:59",
+        "do": [
+          "dungeon.enter:59"
+        ]
+      }
+    ]
+  }
+}

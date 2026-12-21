@@ -27,8 +27,19 @@ internal sealed class Dofus2Fighter
     /// <summary>A player who left the game during the fight: its turns pass.</summary>
     public bool Gone { get; set; }
 
-    public GameFightMinimalStats Stats() => new()
+    /// <summary>
+    /// Who plays first: a character's is its sheet's (the four element characteristics and the initiative of its
+    /// items); the 2.07 monsters' data has none, so theirs is their level.
+    /// </summary>
+    public int Initiative { get; init; }
+
+    /// <summary>
+    /// The stats with the initiative: the preparation's timeline only lists the fighters whose stats carry it, and
+    /// orders them by it (FightEntitiesFrame.getOrdonnedPreFighters).
+    /// </summary>
+    public GameFightMinimalStats Stats() => new GameFightMinimalStatsPreparation
     {
+        Initiative = (uint)Math.Max(0, Initiative),
         LifePoints = (uint)Math.Max(0, Life),
         MaxLifePoints = (uint)MaxLife,
         BaseMaxLifePoints = (uint)MaxLife,
@@ -74,7 +85,7 @@ internal sealed class Dofus2Fighter
 internal sealed class Dofus2Fight
 {
     private const string Tag = "fight";
-    private const int FightTypePvM = 4, FightTypeArena = 7;
+    private const int FightTypeChallenge = 0, FightTypePvM = 4, FightTypeArena = 7;
     private static readonly TimeSpan TurnTime = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan PlacementTime = TimeSpan.FromSeconds(45);
     private static readonly TimeSpan ReadyTime = TimeSpan.FromSeconds(5);
@@ -99,6 +110,9 @@ internal sealed class Dofus2Fight
     private int _action;
 
     private bool Arena => _fightType == FightTypeArena;
+
+    /// <summary>A challenge between characters: nothing is won, and each gets the life it had back.</summary>
+    private bool Duel => _fightType == FightTypeChallenge;
     private IEnumerable<Dofus2Fighter> Humans => _fighters.Where(f => f.Player is not null);
     private IEnumerable<Dofus2Fighter> Present => Humans.Where(h => !h.Gone && _joined.Contains(h.Id));
 
@@ -126,6 +140,7 @@ internal sealed class Dofus2Fight
             Cell = cell, Direction = team == 0 ? 1 : 5,
             Life = fullLife ? player.MaxLife : Math.Max(1, player.Life), MaxLife = player.MaxLife,
             Ap = player.ActionPoints, MaxAp = player.ActionPoints, Mp = player.MovementPoints, MaxMp = player.MovementPoints,
+            Initiative = Dofus2World.InitiativeOf(player),
         });
         _lifeBefore[player.ActorId] = player.Life;
     }
@@ -137,7 +152,7 @@ internal sealed class Dofus2Fight
         {
             Id = bot.Id, Team = team, Bot = bot, Level = bot.Level, Look = bot.Look,
             Cell = FreeCell(team), Direction = team == 0 ? 1 : 5,
-            Life = life, MaxLife = life, Ap = 6, MaxAp = 6, Mp = 3, MaxMp = 3,
+            Life = life, MaxLife = life, Ap = 6, MaxAp = 6, Mp = 3, MaxMp = 3, Initiative = bot.Level,
         });
     }
 
@@ -162,7 +177,7 @@ internal sealed class Dofus2Fight
                 Cell = fight._defenderCells[(n - 1) % fight._defenderCells.Count], Direction = 5,
                 Life = g.Life, MaxLife = g.Life, Ap = g.ActionPoints, MaxAp = g.ActionPoints,
                 Mp = g.MovementPoints, MaxMp = g.MovementPoints,
-                Resist = (g.Neutral, g.Earth, g.Water, g.Air, g.Fire),
+                Resist = (g.Neutral, g.Earth, g.Water, g.Air, g.Fire), Initiative = g.Level,
             });
         }
         player.Fight = fight;
@@ -205,6 +220,26 @@ internal sealed class Dofus2Fight
             try { if (fight._phase == Phase.Placement) await fight.BeginAsync(); }
             finally { fight._lock.Release(); }
         });
+    }
+
+    /// <summary>
+    /// An accepted challenge, fought on the challenger's map: the challenger's side around it, the challenged
+    /// one's facing it. Both fight with the life they have.
+    /// </summary>
+    public static async Task StartDuelAsync(Dofus2Player source, Dofus2Player target)
+    {
+        if (source.Fight is not null || target.Fight is not null) return;
+        var fight = new Dofus2Fight(source.MapId, FightTypeChallenge, source.CellId);
+        fight.AddPlayer(source, 0, fullLife: false);
+        fight.AddPlayer(target, 1, fullLife: false);
+        source.Fight = fight;
+        target.Fight = fight;
+        Dofus2Log.Info(Tag, $"{source.Character.Name} and {target.Character.Name} start a challenge on {source.MapId}");
+        foreach (var player in new[] { source, target })
+        {
+            Dofus2World.LeaveMapForArena(player);
+            await fight.BringInAsync(player);
+        }
     }
 
     private Task BringInAsync(Dofus2Player player) => player.Connection.SendAsync(
@@ -258,6 +293,26 @@ internal sealed class Dofus2Fight
     }
 
     /// <summary>A player left the game in the middle of the fight: it counts as fallen, its turns pass.</summary>
+    /// <summary>The fight won at once for the character's team (the staff's .win): every foe falls.</summary>
+    public async Task WinAsync(Dofus2Player player)
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            if (_phase is Phase.Ending or Phase.Ended) return;
+            var me = FighterOf(player);
+            var deaths = new List<NetworkMessage>();
+            foreach (var foe in _fighters.Where(f => f.Team != me.Team && f.Alive))
+            {
+                foe.Life = 0;
+                deaths.Add(new GameActionFightDeathMessage { ActionId = 103, SourceId = me.Id, TargetId = foe.Id });
+            }
+            await SendAsync([.. deaths]);
+            EndLater(TimeSpan.FromSeconds(1));
+        }
+        finally { _lock.Release(); }
+    }
+
     public async Task LeaveAsync(Dofus2Player player)
     {
         await _lock.WaitAsync();
@@ -326,9 +381,30 @@ internal sealed class Dofus2Fight
         if (Humans.Where(h => !h.Gone).All(h => _ready.Contains(h.Id))) await BeginAsync();
     }
 
+    /// <summary>
+    /// The turn order the client foresaw in the preparation's timeline: each team by initiative scaled by life left
+    /// (ties by the larger id), the teams taking turns, the one with the higher average first.
+    /// </summary>
+    private void OrderByInitiative()
+    {
+        double Init(Dofus2Fighter f) => (double)f.Initiative * Math.Max(0, f.Life) / Math.Max(1, f.MaxLife);
+        var teams = new[] { 0, 1 }.Select(t => _fighters.Where(f => f.Team == t)
+            .OrderByDescending(Init).ThenByDescending(f => f.Id).ToList()).ToArray();
+        bool firstTeamFirst = teams[0].Count > 0 && teams[1].Count > 0
+                              && teams[0].Average(Init) >= teams[1].Average(Init);
+        var (first, second) = firstTeamFirst ? (teams[0], teams[1]) : (teams[1], teams[0]);
+        _fighters.Clear();
+        for (int i = 0; i < Math.Max(first.Count, second.Count); i++)
+        {
+            if (i < first.Count) _fighters.Add(first[i]);
+            if (i < second.Count) _fighters.Add(second[i]);
+        }
+    }
+
     private async Task BeginAsync()
     {
         _phase = Phase.Turn;
+        OrderByInitiative();
         await SendAsync(
             new GameFightStartMessage(),
             new GameFightTurnListMessage { Ids = _fighters.Select(f => f.Id).ToList(), DeadsIds = [] },
@@ -639,6 +715,11 @@ internal sealed class Dofus2Fight
                 player.Life = _lifeBefore.GetValueOrDefault(human.Id, player.Life);
                 loot = Dofus2Arena.Loot(won);
             }
+            else if (Duel)
+            {
+                player.Life = _lifeBefore.GetValueOrDefault(human.Id, player.Life);
+                loot = [];
+            }
             else
             {
                 player.Life = human.Alive ? human.Life : 1;
@@ -671,7 +752,7 @@ internal sealed class Dofus2Fight
             {
                 // The loot as the results window lists it: item, quantity, item, quantity...
                 entry.Rewards = new FightLoot { Objects = o.Loot.SelectMany(l => new[] { (uint)l.Key, (uint)l.Value }).ToList() };
-                if (!Arena)
+                if (_fightType == FightTypePvM)
                 {
                     int level = player.Level;
                     entry.Additional.Add(new FightResultExperienceData
@@ -711,6 +792,7 @@ internal sealed class Dofus2Fight
                 // The client spent AP and MP on its own side during the fight: the sheet comes back full.
                 Dofus2World.StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints));
             foreach (var (gid, quantity) in loot) await Dofus2Inventory.GiveAsync(player, gid, quantity);
+            await Dofus2Parties.ShowLifeAsync(player);
             if (Arena) await player.Connection.SendAsync(Dofus2Arena.InfosOf(player));
             if (levels > 0)
             {
@@ -718,6 +800,9 @@ internal sealed class Dofus2Fight
                 // Spells that open at the new level join the book and the bar.
                 await Dofus2World.SendSpellsAsync(player);
             }
+            // A won dungeon room leads on to the next room, the last one out.
+            if (!Arena && !Duel && human.Team == winners && Dofus2Dungeons.IsRoom(_mapId))
+                Dofus2Dungeons.MoveOnLater(player, _mapId);
         }
         return true;
     }

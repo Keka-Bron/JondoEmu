@@ -552,6 +552,15 @@ namespace Jondo.Unity.Server.Handlers
             return fight.State == Jondo.Unity.World.Fights.FightState.Placement ? fight : null;
         }
 
+        // Caveau 6631 grade 3 targets its own caster. The four grades of
+        // Épitaphe's follow-up (6637) put one distinct state on the tomb
+        // per stele reached at turn end. Count those states on that tomb.
+        internal static bool RoyalTombReleased(FightInstance fight)
+            => (fight.RoleplayMapId is 163840002 or 178521090) && fight.Todos.Any(tomb => tomb.TeamId == 1 &&
+                tomb.MonsterId == 4383 && tomb.IsAlive && tomb.Buffs.TieneEstado(278)
+                && tomb.Buffs.TieneEstado(277) && tomb.Buffs.TieneEstado(276)
+                && tomb.Buffs.TieneEstado(341));
+
         /// <summary>
         /// The jrk of a fight: the map it is drawn on, named after the map it was started from (an
         /// arena has no subarea or coordinates of its own), or after itself when that one is unknown.
@@ -3236,6 +3245,13 @@ namespace Jondo.Unity.Server.Handlers
                 using (SessionContext.Push(first))
                 {
                     var stream = first.Stream;
+                    if (Coffiot.IsPuzzle(fight) && !Coffiot.EnoughPlayers(fight))
+                    {
+                        await LoseAtOnceAsync(stream, fight);
+                        return;
+                    }
+
+                    if (Coffiot.IsPuzzle(fight)) await Coffiot.ClearSpawnCellsAsync(fight);
                     await CascadaDePasivosAsync(stream, fight);
 
                     // The Reina's jails: their monsters and Floráculos, the cages closed.
@@ -7027,6 +7043,14 @@ namespace Jondo.Unity.Server.Handlers
                     }
                 }
                 if (hasta >= 0 && !alternating) hasta = Math.Max(hasta, byTheRowsLeft);
+                // Ilyzaelle's return casts 25127 at grade 2. Unlike the immunity
+                // for one turn, this row must still hear TR25124 when her second
+                // life threshold breaks. The threshold itself is spent once.
+                if (grupo.Key.Sobre.MonsterId == 4967 && grupo.Key.Quien == grupo.Key.Sobre.Id
+                    && grupo.Key.HechizoOrigen == 25127 && grupo.Key.NivelOrigen == 2
+                    && grupo.Any(c => c.Efecto?.Triggers == "TR25124"
+                                      && Managers.EffectEngine.WaitsWithNoLimit(c.Efecto)))
+                    hasta = -1;
                 // Taken off again later in the same cast: the rows are armed once the cast is
                 // done, so a 406 on that spell further down -- from a child, by somebody else --
                 // found nothing to take. The Bworker's Hunt (8676) gives him 3 MP at his next
@@ -7505,8 +7529,12 @@ namespace Jondo.Unity.Server.Handlers
                                                             int desdeFila = 0, int hastaFila = int.MaxValue)
         {
             if (invocado == null || hechizo == 0 || !invocado.IsAlive) return;
+            // 6671 pairs each possible spider with a different grade of the
+            // split-on-death spell. Only arm the family that was rolled.
+            if (hechizo is 6671 or 6673 or 6675) conducta = true;
             var filas = Managers.SpellEffects.De(hechizo, grado)
                 .Where((f, i) => i >= desdeFila && i < hastaFila
+                                 && (hechizo != 6671 || f.DiceNum != 6672 || ArakneFamily(invocado.MonsterId, f.DiceSide))
                                  && (f.TargetMask ?? "").Split(',').Any(t => t.Trim() == "U")
                                  && f.Disparadores().Any(d => string.Equals(d, Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase)))
                 .ToList();
@@ -12655,6 +12683,11 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
+        internal static bool EggHatches(int round) => (round - FirstRound) % 8 == 0;
+
+        internal static bool ArakneFamily(int monster, int grade)
+            => monster is >= 4404 and <= 4419 && grade == (monster - 4404) / 4 + 1;
+
         /// <summary>
         /// A monster's turn: <see cref="Managers.MonsterTactics"/> decides, this sends. While there
         /// is something worth doing it walks where it has to and casts; then it places itself.
@@ -12662,9 +12695,29 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task MonsterTurnAsync(NetworkStream stream, FightInstance fight,
                                                    Fighter monster)
         {
+            // The giant spider egg has only a zero-AP summon. Use its own
+            // random family draw and death spells (6671–77). It hatches
+            // every eight rounds while the previous brood is still alive.
+            if (monster.MonsterId == 4402 && !monster.EsInvocado)
+            {
+                bool brood = fight.Todos.Any(s => s.TeamId == 1 && s.IsAlive && s.MonsterId is >= 4404 and <= 4419);
+                if (!brood && fight.Todos.Any(s => s.TeamId == 1 && s.MonsterId is >= 4404 and <= 4419))
+                {
+                    await SideFallsAsync(stream, fight, players: false);
+                    return;
+                }
+                if (!brood || EggHatches(fight.RoundNumber))
+                {
+                    var cell = CasillaLibreCerca(fight, monster.CellId);
+                    if (cell >= 0) await CastAtAsync(stream, fight, monster, 6671, 1, cell);
+                }
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
+
             // A monster a guide keeps still (the small Llamas of 2048, the curse of Crâ of 1793)
             // passes its turn at once: one with no spell of its own to cast would still place itself.
-            if (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId))
+            if (Coffiot.Still(fight, monster) || (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId)))
             {
                 await EndMonsterTurnAsync(stream, fight);
                 return;
@@ -14333,6 +14386,14 @@ namespace Jondo.Unity.Server.Handlers
             {
                 foreach (int item in fight.WinItems)
                 {
+                    // Lagren's nightmares advance the same blade by one circle.
+                    // A loss leaves the current blade intact for another attempt.
+                    if (item is >= 9221 and <= 9225)
+                    {
+                        if (session.State.Quests?.ObjectivePending(1222) != true) continue;
+                        int previous = item == 9221 ? 10068 : item - 1;
+                        if (!await Managers.Equipment.TakeAsync(session, previous, 1)) continue;
+                    }
                     if (item > 0 && Managers.Equipment.HowMany(session, item) == 0) await Managers.Equipment.GiveAsync(session, item, 1);
                 }
             }
@@ -14581,6 +14642,15 @@ namespace Jondo.Unity.Server.Handlers
             // brought down (lzp), the slots' items (iuj, or ium when spent), and the lzo with its
             // «Has perdido la alteración» for each spent -- the larva race's order, before the kub.
             await AlterationHandler.AfterFightAsync(SessionContext.Current, gane);
+
+            // Mulic's loan (Brakmar 32) lasts one fight, including a defeat.
+            // Only the equipped copy breaks. A spare in the bag must survive.
+            if (Managers.Equipment.InSlot(session, 1) is { Template: 2361 } bow &&
+                DatabaseManager.DestroyCharacterItem(session.CharacterId, bow.Uid, 1))
+            {
+                Managers.Equipment.Remove(session, bow.Uid, 1);
+                await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)bow.Uid)));
+            }
 
             Program.LogDebug($"[Fight] Share: {xpGained} experience (total {GameState.Experience}, " +
                              $"level {GameState.CharacterLevel}), {kamas} kamas and {loot.Count} kind(s) of item.");
@@ -15129,6 +15199,13 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
 
+                if (RoyalTombReleased(fight))
+                {
+                    await SideFallsAsync(stream, fight, players: false);
+                    return;
+                }
+                if (await Coffiot.ResolveAsync(stream, fight)) return;
+
                 // Unpredictable points out another enemy on every global turn.
                 await ChallengeWatcher.RoundStartedAsync(fight);
 
@@ -15543,6 +15620,18 @@ namespace Jondo.Unity.Server.Handlers
 
             foreach (var kv in loot)
             {
+                // The turtle brain in 91 and 411 has a five-minute lifetime. The ordinary
+                // stack path discards its native receipt date (805), so even a new drop
+                // would be rejected by Sbab. Keep that date through a reconnect.
+                if (kv.Key == 2354 && DatabaseManager.TryGetItemTemplateEffects(kv.Key, out var dated))
+                {
+                    for (int n = 0; n < kv.Value; n++)
+                    {
+                        var brain = DatabaseManager.AddPieceToInventory(GameState.CharacterId, kv.Key, dated);
+                        if (brain != null) pieces.Add(brain);
+                    }
+                    continue;
+                }
                 var template = Managers.Forgemagic.TemplateOf(kv.Key);
                 if (template == null || template.Lines.Count == 0 || !Managers.RandomLoot.IsWorn(template.Type))
                 {

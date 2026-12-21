@@ -17,6 +17,16 @@ namespace Jondo.Unity.Tests.World
     /// </summary>
     public class LootBoxTests
     {
+        [Fact]
+        public void Araknas_chest_always_gives_the_manual_and_key_recipe()
+        {
+            if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            var box = LootBoxes.BoxOf(17857);
+            Assert.NotNull(box);
+            var contents = LootBoxes.Open(box.Value.Group, box.Value.Draws, new Random(11));
+            Assert.Equal(new[] { (17856, 1), (17858, 1) }, contents.OrderBy(x => x.ItemId));
+        }
+
         /// <summary>
         /// The Cofre de la sima (34353) is "222, one draw, group 534", and group 534 is the five items
         /// its window lists at 69 %, 10 %, 10 %, 10 % and 1 %.

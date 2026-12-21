@@ -1,0 +1,112 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Jondo.Dofus2.Data;
+using Jondo.Unity.Launcher;
+using Jondo.Unity.Server.Dofus2;
+using Jondo.Unity.Server.Handlers;
+using Xunit;
+
+namespace Jondo.Unity.Tests.Dofus2;
+
+/// <summary>
+/// The 2.07 shops (content/dofus2/shops.json), the staff's commands and the spell rows handed to the effect engine,
+/// against the 2.07 client's data. Needs the 2.07 client; without it the data checks check nothing.
+/// </summary>
+public sealed class Dofus2ShopAndSpellRowTests
+{
+    [Fact]
+    public void Every_item_of_the_client_is_sold_by_a_seller_who_can_sell()
+    {
+        if (Dofus2Maps.FindClient() is not { } client) return;
+        string common = Path.Combine(client, "data", "common");
+        var npcs = D2oFile.Open(Path.Combine(common, "Npcs.d2o")).ReadAll().ToDictionary(n => Convert.ToInt32(n["id"]));
+        var types = D2oFile.Open(Path.Combine(common, "Items.d2o")).ReadAll().Select(i => Convert.ToInt32(i["typeId"])).ToHashSet();
+        var root = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/shops.json"))).RootElement;
+        var spawns = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/npcs.json"))).RootElement.GetProperty("spawns")
+            .EnumerateArray().Select(s => (s.GetProperty("map").GetInt64(), s.GetProperty("npc").GetInt32())).ToHashSet();
+
+        var sold = new HashSet<int>();
+        var parts = new Dictionary<string, List<int>>();
+        foreach (var shop in root.GetProperty("shops").EnumerateArray())
+        {
+            int npc = shop.GetProperty("npc").GetInt32();
+            long map = shop.GetProperty("map").GetInt64();
+            Assert.True(npcs.TryGetValue(npc, out var template), $"shop NPC {npc} is not in the client");
+            Assert.Contains(Dofus2Shops.BuySellAction, ((IList)template!["actions"]!).Cast<object>().Select(Convert.ToInt32));
+            Assert.Contains((map, npc), spawns);
+            Assert.False(string.IsNullOrWhiteSpace(shop.GetProperty("why").GetString()));
+            var mine = shop.GetProperty("itemTypes").EnumerateArray().Select(t => t.GetInt32()).ToList();
+            sold.UnionWith(mine);
+            // A list split in parts has every part, each once.
+            if (shop.TryGetProperty("parts", out var p))
+            {
+                string key = string.Join(",", mine);
+                if (!parts.TryGetValue(key, out var seen)) parts[key] = seen = [];
+                seen.Add(shop.GetProperty("part").GetInt32());
+                if (seen.Count == p.GetInt32()) Assert.Equal(Enumerable.Range(1, p.GetInt32()), seen.Order());
+            }
+        }
+        Assert.Empty(types.Except(sold));
+    }
+
+    [Fact]
+    public void Every_staff_command_of_the_2x_world_has_its_usage_and_a_role()
+    {
+        foreach (var command in new[] { ".kamas", ".level", ".teleport", ".item", ".itemset", ".heal", ".who", ".whoami",
+                                         ".where", ".mapinfo", ".goto", ".summon", ".kick", ".announce", ".win", ".save" })
+        {
+            Assert.True(CommandHandler.UsageKeys.ContainsKey(command), command);
+            foreach (var language in new[] { "es", "en", "fr" })
+                Assert.False(string.IsNullOrEmpty(CommandTexts.Get(language, "usage." + command[1..])));
+        }
+    }
+
+    [Fact]
+    public void Every_class_spell_row_reaches_the_engine_with_a_zone_it_draws()
+    {
+        if (Dofus2Maps.FindClient() is not { } client) return;
+        string common = Path.Combine(client, "data", "common");
+        var levels = D2oFile.Open(Path.Combine(common, "SpellLevels.d2o"));
+        var classSpells = D2oFile.Open(Path.Combine(common, "Breeds.d2o")).ReadAll()
+            .SelectMany(b => ((IList)b["breedSpellsId"]!).Cast<object>().Select(Convert.ToInt32)).ToHashSet();
+        var shapes = new HashSet<int> { 'P', 'C', 'X', 'L', 'T', 'Q', 'V', 'A', 'O', 'U', '-' };
+        int rows = 0;
+        foreach (var spell in D2oFile.Open(Path.Combine(common, "Spells.d2o")).ReadAll().Where(s => classSpells.Contains(Convert.ToInt32(s["id"]))))
+        {
+            foreach (int levelId in ((IList)spell["spellLevels"]!).Cast<object>().Select(Convert.ToInt32))
+            {
+                var level = levels.GetObject(levelId)!;
+                foreach (var key in new[] { "effects", "criticalEffect" })
+                {
+                    var raw = ((IList)level[key]!).Cast<Dictionary<string, object?>>().ToList();
+                    var written = JsonDocument.Parse(Dofus2SpellRows.Write(raw, 1)).RootElement.EnumerateArray().ToList();
+                    Assert.Equal(raw.Count, written.Count);
+                    foreach (var (row, json) in raw.Zip(written))
+                    {
+                        rows++;
+                        var (shape, size, _) = Dofus2SpellRows.Zone(row.GetValueOrDefault("rawZone") as string);
+                        Assert.Contains(shape, shapes);
+                        Assert.Equal(shape, json.GetProperty("zoneDescr").GetProperty("shape").GetInt32());
+                        Assert.Equal(size, json.GetProperty("zoneDescr").GetProperty("param1").GetInt32());
+                        int target = Convert.ToInt32(row["targetId"]);
+                        Assert.Equal(target == 0 ? "" : $"#{target}", json.GetProperty("targetMask").GetString());
+                    }
+                }
+            }
+        }
+        Assert.True(rows > 5000, $"{rows} rows");
+    }
+
+    [Theory]
+    [InlineData("P", 'P', 0, 0)]
+    [InlineData("C3", 'C', 3, 0)]
+    [InlineData("C2,0", 'C', 2, 0)]
+    [InlineData("X3,1", 'X', 3, 1)]
+    [InlineData("", 'P', 0, 0)]
+    public void A_raw_zone_reads_as_the_client_reads_it(string raw, char shape, int size, int minSize)
+        => Assert.Equal((shape, size, minSize), Dofus2SpellRows.Zone(raw));
+}
