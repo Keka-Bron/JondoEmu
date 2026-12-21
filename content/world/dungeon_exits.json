@@ -19,6 +19,9 @@
     "  doors     { dungeon, map, cells }: stopping on one of those cells leaves that dungeon"
   ],
   "exits": [
+    {"dungeon": 135, "bossRoom": 215486464, "room": 215486466, "cell": 370, "npc": 6215, "replies": [61905], "why": "DPLN «Le chant du Pandamonium». INFERRED cells and links from native step 3069. Talk to Kabahal after defeating him."},
+    {"dungeon": 121, "bossRoom": 204476416, "room": 204476418, "cell": 370, "npc": 5469, "replies": [52049], "why": "DPLN «Prise de conscience». INFERRED cells and links from native step 2793. Martalo on the exit map after all four riders."},
+    {"dungeon": 117, "bossRoom": 202641408, "room": 202642432, "cell": 370, "npc": 5411, "replies": [51253], "why": "DPLN «Mort et renouveau». INFERRED cells and links from native step 2787. Use the power of Kernuros before leaving through Corruption’s native exit reply."},
     {"dungeon": 66, "bossRoom": 101193728, "room": 101193730, "cell": 326, "npc": 4618, "replies": [], "why": "DPLN «Une Citwouille pour Halouine». Talk to Halouine after the boss. INFERRED landing on a walkable cell near the NPC."},
     {"dungeon": 9016, "bossRoom": 74978817, "room": 74979841, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 923 ends on this map after the normal pair. Exit to the crater, landing cell inferred."},
     {"dungeon": 9017, "bossRoom": 74978819, "room": 74979843, "cell": 326, "npc": 1468, "replies": [13467], "why": "Vulkania 732 ends on this map after the tired pair. Exit to the crater, landing cell inferred."},

@@ -309,6 +309,7 @@ namespace Jondo.Unity.Replay.Tests
             // The sword in 2115 is gated by Légende d'automne. Prepare the library
             // series through 1990 only. Play 1991 itself when we reach the sword.
             if (quest.Id == 2115) Finish(1990);
+            if (quest.Id == 2138) Finish(2133);
             // Volkaragnar will only accept a request after Le fléau de Burin.
             // Set up the prerequisites, then actually play 1869 at the forge.
             if (quest.Id == 2113) Finish(1868);
@@ -873,7 +874,7 @@ namespace Jondo.Unity.Replay.Tests
             _stand = 0;
             AgeWaits();
 
-            int prerequisite = objective.Id switch { 16006 => 1991, 15763 => 1869, _ => 0 };
+            int prerequisite = objective.Id switch { 16006 => 1991, 15763 => 1869, 16049 => 1938, 16155 => 2135, _ => 0 };
             if (prerequisite != 0 && !Log.Finished(prerequisite))
             {
                 if (Book.Of(prerequisite) is not { } prior || !await TakeAsync(prior)) return null;
@@ -882,6 +883,19 @@ namespace Jondo.Unity.Replay.Tests
                     if (!Done(prior.Id, part.Id, goal.Id) && await DoAsync(prior, part, goal) == null)
                         return null;
                 if (!Log.Finished(prerequisite)) return null;
+            }
+
+            // Rathrosk asks to see his own Dofus. It is the reward of an external
+            // Astrub achievement. Check the refusal and exercise its real claim handler.
+            if (objective.Id == 16037)
+            {
+                bool Proof() => Equipment.HowMany(_session, 19629) > 0;
+                if (Proof() || State.Achievements == null || State.Achievements.Has(1679)) return null;
+                if (await ByTalkingAsync(quest, objective, binding, Closed) || Closed()) return null;
+                State.Achievements.Restore(1679, claimed: false, State.CharacterId);
+                await Achievements.ClaimAsync(_session, 1679);
+                if (!Proof() || !await ByTalkingAsync(quest, objective, binding, Closed) || !Proof()) return null;
+                return How.WithItems;
             }
 
             // The tax list is displayed after three of the visits it unlocks.
@@ -963,10 +977,32 @@ namespace Jondo.Unity.Replay.Tests
                 if (Equipment.HowMany(_session, 20059) == 0 || Equipment.HowMany(_session, 20060) == 0) return null;
             }
 
-            // The Was Mages' star now waits for the conversation after G.O. Vans.
+            if (quest.Id == 2138 && objective.Id == 16164)
+            {
+                await TalkAsync(5488, new long[] { 204213250 }, c => c.Reply == 52313, () => State.ElementsUsed.Contains(-2138001));
+                if (!State.ElementsUsed.Contains(-2138001)) return null;
+            }
+            if (quest.Id == 2138 && objective.Id == 16172)
+            {
+                foreach (var (npc, reply, mark) in new[] { (5317, 52414, -2138011), (5446, 52422, -2138012), (5352, 52435, -2138013) })
+                {
+                    await TalkAsync(npc, new long[] { 204213250 }, c => c.Reply == reply, () => State.ElementsUsed.Contains(mark));
+                    if (!State.ElementsUsed.Contains(mark)) return null;
+                }
+            }
+
+            if (quest.Id == 2122 && objective.Id == 16093)
+            {
+                await TalkAsync(5446, new long[] { 187695108 }, c => c.Reply == 51832, () => State.ElementsUsed.Contains(-2122001));
+                await TalkAsync(5446, new long[] { 187695108 }, c => c.Reply == 51830, () => State.ElementsUsed.Contains(-2122002));
+                if (!State.ElementsUsed.Contains(-2122002)) return null;
+            }
+
+            // The four wills, the two missions of Maisial and the Was Mages' star all
+            // depend on other quests. A battle alone does not finish a child quest.
             // Replay the linked quest through its fight and last reply. Never tick a
             // missing objective by hand to certify the parent.
-            if (quest.Id == 872 && binding?.Kind == QuestBindingKind.Quests
+            if (quest.Id is 872 or 2122 or 2138 && binding?.Kind == QuestBindingKind.Quests
                 && binding.Quests.Count == 1 && Book.Of(binding.Quests[0]) is { } child)
             {
                 if (!Log.Active(child.Id) && !await QuestEngine.StartAsync(_session, child.Id, ignoreCriteria: true))
@@ -1384,14 +1420,22 @@ namespace Jondo.Unity.Replay.Tests
                 {
                     if (closed()) return true;
                     if (State.MapId != map) await GoAsync(map);
-                    await ClickAsync(map, element, binding.Lost);
+                    await ClickAsync(map, element, binding.Lost, binding.SkillName);
                 }
             return closed();
         }
 
-        private async Task ClickAsync(long map, int element, bool lose = false)
+        private async Task ClickAsync(long map, int element, bool lose = false, int skillName = 0)
         {
             var skill = InteractiveRegistry.TryResolveUse(map, element, 0, out _, out _) ? 0 : Interactives.SkillInstanceOf(element);
+            // A class statue has distinct named actions for Astrub and the gods' domain.
+            if (skillName != 0)
+            {
+                var action = InteractiveRegistry.OnMap(map).FirstOrDefault(i => i.Element.Id == element)?
+                    .Actions.FirstOrDefault(a => a.SkillNameId == skillName);
+                if (action == null) return;
+                skill = action.SkillInstanceId;
+            }
             await InteractiveActionHandler.UseAsync(_session, new InteractiveUseRequest(skill, element, null));
             if (State.OpenDialogueNpcId == 0) State.CloseDocument();
             await WinFightsAsync(lose);

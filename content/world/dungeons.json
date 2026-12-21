@@ -30,6 +30,7 @@
     "out with one log line (206-225, La Source's 208-225 among them, exist from client 3.8 on; a 3.6 catalogue ends at 205)."
   ],
   "_overrides": {
+    "121": {"empty": [204472320, 204473344, 204474368, 204475392], "why": "DPLN «Tempête de l’Eliocalypse». The four historical scenes are traversed by talking to Martalo. Only the Flood contains a fight."},
     "46": {
       "rooms": [107481088, 107482112, 107483136, 107484160, 107485184]
     },

@@ -307,6 +307,11 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)npc.ContextualId)));
                 var (question, replies, texts) = AlmanaxOfferingHandler.Opening();
+                // Keep the daily offering and expose the written quest branch alongside it.
+                if (question == AlmanaxOfferingHandler.Welcome &&
+                    NpcDialogues.For(npc.NpcId, mapId)?.Line(question)?.Choice(51739, c => SeLeOfrece(session, c)) is { } meridia
+                    && SeLeOfrece(session, meridia))
+                    replies = replies.Append(51739L).ToArray();
                 SessionContext.State.OpenDialogueNpcId = npc.NpcId;
                 SessionContext.State.OpenDialogueMapId = mapId;
                 SessionContext.State.OpenDialogueMessage = question;
@@ -1788,7 +1793,10 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // Ontoral Zo's (AlmanaxOfferingHandler).
-            if (AlmanaxOfferingHandler.Owns(SessionContext.State.OpenDialogueNpcId))
+            // The three replies about Sadida use the regular, criterion-checked dialogue tree.
+            if (AlmanaxOfferingHandler.Owns(SessionContext.State.OpenDialogueNpcId)
+                && !(SessionContext.State.OpenDialogueMessage == AlmanaxOfferingHandler.Welcome && reply == 51739)
+                && SessionContext.State.OpenDialogueMessage is not (39767 or 39768))
             {
                 var (question, replies, texts) = await AlmanaxOfferingHandler.ReplyAsync(stream, reply);
                 if (question == 0)
