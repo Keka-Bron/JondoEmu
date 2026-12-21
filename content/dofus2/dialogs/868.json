@@ -1,0 +1,25 @@
+{
+ "npc": 868,
+ "why": "Quest 183 'Welcome!'. The texts are the 2.07 Npcs.d2o ones; the tree follows the 2.0 quest guide (DofuX, 'Bienvenue ! (2.0)'): answering 'Yes' gives the quest, the right reply is always the last one shown ('say you are going too', 'fortune favours the bold', 'rest well'), and the experience follows the run of right replies, 20 in all and 5 when the talk is cut short, so 5 for each right reply. Message 3713 is her answer to the boastful reply, 3846 her line once the quest is done.",
+ "start": [
+  { "if": "quest.finished:183", "message": 3846 },
+  { "if": "quest.active:183", "message": 3707 },
+  { "message": 3706 }
+ ],
+ "messages": {
+  "3706": [
+   { "reply": 3248, "do": [ "quest.start:183", "xp:5" ], "next": 3707 }
+  ],
+  "3707": [
+   { "reply": 3250, "do": [ "quest.objective:183:756" ] },
+   { "reply": 3249, "do": [ "xp:5" ], "next": 3708 }
+  ],
+  "3708": [
+   { "reply": 3252, "do": [ "quest.objective:183:756" ], "next": 3713 },
+   { "reply": 3251, "do": [ "xp:5" ], "next": 3709 }
+  ],
+  "3709": [
+   { "reply": 3253, "do": [ "xp:5", "quest.objective:183:756" ] }
+  ]
+ }
+}

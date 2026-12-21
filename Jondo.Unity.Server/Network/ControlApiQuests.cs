@@ -297,6 +297,15 @@ namespace Jondo.Unity.Server.Network
             return Bien(new { amount, level = player.Level });
         }
 
+        private static Respuesta TestDofus2Cinematic(string cuerpo)
+        {
+            var player = Dofus2.Dofus2World.Online.FirstOrDefault();
+            if (player == null) return Mal(404, "offline");
+            uint id = (uint)Numero(cuerpo, "id");
+            player.Connection.SendAsync(new Jondo.Dofus2.Protocol.CinematicMessage { CinematicId = id }).GetAwaiter().GetResult();
+            return Bien(new { cinematic = id });
+        }
+
         private static Respuesta TestDofus2Kamas(string cuerpo)
         {
             var player = Dofus2.Dofus2World.Online.FirstOrDefault();

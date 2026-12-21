@@ -128,6 +128,7 @@ namespace Jondo.Unity.Server.Network
                 "dofus2/experience" => TestDofus2Experience(cuerpo),
                 "dofus2/goto" => TestDofus2Goto(cuerpo),
                 "dofus2/kamas" => TestDofus2Kamas(cuerpo),
+                "dofus2/cinematic" => TestDofus2Cinematic(cuerpo),
                 "quests" => TestQuests(),
                 "quest" => TestQuest(cuerpo),
                 "achievement" => TestAchievement(cuerpo),

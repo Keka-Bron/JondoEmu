@@ -15,6 +15,11 @@ internal sealed class Dofus2Player(Dofus2Connection connection, DbCharacter char
     public bool InWorld { get; set; }
     /// <summary>The dialog open (DialogTypeEnum), 0 when none.</summary>
     public uint Dialog { get; set; }
+
+    /// <summary>In an NPC dialog: the NPC (its template id) and the message on screen.</summary>
+    public int DialogNpc { get; set; }
+
+    public int DialogMessage { get; set; }
     public int ActorId { get; } = Dofus2Ids.Of(character.Id);
     public Dofus2Progress Progress { get; } = Dofus2Progress.Of(character);
     public List<Dofus2Item> Inventory { get; } = Dofus2Items.Load(character.Id);
@@ -186,6 +191,9 @@ internal static class Dofus2World
             TeleportRequestMessage teleport => Dofus2Interactives.TeleportAsync(player, (int)teleport.TeleporterType, teleport.MapId),
             LeaveDialogRequestMessage => LeaveDialogAsync(player),
             NpcGenericActionRequestMessage act => Dofus2Npcs.ActAsync(player, act.NpcId, (int)act.NpcActionId),
+            NpcDialogReplyMessage reply => Dofus2Npcs.ReplyAsync(player, (int)reply.ReplyId),
+            QuestListRequestMessage => Dofus2Quests.SendListAsync(player),
+            QuestStepInfoRequestMessage info => Dofus2Quests.SendStepAsync(player, (int)info.QuestId),
             GameRolePlayArenaRegisterMessage => Dofus2Arena.RegisterAsync(player),
             GameRolePlayArenaUnregisterMessage => Dofus2Arena.UnregisterAsync(player),
             GameRolePlayArenaFightAnswerMessage answer => Dofus2Arena.AnswerAsync(player, answer.FightId, answer.Accept),
@@ -397,6 +405,8 @@ internal static class Dofus2World
     {
         uint dialog = player.Dialog;
         player.Dialog = 0;
+        player.DialogNpc = 0;
+        player.DialogMessage = 0;
         return player.Connection.SendAsync(new LeaveDialogMessage { DialogType = dialog });
     }
 

@@ -151,5 +151,15 @@
    "map": 95424516,
    "element": 473037
   }
+ ],
+ "warps": [
+  {
+   "map": 81270787,
+   "element": 463555,
+   "skill": 187,
+   "toMap": 80216068,
+   "toCell": 283,
+   "why": "The light at the end of the Incarnam temple (map -2,2) is its only way out; the temple's three maps have no neighbour towards the rest of the island. It leads to the first map of the temple's exit (0,3), where later emulators of this version also put new characters (cell 283). Skill 187 is the base 'Exit' skill of the generic interactive 129."
+  }
  ]
 }

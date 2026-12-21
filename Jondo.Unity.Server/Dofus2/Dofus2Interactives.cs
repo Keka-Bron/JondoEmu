@@ -270,6 +270,23 @@ internal static class Dofus2Interactives
         }
         try
         {
+            // The 2.07 world's own passages come first: the later world's doors only fill in where it has none.
+            var own = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("dofus2/teleporters.json"))).RootElement;
+            if (own.TryGetProperty("warps", out var list))
+                foreach (var w in list.EnumerateArray())
+                {
+                    long map = w.GetProperty("map").GetInt64();
+                    int element = w.GetProperty("element").GetInt32();
+                    Add(map, element, CellOf(map, element), w.GetProperty("skill").GetInt32(),
+                        w.GetProperty("toMap").GetInt64(), w.GetProperty("toCell").GetInt32());
+                }
+        }
+        catch (Exception ex)
+        {
+            Dofus2Log.Warn(Tag, $"the 2.07 passages could not be read: {ex.Message}");
+        }
+        try
+        {
             using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString + ";Mode=ReadOnly");
             connection.Open();
             using var select = connection.CreateCommand();

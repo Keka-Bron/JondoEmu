@@ -8,10 +8,10 @@ internal static class Dofus2Maps
     private static MapStore? _store;
 
     /// <summary>
-    /// Where a new character appears: the way out of the Incarnam temple (map 1,3), an open
-    /// map with neighbours on every side.
+    /// Where a new character appears: in the Incarnam temple (map -3,1, subarea "Temple"), in
+    /// front of the statue.
     /// </summary>
-    public static (long MapId, int CellId) Start { get; } = (80216580, 300);
+    public static (long MapId, int CellId) Start { get; } = (81269763, 314);
 
     /// <summary>
     /// The 2.07 client folder: JONDO_FLASH_CLIENT, else a "Cliente 2.07" (or "Cliente 2.7.6", its
