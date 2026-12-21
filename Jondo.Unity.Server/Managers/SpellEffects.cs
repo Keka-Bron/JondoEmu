@@ -343,6 +343,33 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static readonly Dictionary<(int, int), string> _written = new();
 
+        /// <summary>
+        /// Spell rows from outside the world database: another game version's spells, under ids of their
+        /// own, read in place of the database's for the spells they claim.
+        /// </summary>
+        public interface IRowSource
+        {
+            /// <summary>A grade's rows, written as the EffectsJson and CriticalEffectsJson of SpellLevels.</summary>
+            bool TryRead(int spell, int grade, out string effects, out string criticals, out int maxStack);
+
+            /// <summary>Whether the spell is a class spell or reached from one (see <see cref="PlayerSpells"/>).</summary>
+            bool IsPlayerSpell(int spell);
+        }
+
+        private static readonly List<IRowSource> _sources = new();
+
+        /// <summary>Adds a source of rows, read before the world database.</summary>
+        public static void AddSource(IRowSource source)
+        {
+            lock (_candado) if (!_sources.Contains(source)) _sources.Add(source);
+        }
+
+        /// <summary>Whether a source claims the spell as a class spell or one reached from it.</summary>
+        internal static bool SourceHasPlayerSpell(int spell)
+        {
+            lock (_candado) return _sources.Any(source => source.IsPlayerSpell(spell));
+        }
+
         /// <summary>Writes a spell grade's rows, as the EffectsJson of SpellLevels, over the client's.</summary>
         public static void Write(int spell, int grade, string effectsJson)
         {
@@ -479,6 +506,15 @@ namespace Jondo.Unity.Server.Managers
                 if (_written.TryGetValue(clave, out string? written))
                 {
                     Parsear(written, normales, -1);
+                    _cache[clave] = normales;
+                    _criticos[clave] = criticos;
+                    return (normales, criticos);
+                }
+                foreach (var source in _sources)
+                {
+                    if (!source.TryRead(hechizo, clave.Item2, out string effects, out string criticals, out int stack)) continue;
+                    Parsear(effects, normales, stack);
+                    Parsear(criticals, criticos, stack);
                     _cache[clave] = normales;
                     _criticos[clave] = criticos;
                     return (normales, criticos);

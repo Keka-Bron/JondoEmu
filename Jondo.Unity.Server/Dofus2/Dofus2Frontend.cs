@@ -21,12 +21,14 @@ public static class Dofus2Frontend
         {
             Dofus2Maps.Open(client);
             Dofus2Spells.Open(client);
+            Dofus2SpellRows.Register();
             Dofus2Monsters.Open(client);
             Dofus2Items.Open(client);
             Dofus2Arena.Open(client);
             Dofus2Interactives.Open(client);
             Dofus2Quests.Open(client);
             Dofus2Npcs.Open(client);
+            Dofus2Shops.Open();
             Dofus2Auth.Listener.Start();
             Dofus2Game.Listener.Start();
             Running = true;

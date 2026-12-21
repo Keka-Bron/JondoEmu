@@ -153,6 +153,11 @@ internal static class Dofus2Npcs
     public static async Task ActAsync(Dofus2Player player, int actorId, int action)
     {
         var npc = On(player.MapId).FirstOrDefault(n => n.ActorId == actorId);
+        if (npc is not null && action == Dofus2Shops.BuySellAction && Dofus2Shops.Sells(player.MapId, npc.NpcId))
+        {
+            await Dofus2Shops.OpenAsync(player, npc);
+            return;
+        }
         if (npc is null || action != TalkAction) return;
         if (!_templates.TryGetValue(npc.NpcId, out var template) || !template.Actions.Contains(TalkAction)) return;
         int message = _dialogs.TryGetValue(npc.NpcId, out var dialog)

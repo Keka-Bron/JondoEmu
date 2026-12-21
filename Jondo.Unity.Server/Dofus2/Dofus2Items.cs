@@ -7,7 +7,14 @@ namespace Jondo.Unity.Server.Dofus2;
 
 /// <summary>An item as the 2.07 client's Items.d2o describes it.</summary>
 internal sealed record Dofus2ItemTemplate(int Id, int TypeId, int SuperType, int Level, int Weight, int AppearanceId,
-                                          IReadOnlyList<(int EffectId, int Min, int Max)> Effects);
+                                          IReadOnlyList<(int EffectId, int Min, int Max)> Effects)
+{
+    /// <summary>What a shop asks for it, in kamas (Items.d2o price).</summary>
+    public int Price { get; init; }
+
+    /// <summary>The set it belongs to (ItemSets.d2o), 0 for none.</summary>
+    public int ItemSetId { get; init; }
+}
 
 /// <summary>One stack of items a character owns: where it is and the effects it rolled.</summary>
 internal sealed class Dofus2Item
@@ -70,7 +77,11 @@ internal static class Dofus2Items
                 }).ToList();
             templates[Convert.ToInt32(item["id"])] = new Dofus2ItemTemplate(
                 Convert.ToInt32(item["id"]), typeId, superTypes.GetValueOrDefault(typeId), Convert.ToInt32(item["level"]),
-                Convert.ToInt32(item["realWeight"]), Convert.ToInt32(item["appearanceId"]), effects);
+                Convert.ToInt32(item["realWeight"]), Convert.ToInt32(item["appearanceId"]), effects)
+            {
+                Price = (int)Math.Min(int.MaxValue, Math.Max(0, Convert.ToDouble(item["price"]))),
+                ItemSetId = Convert.ToInt32(item.GetValueOrDefault("itemSetId") ?? 0),
+            };
         }
         _templates = templates;
         Dofus2Log.Info(Tag, $"{templates.Count} items");
@@ -79,6 +90,9 @@ internal static class Dofus2Items
     public static Dofus2ItemTemplate? Template(int gid) => _templates.GetValueOrDefault(gid);
 
     public static bool Exists(int gid) => _templates.ContainsKey(gid);
+
+    /// <summary>Every item the client knows.</summary>
+    public static IEnumerable<Dofus2ItemTemplate> All => _templates.Values;
 
     /// <summary>
     /// The skin a worn item adds to the character's look. The 2.07 client leaves it out of Items.d2o for nearly

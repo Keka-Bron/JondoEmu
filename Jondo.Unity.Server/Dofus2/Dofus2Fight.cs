@@ -258,6 +258,26 @@ internal sealed class Dofus2Fight
     }
 
     /// <summary>A player left the game in the middle of the fight: it counts as fallen, its turns pass.</summary>
+    /// <summary>The fight won at once for the character's team (the staff's .win): every foe falls.</summary>
+    public async Task WinAsync(Dofus2Player player)
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            if (_phase is Phase.Ending or Phase.Ended) return;
+            var me = FighterOf(player);
+            var deaths = new List<NetworkMessage>();
+            foreach (var foe in _fighters.Where(f => f.Team != me.Team && f.Alive))
+            {
+                foe.Life = 0;
+                deaths.Add(new GameActionFightDeathMessage { ActionId = 103, SourceId = me.Id, TargetId = foe.Id });
+            }
+            await SendAsync([.. deaths]);
+            EndLater(TimeSpan.FromSeconds(1));
+        }
+        finally { _lock.Release(); }
+    }
+
     public async Task LeaveAsync(Dofus2Player player)
     {
         await _lock.WaitAsync();

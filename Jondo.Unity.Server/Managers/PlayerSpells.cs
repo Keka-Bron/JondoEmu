@@ -34,7 +34,7 @@ namespace Jondo.Unity.Server.Managers
         public static bool Contains(int spell)
         {
             Load();
-            return _spells!.Contains(spell);
+            return _spells!.Contains(spell) || SpellEffects.SourceHasPlayerSpell(spell);
         }
 
         private static void Load()

@@ -173,6 +173,10 @@ internal static class Dofus2World
     {
         var player = connection.Player;
         if (player is null) return Task.CompletedTask;
+        // The staff's commands, in or out of a fight: in the chat with a dot, or in the admin console.
+        if (message is ChatClientMultiMessage typed && Dofus2Commands.IsCommand(typed.Content.Trim()))
+            return Dofus2Commands.RunAsync(player, typed.Content, console: false);
+        if (message is AdminCommandMessage admin) return Dofus2Commands.RunAsync(player, admin.Content, console: true);
         if (player.Fight is { } fight) return fight.HandleAsync(player, message);
         return message switch
         {
@@ -189,7 +193,10 @@ internal static class Dofus2World
             ObjectDeleteMessage delete => Dofus2Inventory.DestroyAsync(player, (long)delete.ObjectUID, (int)delete.Quantity),
             InteractiveUseRequestMessage use => Dofus2Interactives.UseAsync(player, (int)use.ElemId, use.SkillInstanceUid),
             TeleportRequestMessage teleport => Dofus2Interactives.TeleportAsync(player, (int)teleport.TeleporterType, teleport.MapId),
+            LeaveDialogRequestMessage when Dofus2Shops.InShop(player) => Dofus2Shops.LeaveAsync(player),
             LeaveDialogRequestMessage => LeaveDialogAsync(player),
+            ExchangeBuyMessage buy => Dofus2Shops.BuyAsync(player, (int)buy.ObjectToBuyId, (int)buy.Quantity),
+            ExchangeSellMessage sell => Dofus2Shops.SellAsync(player, sell.ObjectToSellId, (int)sell.Quantity),
             NpcGenericActionRequestMessage act => Dofus2Npcs.ActAsync(player, act.NpcId, (int)act.NpcActionId),
             NpcDialogReplyMessage reply => Dofus2Npcs.ReplyAsync(player, (int)reply.ReplyId),
             QuestListRequestMessage => Dofus2Quests.SendListAsync(player),
@@ -209,6 +216,8 @@ internal static class Dofus2World
             // The banner shows life, AP and MP from the sheet it gets once it exists, not the one sent at selection.
             StatsOf(player, player.Life, player.ActionPoints, player.MovementPoints),
             Dofus2Arena.InfosOf(player));
+        if (Jondo.Unity.Launcher.Roles.AlMenos(DatabaseManager.GetAccountRole(player.Connection.AccountId), Jondo.Unity.Launcher.Roles.Moderador))
+            await player.Connection.SendAsync(Dofus2Commands.List(player));
         await SendCurrentMapAsync(player);
     }
 
@@ -488,7 +497,7 @@ internal static class Dofus2World
             _ = BroadcastAsync(player.MapId, new GameContextRemoveElementMessage { Id = player.ActorId });
     }
 
-    private static void Save(Dofus2Player player) =>
+    internal static void Save(Dofus2Player player) =>
         DatabaseManager.SetPlaceOffline(player.Character.Id, player.MapId, player.CellId);
 
     /// <summary>Called when a game connection closes.</summary>
