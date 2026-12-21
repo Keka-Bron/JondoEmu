@@ -15,6 +15,35 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public sealed class InteractiveMessagesTests
     {
+        [Fact]
+        public void The_hideout_is_a_return_route_only_after_picking_the_lock()
+        {
+            Load();
+            var door = InteractiveMessages.Of(88083715, 473032);
+            Assert.NotNull(door);
+            Assert.Equal(Houses.EnterSkill, door.Skill);
+            Assert.Equal(99090949L, door.ToMap);
+            Assert.Equal("Qa=1730&Qo>10958&Qo<10962", door.Criterion);
+        }
+
+        [Fact]
+        public void Forest_prison_pedestals_use_distinct_personal_deposits()
+        {
+            Load();
+            var rows = new[] { (148115971, 539387), (148115971, 539388), (148115971, 539389),
+                (148115971, 539390), (148112901, 539391), (148112901, 539392), (148112901, 539393) }
+                .Select(p => InteractiveMessages.Of(p.Item1, p.Item2)!).ToArray();
+            Assert.Equal(7, rows.Select(row => row.DepositMark).Distinct().Count());
+            Assert.All(rows, row =>
+            {
+                Assert.True(row.DepositMark < 0);
+                Assert.Contains("Qa=289", row.Criterion);
+                Assert.Empty(row.Gives);
+                Assert.Equal(1, Assert.Single(row.Takes).Count);
+            });
+            Assert.Equal(new[] { 1457, 1456, 1456, 1457, 519, 463, 1652 }, rows.Select(row => row.Takes[0].Item));
+        }
+
         private static void Load()
         {
             if (MapManager.GetMapInfo(190972421) == null) MapManager.Initialize();

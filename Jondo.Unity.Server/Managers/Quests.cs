@@ -1737,6 +1737,12 @@ namespace Jondo.Unity.Server.Managers
             // them again itself (TickAsync, StartAsync), as the captures do after every ieb.
         }
 
+        // Bonta 79. Surivitna's reply 40510 splits the water in two.
+        // Nibé transmutes one half; the other is needed for the final delivery.
+        // Filling the two portions does not itself finish Surivitna's instruction.
+        internal static int SacredWaterNeeded(int carried, bool transmuted, bool forged)
+            => Math.Max(0, (transmuted || forged ? 1 : 2) - carried);
+
         /// <summary>
         /// The character has finished a walk on a map: an objective bound as «walk» there is done.
         /// The guided tutorial's 19534 closes this way, server-side, after the client's jqi.
@@ -1746,6 +1752,14 @@ namespace Jondo.Unity.Server.Managers
             using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null || mapId == 0) return;
+
+            if (mapId == 207622156 && cellId == 373 && log.Active(456)
+                && log.ObjectiveDone(3103) && !log.ObjectiveDone(3104))
+            {
+                int portions = SacredWaterNeeded(Equipment.HowMany(session, 10206),
+                    Equipment.HowMany(session, 10221) > 0, Equipment.HowMany(session, 10223) > 0);
+                if (portions > 0) await Equipment.GiveAsync(session, 10206, portions);
+            }
 
             foreach (var run in new List<QuestRun>(log.Doing()))
             {
@@ -2163,7 +2177,7 @@ namespace Jondo.Unity.Server.Managers
         /// Closes the objectives in hand bound to others being done (QuestBindingKind.Objectives):
         /// the tutorial's 19253, once 1629's five resources are gathered.
         /// </summary>
-        private static async Task AfterObjectivesAsync(GameSession session)
+        internal static async Task AfterObjectivesAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
             var log = Log;

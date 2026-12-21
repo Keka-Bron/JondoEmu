@@ -11,6 +11,7 @@
     "PO!marker, so it is gone for whoever holds the marker until the marker wears off."
   ],
   "lifetimes": [
+    {"item": 2354, "minutes": 5, "why": "DPLN Leçon de cuisine, lines 48912 and 48913. The turtle brain lasts five minutes. All four ingredients must reach Rei together."},
     {
       "item": 23631,
       "minutes": 60,

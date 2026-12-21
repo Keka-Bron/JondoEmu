@@ -67,7 +67,24 @@ namespace Jondo.Unity.Server.Handlers
 
             var lectura = Readables.Of(mapId, elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
+            // A quest interior can share an owned house's street door (1730).
+            // Only Enter can inspect the lock or return to the quest map.
+            // Let the usual instance and owner checks handle all other uses.
+            if (resolved && action.Kind == InteractiveActionKind.HouseDoor && said is { ToMap: > 0 })
+            {
+                if (action.SkillId != Houses.EnterSkill)
+                {
+                    await HouseHandler.UseDoorAsync(session, interactive, action, specificInstanceId ?? 0);
+                    return;
+                }
+                if (said.Criterion.Length == 0 || !ItemCriteria.Holds(said.Criterion)) said = null;
+            }
             session.State.CloseDocument();
+
+            // The Maimane pedestal also teaches an emote. Before its book is unlocked
+            // keep the normal pedestal interaction, including the first quest click.
+            if (said is { Emote: > 0 } && lectura is { Criterion.Length: > 0 }
+                && !ItemCriteria.Holds(lectura.Criterion)) lectura = null;
 
             if (lectura is { Criterion.Length: > 0 } && !ItemCriteria.Holds(lectura.Criterion))
             {
@@ -218,6 +235,15 @@ namespace Jondo.Unity.Server.Handlers
             // it is one of their objectives; as the official server does it: in use, then the message.
             if (said != null)
             {
+                if (said.DepositMark != 0)
+                {
+                    if (said.DepositMark >= 0 || said.Takes.Length != 1 || said.Gives.Length != 0
+                        || string.IsNullOrWhiteSpace(said.Criterion) || !ItemCriteria.Holds(said.Criterion)) return;
+                    var (item, quantity) = said.Takes[0];
+                    if (await Equipment.TakeAndRememberUseAsync(session, item, quantity, said.DepositMark))
+                        await session.SendAsync(InteractiveUseMessages.Started(session, elementId, said.Skill));
+                    return;
+                }
                 if (said.ShowsNpc > 0 && said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))
                 {
                     await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,

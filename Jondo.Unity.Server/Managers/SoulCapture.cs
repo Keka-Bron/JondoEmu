@@ -154,12 +154,16 @@ namespace Jondo.Unity.Server.Managers
         /// All eligible souls share a single stone, including groups with multiple bosses or archmonsters.
         /// </summary>
         public static IReadOnlyList<Stone> Capture(IReadOnlyList<Soul> souls, int maxLevel, int chance, Random dice)
+            => Capture(souls, maxLevel, chance, dice, 0);
+
+        internal static IReadOnlyList<Stone> Capture(IReadOnlyList<Soul> souls, int maxLevel, int chance, Random dice, int questItem)
         {
             var capturable = souls.Where(s => s.Archmonster || s.Guardian).ToList();
-            if (capturable.Count == 0 || maxLevel <= 0) return Array.Empty<Stone>();
+            if (souls.Count == 0 || (capturable.Count == 0 && questItem == 0) || maxLevel <= 0) return Array.Empty<Stone>();
             if (souls.Max(s => s.Level) > maxLevel) return Array.Empty<Stone>();
             if (dice.Next(100) >= chance) return Array.Empty<Stone>();
 
+            if (questItem != 0) return new[] { new Stone(questItem, Array.Empty<Soul>()) };
             return new[] { new Stone(capturable.Any(s => s.Guardian) ? GuardianStone : ArchmonsterStone, capturable) };
         }
     }

@@ -40,6 +40,20 @@ namespace Jondo.Unity.Tests.Content
             => new NpcDialogue { NpcId = npc, MapId = 0, Opening = opening, Lines = lines };
 
         [Fact]
+        public void Map_conditions_survive_saving_the_dialogue()
+        {
+            NpcDialogueContent.Save(_path, new[]
+            {
+                Tree(331, 21163, Line(21163, new DialogueChoice { Reply = 25454, RequiresOpenElement = 523273, OtherPlayerCell = 0 })),
+            });
+            var tree = NpcDialogueContent.For(NpcDialogueContent.Load(_path), 331, 0);
+            Assert.Equal(523273, tree!.Line(21163)!.Choice(25454)!.RequiresOpenElement);
+            Assert.Equal(0, Choice(1199).RequiresOpenElement);
+            Assert.Equal(0, tree.Line(21163)!.Choice(25454)!.OtherPlayerCell);
+            Assert.Equal(-1, Choice(1199).OtherPlayerCell);
+        }
+
+        [Fact]
         public void A_passage_reference_survives_saving_the_dialogue()
         {
             NpcDialogueContent.Save(_path, new[]

@@ -8,6 +8,7 @@
     "  enemyState   the state one of the caster's enemies must carry for the monster to cast it"
   ],
   "gates": [
+    {"spell": 8951, "enemyState": 553, "why": "DPLN Un chemin tout tracé. Lacame only spends Gorgé de Sang after Imbibé de Sang has expired. Casting 8951 earlier debuffs his resistance from turn one."},
     {
       "spell": 12216, "enemyState": 952,
       "why": "The Waddicts' Twagón (teleport next to an enemy anywhere on the map), in the list of the Wabbinómano, Warkaiko, Wadulador and their kin: «Lorsqu'un joueur est dans l'état Chocomatose, tous les monstres (sauf le Boss) gagnent un nouveau sort» (Dofus pour les noobs, «Fonderie des Waddicts»). Chocomatose is state 952, given by the glyph each monster leaves where it dies."

@@ -78,7 +78,7 @@
        "de": "DragonLord stand am ersten Feuer der Schmiede, und noch heute besingen Barden jenes Brüllen. Durch diese Hand lernten Schilde zu halten, jede neue Figur erhielt Geschlecht und Farben, der Forgelance schnitt wieder, die Beschwörungen des Sadida erwachten, und die Welt öffnete sich für HD und 4K.",
        "pt": "Os bardos ainda cantam o rugido de DragonLord, que esteve junto ao primeiro fogo da forja. Por esta mão os escudos aprenderam a resistir, cada novo personagem recebeu o seu sexo e as suas cores, o Forjalança voltou a cortar, as invocações do Sadida despertaram e o mundo abriu-se ao HD e ao 4K."
      }},
-    {"login": "tothelux", "role": "cofounder", "cell": 276, "statue": 48711, "npc": 3196, "nameId": 624844, "message": 23277, "deeds": {
+    {"login": "tothelux", "role": "cofounder", "cell": 276, "statue": 48711, "npc": 1234, "nameId": 8479, "message": 7614, "deeds": {
        "es": "Dicen que, cuando el taller aún estaba en penumbra, Lux encendió la primera luz. Junto a los otros fundadores dio forma al sueño y barrió de la forja hasta el último aviso, para que el fuego ardiera limpio desde el principio.",
        "en": "They say that while the workshop still lay in shadow, Lux lit the first light. Beside the other founders, that hand shaped the dream and swept the forge of every last warning, so the fire would burn clean from the very start.",
        "fr": "On dit que, lorsque l'atelier était encore dans la pénombre, Lux alluma la première lumière. Aux côtés des autres fondateurs, cette main donna forme au rêve et balaya de la forge jusqu'au dernier avertissement, pour que le feu brûle pur dès le commencement.",
@@ -211,7 +211,7 @@
        "de": "Man erzählt, die Welt sei einst grauer gewesen. Diese Hand malte die Palette mit zwanzig Tönen und ihre Tränke, ließ die Waffe in jedem Feld der Leiste ruhen und hielt die Helden im Einklang, wenn man von einem zum anderen wechselt.",
        "pt": "Conta-se que outrora o mundo era mais cinzento. Esta mão pintou a paleta de vinte tons e as suas poções, deixou a arma repousar em qualquer casa da barra e manteve os heróis em sintonia ao passar de um para outro."
      }},
-    {"login": "meakitfed", "role": "contributor", "cell": 478, "statue": 48712, "tint": [0.74, 0.62, 0.48], "npc": 3195, "nameId": 624845, "message": 23273, "deeds": {
+    {"login": "meakitfed", "role": "contributor", "cell": 478, "statue": 48712, "tint": [0.74, 0.62, 0.48], "npc": 1343, "nameId": 8161, "message": 7996, "deeds": {
        "es": "En este espejo de bronce, dicen, aún se ven reflejos de otros tiempos. Gracias a esta mano, el equipo de verdad se ve sobre el personaje, y los atuendos cosméticos lo sustituyen en lugar de amontonarse.",
        "en": "In this bronze mirror, they say, reflections of other times can still be seen. Thanks to this hand, real equipment shows on the character, and cosmetics replace it instead of piling up.",
        "fr": "Dans ce miroir de bronze, dit-on, on aperçoit encore des reflets d'autres temps. Grâce à cette main, le véritable équipement se voit sur le personnage, et les apparats le remplacent au lieu de s'empiler.",

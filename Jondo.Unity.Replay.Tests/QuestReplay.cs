@@ -132,6 +132,7 @@ namespace Jondo.Unity.Replay.Tests
         private readonly long _character;
         private readonly List<string> _trouble = new();
         private bool _handed;
+        private HashSet<int>? _openingVictories;
         private int _stand;   // the cell a reply wants him on
         private int _playing;
         private bool _owed;   // past the quest's own start condition: no other quest is owed from here on
@@ -212,6 +213,22 @@ namespace Jondo.Unity.Replay.Tests
                 Equipment.LoadFrom(session);
                 Achievements.LoadFrom(character);
                 QuestEngine.LoadFrom(character);
+                // A fresh run of the treasure hunt must present all five stones.
+                // Play their sources on this same inventory: just marking the
+                // prerequisite quests finished loses the three earlier stones.
+                // Likewise, play the source of the book and earn Fallanster's
+                // audience before testing the reconciliation in Amakna.
+                int[] preparation = questId switch
+                {
+                    1721 => new[] { 1715, 1717, 1719 },
+                    1728 => new[] { 1988, 1962 },
+                    1730 => new[] { 1729 }, // fragments carried from the Gisgoul guards
+                    1895 => new[] { 1893 }, // bring Hogmeiser’s coded document to Bowisse
+                    _ => Array.Empty<int>()
+                };
+                if (!last)
+                    foreach (int previous in preparation)
+                        await new QuestReplay(session, character).PlayAsync(Book.Of(previous)!);
                 if (last) replay.DoEverythingElse(Book.Of(questId)!);
                 return await replay.PlayAsync(Book.Of(questId)!);
             }
@@ -240,8 +257,19 @@ namespace Jondo.Unity.Replay.Tests
         {
             var done = new Dictionary<int, How>();
             _playing = quest.Id;
+            // Later order quests specify only Pr and Pa. Those criteria can
+            // prepare an earlier rank and level only after choosing its side.
+            if (_character != 0 && Alignments.CriterionSide(_character) == 0 &&
+                Alignments.Index().Ranks.TryGetValue(quest.Id, out var apprenticeship))
+                Alignments.Set(_character, Alignments.Neutral + apprenticeship.Side, 0);
             _handed = false;
+            // Accepting a quest can start and finish a real fight before TakeAsync returns.
+            // Finished steps no longer carry their list of checked objectives.
+            _openingVictories = new HashSet<int>();
             bool taken = await TakeAsync(quest);
+            if (taken)
+                foreach (int id in _openingVictories) Note(done, id, _handed ? How.WithItems : How.Played);
+            _openingVictories = null;
             if (!taken) Trouble("not taken: " + await WhyNotTakenAsync(quest));
             // What the hand-over itself does: «A Torturous Enquiry - Identification» (748) is handed over in Tony
             // Bleurgh's Barnacabin, which is objective 4729, reaching it, done at once.
@@ -363,7 +391,16 @@ namespace Jondo.Unity.Replay.Tests
             if (Trees.Value.GetValueOrDefault((npc, map)) is not { } tree) return;
             var from = new Queue<(long Line, List<DialogueChoice> Path, DialogueOpening? Opening)>();
             from.Enqueue((tree.Opening, new(), null));
-            foreach (var opening in tree.Openings) from.Enqueue((opening.Message, new(), opening));
+            // The same line can be both an unrelated quest's greeting and the next
+            // line of a reply for our quest. In that case prefer the current reply:
+            // it can require a particular cell, with no need to start the other quest.
+            foreach (var opening in tree.Openings)
+            {
+                if (tree.Line(tree.Opening)?.Choices.Any(c => c.Next == opening.Message
+                        && c.Quest == _playing && c.Cells.Count > 0) == true
+                    && !Ways(opening.Criterion).Any(way => way.All(Holds))) continue;
+                from.Enqueue((opening.Message, new(), opening));
+            }
             var seen = new HashSet<long>();
             while (from.TryDequeue(out var here))
             {
@@ -964,7 +1001,132 @@ namespace Jondo.Unity.Replay.Tests
                                     choice => choice.Gives == item || choice.AlsoGives.Contains(item), Holds);
                     if (Holds()) { fetched = true; break; }
                 }
+            // Joint deliveries can mix drops with harvests. Source the actual quantities
+            // for the whole reply before trying it, as for crafting ingredients below.
+            // Leave anything without a drop, shop or harvest node to HandOverAsync.
+            foreach (var (_, _, choice) in RepliesFor(objective.Id))
+            {
+                var joint = choice.Objectives().Distinct().Select(Book.Objective)
+                    .Where(o => o is { TypeId: 3, ItemId: > 0 }).ToList();
+                if (joint.Count < 2) continue;
+                // Food and potions may also be crafted in batches for one reply.
+                // Remain bounded and require every craft to add the actual product.
+                foreach (var part in joint)
+                {
+                    if (Fought(part!.ItemId) || Gatherable.Value.Contains(part.ItemId)
+                        || part.ItemCount > 6 || !RecipeManager.TryGetByResult(part.ItemId, out var product)) continue;
+                    for (int j = Equipment.HowMany(_session, part.ItemId); j < part.ItemCount; ++j)
+                    {
+                        if (!await MakeAsync(product, new HashSet<int>())) break;
+                        fetched = true;
+                    }
+                }
+                // A finished craft can share the reply with a drop (Ougah and
+                // the potion). Require a source only for the stacks still missing.
+                var remaining = joint.GroupBy(o => o!.ItemId)
+                    .Select(g => (Item: g.Key, Missing: g.Sum(o => Math.Max(1, o!.ItemCount)) - Equipment.HowMany(_session, g.Key)))
+                    .Where(part => part.Missing > 0).ToArray();
+                if (!remaining.All(part => Fought(part.Item) || Gatherable.Value.Contains(part.Item))) continue;
+                foreach (var part in remaining)
+                    fetched |= await Equipment.GiveAsync(_session, part.Item, part.Missing);
+            }
+            // Some deliveries take several products together. The recipe is available only
+            // after the preceding reply. Make each one at an actual station before trying the
+            // hand-in again. HandOverAsync remains the fallback if a material has no source.
+            foreach (int item in wanted.Distinct().Where(i => i > 0 && Equipment.HowMany(_session, i) == 0).Take(6))
+            {
+                if (!RecipeManager.TryGetByResult(item, out var recipe)) continue;
+                string gate = DatabaseManager.GetItemTemplateCriterion(item, "craftConditionalCriterion");
+                if (!string.IsNullOrEmpty(gate) && ItemCriteria.Holds(gate))
+                    fetched |= await MakeAsync(recipe, new HashSet<int>());
+            }
             return fetched;
+        }
+
+        private static readonly Lazy<HashSet<int>> Gatherable = new(() =>
+            Interactives.MapIds.SelectMany(Resources.On).Select(r => r.ItemId).ToHashSet());
+
+        private static readonly Lazy<Dictionary<int, (long Map, int Element)>> Benches = new(() =>
+            Interactives.MapIds.SelectMany(map => Workshops.On(map).SelectMany(station =>
+                station.Station.Skills.Select(skill => (skill, map, station.Element.Id))))
+                .GroupBy(x => x.skill).ToDictionary(g => g.Key, g => (g.First().map, g.First().Id)));
+
+        // As for shops and monster drops, source the raw materials only. The server checks
+        // the recipe and consumes the ingredients. Never create the requested product here.
+        private static readonly Lazy<ILookup<int, int>> IngredientBags = new(() =>
+        {
+            var found = new List<(int Ingredient, int Bag)>();
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Id FROM ItemTemplates WHERE Type = 184;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                int bag = reader.GetInt32(0);
+                if (!Fought(bag)) continue;
+                var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(bag));
+                if (effects.Count == 1 && effects[0].EffectId == BonusItemHandler.GainItems && effects[0].Value != bag)
+                    found.Add((checked((int)effects[0].Value), bag));
+            }
+            return found.ToLookup(p => p.Ingredient, p => p.Bag);
+        });
+
+        // Some ingredients (resin, for example) only drop in packets. Open the
+        // actual dropped packet, and check its contents before going to a bench.
+        private async Task<bool> OpenIngredientBagAsync(int item, int missing)
+        {
+            int bag = IngredientBags.Value[item].FirstOrDefault();
+            if (bag == 0) return false;
+            int before = Equipment.HowMany(_session, item);
+            if (!await Equipment.GiveAsync(_session, bag, 1)) return false;
+            var held = Equipment.All(_session).FirstOrDefault(i => i.Template == bag && i.Quantity > 0);
+            if (held == null) return false;
+            await ItemUseHandler.UseAsync(_session, new ObjectUseRequest(checked((int)held.Uid)));
+            return Equipment.HowMany(_session, item) >= before + missing;
+        }
+
+        private async Task<bool> MakeAsync(RecipeDefinition recipe, HashSet<int> path)
+        {
+            if (path.Count >= 5 || !Benches.Value.TryGetValue(recipe.SkillId, out var bench)
+                || !path.Add(recipe.ResultId)) return false;
+            try
+            {
+                foreach (var part in recipe.Ingredients)
+                {
+                    int missing = part.Quantity - Equipment.HowMany(_session, part.ItemId);
+                    if (missing <= 0) continue;
+                    if (Fought(part.ItemId) || Gatherable.Value.Contains(part.ItemId))
+                    {
+                        if (!await Equipment.GiveAsync(_session, part.ItemId, missing)) return false;
+                    }
+                    else if (!await OpenIngredientBagAsync(part.ItemId, missing)
+                             && (missing != 1 || !RecipeManager.TryGetByResult(part.ItemId, out var sub)
+                                 || !await MakeAsync(sub, path))) return false;
+                }
+
+                var map = State.MapId;
+                int job = recipe.JobId;
+                State.Jobs.TryGetValue(job, out var old);
+                try
+                {
+                    State.MapId = bench.Map;
+                    State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(200) };
+                    await WorkshopHandler.OpenAsync(_session, bench.Element, recipe.SkillId);
+                    await WorkshopHandler.SelectRecipeAsync(_session, recipe.ResultId);
+                    int before = Equipment.HowMany(_session, recipe.ResultId);
+                    await WorkshopHandler.CraftAsync(_session, true);
+                    return Equipment.HowMany(_session, recipe.ResultId) > before;
+                }
+                finally
+                {
+                    await WorkshopHandler.CloseAsync(_session);
+                    State.MapId = map;
+                    if (old == null) State.Jobs.Remove(job);
+                    else State.Jobs[job] = old;
+                }
+            }
+            finally { path.Remove(recipe.ResultId); }
         }
 
         /// <summary>
@@ -1382,6 +1544,39 @@ namespace Jondo.Unity.Replay.Tests
             await ScriptedFightHandler.OnMapLoadedAsync(_session);
             await WinFightsAsync(false);
             State.MapId = map;
+            await WorkFieldAsync(map);
+        }
+
+        // Bring the six workers to Mac Ronald. The real gate, including each
+        // profession check, has to credit the player before the reply appears.
+        private async Task WorkFieldAsync(long map)
+        {
+            if (map != 142086150 || PlateGates.On(map) is not { } gate
+                || State.ElementsUsed.Contains(gate.Marks) || !PlayerCriteria.Met(gate.MarkCriterion, map)) return;
+            var workers = new List<GameSession>();
+            try
+            {
+                foreach (var (cell, job, level) in new[] { (75, 26, 80), (317, 26, 80), (396, 26, 80),
+                                                         (131, 28, 40), (416, 28, 40), (440, 28, 40) })
+                {
+                    var worker = new GameSession(new Jondo.Unity.Protocol.Game.Wire.GameCodec(), _ => Task.CompletedTask);
+                    long id = 910184000L + cell;
+                    worker.BindAccount(id, 1);
+                    worker.State.CharacterId = id;
+                    worker.State.CharacterName = $"Field-{cell}";
+                    worker.State.MapId = map;
+                    worker.State.CellId = cell;
+                    worker.State.Jobs[job] = new Jondo.Unity.Server.Managers.JobExperience.Progress
+                    { JobId = job, Experience = Jondo.Unity.Server.Managers.JobExperience.Floor(level) };
+                    worker.EnterWorld();
+                    if (SessionRegistry.Register(worker)) workers.Add(worker);
+                    await PlateGates.SteppedAsync(map, cell);
+                }
+            }
+            finally
+            {
+                foreach (var worker in workers) SessionRegistry.Unregister(worker);
+            }
         }
 
         /// <summary>Wins the fight the server has started, and the ones it chains to.</summary>
@@ -1397,7 +1592,18 @@ namespace Jondo.Unity.Replay.Tests
                         fight.AddMonster(new Fighter { Id = id--, TeamId = 1, IsMonster = true, MonsterId = monster, MaxHP = 1, CurrentHP = 0 });
                 fight.TimedWaves.Clear();
                 foreach (var loser in fight.Todos.Where(f => lose ? f.TeamId == 0 : f.TeamId != 0).ToList()) loser.CurrentHP = 0;
+                int? offeredObjective = null;
+                if (_openingVictories != null && !lose && Log.Run(_playing) is { Finished: false } run &&
+                    Book.Step(run.StepId) is { } step && step.Objectives.Count() == 1)
+                {
+                    var objective = step.Objectives.Single();
+                    if (objective.MonsterId > 0 && !run.Done.Contains(objective.Id) && run.IncludesObjective(objective.Id)
+                        && fight.Todos.Any(f => f.TeamId != 0 && f.MonsterId == objective.MonsterId))
+                        offeredObjective = objective.Id;
+                }
                 await FightHandler.CheckFightOverAsync(null!, fight, skipWaves: true);
+                if (offeredObjective is int won && Log.Run(_playing) is { Finished: true })
+                    _openingVictories!.Add(won);
                 if (State.FightId == fight.FightId) { State.FightId = 0; State.IsInFight = false; }
                 await ScriptedFightHandler.OnMapLoadedAsync(_session);
             }

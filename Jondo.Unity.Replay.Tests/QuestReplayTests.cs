@@ -44,6 +44,9 @@ namespace Jondo.Unity.Replay.Tests
             // replay's clock sits in June, so every event is held open here, as on the Events page.
             foreach (int season in SeasonalEvents.Events) SeasonalEvents.ForcedOn[season] = true;
             DatabaseManager.Initialize();
+            // Scripted fights need monster templates even when the map has no roaming group.
+            // Otherwise a valid NPC reply can leave the replay with no fight to resolve.
+            MobSpawnManager.EnsureMonsterData();
             DungeonManager.Initialize();
             MapManager.Initialize();
             ExperienceTable.Initialize();
@@ -54,6 +57,7 @@ namespace Jondo.Unity.Replay.Tests
             SkillManager.Initialize();
             RecipeManager.Initialize();
             Interactives.Initialize();
+            Workshops.Initialize();
             Companions.Initialize();
             TeleportManager.Initialize();
             Resources.Initialize();

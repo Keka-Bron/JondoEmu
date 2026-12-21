@@ -1178,6 +1178,13 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static string? ChoiceBlocker(GameSession session, DialogueChoice choice, int npcId)
         {
+            if (choice.RequiresOpenElement != 0 && !Managers.InteractiveTriggers.TargetsOn(session.State.MapId)
+                .Any(target => target.Target.Element == choice.RequiresOpenElement && target.State == Managers.InteractiveTriggers.OpenState))
+                return "gate closed";
+            if (choice.OtherPlayerCell >= 0 && !SessionRegistry.OnMap(session.State.MapId)
+                .Any(other => other.State.CharacterId != session.State.CharacterId &&
+                    !other.State.IsInFight && other.State.CellId == choice.OtherPlayerCell))
+                return "another player must stand on cell " + choice.OtherPlayerCell;
             if (!VulkaniaWager.Available(session, choice)) return "Vulkania wager";
             if (npcId == VulkaniaShells.Thomas && !VulkaniaShells.Available(session, choice))
                 return "shell collection unavailable";
@@ -2004,6 +2011,9 @@ namespace Jondo.Unity.Server.Handlers
                 await Quests.RedrawElementsAfterMarkAsync(session, elegidaAhora.Marks);
                 await Managers.Achievements.AfterMarkAsync(session, elegidaAhora.Marks);
             }
+
+            if (elegidaAhora is { OpensGate: > 0 })
+                await Managers.InteractiveTriggers.OpenGateAsync(session.State.MapId, elegidaAhora.OpensGate);
 
             // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,
             // so the actors leave while the original conversation remains open.
